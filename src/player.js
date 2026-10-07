@@ -264,9 +264,15 @@ export class Player {
     this.vel.y -= GRAVITY * dt;
     pos.y += this.vel.y * dt;
     if (pos.y <= ground) {
-      pos.y = ground;
-      this.vel.y = 0;
-      this.onGround = true;
+      // A gap beside the tunnel used to report the hillside as the floor and
+      // fling you up to the surface. A real step is only about a metre.
+      if (this.onGround && ground - pos.y > 2.4) {
+        this.vel.y = 0;
+      } else {
+        pos.y = ground;
+        this.vel.y = 0;
+        this.onGround = true;
+      }
     } else if (pos.y - ground > 0.05) {
       this.onGround = false;
     }

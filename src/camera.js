@@ -127,41 +127,39 @@ export class CameraRig {
     _target.y += this.mode === 'chase' ? 3.2 : 2.2;
 
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
-    _desired.set(
-      _target.x + Math.sin(this.yaw) * cp * this.dist,
-      _target.y + sp * this.dist,
-      _target.z + Math.cos(this.yaw) * cp * this.dist,
-    );
-    // keep the camera above the ground — unless we're underground (mine, subway),
-    // where the terrain surface is far above our head
     const surf = heightAt(_target.x, _target.z);
     const underground = _target.y < surf - 3;
+    // Underground the orbit has to stay inside the tube. A long camera
+    // punches through the ceiling and you end up looking at the hill.
+    const orbit = underground ? Math.min(this.dist, 5.8) : this.dist;
+    _desired.set(
+      _target.x + Math.sin(this.yaw) * cp * orbit,
+      _target.y + sp * orbit,
+      _target.z + Math.cos(this.yaw) * cp * orbit,
+    );
     if (!underground) {
       const gy = groundHeightAt(_desired.x, _desired.z) + 0.6;
       if (_desired.y < gy) _desired.y = gy;
     } else {
-      // Underground: the orbit would otherwise swing the camera straight into
-      // the rock walls or up through the tunnel ceiling. Keep it tucked inside
-      // the dug-out space around the focus.
-      const cell = interiorAt(_target.x, _target.z);
+      const cell = interiorAt(_target.x, _target.z, _target.y);
       if (cell) {
-        // 1) March from the focus out toward the desired spot and stop before
-        //    we leave the interior, so the camera pulls in to fit the tunnel
-        //    instead of burying itself in the rock behind it.
         let f = 1;
-        for (let i = 1; i <= 10; i++) {
-          const t = i / 10;
-          if (!interiorAt(lerp(_target.x, _desired.x, t), lerp(_target.z, _desired.z, t))) {
-            f = (i - 1) / 10;
+        for (let i = 1; i <= 16; i++) {
+          const t = i / 16;
+          const iy = lerp(_target.y, _desired.y, t);
+          if (!interiorAt(lerp(_target.x, _desired.x, t), lerp(_target.z, _desired.z, t), iy)) {
+            f = Math.max(0, (i - 1) / 16);
             break;
           }
         }
         _desired.x = lerp(_target.x, _desired.x, f);
         _desired.y = lerp(_target.y, _desired.y, f);
         _desired.z = lerp(_target.z, _desired.z, f);
-        // 2) Clamp the height into the floor..ceiling band where we ended up.
-        const band = interiorAt(_desired.x, _desired.z) || cell;
-        _desired.y = clamp(_desired.y, band.floorY + 0.5, band.ceilY - 0.4);
+        const band = interiorAt(_desired.x, _desired.z, _desired.y) || cell;
+        _desired.y = clamp(_desired.y, band.floorY + 0.55, band.ceilY - 0.45);
+      } else {
+        _desired.copy(_target);
+        if (_desired.y > surf - 1.2) _desired.y = surf - 1.2;
       }
     }
 

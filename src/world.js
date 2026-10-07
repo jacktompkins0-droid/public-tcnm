@@ -343,16 +343,24 @@ function insideZone(zone, x, z) {
   return Math.abs(lx) <= zone.halfW && Math.abs(lz) <= zone.halfL;
 }
 
-// if (x,z) is inside one or more interiors, return the open-air band there
-// (lowest floor, highest ceiling of the overlapping cells); else null.
-export function interiorAt(x, z) {
+// if (x,z) is inside an interior, return that room's floor and ceiling.
+// Pass feetY so a tunnel under a hill is not mixed with the stair above it.
+export function interiorAt(x, z, feetY) {
   let floorY = Infinity, ceilY = -Infinity, hit = false;
+  let best = null, bestSpan = Infinity;
   for (const zone of INTERIORS) {
     if (!insideZone(zone, x, z)) continue;
-    hit = true;
-    if (zone.floorY < floorY) floorY = zone.floorY;
-    if (zone.ceilY > ceilY) ceilY = zone.ceilY;
+    if (feetY == null) {
+      hit = true;
+      if (zone.floorY < floorY) floorY = zone.floorY;
+      if (zone.ceilY > ceilY) ceilY = zone.ceilY;
+      continue;
+    }
+    if (feetY > zone.ceilY + 1.1 || feetY < zone.floorY - 1.2) continue;
+    const span = zone.ceilY - zone.floorY;
+    if (span < bestSpan) { bestSpan = span; best = zone; }
   }
+  if (feetY != null) return best ? { floorY: best.floorY, ceilY: best.ceilY } : null;
   return hit ? { floorY, ceilY } : null;
 }
 
@@ -412,7 +420,7 @@ export function groundHeightAt(x, z, feetY) {
       under = Math.min(under, zone.floorY);
       continue;
     }
-    if (feetY > zone.ceilY + 1.2) continue;
+    if (feetY > zone.ceilY + 1.2 && feetY > h - 1.6) continue;
     if (zone.floorY > feetY + 1.4) continue;
     if (zone.floorY > stair) { stair = zone.floorY; stairHit = true; }
   }

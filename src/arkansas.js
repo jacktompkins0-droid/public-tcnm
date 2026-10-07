@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeParts } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
-import { addWalkable, addInterior } from './world.js';
+import { addWalkable, addInterior, addBlocker } from './world.js';
 
 const YARD_X = 6400, YARD_Z = -1280, YARD_Y = 24;
 const RAIL_Y = 10;
@@ -64,21 +64,30 @@ export function buildArkansas(scene) {
   const table = new TrackTable(MINE_POINTS, 1400);
   scene.add(buildTrackMeshes(table, { closed: true }));
 
-  // rock tube, timber posts, and lamps along the whole loop
+  // rock tube along the whole loop. The floor boxes overlap so there is no
+  // gap to step through, and the walls are solid so you can't walk out.
   const tube = [];
   const p = new THREE.Vector3(), t = new THREE.Vector3();
-  const samples = 80;
+  const samples = 110;
   for (let i = 0; i < samples; i++) {
     table.posAt((i / samples) * table.L, p);
     table.tanAt((i / samples) * table.L, t);
     const yaw = Math.atan2(t.x, t.z);
-    const len = table.L / samples + 1.2;
-    box(tube, 9.5, 0.45, len, p.x, p.y - 0.9, p.z, DIRT, yaw);
-    box(tube, 0.6, 4.6, len, p.x + Math.cos(yaw) * 4.2, p.y + 1.5, p.z - Math.sin(yaw) * 4.2, ROCK, yaw);
-    box(tube, 0.6, 4.6, len, p.x - Math.cos(yaw) * 4.2, p.y + 1.5, p.z + Math.sin(yaw) * 4.2, ROCK, yaw);
-    box(tube, 9.2, 0.5, len, p.x, p.y + 4.3, p.z, ROCK, yaw);
-    if (i % 4 === 0) box(tube, 0.35, 0.35, 0.35, p.x, p.y + 3.6, p.z, LAMP, yaw);
-    addInterior(p.x, p.z, yaw, 4.6, len * 0.5, p.y - 0.85, p.y + 4.6);
+    const len = table.L / samples + 4;
+    const halfL = len * 0.5;
+    box(tube, 11.2, 0.45, len, p.x, p.y - 0.9, p.z, DIRT, yaw);
+    box(tube, 0.8, 5.2, len, p.x + Math.cos(yaw) * 5.2, p.y + 1.7, p.z - Math.sin(yaw) * 5.2, ROCK, yaw);
+    box(tube, 0.8, 5.2, len, p.x - Math.cos(yaw) * 5.2, p.y + 1.7, p.z + Math.sin(yaw) * 5.2, ROCK, yaw);
+    box(tube, 11.2, 0.55, len, p.x, p.y + 4.5, p.z, ROCK, yaw);
+    if (i % 5 === 0) box(tube, 0.4, 0.25, 1.6, p.x, p.y + 4.15, p.z, LAMP, yaw);
+    addInterior(p.x, p.z, yaw, 5.5, halfL, p.y - 0.85, p.y + 4.7);
+    for (const side of [1, -1]) {
+      const wx = p.x + Math.cos(yaw) * side * 5.15;
+      const wz = p.z - Math.sin(yaw) * side * 5.15;
+      // doorway where the stairs come in from the yard
+      if (Math.hypot(wx - 6400, wz + 1474) < 5.5) continue;
+      addBlocker(wx, wz, yaw, 0.7, halfL, p.y + 5.2);
+    }
   }
   // crystals in the deep cavern
   for (const [dx, dz, h] of [[-6, 4, 2.2], [5, -3, 3.1], [2, 6, 1.6], [-4, -5, 2.6]]) {
@@ -93,31 +102,42 @@ export function buildArkansas(scene) {
   shell.updateMatrix();
   scene.add(shell);
 
-  // stair from the portal down to the cavern track
-  const steps = 16;
+  // stair from the portal down to the cavern. Side walls stop you stepping
+  // off into the hill. The only way out is back up the stairs.
+  const stairParts = [];
+  const steps = 18;
   for (let i = 0; i < steps; i++) {
     const u = i / (steps - 1);
-    const z = -1364 + (-1476 - -1364) * u;
+    const z = -1360 + (-1478 - -1360) * u;
     const y = YARD_Y + (10.15 - YARD_Y) * u;
-    const len = 8;
-    box(tube, 5.2, 0.35, len, YARD_X, y, z, i % 2 ? 0x6e5438 : 0x5a4632);
-    addWalkable(YARD_X, z, 0, 2.4, len * 0.45, y + 0.2);
-    addInterior(YARD_X, z, 0, 3.2, len * 0.48, y - 0.05, y + 4.2);
+    const len = 7.4;
+    box(stairParts, 4.6, 0.35, len, YARD_X, y, z, i % 2 ? 0x6e5438 : 0x5a4632);
+    box(stairParts, 4.8, 0.4, len, YARD_X, y + 3.6, z, ROCK);
+    addWalkable(YARD_X, z, 0, 2.1, len * 0.48, y + 0.2);
+    addInterior(YARD_X, z, 0, 2.3, len * 0.5, y - 0.05, y + 3.7);
   }
-  // the stair boxes were pushed after the shell mesh was built — add them too
+  addBlocker(YARD_X - 2.45, -1419, 0, 0.4, 58, 32);
+  addBlocker(YARD_X + 2.45, -1419, 0, 0.4, 58, 32);
   const stairs = new THREE.Mesh(
-    mergeParts(tube.slice(-steps)),
-    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    mergeParts(stairParts),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }),
   );
   stairs.matrixAutoUpdate = false;
   stairs.updateMatrix();
   scene.add(stairs);
 
-  // platforms where the train stops
-  addWalkable(6400, -1462, 0, 3.2, 14, RAIL_Y + 0.55);
-  addInterior(6400, -1488, 0, 12, 18, RAIL_Y - 0.9, RAIL_Y + 6);
-  addWalkable(6400, -1894, 0, 3.2, 12, RAIL_Y + 0.55);
-  addInterior(6400, -1872, 0, 12, 16, RAIL_Y - 0.9, RAIL_Y + 6);
+  // platforms inside the tube, one step off the rail at each stop
+  for (const [sx, sz] of [[6400, -1488], [6400, -1872]]) {
+    const s = table.closestS(sx, sz);
+    table.posAt(s, p);
+    table.tanAt(s, t);
+    const yaw = Math.atan2(t.x, t.z);
+    addWalkable(
+      p.x + Math.cos(yaw) * 3.1,
+      p.z - Math.sin(yaw) * 3.1,
+      yaw, 1.5, 11, p.y + 0.55,
+    );
+  }
 
   return {
     table,
