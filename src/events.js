@@ -400,6 +400,219 @@ export const EVENTS = [
   },
 ];
 
+// More festivals through the year. About 10 days each, no overlaps, no Halloween.
+function packFestival(s) {
+  const st = s.station || 'Bandera Junction';
+  const trains = s.trains;
+  return {
+    id: s.id,
+    name: s.name,
+    emoji: s.emoji,
+    start: s.start,
+    end: s.end,
+    desc: s.desc,
+    planeId: s.planeId,
+    planeName: s.planeName,
+    theme: s.theme,
+    missions: [
+      {
+        id: s.id + '-1', trainId: trains[0][0], trainName: trains[0][1],
+        type: 'grounds', goal: 1,
+        goalText: 'Visit the fairgrounds near Bandera',
+      },
+      {
+        id: s.id + '-2', trainId: trains[1][0], trainName: trains[1][1],
+        type: 'drive', goal: 400,
+        goalText: `Drive the ${trains[0][1]} about 1 mile`,
+      },
+      {
+        id: s.id + '-3', trainId: trains[2][0], trainName: trains[2][1],
+        type: 'stations', goal: 3,
+        goalText: 'Stop at 3 different stations',
+      },
+      {
+        id: s.id + '-4', trainId: trains[3][0], trainName: trains[3][1],
+        type: 'station', stationName: st, goal: 1,
+        goalText: `Arrive at ${st} by train`,
+      },
+      {
+        id: s.id + '-5', trainId: trains[4][0], trainName: trains[4][1],
+        type: 'drive_event', goal: 900,
+        goalText: `Drive any ${s.name} train about 2 miles`,
+      },
+    ],
+  };
+}
+
+const MORE_FESTIVALS = [
+  {
+    id: 'newyear', name: "New Year's Rail", emoji: '🎆', theme: 'winter',
+    start: { m: 12, d: 28 }, end: { m: 1, d: 6 },
+    planeId: 'midnightjet', planeName: 'Midnight Jet',
+    desc: 'Countdown at the Bandera fairgrounds! Finish missions for midnight trains and the Midnight Jet.',
+    station: 'Bandera Junction',
+    trains: [['midnight', 'Midnight Special'], ['countdown', 'Countdown Local'], ['sparkler', 'Sparkler Flyer'], ['balldrop', 'Ball Drop Express'], ['newyearlim', 'New Year Limited']],
+  },
+  {
+    id: 'winter', name: 'Hill Country Winter', emoji: '❄️', theme: 'winter',
+    start: { m: 1, d: 10 }, end: { m: 1, d: 19 },
+    desc: 'Cold mornings and warm trains. Visit the fairgrounds for snowy Hill Country stock.',
+    station: 'New Braunfels',
+    trains: [['frostline', 'Frost Line'], ['cedarlocal', 'Cedar Local'], ['icycreek', 'Icy Creek Flyer'], ['quilt', 'Quilt Special'], ['winterlim', 'Winter Limited']],
+  },
+  {
+    id: 'cabin', name: 'Cabin Days', emoji: '🏕️', theme: 'winter',
+    start: { m: 1, d: 24 }, end: { m: 2, d: 2 },
+    desc: 'A cozy cabin festival. Hot cocoa trains, no spooky stuff.',
+    station: 'Wimberley',
+    trains: [['cocoalocal', 'Cocoa Local'], ['blanket', 'Blanket Express'], ['lantern', 'Lantern Flyer'], ['hearth', 'Hearth Special'], ['cabinlim', 'Cabin Limited']],
+  },
+  {
+    id: 'valentine', name: 'Valentine Express', emoji: '💗', theme: 'valentine',
+    start: { m: 2, d: 8 }, end: { m: 2, d: 17 },
+    planeId: 'heartjet', planeName: 'Heart Jet',
+    desc: 'Pink trains for Valentine week. Finish every mission to unlock the Heart Jet.',
+    station: 'San Antonio',
+    trains: [['heartlocal', 'Heart Local'], ['roseexpress', 'Rose Express'], ['sweetheart', 'Sweetheart Flyer'], ['candymail', 'Candy Mail'], ['lovelim', 'Love Limited']],
+  },
+  {
+    id: 'rodeo', name: 'Stock Show & Rodeo', emoji: '🤠', theme: 'rodeo',
+    start: { m: 2, d: 21 }, end: { m: 3, d: 2 },
+    planeId: 'rodeojet', planeName: 'Rodeo Jet',
+    desc: 'Boots, hats, and rodeo trains at the fairgrounds. The Rodeo Jet is the grand prize.',
+    station: 'San Antonio',
+    trains: [['bronco', 'Bronco Local'], ['lasso', 'Lasso Express'], ['arena', 'Arena Flyer'], ['longhorn', 'Longhorn Special'], ['rodeolim', 'Rodeo Limited']],
+  },
+  {
+    id: 'texasind', name: 'Texas Independence', emoji: '⭐', theme: 'texas',
+    start: { m: 3, d: 6 }, end: { m: 3, d: 15 },
+    desc: 'Celebrate Texas Independence Day with lone-star trains.',
+    station: 'Houston Union Station',
+    trains: [['lonestar', 'Lone Star Local'], ['alamo', 'Alamo Express'], ['republic', 'Republic Flyer'], ['bluebonnetrun', 'Bluebonnet Run'], ['texlim', 'Texas Limited']],
+  },
+  {
+    id: 'springbrk', name: 'Spring Break', emoji: '🌸', theme: 'spring',
+    start: { m: 3, d: 19 }, end: { m: 3, d: 28 },
+    desc: 'School is out. Beach and blossom trains for spring break.',
+    station: 'Galveston',
+    trains: [['blossom', 'Blossom Local'], ['breakaway', 'Breakaway Express'], ['kite', 'Kite Flyer'], ['picnic', 'Picnic Special'], ['springlim', 'Spring Limited']],
+  },
+  {
+    id: 'easter', name: 'Easter Egg Express', emoji: '🐰', theme: 'spring',
+    start: { m: 3, d: 31 }, end: { m: 4, d: 9 },
+    desc: 'An egg hunt on the rails. Pastel trains, no tricks.',
+    station: 'New Braunfels',
+    trains: [['egglocal', 'Egg Local'], ['bunnyhop', 'Bunny Hop'], ['pastel', 'Pastel Flyer'], ['basket', 'Basket Special'], ['easterlim', 'Easter Limited']],
+  },
+  {
+    id: 'fiesta', name: 'Fiesta San Antonio', emoji: '🎉', theme: 'fiesta',
+    start: { m: 4, d: 13 }, end: { m: 4, d: 22 },
+    planeId: 'fiestajet', planeName: 'Fiesta Jet',
+    desc: 'Confetti, cascarones, and bright Fiesta trains. Unlock the Fiesta Jet.',
+    station: 'San Antonio',
+    trains: [['cascaron', 'Cascaron Local'], ['riverwalk', 'River Walk Express'], ['pinata', 'Piñata Flyer'], ['confetti', 'Confetti Special'], ['fiestalim', 'Fiesta Limited']],
+  },
+  {
+    id: 'bluebonnet', name: 'Bluebonnet Festival', emoji: '🪻', theme: 'texas',
+    start: { m: 4, d: 26 }, end: { m: 5, d: 5 },
+    planeId: 'bonnetjet', planeName: 'Bonnet Jet',
+    desc: 'The hills turn purple. Bluebonnet trains plus the Bonnet Jet.',
+    station: 'New Braunfels',
+    trains: [['bonnetlocal', 'Bonnet Local'], ['wildflower', 'Wildflower Express'], ['hillpaint', 'Hill Paint Flyer'], ['purpleline', 'Purple Line'], ['bonnetlim', 'Bonnet Limited']],
+  },
+  {
+    id: 'mothers', name: "Mother's Day", emoji: '🌷', theme: 'valentine',
+    start: { m: 5, d: 9 }, end: { m: 5, d: 18 },
+    desc: "A week for Mom. Flower trains and an easy ride to New Braunfels.",
+    station: 'New Braunfels',
+    trains: [['tulip', 'Tulip Local'], ['brunch', 'Brunch Express'], ['garden', 'Garden Flyer'], ['thankyou', 'Thank-You Special'], ['momlim', 'Mom Limited']],
+  },
+  {
+    id: 'memorial', name: 'Memorial Day', emoji: '🇺🇸', theme: 'july4',
+    start: { m: 5, d: 22 }, end: { m: 5, d: 31 },
+    planeId: 'honorjet', planeName: 'Honor Jet',
+    desc: 'A quiet, proud weekend. Parade trains and the Honor Jet.',
+    station: 'Bandera Junction',
+    trains: [['honorlocal', 'Honor Local'], ['flagday', 'Flag Day Express'], ['remember', 'Remember Flyer'], ['salute', 'Salute Special'], ['memlim', 'Memorial Limited']],
+  },
+  {
+    id: 'fathers', name: "Father's Day Weekend", emoji: '🧢', theme: 'summer',
+    start: { m: 6, d: 18 }, end: { m: 6, d: 27 },
+    desc: "Grill trains and a trip with Dad. Right after Summer Splash.",
+    station: 'Houston Union Station',
+    trains: [['grill', 'Grill Local'], ['toolbox', 'Toolbox Express'], ['fishing', 'Fishing Flyer'], ['captrain', 'Cap Special'], ['dadlim', 'Dad Limited']],
+  },
+  {
+    id: 'backschool', name: 'Back to School', emoji: '📚', theme: 'school',
+    start: { m: 8, d: 22 }, end: { m: 8, d: 31 },
+    desc: 'New year, new trains. Pencil boxes and yellow school specials.',
+    station: 'New Braunfels',
+    trains: [['pencillocal', 'Pencil Local'], ['busrail', 'School Bus Rail'], ['notebook', 'Notebook Flyer'], ['recess', 'Recess Special'], ['schoollim', 'School Limited']],
+  },
+  {
+    id: 'labor', name: 'Labor Day Fair', emoji: '🛠️', theme: 'fair',
+    start: { m: 9, d: 5 }, end: { m: 9, d: 14 },
+    desc: 'Work trains for Labor Day. Finish a freight job vibe by driving the line.',
+    station: 'Houston Union Station',
+    trains: [['hardhatrun', 'Hard Hat Local'], ['shift', 'Shift Express'], ['union', 'Union Flyer'], ['lunchbox', 'Lunchbox Special'], ['laborlim', 'Labor Limited']],
+  },
+  {
+    id: 'statefair', name: 'State Fair of Texas', emoji: '🎟️', theme: 'fair',
+    start: { m: 10, d: 1 }, end: { m: 10, d: 12 },
+    planeId: 'fairjet', planeName: 'Big Tex Jet',
+    desc: 'Fletcher corny dogs and the big fair. Live in early October. Unlock the Big Tex Jet.',
+    station: 'Houston Union Station',
+    trains: [['corndog', 'Corny Dog Local'], ['midway', 'Midway Express'], ['bigtex', 'Big Tex Flyer'], ['ferris', 'Ferris Special'], ['fairlim', 'Fair Limited']],
+  },
+  {
+    id: 'cota', name: 'COTA Grand Prix', emoji: '🏎️', theme: 'racing',
+    start: { m: 10, d: 16 }, end: { m: 10, d: 26 },
+    planeId: 'racejet', planeName: 'Race Jet',
+    desc: 'Race week at Circuit of the Americas! Practice, qualifying, and the Race Jet in Ferrari red.',
+    station: 'San Antonio',
+    trains: [['gridwalk', 'Grid Walk Local'], ['practice', 'Practice Flyer'], ['qualifying', 'Qualifying Express'], ['polepos', 'Pole Position'], ['checkered', 'Checkered Limited']],
+  },
+  {
+    id: 'pecan', name: 'Pecan Harvest', emoji: '🌰', theme: 'harvest',
+    start: { m: 11, d: 1 }, end: { m: 11, d: 8 },
+    desc: 'Pecans, pies, and fall leaves. A harvest festival, not a spooky one.',
+    station: 'New Braunfels',
+    trains: [['pecanlocal', 'Pecan Local'], ['orchard', 'Orchard Express'], ['praline', 'Praline Flyer'], ['leaf', 'Leaf Special'], ['harvestlim', 'Harvest Limited']],
+  },
+  {
+    id: 'veterans', name: 'Veterans Day', emoji: '🎖️', theme: 'july4',
+    start: { m: 11, d: 9 }, end: { m: 11, d: 17 },
+    desc: 'Thank-you trains for Veterans Day.',
+    station: 'Bandera Junction',
+    trains: [['thankvet', 'Thank-You Local'], ['service', 'Service Express'], ['homebound', 'Homebound Flyer'], ['banner', 'Banner Special'], ['vetlim', 'Veterans Limited']],
+  },
+  {
+    id: 'thanksgiving', name: 'Thanksgiving', emoji: '🦃', theme: 'harvest',
+    start: { m: 11, d: 20 }, end: { m: 11, d: 29 },
+    planeId: 'feastjet', planeName: 'Feast Jet',
+    desc: 'Family, pie, and gravy trains. Finish the week to unlock the Feast Jet.',
+    station: 'New Braunfels',
+    trains: [['familyspec', 'Family Special'], ['gravy', 'Gravy Local'], ['pieexpress', 'Pie Express'], ['wishbone', 'Wishbone Flyer'], ['feastlim', 'Feast Limited']],
+  },
+  {
+    id: 'lights', name: 'Winter Lights', emoji: '✨', theme: 'winter',
+    start: { m: 12, d: 4 }, end: { m: 12, d: 13 },
+    desc: 'Strings of lights along the fairgrounds. Sparkly night trains.',
+    station: 'Bandera Junction',
+    trains: [['twinkle', 'Twinkle Local'], ['glowline', 'Glow Line'], ['icicle', 'Icicle Flyer'], ['starlight', 'Starlight Special'], ['lightlim', 'Lights Limited']],
+  },
+  {
+    id: 'christmas', name: 'Christmas on the Rails', emoji: '🎄', theme: 'holiday',
+    start: { m: 12, d: 16 }, end: { m: 12, d: 26 },
+    planeId: 'hollyjet', planeName: 'Holly Jet',
+    desc: 'Trees, cocoa, and Christmas trains. The Holly Jet unlocks when you finish.',
+    station: 'New Braunfels',
+    trains: [['treelocal', 'Tree Local'], ['cocoax', 'Cocoa Express'], ['holly', 'Holly Flyer'], ['stocking', 'Stocking Special'], ['noellim', 'Noel Limited']],
+  },
+];
+
+EVENTS.push(...MORE_FESTIVALS.map(packFestival));
+
 // legacy single-goal fields (kept so older call sites still work if referenced)
 for (const ev of EVENTS) {
   const m0 = ev.missions && ev.missions[0];

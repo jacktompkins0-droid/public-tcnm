@@ -1108,6 +1108,16 @@ const BUYABLE_PLANES = {
   starjet: { make: () => buildColorJet(0xd4dbe6, 0x3de0ff, 0x0a1a28), name: 'Star Jet', cruise: 80 },
   sunjet: { make: () => buildColorJet(0xf2b211, 0xfff0c0, 0x2a2008), name: 'Sun Jet', cruise: 72 },
   patriot: { make: () => buildColorJet(0xb22234, 0xf4f4f6, 0x3c3b6e), name: 'Patriot Jet', cruise: 74 },
+  midnightjet: { make: () => buildColorJet(0x14182a, 0xf2c12e, 0x0a0c14), name: 'Midnight Jet', cruise: 78 },
+  heartjet: { make: () => buildColorJet(0xff6fb5, 0xfff0f6, 0x4a1830), name: 'Heart Jet', cruise: 70 },
+  rodeojet: { make: () => buildColorJet(0x8a4a28, 0xf2c12e, 0x2a1a10), name: 'Rodeo Jet', cruise: 68 },
+  fiestajet: { make: () => buildColorJet(0xe23b6a, 0xf2c12e, 0x1a2040), name: 'Fiesta Jet', cruise: 72 },
+  bonnetjet: { make: () => buildColorJet(0x4a3a8a, 0xc9b8f0, 0x1a1430), name: 'Bonnet Jet', cruise: 70 },
+  honorjet: { make: () => buildColorJet(0x3c3b6e, 0xf4f4f6, 0xb22234), name: 'Honor Jet', cruise: 74 },
+  fairjet: { make: () => buildColorJet(0xc8102e, 0xf2c12e, 0x1d3f8f), name: 'Big Tex Jet', cruise: 70 },
+  racejet: { make: () => buildColorJet(0xdc0000, 0xf4f4f6, 0x141414), name: 'Race Jet', cruise: 92 },
+  feastjet: { make: () => buildColorJet(0xc4682a, 0xf2d2a2, 0x4a2810), name: 'Feast Jet', cruise: 68 },
+  hollyjet: { make: () => buildColorJet(0xb22234, 0x1f6b3a, 0xf4f4f6), name: 'Holly Jet', cruise: 72 },
 };
 
 // full catalog used by the Air Depot reserve wing + ambient traffic rotation

@@ -2006,6 +2006,52 @@ const ROSTER = [
   ...NY_SPECIAL_ROSTER,
 ];
 
+// Festival trains that aren't already hand-built get a real consist so the
+// new events can actually be driven.
+{
+  const have = new Set(ROSTER.map((d) => d.id));
+  const styles = {
+    cota: () => [buildF1Loco(), buildF1Carrier(0), buildF1Carrier(1), buildF1Carrier(2)],
+    thanksgiving: () => [buildSteamLoco(), buildTender(), buildCoach(0xc4682a), buildCoach(0x8a3a1a), buildCaboose()],
+    christmas: () => [buildCandyLoco(), buildCandyCar(0), buildCandyCar(1), buildCoach(0xb22234), buildCaboose()],
+    rodeo: () => [buildSteamLoco(), buildTender(), buildOldCoach(), buildStockCar(), buildCaboose()],
+    fiesta: () => [buildCarnivalLoco(), buildCarnivalCar(0), buildCarnivalCar(1), buildCaboose()],
+    bluebonnet: () => [buildBluebonnet(), buildBluebonnetTender(), buildCoach(0x3a5dae), buildCoach(0x6a4ea0)],
+    valentine: () => [buildDiesel({ color: 0xff6fb5, accent: 0xffe0f0 }), buildCoach(0xff6fb5), buildCoach(0xff8ac4), buildCaboose()],
+    statefair: () => [buildDiesel(), buildBoxcar(0xc9a23f), buildGondola(), buildReefer(), buildCaboose()],
+    easter: () => [buildDiesel({ color: 0xf2e08a, accent: 0xffb7d5 }), buildCoach(0xf7d0e4), buildCoach(0xc9e8a8), buildCaboose()],
+    newyear: () => [buildElectricLoco(), buildHiTechCar(), buildHiTechCar(), buildCaboose()],
+  };
+  const fallback = [
+    () => [buildDiesel(), buildCoach(0x1d3f8f), buildCoach(0x2a4a7a), buildCaboose()],
+    () => [buildGenesis(), buildSuperliner(), buildSuperliner()],
+    () => [buildGulfBreeze(), buildCanopyCar(0), buildCanopyCar(1), buildCaboose()],
+    () => [buildWarbonnet(), buildStreamliner(), buildChiefObservation()],
+    () => [buildOreLoco(), buildOreHopper(0), buildOreHopper(1), buildCaboose()],
+  ];
+  const swatches = ['#dc0000', '#c4682a', '#1d3f8f', '#c9a23f', '#ff6fb5', '#3a5dae', '#2ecc71', '#f2c12e'];
+  let n = 0;
+  for (const ev of SEASONAL_EVENTS) {
+    const make = styles[ev.id] || fallback[n % fallback.length];
+    for (const m of ev.missions) {
+      if (!m.trainId || have.has(m.trainId)) continue;
+      have.add(m.trainId);
+      ROSTER.push({
+        id: m.trainId,
+        name: m.trainName || m.trainId,
+        desc: `${ev.emoji} ${ev.name}`,
+        color: swatches[n % swatches.length],
+        locked: true,
+        eventId: ev.id,
+        make,
+        opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: ev.id === 'cota' ? 28 : 22 },
+        cruise: ev.id === 'cota' ? 24 : 16,
+      });
+    }
+    n++;
+  }
+}
+
 const ENGINES = [
   { id: 'e-tcnm', name: 'TCNM Diesel', desc: 'Blue & yellow GP', color: '#1d3f8f', make: () => [buildDiesel()] },
   { id: 'e-pink', name: 'Pink Diesel', desc: 'Girl-mode pink road switcher', color: '#ff6fb5', make: () => [buildDiesel({ color: 0xff6fb5, accent: 0xffe0f0 })] },
