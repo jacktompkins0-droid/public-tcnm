@@ -329,6 +329,50 @@ export function trainCarUnder(x, z, feetY, tol = 0.7) {
 // dug-out ceiling (defaults to a typical room height) — used to keep the
 // chase camera tucked inside the tunnel instead of buried in the rock.
 export const INTERIORS = [];
+// Long mine bores. One track query instead of a box every few metres.
+const MINE_TUBES = [];
+export function addMineTube(table, halfW = 5.4) {
+  MINE_TUBES.push({ table, halfW });
+}
+
+function tubeBand(x, z, surf) {
+  let best = null, bestD = 1e9;
+  for (const t of MINE_TUBES) {
+    const n = t.table.nearest(x, z, t.halfW);
+    if (!n || n.d >= bestD) continue;
+    if (surf != null && n.y > surf - 2.4) continue; // this bit has popped out into daylight
+    best = n;
+    bestD = n.d;
+  }
+  if (!best) return null;
+  return { floorY: best.y - 0.8, ceilY: best.y + 4.5, y: best.y, d: best.d, s: best.s, table: null };
+}
+
+// Keep a walker inside a mine bore. The lobby (stairs + choice room) is open.
+export function containMineTube(pos) {
+  if (pos.x > 6340 && pos.x < 6540 && pos.z > -1688 && pos.z < -1340) return;
+  const surf = heightAt(pos.x, pos.z);
+  if (pos.y > surf - 2.6) return;
+  let best = null, bestD = 1e9, half = 4.6;
+  for (const t of MINE_TUBES) {
+    const n = t.table.nearest(pos.x, pos.z, 16);
+    if (!n || n.d >= bestD) continue;
+    if (n.y > surf - 2.4) continue;
+    best = { n, table: t.table };
+    bestD = n.d;
+    half = Math.min(4.6, t.halfW - 0.6);
+  }
+  if (!best || bestD < 0.4) return;
+  const p = tubeHold;
+  best.table.posAt(best.n.s, p);
+  const dx = pos.x - p.x, dz = pos.z - p.z;
+  const d = Math.hypot(dx, dz) || 1;
+  if (d > half) {
+    pos.x = p.x + (dx / d) * half;
+    pos.z = p.z + (dz / d) * half;
+  }
+}
+const tubeHold = new THREE.Vector3();
 export function addInterior(cx, cz, yaw, halfW, halfL, floorY, ceilY) {
   INTERIORS.push({
     cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, floorY,
@@ -359,6 +403,16 @@ export function interiorAt(x, z, feetY) {
     if (feetY > zone.ceilY + 1.1 || feetY < zone.floorY - 1.2) continue;
     const span = zone.ceilY - zone.floorY;
     if (span < bestSpan) { bestSpan = span; best = zone; }
+  }
+  if (feetY != null && !best) {
+    const surf = heightAt(x, z);
+    if (feetY < surf - 1.6) {
+      const tube = tubeBand(x, z, surf);
+      if (tube && feetY <= tube.ceilY + 1.2 && feetY >= tube.floorY - 1.4) return tube;
+    }
+  } else if (feetY == null && !hit) {
+    const tube = tubeBand(x, z, heightAt(x, z));
+    if (tube) return tube;
   }
   if (feetY != null) return best ? { floorY: best.floorY, ceilY: best.ceilY } : null;
   return hit ? { floorY, ceilY } : null;
@@ -423,6 +477,16 @@ export function groundHeightAt(x, z, feetY) {
     if (feetY > zone.ceilY + 1.2 && feetY > h - 1.6) continue;
     if (zone.floorY > feetY + 1.4) continue;
     if (zone.floorY > stair) { stair = zone.floorY; stairHit = true; }
+  }
+  if (feetY == null || feetY < h - 1.6) {
+    const tube = tubeBand(x, z, h);
+    if (tube) {
+      if (feetY == null) under = Math.min(under, tube.floorY);
+      else if (tube.floorY <= feetY + 1.4 && tube.floorY > stair) {
+        stair = tube.floorY;
+        stairHit = true;
+      }
+    }
   }
   if (feetY == null) {
     if (under < Infinity) h = under;

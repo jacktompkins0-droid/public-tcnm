@@ -1,7 +1,7 @@
 // player.js — blocky avatar: walking, jumping, riding trains
 import * as THREE from 'three';
 import { clamp, lerp, mergeParts, PART_MAT } from './util.js';
-import { groundHeightAt, resolveBlockers } from './world.js';
+import { groundHeightAt, resolveBlockers, containMineTube } from './world.js';
 import { clampPlayableXZ } from './route.js';
 
 const GRAVITY = 22;
@@ -255,6 +255,7 @@ export class Player {
     pos.x = play.x;
     pos.z = play.z;
     resolveBlockers(pos); // buildings are solid
+    containMineTube(pos);
 
     const ground = groundHeightAt(pos.x, pos.z, pos.y);
     if (this.onGround && jump) {

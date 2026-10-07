@@ -787,6 +787,10 @@ export const FLAT_PADS = [
   { x: 650, z: 1820, r: 340, y: 14 },    // Cape Texas Spaceport launch plain
   { x: 40, z: 2500, r: 340, y: 14 },     // Spaceport Airfield — south of the launch loop, on the new land
   { x: 6400, z: -1280, r: 130, y: 24 },  // Arkansas Crystal Mine yard
+  { x: -2960, z: -1600, r: 230, y: 22 }, // mine exit — Colorado
+  { x: 680, z: -3620, r: 160, y: 16 },   // mine exit — north woods
+  { x: 940, z: 4220, r: 150, y: 12 },    // mine exit — south country
+  { x: 7620, z: -2480, r: 200, y: 34 },  // mine exit — Ozark ridge
   { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
 ];
 

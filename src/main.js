@@ -1035,7 +1035,10 @@ const hideUi = initHideUi();
     })),
     // the Austin subway — dashed blue, deep underground
     { pts: sample(subwayFx.table, 0, subwayFx.table.L, 20), color: 'rgba(110,200,255,0.55)', width: 1.5, dash: [2, 3] },
-    { pts: sample(arkansasFx.table, 0, arkansasFx.table.L, 16), color: 'rgba(80,220,190,0.7)', width: 1.6, dash: [3, 3] },
+    ...arkansasFx.lines.map((ln) => ({
+      pts: sample(ln.table, 0, ln.table.L, 50),
+      color: ln.color, width: 1.5, dash: [4, 3],
+    })),
     // ultra secret metro — faint cyan dashes (only visible if you look closely)
     { pts: sample(secretMetroFx.table, 0, secretMetroFx.table.L, 12), color: 'rgba(61,224,255,0.35)', width: 1.2, dash: [1, 4] },
     // the standalone short lines
@@ -3449,18 +3452,19 @@ const shadowMetroDef = {
     def: { id: 'pecosore', name: 'Pecos Valley Ore', desc: 'Badlands short line', color: '#b05c38', cruise: 9 },
   });
 }
-// the Crystal Mine train: loops under the Arkansas hills and never comes up
-{
-  const cars = buildMineSubwayConsist();
-  const train = new Train('Crystal Mine Train', arkansasFx.table, cars, 20, { maxSpeed: 11 });
+// one rusty shunter on each mine tunnel. They stop in the choice room and
+// again where that tunnel pops out.
+for (const ln of arkansasFx.lines) {
+  const cars = [buildOreLoco(), buildOreHopper(0), buildOreHopper(1)];
+  const train = new Train(ln.train, ln.table, cars, 24, { maxSpeed: 22 });
   train.addToScene(scene);
   const controller = new NpcController(train, [
-    { name: 'Crystal Cavern', s: arkansasFx.table.closestS(6400, -1488) + train.length / 2 },
-    { name: 'Deep Shaft', s: arkansasFx.table.closestS(6400, -1872) + train.length / 2 },
-  ], { cruise: 9, dwell: 14 });
+    { name: 'Crystal Mine', s: ln.table.closestS(ln.junction[0], ln.junction[1]) + train.length / 2 },
+    { name: ln.where, s: ln.table.closestS(ln.portal[0], ln.portal[1]) + train.length / 2 },
+  ], { cruise: 18, dwell: 16 });
   trains.push({
     train, controller, permanent: true,
-    def: { id: 'crystalmine', name: 'Crystal Mine Train', desc: 'Arkansas underground', color: '#3de0ff', cruise: 9 },
+    def: { id: 'mine-' + ln.id, name: ln.train, desc: 'Old mine shunter · comes out in ' + ln.where, color: '#8a5a32', cruise: 18 },
   });
 }
 // the Grand Canyon Railway: a K-36 steam excursion forever working the rim,
@@ -6322,7 +6326,7 @@ initTeleportMenu((name) => {
     hideTeleportMenu();
     warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
     player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
-    toast('⛏ Arkansas Crystal Mine! Walk south into the tunnel. Press E to ride the mine train.', 7000);
+    toast('⛏ Crystal Mine. Four tunnels — pick one. The rusty shunter comes out somewhere new. Press E to ride.', 7500);
     return;
   }
   if (name === 'New York City' || name === '🗽 New York City') {
