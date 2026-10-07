@@ -8,7 +8,7 @@ import {
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
-  WIMBERLEY_POINTS,
+  WIMBERLEY_POINTS, UTAH_MAIN_POINTS,
   PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
 } from './route.js';
 import {
@@ -263,12 +263,14 @@ const tableArizona = new TrackTable(ARIZONA_POINTS);                   // Grand 
 const tableArena = new TrackTable(ARENA_POINTS);                       // Monster Truck Arena ring (standalone)
 const tableSpaceport = new TrackTable(SPACEPORT_POINTS);               // Cape Texas Spaceport (standalone)
 const tableWimberley = new TrackTable(WIMBERLEY_POINTS);               // Wimberley Hills balloon (off the Hill Country Loop)
+const tableUtahMain = new TrackTable(UTAH_MAIN_POINTS);               // Ozark & Utah Main
 const tablesByRoute = {
   main: tableWB, short: tableShort, high: tableHigh,
   woods: tableWoods, summit: tableSummit, coast: tableCoast, south: tableSouth,
   telluride: tableTelluride, northstar: tableNorthstar, pecos: tablePecos,
   gulf2: tableGulf2, trolley: tableTrolley, aspen: tableAspen, houston2: tableHouston2,
   arizona: tableArizona, arena: tableArena, spaceport: tableSpaceport, wimberley: tableWimberley,
+  utahmain: tableUtahMain,
 };
 
 // spur tables: a sampled prefix along the main line, then off into the wild
@@ -465,13 +467,13 @@ const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
-  tableWimberley, aspenBranch.table,
+  tableWimberley, tableUtahMain, aspenBranch.table,
   ...spurs.map(s => s.table), ...yards.map(y => y.table),
   ...sidings.map(s => s.table)], riverTable);
 
-status('Shaping four states of terrain…'); await breathe();
+status('Shaping the land, Arkansas to Utah…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
-  status(`Shaping four states of terrain… ${Math.round(f * 100)}%`);
+  status(`Shaping the land, Arkansas to Utah… ${Math.round(f * 100)}%`);
   await breathe();
 }));
 status('Planting forests along the river…'); await breathe();
@@ -577,6 +579,7 @@ scene.add(buildTrackMeshes(tableAspen, { closed: true }));
 scene.add(buildTrackMeshes(new OffsetTrack(aspenBranch.table, aspenBranch.sJSpur, aspenBranch.viewEnd, 0), { closed: false }));
 // the Grand Canyon Railway, out in the far-southwest Arizona desert
 scene.add(buildTrackMeshes(tableArizona, { closed: true }));
+scene.add(buildTrackMeshes(tableUtahMain, { closed: true }));
 // the Monster Truck Arena ring, on the coastal plain NE of Houston
 scene.add(buildTrackMeshes(tableArena, { closed: true }));
 // the Cape Texas Spaceport oval, out on the southern launch plain
@@ -1026,6 +1029,7 @@ const hideUi = initHideUi();
   initMap([
     // the main loop — bright
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.55)', width: 2 },
+    { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     // the two branch routes — solid but dimmer
     ...branchViews.map(v => ({ pts: sample(v, 0, v.L, 25), color: 'rgba(255,255,255,0.38)', width: 2 })),
     // the secret spurs — faint dashed loops so you can go hunting
@@ -3465,6 +3469,22 @@ for (const ln of arkansasFx.lines) {
   trains.push({
     train, controller, permanent: true,
     def: { id: 'mine-' + ln.id, name: ln.train, desc: 'Old mine shunter · comes out in ' + ln.where, color: '#8a5a32', cruise: 18 },
+  });
+}
+// the Ozark Limited: the new main line, Arkansas across to Utah
+{
+  const cars = [buildGenesis(), buildSuperliner(), buildSuperliner(), buildSuperliner()];
+  const train = new Train('Ozark Limited', tableUtahMain, cars, 40, { maxSpeed: 26 });
+  train.addToScene(scene);
+  const stops = [
+    { name: 'Ozark Junction', s: tableUtahMain.closestS(7200, -800) + train.length / 2 },
+    { name: 'Bonneville', s: tableUtahMain.closestS(-7050, -850) + train.length / 2 },
+    { name: 'Redrock', s: tableUtahMain.closestS(-6400, 380) + train.length / 2 },
+  ];
+  const controller = new NpcController(train, stops, { cruise: 22, dwell: 16 });
+  trains.push({
+    train, controller, permanent: true,
+    def: { id: 'ozarkltd', name: 'Ozark Limited', desc: 'Arkansas to Utah', color: '#d4a24a', cruise: 22 },
   });
 }
 // the Grand Canyon Railway: a K-36 steam excursion forever working the rim,

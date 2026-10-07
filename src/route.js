@@ -94,6 +94,9 @@ export const STATIONS = [
   { name: 'Cape Texas Spaceport', state: 'TX', anchor: [650, 1615], depotColor: 0xe8eef5, route: 'spaceport' },
   { name: 'Mission Control', state: 'TX', anchor: [845, 1717], depotColor: 0xd13b2a, route: 'spaceport' },
   { name: 'Wimberley', state: 'TX', anchor: [-30, 1980], depotColor: 0xf2efe6, route: 'wimberley' },
+  { name: 'Ozark Junction', state: 'AR', anchor: [7200, -800], depotColor: 0x2f6b3a, route: 'utahmain' },
+  { name: 'Bonneville', state: 'UT', anchor: [-7050, -850], depotColor: 0xc4b49a, route: 'utahmain' },
+  { name: 'Redrock', state: 'UT', anchor: [-6400, 380], depotColor: 0xb5462a, route: 'utahmain' },
 ];
 
 // --- branch routes -----------------------------------------------------------
@@ -791,6 +794,9 @@ export const FLAT_PADS = [
   { x: 680, z: -3620, r: 160, y: 16 },   // mine exit — north woods
   { x: 940, z: 4220, r: 150, y: 12 },    // mine exit — south country
   { x: 7620, z: -2480, r: 200, y: 34 },  // mine exit — Ozark ridge
+  { x: 7200, z: -800, r: 110, y: 26 },   // Ozark Junction, Arkansas
+  { x: -7050, z: -850, r: 120, y: 12 },  // Bonneville, Utah
+  { x: -6400, z: 380, r: 110, y: 13 },   // Redrock, Utah
   { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
 ];
 
@@ -798,6 +804,7 @@ export const FLAT_PADS = [
 export const LAKES = [
   { x: 60, z: -1020, r: 95, waterY: 7.2 },
   { x: -500, z: -1080, r: 75, waterY: 8.2 },
+  { x: -8000, z: -80, r: 260, waterY: 9.1 }, // Great Salt Lake, on the Utah side
 ];
 
 // big red-rock buttes in the southern badlands
@@ -941,6 +948,49 @@ export const ROADS = [
     points: [[1430, 440], [2070, 440], [2070, 710], [1430, 710]],
     crossings: [],
   },
+];
+
+// the Ozark & Utah Main: a new main line. It starts in the Arkansas hills,
+// runs west across the north country, crosses a pass on the far side of the
+// Colorado mountains, and comes down into Utah.
+export const UTAH_MAIN_POINTS = [
+  [7200, 26, -800],    // Ozark Junction, AR
+  [6500, 24, -920],
+  [5600, 20, -1080],
+  [4500, 16, -1280],
+  [3200, 13, -1520],
+  [1800, 12, -1760],
+  [400, 13, -2020],
+  [-900, 18, -2220],
+  [-2100, 30, -2360],
+  [-3300, 42, -2420],  // the pass, north of the Colorado towns
+  [-4500, 30, -2120],
+  [-5400, 18, -1680],
+  [-6200, 13, -1220],
+  [-6800, 12, -960],
+  [-7050, 12, -850],   // Bonneville, UT
+  [-7280, 12, -620],
+  [-7420, 12, -280],
+  [-7360, 12, 40],
+  [-7120, 12, 250],
+  [-6760, 13, 340],
+  [-6400, 13, 380],    // Redrock, UT
+  [-5200, 18, -250],
+  [-4000, 24, -900],
+  [-3850, 24, -1650],
+  [-3500, 23, -1900],
+  [-3000, 22, -1700],
+  [-1800, 18, -1750],
+  [-400, 15, -1850],
+  [800, 13, -1750],
+  [2200, 12, -1400],
+  [3400, 13, -1000],
+  [5000, 16, -600],
+  [6400, 22, -420],
+  [7400, 26, -500],
+  [7900, 26, -750],
+  [7700, 26, -980],
+  [7350, 26, -860],
 ];
 
 export const WORLD = {

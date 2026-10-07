@@ -108,6 +108,15 @@ export function heightRaw(x, z) {
     if (gorge > 0) az = lerp(az, -6, gorge);
     h = lerp(h, az, wAZ);
   }
+  // --- Utah: the far side of the Colorado mountains. The high country falls
+  // away into a red-rock basin, then a salt flat, then one more range. ---
+  const wUT = smoothstep(4500, 5300, -x);
+  if (wUT > 0) {
+    const basin = 10 + 2.2 * fbm(x * 0.0032 + 2.2, z * 0.0032, 3);
+    const red = Math.max(0, fbm(x * 0.007 + 19.4, z * 0.007, 3) - 0.42) * 26;
+    const wasatch = smoothstep(7600, 8200, -x) * (16 + 34 * fbm(x * 0.0045 + 6.1, z * 0.0045, 3));
+    h = lerp(h, basin + red + wasatch, wUT);
+  }
   // northwoods lakes sink into the forest floor
   for (const lk of LAKES) {
     const d = Math.hypot(x - lk.x, z - lk.z);
@@ -562,6 +571,15 @@ function zoneColor(x, z, h, out) {
       _ca.set(0xcb9156).lerp(_cb.set(0xab6634), fbm(x * 0.018 + 7, z * 0.018, 2)); // tan desert
     }
     out.lerp(_ca, wAZc * 0.94);
+  }
+  // Utah — pale salt flats down low, red rock up on the benches, snow on the
+  // far range past the basin
+  const wUTc = smoothstep(4500, 5300, -x);
+  if (wUTc > 0) {
+    if (h > 36) _ca.set(0xe7eef2);
+    else if (h > 16) _ca.set(0xc45a32).lerp(_cb.set(0xd4894e), fbm(x * 0.02 + 3, z * 0.02, 2));
+    else _ca.set(0xe7e2d2).lerp(_cb.set(0xd9d3c4), fbm(x * 0.015 + 8, z * 0.015, 2));
+    out.lerp(_ca, wUTc * 0.94);
   }
   // northwoods lakeshores
   for (const lk of LAKES) {
