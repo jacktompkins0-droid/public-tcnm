@@ -113,6 +113,16 @@ export function heightRaw(x, z) {
     const d = Math.hypot(x - lk.x, z - lk.z);
     if (d < lk.r) h = lerp(h, lk.waterY - 2.2, 1 - smoothstep(lk.r * 0.55, lk.r, d));
   }
+  // --- Arkansas: Ozark hills on the new northeast land ---
+  if (x > 5000 && x < 8300 && z > -4200 && z < 200) {
+    const wx = smoothstep(5000, 5550, x) * (1 - smoothstep(7800, 8300, x));
+    const wz = smoothstep(-4200, -3600, z) * (1 - smoothstep(-250, 200, z));
+    const k = wx * wz;
+    if (k > 0) {
+      const hills = 16 + 20 * fbm(x * 0.0032 + 8.2, z * 0.0032, 4);
+      h = lerp(h, hills, k);
+    }
+  }
   // flat building sites
   for (const p of FLAT_PADS) {
     const d = Math.hypot(x - p.x, z - p.z);
@@ -389,14 +399,26 @@ export function resolveBlockers(pos, radius = 0.55) {
   }
 }
 
-// what the player stands on
-export function groundHeightAt(x, z) {
+// what the player stands on. Pass feetY when you have it so a tunnel under a
+// hill does not suck you through the ground, and stairs pick the step you are on.
+export function groundHeightAt(x, z, feetY) {
   let h = heightAt(x, z);
   let under = Infinity;
+  let stair = -Infinity;
+  let stairHit = false;
   for (const zone of INTERIORS) {
-    if (insideZone(zone, x, z)) under = Math.min(under, zone.floorY);
+    if (!insideZone(zone, x, z)) continue;
+    if (feetY == null) {
+      under = Math.min(under, zone.floorY);
+      continue;
+    }
+    if (feetY > zone.ceilY + 1.2) continue;
+    if (zone.floorY > feetY + 1.4) continue;
+    if (zone.floorY > stair) { stair = zone.floorY; stairHit = true; }
   }
-  if (under < Infinity) h = under;
+  if (feetY == null) {
+    if (under < Infinity) h = under;
+  } else if (stairHit) h = stair;
   for (const w of WALKABLES) {
     if (insideZone(w, x, z)) h = Math.max(h, w.topY);
   }
@@ -509,6 +531,16 @@ function zoneColor(x, z, h, out) {
     if (h > 58 || rectBlend(x, z, SITES.aspen, 70) > 0.05) out.lerp(_ca.set(0xeef2f5), 0.85);
     if (rectBlend(x, z, SITES.aspenlake, 30) > 0.05 && h < 71.8) out.lerp(_ca.set(0xcfe6ee), 0.82);
   }
+  // Arkansas — deep green Ozark forest on the new northeast hills
+  if (x > 5000 && x < 8300 && z > -4200 && z < 200 && h > 8) {
+    const wx = smoothstep(5000, 5550, x) * (1 - smoothstep(7800, 8300, x));
+    const wz = smoothstep(-4200, -3600, z) * (1 - smoothstep(-250, 200, z));
+    if (wx * wz > 0.2) {
+      const g = fbm(x * 0.02 + 4, z * 0.02, 2);
+      _ca.setRGB(0.22 + 0.08 * g, 0.48 + 0.1 * g, 0.2 + 0.05 * g);
+      out.lerp(_ca, wx * wz * 0.92);
+    }
+  }
   // wet sandy riverbanks
   if (river) {
     const rn = river.nearest(x, z, 30);
@@ -518,86 +550,196 @@ function zoneColor(x, z, h, out) {
 }
 
 // --- terrain mesh -----------------------------------------------------------
-// async: ~440k vertices of height/color math — yields to the browser every
-// chunk so the page stays responsive while it crunches
-export async function buildTerrain(onTick) {
-  const segX = Math.round(WORLD.sizeX / 9.13);
-  const segZ = Math.round(WORLD.sizeZ / 9.13);
-  const geo = new THREE.PlaneGeometry(WORLD.sizeX, WORLD.sizeZ, segX, segZ);
+// The map is big. Tiles inside the old map are built at startup. Tiles out in
+// the new land are built when you get close, and dropped when you leave.
+const TILE = 720;
+const LOAD_R2 = 2800 * 2800;
+const UNLOAD_R2 = 3600 * 3600;
+const HOME = { minX: -4200, maxX: 4200, minZ: -2200, maxZ: 3200 };
+const STEP = 9.13;
+let stream = null;
+let _pineGeo = null;
+
+function tileKey(ix, iz) { return ix + '_' + iz; }
+
+function tileCounts() {
+  return {
+    ix1: Math.ceil(WORLD.sizeX / TILE),
+    iz1: Math.ceil(WORLD.sizeZ / TILE),
+  };
+}
+
+function overlapsHome(ix, iz) {
+  const x0 = WORLD.minX + ix * TILE;
+  const z0 = WORLD.minZ + iz * TILE;
+  return x0 < HOME.maxX && x0 + TILE > HOME.minX && z0 < HOME.maxZ && z0 + TILE > HOME.minZ;
+}
+
+function makeTile(ix, iz, core) {
+  const x0 = WORLD.minX + ix * TILE;
+  const z0 = WORLD.minZ + iz * TILE;
+  const x1 = Math.min(WORLD.maxX, x0 + TILE);
+  const z1 = Math.min(WORLD.maxZ, z0 + TILE);
+  const segX = Math.max(1, Math.round((x1 - x0) / STEP));
+  const segZ = Math.max(1, Math.round((z1 - z0) / STEP));
+  const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   for (let i = 0; i < pos.count; i++) {
-    if (onTick && i > 0 && i % 20000 === 0) await onTick(i / pos.count);
-    const x = pos.getX(i), z = pos.getZ(i);
+    const x = cx + pos.getX(i), z = cz + pos.getZ(i);
     const h = heightAt(x, z);
     pos.setY(i, h);
     zoneColor(x, z, h, _out);
-    // dirt along the rail corridor
     const n = tracks.length ? nearestTrack(x, z, 40) : null;
     if (n && n.d < 14) {
       const w = 1 - smoothstep(5, 14, n.d);
       _out.lerp(_ca.set(0x8a6f52), w * 0.85);
     }
-    // subtle per-vertex variation for the chunky look
     const v = 0.93 + 0.14 * fbm(x * 0.11 + 31, z * 0.11, 1);
     colors[i * 3] = _out.r * v; colors[i * 3 + 1] = _out.g * v; colors[i * 3 + 2] = _out.b * v;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
-  // One giant ground mesh is drawn in full even when you only see a corner of it.
-  // Cut it into tiles so the camera can skip the rest. Looks the same up close.
-  const chunk = 80;
-  const strideX = segX + 1;
-  const srcPos = geo.attributes.position;
-  const srcCol = geo.attributes.color;
-  const group = new THREE.Group();
-  for (let z0 = 0; z0 < segZ; z0 += chunk) {
-    for (let x0 = 0; x0 < segX; x0 += chunk) {
-      const x1 = Math.min(segX, x0 + chunk);
-      const z1 = Math.min(segZ, z0 + chunk);
-      const nx = x1 - x0 + 1;
-      const nz = z1 - z0 + 1;
-      const g = new THREE.BufferGeometry();
-      const nverts = nx * nz;
-      const positions = new Float32Array(nverts * 3);
-      const colors = new Float32Array(nverts * 3);
-      let v = 0;
-      for (let iz = 0; iz < nz; iz++) {
-        for (let ix = 0; ix < nx; ix++) {
-          const src = (z0 + iz) * strideX + (x0 + ix);
-          positions[v * 3] = srcPos.getX(src);
-          positions[v * 3 + 1] = srcPos.getY(src);
-          positions[v * 3 + 2] = srcPos.getZ(src);
-          colors[v * 3] = srcCol.getX(src);
-          colors[v * 3 + 1] = srcCol.getY(src);
-          colors[v * 3 + 2] = srcCol.getZ(src);
-          v++;
-        }
-      }
-      const index = [];
-      for (let iz = 0; iz < nz - 1; iz++) {
-        for (let ix = 0; ix < nx - 1; ix++) {
-          const a = ix + nx * iz;
-          const b = ix + nx * (iz + 1);
-          const c = (ix + 1) + nx * (iz + 1);
-          const d = (ix + 1) + nx * iz;
-          index.push(a, b, d, b, c, d);
-        }
-      }
-      g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      g.setIndex(index);
-      g.computeVertexNormals();
-      const mesh = new THREE.Mesh(g, mat);
-      mesh.receiveShadow = true;
-      mesh.matrixAutoUpdate = false;
-      group.add(mesh);
+  geo.computeBoundingSphere();
+  const mesh = new THREE.Mesh(geo, stream.mat);
+  mesh.position.set(cx, 0, cz);
+  mesh.receiveShadow = true;
+  mesh.matrixAutoUpdate = false;
+  mesh.updateMatrix();
+  stream.group.add(mesh);
+  let trees = null;
+  if (!core) trees = tileTrees(ix, iz, x0, z0, x1, z1);
+  stream.tiles.set(tileKey(ix, iz), { mesh, trees, cx, cz, core });
+}
+
+function tileTrees(ix, iz, x0, z0, x1, z1) {
+  const rng = mulberry32((ix + 50) * 10007 + (iz + 20) * 97);
+  const spots = [];
+  for (let n = 0; n < 28; n++) {
+    const x = x0 + rng() * (x1 - x0);
+    const z = z0 + rng() * (z1 - z0);
+    if (!siteClear(x, z)) continue;
+    const h = heightAt(x, z);
+    if (h < 6 || h > 70 || slopeAt(x, z) > 0.8) continue;
+    spots.push([x, z, h, 0.8 + rng() * 0.9, rng() * Math.PI * 2]);
+  }
+  if (!spots.length || !_pineGeo) return null;
+  const inst = new THREE.InstancedMesh(_pineGeo, PART_MAT, spots.length);
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  const e = new THREE.Euler();
+  for (let i = 0; i < spots.length; i++) {
+    const [x, z, h, sc, yaw] = spots[i];
+    e.set(0, yaw, 0);
+    q.setFromEuler(e);
+    p.set(x, h - 0.15, z);
+    s.set(sc, sc, sc);
+    m.compose(p, q, s);
+    inst.setMatrixAt(i, m);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
+  inst.castShadow = true;
+  inst.matrixAutoUpdate = false;
+  stream.group.add(inst);
+  return inst;
+}
+
+function dropTile(key, tile) {
+  stream.group.remove(tile.mesh);
+  tile.mesh.geometry.dispose();
+  if (tile.trees) stream.group.remove(tile.trees);
+  stream.tiles.delete(key);
+}
+
+function warmDisc(x, z, radTiles) {
+  const { ix1, iz1 } = tileCounts();
+  const fix = Math.floor((x - WORLD.minX) / TILE);
+  const fiz = Math.floor((z - WORLD.minZ) / TILE);
+  for (let dz = -radTiles; dz <= radTiles; dz++) {
+    for (let dx = -radTiles; dx <= radTiles; dx++) {
+      const ix = fix + dx, iz = fiz + dz;
+      if (ix < 0 || iz < 0 || ix >= ix1 || iz >= iz1) continue;
+      if (!stream.tiles.has(tileKey(ix, iz))) makeTile(ix, iz, false);
     }
   }
-  geo.dispose();
+}
+
+function fillQueue(x, z) {
+  const { ix1, iz1 } = tileCounts();
+  const rad = Math.ceil(Math.sqrt(LOAD_R2) / TILE) + 1;
+  const fix = Math.floor((x - WORLD.minX) / TILE);
+  const fiz = Math.floor((z - WORLD.minZ) / TILE);
+  const queue = [];
+  for (let iz = fiz - rad; iz <= fiz + rad; iz++) {
+    for (let ix = fix - rad; ix <= fix + rad; ix++) {
+      if (ix < 0 || iz < 0 || ix >= ix1 || iz >= iz1) continue;
+      if (stream.tiles.has(tileKey(ix, iz))) continue;
+      const cx = WORLD.minX + (ix + 0.5) * TILE;
+      const cz = WORLD.minZ + (iz + 0.5) * TILE;
+      const dx = cx - x, dz = cz - z;
+      if (dx * dx + dz * dz > LOAD_R2) continue;
+      queue.push([ix, iz, dx * dx + dz * dz]);
+    }
+  }
+  queue.sort((a, b) => a[2] - b[2]);
+  stream.queue = queue;
+}
+
+// async: the home map is built now; the new land waits until you go there
+export async function buildTerrain(onTick) {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  stream = { group, mat, tiles: new Map(), queue: [], focusX: 400, focusZ: 200 };
+  _pineGeo = mergeParts([
+    { geo: new THREE.CylinderGeometry(0.32, 0.45, 2.4, 6), color: 0x5c4028, y: 1.2 },
+    { geo: new THREE.ConeGeometry(2.6, 4.2, 7), color: 0x2c5f33, y: 4.0 },
+    { geo: new THREE.ConeGeometry(1.9, 3.4, 7), color: 0x347039, y: 6.6 },
+    { geo: new THREE.ConeGeometry(1.2, 2.4, 7), color: 0x3d7d40, y: 8.8 },
+  ]);
+  const { ix1, iz1 } = tileCounts();
+  const jobs = [];
+  for (let iz = 0; iz < iz1; iz++) {
+    for (let ix = 0; ix < ix1; ix++) if (overlapsHome(ix, iz)) jobs.push([ix, iz]);
+  }
+  for (let n = 0; n < jobs.length; n++) {
+    if (onTick && n % 2 === 0) await onTick(n / jobs.length);
+    makeTile(jobs[n][0], jobs[n][1], true);
+  }
   return group;
+}
+
+// Call each frame with the camera. Builds one new tile, drops far ones.
+export function updateTerrainStream(x, z) {
+  if (!stream) return;
+  const jump = (x - stream.focusX) * (x - stream.focusX) + (z - stream.focusZ) * (z - stream.focusZ);
+  stream.focusX = x;
+  stream.focusZ = z;
+  if (jump > 700 * 700) warmDisc(x, z, 1);
+  if (!stream.queue.length || jump > 400 * 400) fillQueue(x, z);
+  if (stream.queue.length) {
+    const job = stream.queue.shift();
+    if (!stream.tiles.has(tileKey(job[0], job[1]))) makeTile(job[0], job[1], false);
+  }
+  let dropped = 0;
+  for (const [key, tile] of stream.tiles) {
+    if (tile.core) continue;
+    const dx = tile.cx - x, dz = tile.cz - z;
+    if (dx * dx + dz * dz > UNLOAD_R2) {
+      dropTile(key, tile);
+      if (++dropped >= 2) break;
+    }
+  }
+}
+
+// Build the tiles under a teleport right away so you don't fall into a hole.
+export function warmTerrain(x, z) {
+  if (!stream) return;
+  stream.focusX = x;
+  stream.focusZ = z;
+  warmDisc(x, z, 1);
+  fillQueue(x, z);
 }
 
 // --- scenery (instanced trees, cacti, rocks) ---------------------------------
@@ -641,8 +783,8 @@ async function scatter(rng, count, accept, onTick) {
   while (out.length < count && tries < count * 14) {
     tries++;
     if (onTick && tries % 1500 === 0) await onTick();
-    const x = WORLD.minX + rng() * WORLD.sizeX;
-    const z = WORLD.minZ + rng() * WORLD.sizeZ;
+    const x = HOME.minX + rng() * (HOME.maxX - HOME.minX);
+    const z = HOME.minZ + rng() * (HOME.maxZ - HOME.minZ);
     if (!siteClear(x, z)) continue;
     if (accept(x, z)) out.push([x, z]);
   }

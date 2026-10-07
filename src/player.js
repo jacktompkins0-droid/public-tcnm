@@ -256,7 +256,7 @@ export class Player {
     pos.z = play.z;
     resolveBlockers(pos); // buildings are solid
 
-    const ground = groundHeightAt(pos.x, pos.z);
+    const ground = groundHeightAt(pos.x, pos.z, pos.y);
     if (this.onGround && jump) {
       this.vel.y = JUMP * Math.sqrt(this.scale);
       this.onGround = false;
@@ -452,7 +452,7 @@ export class Player {
     car.group.localToWorld(this._tmp);
     car.group.remove(this.group);
     scene.add(this.group);
-    const gy = groundHeightAt(this._tmp.x, this._tmp.z);
+    const gy = groundHeightAt(this._tmp.x, this._tmp.z, this._tmp.y);
     this.group.position.set(this._tmp.x, Math.max(gy, this._tmp.y - 6), this._tmp.z);
     this.group.position.y = gy + 0.1;
     this.legL.rotation.x = 0; this.legR.rotation.x = 0;

@@ -786,6 +786,7 @@ export const FLAT_PADS = [
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
   { x: 650, z: 1820, r: 340, y: 14 },    // Cape Texas Spaceport launch plain
   { x: 40, z: 2500, r: 340, y: 14 },     // Spaceport Airfield — south of the launch loop, on the new land
+  { x: 6400, z: -1280, r: 130, y: 24 },  // Arkansas Crystal Mine yard
   { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
 ];
 
@@ -939,8 +940,9 @@ export const ROADS = [
 ];
 
 export const WORLD = {
-  sizeX: 8400, sizeZ: 5400,
-  minX: -4200, maxX: 4200, minZ: -2200, maxZ: 3200,
+  // 4× the land, grown on every side. The old map sits in the middle.
+  sizeX: 16800, sizeZ: 10800,
+  minX: -8400, maxX: 8400, minZ: -4900, maxZ: 5900,
 };
 
 /**

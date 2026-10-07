@@ -37,12 +37,13 @@ import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from
 import { buildScuderia } from './scuderia.js';
 import { buildDriveIn } from './drivein.js';
 import { buildMovieSet } from './movieset.js';
+import { buildArkansas } from './arkansas.js';
 import { buildFarm } from './farm.js';
 import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './farmstock.js';
 import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes } from './track.js';
-import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, groundHeightAt, heightAt, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
+import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
 import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels } from './structures.js';
 import {
   buildDiesel, buildSteamLoco, buildTender, buildCoach,
@@ -475,6 +476,7 @@ scene.add(await buildTerrain(async (f) => {
 }));
 status('Planting forests along the river…'); await breathe();
 scene.add(await buildScenery(breathe));
+const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
 const clouds = buildClouds();
 scene.add(clouds);
@@ -1033,6 +1035,7 @@ const hideUi = initHideUi();
     })),
     // the Austin subway — dashed blue, deep underground
     { pts: sample(subwayFx.table, 0, subwayFx.table.L, 20), color: 'rgba(110,200,255,0.55)', width: 1.5, dash: [2, 3] },
+    { pts: sample(arkansasFx.table, 0, arkansasFx.table.L, 16), color: 'rgba(80,220,190,0.7)', width: 1.6, dash: [3, 3] },
     // ultra secret metro — faint cyan dashes (only visible if you look closely)
     { pts: sample(secretMetroFx.table, 0, secretMetroFx.table.L, 12), color: 'rgba(61,224,255,0.35)', width: 1.2, dash: [1, 4] },
     // the standalone short lines
@@ -1042,7 +1045,7 @@ const hideUi = initHideUi();
     { pts: sample(tableSpaceport, 0, tableSpaceport.L, 16), color: 'rgba(150,205,255,0.6)', width: 1.5 },
     // 4th arg: tapping a switch square on the Big Map throws that junction.
     // `idx` indexes the same `junctions` array passed to updateMap() each frame.
-  ], [...stations, museumFx.marker], WORLD, (idx) => {
+  ], [...stations, museumFx.marker, arkansasFx.marker], WORLD, (idx) => {
     const j = junctions[idx];
     if (j) setJunction(j, j.state === 'main' ? 'branch' : 'main');
   });
@@ -3444,6 +3447,20 @@ const shadowMetroDef = {
   trains.push({
     train, controller, permanent: true,
     def: { id: 'pecosore', name: 'Pecos Valley Ore', desc: 'Badlands short line', color: '#b05c38', cruise: 9 },
+  });
+}
+// the Crystal Mine train: loops under the Arkansas hills and never comes up
+{
+  const cars = buildMineSubwayConsist();
+  const train = new Train('Crystal Mine Train', arkansasFx.table, cars, 20, { maxSpeed: 11 });
+  train.addToScene(scene);
+  const controller = new NpcController(train, [
+    { name: 'Crystal Cavern', s: arkansasFx.table.closestS(6400, -1488) + train.length / 2 },
+    { name: 'Deep Shaft', s: arkansasFx.table.closestS(6400, -1872) + train.length / 2 },
+  ], { cruise: 9, dwell: 14 });
+  trains.push({
+    train, controller, permanent: true,
+    def: { id: 'crystalmine', name: 'Crystal Mine Train', desc: 'Arkansas underground', color: '#3de0ff', cruise: 9 },
   });
 }
 // the Grand Canyon Railway: a K-36 steam excursion forever working the rim,
@@ -5929,6 +5946,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'Shadow Key', state: '🕵 secret spy base' },
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
+        { name: 'Arkansas Crystal Mine', state: '⛏ underground mine train' },
         { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
         ...newYorkFx.landmarks.map((lm) => ({
           name: `${lm.emoji} ${lm.name}`,
@@ -6298,6 +6316,13 @@ initTeleportMenu((name) => {
       localStorage.setItem('tcnm_discovered', JSON.stringify([...discovered]));
     } catch (e) { /* ignore */ }
     toast('🕵 Welcome to Shadow Key! Walk up to an agent in a dark suit and press E for a secret mission.', 8000);
+    return;
+  }
+  if (name === 'Arkansas Crystal Mine') {
+    hideTeleportMenu();
+    warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
+    player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
+    toast('⛏ Arkansas Crystal Mine! Walk south into the tunnel. Press E to ride the mine train.', 7000);
     return;
   }
   if (name === 'New York City' || name === '🗽 New York City') {
@@ -7498,6 +7523,7 @@ function frame() {
   BB('smoke');
   smoke.update(dt);
   updateClouds(clouds, dt);
+  updateTerrainStream(camera.position.x, camera.position.z);
   BB('birthday');
   birthdayFx.update(dt, trains);
   BB('america250');
