@@ -601,10 +601,11 @@ function createGame(ctx, env) {
     g.v = clamp(g.v, -REV_MAX, vcap);
     if (nd > ASPHALT_EDGE) g.v *= (1 - 0.25 * dt);  // light grass drag (still driveable off-road)
 
-    // steering: needs motion; eases off a touch at top speed; inverts in reverse
+    // steering: needs motion; eases off a touch at top speed; inverts in reverse.
+    // subtract so A/← turns left and D/→ turns right (same as the karts).
     if (steer && Math.abs(g.v) > 0.25) {
       const grip = 1 - 0.18 * (Math.abs(g.v) / VMAX);
-      g.heading += steer * STEER_RATE * grip * dt * Math.sign(g.v) *
+      g.heading -= steer * STEER_RATE * grip * dt * Math.sign(g.v) *
         clamp(Math.abs(g.v) / 3, 0.5, 1);
     }
 
