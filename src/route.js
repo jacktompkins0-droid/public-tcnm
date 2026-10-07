@@ -106,20 +106,20 @@ const CUTOFF_POINTS = [
 ];
 
 // The Silverpeak High Line: climbs the canyon's south wall — you can look down
-// at main-line trains on the riverbank below — through Silverpeak, then swings
-// around the far west side to rejoin the main at Eagle Pass Summit.
+// at the river, but the line stays BESIDE the other tracks, never stacked on them.
 const HIGHLINE_POINTS = [
   [-1190, 21, -290],
   [-1330, 30, -370],
   [-1470, 38, -430],
   [-1600, 45, -462],
   [-1700, 50, -480],  // Silverpeak
-  [-1850, 47, -395],
-  [-1950, 44, -250],
-  [-2030, 42.5, -120],
-  [-2040, 41, 20],
-  [-1990, 39.5, 100],
-  [-1925, 38.6, 126], // converging alongside the main into Eagle Pass
+  [-1580, 48, -340],  // south, clear of the canyon rails
+  [-1460, 46, -180],
+  [-1440, 44, -20],
+  [-1520, 42, 70],
+  [-1700, 40.4, 120],
+  [-1850, 39.3, 132],
+  [-1925, 38.6, 126], // alongside the main into Eagle Pass
 ];
 
 // Short Loop: main line to the cutoff junction, across the cutoff, back along
@@ -172,23 +172,22 @@ export const WOODS_POINTS = [
   ...ROUTE_POINTS.slice(rpIndex(-420, -242)),
 ];
 
-// Snowridge Summit Line: leaves the hairpin leg, climbs west through a SPIRAL
-// LOOP (it crosses over itself on a trestle!) to the ski town, and swings
-// back down to the west apex.
+// Snowridge Summit Line: leaves the hairpin leg, climbs west through a wide
+// loop (the upper pass stays beside the lower one — nothing stacked on the
+// rails) to the ski town, and swings back down to the west apex.
 const SUMMIT_LINE = [
   [-2060, 42, -60],
   [-2180, 45, -120],
   [-2330, 49, -110],
   [-2470, 54, -40],
-  [-2580, 58, 30],     // spiral: pass UNDER here…
+  [-2580, 58, 30],
   [-2700, 62, 90],
   [-2820, 65, 40],
   [-2880, 68, -60],
-  [-2820, 72, -160],
-  [-2690, 75, -170],
-  [-2590, 77, -90],
-  [-2600, 79, 10],
-  [-2700, 82, 120],    // …and OVER here, 20m above your own track
+  [-3020, 72, -200],
+  [-3140, 76, -40],
+  [-3120, 80, 160],
+  [-2940, 83, 260],    // upper pass stays west of the lower rails
   [-2780, 84, 180],    // Snowridge ski town
   [-2862, 81, 225],
   [-2890, 80, 278],
@@ -273,9 +272,10 @@ const spIndex = (x, z) => {
 
 // The Wimberley Hills Line: a no-reverse BALLOON off the Hill Country Loop. It
 // peels south off the gorge stretch, flies the Cypress Creek viaduct, climbs a
-// tall green Hill Country massif through switchbacks and a SPIRAL LOOP (it crosses
-// over itself on a trestle!) to the summit town of Wimberley — the Chapel on the
-// overlook, the Square, Blue Hole, Market Days — then sweeps back down to the loop.
+// tall green Hill Country massif through switchbacks (the return pass stays
+// beside the climb — nothing stacked on the rails) to the summit town of
+// Wimberley — the Chapel on the overlook, the Square, Blue Hole, Market Days —
+// then sweeps back down to the loop.
 const WIMBERLEY_LINE = [
   [-398, 15, 1450],   // peel south off the loop and start to climb
   [-418, 18, 1563],   // ── the Cypress Creek VIADUCT (tall timber trestle) ──
@@ -284,17 +284,20 @@ const WIMBERLEY_LINE = [
   [-200, 31, 1853],
   [-123, 35, 1937],
   [-135, 38, 2046],   // switchback — wrap the upper bowl
-  [-202, 42, 2119],
-  [-298, 46, 2094],
-  [-337, 49, 1991],
-  [-296, 51, 1890],   // SPIRAL: pass UNDER here…
-  [-212, 53, 1874],
-  [-98, 56, 1929],
+  [-40, 42, 2140],
+  [80, 46, 2120],
+  [160, 49, 2020],
+  [150, 52, 1920],    // upper pass, east of the climb
+  [60, 54, 1880],
+  [-20, 56, 1960],
   [-30, 58, 1980],    // summit shelf — Wimberley town & the overlook
   [26, 55, 2037],
-  [76, 54, 2047],     // the balloon turnaround around the town green
-  [90, 52, 1974],
-  [73, 48, 1879],     // …and OVER the spiral crossover, ~21m above your climb
+  [76, 54, 2047],
+  [180, 53, 2088],
+  [300, 51.5, 2060],
+  [380, 49, 1960],
+  [360, 46, 1840],    // east of the climb — not above it
+  [220, 42, 1740],
   [30, 39, 1732],
   [-41, 30, 1612],    // descend the east flank back toward the loop
   [-131, 23, 1514],   // gliding in beside the loop for the merge at [-180,1390]
@@ -306,14 +309,14 @@ export const WIMBERLEY_POINTS = [
   ...SOUTH_POINTS.slice(spIndex(-380, 1330) + 1),
 ];
 
-// Telluride Extension: leaves the river canyon, bridges the river, bores a
-// TUNNEL clean through the mountain, and climbs the high country to the
-// box-canyon town of Telluride — then sweeps home over the bench.
+// Telluride Extension: leaves the river canyon, bridges the river, and climbs
+// the high country in an open cut — nothing roofs over the rails — to the
+// box-canyon town of Telluride, then sweeps home over the bench.
 const TELLURIDE_LINE = [
   [-1520, 21.5, -565],
   [-1545, 22.5, -625], // river bridge
-  [-1640, 24.0, -720], // tunnel portal — into the dark!
-  [-1950, 27.0, -820], // …and out the other side
+  [-1640, 24.0, -720], // open cut through the ridge
+  [-1950, 27.0, -820],
   [-2250, 31.0, -900],
   [-2600, 37.0, -1000],
   [-2950, 43.0, -1080],
@@ -550,11 +553,8 @@ export const SPACEPORT_POINTS = [
   [845, 14, 1717],
 ];
 
-// tunnel bores: between these segment endpoints the mountain stays OVER the
-// track (no carve) — a tube and portals are built by structures.js
-export const TUNNELS = [
-  { x1: -1640, z1: -720, x2: -1950, z2: -820, r: 14 },
-];
+// Nothing is built over the rails. Mountain cuts stay open sky.
+export const TUNNELS = [];
 
 // little airports — fly between them to cross the map in style.
 // Positions are chosen so each runway strip stays clear of tracks, stations,
@@ -830,13 +830,12 @@ export const TRESTLES = [
   { x: -1130, z: 385, r: 70, depth: 13 },   // dry ravine on the descent
   { x: 523, z: -562, r: 55, depth: 6 },     // Northwoods river bridge (east)
   { x: -540, z: -585, r: 55, depth: 6 },    // Northwoods river bridge (west)
-  { x: -2645, z: 62, r: 100, depth: 8, floor: 52 }, // Snowridge spiral crossover (two heights)
+  { x: -2645, z: 62, r: 100, depth: 8, floor: 52 }, // Snowridge loop — valley under the climb, nothing stacked above
   { x: 2360, z: -112, r: 60, depth: 4 },    // Gulf Coast lagoon causeway
   { x: -80, z: 1395, r: 60, depth: 14 },    // the badlands gorge — high bridge
   { x: -1540, z: -595, r: 50, depth: 5 },   // Telluride Extension river bridge
   { x: 1305, z: -545, r: 50, depth: 5 },    // North Star river bridge (east)
   { x: 1080, z: -575, r: 50, depth: 5 },    // North Star river bridge (west)
-  { x: -1928, z: -262, r: 40, depth: 8, floor: 24 },  // High Line over the Telluride return
   // Galveston Bay causeways — keep the bay water under the bridges (suppress fill)
   { x: 3170, z: 1630, r: 65, depth: 5 },   // east causeway
   { x: 3150, z: 1735, r: 65, depth: 5 },
@@ -846,7 +845,6 @@ export const TRESTLES = [
   { x: 2372, z: 1645, r: 60, depth: 5 },
   { x: -3960, z: 1182, r: 95, depth: 22, floor: -6 }, // the Grand Canyon — Arizona's high bridge
   { x: -405, z: 1610, r: 55, depth: 16 },   // Wimberley — the Cypress Creek viaduct
-  { x: -150, z: 1898, r: 62, depth: 8, floor: 33 }, // Wimberley — the spiral crossover (two heights)
 ];
 
 // unmarked spur lines: junction sits at an EXACT main-line control point,
