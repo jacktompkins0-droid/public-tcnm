@@ -155,7 +155,9 @@ export function heightRaw(x, z) {
     if (wMT > 0) h = lerp(h, SITES.arena.ground, wMT);
   }
   // --- Aspen: a snowy range rising out of the SW badlands (relocated here) ---
-  if (x > -1640 && x < -820 && z > 780 && z < 1740) {
+  // The range continues south onto the bigger map so Aspen Mountain Regional
+  // can sit off the ski-loop rails.
+  if (x > -1900 && x < -700 && z > 780 && z < 2700) {
     // the massif: terrain swells up toward the shelf so Aspen sits on a real
     // mountain instead of a flat table floating over the desert
     const dm = Math.hypot(x - (-1250), z - 1385);
@@ -163,6 +165,11 @@ export function heightRaw(x, z) {
       const k = 1 - smoothstep(150, 360, dm);
       const peak = 70 + 7 * fbm(x * 0.02 + 51, z * 0.02, 3);
       h = lerp(h, peak, k * k * (3 - 2 * k));
+    }
+    const da = Math.hypot(x - (-1300), z - 1980);
+    if (da < 780) {
+      const k = 1 - smoothstep(360, 780, da);
+      h = lerp(h, 72, k * k * (3 - 2 * k));
     }
     // a draw the lower spur climbs, so the rail rides in a shallow cut up the
     // mountainside (a deep cut leaks terrain over the rails — the mesh-interp bug;
@@ -514,7 +521,8 @@ function zoneColor(x, z, h, out) {
 // async: ~440k vertices of height/color math — yields to the browser every
 // chunk so the page stays responsive while it crunches
 export async function buildTerrain(onTick) {
-  const segX = 920, segZ = 480; // ~9.1m quads — fine enough to show the rail bench in the mountains
+  const segX = Math.round(WORLD.sizeX / 9.13);
+  const segZ = Math.round(WORLD.sizeZ / 9.13);
   const geo = new THREE.PlaneGeometry(WORLD.sizeX, WORLD.sizeZ, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
