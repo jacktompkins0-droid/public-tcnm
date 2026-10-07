@@ -1,0 +1,962 @@
+// route.js — the TCNM main line: a big loop from Texas, across the New Mexico
+// desert, up into the Colorado mountains and back. Units are meters, y is up.
+// Travel direction (increasing s) = west along the north side, east along the south.
+
+export const ROUTE_POINTS = [
+  // x, y(railhead height), z
+  [2045, 1.0, 18],      // the east loop — a smooth balloon end
+  [2072, 1.0, -32],     // east apex (Gulf Coast junction)
+  [2040, 1.0, -72],
+  [1960, 1.0, -88],
+  [1900, 1.0, -90],     // Harbor Spur junction
+  [1650, 1.5, -150],    // Bandera Junction, TX — yard & station
+  [1400, 2.0, -185],
+  [1050, 2.5, -215],
+  [650, 4.0, -245],     // leaving the Texas plains
+  [250, 5.5, -270],     // Cactus Flats, NM
+  [-200, 7.0, -280],    // Cutoff Junction
+  [-420, 8.6, -242],    // easy S-bend through the scrub
+  [-650, 10.0, -262],   // Old Mine Spur junction
+  [-870, 12.5, -245],
+  [-1050, 15.0, -235],  // High Line Junction — the mountains begin
+  // — the River Canyon: the line dives north and runs the gorge wall —
+  [-1140, 16.5, -330],  // canyon entrance (trestle over the wash)
+  [-1200, 18.0, -440],  // the Old Mine Spur rejoins here
+  [-1300, 19.5, -505],
+  [-1450, 21.0, -540],  // squeezed between the cliffs and the river
+  [-1620, 22.5, -555],
+  [-1790, 24.0, -555],
+  // — the Great Horseshoe: wrap the ravine head and double back east —
+  [-1960, 26.0, -500],
+  [-2050, 28.0, -390],  // horseshoe apex (trestle over the ravine)
+  [-2010, 30.0, -290],
+  [-1890, 31.5, -250],
+  [-1760, 33.0, -235],  // running the bench — look down at the canyon you climbed
+  // — Summit Hairpin: one more switchback to the top of the world —
+  [-1650, 34.5, -190],
+  [-1600, 36.0, -95],   // hairpin apex
+  [-1670, 37.5, -30],
+  [-1810, 38.5, -5],
+  [-1930, 39.5, 0],
+  [-2012, 40.3, 10],    // west apex — a smooth summit U-turn
+  [-2060, 40.5, 52],
+  [-2040, 40.2, 95],
+  [-1995, 40.0, 100],   // (the Snowridge line rejoins here)
+  [-1880, 38.0, 140],   // Eagle Pass Summit, CO
+  // — descent: long sweeping S-curves down the south slopes —
+  [-1650, 33.0, 195],
+  [-1500, 30.0, 290],
+  [-1310, 27.0, 360],
+  [-1130, 22.0, 385],   // trestle over the dry ravine
+  [-940, 16.0, 345],
+  [-700, 12.0, 292],
+  [-600, 11.0, 270],    // Rio Verde, NM
+  [-150, 7.0, 285],     // Cutoff rejoins
+  [80, 6.2, 281],       // Hill Country Loop rejoins
+  [300, 5.0, 275],      // Salt Flat Spur junction
+  [750, 3.5, 250],      // Six Flags Spur junction
+  [1150, 2.5, 220],     // Raceway Spur junction
+  [1500, 2.0, 180],     // Austin Lead junction
+  [1800, 1.5, 110],
+  [1980, 1.0, 40],      // closes back to the east apex
+];
+
+// find the index of a control point by its x,z — keeps branch slices honest
+// even when the main line gains or loses points.
+const rpIndex = (x, z) => {
+  const i = ROUTE_POINTS.findIndex((p) => p[0] === x && p[2] === z);
+  if (i < 0) throw new Error(`route point ${x},${z} missing`);
+  return i;
+};
+
+export const STATIONS = [
+  { name: 'Bandera Junction', state: 'TX', anchor: [1650, -150], depotColor: 0xc9a23f, route: 'main' },
+  { name: 'Cactus Flats', state: 'NM', anchor: [250, -270], depotColor: 0xc98e5a, route: 'main' },
+  { name: 'Eagle Pass Summit', state: 'CO', anchor: [-1880, 140], depotColor: 0x2e5d3e, route: 'main' },
+  { name: 'Rio Verde', state: 'NM', anchor: [-600, 270], depotColor: 0xe8e2d4, route: 'main' },
+  { name: 'Mesa Wells', state: 'NM', anchor: [-430, -10], depotColor: 0xb05c38, route: 'short' },
+  { name: 'Silverpeak', state: 'CO', anchor: [-1700, -480], depotColor: 0x3e5d8a, route: 'high' },
+  { name: 'Pinewood Camp', state: 'CO', anchor: [-100, -1280], depotColor: 0x6e5236, route: 'woods' },
+  { name: 'Snowridge', state: 'CO', anchor: [-2780, 180], depotColor: 0xdde6ee, route: 'summit' },
+  { name: 'Sandy Pier', state: 'TX', anchor: [2540, -110], depotColor: 0x4ab3c9, route: 'coast' },
+  { name: 'San Antonio', state: 'TX', anchor: [420, 1290], depotColor: 0xc9b08a, route: 'south' },
+  { name: 'New Braunfels', state: 'TX', anchor: [800, 1150], depotColor: 0x8ab06a, route: 'south' },
+  { name: 'Telluride', state: 'CO', anchor: [-3550, -1210], depotColor: 0x9e3a3a, route: 'telluride' },
+  { name: 'Moose Hollow', state: 'CO', anchor: [40, -1560], depotColor: 0x4a6b38, route: 'northstar' },
+  { name: 'Pecos Junction', state: 'NM', anchor: [-1950, 1050], depotColor: 0xb05c38, route: 'pecos' },
+  { name: 'Rattlesnake Flats', state: 'NM', anchor: [-2400, 1650], depotColor: 0xc98e5a, route: 'pecos' },
+  { name: 'Houston Union Station', state: 'TX', anchor: [2300, 1300], depotColor: 0x9c6a3a, route: 'gulf2' },
+  { name: 'Galveston', state: 'TX', anchor: [2760, 1948], depotColor: 0x3a8c9e, route: 'gulf2' },
+  { name: 'Aspen', state: 'CO', anchor: [-1255, 1520], depotColor: 0xdfe7ef, route: 'aspen' },
+  { name: 'Monster Truck Arena', state: 'TX', anchor: [2900, 1165], depotColor: 0xd23b2a, route: 'arena' },
+  { name: 'Williams', state: 'AZ', anchor: [-2880, 925], depotColor: 0xb4502a, route: 'arizona' },
+  { name: 'Grand Canyon Village', state: 'AZ', anchor: [-3700, 1430], depotColor: 0xd9b98a, route: 'arizona' },
+  { name: 'Cape Texas Spaceport', state: 'TX', anchor: [650, 1615], depotColor: 0xe8eef5, route: 'spaceport' },
+  { name: 'Mission Control', state: 'TX', anchor: [845, 1717], depotColor: 0xd13b2a, route: 'spaceport' },
+  { name: 'Wimberley', state: 'TX', anchor: [-30, 1980], depotColor: 0xf2efe6, route: 'wimberley' },
+];
+
+// --- branch routes -----------------------------------------------------------
+// The Mesa Wells Cutoff: leaves the north leg in the desert, cuts straight
+// south past Mesa Wells, and rejoins the south leg — a short loop.
+const CUTOFF_POINTS = [
+  [-340, 7.5, -170],
+  [-430, 8.0, -10],   // Mesa Wells
+  [-360, 7.5, 160],
+];
+
+// The Silverpeak High Line: climbs the canyon's south wall — you can look down
+// at main-line trains on the riverbank below — through Silverpeak, then swings
+// around the far west side to rejoin the main at Eagle Pass Summit.
+const HIGHLINE_POINTS = [
+  [-1190, 21, -290],
+  [-1330, 30, -370],
+  [-1470, 38, -430],
+  [-1600, 45, -462],
+  [-1700, 50, -480],  // Silverpeak
+  [-1850, 47, -395],
+  [-1950, 44, -250],
+  [-2030, 42.5, -120],
+  [-2040, 41, 20],
+  [-1990, 39.5, 100],
+  [-1925, 38.6, 126], // converging alongside the main into Eagle Pass
+];
+
+// Short Loop: main line to the cutoff junction, across the cutoff, back along
+// the south leg from the cutoff's rejoin point.
+export const SHORT_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-200, -280) + 1),
+  ...CUTOFF_POINTS,
+  ...ROUTE_POINTS.slice(rpIndex(-150, 285)),
+];
+
+// High Loop: main line to the high line junction, over the peaks, rejoin at
+// Eagle Pass Summit, then the rest of the main loop.
+export const HIGH_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-1050, -235) + 1),
+  ...HIGHLINE_POINTS,
+  ...ROUTE_POINTS.slice(rpIndex(-1880, 140)),
+];
+
+// =============================================================================
+// THE BIG EXPANSION — four new branch circuits into brand-new country
+// =============================================================================
+
+// Northwoods Line: crosses the river on a tall bridge into pine-and-lake
+// country — logging camp, sawmill — and back over a second bridge.
+const WOODS_LINE = [
+  [560, 4.6, -282],    // peels off westward, then hooks north
+  [480, 5.0, -345],
+  [468, 5.6, -450],
+  [515, 6.5, -545],    // river bridge #1
+  [575, 7.2, -655],
+  [545, 7.9, -810],
+  [350, 8.5, -1000],
+  [150, 9.5, -1150],
+  [-100, 10.0, -1280], // Pinewood Camp
+  [-350, 10.5, -1380],
+  [-600, 11.0, -1340],
+  [-800, 12.0, -1180], // the sawmill
+  [-890, 13.0, -1000],
+  [-870, 12.5, -800],
+  [-700, 11.5, -680],
+  [-560, 10.5, -600],  // river bridge #2
+  [-380, 9.5, -460],
+  [-300, 9.0, -380],
+  [-250, 8.8, -300],
+  [-305, 8.7, -250],   // swinging in beside the main line for the merge
+];
+export const WOODS_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(650, -245) + 1),
+  ...WOODS_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(-420, -242)),
+];
+
+// Snowridge Summit Line: leaves the hairpin leg, climbs west through a SPIRAL
+// LOOP (it crosses over itself on a trestle!) to the ski town, and swings
+// back down to the west apex.
+const SUMMIT_LINE = [
+  [-2060, 42, -60],
+  [-2180, 45, -120],
+  [-2330, 49, -110],
+  [-2470, 54, -40],
+  [-2580, 58, 30],     // spiral: pass UNDER here…
+  [-2700, 62, 90],
+  [-2820, 65, 40],
+  [-2880, 68, -60],
+  [-2820, 72, -160],
+  [-2690, 75, -170],
+  [-2590, 77, -90],
+  [-2600, 79, 10],
+  [-2700, 82, 120],    // …and OVER here, 20m above your own track
+  [-2780, 84, 180],    // Snowridge ski town
+  [-2862, 81, 225],
+  [-2890, 80, 278],
+  [-2812, 78, 318],
+  [-2700, 74, 330],
+  [-2520, 66, 330],
+  [-2360, 57, 290],
+  [-2220, 50, 220],
+  [-2120, 46, 150],
+  [-2090, 43.5, 85],  // gliding down beside the apex for the merge
+];
+export const SUMMIT_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-1930, 0) + 1),
+  ...SUMMIT_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(-1995, 100)),
+];
+
+// Gulf Coast Line: a balloon loop east of the apex — causeway over the
+// lagoon, Sandy Pier beach town, and back along the shore.
+const COAST_LINE = [
+  [2096, 1.0, -76],   // straight off the apex, no lurch
+  [2160, 1.0, -95],
+  [2300, 1.0, -90],
+  [2420, 1.2, -130],   // causeway over the lagoon
+  [2540, 1.5, -110],   // Sandy Pier
+  [2620, 1.5, -10],
+  [2600, 1.4, 90],
+  [2480, 1.3, 130],
+  [2330, 1.2, 100],
+  [2180, 1.1, 30],
+  [2040, 1.0, -50],
+];
+export const COAST_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(2072, -32) + 1),
+  ...COAST_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(1900, -90)),
+];
+
+// Hill Country Loop: south through the red-rock badlands, over the deep
+// gorge, through San Antonio and New Braunfels (hi, Gruene!), then home.
+const SOUTH_LINE = [
+  [-630, 12.0, 302],  // hugs the main for a moment, then peels south
+  [-622, 12.3, 370],
+  [-680, 13.0, 440],
+  [-800, 14.0, 560],
+  [-820, 15.0, 720],
+  [-790, 15.0, 900],   // badlands buttes
+  [-700, 15.0, 1080],
+  [-560, 15.0, 1220],  // the arches
+  [-380, 14.0, 1330],
+  [-180, 13.0, 1390],  // the gorge — high bridge
+  [20, 12.0, 1400],
+  [220, 10.5, 1350],
+  [420, 9.0, 1290],    // San Antonio
+  [620, 8.0, 1230],
+  [800, 7.0, 1150],    // New Braunfels
+  [872, 6.0, 1042],    // Gruene on the riverbend
+  [880, 6.0, 1000],
+  [845, 6.0, 962],
+  [780, 6.0, 960],
+  [600, 6.2, 900],
+  [420, 6.5, 820],
+  [300, 6.8, 700],
+  [160, 6.8, 580],     // grade crossing with the highway
+  [40, 6.6, 440],
+  [-5, 6.4, 360],
+  [45, 6.3, 305],
+];
+export const SOUTH_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-700, 292) + 1),
+  ...SOUTH_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(80, 281)),
+];
+
+// find a control point's index inside the Hill Country Loop (the Wimberley
+// balloon hangs off this loop rather than off the main line)
+const spIndex = (x, z) => {
+  const i = SOUTH_POINTS.findIndex((p) => p[0] === x && p[2] === z);
+  if (i < 0) throw new Error(`south point ${x},${z} missing`);
+  return i;
+};
+
+// The Wimberley Hills Line: a no-reverse BALLOON off the Hill Country Loop. It
+// peels south off the gorge stretch, flies the Cypress Creek viaduct, climbs a
+// tall green Hill Country massif through switchbacks and a SPIRAL LOOP (it crosses
+// over itself on a trestle!) to the summit town of Wimberley — the Chapel on the
+// overlook, the Square, Blue Hole, Market Days — then sweeps back down to the loop.
+const WIMBERLEY_LINE = [
+  [-398, 15, 1450],   // peel south off the loop and start to climb
+  [-418, 18, 1563],   // ── the Cypress Creek VIADUCT (tall timber trestle) ──
+  [-374, 22, 1683],
+  [-284, 27, 1780],   // long climbing sweep up the west flank
+  [-200, 31, 1853],
+  [-123, 35, 1937],
+  [-135, 38, 2046],   // switchback — wrap the upper bowl
+  [-202, 42, 2119],
+  [-298, 46, 2094],
+  [-337, 49, 1991],
+  [-296, 51, 1890],   // SPIRAL: pass UNDER here…
+  [-212, 53, 1874],
+  [-98, 56, 1929],
+  [-30, 58, 1980],    // summit shelf — Wimberley town & the overlook
+  [26, 55, 2037],
+  [76, 54, 2047],     // the balloon turnaround around the town green
+  [90, 52, 1974],
+  [73, 48, 1879],     // …and OVER the spiral crossover, ~21m above your climb
+  [30, 39, 1732],
+  [-41, 30, 1612],    // descend the east flank back toward the loop
+  [-131, 23, 1514],   // gliding in beside the loop for the merge at [-180,1390]
+];
+// the branch table embeds the loop's prefix/suffix so transfers line up exactly
+export const WIMBERLEY_POINTS = [
+  ...SOUTH_POINTS.slice(0, spIndex(-380, 1330) + 1),
+  ...WIMBERLEY_LINE,
+  ...SOUTH_POINTS.slice(spIndex(-380, 1330) + 1),
+];
+
+// Telluride Extension: leaves the river canyon, bridges the river, bores a
+// TUNNEL clean through the mountain, and climbs the high country to the
+// box-canyon town of Telluride — then sweeps home over the bench.
+const TELLURIDE_LINE = [
+  [-1520, 21.5, -565],
+  [-1545, 22.5, -625], // river bridge
+  [-1640, 24.0, -720], // tunnel portal — into the dark!
+  [-1950, 27.0, -820], // …and out the other side
+  [-2250, 31.0, -900],
+  [-2600, 37.0, -1000],
+  [-2950, 43.0, -1080],
+  [-3300, 48.0, -1150],
+  [-3550, 51.0, -1210], // Telluride
+  [-3720, 53.0, -1260], // the box-canyon end (Bridal Veil Falls)
+  [-3770, 53.5, -1175],
+  [-3600, 51.0, -1090],
+  [-3250, 46.0, -1000],
+  [-2900, 41.0, -900],
+  [-2550, 37.0, -750],
+  [-2250, 34.0, -550],
+  [-2120, 33.0, -420],
+  [-2030, 32.0, -300],
+];
+export const TELLURIDE_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-1450, -540) + 1),
+  ...TELLURIDE_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(-1890, -250)),
+];
+
+// North Star Loop: a long lonely scenic branch — out of Bandera, over the
+// river twice, around the deep northwoods past the lakes, and home.
+const NORTHSTAR_LINE = [
+  [1560, 2.2, -300],
+  [1430, 2.6, -440],
+  [1305, 3.0, -545],   // river bridge (east)
+  [1240, 4.0, -700],
+  [1150, 5.0, -900],
+  [1000, 6.5, -1100],
+  [800, 7.5, -1300],
+  [560, 8.5, -1440],
+  [300, 9.5, -1520],
+  [40, 10.0, -1560],   // Moose Hollow
+  [-220, 10.5, -1540],
+  [-420, 10.5, -1420],
+  [-460, 10.0, -1270],
+  [-340, 9.5, -1140],
+  [-120, 9.0, -1060],
+  [150, 8.0, -940],
+  [400, 7.0, -880],
+  [650, 6.0, -820],
+  [900, 5.0, -720],
+  [1080, 4.0, -575],   // river bridge (west)
+  [1260, 3.0, -420],
+  [1430, 2.6, -330],
+  [1545, 2.4, -275],
+  [1565, 2.2, -200],
+  [1480, 2.1, -172],   // gliding in beside the main
+];
+export const NORTHSTAR_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(1650, -150) + 1),
+  ...NORTHSTAR_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(1400, -185)),
+];
+
+// the Pecos Valley Railway: a standalone short line looping the southwest
+// badlands — its own railroad with its own stations and ore train.
+export const PECOS_POINTS = [
+  [-1700, 14, 1100],
+  [-1950, 14.5, 1050],
+  [-2200, 15, 1100],
+  [-2400, 15.5, 1250],
+  [-2480, 16, 1450],
+  [-2400, 16, 1650],
+  [-2150, 15.5, 1750],
+  [-1900, 15, 1720],
+  [-1720, 14.5, 1560],
+  [-1680, 14, 1340],
+];
+
+// the Telluride Heritage Railroad: its own little vintage loop around town
+export const HERITAGE_POINTS = [
+  [-3480, 51, -1140],
+  [-3550, 51, -1210],   // meets the Telluride Extension here — the town switch
+  [-3620, 51.5, -1235],
+  [-3580, 51.5, -1290],
+  [-3480, 51, -1280],
+  [-3420, 51, -1210],
+];
+
+// the Houston–Galveston Railway: a big standalone loop down on the Gulf coast.
+// North side runs through Houston (downtown + Union Station + the ship-channel
+// port); two long CAUSEWAYS carry it across Galveston Bay onto the island, where
+// it threads Galveston town (the Strand, cruise terminal) before crossing back.
+export const GULF2_POINTS = [
+  [2300, 3.0, 1300],   // Houston Union Station
+  [2440, 3.0, 1272],
+  [2580, 3.0, 1258],   // downtown Houston
+  [2720, 3.0, 1258],
+  [2860, 3.0, 1280],   // east downtown (port to the east)
+  [2990, 2.8, 1330],
+  [3090, 2.5, 1410],   // bending south toward the bay
+  [3150, 2.2, 1510],
+  [3172, 2.0, 1620],   // EAST CAUSEWAY — out over Galveston Bay
+  [3155, 1.8, 1730],
+  [3105, 1.7, 1830],   // landing on Galveston Island (east end)
+  [3030, 1.6, 1900],   // cruise terminal
+  [2900, 1.6, 1935],   // Galveston — the Strand
+  [2760, 1.6, 1948],
+  [2620, 1.6, 1945],
+  [2500, 1.6, 1922],   // west island
+  [2415, 1.7, 1858],   // WEST CAUSEWAY — back across the bay
+  [2378, 1.9, 1750],
+  [2372, 2.1, 1640],
+  [2352, 2.5, 1530],   // back on the mainland
+  [2326, 2.8, 1430],
+  [2304, 3.0, 1360],   // closing the loop toward Union Station
+];
+
+// the Galveston Island Trolley: a little vintage loop around the beach town
+export const TROLLEY_POINTS = [
+  [2680, 1.6, 1905],
+  [2820, 1.6, 1898],
+  [2900, 1.6, 1955],
+  [2820, 1.6, 2002],
+  [2680, 1.6, 2008],
+  [2600, 1.6, 1955],
+];
+
+// the Aspen Snow Line: a standalone alpine loop on a brand-new snowy range that
+// rises out of the red badlands of the southwest, right beside the Pecos Valley
+// Railway (snowy shelf at y≈72, ringed by twin peaks and a frozen lake), circling
+// the ski-resort town. Reached by teleport, by flying into Sardy Field, OR by the
+// Aspen Branch that climbs the range from the Hill Country Loop. The Aspen Ski
+// Train works the loop forever. (Relocated from the far north 2026-06-19 +485,+3310.)
+export const ASPEN_POINTS = [
+  [-1075, 72, 1460],
+  [-1035, 72, 1390],
+  [-1075, 72, 1310],
+  [-1195, 72, 1260],
+  [-1335, 72, 1270],
+  [-1435, 72, 1350],
+  [-1445, 72, 1440],
+  [-1375, 72, 1500],
+  [-1255, 72, 1520],   // Aspen town & station
+  [-1135, 72, 1500],
+  [-1055, 72, 1435],
+];
+
+// the Aspen Branch: a climbing dead-end SPUR off the Hill Country Loop (tableSouth)
+// at [-820,720]. It leaves the red badlands and climbs the flank of the new snowy
+// range up to a little terminal on the east edge of Aspen town — the way to ride a
+// train up to Aspen instead of teleporting (reverse out to come back down).
+// (Audited: min radius 35m, grade ≤ ~8.6%, 22° turnout, zero terrain-over-track.
+// Built into a spur table in main.js: 160m of tableSouth sampled back from the
+// junction + these climb points.)
+export const ASPEN_SPUR_POINTS = [
+  [-870, 21, 778],
+  [-905, 27, 842],
+  [-930, 33, 916],
+  [-948, 39, 996],    // ── crossing the high ridge ──
+  [-962, 46, 1080],
+  [-985, 53, 1170],
+  [-1010, 61, 1265],
+  [-1030, 67, 1350],
+  [-1035, 72, 1410],  // terminus — the Aspen Branch platform
+];
+
+// the Monster Truck Arena Loop: a standalone oval ring railway encircling the
+// Houston Monster Arena, on open coastal plain NE of downtown (clear of the
+// houston2 balloon, the gulf2 main loop, the port and the Air Depot). Ride the
+// Monster Truck Express around it and watch the stunt show from an open car.
+export const ARENA_POINTS = [
+  [2900, 3.0, 1165],   // south — the grand entrance & station
+  [2830, 3.0, 1150],
+  [2779, 3.0, 1108],
+  [2760, 3.0, 1050],   // west grandstand side
+  [2779, 3.0, 992],
+  [2830, 3.0, 950],
+  [2900, 3.0, 935],    // north — Pit Row
+  [2970, 3.0, 950],
+  [3021, 3.0, 992],
+  [3040, 3.0, 1050],   // east grandstand side
+  [3021, 3.0, 1108],
+  [2970, 3.0, 1150],
+];
+
+// the Houston Line (loop version): a BALLOON branch off the SE main — down one
+// side of the gap (east of the Austin airport), a turning loop at Houston, then
+// back up the other side and onto the main. Ride in and out, no reversing.
+const HOUSTON2_LINE = [
+  [1950, 1.4, 170], [2120, 1.3, 290], [2290, 1.2, 410], [2410, 1.15, 540],
+  [2465, 1.1, 700], [2470, 1.1, 890], [2458, 1.1, 1055],
+  // a wide, gentle turning loop at Houston (the widened gap = no track crossing)
+  [2425, 1.05, 1140], [2418, 1.0, 1220], [2480, 1.0, 1248], [2570, 1.0, 1245],
+  [2630, 1.05, 1185], [2648, 1.1, 1090],
+  // back up the east side of the gap and onto the main
+  [2655, 1.1, 1010], [2655, 1.1, 830], [2645, 1.15, 650], [2580, 1.2, 480],
+  [2450, 1.3, 320], [2280, 1.4, 185], [2090, 1.4, 90], [1995, 1.1, 50],
+];
+export const HOUSTON2_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(1800, 110) + 1),
+  ...HOUSTON2_LINE,
+  ...ROUTE_POINTS.slice(rpIndex(1980, 40)),
+];
+
+// the Grand Canyon Railway: Arizona's standalone loop in the far southwest —
+// the fourth state of the TCNM country. Williams (a Route 66 town) on the
+// northeast, around the high-desert plateau, ACROSS THE GRAND CANYON on a tall
+// timber bridge, to the rim at Grand Canyon Village, and home. Reach it by
+// teleport (G) or by riding the steam excursion that loops it forever.
+export const ARIZONA_POINTS = [
+  [-2860, 15, 1140],   // east leg, below Williams
+  [-2880, 15, 940],    // Williams (northeast)
+  [-3150, 16, 900],
+  [-3450, 17, 900],
+  [-3700, 17, 945],
+  [-3880, 17, 1025],   // out onto the north rim
+  [-3960, 17, 1130],   // ── GRAND CANYON BRIDGE (north end) ──
+  [-3965, 17, 1235],   // ── bridge (south end) ──
+  [-3890, 17, 1335],   // back onto the south rim
+  [-3700, 16, 1420],   // Grand Canyon Village (the overlook)
+  [-3430, 16, 1440],
+  [-3140, 15, 1420],
+  [-2945, 15, 1330],
+];
+
+// the Spaceport Line: a flat oval out on the south launch plain, circling the
+// rocket pad. A standalone loop (like the Pecos & Heritage railways) — reach it
+// by teleport or by flying in. 12 even points → smooth ~215m-radius curves.
+export const SPACEPORT_POINTS = [
+  [875, 14, 1820],
+  [845, 14, 1923],
+  [762, 14, 1997],
+  [650, 14, 2025],
+  [537, 14, 1997],
+  [455, 14, 1923],
+  [425, 14, 1820],
+  [455, 14, 1717],
+  [537, 14, 1643],
+  [650, 14, 1615],
+  [762, 14, 1643],
+  [845, 14, 1717],
+];
+
+// tunnel bores: between these segment endpoints the mountain stays OVER the
+// track (no carve) — a tube and portals are built by structures.js
+export const TUNNELS = [
+  { x1: -1640, z1: -720, x2: -1950, z2: -820, r: 14 },
+];
+
+// little airports — fly between them to cross the map in style.
+// Positions are chosen so each runway strip stays clear of tracks, stations,
+// towns, mesas, farms, and other airports (checked against densified rail +
+// landmark keep-outs). Private strip ≈ 42×270 m; leave ~30 m+ free around it.
+export const AIRPORTS = [
+  // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
+  { id: 'sa', name: 'San Antonio Field', x: 250, z: 1000, yaw: 0.3 },
+  { id: 'austin', name: 'Austin Municipal', x: 2250, z: 620, yaw: -0.6 },
+  { id: 'telluride', name: 'Telluride Mesa Strip', x: -3350, z: -1390, yaw: 1.2 },
+  { id: 'aspen', name: 'Aspen / Sardy Field', x: -850, z: 1900, yaw: 0, jet: 'nicholas', fbo: true },
+  // north of the main line, west of Bandera Junction — clear of farm spur / Crayola
+  // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
+  { id: 'bandera', name: 'Bandera Regional', x: 970, z: -110, yaw: 1.3, jet: 'netjets' },
+  // west of the Houston Line balloon (was sitting on HOUSTON2_LINE at 2450,320)
+  { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2200, z: 250, yaw: 0.8, jet: 'nicholas' },
+  { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1700, yaw: 1.8 },
+  { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1250, yaw: 0.4 },
+  { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
+  { id: 'spaceport', name: 'Spaceport Airfield', x: 300, z: 1800, yaw: 0 },
+];
+
+// BIG public airports — the big cities plus the two mountain resorts. NPC
+// airliners fly between these on their own; you can't pilot them, but you can
+// RIDE along as a passenger. Kept apart from the little private fields above
+// (different network). Big runway ≈ 90×660 m — hubs must stay well clear of
+// each other, stations, and cities. Houston hub sits NW of the city on open
+// plain; Austin hub sits between Austin & Houston (not stacked on Houston's
+// strip); SA hub sits NE of San Antonio station (was E–W across the depot).
+// Aspen's hub sits on a high mesa on the WEST shoulder of the Snow Line shelf
+// (y≈72), runway N–S so its climb/approach corridors run out over open ground,
+// clear of the resort's twin peaks to the NE.
+export const PUBLIC_AIRPORTS = [
+  { id: 'hub_houston',   name: 'Houston Intercontinental', city: 'HOUSTON',     x: 1400,  z: 1850,  yaw: 0.0,    y: 3.5 },
+  { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 1600,  z: 1300,  yaw: 0.0,    y: 2.2 },
+  { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1000,  z: 1500,  yaw: 0.0,    y: 8.0 },
+  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3050, z: -1560, yaw: 1.1,    y: 54.0 },
+  { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1590, z: 1385,  yaw: 0.0,    y: 72.0 },
+];
+
+// Junctions live at shared control points so routes line up exactly there.
+// Trains divert onto the branch at `point` (if the switch is set) and ALWAYS
+// transfer back to the main line at `joinPoint` — they only ride the branch
+// on its own rendered stretch.
+export const JUNCTIONS = [
+  {
+    name: 'Cutoff Junction', point: [-200, -280],
+    branchRoute: 'short', branchLabel: 'Mesa Wells Cutoff',
+    joinPoint: [-150, 285],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'High Line Junction', point: [-1050, -235],
+    branchRoute: 'high', branchLabel: 'Silverpeak High Line',
+    joinPoint: [-1880, 140],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Northwoods Junction', point: [650, -245],
+    branchRoute: 'woods', branchLabel: 'Northwoods Line',
+    joinPoint: [-420, -242],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Snowridge Junction', point: [-1930, 0],
+    branchRoute: 'summit', branchLabel: 'Snowridge Summit Line',
+    joinPoint: [-1995, 100],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Gulf Coast Junction', point: [2072, -32],
+    branchRoute: 'coast', branchLabel: 'Gulf Coast Line',
+    joinPoint: [1900, -90],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Hill Country Junction', point: [-700, 292],
+    branchRoute: 'south', branchLabel: 'Hill Country Loop',
+    joinPoint: [80, 281],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Telluride Junction', point: [-1450, -540],
+    branchRoute: 'telluride', branchLabel: 'Telluride Extension',
+    joinPoint: [-1890, -250],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'North Star Junction', point: [1650, -150],
+    branchRoute: 'northstar', branchLabel: 'North Star Loop',
+    joinPoint: [1400, -185],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Houston Junction', point: [1800, 110],
+    branchRoute: 'houston2', branchLabel: 'Houston Line',
+    joinPoint: [1980, 40],
+    appliesRoutes: ['main'],
+  },
+];
+
+// flat-top mesas scattered around the New Mexico desert (kept away from track)
+export const MESAS = [
+  { x: 300, z: -40, r: 95, h: 30 },
+  { x: -250, z: 60, r: 80, h: 26 },
+  { x: 120, z: 60, r: 110, h: 36 },
+  { x: -420, z: -545, r: 90, h: 32 },
+  { x: 560, z: 505, r: 75, h: 24 },
+  { x: -40, z: -60, r: 60, h: 22 },
+  { x: 640, z: -520, r: 100, h: 34 },
+];
+
+export const ZONES = [
+  { name: 'Hadley Ella Victory Park', test: (x, z) => Math.hypot(x - 500, z - 880) < 95 },
+  { name: 'Shadow Key', test: (x, z) => Math.hypot(x - 3650, z - 2080) < 160 },
+  { name: 'Cape Texas Spaceport', test: (x, z) => z > 1500 && x > 250 && x < 1050 },
+  { name: 'Telluride Box Canyon', test: (x, z) => x < -3000 && z < -900 },
+  { name: 'San Juan High Country', test: (x, z) => x < -2150 && z < -700 },
+  { name: 'Aspen', test: (x, z) => x > -1560 && x < -940 && z > 1180 && z < 1640 },
+  { name: 'Piney Northwoods', test: (x, z) => z < -800 && x < 1400 },
+  { name: 'Grand Canyon Country', test: (x, z) => x < -2700 && z > 780 },
+  { name: 'Snowridge Summit', test: (x) => x < -2150 },
+  { name: 'Galveston Island', test: (x, z) => z > 1840 && x > 2420 && x < 3180 },
+  { name: 'Galveston Bay', test: (x, z) => z > 1540 && z <= 1840 && x > 2300 && x < 3260 },
+  { name: 'Monster Truck Arena', test: (x, z) => x > 2740 && x < 3060 && z > 920 && z < 1180 },
+  { name: 'Houston', test: (x, z) => z > 1120 && z <= 1545 && x > 2120 && x < 3220 },
+  { name: 'Gulf Coast', test: (x) => x > 2150 },
+  { name: 'Wimberley Hills', test: (x, z) => x > -470 && x < 160 && z > 1420 && z < 2160 },
+  { name: 'Red Rock Badlands', test: (x, z) => z > 800 && x < 150 },
+  { name: 'Gruene Hill Country', test: (x, z) => z > 800 },
+  { name: 'Texas Hill Country', test: (x) => x > 700 },
+  { name: 'New Mexico High Desert', test: (x) => x >= -700 && x <= 700 },
+  { name: 'Colorado San Juan Mountains', test: (x) => x < -700 },
+];
+
+// --- regions & special sites ---------------------------------------------------
+export const SITES = {
+  // the city — terrain flattens here, subway runs underneath
+  austin: { x0: 1350, x1: 2150, z0: 380, z1: 740, ground: 2.0, center: [1750, 560] },
+  // the bay in the northeast corner — ships, dock, the river empties here
+  bay: { x0: 1450, x1: 2250, z0: -780, z1: -470, waterY: -1.2, floor: -5 },
+  // the gulf along the whole east edge — the Coast Line's beach faces it
+  gulf: { x0: 2680, x1: 3200, z0: -520, z1: 520, waterY: -1.0, floor: -5 },
+  // the shallow lagoon the causeway crosses
+  lagoon: { x0: 2290, x1: 2410, z0: -200, z1: -50, waterY: -0.6, floor: -2.5 },
+  // --- the Gulf coast expansion: Houston & Galveston ---
+  // Houston sits on a flat coastal plain
+  houston: { x0: 2180, x1: 3130, z0: 1150, z1: 1545, ground: 2.8, center: [2640, 1340] },
+  // Galveston Bay — the water the two causeways cross
+  galvbay: { x0: 2340, x1: 3210, z0: 1558, z1: 1838, waterY: -0.8, floor: -5 },
+  // Open Gulf SOUTH of Galveston Island — extends far past the world edge so
+  // the sea reads as endless (a future region can reclaim land out here later).
+  galvgulf: { x0: 2100, x1: 15000, z0: 1990, z1: 15000, waterY: -1.0, floor: -8 },
+  // Open Gulf EAST of Houston / the ship channel / Galveston — same idea,
+  // endless water to the east without flooding the city or the island.
+  openseaE: { x0: 3400, x1: 15000, z0: 900, z1: 1990, waterY: -1.0, floor: -8 },
+  // Galveston Island itself — a low sandy strip, raised back above the water
+  galvisle: { x0: 2466, x1: 3150, z0: 1846, z1: 1992, ground: 1.7, center: [2800, 1920] },
+  // Hidden spy island in the open Gulf SE of Galveston (INSIDE WORLD bounds so
+  // heli / boats / planes can actually reach it — maxZ is 2200).
+  spyisle: { x0: 3520, x1: 3780, z0: 1960, z1: 2200, ground: 4.2, center: [3650, 2080] },
+  // the Houston Ship Channel — a port inlet east of downtown
+  shipchannel: { x0: 3140, x1: 3460, z0: 1180, z1: 1420, waterY: -0.8, floor: -4 },
+  // --- Aspen: a snowy shelf atop a new range rising from the SW badlands ---
+  // the alpine shelf the ski town & loop sit on (raised up out of the red desert)
+  aspen: { x0: -1505, x1: -995, z0: 1220, z1: 1550, ground: 72, center: [-1250, 1385] },
+  // a frozen lake ringed by the Aspen loop
+  aspenlake: { x0: -1325, x1: -1165, z0: 1305, z1: 1420, waterY: 71.4, floor: 69 },
+  // Maroon Creek Club — a flat green golf parcel just SOUTH of the Aspen shelf.
+  // The rect is oversized: the carve feathers INWARD, so the truly-flat playing
+  // area is this rect shrunk by the feather (≈50m) — sized to cover every hole.
+  aspengolf: { x0: -2180, x1: -1400, z0: -2850, z1: -2088, ground: 71.5, center: [-1790, -2469] },
+  // --- the Houston Monster Arena: a flat dirt show-grounds NE of downtown ---
+  // the level pad the arena bowl & its ring railway sit on (clear of city/port)
+  arena: { x0: 2700, x1: 3100, z0: 890, z1: 1210, ground: 3.0, center: [2900, 1050] },
+};
+
+// Maroon Creek Club follows Aspen. The aspengolf rect above is authored in Aspen's
+// ORIGINAL frame; here it's lifted by the SAME (DX,DZ) Aspen uses (see aspen.js /
+// golf.js) so the carved-flat parcel always lands just south of the new shelf.
+// (No-op while Aspen sits at its original centre.)
+{
+  const dx = SITES.aspen.center[0] - (-1735), dz = SITES.aspen.center[1] - (-1925);
+  const g = SITES.aspengolf;
+  g.x0 += dx; g.x1 += dx; g.z0 += dz; g.z1 += dz;
+  g.center = [g.center[0] + dx, g.center[1] + dz];
+}
+
+// circular spots where terrain gently flattens for buildings
+export const FLAT_PADS = [
+  { x: 950, z: 480, r: 150, y: 3.0 },    // F-1 raceway
+  { x: 650, z: 480, r: 130, y: 4.0 },    // Six Flags
+  { x: 500, z: 880, r: 145, y: 7.0 },    // Hadley Ella Victory theme park
+  { x: 3650, z: 2080, r: 120, y: 4.2 },  // Shadow Key spy island
+  { x: 430, z: 470, r: 110, y: 5.5 },    // salt factory
+  { x: -960, z: -515, r: 60, y: 23 },    // old mine portal bench
+  { x: 1480, z: 420, r: 120, y: 2.4 },   // car factory
+  { x: 1860, z: -430, r: 90, y: 1.2 },   // harbor approach
+  { x: -700, z: 430, r: 80, y: 8 },      // gold mine entrance hill
+  { x: -130, z: -1300, r: 90, y: 10 },   // Pinewood logging camp
+  { x: -820, z: -1140, r: 80, y: 12 },   // the sawmill
+  { x: -2780, z: 170, r: 90, y: 84 },    // Snowridge ski town
+  { x: 2560, z: -60, r: 120, y: 1.8 },   // Sandy Pier beach town
+  { x: 850, z: 1080, r: 130, y: 6.5 },   // New Braunfels & Gruene
+  { x: 1015, z: 1080, r: 72, y: 6.5 },   // New Braunfels Speedway (indoor karting) — east of town, clear of rail
+  { x: -600, z: 350, r: 100, y: 11 },    // Rio Verde Depot Site (construction) — south edge of town, clear of the main line
+  { x: 1190, z: -310, r: 165, y: 2.8 },  // Lone Star Farm — level farmyard inside the farm spur loop
+  { x: 320, z: 1290, r: 140, y: 9 },     // San Antonio
+  { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
+  { x: 250, z: 1000, r: 320, y: 9 },     // San Antonio Field (airport) — 3× pad
+  { x: 2250, z: 620, r: 320, y: 1.6 },   // Austin Municipal (airport)
+  { x: -3350, z: -1390, r: 420, y: 58 }, // Telluride Mesa Strip (airport)
+  { x: -850, z: 1900, r: 420, y: 14 },   // Aspen / Sardy Field (private FBO)
+  { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
+  { x: 1000, z: -315, r: 130, y: 2.5 },  // Crayola Factory (Texas plains, main line)
+  { x: 970, z: -110, r: 320, y: 2.5 },   // Bandera Regional (airport) — clear of main line + farm spur
+  { x: 2200, z: 250, r: 320, y: 1.8 },   // Sandy Pier Seaside (airport) — clear of Houston Line
+  { x: -150, z: -1700, r: 320, y: 10.5 },// Pinewood Bush Strip (airport)
+  { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
+  { x: 2030, z: 1250, r: 320, y: 4.5 },  // Houston Hobby Airport
+  { x: 2150, z: 1720, r: 320, y: 5.0 },  // Galveston Field
+  { x: 1400, z: 1850, r: 520, y: 3.5 },  // Houston Intercontinental (public hub) — 3× pad
+  { x: 1600, z: 1300, r: 500, y: 2.2 },  // Austin–Bergstrom (public hub)
+  { x: 1000, z: 1500, r: 480, y: 8.0 },  // San Antonio International (public hub)
+  { x: -3050, z: -1560, r: 480, y: 54 }, // Telluride Regional (public hub)
+  { x: -1590, z: 1385, r: 560, y: 72 },  // Aspen Mountain Regional (public hub)
+  { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
+  { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
+  { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
+  { x: 650, z: 1820, r: 340, y: 14 },    // Cape Texas Spaceport launch plain
+  { x: 300, z: 1800, r: 300, y: 14 },    // Spaceport Airfield
+  { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
+];
+
+// lakes up in the northwoods — terrain dips under them, water on top
+export const LAKES = [
+  { x: 60, z: -1020, r: 95, waterY: 7.2 },
+  { x: -500, z: -1080, r: 75, waterY: 8.2 },
+];
+
+// big red-rock buttes in the southern badlands
+export const SOUTH_MESAS = [
+  { x: -500, z: 900, r: 80, h: 26 },
+  { x: -350, z: 1150, r: 70, h: 30 },
+  { x: -650, z: 1300, r: 90, h: 24 },
+  { x: 100, z: 1100, r: 60, h: 22 },
+  { x: -250, z: 850, r: 55, h: 18 },
+];
+
+// Monument-Valley buttes standing on the Arizona plateau, south of the rail
+// loop (kept clear of the track and the canyon)
+export const AZ_MESAS = [
+  { x: -3250, z: 1640, r: 72, h: 38 },
+  { x: -3580, z: 1730, r: 60, h: 46 },
+  { x: -3020, z: 1560, r: 52, h: 30 },
+  { x: -3820, z: 1600, r: 58, h: 34 },
+];
+
+// the river: springs in the mountains, winds east along the north country,
+// empties into the bay. y values are the water level profile (always north
+// of the main line — no rail crossings).
+export const RIVER_POINTS = [
+  [-2150, 26, -700], [-1800, 20, -620], [-1450, 15, -560], [-1100, 12, -620],
+  [-750, 10, -560], [-400, 8, -600], [-50, 6, -540], [300, 5, -590],
+  [650, 4, -540], [1000, 3, -580], [1300, 1, -540], [1480, -1.2, -510],
+];
+
+// trestle zones: inside these circles the terrain drops away into a gully
+// instead of rising to meet the rails — the track flies across on timber bents.
+export const TRESTLES = [
+  { x: -1140, z: -330, r: 42, depth: 9 },   // canyon-entrance wash
+  { x: -2050, z: -390, r: 55, depth: 12 },  // the Great Horseshoe ravine
+  { x: -1130, z: 385, r: 70, depth: 13 },   // dry ravine on the descent
+  { x: 523, z: -562, r: 55, depth: 6 },     // Northwoods river bridge (east)
+  { x: -540, z: -585, r: 55, depth: 6 },    // Northwoods river bridge (west)
+  { x: -2645, z: 62, r: 100, depth: 8, floor: 52 }, // Snowridge spiral crossover (two heights)
+  { x: 2360, z: -112, r: 60, depth: 4 },    // Gulf Coast lagoon causeway
+  { x: -80, z: 1395, r: 60, depth: 14 },    // the badlands gorge — high bridge
+  { x: -1540, z: -595, r: 50, depth: 5 },   // Telluride Extension river bridge
+  { x: 1305, z: -545, r: 50, depth: 5 },    // North Star river bridge (east)
+  { x: 1080, z: -575, r: 50, depth: 5 },    // North Star river bridge (west)
+  { x: -1928, z: -262, r: 40, depth: 8, floor: 24 },  // High Line over the Telluride return
+  // Galveston Bay causeways — keep the bay water under the bridges (suppress fill)
+  { x: 3170, z: 1630, r: 65, depth: 5 },   // east causeway
+  { x: 3150, z: 1735, r: 65, depth: 5 },
+  { x: 3108, z: 1828, r: 55, depth: 5 },
+  { x: 2412, z: 1855, r: 55, depth: 5 },   // west causeway
+  { x: 2380, z: 1752, r: 60, depth: 5 },
+  { x: 2372, z: 1645, r: 60, depth: 5 },
+  { x: -3960, z: 1182, r: 95, depth: 22, floor: -6 }, // the Grand Canyon — Arizona's high bridge
+  { x: -405, z: 1610, r: 55, depth: 16 },   // Wimberley — the Cypress Creek viaduct
+  { x: -150, z: 1898, r: 62, depth: 8, floor: 33 }, // Wimberley — the spiral crossover (two heights)
+];
+
+// unmarked spur lines: junction sits at an EXACT main-line control point,
+// the spur visits somewhere interesting, then `returnPoints` curve it back
+// to rejoin the main line at `joinPoint` — every route is a loop, no dead ends.
+export const SPURS = [
+  {
+    id: 'oldmine', name: 'Old Mine Spur', junction: [-650, -262],
+    points: [
+      [-700, 12, -330], [-740, 14, -405], [-810, 17, -470],
+      [-890, 20, -515], [-955, 23, -512],
+    ],
+    returnPoints: [[-1010, 20, -460], [-1090, 19.5, -430], [-1170, 19, -425]],
+    joinPoint: [-1300, -505],
+  },
+  {
+    id: 'salt', name: 'Salt Flat Spur', junction: [300, 275],
+    points: [[370, 5.2, 360], [408, 5.5, 452]],
+    returnPoints: [[447, 5.3, 430], [432, 5.2, 350]],
+    joinPoint: [565, 263],
+  },
+  {
+    id: 'austin', name: 'Austin Industrial Lead', junction: [1500, 180],
+    points: [[1560, 2.1, 192], [1575, 2.3, 260], [1545, 2.3, 330], [1515, 2.4, 420], [1600, 2.2, 520], [1750, 2.0, 562]],
+    returnPoints: [
+      [1880, 2.2, 558], [2100, 2.1, 540], [2125, 2.0, 400],
+      [2080, 1.8, 250], [1950, 1.6, 165], [1870, 1.5, 158],
+      [1820, 1.45, 112], [1838, 1.4, 72],
+    ],
+    joinPoint: [2010, 25],
+  },
+  {
+    id: 'dock', name: 'Harbor Spur', junction: [1900, -90],
+    points: [[1882, 1.2, -220], [1868, 1.2, -350], [1855, 1.2, -462]],
+    returnPoints: [[1985, 1.2, -390], [2030, 1.1, -260], [1990, 1.0, -160]],
+    joinPoint: [1790, -117],
+  },
+  {
+    id: 'f1', name: 'Raceway Spur', junction: [1150, 220],
+    points: [[1210, 2.4, 225], [1215, 2.6, 300], [1080, 2.8, 330], [1028, 3.0, 395], [1010, 3.0, 448]],
+    returnPoints: [[1062, 2.9, 440], [1140, 2.8, 370], [1190, 2.6, 260], [1245, 2.5, 218]],
+    joinPoint: [1395, 191],
+  },
+  {
+    id: 'sixflags', name: 'Six Flags Spur', junction: [750, 250],
+    points: [[800, 3.4, 252], [810, 3.6, 330], [735, 3.9, 395], [662, 4.0, 438]],
+    returnPoints: [[690, 4.0, 505], [762, 3.9, 470], [775, 3.8, 390], [825, 3.6, 310]],
+    joinPoint: [965, 234],
+  },
+  {
+    // Lone Star Farm: bulges north off the Texas plains into open farm country —
+    // barn, silos, fields, cattle pens, orchard — then loops back to the main.
+    id: 'farm', name: 'Lone Star Farm Spur', junction: [1400, -185],
+    points: [[1380, 2.7, -250], [1330, 2.8, -330], [1255, 2.85, -385], [1170, 2.85, -400]],
+    returnPoints: [[1130, 2.85, -360], [1085, 2.8, -300], [1075, 2.7, -240]],
+    joinPoint: [1050, -215],
+  },
+];
+
+// road loops (x,z only — roads drape over the terrain). `crossings` are
+// where the road crosses the rails: flashing lights + cars that stop.
+export const ROADS = [
+  {
+    id: 'highway', closed: true, speed: 14,
+    points: [
+      [1750, 640], [1300, 580], [950, 540], [650, 560], [300, 610],
+      [-150, 560], [-550, 440], [-750, 560], [-300, 680], [200, 700],
+      [700, 690], [1200, 680],
+    ],
+    crossings: [[179, 596]],  // the Hill Country Loop crosses here
+  },
+  {
+    id: 'bandera-road', closed: true, speed: 10,
+    points: [
+      [1640, 520], [1640, 140], [1640, -60], [1640, -230],
+      [1700, -230], [1700, -60], [1700, 140], [1700, 520],
+    ],
+    crossings: [[1640, 147], [1640, -149], [1700, 146], [1700, -152]],
+  },
+  {
+    id: 'cactus-road', closed: true, speed: 9,
+    points: [[222, -390], [222, -180], [285, -180], [285, -390]],
+    crossings: [[222, -271], [285, -268]],
+  },
+  {
+    id: 'austin-loop', closed: true, speed: 11,
+    points: [[1430, 440], [2070, 440], [2070, 710], [1430, 710]],
+    crossings: [],
+  },
+];
+
+export const WORLD = {
+  sizeX: 8400, sizeZ: 4400,
+  minX: -4200, maxX: 4200, minZ: -2200, maxZ: 2200,
+};
+
+/**
+ * Clamp player/heli XZ to a playable region.
+ * The main WORLD box is the Texas–CO–NM map. New York is a far pocket
+ * (~12500, −7200); without this, every walk frame snaps you back to the
+ * world edge (trees at the map corner) after a NY teleport.
+ */
+export function clampPlayableXZ(x, z, margin = 10) {
+  const cl = (v, a, b) => (v < a ? a : (v > b ? b : v));
+  // New York pocket (matches newyork.js NY_ORIGIN + city pad)
+  if (x > 12000 && z < -6500) {
+    return { x: cl(x, 12120, 13120), z: cl(z, -7680, -6820) };
+  }
+  return {
+    x: cl(x, WORLD.minX + margin, WORLD.maxX - margin),
+    z: cl(z, WORLD.minZ + margin, WORLD.maxZ - margin),
+  };
+}

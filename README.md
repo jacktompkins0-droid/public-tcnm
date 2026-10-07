@@ -1,1 +1,1 @@
-Faster TCNM Railway. Open index.html.
+Faster TCNM Railway.

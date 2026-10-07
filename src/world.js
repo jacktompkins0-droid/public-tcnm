@@ -1,0 +1,821 @@
+// world.js — terrain (3 zones), scenery, sky and clouds, ground queries
+import * as THREE from 'three';
+import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
+import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS } from './route.js';
+
+// squared distance from a point to a segment (for tunnel bores)
+function segDist2(px, pz, x1, z1, x2, z2) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const L2 = dx * dx + dz * dz || 1;
+  let t = ((px - x1) * dx + (pz - z1) * dz) / L2;
+  t = t < 0 ? 0 : (t > 1 ? 1 : t);
+  const qx = x1 + dx * t, qz = z1 + dz * t;
+  return (px - qx) * (px - qx) + (pz - qz) * (pz - qz);
+}
+
+let tracks = []; // TrackTables (all tracks that carve the terrain), set in initWorld
+let river = null; // OpenTrack along the river, carves its bed
+
+export function initWorld(trackTables, riverTable) {
+  tracks = Array.isArray(trackTables) ? trackTables : [trackTables];
+  river = riverTable || null;
+}
+
+// nearest point on ANY main track
+function nearestTrack(x, z, maxR) {
+  let best = null;
+  for (const t of tracks) {
+    const n = t.nearest(x, z, maxR);
+    if (n && (!best || n.d < best.d)) best = n;
+  }
+  return best;
+}
+
+// --- height -----------------------------------------------------------------
+function mesaHeight(x, z, list = MESAS) {
+  let h = 0;
+  for (const m of list) {
+    const d = Math.hypot(x - m.x, z - m.z);
+    if (d < m.r) {
+      const t = clamp((m.r - d) / (m.r * 0.35), 0, 1);
+      h = Math.max(h, m.h * t * t * (3 - 2 * t));
+    }
+  }
+  return h;
+}
+
+// how far inside a rectangle a point is, as a 0..1 blend (feathered edge)
+function rectBlend(x, z, r, feather) {
+  const d = Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
+  return smoothstep(0, feather, d);
+}
+
+// carve a water basin so the flat water plane never has land poking through it.
+// Pulls terrain DOWN to just below the waterline at the rect edge and to the
+// floor in the interior — only ever lowers (Math.min) and only inside the rect,
+// so it never spills onto neighbouring land/track. `feather` = how far in the
+// shore slope reaches the floor. (Old code feathered the carve INWARD from the
+// edge, leaving a wide band of un-carved shore sticking up through the water.)
+function waterCarve(h, x, z, r, feather) {
+  const d = Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
+  if (d < 0) return h; // outside the water rect — untouched
+  return Math.min(h, lerp(r.waterY - 0.3, r.floor, smoothstep(0, feather, d)));
+}
+
+export function heightRaw(x, z) {
+  const wT = smoothstep(450, 850, x);        // Texas (east)
+  const wM = smoothstep(450, 850, -x);       // mountains (west)
+  const wD = Math.max(0, 1 - wT - wM);       // desert (middle)
+  let h = 0;
+  if (wT > 0) h += wT * (1.2 + 2.4 * fbm(x * 0.012, z * 0.012, 3));
+  if (wD > 0) h += wD * (5 + 4.5 * fbm(x * 0.007 + 13.7, z * 0.007, 3) + mesaHeight(x, z));
+  if (wM > 0) {
+    const deep = smoothstep(700, 1400, -x);  // how far into the mountains
+    const ridge = Math.pow(1 - Math.abs(2 * fbm(x * 0.004 + 7.3, z * 0.004, 4) - 1), 1.6);
+    h += wM * (8 + ridge * (15 + 95 * deep));
+  }
+  // the new country: piney northwoods (far north) & badlands/hill country (far south)
+  const wN = smoothstep(800, 1050, -z);
+  if (wN > 0) {
+    const forest = 7 + 9 * fbm(x * 0.006 + 3.1, z * 0.006, 3) + 4 * smoothstep(900, 1500, -z);
+    h = lerp(h, forest, wN);
+  }
+  const wS = smoothstep(800, 1050, z);
+  if (wS > 0) {
+    const bad = 10 + 6 * fbm(x * 0.009 + 9.7, z * 0.009, 3) + mesaHeight(x, z, SOUTH_MESAS);
+    const hill = 5 + 9 * fbm(x * 0.005 + 5.5, z * 0.005, 3);
+    h = lerp(h, lerp(bad, hill, smoothstep(60, 320, x)), wS);
+  }
+  // --- Wimberley: a tall green Hill Country massif — a cypress-hill oasis rising
+  // out of the red badlands to the summit town (bounded for perf; the summit
+  // FLAT_PAD flattens the very top, the rail carve + trestles cut the spiral) ---
+  if (x > -480 && x < 180 && z > 1430 && z < 2180) {
+    const d = Math.hypot(x, z - 1965);
+    if (d < 690) {
+      const k = 1 - smoothstep(150, 690, d);
+      const peak = 60 + 6 * fbm(x * 0.02 + 41, z * 0.02, 3);  // gentle rolling crest
+      h = lerp(h, peak, k * k * (3 - 2 * k));
+    }
+  }
+  // Arizona — the far southwest: a high-desert plateau gashed by the Grand
+  // Canyon. (smoothstep needs e0<e1, so the west blend is written on -x.)
+  const wAZ = smoothstep(2680, 2940, -x) * smoothstep(720, 900, z) * (1 - smoothstep(1980, 2140, z));
+  if (wAZ > 0) {
+    let az = 13 + 5 * fbm(x * 0.006 + 21.3, z * 0.006, 3) + mesaHeight(x, z, AZ_MESAS);
+    // the gorge: an east–west chasm centered on z≈1180, only west of x≈-3300,
+    // running out to the world's edge. Carve the plateau down to the river floor.
+    const gorge = (1 - smoothstep(70, 150, Math.abs(z - 1180))) * smoothstep(3240, 3360, -x);
+    if (gorge > 0) az = lerp(az, -6, gorge);
+    h = lerp(h, az, wAZ);
+  }
+  // northwoods lakes sink into the forest floor
+  for (const lk of LAKES) {
+    const d = Math.hypot(x - lk.x, z - lk.z);
+    if (d < lk.r) h = lerp(h, lk.waterY - 2.2, 1 - smoothstep(lk.r * 0.55, lk.r, d));
+  }
+  // flat building sites
+  for (const p of FLAT_PADS) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.r) h = lerp(h, p.y, 1 - smoothstep(p.r * 0.55, p.r, d));
+  }
+  // the city sits on flat ground
+  const wA = rectBlend(x, z, SITES.austin, 120);
+  if (wA > 0) h = lerp(h, SITES.austin.ground, wA);
+  // the bay, the open gulf, and the causeway lagoon — carved so the whole water
+  // plane sits over submerged terrain (no land poking through the surface)
+  h = waterCarve(h, x, z, SITES.bay, 95);
+  h = waterCarve(h, x, z, SITES.gulf, 120);
+  h = waterCarve(h, x, z, SITES.lagoon, 45);
+  // --- the Gulf coast expansion: Houston & Galveston ---
+  // Open sea carves first (huge south + east basins), then city/island pads rise
+  // on top so Houston & Galveston stay dry. A future land region can shrink these.
+  if (x > 2050 && z > 850) {
+    const wHou = rectBlend(x, z, SITES.houston, 130);
+    if (wHou > 0) h = lerp(h, SITES.houston.ground, wHou);
+    h = waterCarve(h, x, z, SITES.galvbay, 110);
+    h = waterCarve(h, x, z, SITES.shipchannel, 90);
+    // endless Gulf — only sample when near the SE ocean so the rest of the map
+    // doesn't pay for huge rect checks every vertex (still O(1), but early-out)
+    if (z > 1900 || x > 3300) {
+      h = waterCarve(h, x, z, SITES.galvgulf, 140);
+      if (SITES.openseaE) h = waterCarve(h, x, z, SITES.openseaE, 120);
+    }
+    const wGI = rectBlend(x, z, SITES.galvisle, 45);   // island rises LAST so it wins
+    if (wGI > 0) h = lerp(h, SITES.galvisle.ground, wGI);
+    // hidden spy island (Shadow Key) — dry land in the endless Gulf
+    if (SITES.spyisle) {
+      const wSpy = rectBlend(x, z, SITES.spyisle, 55);
+      if (wSpy > 0) h = lerp(h, SITES.spyisle.ground, wSpy);
+    }
+  }
+  // --- the Houston Monster Arena: a level dirt pad NE of downtown (its own
+  // bounded box — it reaches north of the Houston block's z>1080 guard) ---
+  if (x > 2680 && x < 3120 && z > 870 && z < 1230) {
+    const wMT = rectBlend(x, z, SITES.arena, 70);
+    if (wMT > 0) h = lerp(h, SITES.arena.ground, wMT);
+  }
+  // --- Aspen: a snowy range rising out of the SW badlands (relocated here) ---
+  if (x > -1640 && x < -820 && z > 780 && z < 1740) {
+    // the massif: terrain swells up toward the shelf so Aspen sits on a real
+    // mountain instead of a flat table floating over the desert
+    const dm = Math.hypot(x - (-1250), z - 1385);
+    if (dm < 360) {
+      const k = 1 - smoothstep(150, 360, dm);
+      const peak = 70 + 7 * fbm(x * 0.02 + 51, z * 0.02, 3);
+      h = lerp(h, peak, k * k * (3 - 2 * k));
+    }
+    // a draw the lower spur climbs, so the rail rides in a shallow cut up the
+    // mountainside (a deep cut leaks terrain over the rails — the mesh-interp bug;
+    // the towering twin peaks of the resort itself are the "range" you ride toward)
+    {
+      const ax = -820, az = 720, bx = -965, bz = 1055, dX = bx - ax, dZ = bz - az;
+      let u = ((x - ax) * dX + (z - az) * dZ) / (dX * dX + dZ * dZ); u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const d = Math.hypot(x - (ax + dX * u), z - (az + dZ * u));
+      if (d < 46) h = Math.min(h, lerp(h, 16 + u * 30, 1 - smoothstep(20, 46, d)));
+    }
+    // the shelf the ski town & loop sit on (flattened to y72)
+    const wAS = rectBlend(x, z, SITES.aspen, 90);
+    if (wAS > 0) h = lerp(h, SITES.aspen.ground, wAS);
+    // the frozen lake dishes down inside the loop
+    h = waterCarve(h, x, z, SITES.aspenlake, 30);
+  }
+  // --- Maroon Creek Club: a flat green golf parcel beside the Aspen shelf ---
+  // (guard tracks the parcel rect so it carves wherever Aspen — and the course —
+  // gets relocated to; the carve runs AFTER the Aspen massif so it wins inside it)
+  {
+    const ag = SITES.aspengolf;
+    if (x > ag.x0 - 60 && x < ag.x1 + 60 && z > ag.z0 - 60 && z < ag.z1 + 60) {
+      const wG = rectBlend(x, z, ag, 50);
+      if (wG > 0) h = lerp(h, ag.ground, wG);
+    }
+  }
+  // --- New York pocket (far outside WORLD mesh / terrain) ---
+  // heightRaw otherwise treats this as deep "northwoods" (z ≪ −1000) so the
+  // procedural ground sits ~10–20 m high. Walkables use Math.max(terrain, pad),
+  // so players floated ABOVE the city floor (GY ≈ 2) and mostly saw Central
+  // Park tree tops with buildings cut off below their feet.
+  // Keep this under the street pad (2.0) so walkables / decks win.
+  if (x > 12100 && x < 13150 && z > -7700 && z < -6800) {
+    h = 1.35;
+  }
+  return h;
+}
+
+// final terrain height: river bed carved first, rail corridor carved last (wins)
+export function heightAt(x, z) {
+  let g = heightRaw(x, z);
+  if (river) {
+    const rn = river.nearest(x, z, 40);
+    if (rn) {
+      const bed = rn.y - 2.4;
+      const w = 1 - smoothstep(7, 24, rn.d);
+      g = lerp(g, bed, w);
+    }
+  }
+  if (!tracks.length) return g;
+  const n = nearestTrack(x, z, 70);
+  if (!n) return g;
+  // trestle gullies: terrain drops away beneath the rails instead of rising
+  // to meet them — the track crosses on timber bents built by structures.js
+  let tz = 0, tDepth = 0, tFloor = null;
+  for (const t of TRESTLES) {
+    const d = Math.hypot(x - t.x, z - t.z);
+    if (d < t.r) {
+      const k = 1 - smoothstep(t.r * 0.4, t.r, d);
+      if (k > tz) { tz = k; tDepth = t.depth; tFloor = (t.floor !== undefined) ? t.floor : null; }
+    }
+  }
+  // zones where two tracks cross at different heights set an absolute gully
+  // floor — digging relative to the NEAREST track would bury the lower one
+  if (tz > 0) g = Math.min(g, lerp(g, tFloor !== null ? tFloor : (n.y - tDepth), tz));
+  // tunnel bores: the mountain stays OVER the track — no carve, and the
+  // terrain is forced to roof over the rails (the tube is built separately)
+  let tun = 0;
+  for (const t of TUNNELS) {
+    const d2 = segDist2(x, z, t.x1, t.z1, t.x2, t.z2);
+    if (d2 < t.r * t.r * 9) {
+      const k = 1 - smoothstep(t.r, t.r * 3, Math.sqrt(d2));
+      if (k > tun) tun = k;
+    }
+  }
+  if (tun > 0) g = Math.max(g, lerp(g, n.y + 9, tun));
+  const sub = n.y - 0.7; // subgrade sits below the railhead
+  // flat shelf out to 13m so the ~9m terrain quads always have level vertices
+  // beside the rails — steep mountainsides used to slice across the corridor.
+  // Trestle zones only suppress the FILL direction (the gully must stay a
+  // gully) — mountainsides above the rails still get cut away.
+  const w = (1 - smoothstep(13, 52, n.d)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
+  return lerp(g, sub, w);
+}
+
+// walkable platforms etc. registered by structures.js (oriented boxes)
+export const WALKABLES = [];
+export function addWalkable(cx, cz, yaw, halfW, halfL, topY) {
+  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY });
+}
+
+// --- trains are solid matter you can climb on -------------------------------
+// Unlike WALKABLES, train cars MOVE, so main.js rebuilds this list from every
+// car's live pose each frame. Each entry is an oriented box with a roof height.
+// A short "climb skirt" around the footprint ramps the ground up to the roof so
+// you simply walk UP the side and onto the top — no jump needed, and you can't
+// walk through a car (the floor rises and you climb over it).
+// The entry objects are POOLED (reused across frames) to avoid per-frame GC.
+const TRAIN_DECKS = [];
+let _deckCount = 0;                          // how many pool slots are live this frame
+const DECK_CLIMB = 1.5;                       // metres of sloped skirt you walk up to mount
+export function beginTrainDecks() { _deckCount = 0; }
+export function addTrainDeck(car, cx, cz, yaw, halfW, halfL, roofY) {
+  let d = TRAIN_DECKS[_deckCount];
+  if (!d) d = TRAIN_DECKS[_deckCount] = {};
+  d.car = car; d.cx = cx; d.cz = cz; d.cos = Math.cos(yaw); d.sin = Math.sin(yaw);
+  d.halfW = halfW; d.halfL = halfL; d.roofY = roofY;
+  _deckCount++;
+}
+
+// height of any train-car surface at (x,z): roof when over the footprint, a
+// ramp from `ground` up to the roof within the skirt, else -Infinity.
+function deckSupportAt(x, z, ground) {
+  let best = -Infinity;
+  for (let i = 0; i < _deckCount; i++) {
+    const d = TRAIN_DECKS[i];
+    const dx = x - d.cx, dz = z - d.cz;
+    const reach = d.halfL + DECK_CLIMB + 0.6;          // cheap circular reject first
+    if (dx * dx + dz * dz > reach * reach) continue;
+    const lx = dx * d.cos - dz * d.sin;
+    const lz = dx * d.sin + dz * d.cos;
+    const edge = Math.max(Math.abs(lx) - d.halfW, Math.abs(lz) - d.halfL, 0);
+    if (edge >= DECK_CLIMB) continue;                  // outside the skirt
+    const h = lerp(ground, d.roofY, 1 - edge / DECK_CLIMB);
+    if (h > best) best = h;
+  }
+  return best;
+}
+
+// which car the player is actually standing ON (over the footprint, feet near
+// the roof) — main.js uses this to carry the player along with a rolling train.
+export function trainCarUnder(x, z, feetY, tol = 0.7) {
+  let best = null, bestY = -Infinity;
+  for (let i = 0; i < _deckCount; i++) {
+    const d = TRAIN_DECKS[i];
+    const dx = x - d.cx, dz = z - d.cz;
+    const lx = dx * d.cos - dz * d.sin;
+    const lz = dx * d.sin + dz * d.cos;
+    if (Math.abs(lx) > d.halfW + 0.15 || Math.abs(lz) > d.halfL + 0.15) continue;
+    if (feetY >= d.roofY - tol && d.roofY > bestY) { bestY = d.roofY; best = d.car; }
+  }
+  return best;
+}
+
+// underground interiors (mines, subway): inside these zones the ground is the
+// room floor instead of the terrain surface above your head. ceilY is the
+// dug-out ceiling (defaults to a typical room height) — used to keep the
+// chase camera tucked inside the tunnel instead of buried in the rock.
+export const INTERIORS = [];
+export function addInterior(cx, cz, yaw, halfW, halfL, floorY, ceilY) {
+  INTERIORS.push({
+    cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, floorY,
+    ceilY: ceilY == null ? floorY + 4 : ceilY,
+  });
+}
+
+function insideZone(zone, x, z) {
+  const dx = x - zone.cx, dz = z - zone.cz;
+  const lx = dx * zone.cos - dz * zone.sin;
+  const lz = dx * zone.sin + dz * zone.cos;
+  return Math.abs(lx) <= zone.halfW && Math.abs(lz) <= zone.halfL;
+}
+
+// if (x,z) is inside one or more interiors, return the open-air band there
+// (lowest floor, highest ceiling of the overlapping cells); else null.
+export function interiorAt(x, z) {
+  let floorY = Infinity, ceilY = -Infinity, hit = false;
+  for (const zone of INTERIORS) {
+    if (!insideZone(zone, x, z)) continue;
+    hit = true;
+    if (zone.floorY < floorY) floorY = zone.floorY;
+    if (zone.ceilY > ceilY) ceilY = zone.ceilY;
+  }
+  return hit ? { floorY, ceilY } : null;
+}
+
+// solid buildings: oriented boxes the player can't walk through
+export const BLOCKERS = [];
+export function addBlocker(cx, cz, yaw, halfW, halfL, topY) {
+  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY });
+}
+
+// Four walls of a rectangular room with a doorway gap on the +local-Z face
+// (front). Use with a walkable floor so the player can walk inside without a
+// solid footprint blocker sealing them out.
+export function addRoomWalls(cx, cz, yaw, halfW, halfL, topY, doorHalfW = 1.15) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const put = (lx, lz, hw, hl) => {
+    addBlocker(cx + lx * c + lz * s, cz - lx * s + lz * c, yaw, hw, hl, topY);
+  };
+  put(0, -halfL, halfW, 0.3);              // back
+  put(-halfW, 0, 0.3, halfL);              // left
+  put(halfW, 0, 0.3, halfL);               // right
+  const side = halfW - doorHalfW;
+  if (side > 0.15) {
+    put((-halfW - doorHalfW) / 2, halfL, side / 2, 0.3); // front left of door
+    put((halfW + doorHalfW) / 2, halfL, side / 2, 0.3);  // front right of door
+  }
+}
+
+// push a position out of any building it overlaps (player radius included)
+export function resolveBlockers(pos, radius = 0.55) {
+  for (const b of BLOCKERS) {
+    const dx = pos.x - b.cx, dz = pos.z - b.cz;
+    if (Math.abs(dx) > b.halfW + b.halfL + 3 || Math.abs(dz) > b.halfW + b.halfL + 3) continue;
+    if (pos.y > b.topY - 0.3) continue; // above the roof — not blocked
+    const lx = dx * b.cos - dz * b.sin;
+    const lz = dx * b.sin + dz * b.cos;
+    const px = b.halfW + radius - Math.abs(lx);
+    const pz = b.halfL + radius - Math.abs(lz);
+    if (px <= 0 || pz <= 0) continue;
+    let ox = 0, oz = 0;
+    if (px < pz) ox = lx >= 0 ? px : -px;
+    else oz = lz >= 0 ? pz : -pz;
+    pos.x += ox * b.cos + oz * b.sin;
+    pos.z += -ox * b.sin + oz * b.cos;
+  }
+}
+
+// what the player stands on
+export function groundHeightAt(x, z) {
+  let h = heightAt(x, z);
+  let under = Infinity;
+  for (const zone of INTERIORS) {
+    if (insideZone(zone, x, z)) under = Math.min(under, zone.floorY);
+  }
+  if (under < Infinity) h = under;
+  for (const w of WALKABLES) {
+    if (insideZone(w, x, z)) h = Math.max(h, w.topY);
+  }
+  if (_deckCount) {
+    const s = deckSupportAt(x, z, h);
+    if (s > h) h = s;
+  }
+  return h;
+}
+
+// --- color ------------------------------------------------------------------
+const _ca = new THREE.Color(), _cb = new THREE.Color(), _out = new THREE.Color();
+
+function zoneColor(x, z, h, out) {
+  const wT = smoothstep(450, 850, x);
+  const wM = smoothstep(450, 850, -x);
+  const wD = Math.max(0, 1 - wT - wM);
+  out.setRGB(0, 0, 0);
+  if (wT > 0) {
+    _ca.set(0x5da944).lerp(_cb.set(0x77b753), fbm(x * 0.03, z * 0.03, 2));
+    out.r += _ca.r * wT; out.g += _ca.g * wT; out.b += _ca.b * wT;
+  }
+  if (wD > 0) {
+    const rocky = h > 14 ? smoothstep(14, 22, h) : 0;
+    _ca.set(0xd6a06a).lerp(_cb.set(0xb35f3a), rocky);
+    out.r += _ca.r * wD; out.g += _ca.g * wD; out.b += _ca.b * wD;
+  }
+  if (wM > 0) {
+    if (h > 52) _ca.set(0xeef2f5);                       // snow
+    else if (h > 16) _ca.set(0x8d8d86).lerp(_cb.set(0x6f6f66), fbm(x * 0.02, z * 0.02, 2)); // rock
+    else _ca.set(0x5e8c4a);                               // valley grass
+    out.r += _ca.r * wM; out.g += _ca.g * wM; out.b += _ca.b * wM;
+  }
+  // the new country tints: dark forest floor north, red rock & lush hills south
+  const wN = smoothstep(800, 1050, -z);
+  if (wN > 0) {
+    _ca.set(0x4a6b38).lerp(_cb.set(0x5d7c46), fbm(x * 0.02 + 11, z * 0.02, 2));
+    out.lerp(_ca, wN * 0.9);
+  }
+  const wS = smoothstep(800, 1050, z);
+  if (wS > 0) {
+    const rocky = smoothstep(13, 24, h);
+    _ca.set(0xc06a45).lerp(_cb.set(0x9e4a30), rocky);                 // badlands red
+    const g = fbm(x * 0.03, z * 0.03, 2);                             // lush hill green
+    _cb.setRGB(0.41 + 0.09 * g, 0.69 + 0.06 * g, 0.32 + 0.05 * g);
+    _ca.lerp(_cb, smoothstep(60, 320, x));
+    out.lerp(_ca, wS * 0.92);
+  }
+  // Wimberley Hills — a green cypress-hill oasis amid the red badlands: lush
+  // green low, pale limestone bluffs up high on the summit massif
+  if (x > -480 && x < 180 && z > 1430 && z < 2180) {
+    const d = Math.hypot(x, z - 1965);
+    if (d < 680) {
+      const k = 1 - smoothstep(160, 680, d);
+      const g = fbm(x * 0.025 + 5, z * 0.025, 2);
+      _ca.setRGB(0.33 + 0.07 * g, 0.56 + 0.08 * g, 0.27 + 0.05 * g);  // hill-country green
+      _ca.lerp(_cb.set(0xcdbf9c), smoothstep(46, 60, h));            // pale limestone up high
+      out.lerp(_ca, k * 0.92);
+    }
+  }
+  // Arizona: banded red-rock canyon walls down low, tan high desert up on top
+  const wAZc = smoothstep(2680, 2940, -x) * smoothstep(720, 900, z) * (1 - smoothstep(1980, 2140, z));
+  if (wAZc > 0) {
+    const inGorge = (-x) > 3240 && Math.abs(z - 1180) < 150 && h < 9;
+    if (inGorge) {
+      const band = fbm(x * 0.04 + 2.5, h * 0.16, 2);              // horizontal-ish strata
+      _ca.set(0xa6481f).lerp(_cb.set(0xcf7a3a), band);            // deep red ↔ orange rock
+    } else {
+      _ca.set(0xcb9156).lerp(_cb.set(0xab6634), fbm(x * 0.018 + 7, z * 0.018, 2)); // tan desert
+    }
+    out.lerp(_ca, wAZc * 0.94);
+  }
+  // northwoods lakeshores
+  for (const lk of LAKES) {
+    const d = Math.hypot(x - lk.x, z - lk.z);
+    if (d < lk.r && h < lk.waterY + 0.7) { out.lerp(_ca.set(0x9c8a62), 0.7); break; }
+  }
+  // sandy beach / sea floor around the bay
+  if (rectBlend(x, z, SITES.bay, 150) > 0.05) {
+    if (h < -1.5) out.lerp(_ca.set(0x6b8c94), 0.8);
+    else if (h < 0.8) out.lerp(_ca.set(0xdcc491), 0.85);
+  }
+  // gulf shore & lagoon — wide white-sand beach
+  if (rectBlend(x, z, SITES.gulf, 180) > 0.05 || rectBlend(x, z, SITES.lagoon, 60) > 0.05) {
+    if (h < -1.5) out.lerp(_ca.set(0x5f93a6), 0.8);
+    else if (h < 1.0) out.lerp(_ca.set(0xe8d9a8), 0.9);
+  }
+  // Galveston Bay & endless Gulf — sea floor + white sand; the island is sandy
+  if (x > 2050 && z > 850) {
+    const onSea =
+      rectBlend(x, z, SITES.galvbay, 150) > 0.05 ||
+      rectBlend(x, z, SITES.galvgulf, 180) > 0.05 ||
+      (SITES.openseaE && rectBlend(x, z, SITES.openseaE, 150) > 0.05);
+    if (onSea) {
+      if (h < -1.5) out.lerp(_ca.set(0x5f93a6), 0.8);
+      else if (h < 1.2) out.lerp(_ca.set(0xe8d9a8), 0.9);
+    }
+    if (rectBlend(x, z, SITES.galvisle, 55) > 0.05 && h < 2.6) out.lerp(_ca.set(0xe2d2a0), 0.7);
+    if (SITES.spyisle && rectBlend(x, z, SITES.spyisle, 60) > 0.05 && h < 4.5) {
+      out.lerp(_ca.set(0x3a4a38), 0.75); // dark jungle scrub
+    }
+    if (rectBlend(x, z, SITES.shipchannel, 70) > 0.05 && h < -0.4) out.lerp(_ca.set(0x4f7f93), 0.85);
+  }
+  // the Monster Truck Arena — packed tan dirt show-grounds & parking apron
+  if (x > 2680 && x < 3120 && z > 870 && z < 1230 && rectBlend(x, z, SITES.arena, 55) > 0.05) {
+    out.lerp(_ca.set(0x9c8460), 0.72);
+  }
+  // Aspen — snow on the shelf & the high range, pale ice on the frozen lake
+  if (x > -1640 && x < -820 && z > 780 && z < 1740) {
+    if (h > 58 || rectBlend(x, z, SITES.aspen, 70) > 0.05) out.lerp(_ca.set(0xeef2f5), 0.85);
+    if (rectBlend(x, z, SITES.aspenlake, 30) > 0.05 && h < 71.8) out.lerp(_ca.set(0xcfe6ee), 0.82);
+  }
+  // wet sandy riverbanks
+  if (river) {
+    const rn = river.nearest(x, z, 30);
+    if (rn && rn.d < 12) out.lerp(_ca.set(0x9c8a62), (1 - smoothstep(4, 12, rn.d)) * 0.7);
+  }
+  return out;
+}
+
+// --- terrain mesh -----------------------------------------------------------
+// async: ~440k vertices of height/color math — yields to the browser every
+// chunk so the page stays responsive while it crunches
+export async function buildTerrain(onTick) {
+  const segX = 920, segZ = 480; // ~9.1m quads — fine enough to show the rail bench in the mountains
+  const geo = new THREE.PlaneGeometry(WORLD.sizeX, WORLD.sizeZ, segX, segZ);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    if (onTick && i > 0 && i % 20000 === 0) await onTick(i / pos.count);
+    const x = pos.getX(i), z = pos.getZ(i);
+    const h = heightAt(x, z);
+    pos.setY(i, h);
+    zoneColor(x, z, h, _out);
+    // dirt along the rail corridor
+    const n = tracks.length ? nearestTrack(x, z, 40) : null;
+    if (n && n.d < 14) {
+      const w = 1 - smoothstep(5, 14, n.d);
+      _out.lerp(_ca.set(0x8a6f52), w * 0.85);
+    }
+    // subtle per-vertex variation for the chunky look
+    const v = 0.93 + 0.14 * fbm(x * 0.11 + 31, z * 0.11, 1);
+    colors[i * 3] = _out.r * v; colors[i * 3 + 1] = _out.g * v; colors[i * 3 + 2] = _out.b * v;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  // One giant ground mesh is drawn in full even when you only see a corner of it.
+  // Cut it into tiles so the camera can skip the rest. Looks the same up close.
+  const chunk = 80;
+  const strideX = segX + 1;
+  const srcPos = geo.attributes.position;
+  const srcCol = geo.attributes.color;
+  const group = new THREE.Group();
+  for (let z0 = 0; z0 < segZ; z0 += chunk) {
+    for (let x0 = 0; x0 < segX; x0 += chunk) {
+      const x1 = Math.min(segX, x0 + chunk);
+      const z1 = Math.min(segZ, z0 + chunk);
+      const nx = x1 - x0 + 1;
+      const nz = z1 - z0 + 1;
+      const g = new THREE.BufferGeometry();
+      const nverts = nx * nz;
+      const positions = new Float32Array(nverts * 3);
+      const colors = new Float32Array(nverts * 3);
+      let v = 0;
+      for (let iz = 0; iz < nz; iz++) {
+        for (let ix = 0; ix < nx; ix++) {
+          const src = (z0 + iz) * strideX + (x0 + ix);
+          positions[v * 3] = srcPos.getX(src);
+          positions[v * 3 + 1] = srcPos.getY(src);
+          positions[v * 3 + 2] = srcPos.getZ(src);
+          colors[v * 3] = srcCol.getX(src);
+          colors[v * 3 + 1] = srcCol.getY(src);
+          colors[v * 3 + 2] = srcCol.getZ(src);
+          v++;
+        }
+      }
+      const index = [];
+      for (let iz = 0; iz < nz - 1; iz++) {
+        for (let ix = 0; ix < nx - 1; ix++) {
+          const a = ix + nx * iz;
+          const b = ix + nx * (iz + 1);
+          const c = (ix + 1) + nx * (iz + 1);
+          const d = (ix + 1) + nx * iz;
+          index.push(a, b, d, b, c, d);
+        }
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      g.setIndex(index);
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      group.add(mesh);
+    }
+  }
+  geo.dispose();
+  return group;
+}
+
+// --- scenery (instanced trees, cacti, rocks) ---------------------------------
+function slopeAt(x, z) {
+  const d = 2.5;
+  const hx = heightAt(x + d, z) - heightAt(x - d, z);
+  const hz = heightAt(x, z + d) - heightAt(x, z - d);
+  return Math.hypot(hx, hz) / (2 * d);
+}
+
+// keep scenery off the rails, roads-to-be, city, bay, building pads and river
+function siteClear(x, z) {
+  const n = tracks.length ? nearestTrack(x, z, 30) : null;
+  if (n && n.d < 19) return false;
+  if (rectBlend(x, z, SITES.austin, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.bay, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.houston, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.galvisle, 30) > 0.02) return false;
+  if (SITES.spyisle && rectBlend(x, z, SITES.spyisle, 40) > 0.02) return false;
+  // no trees / rocks floating in the open Gulf
+  if (rectBlend(x, z, SITES.galvgulf, 40) > 0.02) return false;
+  if (SITES.openseaE && rectBlend(x, z, SITES.openseaE, 40) > 0.02) return false;
+  if (rectBlend(x, z, SITES.galvbay, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.shipchannel, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.aspen, 40) > 0.02) return false;
+  if (rectBlend(x, z, SITES.aspengolf, 20) > 0.02) return false;
+  if (rectBlend(x, z, SITES.arena, 30) > 0.02) return false;
+  for (const p of FLAT_PADS) {
+    if (Math.hypot(x - p.x, z - p.z) < p.r + 15) return false;
+  }
+  if (river) {
+    const rn = river.nearest(x, z, 20);
+    if (rn && rn.d < 13) return false;
+  }
+  return true;
+}
+
+async function scatter(rng, count, accept, onTick) {
+  const out = [];
+  let tries = 0;
+  while (out.length < count && tries < count * 14) {
+    tries++;
+    if (onTick && tries % 1500 === 0) await onTick();
+    const x = WORLD.minX + rng() * WORLD.sizeX;
+    const z = WORLD.minZ + rng() * WORLD.sizeZ;
+    if (!siteClear(x, z)) continue;
+    if (accept(x, z)) out.push([x, z]);
+  }
+  return out;
+}
+
+function makeInstanced(parts, spots, rng, scaleMin, scaleMax) {
+  const root = new THREE.Group();
+  if (!spots.length) return root;
+  const geo = mergeParts(parts);
+  const CHUNK = 700;
+  const buckets = new Map();
+  const q = new THREE.Quaternion(), e = new THREE.Euler();
+  const pos = new THREE.Vector3(), sc = new THREE.Vector3();
+  const mats = new Array(spots.length);
+  for (let i = 0; i < spots.length; i++) {
+    const [x, z] = spots[i];
+    const s = lerp(scaleMin, scaleMax, rng());
+    e.set(0, rng() * Math.PI * 2, 0);
+    q.setFromEuler(e);
+    pos.set(x, heightAt(x, z) - 0.15, z);
+    sc.set(s, s * lerp(0.9, 1.2, rng()), s);
+    const mat = new THREE.Matrix4();
+    mat.compose(pos, q, sc);
+    mats[i] = mat;
+    const key = ((x / CHUNK) | 0) * 100000 + ((z / CHUNK) | 0);
+    let arr = buckets.get(key);
+    if (!arr) buckets.set(key, arr = []);
+    arr.push(i);
+  }
+  // One mesh for the whole forest is always "on screen", so the GPU drew every
+  // tree every frame. Chunks let the camera skip the ones you aren't looking at.
+  for (const arr of buckets.values()) {
+    const inst = new THREE.InstancedMesh(geo, PART_MAT, arr.length);
+    for (let j = 0; j < arr.length; j++) inst.setMatrixAt(j, mats[arr[j]]);
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.castShadow = true;
+    root.add(inst);
+  }
+  return root;
+}
+
+// async for the same reason as buildTerrain — tens of thousands of heightAt
+// probes; yields between batches so the browser never locks up
+export async function buildScenery(onTick) {
+  const group = new THREE.Group();
+  const rng = mulberry32(20260610);
+
+  const pineParts = [
+    { geo: new THREE.CylinderGeometry(0.32, 0.45, 2.4, 6), color: 0x5c4028, y: 1.2 },
+    { geo: new THREE.ConeGeometry(2.6, 4.2, 7), color: 0x2c5f33, y: 4.0 },
+    { geo: new THREE.ConeGeometry(1.9, 3.4, 7), color: 0x347039, y: 6.6 },
+    { geo: new THREE.ConeGeometry(1.2, 2.4, 7), color: 0x3d7d40, y: 8.8 },
+  ];
+  const pines = await scatter(rng, 4200, (x, z) => {
+    const h = heightAt(x, z);
+    if (z < -850) return h > 4 && slopeAt(x, z) < 0.85;          // the piney northwoods
+    if (x < -2300) return h > 30 && h < 80 && slopeAt(x, z) < 0.9; // Snowridge slopes
+    if (smoothstep(450, 850, -x) < 0.55) return false;
+    return h > 6 && h < 50 && slopeAt(x, z) < 0.85;
+  }, onTick);
+  group.add(makeInstanced(pineParts, pines, rng, 0.8, 1.7));
+
+  const oakParts = [
+    { geo: new THREE.CylinderGeometry(0.4, 0.55, 2.2, 6), color: 0x6b4a2c, y: 1.1 },
+    { geo: new THREE.DodecahedronGeometry(2.6, 0), color: 0x4f9140, y: 3.8, sy: 0.78 },
+    { geo: new THREE.DodecahedronGeometry(1.7, 0), color: 0x60a44b, y: 4.6, x: 1.3, sy: 0.7 },
+  ];
+  const oaks = await scatter(rng, 2000, (x, z) => {
+    if (z > 850 && x > 250) return slopeAt(x, z) < 0.5;           // Gruene hill country
+    if (z > 850 || z < -850) return false;
+    return smoothstep(450, 850, x) > 0.6 && slopeAt(x, z) < 0.5;
+  }, onTick);
+  group.add(makeInstanced(oakParts, oaks, rng, 0.8, 1.5));
+
+  // lush cottonwoods along the riverbanks — the relaxing part
+  if (river) {
+    const cottonwoodParts = [
+      { geo: new THREE.CylinderGeometry(0.45, 0.6, 3.0, 6), color: 0x7a5c3a, y: 1.5 },
+      { geo: new THREE.DodecahedronGeometry(3.2, 0), color: 0x55a04a, y: 5.0, sy: 0.85 },
+      { geo: new THREE.DodecahedronGeometry(2.2, 0), color: 0x68b45a, y: 6.2, x: 1.6, sy: 0.75 },
+      { geo: new THREE.DodecahedronGeometry(1.9, 0), color: 0x4c9342, y: 5.6, x: -1.5, sy: 0.7 },
+    ];
+    const cottonwoods = await scatter(rng, 650, (x, z) => {
+      const rn = river.nearest(x, z, 70);
+      return !!rn && rn.d > 14 && rn.d < 60 && slopeAt(x, z) < 0.7;
+    }, onTick);
+    group.add(makeInstanced(cottonwoodParts, cottonwoods, rng, 0.9, 1.7));
+  }
+
+  const cactusParts = [
+    { geo: new THREE.CylinderGeometry(0.5, 0.55, 3.6, 7), color: 0x4d8a3d, y: 1.8 },
+    { geo: new THREE.CylinderGeometry(0.3, 0.3, 1.6, 6), color: 0x559343, x: 0.95, y: 2.6, rz: Math.PI / 2, sx: 1 },
+    { geo: new THREE.CylinderGeometry(0.3, 0.3, 1.3, 6), color: 0x559343, x: 1.45, y: 3.2 },
+    { geo: new THREE.CylinderGeometry(0.3, 0.3, 1.2, 6), color: 0x4d8a3d, x: -0.75, y: 2.2, rz: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.3, 0.3, 1.0, 6), color: 0x4d8a3d, x: -1.1, y: 2.8 },
+  ];
+  const cacti = await scatter(rng, 520, (x, z) => {
+    const wD = 1 - smoothstep(450, 850, x) - smoothstep(450, 850, -x);
+    return wD > 0.6 && heightAt(x, z) < 16;
+  }, onTick);
+  group.add(makeInstanced(cactusParts, cacti, rng, 0.7, 1.3));
+
+  // tall saguaros standing across the Arizona high desert (never in the gorge)
+  const SAG = 0x4f7c3a, SAG2 = 0x59883f;
+  const saguaroParts = [
+    { geo: new THREE.CylinderGeometry(0.5, 0.62, 6.4, 9), color: SAG, y: 3.2 },
+    { geo: new THREE.SphereGeometry(0.52, 8, 6), color: SAG2, y: 6.4 },
+    { geo: new THREE.CylinderGeometry(0.26, 0.3, 1.7, 7), color: SAG, x: 0.85, y: 3.5, rz: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.26, 0.26, 1.9, 7), color: SAG, x: 1.5, y: 4.45 },
+    { geo: new THREE.SphereGeometry(0.3, 7, 5), color: SAG2, x: 1.5, y: 5.4 },
+    { geo: new THREE.CylinderGeometry(0.24, 0.28, 1.5, 7), color: SAG, x: -0.8, y: 4.2, rz: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.24, 0.24, 1.6, 7), color: SAG, x: -1.4, y: 5.0 },
+    { geo: new THREE.SphereGeometry(0.28, 7, 5), color: SAG2, x: -1.4, y: 5.8 },
+  ];
+  const saguaros = await scatter(rng, 360, (x, z) => {
+    if (-x < 2940 || z < 900 || z > 1960) return false;          // Arizona plateau only
+    if ((-x) > 3240 && Math.abs(z - 1180) < 170) return false;   // keep out of the gorge
+    const h = heightAt(x, z);
+    return h > 3 && h < 30 && slopeAt(x, z) < 0.6;
+  }, onTick);
+  group.add(makeInstanced(saguaroParts, saguaros, rng, 0.7, 1.4));
+
+  const rockParts = [{ geo: new THREE.DodecahedronGeometry(1.6, 0), color: 0x9c7b5c, y: 0.6 }];
+  const rocks = await scatter(rng, 650, (x, z) => {
+    const wT = smoothstep(450, 850, x);
+    return wT < 0.5; // desert + mountains
+  }, onTick);
+  group.add(makeInstanced(rockParts, rocks, rng, 0.6, 2.2));
+
+  group.matrixAutoUpdate = false;
+  return group;
+}
+
+// --- sky & clouds -----------------------------------------------------------
+export function buildSky(scene) {
+  scene.background = new THREE.Color(0x8ccff4);
+  // Fog far extended so New York skyline/harbor stay readable (city is ~400 m across)
+  scene.fog = new THREE.Fog(0xc8e4f2, 900, 4200);
+
+  const hemi = new THREE.HemisphereLight(0xd4e8ff, 0x9a8868, 0.78);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xfff3da, 2.05);
+  sun.userData.hemi = hemi; // weather.js dims the ambience for night mode
+  sun.castShadow = true;
+  const lite = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 1; // tablets get lighter shadows
+  sun.shadow.mapSize.set(lite ? 512 : 1024, lite ? 512 : 1024);
+  sun.shadow.camera.left = -210; sun.shadow.camera.right = 210;
+  sun.shadow.camera.top = 210; sun.shadow.camera.bottom = -210;
+  sun.shadow.camera.near = 50; sun.shadow.camera.far = 980;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  scene.add(sun.target);
+  return sun;
+}
+
+export function buildClouds() {
+  const group = new THREE.Group();
+  const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const rng = mulberry32(777);
+  for (let i = 0; i < 26; i++) {
+    const cloud = new THREE.Group();
+    const blobs = 2 + Math.floor(rng() * 3);
+    for (let b = 0; b < blobs; b++) {
+      const w = 18 + rng() * 26;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, 6 + rng() * 5, 12 + rng() * 14), mat);
+      box.position.set((b - blobs / 2) * w * 0.55, rng() * 4, (rng() - 0.5) * 10);
+      cloud.add(box);
+    }
+    cloud.position.set(WORLD.minX + rng() * WORLD.sizeX, 190 + rng() * 80, WORLD.minZ + rng() * WORLD.sizeZ);
+    cloud.userData.speed = 3 + rng() * 3;
+    group.add(cloud);
+  }
+  return group;
+}
+
+export function updateClouds(clouds, dt) {
+  for (const c of clouds.children) {
+    c.position.x += c.userData.speed * dt;
+    if (c.position.x > WORLD.maxX + 200) c.position.x = WORLD.minX - 200;
+  }
+}

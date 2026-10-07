@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TCNM Railway">
+<meta name="theme-color" content="#11203a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<title>TCNM Railway — Texas, Colorado &amp; New Mexico</title>
+<style>
+  html, body { margin: 0; padding: 0; overflow: hidden; height: 100%; background: #79b7dd;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #game { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #hud { position: fixed; inset: 0; pointer-events: none; font-family: "Segoe UI", Verdana, sans-serif; }
+  .panel {
+    background: rgba(14, 24, 44, 0.72); color: #fff; border-radius: 14px;
+    padding: 10px 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+  #hud-logo { position: absolute; top: 14px; left: 14px; border-top: 4px solid #f2c12e; }
+  .herald { font-size: 26px; font-weight: 800; letter-spacing: 3px; color: #f2c12e; }
+  .herald-sub { font-size: 11px; opacity: 0.85; }
+  .loc { font-size: 15px; margin-top: 6px; color: #bfe0ff; font-weight: 600; }
+  #hud-train { position: absolute; bottom: 18px; right: 18px; text-align: right; min-width: 210px; }
+  #hud-train-name { font-size: 13px; color: #f2c12e; font-weight: 700; }
+  .bigspeed { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .bigspeed .unit { font-size: 16px; font-weight: 600; opacity: 0.8; }
+  .bar {
+    display: inline-block; width: 9px; height: 16px; margin-left: 3px;
+    background: rgba(255,255,255,0.18); border-radius: 2px; vertical-align: middle;
+  }
+  .bar.on { background: #f2c12e; }
+  .rev { font-weight: 800; font-size: 13px; color: #9fd8f0; margin-right: 6px; }
+  .rev.on { color: #ff9a62; }
+  .brake { color: #ff5a5a; font-weight: 800; font-size: 13px; }
+  #hud-prompt {
+    position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 24, 44, 0.8); color: #f2c12e; font-size: 20px; font-weight: 700;
+    padding: 10px 22px; border-radius: 999px; opacity: 0; transition: opacity 0.15s;
+  }
+  #hud-toast {
+    position: absolute; top: 70px; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 24, 44, 0.78); color: #fff; font-size: 22px; font-weight: 700;
+    padding: 12px 26px; border-radius: 999px; opacity: 0; transition: opacity 0.5s;
+    border-bottom: 3px solid #f2c12e; text-align: center;
+  }
+  #hud-help { position: absolute; bottom: 14px; left: 14px; font-size: 12.5px; opacity: 0.92; max-width: 60vw; }
+  #hud-help b { color: #f2c12e; }
+  #hud-map { position: absolute; top: 14px; right: 14px; padding: 6px; }
+  #hud-map-canvas { display: block; border-radius: 8px; background: rgba(20, 34, 58, 0.4); }
+  #map-expand { position: absolute; top: 10px; right: 10px; pointer-events: auto; cursor: pointer;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    background: rgba(127,212,255,0.18); color: #cdeeff; border: 1px solid rgba(127,212,255,0.55);
+    border-radius: 7px; font: 700 11px "Segoe UI", Verdana, sans-serif; padding: 3px 9px;
+    letter-spacing: 0.5px; white-space: nowrap; }
+  #map-expand:active { background: rgba(127,212,255,0.4); }
+  body.tcnm-touch #map-expand { font-size: 14px; padding: 7px 13px; }
+  /* the "Big Map": centred, ~90% of the screen, switches become tappable */
+  #hud-map.enlarged { top: 50%; right: auto; left: 50%; transform: translate(-50%, -50%);
+    z-index: 70; padding: 12px; background: rgba(10, 18, 34, 0.94);
+    box-shadow: 0 12px 50px rgba(0,0,0,0.6); }
+  #hud-map.enlarged #hud-map-canvas { pointer-events: auto; cursor: pointer;
+    background: rgba(12, 22, 40, 0.6); }
+  #hud-airmap { position: absolute; top: 172px; right: 14px; padding: 6px; }
+  #hud-airmap-canvas { display: block; border-radius: 8px; background: rgba(16, 28, 50, 0.55); }
+  .airmap-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #7fd4ff; padding: 1px 2px 3px; }
+  #airmap-size { pointer-events: auto; cursor: pointer; -webkit-user-select: none; user-select: none;
+    background: rgba(127,212,255,0.18); color: #cdeeff; border: 1px solid rgba(127,212,255,0.55);
+    border-radius: 7px; font: 700 11px "Segoe UI", Verdana, sans-serif; padding: 3px 9px;
+    letter-spacing: 0.5px; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+  #airmap-size:active { background: rgba(127,212,255,0.4); }
+  #spawn-menu {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 14, 26, 0.45); pointer-events: auto; z-index: 5;
+  }
+  .menu-card {
+    background: rgba(14, 24, 44, 0.96); border-radius: 18px; border-top: 5px solid #f2c12e;
+    padding: 18px; width: min(560px, 92vw); max-height: 86vh; overflow-y: auto;
+    color: #fff; font-family: "Segoe UI", Verdana, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  }
+  .menu-head { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    font-size: 19px; font-weight: 800; margin-bottom: 12px; }
+  #menu-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .train-card {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer;
+    background: rgba(255,255,255,0.07); border: 2px solid transparent; border-radius: 12px;
+    color: #fff; text-align: left; font-family: inherit; font-size: 14px;
+  }
+  .train-card:hover { border-color: var(--c); background: rgba(255,255,255,0.13); }
+  .train-card .swatch { width: 18px; height: 34px; border-radius: 5px; background: var(--c); flex: none; }
+  .train-card small { display: block; opacity: 0.75; font-size: 11.5px; margin-top: 2px; }
+  .menu-foot { display: flex; justify-content: space-between; margin-top: 14px; gap: 10px; }
+  .menu-btn {
+    background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 999px;
+    padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .menu-btn:hover { background: rgba(255,255,255,0.22); }
+  .menu-btn.dir { background: #f2c12e; color: #11203a; }
+  #menu-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab-btn {
+    flex: 1; background: rgba(255,255,255,0.08); color: #fff; border: none; border-radius: 10px;
+    padding: 8px 0; font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .tab-btn.active { background: #f2c12e; color: #11203a; }
+  #menu-list { max-height: 46vh; overflow-y: auto; }
+  #tp-menu {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 14, 26, 0.45); pointer-events: auto; z-index: 6;
+  }
+  #tp-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 56vh; overflow-y: auto; }
+  #loading {
+    position: fixed; inset: 0; display: flex; flex-direction: column; gap: 12px;
+    align-items: center; justify-content: center; background: #11203a;
+    color: #fff; font-family: "Segoe UI", Verdana, sans-serif; z-index: 10;
+  }
+  #loading .big { font-size: 34px; font-weight: 800; color: #f2c12e; letter-spacing: 2px; }
+  #map-key {
+    margin-top: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 14px 20px; max-width: 560px;
+  }
+  #map-key h3 { margin: 0 0 10px; font-size: 14px; color: #f2c12e; letter-spacing: 1px; text-align: center; }
+  #map-key .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 26px; font-size: 13px; }
+  #map-key .row { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .k-line { width: 34px; height: 0; border-top: 3px solid rgba(255,255,255,0.85); border-radius: 2px; flex: none; }
+  .k-line.branch { border-top-color: rgba(255,255,255,0.45); }
+  .k-line.spur { border-top: 3px dashed rgba(255,224,130,0.95); }
+  .k-line.subway { border-top: 3px dashed rgba(110,200,255,0.95); }
+  .k-line.shortline { border-top-color: rgba(255,170,110,0.95); }
+  .k-sq { width: 9px; height: 9px; flex: none; margin: 0 12px; }
+  .k-sq.main { background: #37c46a; }
+  .k-sq.turn { background: #f2a31a; }
+  .k-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; margin: 0 12px; }
+  .k-dot.station { background: #f2c12e; }
+  .k-dot.you { background: #fff; border: 2px solid #11203a; box-shadow: 0 0 0 1px #fff; }
+  .k-dot.train { background: #d42a2a; }
+  .k-dot.mytrain { background: #d42a2a; box-shadow: 0 0 0 2px #fff; }
+  @media (max-width: 620px) { #map-key .grid { grid-template-columns: 1fr; } #map-key { max-width: 86vw; } }
+
+  /* ── boot / multiplayer lobby ── */
+  #boot-root {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 30%, #1a3358 0%, #0c1628 70%);
+    font-family: "Segoe UI", Verdana, sans-serif; color: #fff;
+    padding: 16px; overflow-y: auto;
+  }
+  #boot-root[hidden] { display: none !important; }
+  .boot-card {
+    width: min(440px, 96vw); background: rgba(14, 24, 44, 0.96);
+    border-radius: 18px; border-top: 5px solid #f2c12e;
+    padding: 22px 22px 18px; box-shadow: 0 16px 50px rgba(0,0,0,0.5);
+  }
+  .boot-brand { font-size: 12px; font-weight: 800; letter-spacing: 3px; color: #f2c12e; opacity: 0.9; }
+  .boot-title { font-size: 26px; font-weight: 800; margin: 6px 0 12px; }
+  .boot-lead { font-size: 15px; line-height: 1.45; opacity: 0.92; margin: 0 0 14px; }
+  .boot-hint { font-size: 12.5px; opacity: 0.75; margin: 10px 0 0; line-height: 1.4; }
+  .boot-label { display: block; font-size: 13px; font-weight: 700; color: #bfe0ff; margin: 8px 0 14px; }
+  .boot-input {
+    display: block; width: 100%; margin-top: 6px; box-sizing: border-box;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 10px; color: #fff; font: 600 16px "Segoe UI", Verdana, sans-serif;
+    padding: 10px 12px; outline: none;
+  }
+  .boot-input:focus { border-color: #f2c12e; }
+  .boot-input.code { letter-spacing: 3px; text-transform: uppercase; font-size: 22px; text-align: center; }
+  .boot-area { resize: vertical; min-height: 90px; font-size: 15px; line-height: 1.4; }
+  .boot-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .boot-actions.col { flex-direction: column; }
+  .boot-btn {
+    border: none; border-radius: 999px; padding: 12px 18px; cursor: pointer;
+    font: 800 15px "Segoe UI", Verdana, sans-serif; color: #fff;
+    background: rgba(255,255,255,0.12);
+  }
+  .boot-btn.primary { background: #2563c9; }
+  .boot-btn.gold { background: #f2c12e; color: #11203a; }
+  .boot-btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,0.25); }
+  .boot-btn:hover { filter: brightness(1.08); }
+  .boot-err { color: #ff9a8a; font-weight: 700; font-size: 14px; margin: 10px 0 0; }
+  .boot-code {
+    font-size: 40px; font-weight: 800; letter-spacing: 6px; text-align: center;
+    color: #f2c12e; padding: 12px; margin: 8px 0 14px;
+    background: rgba(255,255,255,0.06); border-radius: 12px;
+  }
+  #mp-nametags {
+    position: fixed; inset: 0; pointer-events: none; z-index: 8;
+    font-family: "Segoe UI", Verdana, sans-serif;
+  }
+  .mp-tag {
+    position: absolute; transform: translate(-50%, -100%);
+    background: rgba(14, 24, 44, 0.82); color: #fff; font-weight: 800; font-size: 13px;
+    padding: 3px 10px; border-radius: 999px; border-bottom: 2px solid #f2c12e;
+    white-space: nowrap; opacity: 0.95;
+  }
+  #mp-hud-chip {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(14, 24, 44, 0.85); color: #fff; z-index: 9;
+    font: 700 13px "Segoe UI", Verdana, sans-serif; padding: 8px 16px; border-radius: 999px;
+    border: 1px solid rgba(242, 193, 46, 0.55); pointer-events: none;
+  }
+  /* ── multiplayer room chat ── */
+  #mp-chat {
+    position: fixed; left: 14px; bottom: 72px; width: min(340px, calc(100vw - 28px));
+    z-index: 12; pointer-events: auto;
+    background: rgba(12, 20, 38, 0.9); border: 1px solid rgba(242, 193, 46, 0.4);
+    border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,0.4);
+    font-family: "Segoe UI", Verdana, sans-serif; color: #fff;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #mp-chat.collapsed #mp-chat-log,
+  #mp-chat.collapsed #mp-chat-form { display: none; }
+  #mp-chat-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 12px; font: 800 13px "Segoe UI", Verdana, sans-serif;
+    color: #f2c12e; border-bottom: 1px solid rgba(255,255,255,0.1);
+    letter-spacing: 0.3px;
+  }
+  #mp-chat-toggle {
+    pointer-events: auto; cursor: pointer; border: none; border-radius: 8px;
+    background: rgba(255,255,255,0.1); color: #fff; font: 800 14px inherit;
+    width: 28px; height: 28px; line-height: 1;
+  }
+  #mp-chat-log {
+    max-height: 160px; overflow-y: auto; padding: 8px 12px;
+    font-size: 13px; line-height: 1.35;
+  }
+  .mp-chat-row { margin: 0 0 6px; word-wrap: break-word; }
+  .mp-chat-row.system { color: #9fd8f0; font-style: italic; opacity: 0.9; font-size: 12px; }
+  .mp-chat-who { color: #f2c12e; font-weight: 800; margin-right: 4px; }
+  .mp-chat-text { color: #fff; font-weight: 600; }
+  #mp-chat-form {
+    display: flex; gap: 6px; padding: 8px; border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  #mp-chat-input {
+    flex: 1; min-width: 0; border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+    background: rgba(255,255,255,0.08); color: #fff; padding: 8px 12px;
+    font: 600 14px "Segoe UI", Verdana, sans-serif; outline: none;
+  }
+  #mp-chat-input:focus { border-color: #f2c12e; }
+  #mp-chat-input::placeholder { color: rgba(255,255,255,0.45); }
+  #mp-chat-send {
+    border: none; border-radius: 999px; padding: 8px 14px; cursor: pointer;
+    background: #f2c12e; color: #11203a; font: 800 13px "Segoe UI", Verdana, sans-serif;
+  }
+  body.tcnm-touch #mp-chat { bottom: 110px; width: min(360px, calc(100vw - 20px)); }
+  body.tcnm-touch #mp-chat-log { max-height: 140px; font-size: 14px; }
+  body.tcnm-touch #mp-chat-input { font-size: 16px; padding: 10px 12px; }
+
+  /* ── multiplayer chat popups (top of screen) ── */
+  #mp-chat-popups {
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+    z-index: 40; pointer-events: none; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; width: min(520px, 92vw);
+    font-family: "Segoe UI", Verdana, sans-serif;
+  }
+  .mp-chat-popup {
+    max-width: 100%;
+    background: rgba(12, 20, 38, 0.92); color: #fff;
+    border: 1px solid rgba(242, 193, 46, 0.55); border-bottom-width: 3px;
+    border-radius: 14px; padding: 12px 20px;
+    font: 700 17px "Segoe UI", Verdana, sans-serif;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    text-align: center; line-height: 1.3;
+    opacity: 0; transform: translateY(-12px) scale(0.96);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    word-wrap: break-word;
+  }
+  .mp-chat-popup.show {
+    opacity: 1; transform: translateY(0) scale(1);
+  }
+  .mp-chat-popup.hide {
+    opacity: 0; transform: translateY(-8px) scale(0.98);
+  }
+  .mp-chat-popup.system {
+    border-color: rgba(127, 212, 255, 0.5);
+    color: #bfe0ff; font-size: 15px; font-style: italic; font-weight: 600;
+  }
+  .mp-chat-popup-who { color: #f2c12e; font-weight: 800; margin-right: 6px; }
+  .mp-chat-popup-text { color: #fff; font-weight: 700; }
+  body.tcnm-touch .mp-chat-popup { font-size: 18px; padding: 14px 22px; }
+</style>
+<script>
+  // status + error reporting for the loading screen
+  window.__loadStatus = function (msg, isError) {
+    var el = document.getElementById('loading-status');
+    if (el) { el.textContent = msg; if (isError) el.style.color = '#ff9a8a'; }
+  };
+  window.addEventListener('error', function (e) {
+    window.__loadStatus('⚠ ' + (e.message || 'Could not load the game files. Is play.bat still running?'), true);
+  });
+  window.addEventListener('unhandledrejection', function () {
+    window.__loadStatus('⚠ Something went wrong while starting the game.', true);
+  });
+  if (location.protocol === 'file:') {
+    document.addEventListener('DOMContentLoaded', function () {
+      window.__loadStatus('⚠ Don’t open this file directly — double-click play.bat instead!', true);
+    });
+  }
+</script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./lib/three.module.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="boot-root" hidden></div>
+<div id="loading">
+  <div class="big">TCNM RAILWAY</div>
+  <div id="loading-status">Choose how to play…</div>
+  <div id="map-key">
+    <h3>🗺 MAP KEY — press M in the game</h3>
+    <div class="grid">
+      <div class="row"><span class="k-line"></span> Main Line (bright)</div>
+      <div class="row"><span class="k-line branch"></span> Branch lines</div>
+      <div class="row"><span class="k-line spur"></span> Secret spur lines</div>
+      <div class="row"><span class="k-line subway"></span> Austin Subway</div>
+      <div class="row"><span class="k-line shortline"></span> Little railways</div>
+      <div class="row"><span class="k-dot station"></span> Stations</div>
+      <div class="row"><span class="k-sq main"></span> Switch — straight ahead</div>
+      <div class="row"><span class="k-sq turn"></span> Switch — turning off!</div>
+      <div class="row"><span class="k-dot train"></span> A train (its own color)</div>
+      <div class="row"><span class="k-dot mytrain"></span> YOUR train (white ring)</div>
+      <div class="row"><span class="k-dot you"></span> You!</div>
+    </div>
+  </div>
+</div>
+<canvas id="game"></canvas>
+<div id="hud"></div>
+<div id="mp-nametags" hidden></div>
+<script type="module" src="./src/boot.js"></script>
+<script>
+  // offline + auto-update: register the service worker (so the game installs to
+  // the home screen and plays with no internet). new versions are fetched and
+  // applied automatically — no "tap to update" prompt. an update that's ready at
+  // startup refreshes right away during the loading screen; one that arrives while
+  // you're playing waits until the tab is hidden, so it never interrupts a ride.
+  if (false && 'serviceWorker' in navigator) {
+    var pwaReloading = false, pwaUpdateReady = false, pwaUpdateNow = false;
+    function pwaDoReload() { if (!pwaReloading) { pwaReloading = true; location.reload(); } }
+    function pwaReloadWhenHidden() {
+      if (document.visibilityState === 'hidden') { pwaDoReload(); return; }
+      document.addEventListener('visibilitychange', function onHide() {
+        if (document.visibilityState === 'hidden') {
+          document.removeEventListener('visibilitychange', onHide);
+          pwaDoReload();
+        }
+      });
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      // the new worker took control — load its code (now, or once the game is idle)
+      if (pwaUpdateReady) (pwaUpdateNow ? pwaDoReload : pwaReloadWhenHidden)();
+    });
+    addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        function applyUpdate(worker, now) {
+          // only when a controller already exists, so the first-ever install
+          // (nothing to replace) doesn't reload the page.
+          if (!worker || !navigator.serviceWorker.controller) return;
+          pwaUpdateReady = true; pwaUpdateNow = now;
+          worker.postMessage('SKIP_WAITING');
+        }
+        // an update finished downloading while the app was closed — apply at once
+        if (reg.waiting) applyUpdate(reg.waiting, true);
+        // an update arrives while the app is open — apply quietly, reload when idle
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed') applyUpdate(nw, false);
+          });
+        });
+        // look for a new version periodically and whenever you return to the tab
+        function checkForUpdate() { reg.update().catch(function () {}); }
+        setInterval(checkForUpdate, 15 * 60 * 1000);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') checkForUpdate();
+        });
+      }).catch(function () {});
+    });
+  }
+</script>
+</body>
+</html>

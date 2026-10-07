@@ -1,0 +1,107 @@
+// audio.js — synthesized horns and whistles via WebAudio
+let ctx = null;
+
+export function ensureAudio() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) ctx = new AC();
+  }
+  if (ctx && ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+function tone(freq, type, start, dur, peak, filterFreq) {
+  // Never schedule in the past. A suspended context (before the first user
+  // gesture) and a freshly-resumed one both report a near-zero currentTime;
+  // short notes would otherwise schedule at a NEGATIVE time (start+dur-0.25),
+  // which throws a RangeError and kills the frame loop. Clamp the start and
+  // shrink attack/release to fit short notes so every scheduled time is >= 0.
+  start = Math.max(start, ctx.currentTime);
+  const atk = Math.min(0.06, dur * 0.4);
+  const rel = Math.min(0.25, dur * 0.4);
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.value = freq;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(peak, start + atk);
+  gain.gain.setValueAtTime(peak, start + dur - rel);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  let node = gain;
+  if (filterFreq) {
+    const f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.value = filterFreq;
+    osc.connect(f); f.connect(gain);
+  } else {
+    osc.connect(gain);
+  }
+  node.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.1);
+  return osc;
+}
+
+// big five-chime style diesel horn
+export function dieselHorn() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  for (const f of [277, 311, 370, 466]) tone(f, 'sawtooth', t, 1.6, 0.05, 900);
+}
+
+// the opening phrase of "Happy Birthday" on a bright toy-horn voice, with a
+// couple of party-popper chirps on top. Played when you summon the Birthday
+// Train and whenever you sound its horn (H).
+export function birthdayHorn() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  // "Hap-py Birth-day to you" — G G A G C B
+  const notes = [
+    [392.0, 0.26], [392.0, 0.24], [440.0, 0.42], [392.0, 0.42],
+    [523.25, 0.42], [493.88, 0.7],
+  ];
+  let at = t + 0.02;
+  for (const [f, d] of notes) {
+    tone(f, 'triangle', at, d, 0.08, 1400);
+    tone(f * 2, 'square', at, d * 0.6, 0.018, 2600); // sparkle harmonic
+    at += d * 0.96;
+  }
+  // two little party-popper chirps to kick it off
+  for (let i = 0; i < 2; i++) tone(1600 + i * 500, 'square', t + 0.01 + i * 0.07, 0.12, 0.05, 3000);
+}
+
+// the opening phrase of "Yankee Doodle" on a bright fife-like voice, with two
+// snare-drum taps to kick it off. Played by the America-250 Liberty Bullet.
+export function patrioticHorn() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  // "Yan-kee Doo-dle went to town" — C C D E C E D
+  const C = 523.25, D = 587.33, E = 659.25;
+  const notes = [
+    [C, 0.22], [C, 0.22], [D, 0.22], [E, 0.22],
+    [C, 0.22], [E, 0.34], [D, 0.5],
+  ];
+  let at = t + 0.04;
+  for (const [f, d] of notes) {
+    tone(f, 'square', at, d, 0.055, 2200);     // fife reed
+    tone(f * 0.5, 'triangle', at, d, 0.03, 1200); // body underneath
+    at += d * 0.97;
+  }
+  // two quick snare taps before the melody
+  for (let i = 0; i < 2; i++) tone(180 + i * 40, 'sawtooth', t + i * 0.12, 0.09, 0.05, 1600);
+}
+
+// two-note steam whistle with a little vibrato
+export function steamWhistle() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  for (const f of [587, 740]) {
+    const osc = tone(f, 'sine', t, 1.8, 0.09, 0);
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 5.2;
+    const lfoGain = ctx.createGain();
+    lfoGain.gain.value = 7;
+    lfo.connect(lfoGain); lfoGain.connect(osc.frequency);
+    lfo.start(t); lfo.stop(t + 2);
+  }
+}

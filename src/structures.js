@@ -1,0 +1,479 @@
+// structures.js — stations, depots, industries, yard tracks, town buildings
+import * as THREE from 'three';
+import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { OffsetTrack, buildTrackMeshes } from './track.js';
+import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls } from './world.js';
+import { TRESTLES, TUNNELS } from './route.js';
+import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
+import { addNightLamp, addBuildingLights } from './nightlife.js';
+
+const _pos = new THREE.Vector3();
+const _tan = new THREE.Vector3();
+
+function staticMesh(parts) {
+  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
+}
+
+// gable roof = two slanted boxes
+function gableRoof(parts, w, d, baseY, color) {
+  const half = w / 2;
+  const slope = 0.62;
+  const panel = Math.hypot(half + 0.3, (half + 0.3) * slope);
+  parts.push({ geo: new THREE.BoxGeometry(panel, 0.16, d + 0.6), color, x: -half / 2 - 0.05, y: baseY + (half * slope) / 2, rz: Math.atan(slope) });
+  parts.push({ geo: new THREE.BoxGeometry(panel, 0.16, d + 0.6), color, x: half / 2 + 0.05, y: baseY + (half * slope) / 2, rz: -Math.atan(slope) });
+}
+
+function nameSign(text) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 96;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#14502e';
+  ctx.fillRect(0, 0, 512, 96);
+  ctx.strokeStyle = '#f0e6c8'; ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 500, 84);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 44px Georgia, serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text.toUpperCase(), 256, 50);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(6, 1.1, 0.14),
+    [
+      new THREE.MeshLambertMaterial({ color: 0x14502e }),
+      new THREE.MeshLambertMaterial({ color: 0x14502e }),
+      new THREE.MeshLambertMaterial({ color: 0x14502e }),
+      new THREE.MeshLambertMaterial({ color: 0x14502e }),
+      new THREE.MeshLambertMaterial({ map: tex }),
+      new THREE.MeshLambertMaterial({ map: tex }),
+    ],
+  );
+  mesh.castShadow = true;
+  return mesh;
+}
+
+// places an object beside the track: s along line, lateral offset (+ = right of travel)
+function trackSide(table, s, lateral, obj, extraY = 0) {
+  table.posAt(s, _pos);
+  table.tanAt(s, _tan);
+  const rx = _tan.z, rz = -_tan.x;
+  const rl = Math.hypot(rx, rz) || 1;
+  const x = _pos.x + (rx / rl) * lateral;
+  const z = _pos.z + (rz / rl) * lateral;
+  obj.position.set(x, heightAt(x, z) + extraY, z);
+  obj.rotation.y = Math.atan2(_tan.x, _tan.z);
+  return { x, z, yaw: Math.atan2(_tan.x, _tan.z) };
+}
+
+function house(rng) {
+  const palette = [0xd8c9a8, 0xc97f6a, 0x9db6c9, 0xc9bb6a, 0xb6c9a0, 0xd9d9d9];
+  const wallC = palette[Math.floor(rng() * palette.length)];
+  const w = 4.5 + rng() * 2.5, d = 4.5 + rng() * 3, h = 2.8 + rng() * 0.8;
+  const parts = [
+    { geo: new THREE.BoxGeometry(w, h, d), color: wallC, y: h / 2 },
+    { geo: new THREE.BoxGeometry(1.0, 1.6, 0.2), color: 0x5b4632, y: 0.8, z: d / 2 },          // door
+    { geo: new THREE.BoxGeometry(w + 0.05, 0.8, 0.8), color: 0x9fd8f0, y: h - 1.0, sx: 0.25, x: -w * 0.22 }, // window
+  ];
+  gableRoof(parts, w, d, h, 0x7a4a36);
+  const mesh = staticMesh(parts);
+  mesh.userData.footprint = { halfW: w / 2 + 0.2, halfL: d / 2 + 0.2, h: h + 1.6 };
+  return mesh;
+}
+
+// stationDefs: STATIONS entries with a `table` attached (their home route)
+export function buildStations(scene, stationDefs) {
+  const stations = [];
+  for (const st of stationDefs) {
+    const table = st.table;
+    const s = table.closestS(st.anchor[0], st.anchor[1]);
+    const group = new THREE.Group();
+
+    // platform — walkable
+    const platform = staticMesh([{ geo: new THREE.BoxGeometry(4.2, 0.9, 44), color: 0xb8a88e, y: 0 }]);
+    const info = trackSide(table, s, 4.0, platform, 0);
+    table.posAt(s, _pos);
+    platform.position.y = _pos.y + 0.05;
+    group.add(platform);
+    addWalkable(platform.position.x, platform.position.z, info.yaw, 2.1, 22, _pos.y + 0.5);
+
+    // depot building — hollow so you can walk into the waiting room
+    const DW = 9, DD = 4.6, DH = 3.4, WT = 0.32, DOOR = 2.2;
+    const wallC = st.depotColor;
+    const depotParts = [
+      // floor + ceiling
+      { geo: new THREE.BoxGeometry(DW - 0.1, 0.16, DD - 0.1), color: 0xc9b89a, y: 0.08 },
+      { geo: new THREE.BoxGeometry(DW + 0.2, 0.2, DD + 0.2), color: 0x5a4636, y: DH + 0.05 },
+      // back wall
+      { geo: new THREE.BoxGeometry(DW, DH, WT), color: wallC, y: DH / 2, z: -DD / 2 + WT / 2 },
+      // left / right walls
+      { geo: new THREE.BoxGeometry(WT, DH, DD), color: wallC, x: -DW / 2 + WT / 2, y: DH / 2 },
+      { geo: new THREE.BoxGeometry(WT, DH, DD), color: wallC, x: DW / 2 - WT / 2, y: DH / 2 },
+      // front wall flanks + header over the open doorway (local +Z)
+      { geo: new THREE.BoxGeometry((DW - DOOR) / 2, DH, WT), color: wallC, x: -(DOOR + DW) / 4, y: DH / 2, z: DD / 2 - WT / 2 },
+      { geo: new THREE.BoxGeometry((DW - DOOR) / 2, DH, WT), color: wallC, x: (DOOR + DW) / 4, y: DH / 2, z: DD / 2 - WT / 2 },
+      { geo: new THREE.BoxGeometry(DOOR + 0.2, 0.7, WT), color: wallC, y: DH - 0.35, z: DD / 2 - WT / 2 },
+      // open doorway (dark recess) + ticket window glass
+      { geo: new THREE.BoxGeometry(DOOR - 0.15, 2.15, 0.08), color: 0x2a2218, y: 1.15, z: DD / 2 - 0.05 },
+      { geo: new THREE.BoxGeometry(1.4, 0.9, 0.1), color: 0x9fd8f0, x: -2.6, y: 2.15, z: DD / 2 - 0.02 },
+      { geo: new THREE.BoxGeometry(1.4, 0.9, 0.1), color: 0x9fd8f0, x: 2.6, y: 2.15, z: DD / 2 - 0.02 },
+      // waiting-room benches + ticket counter
+      { geo: new THREE.BoxGeometry(3.2, 0.45, 0.7), color: 0x6e5340, x: -2.2, y: 0.55, z: -0.6 },
+      { geo: new THREE.BoxGeometry(3.2, 0.55, 0.18), color: 0x5b4632, x: -2.2, y: 0.95, z: -0.95 },
+      { geo: new THREE.BoxGeometry(3.2, 0.45, 0.7), color: 0x6e5340, x: 2.2, y: 0.55, z: -0.6 },
+      { geo: new THREE.BoxGeometry(3.2, 0.55, 0.18), color: 0x5b4632, x: 2.2, y: 0.95, z: -0.95 },
+      { geo: new THREE.BoxGeometry(2.6, 1.15, 0.9), color: 0x5b4632, y: 0.75, z: -1.6 },
+      { geo: new THREE.BoxGeometry(2.7, 0.12, 1.0), color: 0x8a6f52, y: 1.35, z: -1.6 },
+      { geo: new THREE.BoxGeometry(0.5, 0.35, 0.35), color: 0x2c2c30, x: 0.7, y: 1.55, z: -1.5 }, // ticket stamp
+    ];
+    gableRoof(depotParts, 5.2, 9.6, DH, 0x4a3526);
+    const depot = staticMesh(depotParts);
+    trackSide(table, s, 9.5, depot, 0);
+    depot.rotation.y += Math.PI / 2;
+    group.add(depot);
+    // walls with front door gap + walkable floor so you can go inside
+    addRoomWalls(depot.position.x, depot.position.z, depot.rotation.y, DW / 2 - 0.05, DD / 2 - 0.05, depot.position.y + DH + 0.3, DOOR / 2);
+    addWalkable(depot.position.x, depot.position.z, depot.rotation.y, DW / 2 - 0.35, DD / 2 - 0.35, depot.position.y + 0.16);
+    // warm windows glowing after dark
+    addBuildingLights(depot.position.x, depot.position.z, depot.position.y, depot.rotation.y, { w: 9, d: 4.6, h: 3.4 });
+
+    // station name sign on posts
+    const sign = nameSign(st.name);
+    trackSide(table, s + 14, 4.6, sign, 3.0);
+    const posts = staticMesh([
+      { geo: new THREE.BoxGeometry(0.18, 3.0, 0.18), color: 0x4a3526, x: -2.6, y: 1.5 },
+      { geo: new THREE.BoxGeometry(0.18, 3.0, 0.18), color: 0x4a3526, x: 2.6, y: 1.5 },
+    ]);
+    posts.position.copy(sign.position); posts.position.y -= 3.0;
+    posts.rotation.y = sign.rotation.y;
+    group.add(sign, posts);
+
+    // a lamp post for the 2000s era feel
+    const lamp = staticMesh([
+      { geo: new THREE.CylinderGeometry(0.08, 0.1, 4.4, 6), color: 0x3a3a3e, y: 2.2 },
+      { geo: new THREE.BoxGeometry(0.7, 0.18, 0.3), color: 0x3a3a3e, y: 4.4, x: 0.25 },
+      { geo: new THREE.BoxGeometry(0.34, 0.12, 0.3), color: 0xfff3b0, y: 4.3, x: 0.45 },
+    ]);
+    const lampInfo = trackSide(table, s - 16, 4.6, lamp);
+    group.add(lamp);
+    addNightLamp(lampInfo.x, heightAt(lampInfo.x, lampInfo.z) + 4.3, lampInfo.z, 0xfff0c0, 1.8);
+
+    scene.add(group);
+    stations.push({ name: st.name, state: st.state, s, x: info.x, z: info.z, table });
+  }
+  return stations;
+}
+
+// decorative parked cars on a siding
+function parkCars(scene, sidetrack, builders, startS) {
+  let s = startS;
+  const dummyTrack = sidetrack;
+  for (const build of builders) {
+    const car = build();
+    const center = s + car.length / 2;
+    dummyTrack.posAt(center + car.bogieSpacing / 2, _pos);
+    const a = _pos.clone();
+    dummyTrack.posAt(center - car.bogieSpacing / 2, _pos);
+    const b = _pos.clone();
+    car.group.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    const dir = a.sub(b).normalize();
+    car.group.rotation.order = 'YXZ';
+    car.group.rotation.y = Math.atan2(dir.x, dir.z);
+    car.group.rotation.x = -Math.asin(Math.max(-1, Math.min(1, dir.y)));
+    scene.add(car.group);
+    s += car.length + 1.2;
+  }
+}
+
+export function buildYardAndIndustries(scene, table, stations) {
+  const bandera = stations[0], cactus = stations[1], eagle = stations[2], rio = stations[3];
+
+  // --- Bandera Junction: a proper Beansburg-style 4-track yard ladder + engine
+  // terminal (turntable & roundhouse are planted nearby) + grain elevator
+  for (const off of [5.0, 9.5, 14.0, 18.5]) {
+    const yard = new OffsetTrack(table, bandera.s - 250, bandera.s - 30, off);
+    scene.add(buildTrackMeshes(yard, { closed: false }));
+  }
+  parkCars(scene, new OffsetTrack(table, bandera.s - 250, bandera.s - 30, 9.5),
+    [buildBoxcar, () => buildBoxcar(0x5e6b4a), buildGondola], 30);
+  parkCars(scene, new OffsetTrack(table, bandera.s - 250, bandera.s - 30, 14.0),
+    [buildTankCar, buildTankCar, () => buildBoxcar(0x8a6a3a)], 70);
+  parkCars(scene, new OffsetTrack(table, bandera.s - 250, bandera.s - 30, 18.5),
+    [buildGondola, () => buildBoxcar(0x4a5a7a), buildGondola, buildBoxcar], 15);
+
+  // engine shed — open door on +Z so you can walk in among the tools
+  const SW = 7, SD = 16, SH = 5, ST = 0.36, SDOOR = 5.2;
+  const shedParts = [
+    { geo: new THREE.BoxGeometry(SW - 0.2, 0.18, SD - 0.2), color: 0x5a5048, y: 0.1 },
+    { geo: new THREE.BoxGeometry(SW, SH, ST), color: 0x8a4a3a, y: SH / 2, z: -SD / 2 + ST / 2 },
+    { geo: new THREE.BoxGeometry(ST, SH, SD), color: 0x8a4a3a, x: -SW / 2 + ST / 2, y: SH / 2 },
+    { geo: new THREE.BoxGeometry(ST, SH, SD), color: 0x8a4a3a, x: SW / 2 - ST / 2, y: SH / 2 },
+    { geo: new THREE.BoxGeometry((SW - SDOOR) / 2, SH, ST), color: 0x8a4a3a, x: -(SDOOR + SW) / 4, y: SH / 2, z: SD / 2 - ST / 2 },
+    { geo: new THREE.BoxGeometry((SW - SDOOR) / 2, SH, ST), color: 0x8a4a3a, x: (SDOOR + SW) / 4, y: SH / 2, z: SD / 2 - ST / 2 },
+    { geo: new THREE.BoxGeometry(SDOOR + 0.2, 0.7, ST), color: 0x8a4a3a, y: SH - 0.35, z: SD / 2 - ST / 2 },
+    { geo: new THREE.BoxGeometry(SDOOR - 0.2, 4.2, 0.12), color: 0x2c2c30, y: 2.15, z: SD / 2 - 0.05 },
+    // workbenches + oil drums inside
+    { geo: new THREE.BoxGeometry(2.4, 0.9, 0.9), color: 0x5b4632, x: -1.8, y: 0.55, z: -3 },
+    { geo: new THREE.BoxGeometry(2.5, 0.12, 1.0), color: 0x6e6e74, x: -1.8, y: 1.05, z: -3 },
+    { geo: new THREE.CylinderGeometry(0.45, 0.45, 1.0, 8), color: 0x3a3a42, x: 1.8, y: 0.6, z: -4 },
+    { geo: new THREE.CylinderGeometry(0.45, 0.45, 1.0, 8), color: 0xc0392b, x: 1.8, y: 0.6, z: -2.6 },
+    { geo: new THREE.BoxGeometry(0.3, 3.2, 0.3), color: 0x4a3526, x: 0, y: 1.7, z: -6 },
+  ];
+  gableRoof(shedParts, 7, 16, 5, 0x4f4f55);
+  const shed = staticMesh(shedParts);
+  trackSide(table, bandera.s - 290, 7.2, shed);
+  scene.add(shed);
+  addRoomWalls(shed.position.x, shed.position.z, shed.rotation.y, SW / 2 - 0.05, SD / 2 - 0.05, shed.position.y + SH + 0.4, SDOOR / 2);
+  addWalkable(shed.position.x, shed.position.z, shed.rotation.y, SW / 2 - 0.4, SD / 2 - 0.4, shed.position.y + 0.18);
+
+  const towerParts = [
+    { geo: new THREE.CylinderGeometry(2.2, 2.2, 3.4, 10), color: 0x7a4a36, y: 6.4 },
+    { geo: new THREE.ConeGeometry(2.5, 1.4, 10), color: 0x4a3526, y: 8.8 },
+  ];
+  for (const [lx, lz] of [[-1.4, -1.4], [1.4, -1.4], [-1.4, 1.4], [1.4, 1.4]]) {
+    towerParts.push({ geo: new THREE.BoxGeometry(0.3, 5.0, 0.3), color: 0x5b4632, x: lx, y: 2.5, z: lz });
+  }
+  const tower = staticMesh(towerParts);
+  trackSide(table, bandera.s + 58, 7.0, tower);
+  scene.add(tower);
+
+  const elevatorParts = [
+    { geo: new THREE.BoxGeometry(7, 16, 7), color: 0xc9b89a, y: 8 },
+    { geo: new THREE.BoxGeometry(3.4, 3.4, 3.4), color: 0xb8a684, y: 17.7 },
+    { geo: new THREE.CylinderGeometry(2.1, 2.1, 12, 10), color: 0xd6c7a8, x: 5.6, y: 6 },
+    { geo: new THREE.CylinderGeometry(2.1, 2.1, 12, 10), color: 0xd6c7a8, x: 9.0, y: 6 },
+    { geo: new THREE.BoxGeometry(1.0, 0.8, 6), color: 0x8a8a92, y: 12, z: 0, x: 2.5, rz: 0.5 },
+  ];
+  const elevator = staticMesh(elevatorParts);
+  trackSide(table, bandera.s + 130, 12, elevator);
+  scene.add(elevator);
+  {
+    // main elevator tower + the two silos beside it (local +x)
+    const yaw = elevator.rotation.y, c = Math.cos(yaw), sN = Math.sin(yaw);
+    addBlocker(elevator.position.x, elevator.position.z, yaw, 3.8, 3.8, elevator.position.y + 16);
+    addBlocker(elevator.position.x + 7.3 * c, elevator.position.z - 7.3 * sN, yaw, 4.2, 2.5, elevator.position.y + 12);
+  }
+
+  // --- Cactus Flats: oil loading spur with parked tank cars
+  const oilSpur = new OffsetTrack(table, cactus.s + 50, cactus.s + 190, 5.2);
+  scene.add(buildTrackMeshes(oilSpur, { closed: false }));
+  parkCars(scene, oilSpur, [buildTankCar, buildTankCar], 40);
+  const oilParts = [
+    { geo: new THREE.CylinderGeometry(2.6, 2.6, 6.5, 12), color: 0xd9d9d9, y: 3.25, x: 0 },
+    { geo: new THREE.CylinderGeometry(2.6, 2.6, 6.5, 12), color: 0xc9c9c9, y: 3.25, x: 6.4 },
+    { geo: new THREE.BoxGeometry(0.4, 5.5, 0.4), color: 0x8a8a92, x: -4.4, y: 2.75 },
+    { geo: new THREE.BoxGeometry(4.5, 0.3, 0.3), color: 0x8a8a92, x: -2.4, y: 5.2 },
+  ];
+  const oil = staticMesh(oilParts);
+  trackSide(table, cactus.s + 120, 13, oil);
+  scene.add(oil);
+  {
+    const yaw = oil.rotation.y, c = Math.cos(yaw), sN = Math.sin(yaw);
+    addBlocker(oil.position.x + 3.2 * c, oil.position.z - 3.2 * sN, yaw, 6.2, 2.9, oil.position.y + 6);
+  }
+
+  // --- Eagle Pass Summit: mine tipple over a spur + log landing
+  const mineSpur = new OffsetTrack(table, eagle.s + 60, eagle.s + 200, 5.2);
+  scene.add(buildTrackMeshes(mineSpur, { closed: false }));
+  parkCars(scene, mineSpur, [buildGondola, buildGondola], 50);
+  const tippleParts = [
+    { geo: new THREE.BoxGeometry(8, 5, 6), color: 0x6e5a48, y: 9.5 },
+    { geo: new THREE.BoxGeometry(3, 4.5, 3), color: 0x5c4c3e, y: 4.2, x: -4.5 },
+    { geo: new THREE.BoxGeometry(2.2, 0.5, 5.5), color: 0x4f4f55, y: 8, z: 2.5, rx: 0.6 },
+  ];
+  for (const [lx, lz] of [[-3, -2.2], [3, -2.2], [-3, 2.2], [3, 2.2]]) {
+    tippleParts.push({ geo: new THREE.BoxGeometry(0.5, 7.4, 0.5), color: 0x4a3526, x: lx, y: 3.7, z: lz });
+  }
+  gableRoof(tippleParts, 8, 6, 12, 0x3f3f44);
+  const tipple = staticMesh(tippleParts);
+  trackSide(table, eagle.s + 130, 10.5, tipple);
+  scene.add(tipple);
+
+  const logParts = [
+    { geo: new THREE.CylinderGeometry(0.5, 0.5, 9, 8), color: 0x6b4a2c, y: 0.5, rx: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.5, 0.5, 8.4, 8), color: 0x77553a, y: 0.5, x: 1.1, rx: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.5, 0.5, 8.7, 8), color: 0x5c4028, y: 1.35, x: 0.55, rx: Math.PI / 2 },
+    { geo: new THREE.BoxGeometry(0.4, 6, 0.4), color: 0x8a6f52, x: -3, y: 3, rz: 0.5 },
+    { geo: new THREE.BoxGeometry(0.4, 6, 0.4), color: 0x8a6f52, x: -3, y: 3, rz: -0.5 },
+  ];
+  const logs = staticMesh(logParts);
+  trackSide(table, rio.s - 60, 8, logs);
+  scene.add(logs);
+
+  // --- town buildings near every station (on that station's own route)
+  const rng = mulberry32(4242);
+  for (const st of stations) {
+    for (let i = 0; i < 6; i++) {
+      const h = house(rng);
+      const side = 14 + rng() * 40;
+      const along = (rng() - 0.5) * 160;
+      const placed = trackSide(st.table, st.s + along, side, h);
+      h.rotation.y = Math.round(h.rotation.y / (Math.PI / 2)) * (Math.PI / 2) + (rng() > 0.7 ? Math.PI / 2 : 0);
+      h.position.y = heightAt(placed.x, placed.z);
+      const fp = h.userData.footprint;
+      addBlocker(h.position.x, h.position.z, h.rotation.y, fp.halfW, fp.halfL, h.position.y + fp.h);
+      // a few windows glow warm at night (skip the back wall — houses face the street)
+      addBuildingLights(h.position.x, h.position.z, h.position.y, h.rotation.y,
+        { w: fp.halfW * 2 - 0.4, d: fp.halfL * 2 - 0.4, h: 3, back: false });
+    }
+  }
+}
+
+// glowing circles you step on (or click) to spawn a train
+export function buildSpawnPads(scene, stations) {
+  const pads = [];
+  for (const st of stations) {
+    const table = st.table;
+    const group = new THREE.Group();
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.0, 3.2, 0.3, 24),
+      new THREE.MeshLambertMaterial({ color: 0xf2c12e, emissive: 0x8a6a10, flatShading: true }),
+    );
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.1, 0.34, 20),
+      new THREE.MeshLambertMaterial({ color: 0x11203a, emissive: 0x0a1322, flatShading: true }),
+    );
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.7, 0),
+      new THREE.MeshLambertMaterial({ color: 0xf2c12e, emissive: 0xa87f15, flatShading: true }),
+    );
+    gem.position.y = 2.6;
+    gem.castShadow = true;
+    group.add(disc, inner, gem);
+    // on dead-end spurs, keep the pad before the bumper
+    const sPad = table.open ? Math.min(st.s + 36, table.L - 30) : st.s + 36;
+    const info = trackSide(table, sPad, 8.0, group, 0.05);
+    scene.add(group);
+    pads.push({
+      station: st, x: info.x, z: info.z, group, disc, gem,
+      clickables: [disc, inner, gem], inside: false,
+    });
+  }
+  return pads;
+}
+
+// a classic switch stand: post + a target that shows which way the switch is set
+export function buildSwitchStand(scene, table, s) {
+  const group = new THREE.Group();
+  const post = staticMesh([
+    { geo: new THREE.BoxGeometry(0.16, 2.2, 0.16), color: 0x3a3a3e, y: 1.1 },
+    { geo: new THREE.BoxGeometry(0.5, 0.18, 0.5), color: 0x2c2c30, y: 0.1 },
+  ]);
+  const target = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.55, 0.55, 0.1, 12),
+    new THREE.MeshLambertMaterial({ color: 0x37c46a, emissive: 0x0c3a1c, flatShading: true }),
+  );
+  target.rotation.x = Math.PI / 2; // face along the track
+  target.position.y = 2.5;
+  target.castShadow = true;
+  group.add(post, target);
+  const info = trackSide(table, s - 14, 3.2, group, 0);
+  scene.add(group);
+  return { group, target, x: info.x, z: info.z };
+}
+
+// timber trestles: wherever a track crosses a trestle gully, plant a row of
+// bents — cap beam under the deck, four posts down to the gully floor, and
+// waler braces tying tall bents together. One merged mesh per gully.
+export function buildTrestles(scene, tables) {
+  const TIMBER = 0x6b4f2e;
+  const CAP = 0x55401f;
+  for (const t of TRESTLES) {
+    const parts = [];
+    for (const table of tables) {
+      let sinceBent = 99;
+      for (let s = 0; s < table.L - 1; s += 4.5) {
+        table.posAt(s, _pos);
+        const d = Math.hypot(_pos.x - t.x, _pos.z - t.z);
+        sinceBent += 4.5;
+        if (d > t.r * 0.95) continue;
+        const capY = _pos.y - 0.62;
+        if (capY - heightAt(_pos.x, _pos.z) < 2.0) continue; // too shallow — embankment
+        if (sinceBent < 8.5) continue;
+        sinceBent = 0;
+        table.tanAt(s, _tan);
+        const yaw = Math.atan2(_tan.x, _tan.z);
+        const il = 1 / Math.hypot(_tan.x, _tan.z);
+        const lxn = _tan.z * il, lzn = -_tan.x * il; // lateral across the track
+        const px = _pos.x, pz = _pos.z;
+        // cap beam under the deck
+        parts.push({ geo: new THREE.BoxGeometry(7.2, 0.5, 0.55), color: CAP, x: px, y: capY, z: pz, ry: yaw });
+        let lowest = capY;
+        for (const off of [-2.7, -0.95, 0.95, 2.7]) {
+          const wx = px + lxn * off, wz = pz + lzn * off;
+          const gp = heightAt(wx, wz) - 0.4;
+          const hh = Math.max(1.0, capY - gp);
+          lowest = Math.min(lowest, gp);
+          parts.push({ geo: new THREE.BoxGeometry(0.42, hh, 0.42), color: TIMBER, x: wx, y: gp + hh / 2, z: wz, ry: yaw });
+        }
+        // waler braces every ~3.2m of height on the tall ones
+        for (let wy = capY - 3.2; wy > lowest + 1.2; wy -= 3.2) {
+          parts.push({ geo: new THREE.BoxGeometry(6.6, 0.3, 0.34), color: CAP, x: px, y: wy, z: pz, ry: yaw });
+        }
+      }
+    }
+    if (parts.length) scene.add(staticMesh(parts));
+  }
+}
+
+// mountain tunnels: a dark tube with stone portals where a track bores through.
+// Terrain roofs over the rails (world.js); this builds the visible shell and
+// registers walk-through interior zones so the player can hike the bore.
+export function buildTunnels(scene, tables) {
+  const STONE = 0x6e655a;
+  const DARK = 0x17151a;
+  const LAMP = 0xffd9a0;
+  for (const t of TUNNELS) {
+    // find the table that actually runs through this bore
+    const mx = (t.x1 + t.x2) / 2, mz = (t.z1 + t.z2) / 2;
+    let table = null, sMid = 0;
+    for (const tb of tables) {
+      const n = tb.nearest(mx, mz, 30);
+      if (n && n.d < 12) { table = tb; sMid = tb.closestS(mx, mz); break; }
+    }
+    if (!table) continue;
+    const halfLen = Math.hypot(t.x2 - t.x1, t.z2 - t.z1) / 2;
+    const parts = [];
+    let lastInterior = -1e9;
+    for (let ds = -halfLen; ds <= halfLen; ds += 6) {
+      const s = sMid + ds;
+      table.posAt(s, _pos);
+      table.tanAt(s, _tan);
+      const yaw = Math.atan2(_tan.x, _tan.z);
+      // side walls + arched roof slab
+      const il = 1 / (Math.hypot(_tan.x, _tan.z) || 1);
+      const lxn = _tan.z * il, lzn = -_tan.x * il;
+      for (const off of [-4.2, 4.2]) {
+        parts.push({
+          geo: new THREE.BoxGeometry(1.2, 7.2, 6.4), color: DARK,
+          x: _pos.x + lxn * off, y: _pos.y + 3.0, z: _pos.z + lzn * off, ry: yaw,
+        });
+      }
+      // roof underside at rail+6.5 — clears the bilevel Superliner (top 6.26)
+      parts.push({ geo: new THREE.BoxGeometry(9.6, 1.2, 6.4), color: DARK, x: _pos.x, y: _pos.y + 7.1, z: _pos.z, ry: yaw });
+      // warm little lamps down one wall
+      if (ds % 36 === 0) {
+        parts.push({ geo: new THREE.BoxGeometry(0.3, 0.3, 0.6), color: LAMP, x: _pos.x + lxn * 3.4, y: _pos.y + 3.4, z: _pos.z + lzn * 3.4, ry: yaw });
+      }
+      // walk-through interior chunks
+      if (ds - lastInterior >= 28) {
+        addInterior(_pos.x, _pos.z, yaw, 4.0, 16, _pos.y - 0.55);
+        lastInterior = ds;
+      }
+    }
+    // stone portal facades at each end
+    for (const ds of [-halfLen - 3, halfLen + 3]) {
+      const s = sMid + ds;
+      table.posAt(s, _pos);
+      table.tanAt(s, _tan);
+      const yaw = Math.atan2(_tan.x, _tan.z);
+      parts.push({ geo: new THREE.BoxGeometry(13, 9.5, 1.6), color: STONE, x: _pos.x, y: _pos.y + 3.6, z: _pos.z, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(14.5, 1.4, 2.2), color: 0x5d564c, x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw });
+      // the opening: a dark inset arch so trains visibly enter the dark
+      parts.push({ geo: new THREE.BoxGeometry(7.6, 7.2, 2.0), color: 0x0a090c, x: _pos.x, y: _pos.y + 2.9, z: _pos.z, ry: yaw });
+    }
+    scene.add(staticMesh(parts));
+  }
+}

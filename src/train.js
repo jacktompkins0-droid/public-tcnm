@@ -1,0 +1,241 @@
+// train.js — train consists that follow the track, simple physics, smoke
+import * as THREE from 'three';
+import { clamp, wrap } from './util.js';
+
+const COUPLER_GAP = 1.0;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3();
+const _tan = new THREE.Vector3();
+
+export class Train {
+  // cars: array of stock builder results (index 0 = front)
+  constructor(name, track, cars, sFront, opts = {}) {
+    this.name = name;
+    this.track = track;
+    this.cars = cars;
+    this.sFront = sFront;
+    this.v = 0;                  // signed speed along +s
+    this.throttleNotch = 0;      // 0..8
+    this.brake = 0;              // 0..1
+    this.reverse = false;
+    this.maxAccel = opts.maxAccel ?? 0.55;
+    this.maxBrake = opts.maxBrake ?? 1.4;
+    this.maxSpeed = opts.maxSpeed ?? 18;
+    this.isPlayerTrain = !!opts.isPlayerTrain;
+
+    // distance from train front to each car's center
+    this.carOffsets = [];
+    let off = 0;
+    let total = 0;
+    for (const car of cars) {
+      this.carOffsets.push(off + car.length / 2);
+      off += car.length + COUPLER_GAP;
+      total += car.length + COUPLER_GAP;
+    }
+    this.length = total - COUPLER_GAP;
+    this.driverAngle = 0;
+    this.place();
+  }
+
+  get loco() { return this.cars[0]; }
+
+  // which main track this train runs on (alias — most code says "table")
+  get table() { return this.track; }
+
+  // couple another car onto the rear of this train
+  addCar(car) {
+    this.cars.push(car);
+    this.carOffsets = [];
+    let off = 0, total = 0;
+    for (const c of this.cars) {
+      this.carOffsets.push(off + c.length / 2);
+      off += c.length + COUPLER_GAP;
+      total += c.length + COUPLER_GAP;
+    }
+    this.length = total - COUPLER_GAP;
+    this.place();
+  }
+
+  // couple a whole cut of cars onto the FRONT (shoving them ahead of the engine)
+  prependCars(newCars) {
+    let add = 0;
+    for (const c of newCars) add += c.length + COUPLER_GAP;
+    this.sFront = this.track.open
+      ? Math.min(this.track.L - 0.1, this.sFront + add)
+      : wrap(this.sFront + add, this.track.L);
+    this.cars = [...newCars, ...this.cars];
+    this.carOffsets = [];
+    let off = 0, total = 0;
+    for (const c of this.cars) {
+      this.carOffsets.push(off + c.length / 2);
+      off += c.length + COUPLER_GAP;
+      total += c.length + COUPLER_GAP;
+    }
+    this.length = total - COUPLER_GAP;
+    this.place();
+  }
+
+  // uncouple and return the last car (not the locomotive)
+  removeLastCar() {
+    if (this.cars.length <= 1) return null;
+    const car = this.cars.pop();
+    this.carOffsets.pop();
+    this.length -= car.length + COUPLER_GAP;
+    return car;
+  }
+
+  // physics for the player-driven train
+  drive(dt) {
+    // emergency stop: from any speed to zero in about 5 seconds
+    if (this.emergency) {
+      const dec = Math.max(this.emDecel || 1.5, 1.5);
+      const dv = Math.min(Math.abs(this.v), dec * dt);
+      this.v -= Math.sign(this.v) * dv;
+      if (Math.abs(this.v) < 0.05) { this.v = 0; this.emergency = false; }
+      this.advance(dt);
+      return;
+    }
+    const F = this.reverse ? -1 : 1;
+    let a = F * (this.throttleNotch / 8) * this.maxAccel;
+    // grade: gravity component along +s
+    this.track.tanAt(this.sFront, _tan);
+    a -= 9.81 * _tan.y * 0.55;
+    // rolling + aero drag
+    a -= Math.sign(this.v) * (0.018 + 0.0008 * Math.abs(this.v)) * Math.abs(this.v) * 2.2;
+    // brakes
+    if (this.brake > 0 && Math.abs(this.v) > 0.01) {
+      const dec = this.brake * this.maxBrake;
+      a -= Math.sign(this.v) * Math.min(dec, Math.abs(this.v) / dt);
+    }
+    this.v = clamp(this.v + a * dt, -this.maxSpeed * 0.6, this.maxSpeed);
+    if (this.throttleNotch === 0 && Math.abs(this.v) < 0.06 && Math.abs(_tan.y) < 0.005) this.v = 0;
+    this.advance(dt);
+  }
+
+  advance(dt) {
+    if (this.track.open) {
+      // dead-end track: clamp at the ends instead of wrapping around
+      this.sFront = Math.min(this.track.L - 0.1, Math.max(0.1, this.sFront + this.v * dt));
+    } else {
+      this.sFront = wrap(this.sFront + this.v * dt, this.track.L);
+    }
+    this.place();
+  }
+
+  place() {
+    for (let i = 0; i < this.cars.length; i++) {
+      const car = this.cars[i];
+      const center = this.sFront - this.carOffsets[i];
+      const bs = car.bogieSpacing / 2;
+      this.track.posAt(center + bs, _a);
+      this.track.posAt(center - bs, _b);
+      car.group.position.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2);
+      _dir.subVectors(_a, _b).normalize();
+      car.group.rotation.order = 'YXZ';
+      // flipped = the consist was spun on a turntable: same track spot, facing back
+      car.group.rotation.y = Math.atan2(_dir.x, _dir.z) + (this.flipped ? Math.PI : 0);
+      car.group.rotation.x = (this.flipped ? 1 : -1) * Math.asin(clamp(_dir.y, -1, 1));
+      car.group.rotation.z = 0;
+    }
+    this.spinWheels(0);
+  }
+
+  spinWheels(dt) {
+    if (dt > 0) this.driverAngle += (this.v * dt) / 0.62;
+    for (const car of this.cars) {
+      for (const w of car.wheels) w.mesh.rotation.x += (this.v * (dt || 0)) / w.r;
+      if (car.rods) {
+        for (const rod of car.rods) {
+          const a = this.driverAngle + rod.phase;
+          rod.mesh.position.y = rod.baseY + Math.sin(a) * rod.crank;
+          rod.mesh.position.z = rod.baseZ + Math.cos(a) * rod.crank;
+        }
+      }
+    }
+  }
+
+  update(dt) {
+    this.advance(dt);
+    this.spinWheels(dt);
+  }
+
+  addToScene(scene) {
+    for (const car of this.cars) scene.add(car.group);
+  }
+
+  // world position of the rear of the train (for following-train gaps)
+  get sRear() { return wrap(this.sFront - this.length, this.track.L); }
+
+  speedMph() { return Math.abs(this.v) * 2.237; }
+}
+
+// --- smoke ------------------------------------------------------------------
+const MAX_PUFFS = 320;
+
+export class SmokePool {
+  constructor(scene) {
+    const geo = new THREE.BoxGeometry(1, 1, 1);
+    this.mat = new THREE.MeshLambertMaterial({ color: 0xeeeeee, flatShading: true, transparent: true, opacity: 0.85 });
+    this.mesh = new THREE.InstancedMesh(geo, this.mat, MAX_PUFFS);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    scene.add(this.mesh);
+    this.puffs = [];
+    for (let i = 0; i < MAX_PUFFS; i++) {
+      this.puffs.push({ alive: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, maxLife: 1, size: 1, gray: 1 });
+    }
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._s = new THREE.Vector3();
+    this._cursor = 0;
+    this._color = new THREE.Color();
+  }
+
+  spawn(pos, vel, size, life, gray) {
+    const p = this.puffs[this._cursor];
+    this._cursor = (this._cursor + 1) % MAX_PUFFS;
+    p.alive = true;
+    p.pos.copy(pos); p.vel.copy(vel);
+    p.life = 0; p.maxLife = life; p.size = size; p.gray = gray;
+  }
+
+  update(dt) {
+    for (let i = 0; i < MAX_PUFFS; i++) {
+      const p = this.puffs[i];
+      if (p.alive) {
+        p.life += dt;
+        if (p.life >= p.maxLife) p.alive = false;
+        p.pos.addScaledVector(p.vel, dt);
+        p.vel.y += 0.6 * dt;       // buoyancy
+        p.vel.x += 0.5 * dt;       // light wind
+      }
+      const t = p.alive ? p.life / p.maxLife : 1;
+      const s = p.alive ? p.size * (0.5 + 1.9 * t) * (1 - t * t * 0.55) : 0.0001;
+      this._s.set(s, s, s);
+      this._q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.life * 0.7);
+      this._m.compose(p.pos, this._q, this._s);
+      this.mesh.setMatrixAt(i, this._m);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+// emit smoke for a train's lead loco based on how hard it's working
+const _stackWorld = new THREE.Vector3();
+const _vel = new THREE.Vector3();
+
+export function emitSmoke(pool, train, dt, working) {
+  const loco = train.loco;
+  if (!loco.stack) return;
+  loco._smokeT = (loco._smokeT || 0) - dt;
+  const speed = Math.abs(train.v);
+  if (speed < 0.1 && !working) return;
+  const steam = loco.smokeType === 'steam';
+  const interval = steam ? 0.07 : 0.16;
+  if (loco._smokeT > 0) return;
+  loco._smokeT = interval;
+  _stackWorld.copy(loco.stack);
+  loco.group.localToWorld(_stackWorld);
+  _vel.set((Math.random() - 0.5) * 0.6, steam ? 3.2 : 2.2, (Math.random() - 0.5) * 0.6);
+  const size = steam ? 0.85 : 0.55;
+  pool.spawn(_stackWorld, _vel, size * (0.8 + Math.random() * 0.5), steam ? 2.4 : 1.7, 1);
+}
