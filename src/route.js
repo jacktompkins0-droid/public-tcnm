@@ -789,7 +789,7 @@ export const FLAT_PADS = [
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
   { x: 650, z: 1820, r: 340, y: 14 },    // Cape Texas Spaceport launch plain
   { x: 40, z: 2500, r: 340, y: 14 },     // Spaceport Airfield — south of the launch loop, on the new land
-  { x: 6400, z: -1280, r: 130, y: 24 },  // Arkansas Crystal Mine yard
+  { x: 800, z: -420, r: 90, y: 6 },     // Crystal Mine yard, TX–NM outskirts
   { x: -2960, z: -1600, r: 230, y: 22 }, // mine exit — Colorado
   { x: 680, z: -3620, r: 160, y: 16 },   // mine exit — north woods
   { x: 940, z: 4220, r: 150, y: 12 },    // mine exit — south country

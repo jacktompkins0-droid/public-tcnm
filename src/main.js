@@ -5970,7 +5970,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'Shadow Key', state: '🕵 secret spy base' },
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
-        { name: 'Arkansas Crystal Mine', state: '⛏ underground mine train' },
+        { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
         { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
         ...newYorkFx.landmarks.map((lm) => ({
           name: `${lm.emoji} ${lm.name}`,
@@ -6342,7 +6342,7 @@ initTeleportMenu((name) => {
     toast('🕵 Welcome to Shadow Key! Walk up to an agent in a dark suit and press E for a secret mission.', 8000);
     return;
   }
-  if (name === 'Arkansas Crystal Mine') {
+  if (name === 'Crystal Mine') {
     hideTeleportMenu();
     warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
     player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
