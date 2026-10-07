@@ -359,7 +359,7 @@ function tubeBand(x, z, surf) {
 
 // Keep a walker inside a mine bore. The lobby (stairs + choice room) is open.
 export function containMineTube(pos) {
-  if (pos.x > 740 && pos.x < 960 && pos.z > -700 && pos.z < -360) return;
+  if (pos.x > 742 && pos.x < 918 && pos.z > -675 && pos.z < -482) return;
   const surf = heightAt(pos.x, pos.z);
   if (pos.y > surf - 2.6) return;
   let best = null, bestD = 1e9, half = 4.6;

@@ -164,6 +164,12 @@ function buildShell(scene, table) {
     };
     quad(0.2, 4.4, 1);
     quad(0.2, 4.4, -1);
+    // floor, so you don't look down into the blue sky
+    const f0 = push(a.x - a.rx * 5.1, a.y - 0.15, a.z - a.rz * 5.1);
+    const f1 = push(a.x + a.rx * 5.1, a.y - 0.15, a.z + a.rz * 5.1);
+    const f2 = push(b.x - b.rx * 5.1, b.y - 0.15, b.z - b.rz * 5.1);
+    const f3 = push(b.x + b.rx * 5.1, b.y - 0.15, b.z + b.rz * 5.1);
+    idx.push(f0, f2, f1, f1, f2, f3);
     // ceiling, facing down
     const c0 = push(a.x - a.rx * 5.1, a.y + 4.4, a.z - a.rz * 5.1);
     const c1 = push(a.x + a.rx * 5.1, a.y + 4.4, a.z + a.rz * 5.1);
@@ -237,53 +243,160 @@ export function buildArkansas(scene) {
   yard.updateMatrix();
   scene.add(yard);
 
-  // stairs down from the yard. Side walls. The only way back up.
-  const stairParts = [];
-  const steps = 16;
-  for (let i = 0; i < steps; i++) {
-    const u = i / (steps - 1);
-    const z = (YARD_Z - 28) + ((-590) - (YARD_Z - 28)) * u;
-    const y = YARD_Y + (-5.6 - YARD_Y) * u;
-    const len = 7.2;
-    box(stairParts, 4.6, 0.35, len, YARD_X, y, z, i % 2 ? 0x6e5438 : 0x5a4632);
-    box(stairParts, 4.8, 0.4, len, YARD_X, y + 3.6, z, ROCK);
-    addWalkable(YARD_X, z, 0, 2.1, len * 0.48, y + 0.2);
-    addInterior(YARD_X, z, 0, 2.3, len * 0.5, y - 0.05, y + 3.7);
+  // Old mine station. Wood floor, rock walls, one door for the elevator
+  // and one gap for each tunnel. Walls are solid so you can't walk through them.
+  const station = [];
+  const FLOOR = -6.55;
+  box(station, 164, 0.4, 180, 830, FLOOR - 0.15, -578, 0x6e5438);
+  box(station, 40, 0.4, 8, 830, FLOOR + 0.45, -590, 0x4a3b2e); // platform between the two trains
+  box(station, 4.2, 0.35, 1.1, 810, FLOOR + 0.75, -590, TIMBER);
+  box(station, 4.2, 0.35, 1.1, 850, FLOOR + 0.75, -590, TIMBER);
+  const wallY = FLOOR + 3.15;
+  const wallH = 6.3;
+  const segX = (x0, x1, z) => {
+    const w = x1 - x0;
+    box(station, w, wallH, 1.3, (x0 + x1) / 2, wallY, z, ROCK);
+    addBlocker((x0 + x1) / 2, z, 0, w / 2, 0.7, 1);
+  };
+  const segZ = (z0, z1, x) => {
+    const w = z1 - z0;
+    box(station, 1.3, wallH, w, x, wallY, (z0 + z1) / 2, ROCK);
+    addBlocker(x, (z0 + z1) / 2, 0, 0.7, w / 2, 1);
+  };
+  // south wall — elevator door and the south tunnel
+  segX(748, 790, -489);
+  segX(810, 866, -489);
+  segX(898, 912, -489);
+  // north wall — woods tunnel
+  segX(748, 786, -667);
+  segX(814, 912, -667);
+  // west wall — Colorado
+  segZ(-668, -564, 749);
+  segZ(-532, -489, 749);
+  // east wall — Ozarks
+  segZ(-668, -576, 911);
+  segZ(-544, -489, 911);
+  const room = new THREE.Mesh(
+    mergeParts(station),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+  );
+  room.matrixAutoUpdate = false;
+  room.updateMatrix();
+  scene.add(room);
+
+  addInterior(830, -578, 0, 82, 90, FLOOR, -0.3);
+  addWalkable(830, -578, 0, 80, 88, FLOOR + 0.05);
+  addWalkable(830, -590, 0, 19, 3.6, FLOOR + 0.7);
+  // elevator alcove, so the floor stays wood when the cage is upstairs
+  addInterior(800, -452, 0, 2.4, 2.4, FLOOR, 0.2);
+  addWalkable(800, -452, 0, 2.1, 2.1, FLOOR + 0.05);
+
+  const signC = document.createElement('canvas');
+  signC.width = 512; signC.height = 128;
+  const sg = signC.getContext('2d');
+  sg.fillStyle = '#3a2a1c';
+  sg.fillRect(0, 0, 512, 128);
+  sg.strokeStyle = '#c4a46a';
+  sg.lineWidth = 10;
+  sg.strokeRect(8, 8, 496, 112);
+  sg.fillStyle = '#f2e2b8';
+  sg.font = 'bold 54px Georgia, serif';
+  sg.textAlign = 'center';
+  sg.textBaseline = 'middle';
+  sg.fillText('OLD MINE STATION', 256, 68);
+  const sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(8, 2),
+    new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(signC) }),
+  );
+  sign.position.set(830, -2.2, -664);
+  scene.add(sign);
+
+  for (const [lx, lz] of [[780, -560], [880, -560], [800, -640], [860, -520]]) {
+    const lamp = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 0.22, 1.1),
+      new THREE.MeshLambertMaterial({ color: LAMP, emissive: 0x886622 }),
+    );
+    lamp.position.set(lx, -1.15, lz);
+    scene.add(lamp);
   }
-  addBlocker(YARD_X - 2.45, -510, 0, 0.4, 48, 14);
-  addBlocker(YARD_X + 2.45, -510, 0, 0.4, 48, 14);
-  const stairs = new THREE.Mesh(
-    mergeParts(stairParts),
-    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }),
-  );
-  stairs.matrixAutoUpdate = false;
-  stairs.updateMatrix();
-  scene.add(stairs);
 
-  // the choice room under the yard
-  addInterior(830, -610, 0, 55, 40, -6.5, -0.4);
-  addWalkable(830, -610, 0, 50, 36, -6.3);
-  addBlocker(790, -575, 0, 18, 0.45, 2);   // south wall, west of the stair gap
-  addBlocker(860, -575, 0, 16, 0.45, 2);   // south wall, east of the stairs
-  addBlocker(775, -610, 0, 0.45, 16, 2);   // west wall, gap for Colorado
-  addBlocker(775, -650, 0, 0.45, 12, 2);
-  addBlocker(800, -655, 0, 14, 0.45, 2);   // north, west of the woods gap
-  addBlocker(860, -655, 0, 16, 0.45, 2);   // north, east of it
-  addBlocker(890, -590, 0, 0.45, 14, 2);   // east wall, gap for the Ozarks
-  addBlocker(890, -645, 0, 0.45, 12, 2);
-
-  // a lamp so the choice room is not pitch black
-  const lamp = new THREE.Mesh(
-    new THREE.BoxGeometry(1.2, 0.25, 1.2),
-    new THREE.MeshLambertMaterial({ color: LAMP, emissive: 0x665522 }),
+  // Elevator. Walk in at the yard and press E. The cage rides down to the station.
+  const EX = 800, EZ = -452, TOP = YARD_Y + 0.08, BOT = FLOOR + 0.08;
+  const cage = new THREE.Group();
+  const cageMesh = new THREE.Mesh(
+    mergeParts([
+      { geo: B(3.4, 0.2, 3.4), color: 0x4a4038, y: 0.1 },
+      { geo: B(0.18, 2.6, 3.2), color: TIMBER, x: -1.6, y: 1.4 },
+      { geo: B(0.18, 2.6, 3.2), color: TIMBER, x: 1.6, y: 1.4 },
+      { geo: B(3.4, 0.16, 3.4), color: 0x2a2622, y: 2.7 },
+    ]),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
   );
-  lamp.position.set(830, -1.2, -610);
-  scene.add(lamp);
+  cage.add(cageMesh);
+  cage.position.set(EX, TOP, EZ);
+  scene.add(cage);
+  // shaft frame you can see from the yard
+  const shaft = [];
+  for (const [sx, sz] of [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]]) {
+    box(shaft, 0.28, 14, 0.28, EX + sx, 0.2, EZ + sz, TIMBER);
+  }
+  box(shaft, 4.2, 0.3, 4.2, EX, 7.1, EZ, 0x2a2622);
+  const shaftMesh = new THREE.Mesh(
+    mergeParts(shaft),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+  );
+  shaftMesh.matrixAutoUpdate = false;
+  shaftMesh.updateMatrix();
+  scene.add(shaftMesh);
+
+  const elev = { y: TOP, from: TOP, to: TOP, t: 1, carry: false };
+  function moveElev(toY, carry) {
+    if (elev.t < 1) return;
+    elev.from = elev.y;
+    elev.to = toY;
+    elev.t = 0;
+    elev.carry = carry;
+  }
+  function updateElevator(dt, player) {
+    if (elev.t < 1) {
+      elev.t = Math.min(1, elev.t + dt / 2.6);
+      const k = elev.t * elev.t * (3 - 2 * elev.t);
+      elev.y = elev.from + (elev.to - elev.from) * k;
+      if (elev.carry && player) {
+        player.group.position.set(EX, elev.y, EZ);
+        if (player.vel) player.vel.y = 0;
+        player.onGround = true;
+      }
+    }
+    cage.position.y = elev.y;
+  }
+  function elevatorPrompt(x, y, z) {
+    if (elev.t < 1) return null;
+    if (Math.hypot(x - EX, z - EZ) > 2.8) return null;
+    const atTop = y > 1;
+    const here = atTop ? TOP : BOT;
+    const other = atTop ? BOT : TOP;
+    const parked = Math.abs(elev.y - here) < 0.45;
+    if (parked) {
+      return {
+        label: atTop
+          ? '🛗 Press E — elevator down to the old mine station'
+          : '🛗 Press E — elevator up to the yard',
+        go: () => moveElev(other, true),
+      };
+    }
+    return {
+      label: '🛗 Press E — call the elevator',
+      go: () => moveElev(here, false),
+    };
+  }
 
   return {
     table: lines[0].table,
     lines,
     marker: { name: 'Crystal Mine', x: YARD_X, z: YARD_Z },
     spawn: { x: YARD_X + 6, z: YARD_Z + 16 },
+    updateElevator,
+    elevatorPrompt,
   };
 }

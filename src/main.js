@@ -3456,9 +3456,9 @@ const shadowMetroDef = {
     def: { id: 'pecosore', name: 'Pecos Valley Ore', desc: 'Badlands short line', color: '#b05c38', cruise: 9 },
   });
 }
-// one rusty shunter on each mine tunnel. They stop in the choice room and
-// again where that tunnel pops out.
+// two mine trains. They wait at the old station, then head out.
 for (const ln of arkansasFx.lines) {
+  if (ln.id !== 'colorado' && ln.id !== 'woods') continue;
   const cars = [buildOreLoco(), buildOreHopper(0), buildOreHopper(1)];
   const train = new Train(ln.train, ln.table, cars, 24, { maxSpeed: 22 });
   train.addToScene(scene);
@@ -6346,7 +6346,7 @@ initTeleportMenu((name) => {
     hideTeleportMenu();
     warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
     player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
-    toast('⛏ Crystal Mine. Four tunnels — pick one. The rusty shunter comes out somewhere new. Press E to ride.', 7500);
+    toast('⛏ Crystal Mine. Walk into the elevator and press E. Two mine trains wait at the old station.', 7500);
     return;
   }
   if (name === 'New York City' || name === '🗽 New York City') {
@@ -6702,6 +6702,15 @@ function scanInteractions() {
           go: () => boardShip(ship),
         };
       }
+    }
+  }
+
+  // 🛗 Crystal Mine elevator — down to the old station, or back up
+  {
+    const elev = arkansasFx.elevatorPrompt(_pw.x, player.group.position.y, _pw.z);
+    if (elev && bestD > 1.5) {
+      bestD = 1.5;
+      nearestAction = elev;
     }
   }
 
@@ -7379,6 +7388,7 @@ function frame() {
     if (keys.has('KeyD')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
     if (moveDir.lengthSq() > 1) moveDir.normalize();
     player.updateWalk(dt, moveDir.x, moveDir.z, keys.has('Space'), keys.has('ShiftLeft') || keys.has('ShiftRight'));
+    arkansasFx.updateElevator(dt, player);
     // are we standing on a train roof? (carried along with it below, after the
     // trains advance). Uses the deck list from last frame — consistent with the
     // car positions updateWalk just resolved against.
