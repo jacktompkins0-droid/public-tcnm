@@ -1,2 +1,1 @@
-# tcnm-railway
-Faster TCNM Railway
+Faster TCNM Railway. Open index.html.
