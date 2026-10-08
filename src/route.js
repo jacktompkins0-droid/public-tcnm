@@ -76,7 +76,7 @@ export const STATIONS = [
   { name: 'Rio Verde', state: 'NM', anchor: [-600, 270], depotColor: 0xe8e2d4, route: 'main' },
   { name: 'Mesa Wells', state: 'NM', anchor: [-430, -10], depotColor: 0xb05c38, route: 'short' },
   { name: 'Silverpeak', state: 'CO', anchor: [-1700, -480], depotColor: 0x3e5d8a, route: 'high' },
-  { name: 'Pinewood Camp', state: 'CO', anchor: [-100, -1280], depotColor: 0x6e5236, route: 'woods' },
+  { name: 'Pinewood Camp', state: 'CO', anchor: [-110, -1320], depotColor: 0x6e5236, route: 'woods' },
   { name: 'Snowridge', state: 'CO', anchor: [-2780, 180], depotColor: 0xdde6ee, route: 'summit' },
   { name: 'Sandy Pier', state: 'TX', anchor: [2540, -110], depotColor: 0x4ab3c9, route: 'coast' },
   { name: 'San Antonio', state: 'TX', anchor: [420, 1290], depotColor: 0xc9b08a, route: 'south' },
@@ -118,10 +118,9 @@ const HIGHLINE_POINTS = [
   [-1600, 45, -462],
   [-1700, 50, -480],  // Silverpeak
   [-1850, 47, -395],
-  [-1950, 44, -250],
-  [-2030, 42.5, -120],
-  [-2040, 41, 20],
-  [-1990, 39.5, 100],
+  [-1920, 44, -220],
+  [-1960, 42.2, -40],   // east of the summit line's departure
+  [-1940, 40.6, 70],
   [-1925, 38.6, 126], // converging alongside the main into Eagle Pass
 ];
 
@@ -153,12 +152,12 @@ const WOODS_LINE = [
   [468, 5.6, -450],
   [515, 6.5, -545],    // river bridge #1
   [575, 7.2, -655],
-  [545, 7.9, -810],
-  [350, 8.5, -1000],
-  [150, 9.5, -1150],
-  [-100, 10.0, -1280], // Pinewood Camp
-  [-350, 10.5, -1380],
-  [-600, 11.0, -1340],
+  [380, 8.0, -800],
+  [160, 8.6, -980],
+  [-20, 9.3, -1160],
+  [-110, 10.0, -1320], // Pinewood Camp
+  [-450, 10.6, -1360],
+  [-780, 11.4, -1280],
   [-800, 12.0, -1180], // the sawmill
   [-890, 13.0, -1000],
   [-870, 12.5, -800],
@@ -179,10 +178,10 @@ export const WOODS_POINTS = [
 // LOOP (it crosses over itself on a trestle!) to the ski town, and swings
 // back down to the west apex.
 const SUMMIT_LINE = [
-  [-2060, 42, -60],
-  [-2180, 45, -120],
-  [-2330, 49, -110],
-  [-2470, 54, -40],
+  [-2080, 42.5, -30],
+  [-2180, 46, -70],
+  [-2320, 51, -40],
+  [-2460, 55, 0],
   [-2580, 58, 30],     // spiral: pass UNDER here…
   [-2700, 62, 90],
   [-2820, 65, 40],
@@ -351,15 +350,14 @@ const NORTHSTAR_LINE = [
   [560, 8.5, -1440],
   [300, 9.5, -1520],
   [40, 10.0, -1560],   // Moose Hollow
-  [-220, 10.5, -1540],
-  [-420, 10.5, -1420],
-  [-460, 10.0, -1270],
-  [-340, 9.5, -1140],
-  [-120, 9.0, -1060],
-  [150, 8.0, -940],
-  [400, 7.0, -880],
-  [650, 6.0, -820],
-  [900, 5.0, -720],
+  [500, 10.0, -1660],
+  [1100, 8.2, -1600],
+  [1600, 6.4, -1400],
+  [1860, 5.0, -1000],
+  [1820, 4.5, -860],
+  [1280, 4.3, -940],
+  [1040, 4.15, -820],
+  [990, 4.05, -680],
   [1080, 4.0, -575],   // river bridge (west)
   [1260, 3.0, -420],
   [1430, 2.6, -330],
@@ -661,8 +659,8 @@ export const MESAS = [
   { x: 300, z: -40, r: 95, h: 30 },
   { x: -250, z: 60, r: 80, h: 26 },
   { x: 120, z: 60, r: 110, h: 36 },
-  { x: -420, z: -545, r: 90, h: 32 },
-  { x: 560, z: 505, r: 75, h: 24 },
+  { x: -180, z: -760, r: 70, h: 28 },
+  { x: 280, z: 180, r: 70, h: 24 },
   { x: -40, z: -60, r: 60, h: 22 },
   { x: 640, z: -520, r: 100, h: 34 },
 ];
@@ -799,7 +797,7 @@ export const FLAT_PADS = [
 
 // lakes up in the northwoods — terrain dips under them, water on top
 export const LAKES = [
-  { x: 60, z: -1020, r: 95, waterY: 7.2 },
+  { x: 220, z: -1280, r: 70, waterY: 8.4 },
   { x: -500, z: -1080, r: 75, waterY: 8.2 },
   { x: -8000, z: -80, r: 260, waterY: 9.1 }, // Great Salt Lake, on the Utah side
 ];
@@ -879,13 +877,9 @@ export const SPURS = [
   },
   {
     id: 'austin', name: 'Austin Industrial Lead', junction: [1500, 180],
-    points: [[1560, 2.1, 192], [1575, 2.3, 260], [1545, 2.3, 330], [1515, 2.4, 420], [1600, 2.2, 520], [1750, 2.0, 562]],
-    returnPoints: [
-      [1880, 2.2, 558], [2100, 2.1, 540], [2125, 2.0, 400],
-      [2080, 1.8, 250], [1950, 1.6, 165], [1870, 1.5, 158],
-      [1820, 1.45, 112], [1838, 1.4, 72],
-    ],
-    joinPoint: [2010, 25],
+    points: [[1500, 2.2, 280], [1500, 2.15, 400], [1640, 2.05, 500], [1800, 2.0, 500]],
+    returnPoints: [[1920, 2.0, 420], [1840, 1.7, 300], [1680, 1.55, 240], [1560, 1.5, 195]],
+    joinPoint: [1560, 185],
   },
   {
     id: 'dock', name: 'Harbor Spur', junction: [1900, -90],
@@ -895,14 +889,14 @@ export const SPURS = [
   },
   {
     id: 'f1', name: 'Raceway Spur', junction: [1150, 220],
-    points: [[1210, 2.4, 225], [1215, 2.6, 300], [1080, 2.8, 330], [1028, 3.0, 395], [1010, 3.0, 448]],
-    returnPoints: [[1062, 2.9, 440], [1140, 2.8, 370], [1190, 2.6, 260], [1245, 2.5, 218]],
+    points: [[1220, 2.5, 280], [1140, 2.8, 380], [1060, 3.0, 470]],
+    returnPoints: [[1180, 2.9, 490], [1320, 2.6, 360], [1300, 2.4, 240]],
     joinPoint: [1395, 191],
   },
   {
     id: 'sixflags', name: 'Six Flags Spur', junction: [750, 250],
-    points: [[800, 3.4, 252], [810, 3.6, 330], [735, 3.9, 395], [662, 4.0, 438]],
-    returnPoints: [[690, 4.0, 505], [762, 3.9, 470], [775, 3.8, 390], [825, 3.6, 310]],
+    points: [[820, 3.5, 320], [760, 3.7, 420], [680, 4.0, 480], [600, 3.9, 440]],
+    returnPoints: [[540, 3.7, 360], [640, 3.5, 270], [760, 3.4, 240]],
     joinPoint: [965, 234],
   },
   {
@@ -922,10 +916,10 @@ export const ROADS = [
     id: 'highway', closed: true, speed: 14,
     points: [
       [1750, 640], [1300, 580], [950, 540], [650, 560], [300, 610],
-      [-150, 560], [-550, 440], [-750, 560], [-300, 680], [200, 700],
+      [-150, 560], [-550, 440], [-750, 560], [-320, 780], [160, 860],
       [700, 690], [1200, 680],
     ],
-    crossings: [[179, 596]],  // the Hill Country Loop crosses here
+    crossings: [[179, 596], [385, 789]],
   },
   {
     id: 'bandera-road', closed: true, speed: 10,
@@ -933,7 +927,7 @@ export const ROADS = [
       [1640, 520], [1640, 140], [1640, -60], [1640, -230],
       [1700, -230], [1700, -60], [1700, 140], [1700, 520],
     ],
-    crossings: [[1640, 147], [1640, -149], [1700, 146], [1700, -152]],
+    crossings: [[1640, 147], [1640, -149], [1700, 146], [1700, -152], [1640, 496], [1700, 500], [1640, 223], [1700, 247]],
   },
   {
     id: 'cactus-road', closed: true, speed: 9,
@@ -943,7 +937,7 @@ export const ROADS = [
   {
     id: 'austin-loop', closed: true, speed: 11,
     points: [[1430, 440], [2070, 440], [2070, 710], [1430, 710]],
-    crossings: [],
+    crossings: [[1525, 440], [1904, 440]],
   },
 ];
 
