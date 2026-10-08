@@ -65,7 +65,7 @@ const DEFAULT_TARGETS = [
   { name: 'Eagle Pass Summit', x: -1880, z: 140, kind: 'station' },
   { name: 'Houston Union Station', x: 2300, z: 1300, kind: 'station' },
   { name: 'Galveston', x: 2760, z: 1948, kind: 'station' },
-  { name: 'Aspen Village', x: -1035, z: 1410, kind: 'station' },
+  { name: 'Aspen Village', x: -1010, z: 1425, kind: 'station' },
   { name: 'Cape Texas Spaceport', x: 650, z: 1820, kind: 'place' },
   { name: 'Six Flags', x: 650, z: 480, kind: 'place' },
   { name: 'Hadley Ella Victory Park', x: 500, z: 880, kind: 'place' },

@@ -350,7 +350,7 @@ const stationDefs = STATIONS.map(def => ({ ...def, table: tablesByRoute[def.rout
 stationDefs.push(
   { name: 'Austin Central', state: 'TX', anchor: [1672, 538], depotColor: 0x6a8dc9, table: spurById.austin.table },
   { name: 'Harbor', state: 'TX', anchor: [1862, -425], depotColor: 0x4a7d8c, table: spurById.dock.table },
-  { name: 'Aspen Village', state: 'CO', anchor: [-1035, 1410], depotColor: 0xdfe7ef, table: aspenBranch.table },
+  { name: 'Aspen Village', state: 'CO', anchor: [-1010, 1425], depotColor: 0xdfe7ef, table: aspenBranch.table },
   { name: 'Lone Star Farm', state: 'TX', anchor: [1215, -390], depotColor: 0x8a3a2a, table: spurById.farm.table },
 );
 

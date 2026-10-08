@@ -390,12 +390,11 @@ export const PECOS_POINTS = [
 
 // the Telluride Heritage Railroad: its own little vintage loop around town
 export const HERITAGE_POINTS = [
-  [-3480, 51, -1140],
-  [-3550, 51, -1210],   // meets the Telluride Extension here — the town switch
-  [-3620, 51.5, -1235],
-  [-3580, 51.5, -1290],
-  [-3480, 51, -1280],
-  [-3420, 51, -1210],
+  [-3508, 51, -1236],
+  [-3550, 51, -1210],   // town switch — the only place it meets Telluride
+  [-3502, 51.2, -1278],
+  [-3444, 51.2, -1264],
+  [-3452, 51.1, -1224],
 ];
 
 // the Houston–Galveston Railway: a big standalone loop down on the Gulf coast.
@@ -429,12 +428,12 @@ export const GULF2_POINTS = [
 
 // the Galveston Island Trolley: a little vintage loop around the beach town
 export const TROLLEY_POINTS = [
-  [2680, 1.6, 1905],
-  [2820, 1.6, 1898],
-  [2900, 1.6, 1955],
-  [2820, 1.6, 2002],
-  [2680, 1.6, 2008],
-  [2600, 1.6, 1955],
+  [2660, 1.6, 1888],
+  [2780, 1.6, 1872],
+  [2900, 1.6, 1880],
+  [2925, 1.6, 1912],
+  [2800, 1.6, 1920],
+  [2665, 1.6, 1914],
 ];
 
 // the Aspen Snow Line: a standalone alpine loop on a brand-new snowy range that
@@ -444,17 +443,15 @@ export const TROLLEY_POINTS = [
 // Aspen Branch that climbs the range from the Hill Country Loop. The Aspen Ski
 // Train works the loop forever. (Relocated from the far north 2026-06-19 +485,+3310.)
 export const ASPEN_POINTS = [
-  [-1075, 72, 1460],
-  [-1035, 72, 1390],
-  [-1075, 72, 1310],
-  [-1195, 72, 1260],
-  [-1335, 72, 1270],
-  [-1435, 72, 1350],
-  [-1445, 72, 1440],
-  [-1375, 72, 1500],
   [-1255, 72, 1520],   // Aspen town & station
-  [-1135, 72, 1500],
-  [-1055, 72, 1435],
+  [-1360, 72, 1505],
+  [-1455, 72, 1420],
+  [-1440, 72, 1320],
+  [-1320, 72, 1255],
+  [-1180, 72, 1265],
+  [-1085, 72, 1345],
+  [-1060, 72, 1445],
+  [-1145, 72, 1510],
 ];
 
 // the Aspen Branch: a climbing dead-end SPUR off the Hill Country Loop (tableSouth)
@@ -473,7 +470,7 @@ export const ASPEN_SPUR_POINTS = [
   [-985, 53, 1170],
   [-1010, 61, 1265],
   [-1030, 67, 1350],
-  [-1035, 72, 1410],  // terminus — the Aspen Branch platform
+  [-1010, 72, 1425],  // terminus — beside the Snow Line, not on it
 ];
 
 // the Monster Truck Arena Loop: a standalone oval ring railway encircling the
@@ -976,11 +973,10 @@ export const UTAH_MAIN_POINTS = [
   [-6760, 13, 340],
   [-6400, 13, 380],    // Redrock, UT
   [-5200, 18, -250],
-  [-4000, 24, -900],
-  [-3850, 24, -1650],
-  [-3500, 23, -1900],
-  [-3000, 22, -1700],
-  [-1800, 18, -1750],
+  [-4000, 24, -980],
+  [-3600, 23, -1280],
+  [-3180, 22, -2140],  // south of the Colorado mine balloon
+  [-1800, 18, -2000],
   [-400, 15, -1850],
   [800, 13, -1750],
   [2200, 12, -1400],
