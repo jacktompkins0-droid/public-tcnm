@@ -9,7 +9,9 @@ const AIR_SCALES = [1, 1.5, 2];          // Normal / Big / Huge — cycled by th
 let airScale = 1;
 let menuEl = null, menuDir = 1, menuCallbacks = null, menuStationEl = null, menuDirBtn = null;
 let toastTimer = null;
-let coinNEl = null, jobEl = null, storeOnBuy = null;
+let coinNEl = null, keyNEl = null, jobEl = null, storeOnBuy = null, storeOnPreview = null, storeUnit = '🪙';
+let storeItems = [];
+let storeFocus = null;
 
 // The left-side tool buttons (Reset, Sky, Hangar, Store, Photo, Character) drop
 // themselves into this flex column instead of each hardcoding a top: offset — so
@@ -63,7 +65,7 @@ export function initHud() {
     <div id="hud-coins" style="position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:32;
       background:rgba(14,24,44,0.78);color:#f2c12e;border:2px solid rgba(242,193,46,0.6);border-radius:14px;
       padding:5px 18px;font:800 19px 'Segoe UI',Verdana,sans-serif;pointer-events:none;
-      box-shadow:0 2px 8px rgba(0,0,0,0.4);">🪙 <span id="hud-coin-n">0</span></div>
+      box-shadow:0 2px 8px rgba(0,0,0,0.4);">🪙 <span id="hud-coin-n">0</span> · 🔑 <span id="hud-key-n">0</span></div>
     <div id="hud-job" style="position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:32;
       background:rgba(20,40,28,0.82);color:#e7f6ec;border:1px solid rgba(120,220,150,0.45);border-radius:12px;
       padding:4px 15px;font:600 13px 'Segoe UI',Verdana,sans-serif;pointer-events:none;display:none;
@@ -71,9 +73,12 @@ export function initHud() {
     <div id="store-menu" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;
       z-index:60;background:rgba(8,14,26,0.5);pointer-events:auto;">
       <div class="menu-card">
-        <div class="menu-head"><span>🛒 Train &amp; Plane Store</span><span id="store-coins" class="menu-btn dir" style="pointer-events:none">🪙 0</span></div>
+        <div class="menu-head"><span id="store-title">🛒 Train & Plane Store</span><span id="store-coins" class="menu-btn dir" style="pointer-events:none">🪙 0</span></div>
         <div id="store-list"></div>
-        <div class="menu-foot"><button id="store-close" class="menu-btn">✕ Close</button></div>
+        <div class="menu-foot">
+          <button id="store-unlock" class="menu-btn dir" style="display:none">Unlock</button>
+          <button id="store-close" class="menu-btn">✕ Close</button>
+        </div>
       </div>
     </div>
   `;
@@ -115,12 +120,26 @@ export function initHud() {
   menuEl = document.getElementById('spawn-menu');
   menuStationEl = document.getElementById('menu-station');
   coinNEl = document.getElementById('hud-coin-n');
+  keyNEl = document.getElementById('hud-key-n');
   jobEl = document.getElementById('hud-job');
   initKeypad();
   document.getElementById('store-close').addEventListener('click', () => hideStoreMenu());
+  document.getElementById('store-unlock').addEventListener('click', () => {
+    if (storeFocus && storeOnBuy) storeOnBuy(storeFocus);
+  });
   document.getElementById('store-list').addEventListener('click', (e) => {
     const btn = e.target.closest('.store-item');
-    if (btn && !btn.classList.contains('owned') && storeOnBuy) storeOnBuy(btn.dataset.id);
+    if (!btn) return;
+    if (storeOnPreview) {
+      storeFocus = btn.dataset.id;
+      storeOnPreview(btn.dataset.id);
+      for (const el of document.querySelectorAll('#store-list .store-item')) {
+        el.style.borderColor = el === btn ? 'var(--c)' : 'transparent';
+      }
+      paintStoreUnlock();
+      return;
+    }
+    if (!btn.classList.contains('owned') && storeOnBuy) storeOnBuy(btn.dataset.id);
   });
 
   // the auto-spacing column the left-side tool buttons live in, plus the touch
@@ -376,8 +395,13 @@ export function teleportMenuOpen() {
 // --- coins & the active-job banner --------------------------------------------
 export function setCoins(n) {
   if (coinNEl) coinNEl.textContent = n;
-  const sc = document.getElementById('store-coins');
-  if (sc) sc.textContent = '🪙 ' + n;
+  if (storeUnit === '🪙') {
+    const sc = document.getElementById('store-coins');
+    if (sc) sc.textContent = '🪙 ' + n;
+  }
+}
+export function setKeys(n) {
+  if (keyNEl) keyNEl.textContent = n;
 }
 
 const clamp01 = (v) => (v > 1 ? 1 : (v > 0 ? v : 0));
@@ -559,24 +583,46 @@ function initKeypad() {
 
 // --- the Store: spend coins on trains & planes --------------------------------
 // items: [{ id, name, desc, color, cost, owned }]
-export function showStoreMenu(items, coins, onBuy) {
+// opts.unit '🔑' keeps the coin HUD alone and shows a key balance instead.
+export function showStoreMenu(items, balance, onBuy, opts = {}) {
   storeOnBuy = onBuy;
-  setCoins(coins);
+  storeOnPreview = opts.onPreview || null;
+  storeUnit = opts.unit || '🪙';
+  storeItems = items;
+  if (opts.focus) storeFocus = opts.focus;
+  else if (!storeFocus || !items.some((it) => it.id === storeFocus)) storeFocus = items[0] && items[0].id;
+  const titleEl = document.getElementById('store-title');
+  if (titleEl) titleEl.textContent = opts.title || '🛒 Train & Plane Store';
+  const sc = document.getElementById('store-coins');
+  if (sc) sc.textContent = storeUnit + ' ' + balance;
+  if (storeUnit === '🪙') setCoins(balance);
   const list = document.getElementById('store-list');
   list.innerHTML = items.map(it => {
-    const afford = coins >= it.cost;
+    const afford = balance >= it.cost;
     const tag = it.owned
       ? '<span style="margin-left:auto;color:#67bb4d;font-weight:800;white-space:nowrap">✓ Owned</span>'
-      : `<span style="margin-left:auto;color:${afford ? '#f2c12e' : '#d89a9a'};font-weight:800;white-space:nowrap">${afford ? '' : '🔒 '}🪙 ${it.cost}</span>`;
+      : `<span style="margin-left:auto;color:${afford ? '#f2c12e' : '#d89a9a'};font-weight:800;white-space:nowrap">${afford ? '' : '🔒 '}${storeUnit} ${it.cost}</span>`;
+    const on = storeOnPreview && it.id === storeFocus;
     return `<button class="train-card store-item${it.owned ? ' owned' : ''}" data-id="${it.id}"
-        style="--c:${it.color};${it.owned ? 'opacity:0.55;' : ''}">
+        style="--c:${it.color};${it.owned ? 'opacity:0.55;' : ''}${on ? 'border-color:var(--c);' : ''}">
       <span class="swatch"></span>
       <span class="card-text"><b>${it.name}</b><small>${it.desc || ''}</small></span>
       ${tag}
     </button>`;
   }).join('');
+  paintStoreUnlock();
   document.getElementById('store-menu').style.display = 'flex';
   if (document.exitPointerLock) document.exitPointerLock();
+}
+
+function paintStoreUnlock() {
+  const b = document.getElementById('store-unlock');
+  if (!b) return;
+  if (!storeOnPreview) { b.style.display = 'none'; return; }
+  b.style.display = '';
+  const it = storeItems.find((row) => row.id === storeFocus);
+  if (!it) { b.textContent = 'Pick a train'; return; }
+  b.textContent = it.owned ? `${it.name} is yours` : `Unlock ${it.name} · ${storeUnit} ${it.cost}`;
 }
 
 export function hideStoreMenu() { document.getElementById('store-menu').style.display = 'none'; }

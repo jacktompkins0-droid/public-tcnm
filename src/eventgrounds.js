@@ -166,6 +166,13 @@ const THEMES = {
     sub: ['Corny dogs!', 'Big Tex Jet'],
     bg: '#241408', accentHex: '#f2c12e', glow: WARM_GLOW,
   },
+  bake: {
+    pad: 0xe8c9a0, tent: [0xf3e2c4, 0xe07a4a, 0xf2c12e], stage: 0x8a4a30,
+    accent: 0xe07a4a, flag: [0xf3e2c4, 0xe07a4a, 0xc45a32],
+    title: ['🍞 BAKERY WEEK', 'BANDERA'],
+    sub: ['Jobs earn keys', 'Shop is on the siding'],
+    bg: '#2a160e', accentHex: '#f2c12e', glow: WARM_GLOW,
+  },
   idle: {
     pad: 0x8a8678, tent: [0x6e6a60, 0x9a9688, 0x5a564c], stage: 0x5a564c,
     accent: 0xf2c12e, flag: [0xf2c12e, 0xe8e4d8, 0x6e6a60],

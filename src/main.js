@@ -118,7 +118,7 @@ import {
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
   initResetButton, initSkyButton, initHangarButton, initStoreButton, initPhotoMode, initHideUi,
-  setCoins, setJob, showStoreMenu, hideStoreMenu, storeMenuOpen,
+  setCoins, setKeys, setJob, showStoreMenu, hideStoreMenu, storeMenuOpen,
   showKeypad, hideKeypad, keypadOpen, keypadKey,
   initAirMap, setAirMapVisible, airMapVisible, updateAirMap,
   initDamagePanel, showDamage, hideDamage, updateDamage,
@@ -130,6 +130,7 @@ import {
   initGolfHud, setGolfHud, showGolfCard,
   trackerArrow,
 } from './hud.js';
+import { buildBrassShop, BRASS_CATALOG } from './brassshop.js';
 import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn } from './audio.js';
 import { buildBirthdayConsist, buildBirthdayFx, setBirthdayText, getBirthdayText } from './birthday.js';
 import { buildAmerica250Consist, buildAmerica250Fx, isAmerica250Season } from './america250.js';
@@ -154,7 +155,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_unlocks|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -564,6 +565,8 @@ const amtrakFx = buildAmtrak(scene);
 status('Building towns and stations…'); await breathe();
 const stations = buildStations(scene, stationDefs);
 buildYardAndIndustries(scene, tableWB, stations.slice(0, 6));
+const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || stations[0];
+const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
 buildTunnels(scene, [tableTelluride]);
@@ -2052,6 +2055,20 @@ const ROSTER = [
   }
 }
 
+for (const t of BRASS_CATALOG) {
+  if (ROSTER.some((d) => d.id === t.id)) continue;
+  ROSTER.push({
+    id: t.id,
+    name: t.name,
+    desc: `🍞 ${t.desc}`,
+    color: t.color,
+    locked: true,
+    make: t.make,
+    opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: t.cruise + 4 },
+    cruise: t.cruise,
+  });
+}
+
 const ENGINES = [
   { id: 'e-tcnm', name: 'TCNM Diesel', desc: 'Blue & yellow GP', color: '#1d3f8f', make: () => [buildDiesel()] },
   { id: 'e-pink', name: 'Pink Diesel', desc: 'Girl-mode pink road switcher', color: '#ff6fb5', make: () => [buildDiesel({ color: 0xff6fb5, accent: 0xffe0f0 })] },
@@ -2228,6 +2245,7 @@ for (const ev of SEASONAL_EVENTS) {
   }
 }
 try { localStorage.setItem('tcnm_event_missions', JSON.stringify([...missionsDone])); } catch (e) { /* ignore */ }
+brassShop.show(brassShop.currentId, unlocked.has(brassShop.currentId));
 
 function isNySpawnPad(pad) {
   return !!(pad && pad.station && (
@@ -2313,6 +2331,7 @@ function grantMissionRewards(mission) {
   if (mission.itemId) {
     giveItem(mission.itemId, true);
   }
+  if (mission.keys) addKeys(mission.keys);
 }
 
 function completeMission(ev, mission) {
@@ -2584,6 +2603,12 @@ function addCoins(n) {
   // festival coin missions only count earnings (not spending)
   if (n > 0) bumpMission('coins', n);
 }
+let bakerKeys = +(localStorage.getItem('tcnm_keys') || 0);
+function addKeys(n) {
+  bakerKeys = Math.max(0, bakerKeys + n);
+  try { localStorage.setItem('tcnm_keys', String(bakerKeys)); } catch (e) {}
+  setKeys(bakerKeys);
+}
 
 // planes bought from the Store (or won from events) live at the Air Depot — re-add them on load
 const boughtPlanes = new Set(JSON.parse(localStorage.getItem('tcnm_planes') || '[]'));
@@ -2651,6 +2676,45 @@ function buyItem(id) {
   openStore();   // re-render with the new owned/coin state
 }
 
+function previewBrass(id) {
+  brassShop.show(id, unlocked.has(id));
+}
+function buyBrass(id) {
+  const it = BRASS_CATALOG.find((s) => s.id === id);
+  if (!it || unlocked.has(it.id)) {
+    if (it) toast(`${it.name} is already yours. Spawn it from a yellow circle.`, 4000);
+    return;
+  }
+  if (bakerKeys < it.keys) {
+    toast(`🔑 You need ${it.keys - bakerKeys} more keys. Finish freight jobs to earn them.`, 4500);
+    return;
+  }
+  addKeys(-it.keys);
+  unlocked.add(it.id);
+  saveUnlocks();
+  refreshMenus();
+  brassShop.show(it.id, true);
+  toast(`🎉 The ${it.name} is yours! Spawn it from a yellow circle.`, 6000);
+  openKeyShop(it.id);
+}
+function openKeyShop(focusId) {
+  const id = focusId || brassShop.currentId;
+  brassShop.show(id, unlocked.has(id));
+  showStoreMenu(BRASS_CATALOG.map((t) => ({
+    id: t.id,
+    name: t.name,
+    desc: t.desc,
+    color: t.color,
+    cost: t.keys,
+    owned: unlocked.has(t.id),
+  })), bakerKeys, buyBrass, {
+    title: '🍞 Bakery Train Shop',
+    unit: '🔑',
+    focus: id,
+    onPreview: previewBrass,
+  });
+}
+
 // one freight job at a time: a dispatcher gives you a town to haul to
 let activeJob = null;
 function setActiveJob(job) { activeJob = job; setJob(job); }
@@ -2672,7 +2736,9 @@ function checkJobDelivery() {
     setActiveJob(null);
     addCoins(job.reward);
     bumpMission('jobs', 1);
-    toast(`📦✅ Delivered ${job.cargo} to ${job.toName}!  +${job.reward}🪙  (you now have ${coins}🪙)`, 7000);
+    const keyGain = (activeEvent && activeEvent.id === 'bake') ? 3 : 2;
+    addKeys(keyGain);
+    toast(`📦✅ Delivered ${job.cargo} to ${job.toName}!  +${job.reward}🪙  +${keyGain}🔑`, 7000);
   }
 }
 
@@ -6017,6 +6083,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
         { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
+        { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
         { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
         ...newYorkFx.landmarks.map((lm) => ({
           name: `${lm.emoji} ${lm.name}`,
@@ -6395,6 +6462,13 @@ initTeleportMenu((name) => {
     toast('⛏ Crystal Mine. Walk into the elevator and press E. Two mine trains wait at the old station.', 7500);
     return;
   }
+  if (name === 'Bakery Shop') {
+    hideTeleportMenu();
+    warmTerrain(brassShop.x, brassShop.z);
+    player.spawn(brassShop.x + 6, brassShop.z + 4);
+    toast('🍞 Bakery shop. The train on the siding is the one you can unlock. Press E. Keys come from freight jobs.', 8000);
+    return;
+  }
   if (name === 'New York City' || name === '🗽 New York City') {
     hideTeleportMenu();
     const sp = newYorkFx.spawn;
@@ -6757,6 +6831,19 @@ function scanInteractions() {
     if (elev && bestD > 1.5) {
       bestD = 1.5;
       nearestAction = elev;
+    }
+  }
+
+  // 🍞 bakery train shop — the engine on the Bandera siding
+  if (brassShop) {
+    const d = Math.hypot(brassShop.x - _pw.x, brassShop.z - _pw.z);
+    const limit = nearestAction ? bestD : 9;
+    if (d < limit) {
+      bestD = d;
+      nearestAction = {
+        label: '🍞 Press E — bakery shop. Look at the train on the siding',
+        go: () => openKeyShop(),
+      };
     }
   }
 
@@ -7304,6 +7391,7 @@ function loadGame() {
 setHelp('walk');
 if (!IS_MP) loadGame(); // multiplayer starts with a clean shared world (no private fleet dump)
 setCoins(coins);
+setKeys(bakerKeys);
 setJob(activeJob);
 // seasonal special events (banner + toast on boot)
 initEventBanner();

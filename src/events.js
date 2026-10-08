@@ -558,7 +558,7 @@ const MORE_FESTIVALS = [
   },
   {
     id: 'statefair', name: 'State Fair of Texas', emoji: '🎟️', theme: 'fair',
-    start: { m: 10, d: 1 }, end: { m: 10, d: 12 },
+    start: { m: 10, d: 1 }, end: { m: 10, d: 6 },
     planeId: 'fairjet', planeName: 'Big Tex Jet',
     desc: 'Fletcher corny dogs and the big fair. Live in early October. Unlock the Big Tex Jet.',
     station: 'Houston Union Station',
@@ -612,6 +612,40 @@ const MORE_FESTIVALS = [
 ];
 
 EVENTS.push(...MORE_FESTIVALS.map(packFestival));
+
+// Bakery Week starts the morning after the State Fair so it is live right away.
+// Missions pay keys. Trains are bought at the Bandera siding shop, not auto-unlocked.
+EVENTS.push({
+  id: 'bake',
+  name: 'Bakery Week',
+  emoji: '🍞',
+  start: { m: 10, d: 7 },
+  end: { m: 10, d: 15 },
+  desc: 'Fresh bread at the Bandera fairgrounds! Do jobs to earn keys, then walk to the bakery shop by the Bandera siding and unlock an F unit, an MP15, or a catalog locomotive.',
+  theme: 'bake',
+  missions: [
+    {
+      id: 'bake-1', keys: 2, type: 'grounds', goal: 1,
+      goalText: 'Visit the bakery fairgrounds near Bandera',
+    },
+    {
+      id: 'bake-2', keys: 2, type: 'jobs', goal: 1,
+      goalText: 'Finish 1 freight job',
+    },
+    {
+      id: 'bake-3', keys: 3, type: 'jobs', goal: 3,
+      goalText: 'Finish 3 freight jobs',
+    },
+    {
+      id: 'bake-4', keys: 2, type: 'station', stationName: 'Bandera Junction', goal: 1,
+      goalText: 'Arrive at Bandera Junction by train',
+    },
+    {
+      id: 'bake-5', keys: 3, type: 'drive_any', goal: 800,
+      goalText: 'Drive any train about 2 miles',
+    },
+  ],
+});
 
 // legacy single-goal fields (kept so older call sites still work if referenced)
 for (const ev of EVENTS) {
@@ -785,6 +819,7 @@ export function missionRewardLabel(mission) {
   if (!mission) return 'a reward';
   const bits = [];
   if (mission.trainName || mission.trainId) bits.push(mission.trainName || mission.trainId);
+  if (mission.keys) bits.push(`${mission.keys} keys`);
   if (mission.accessoryName || mission.accessoryId) bits.push(mission.accessoryName || mission.accessoryId);
   if (mission.itemName || mission.itemId) bits.push(mission.itemName || mission.itemId);
   return bits.length ? bits.join(' + ') : 'a reward';
