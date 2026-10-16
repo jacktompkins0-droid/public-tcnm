@@ -3617,9 +3617,8 @@ const shadowMetroDef = {
     def: { id: 'pecosore', name: 'Pecos Valley Ore', desc: 'Badlands short line', color: '#b05c38', cruise: 9 },
   });
 }
-// two mine trains. They wait at the old station, then head out.
+// one mine train on each tunnel: Colorado, the woods, the south, and the Ozarks
 for (const ln of arkansasFx.lines) {
-  if (ln.id !== 'colorado' && ln.id !== 'woods') continue;
   const cars = [buildOreLoco(), buildOreHopper(0), buildOreHopper(1)];
   const train = new Train(ln.train, ln.table, cars, 24, { maxSpeed: 22 });
   train.addToScene(scene);
@@ -6643,7 +6642,7 @@ initTeleportMenu((name) => {
     hideTeleportMenu();
     warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
     player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
-    toast('⛏ Crystal Mine. Walk into the elevator and press E. Two mine trains wait at the old station.', 7500);
+    toast('⛏ Crystal Mine. Walk into the elevator and press E. A mine train waits on each tunnel.', 7500);
     return;
   }
   if (name === 'Big Mine') {
