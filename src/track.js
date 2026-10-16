@@ -212,6 +212,20 @@ export class OpenTrack {
     }
     return this.cum[bi];
   }
+
+  // Same search, but only along the part of the track after minS.
+  // Lead-in and rejoin can share the same ground, so the nearest sample
+  // is sometimes the start of the spur instead of the far end.
+  closestSAfter(minS, x, z) {
+    let best = Infinity, bi = -1;
+    for (let i = 0; i < this.N; i += 2) {
+      if (this.cum[i] < minS) continue;
+      const dx = this.px[i] - x, dz = this.pz[i] - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; bi = i; }
+    }
+    return bi < 0 ? this.L : this.cum[bi];
+  }
 }
 
 // Build the second main track: same loop offset to the other side,
@@ -307,6 +321,7 @@ const tieMat = new THREE.MeshLambertMaterial({ color: 0x6e4a2f, flatShading: tru
 function buildTies(track, closed) {
   const step = 1.3;
   const count = Math.floor(track.L / step);
+  if (!(count > 0)) return new THREE.Group();
   const inst = new THREE.InstancedMesh(tieGeo, tieMat, count);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -331,6 +346,7 @@ function buildTies(track, closed) {
 // builds full track for a TrackTable (closed) or OffsetTrack (open)
 export function buildTrackMeshes(track, { closed = true } = {}) {
   const group = new THREE.Group();
+  if (!(track.L > 2)) return group;
   group.add(buildRibbon(track, 2.6, 0, 1.75, -0.26, 0.45, 0x9b8a72, closed)); // ballast
   group.add(buildTies(track, closed));
   group.add(buildRibbon(track, 2.0, -0.45, 0.09, 0, 0.16, 0x8a8a92, closed)); // left rail

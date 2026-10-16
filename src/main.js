@@ -333,13 +333,18 @@ const spurs = [...SPURS, TT_LEAD].map(def => {
     tableWB.posAt(sJoinMain - 40, _v1);
     sp.joinAt = { s: table.closestS(_v1.x, _v1.z), mainS: wrap(sJoinMain - 40, tableWB.L) };
     tableWB.posAt(sJoinMain - 120, _v1);
-    sp.viewEnd = Math.min(table.L, table.closestS(_v1.x, _v1.z) + 15);
+    let endS = table.closestS(_v1.x, _v1.z);
+    if (endS <= sp.sJSpur) endS = table.closestSAfter(sp.sJSpur + 1, _v1.x, _v1.z);
+    sp.viewEnd = Math.min(table.L, Math.max(sp.sJSpur + 8, endS + 15));
   }
   return sp;
 });
 const spurById = Object.fromEntries(spurs.map(s => [s.id, s]));
 // the lead's rails stop at the pit edge — the turntable bridge takes over
 spurById.ttlead.viewEnd = spurById.ttlead.table.L - 27;
+for (const sp of spurs) {
+  if (!(sp.viewEnd > sp.sJSpur)) sp.viewEnd = sp.table.L;
+}
 
 // the Aspen Branch — a climbing spur built like the SPURS tables, but it hangs off
 // the Hill Country Loop (tableSouth), not tableWB: 160m of the loop sampled back
@@ -446,8 +451,14 @@ const sidings = pickSidingSites().map((sEntry, i) => {
   for (let d = 20; d <= 90; d += 20) { tableWB.posAt(sEntry + len + d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
   const table = new OpenTrack(pts);
   tableWB.posAt(sEntry, _v1);            const sEntrySiding = table.closestS(_v1.x, _v1.z);
-  tableWB.posAt(sEntry + len, _v1);      const sExitSiding = table.closestS(_v1.x, _v1.z);
-  tableWB.posAt(sEntry + len - 28, _v1); const parkS = table.closestS(_v1.x, _v1.z);
+  tableWB.posAt(sEntry + len, _v1);
+  let sExitSiding = table.closestS(_v1.x, _v1.z);
+  if (sExitSiding <= sEntrySiding) sExitSiding = table.closestSAfter(sEntrySiding + 1, _v1.x, _v1.z);
+  tableWB.posAt(sEntry + len - 28, _v1);
+  let parkS = table.closestS(_v1.x, _v1.z);
+  if (parkS <= sEntrySiding || parkS >= sExitSiding) {
+    parkS = table.closestSAfter(sEntrySiding + 1, _v1.x, _v1.z);
+  }
   // marker position: middle of the parallel run. Use a private vector — leftOffset
   // borrows _v2 internally, so it must not also be the output target.
   const mid = new THREE.Vector3();
