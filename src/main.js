@@ -97,6 +97,7 @@ import { buildCars, buildCarModel } from './cars.js';
 import { buildConstruction } from './construction.js';
 import { buildConstructionTrain } from './constructiontrain.js';
 import { buildArizona } from './arizona.js';
+import { buildArkansas } from './arkansas.js';
 import { buildWyoming } from './wyoming.js';
 import { buildMontana } from './montana.js';
 import { buildWimberley } from './wimberley.js';
