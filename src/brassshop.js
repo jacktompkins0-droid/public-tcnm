@@ -6,7 +6,9 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
-import { roofGeo, domeGeo } from './shapes.js';
+import { buildCoach, buildBoxcar, buildGondola, buildCaboose } from './stock.js';
+import { taperBoxGeo, roofGeo, domeGeo, driverGeo } from './shapes.js';
+import { buildBigBoy, buildBigBoyTender } from './stock2.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const C = (r, h, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg);
@@ -24,6 +26,7 @@ function wheelGeo(r) {
   return wheelGeos.get(r);
 }
 const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d, flatShading: true });
+const rodMat = new THREE.MeshLambertMaterial({ color: 0x8a8a92, flatShading: true });
 
 function bodyMesh(parts) {
   const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
@@ -34,11 +37,22 @@ function bodyMesh(parts) {
 function addBogie(group, wheels, z, wheelR = 0.42, span = 0.85) {
   group.add(bodyMesh([{ geo: B(1.7, 0.32, span * 2 + 0.5), color: BLACK, y: wheelR + 0.22, z }]));
   for (const dz of [-span, span]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.2;
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -214,6 +228,310 @@ export function buildCatalogSteam(p = {}) {
 
 const P = (id, name, desc, keys, color, make, cruise = 16) => ({ id, name, desc, keys, color, make, cruise });
 
+const GOLD = 0xe8b923;
+const GOLD_DEEP = 0xc4922a;
+const GOLD_PALE = 0xfff3c4;
+
+function castleHeadboard() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#2a160c';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#e8b923';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(10, 10, 492, 108);
+  ctx.fillStyle = '#f6de8a';
+  ctx.font = 'bold 68px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('GOLD CASTLE', 256, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.35, 0.58),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }),
+  );
+  mesh.position.set(0, 3.22, 4.82);
+  return mesh;
+}
+
+function goldCoach() {
+  const car = buildCoach(GOLD);
+  car.group.add(bodyMesh([
+    { geo: B(2.66, 0.16, 10.7), color: GOLD_PALE, y: 3.15 },
+    { geo: B(0.08, 0.72, 0.55), color: 0x7a1e2a, x: 1.32, y: 2.15, z: 0 },
+    { geo: B(0.1, 0.34, 0.28), color: GOLD, x: 1.36, y: 2.2, z: 0 },
+  ]));
+  return car;
+}
+
+function addDrivers(group, wheels, rods, zs, r) {
+  for (const side of [-1, 1]) {
+    for (const z of zs) {
+      const w = new THREE.Mesh(driverGeo(r), wheelMat);
+      w.position.set(side * 0.5, r, z);
+      group.add(w);
+      wheels.push({ mesh: w, r });
+      const flange = new THREE.Mesh(wheelGeo(r * 1.12), wheelMat);
+      flange.position.set(side * 0.32, r, z);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r });
+    }
+    const z0 = zs[0];
+    const z1 = zs[zs.length - 1];
+    const rod = new THREE.Mesh(B(0.1, 0.14, Math.abs(z1 - z0) + 0.2), rodMat);
+    const baseZ = (z0 + z1) / 2;
+    rod.position.set(side * 0.72, r, baseZ);
+    rod.castShadow = true;
+    group.add(rod);
+    rods.push({ mesh: rod, baseY: r, baseZ, phase: side > 0 ? 0 : Math.PI / 2, crank: r * 0.42 });
+  }
+}
+
+function addAxle(group, wheels, z, r) {
+  for (const side of [-1, 1]) {
+    const w = new THREE.Mesh(wheelGeo(r), wheelMat);
+    w.position.set(side * 0.45, r, z);
+    group.add(w);
+    wheels.push({ mesh: w, r });
+    const flange = new THREE.Mesh(wheelGeo(r * 1.16), wheelMat);
+    flange.position.set(side * 0.3, r, z);
+    flange.scale.x = 0.38;
+    group.add(flange);
+    wheels.push({ mesh: flange, r });
+  }
+}
+
+function steamCar(group, wheels, rods, length, bogieSpacing, cabZ, smokeZ, topY) {
+  return {
+    group, wheels, rods, length, bogieSpacing, topY,
+    stack: new THREE.Vector3(0, topY, smokeZ),
+    smokeType: 'steam', isLoco: true, isSteam: true,
+    cabPos: new THREE.Vector3(0, 3.2, cabZ),
+  };
+}
+
+// British castle shape: straight running board, splashers over three drivers,
+// square firebox, copper chimney, buffers. Not an American cowcatcher engine.
+function buildCastleLoco() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const rods = [];
+  const drivers = [0.15, 1.5, 2.85];
+  const parts = [
+    { geo: B(2.15, 0.28, 10.4), color: BLACK, y: 0.95 },
+    { geo: B(2.35, 0.1, 9.6), color: GOLD_DEEP, y: 1.48 },                 // straight running plate
+    { geo: C(0.78, 4.3, 12), color: GOLD, y: 2.12, z: 1.55, rx: Math.PI / 2 },
+    { geo: C(0.8, 0.1, 12), color: GOLD_PALE, y: 2.12, z: 0.4, rx: Math.PI / 2 },
+    { geo: C(0.8, 0.1, 12), color: GOLD_PALE, y: 2.12, z: 2.2, rx: Math.PI / 2 },
+    { geo: C(0.86, 1.15, 12), color: GOLD_DEEP, y: 2.12, z: 4.05, rx: Math.PI / 2 }, // smokebox
+    { geo: C(0.78, 0.1, 12), color: 0x3a2a14, y: 2.12, z: 4.65, rx: Math.PI / 2 },
+    { geo: C(0.18, 0.72, 8), color: GOLD_DEEP, y: 3.15, z: 3.7 },          // slim chimney
+    { geo: C(0.32, 0.16, 8), color: 0xb87333, y: 3.52, z: 3.7 },           // copper cap
+    { geo: C(0.36, 0.28, 8), color: GOLD_PALE, y: 2.95, z: 1.15 },
+    { geo: domeGeo(0.36), color: GOLD_PALE, y: 3.09, z: 1.15 },            // brass bonnet
+    { geo: B(1.9, 1.55, 1.7), color: GOLD_DEEP, y: 2.2, z: -1.15 },        // square Belpaire firebox
+    { geo: B(2.3, 1.9, 2.05), color: GOLD_DEEP, y: 2.4, z: -3.15 },        // cab
+    { geo: B(1.5, 0.5, 0.08), color: 0x9fd8f0, y: 2.85, z: -2.14 },
+    { geo: roofGeo(2.45, 0.28, 2.25), color: BLACK, y: 3.4, z: -3.15 },
+    { geo: B(0.1, 0.4, 0.1), color: BLACK, y: 2.9, z: 4.82 },             // headboard post
+    { geo: B(0.42, 0.42, 0.22), color: 0xfff6cc, y: 2.35, z: 4.78 },       // lamp
+    { geo: B(2.2, 0.55, 0.28), color: BLACK, y: 1.15, z: 5.35 },           // buffer beam
+    { geo: C(0.18, 0.38, 8), color: SILVER, x: 0.72, y: 1.2, z: 5.6, rx: Math.PI / 2 },
+    { geo: C(0.18, 0.38, 8), color: SILVER, x: -0.72, y: 1.2, z: 5.6, rx: Math.PI / 2 },
+  ];
+  for (const z of drivers) {
+    parts.push({ geo: roofGeo(0.95, 0.42, 1.2), color: GOLD, x: 0.78, y: 1.52, z });
+    parts.push({ geo: roofGeo(0.95, 0.42, 1.2), color: GOLD, x: -0.78, y: 1.52, z });
+  }
+  parts.push({ geo: B(0.08, 0.32, 0.7), color: 0x7a1e2a, x: 1.22, y: 1.85, z: 1.5 }); // nameplate
+  parts.push({ geo: B(0.08, 0.32, 0.7), color: 0x7a1e2a, x: -1.22, y: 1.85, z: 1.5 });
+  for (const s of [-1, 1]) {
+    parts.push({ geo: C(0.03, 6.2, 6), color: GOLD_PALE, x: s * 0.95, y: 2.7, z: 1.2, rx: Math.PI / 2 });
+    parts.push({ geo: C(0.32, 1.15, 8), color: BLACK, x: s * 0.7, y: 0.95, z: 3.5, rx: Math.PI / 2 });
+    parts.push({ geo: B(0.06, 0.42, 1.05), color: 0x9fd8f0, x: s * 1.16, y: 2.75, z: -3.15 });
+  }
+  group.add(bodyMesh(parts));
+  group.add(castleHeadboard());
+  addDrivers(group, wheels, rods, drivers, 0.68);
+  addAxle(group, wheels, 4.35, 0.3);
+  addAxle(group, wheels, 5.05, 0.3);
+  return steamCar(group, wheels, rods, 11.2, 6.4, -3.15, 3.7, 3.7);
+}
+
+function buildCastleTender() {
+  const group = new THREE.Group();
+  const wheels = [];
+  group.add(bodyMesh([
+    { geo: B(2.3, 0.28, 6.6), color: BLACK, y: 0.95 },
+    { geo: B(2.35, 1.7, 6.3), color: GOLD, y: 1.9 },
+    { geo: taperBoxGeo(2.35, 6.3, 2.55, 6.4, 0.55), color: GOLD_DEEP, y: 3.0 },
+    { geo: B(2.4, 0.12, 6.32), color: GOLD_PALE, y: 2.35 },
+    { geo: taperBoxGeo(2.0, 3.2, 1.1, 1.8, 0.6), color: 0x1c1c1e, y: 3.25, z: 0.7 },
+  ]));
+  addBogie(group, wheels, 1.8, 0.36, 0.7);
+  addBogie(group, wheels, -1.8, 0.36, 0.7);
+  return { group, wheels, length: 7.1, bogieSpacing: 3.6, topY: 3.3 };
+}
+
+// Gold school express. Castle outline, not a repainted American steamer.
+export function buildGoldCastleConsist() {
+  return [buildCastleLoco(), buildCastleTender(), goldCoach(), goldCoach(), goldCoach(), goldCoach()];
+}
+
+// American passenger steamer with a fat bakery chimney. Wheels show.
+function buildOvenLoco() {
+  const RUST = 0xc45a32;
+  const CREAM = 0xf3e2c4;
+  const group = new THREE.Group();
+  const wheels = [];
+  const rods = [];
+  const drivers = [-0.35, 1.05, 2.45];
+  const parts = [
+    { geo: B(2.3, 0.32, 11.2), color: BLACK, y: 0.98 },
+    { geo: C(0.92, 6.0, 12), color: RUST, y: 2.15, z: 0.9, rx: Math.PI / 2 },
+    { geo: C(0.94, 0.1, 12), color: CREAM, y: 2.15, z: 0.2, rx: Math.PI / 2 },
+    { geo: C(0.94, 0.1, 12), color: CREAM, y: 2.15, z: 2.0, rx: Math.PI / 2 },
+    { geo: C(0.98, 1.15, 12), color: 0x3c3c40, y: 2.15, z: 4.15, rx: Math.PI / 2 },
+    { geo: C(0.22, 0.55, 8), color: BLACK, y: 3.35, z: 4.05 },
+    { geo: new THREE.CylinderGeometry(0.62, 0.26, 0.7, 10), color: RUST, y: 3.9, z: 4.05 }, // oven flue
+    { geo: C(0.66, 0.12, 10), color: CREAM, y: 4.26, z: 4.05 },
+    { geo: C(0.42, 0.28, 8), color: GOLD, y: 3.15, z: 1.7 },
+    { geo: domeGeo(0.42), color: GOLD, y: 3.29, z: 1.7 },
+    { geo: B(2.45, 2.15, 2.2), color: CREAM, y: 2.5, z: -3.15 },
+    { geo: B(1.55, 0.5, 0.08), color: 0x1a242e, y: 2.95, z: -2.06 },
+    { geo: roofGeo(2.6, 0.26, 2.4), color: BLACK, y: 3.62, z: -3.15 },
+    { geo: B(0.48, 0.48, 0.2), color: 0xfff6cc, y: 2.7, z: 4.8 },
+    { geo: taperBoxGeo(2.2, 0.7, 1.05, 0.28, 1.15), color: BLACK, y: 0.68, z: 5.15, rx: 0.85 },
+    { geo: B(0.14, 0.5, 0.14), color: GOLD, y: 3.4, z: 0.6 },
+  ];
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.42, 0.08, 5.6), color: BLACK, x: s * 1.22, y: 1.72, z: 0.8 });
+    parts.push({ geo: C(0.32, 1.3, 8), color: BLACK, x: s * 0.65, y: 1.0, z: 3.3, rx: Math.PI / 2 });
+    parts.push({ geo: B(0.06, 0.46, 1.1), color: 0x1a242e, x: s * 1.24, y: 2.9, z: -3.15 });
+  }
+  group.add(bodyMesh(parts));
+  addDrivers(group, wheels, rods, drivers, 0.66);
+  addAxle(group, wheels, 4.35, 0.3);
+  addAxle(group, wheels, 5.05, 0.3);
+  addAxle(group, wheels, -4.15, 0.32);
+  return steamCar(group, wheels, rods, 11.6, 7.2, -3.15, 4.05, 4.4);
+}
+
+// Tall covered hopper — the flour-car shape. Peaked roof, hatches, dump bays.
+export function buildFlourHopper(i = 0) {
+  const body = i % 2 ? 0xf7f1e4 : 0xe7d3a4;
+  const rib = 0xc45a32;
+  const group = new THREE.Group();
+  const wheels = [];
+  const parts = [
+    { geo: B(2.35, 0.3, 8.2), color: BLACK, y: 0.95 },
+    { geo: B(2.5, 2.15, 7.5), color: body, y: 2.35 },
+    { geo: B(2.55, 0.28, 7.52), color: rib, y: 1.55 },
+    { geo: roofGeo(2.52, 0.5, 7.6), color: 0xd8c49a, y: 3.5 },
+    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: 2.1 },
+    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: 0 },
+    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: -2.1 },
+    { geo: taperBoxGeo(2.0, 1.55, 1.25, 1.05, 0.55), color: 0xb08968, y: 1.0, z: 1.55 },
+    { geo: taperBoxGeo(2.0, 1.55, 1.25, 1.05, 0.55), color: 0xb08968, y: 1.0, z: -1.55 },
+  ];
+  for (let k = -3; k <= 3; k++) {
+    parts.push({ geo: B(0.1, 2.05, 0.14), color: rib, x: 1.28, y: 2.35, z: k * 1.05 });
+    parts.push({ geo: B(0.1, 2.05, 0.14), color: rib, x: -1.28, y: 2.35, z: k * 1.05 });
+  }
+  group.add(bodyMesh(parts));
+  addBogie(group, wheels, 2.6, 0.36, 0.7);
+  addBogie(group, wheels, -2.6, 0.36, 0.7);
+  return { group, wheels, length: 8.6, bogieSpacing: 5.2, topY: 4.0 };
+}
+
+export function buildBakeryBigBoy() {
+  return [
+    buildBigBoy(),
+    buildBigBoyTender(),
+    buildFlourHopper(0),
+    buildGondola(),
+    buildBoxcar(0x7a3b2e),
+    buildCaboose(),
+  ];
+}
+
+export function buildFlourLocal() {
+  return [
+    buildMP15({ body: 0xf3e2c4, accent: 0xc45a32 }),
+    buildFlourHopper(0),
+    buildFlourHopper(1),
+    buildFlourHopper(0),
+    buildCaboose(),
+  ];
+}
+
+function buildOvenTender() {
+  const group = new THREE.Group();
+  const wheels = [];
+  group.add(bodyMesh([
+    { geo: B(2.35, 0.28, 6.5), color: BLACK, y: 0.95 },
+    { geo: B(2.4, 1.55, 6.2), color: 0xc45a32, y: 1.85 },
+    { geo: taperBoxGeo(2.4, 6.2, 2.6, 6.3, 0.5), color: 0xf3e2c4, y: 2.85 },
+    { geo: B(2.44, 0.12, 6.22), color: GOLD, y: 2.2 },
+    { geo: taperBoxGeo(2.0, 3.0, 1.05, 1.6, 0.55), color: 0x1c1c1e, y: 3.15, z: 0.6 },
+  ]));
+  addBogie(group, wheels, 1.8, 0.36, 0.7);
+  addBogie(group, wheels, -1.8, 0.36, 0.7);
+  return { group, wheels, length: 7, bogieSpacing: 3.6, topY: 3.2 };
+}
+
+export function buildOvenExpress() {
+  return [buildOvenLoco(), buildOvenTender(), buildCoach(0xf3e2c4), buildCoach(0xe8c07a), buildCoach(0xc45a32)];
+}
+
+const GOLD_CASTLE = {
+  id: 'castleline',
+  name: 'Gold Castle Express',
+  desc: 'Bakery Week gold prize. Castle shape: straight sides and a copper chimney.',
+  keys: 0,
+  color: '#e8b923',
+  make: buildGoldCastleConsist,
+  cruise: 22,
+  eventOnly: true,
+};
+
+const BAKERY_BIGBOY = {
+  id: 'bakebigboy',
+  name: 'Big Boy',
+  desc: 'Bakery Week prize. The huge one. Two engines under one long boiler.',
+  keys: 0,
+  color: '#5a5a60',
+  make: buildBakeryBigBoy,
+  cruise: 15,
+  eventOnly: true,
+};
+
+const FLOUR_LOCAL = {
+  id: 'flourlocal',
+  name: 'Flour Local',
+  desc: 'Bakery Week prize. Short switcher and tall flour hoppers.',
+  keys: 0,
+  color: '#f3e2c4',
+  make: buildFlourLocal,
+  cruise: 16,
+  eventOnly: true,
+};
+
+const OVEN_EXPRESS = {
+  id: 'ovenx',
+  name: 'Oven Express',
+  desc: 'Bakery Week prize. Steamer with a fat oven chimney.',
+  keys: 0,
+  color: '#c45a32',
+  make: buildOvenExpress,
+  cruise: 18,
+  eventOnly: true,
+};
+
 const F = (body, nose, stripe) => () => [buildFUnit({ body, nose, stripe }), buildCoachSimple(nose)];
 const GP = (body, accent, long) => () => [hoodUnit({ body, accent }, long)];
 const ST = (boiler, cab, trim, kind) => () => {
@@ -223,6 +541,10 @@ const ST = (boiler, cab, trim, kind) => () => {
 };
 
 export const BRASS_CATALOG = [
+  GOLD_CASTLE,
+  BAKERY_BIGBOY,
+  FLOUR_LOCAL,
+  OVEN_EXPRESS,
   P('emd-f3', 'EMD F3', 'Bulldog nose F unit · Santa Fe red', 6, '#c8102e', F(0xc9cdd4, 0xc8102e, 0xf2c12e), 26),
   P('emd-f7', 'EMD F7', 'Bulldog nose F unit · Great Northern', 6, '#1b4d2e', F(0x1b4d2e, 0xf2c12e, 0xf4f4f6), 26),
   P('emd-f9', 'EMD F9', 'Tenshodo F-9 · green and gold', 6, '#d4af37', F(0x1e5631, 0xd4af37, 0xf4e6b0), 26),
@@ -316,7 +638,7 @@ export function buildBrassShop(scene, table, bandera) {
     ctx.fillText(item.name, 256, 52);
     ctx.font = '24px Georgia, serif';
     ctx.fillStyle = owned ? '#b6e7a0' : '#f2c12e';
-    ctx.fillText(owned ? 'Unlocked — spawn it at a station' : `${item.keys} keys`, 256, 96);
+    ctx.fillText(owned ? 'Unlocked — spawn it at a station' : (item.eventOnly ? 'Bakery Week prize' : `${item.keys} keys`), 256, 96);
     tex.needsUpdate = true;
   }
 
@@ -341,7 +663,10 @@ export function buildBrassShop(scene, table, bandera) {
     shown.length = 0;
     const cars = item.make();
     // loco, plus the tender when there is one, so steam doesn't look chopped
-    const view = cars[1] && cars[1].length < 9 ? cars.slice(0, 2) : [cars[0]];
+    const viewCount = { castleline: 4, bakebigboy: 2, flourlocal: 3, ovenx: 3 }[item.id];
+    const view = viewCount
+      ? cars.slice(0, viewCount)
+      : (cars[1] && cars[1].length < 9 ? cars.slice(0, 2) : [cars[0]]);
     let s = 36;
     for (const car of view) {
       place(sidetrack, s + car.length / 2, car);

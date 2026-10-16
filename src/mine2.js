@@ -30,6 +30,8 @@ const CV = { x0: -1030, x1: -990, z0: -575, z1: -545, f: 14, H: 9.5 };  // Great
 const GR = { x0: -1071, x1: -1049, z0: -594, z1: -580, f: 10, H: 6.5 }; // Crystal Grotto
 const LK = { x0: -1108, x1: -1082, z0: -574, z1: -550, f: 8, H: 6.5 };  // Underground Lake
 const OG = { x0: -1081, x1: -1059, z0: -549, z1: -533, f: 12, H: 6.2 }; // Ore Gallery
+const DV = { x0: -1160, x1: -980, z0: -500, z1: -390, f: 4, H: 18 };   // Deep Vault
+const CX = { x0: -960, x1: -880, z0: -470, z1: -410, f: 4, H: 14 };    // Crystal Cathedral
 
 export function buildBigMine(scene) {
   const group = new THREE.Group();
@@ -155,6 +157,14 @@ export function buildBigMine(scene) {
   ]);
   room(OG, [
     { s: 'zlo', c: -1074.5, w: 6, h: 4.6 },   // from the lake
+    { s: 'zhi', c: -1070, w: 7, h: 4.8 },     // down into the Deep Vault
+  ]);
+  room(DV, [
+    { s: 'zlo', c: -1070, w: 7, h: 5.2 },     // from the ore gallery
+    { s: 'xhi', c: -445, w: 8, h: 6 },        // into the crystal cathedral
+  ]);
+  room(CX, [
+    { s: 'xlo', c: -440, w: 8, h: 6 },
   ]);
 
   // connecting corridors (4m wide, floors step down <=1m at a time)
@@ -162,6 +172,8 @@ export function buildBigMine(scene) {
   corridor(-1028, -556, 14, -1058, -584, 10, { timber: true, lamps: true });       // cavern -> grotto
   corridor(-1068, -589, 10, -1086, -566, 8, { timber: true, lamps: true });        // grotto -> lake
   corridor(-1084, -556, 8, -1069, -545, 12, { timber: true, lamps: true });        // lake -> ore gallery
+  corridor(-1070, -540, 12, -1070, -492, 4, { hw: 2.4, clear: 4.6, timber: true, lamps: true }); // gallery -> vault
+  corridor(-982, -445, 4, -958, -440, 4, { hw: 2.6, clear: 5, timber: true, lamps: true });     // vault -> cathedral
 
   // doorway punched through the old mine room's back wall (room at -975,-530
   // yaw 0.6): timber frame + stripes straddle the wall so the way in reads
@@ -385,6 +397,78 @@ export function buildBigMine(scene) {
   SURF.push({ geo: ROCK(3.8), color: 0x4e433a, x: -1043.5, y: hP + 4.6, z: -588.5, sy: 0.8 });
   SURF.push({ geo: ROCK(3.2), color: 0x55493e, x: -1036, y: hP + 4.2, z: -588, sy: 0.8 });
 
+  // ============================== DEEP VAULT ==================================
+  // a tall hall under the ore gallery: gold hill, a pool, a lookout, and carts
+  const goldHill = [
+    { geo: CONE(10, 6.5, 10), color: GOLD, x: -1070, y: 6.6, z: -445 },
+    { geo: CONE(6, 4.2, 9), color: 0xf0d56a, x: -1064, y: 7.4, z: -448 },
+    { geo: CONE(4.2, 3.2, 8), color: SILVER, x: -1078, y: 6.2, z: -440 },
+    { geo: ROCK(2.2), color: GOLD, x: -1058, y: 5.2, z: -452 },
+    { geo: ROCK(1.6), color: 0xf0d56a, x: -1084, y: 4.9, z: -438 },
+  ];
+  for (const p of goldHill) PROPS.push(p);
+  for (let i = 0; i < 14; i++) {
+    PROPS.push({
+      geo: ROCK(0.35 + rng() * 0.45), color: i % 3 ? GOLD : SILVER,
+      x: -1090 + rng() * 40, y: 4.3, z: -470 + rng() * 50,
+    });
+  }
+  drips(DV.x0 + 6, DV.x1 - 6, DV.z0 + 6, DV.z1 - 6, DV.f + DV.H, 28);
+  for (let i = 0; i < 10; i++) {
+    const h = 2.2 + rng() * 4.5;
+    PROPS.push({ geo: CONE(0.7 + rng() * 0.8, h, 7), color: ROCKB, x: -1148 + rng() * 150, y: 4 + h / 2, z: -490 + rng() * 90 });
+  }
+  for (let x = -1140; x <= -1000; x += 20) {
+    for (const z of [-488, -402]) {
+      PROPS.push({ geo: B(0.4, 6, 0.4), color: TIMBER, x, y: 7, z });
+      LAMPS.push({ geo: B(0.46, 0.55, 0.46), color: 0xffc36b, x, y: 9.2, z });
+    }
+  }
+  for (const s of [-1, 1]) PROPS.push({ geo: B(150, 0.16, 0.14), color: 0x6e6e74, x: -1070, y: 4.22, z: -445 + s * 0.7 });
+  cart(-1120, -445, 4.05, Math.PI / 2, 0x5a5a60, GOLD);
+  cart(-1100, -445, 4.05, Math.PI / 2, 0x6b4a2c, 0xf0d56a);
+  cart(-1040, -445, 4.05, Math.PI / 2, 0x5a5a60, SILVER);
+  // walk-up lookout along the west wall
+  addWalkable(-1148, -445, 0, 4.2, 18, 8.2);
+  PROPS.push({ geo: B(8, 0.35, 36), color: PLANK, x: -1148, y: 8.0, z: -445 });
+  for (const z of [-460, -445, -430]) {
+    PROPS.push({ geo: B(0.4, 4.2, 0.4), color: TIMBERD, x: -1151.5, y: 6.1, z });
+    PROPS.push({ geo: B(0.4, 4.2, 0.4), color: TIMBERD, x: -1144.5, y: 6.1, z });
+  }
+  PROPS.push({ geo: B(8.4, 0.9, 0.25), color: TIMBERD, x: -1148, y: 8.7, z: -427 });
+  // stairs from the floor up to the lookout
+  for (let i = 0; i < 6; i++) {
+    const y = 4.35 + i * 0.65;
+    addWalkable(-1136, -478 + i * 1.3, 0, 1.6, 0.7, y + 0.2);
+    PROPS.push({ geo: B(3.2, 0.28, 1.3), color: PLANK, x: -1136, y, z: -478 + i * 1.3 });
+  }
+  const vaultWater = new THREE.Mesh(CYL(14, 0.35, 16), WATER_MAT);
+  vaultWater.position.set(-1020, 4.15, -420);
+  vaultWater.receiveShadow = true;
+  group.add(vaultWater);
+  addWalkable(-1020, -438, 0, 8, 1.3, 4.7);
+  PROPS.push({ geo: B(16, 0.22, 2.4), color: PLANK, x: -1020, y: 4.55, z: -438 });
+  for (const x of [-1028, -1020, -1012]) {
+    PROPS.push({ geo: B(0.28, 2.4, 0.28), color: TIMBERD, x, y: 5.6, z: -436.6 });
+    LAMPS.push({ geo: B(0.4, 0.48, 0.4), color: 0xffc36b, x, y: 6.7, z: -436.6 });
+  }
+  for (const [x, z] of [[-1110, -470], [-1045, -480], [-1005, -455], [-1135, -410]]) crystalCluster(x, z, DV.f);
+  GLOW.push({ geo: CONE(1.1, 4.2, 6), color: 0xd9b8ff, x: -1115, y: 6.2, z: -420, rz: 0.1 });
+  GLOW.push({ geo: CONE(0.8, 3.1, 6), color: 0xd9b8ff, x: -1048, y: 5.6, z: -410, rx: -0.15 });
+
+  // ============================ CRYSTAL CATHEDRAL =============================
+  for (let i = 0; i < 16; i++) {
+    const h = 2.4 + rng() * 6;
+    const x = CX.x0 + 6 + rng() * (CX.x1 - CX.x0 - 12);
+    const z = CX.z0 + 6 + rng() * (CX.z1 - CX.z0 - 12);
+    crystalCluster(x, z, CX.f);
+    if (i % 2 === 0) GLOW.push({ geo: CONE(0.45 + rng() * 0.4, h, 6), color: 0xd9b8ff, x, y: CX.f + h * 0.4, z, rz: (rng() - 0.5) * 0.3 });
+  }
+  drips(CX.x0 + 3, CX.x1 - 3, CX.z0 + 3, CX.z1 - 3, CX.f + CX.H, 12);
+  wallLamp(-955, -440, 9);
+  wallLamp(-890, -450, 9);
+  wallLamp(-920, -415, 9);
+
   // =============================== MESHES =====================================
   const shellMesh = new THREE.Mesh(mergeParts(SHELL), PART_MAT);
   shellMesh.castShadow = true;
@@ -406,6 +490,8 @@ export function buildBigMine(scene) {
     places: [
       { name: 'The Great Cavern', x: -1010, z: -560, kind: 'secret' },
       { name: 'Crystal Grotto', x: -1060, z: -590, kind: 'secret' },
+      { name: 'Deep Vault', x: -1070, z: -445, kind: 'secret' },
+      { name: 'Crystal Cathedral', x: -920, z: -440, kind: 'secret' },
     ],
     update(dt) {
       const d = Math.min(dt, 0.1);

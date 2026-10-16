@@ -105,3 +105,11 @@ export function steamWhistle() {
     lfo.start(t); lfo.stop(t + 2);
   }
 }
+
+// short happy blip for picking up a snack or feeding an animal
+export function treatChime() {
+  if (!ensureAudio()) return;
+  const t = ctx.currentTime;
+  tone(880, 'sine', t, 0.1, 0.05, 0);
+  tone(1320, 'sine', t + 0.09, 0.14, 0.04, 0);
+}

@@ -61,11 +61,22 @@ function bodyMesh(parts) {
 function addBogie(group, wheels, z, wheelR = 0.4) {
   group.add(bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]));
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3;
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -150,7 +161,8 @@ export function buildBirthdayLoco() {
     { geo: B(2.04, 0.36, 7.62), color: PINK, y: 2.05, z: -1.4 },    // hood band
     { geo: roofGeo(2.04, 0.25, 7.4), color: PURPLE, y: 3.15, z: -1.4 }, // hood roof
     { geo: B(2.5, 2.35, 1.7), color: PINK, y: 2.42, z: 3.2 },       // cab
-    { geo: B(2.54, 0.7, 1.2), color: 0x9fd8f0, y: 2.9, z: 3.2 },    // cab windows
+    { geo: B(2.0, 0.55, 0.08), color: 0x1a242e, y: 2.98, z: 4.02 },
+    { geo: B(1.2, 0.42, 0.06), color: 0x1a242e, y: 2.9, z: 2.38 },
     { geo: roofGeo(2.56, 0.25, 1.9), color: PURPLE, y: 3.6, z: 3.2 }, // cab roof
     { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: SUN, y: 1.88, z: 4.9 }, // nose
     { geo: B(0.8, 0.34, 0.2), color: 0xfff6cc, y: 1.7, z: 5.62 },   // headlight
@@ -166,6 +178,7 @@ export function buildBirthdayLoco() {
     }
     // yellow grab rails
     parts.push({ geo: B(0.05, 0.05, 7.6), color: SUN, x: s * 1.18, y: 1.95, z: -1.4 });
+    parts.push({ geo: B(0.06, 0.48, 0.95), color: 0x1a242e, x: s * 1.27, y: 2.98, z: 3.2 });
   }
   group.add(bodyMesh(parts));
   // a big striped party hat on the cab roof

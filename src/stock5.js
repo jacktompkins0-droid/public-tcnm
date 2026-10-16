@@ -35,11 +35,22 @@ function addBogie(group, wheels, z, wheelR = 0.4) {
   const frame = bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]);
   group.add(frame);
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3;
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -70,7 +81,7 @@ export function buildHudson(pal = {}) {
     { geo: B(0.5, 0.5, 0.2), color: 0xfff6cc, y: 2.6, z: 5.78 },
     // low streamlined cab flowing out of the casing
     { geo: taperBoxGeo(2.6, 2.4, 2.4, 2.2, 1.9), color: body, y: 2.7, z: -4.4 },
-    { geo: B(2.62, 0.55, 1.3), color: GLASS, y: 3.1, z: -4.3 },                   // cab glass
+    { geo: B(2.62, 0.5, 1.15), color: 0x1d232b, y: 3.1, z: -4.3 },               // cab glass
     { geo: roofGeo(2.5, 0.35, 2.5), color: trim, y: 3.62, z: -4.4 },              // cab roof
     // flush twin stacks barely poking through the casing
     { geo: B(0.9, 0.22, 1.6), color: BLACK, y: 3.42, z: 3.2 },
@@ -81,12 +92,17 @@ export function buildHudson(pal = {}) {
   for (const side of [-1, 1]) {
     for (const dz of [-1.4, 0, 1.4]) {
       const w = new THREE.Mesh(driverGeo(0.72), wheelMat);
-      w.position.set(side * 0.95, 0.72, dz - 0.6);
+      w.position.set(side * 0.48, 0.72, dz - 0.6);
       group.add(w);
       wheels.push({ mesh: w, r: 0.72 });
+      const flange = new THREE.Mesh(wheelGeo(0.82), wheelMat);
+      flange.position.set(side * 0.30, 0.72, dz - 0.6);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.72 });
     }
     const rod = new THREE.Mesh(B(0.1, 0.14, 3.4), rodMat);
-    rod.position.set(side * 1.12, 0.72, -0.6);
+    rod.position.set(side * 0.70, 0.72, -0.6);
     rod.castShadow = true;
     group.add(rod);
     rods.push({ mesh: rod, baseY: 0.72, baseZ: -0.6, phase: side > 0 ? 0 : Math.PI / 2, crank: 0.34 });
@@ -94,15 +110,25 @@ export function buildHudson(pal = {}) {
   for (const side of [-1, 1]) {
     for (const dz of [3.6, 4.7]) {
       const w = new THREE.Mesh(wheelGeo(0.32), wheelMat);
-      w.position.set(side * 0.95, 0.32, dz);
+      w.position.set(side * 0.45, 0.32, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.32 });
+      const flange = new THREE.Mesh(wheelGeo(0.37), wheelMat);
+      flange.position.set(side * 0.30, 0.32, dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.32 });
     }
     for (const dz of [-3.6, -4.7]) {
       const w = new THREE.Mesh(wheelGeo(0.34), wheelMat);
-      w.position.set(side * 0.95, 0.34, dz);
+      w.position.set(side * 0.45, 0.34, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.34 });
+      const flange = new THREE.Mesh(wheelGeo(0.39), wheelMat);
+      flange.position.set(side * 0.30, 0.34, dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.34 });
     }
   }
   return {
@@ -505,12 +531,17 @@ export function buildDaylightLoco() {
   for (const side of [-1, 1]) {
     for (const dz of [-2.1, -0.7, 0.7, 2.1]) {
       const w = new THREE.Mesh(driverGeo(0.7), wheelMat);
-      w.position.set(side * 0.95, 0.7, dz);
+      w.position.set(side * 0.48, 0.7, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.7 });
+      const flange = new THREE.Mesh(wheelGeo(0.8), wheelMat);
+      flange.position.set(side * 0.30, 0.7, dz);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.7 });
     }
     const rod = new THREE.Mesh(B(0.1, 0.14, 4.6), rodMat);
-    rod.position.set(side * 1.12, 0.7, 0);
+    rod.position.set(side * 0.70, 0.7, 0);
     rod.castShadow = true;
     group.add(rod);
     rods.push({ mesh: rod, baseY: 0.7, baseZ: 0, phase: side > 0 ? 0 : Math.PI / 2, crank: 0.32 });
@@ -519,15 +550,25 @@ export function buildDaylightLoco() {
   for (const side of [-1, 1]) {
     for (const dz of [4.0, 5.1]) {
       const w = new THREE.Mesh(wheelGeo(0.3), wheelMat);
-      w.position.set(side * 0.95, 0.3, dz);
+      w.position.set(side * 0.45, 0.3, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.3 });
+      const flange = new THREE.Mesh(wheelGeo(0.35), wheelMat);
+      flange.position.set(side * 0.30, 0.3, dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.3 });
     }
     for (const dz of [-3.9, -5.0]) {
       const w = new THREE.Mesh(wheelGeo(0.34), wheelMat);
-      w.position.set(side * 0.95, 0.34, dz);
+      w.position.set(side * 0.45, 0.34, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.34 });
+      const flange = new THREE.Mesh(wheelGeo(0.39), wheelMat);
+      flange.position.set(side * 0.30, 0.34, dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.34 });
     }
   }
   return {

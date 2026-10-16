@@ -613,36 +613,35 @@ const MORE_FESTIVALS = [
 
 EVENTS.push(...MORE_FESTIVALS.map(packFestival));
 
-// Bakery Week starts the morning after the State Fair so it is live right away.
-// Missions pay keys. Trains are bought at the Bandera siding shop, not auto-unlocked.
+// Bakery Week: four prize trains. Keys still drop so the siding shop works.
 EVENTS.push({
   id: 'bake',
   name: 'Bakery Week',
   emoji: '🍞',
   start: { m: 10, d: 7 },
   end: { m: 10, d: 15 },
-  desc: 'Fresh bread at the Bandera fairgrounds! Do jobs to earn keys, then walk to the bakery shop by the Bandera siding and unlock an F unit, an MP15, or a catalog locomotive.',
+  desc: 'Fresh bread at the Bandera fairgrounds. Four train shapes: Flour Local, Oven Express, Big Boy, and the Gold Castle.',
   theme: 'bake',
   missions: [
     {
-      id: 'bake-1', keys: 2, type: 'grounds', goal: 1,
+      id: 'bake-8', trainId: 'flourlocal', trainName: 'Flour Local',
+      keys: 2, type: 'grounds', goal: 1,
       goalText: 'Visit the bakery fairgrounds near Bandera',
     },
     {
-      id: 'bake-2', keys: 2, type: 'jobs', goal: 1,
-      goalText: 'Finish 1 freight job',
-    },
-    {
-      id: 'bake-3', keys: 3, type: 'jobs', goal: 3,
-      goalText: 'Finish 3 freight jobs',
-    },
-    {
-      id: 'bake-4', keys: 2, type: 'station', stationName: 'Bandera Junction', goal: 1,
+      id: 'bake-9', trainId: 'ovenx', trainName: 'Oven Express',
+      keys: 2, type: 'station', stationName: 'Bandera Junction', goal: 1,
       goalText: 'Arrive at Bandera Junction by train',
     },
     {
-      id: 'bake-5', keys: 3, type: 'drive_any', goal: 800,
-      goalText: 'Drive any train about 2 miles',
+      id: 'bake-7', trainId: 'bakebigboy', trainName: 'Big Boy',
+      keys: 3, type: 'jobs', goal: 2,
+      goalText: 'Finish 2 freight jobs',
+    },
+    {
+      id: 'bake-6', trainId: 'castleline', trainName: 'Gold Castle Express',
+      keys: 3, type: 'drive_any', goal: 1200,
+      goalText: 'Drive any train about 3 miles',
     },
   ],
 });

@@ -48,11 +48,22 @@ function addBogie(group, wheels, z, wheelR = 0.4) {
   const frame = bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]);
   group.add(frame);
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3;
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -68,10 +79,14 @@ export function buildFarmLoco() {
     { geo: B(2.04, 0.42, 7.62), color: FARM_YELLOW, y: 2.0, z: -1.4 },   // hood stripe
     { geo: roofGeo(2.04, 0.25, 7.4), color: ROOF, y: 3.15, z: -1.4 },    // rounded hood top
     { geo: B(2.5, 2.35, 1.7), color: FARM_GREEN, y: 2.42, z: 3.2 },      // cab
-    { geo: B(2.54, 0.7, 1.2), color: 0x9fd8f0, y: 2.9, z: 3.2 },         // cab windows
+    { geo: B(2.05, 0.55, 0.08), color: 0x1a242e, y: 2.98, z: 4.02 },
+    { geo: B(1.3, 0.45, 0.06), color: 0x1a242e, y: 2.9, z: 2.38 },
     { geo: roofGeo(2.56, 0.25, 1.9), color: ROOF, y: 3.6, z: 3.2 },      // curved cab roof
     { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: FARM_YELLOW, y: 1.88, z: 4.9 }, // nose
-    { geo: B(0.7, 0.3, 0.2), color: 0xfff6cc, y: 1.7, z: 5.6 },          // headlight
+    { geo: B(0.55, 0.26, 0.16), color: 0xfff6cc, y: 1.82, z: 5.62 },
+    { geo: B(0.2, 0.16, 0.1), color: 0xfff6cc, x: 0.55, y: 1.32, z: 5.7 },
+    { geo: B(0.2, 0.16, 0.1), color: 0xfff6cc, x: -0.55, y: 1.32, z: 5.7 },
+    { geo: taperBoxGeo(2.1, 0.5, 1.65, 0.16, 0.38), color: BLACK, y: 0.56, z: 5.75 },
     { geo: B(1.7, 0.85, 3.2), color: BLACK, y: 0.55 },                   // fuel tank
     { geo: C(0.42, 0.2, 12), color: DARK, y: 3.42, z: -2.6 },            // fan ring
     { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.44, z: -2.6 },        // fan blades
@@ -86,6 +101,7 @@ export function buildFarmLoco() {
   // walkway handrails with stanchions, both sides
   for (const s of [-1, 1]) {
     parts.push({ geo: B(0.05, 0.05, 7.6), color: FARM_YELLOW, x: s * 1.18, y: 1.95, z: -1.4 });
+    parts.push({ geo: B(0.06, 0.5, 0.95), color: 0x1a242e, x: s * 1.27, y: 2.98, z: 3.2 });
     for (const z of [-5.0, -3.2, -1.4, 0.4, 2.2]) {
       parts.push({ geo: B(0.05, 0.7, 0.05), color: FARM_YELLOW, x: s * 1.18, y: 1.6, z });
     }

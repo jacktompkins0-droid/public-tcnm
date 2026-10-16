@@ -8,7 +8,7 @@ import {
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
-  WIMBERLEY_POINTS, UTAH_MAIN_POINTS,
+  WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS,
   PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
 } from './route.js';
 import {
@@ -21,6 +21,7 @@ import { buildGreenLoco, buildGreenHopper } from './stock7.js';
 import { NEW_TRAIN_ROSTER, NY_SPECIAL_ROSTER, buildNySubwayCar } from './stock8.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
+import { buildCookieFactory } from './cookiefactory.js';
 import { buildCrayolaFactory } from './crayolafactory.js';
 import { buildLegoFactory } from './legofactory.js';
 import {
@@ -37,7 +38,7 @@ import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from
 import { buildScuderia } from './scuderia.js';
 import { buildDriveIn } from './drivein.js';
 import { buildMovieSet } from './movieset.js';
-import { buildArkansas } from './arkansas.js';
+import { buildVegas, buildVegasLoco, buildVegasCoach } from './vegas.js';
 import { buildFarm } from './farm.js';
 import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './farmstock.js';
 import { initTouchUI } from './touchui.js';
@@ -56,7 +57,7 @@ import {
   buildK36, buildK36Tender, buildDSCoach, buildTexasSpecialLoco, buildTexasSpecialCoach,
   buildBigBoy, buildBigBoyTender, buildBumblebee, buildRPOCar, buildOreLoco, buildOreHopper,
   buildElectricLoco, buildAutorack, buildCarnivalLoco, buildCarnivalCar, buildSubwayCar, buildPlow,
-  buildMineSubwayConsist, buildShadowMetroConsist,
+  buildMineSubwayConsist, buildShadowMetroConsist, buildCookieLoco, buildCookieTender, buildCookieCar,
 } from './stock2.js';
 import {
   buildShay, buildLogDisconnect, buildSnowExpress, buildSkiCoach,
@@ -96,6 +97,8 @@ import { buildCars, buildCarModel } from './cars.js';
 import { buildConstruction } from './construction.js';
 import { buildConstructionTrain } from './constructiontrain.js';
 import { buildArizona } from './arizona.js';
+import { buildWyoming } from './wyoming.js';
+import { buildMontana } from './montana.js';
 import { buildWimberley } from './wimberley.js';
 import { buildMonsterArena } from './monsterarena.js';
 import { buildSpaceCenter } from './spacecenter.js';
@@ -130,7 +133,7 @@ import {
   initGolfHud, setGolfHud, showGolfCard,
   trackerArrow,
 } from './hud.js';
-import { buildBrassShop, BRASS_CATALOG } from './brassshop.js';
+import { buildBrassShop, BRASS_CATALOG, buildGoldCastleConsist, buildBakeryBigBoy, buildFlourLocal, buildOvenExpress } from './brassshop.js';
 import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn } from './audio.js';
 import { buildBirthdayConsist, buildBirthdayFx, setBirthdayText, getBirthdayText } from './birthday.js';
 import { buildAmerica250Consist, buildAmerica250Fx, isAmerica250Season } from './america250.js';
@@ -141,6 +144,7 @@ import {
   getEventMissions, getEventTrainIds, missionProgressLabel, missionRewardLabel,
 } from './events.js';
 import { buildEventGrounds } from './eventgrounds.js';
+import { buildSideFun } from './sidefun.js';
 import { wrap, clamp, mergeParts, PART_MAT, recolorGroup } from './util.js';
 import {
   attachSessionFromBoot, watchPlayers, publishPose, leaveRoom, isMultiplayerActive,
@@ -155,7 +159,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -265,13 +269,16 @@ const tableArena = new TrackTable(ARENA_POINTS);                       // Monste
 const tableSpaceport = new TrackTable(SPACEPORT_POINTS);               // Cape Texas Spaceport (standalone)
 const tableWimberley = new TrackTable(WIMBERLEY_POINTS);               // Wimberley Hills balloon (off the Hill Country Loop)
 const tableUtahMain = new TrackTable(UTAH_MAIN_POINTS);               // Ozark & Utah Main
+const tablePacific = new TrackTable(PACIFIC_POINTS);                 // California & Nevada loop
+const tableWyoming = new TrackTable(WYOMING_POINTS);                 // Devils Tower loop
+const tableMontana = new TrackTable(MONTANA_POINTS);                 // Billings loop
 const tablesByRoute = {
   main: tableWB, short: tableShort, high: tableHigh,
   woods: tableWoods, summit: tableSummit, coast: tableCoast, south: tableSouth,
   telluride: tableTelluride, northstar: tableNorthstar, pecos: tablePecos,
   gulf2: tableGulf2, trolley: tableTrolley, aspen: tableAspen, houston2: tableHouston2,
   arizona: tableArizona, arena: tableArena, spaceport: tableSpaceport, wimberley: tableWimberley,
-  utahmain: tableUtahMain,
+  utahmain: tableUtahMain, pacific: tablePacific, wyoming: tableWyoming, montana: tableMontana,
 };
 
 // spur tables: a sampled prefix along the main line, then off into the wild
@@ -468,13 +475,13 @@ const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
-  tableWimberley, tableUtahMain, aspenBranch.table,
+  tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, aspenBranch.table,
   ...spurs.map(s => s.table), ...yards.map(y => y.table),
   ...sidings.map(s => s.table)], riverTable);
 
-status('Shaping the land, Arkansas to Utah…'); await breathe();
+status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
-  status(`Shaping the land, Arkansas to Utah… ${Math.round(f * 100)}%`);
+  status(`Shaping the land, out to California… ${Math.round(f * 100)}%`);
   await breathe();
 }));
 status('Planting forests along the river…'); await breathe();
@@ -583,6 +590,10 @@ scene.add(buildTrackMeshes(new OffsetTrack(aspenBranch.table, aspenBranch.sJSpur
 // the Grand Canyon Railway, out in the far-southwest Arizona desert
 scene.add(buildTrackMeshes(tableArizona, { closed: true }));
 scene.add(buildTrackMeshes(tableUtahMain, { closed: true }));
+scene.add(buildTrackMeshes(tablePacific, { closed: true }));
+scene.add(buildTrackMeshes(tableWyoming, { closed: true }));
+scene.add(buildTrackMeshes(tableMontana, { closed: true }));
+const vegasFx = buildVegas(scene);
 // the Monster Truck Arena ring, on the coastal plain NE of Houston
 scene.add(buildTrackMeshes(tableArena, { closed: true }));
 // the Cape Texas Spaceport oval, out on the southern launch plain
@@ -648,12 +659,18 @@ status('Pouring the footings at Rio Verde Depot…'); await breathe();
 const constructionFx = buildConstruction(scene);
 status('Carving the Grand Canyon…'); await breathe();
 const arizonaFx = buildArizona(scene);
+status('Raising Devils Tower…'); await breathe();
+const wyomingFx = buildWyoming(scene);
+status('Raising Billings…'); await breathe();
+const montanaFx = buildMontana(scene);
 status('Revving the monster trucks…'); await breathe();
 const arenaFx = buildMonsterArena(scene);
 status('Rolling out the rocket…'); await breathe();
 const spaceFx = buildSpaceCenter(scene);
 status('Pouring the chocolate…'); await breathe();
 const candyFx = buildCandyFactory(scene);
+status('Baking the cookies…'); await breathe();
+const cookieFx = buildCookieFactory(scene);
 status('Sharpening the crayons…'); await breathe();
 const crayolaFx = buildCrayolaFactory(scene);
 status('Clicking the LEGO bricks together…'); await breathe();
@@ -904,6 +921,7 @@ const isTrainNearFn = (x, z, r) => {
 status('Inviting the townsfolk…'); await breathe();
 const peopleFx = buildPeople(scene, stations);
 const jobsFx = buildJobs(scene, stations);
+const sideFun = buildSideFun(scene);
 // spy missions can target stations + a few known landmarks
 spyFx.setTargets([
   ...stations.map((s) => ({ name: s.name, x: s.x, z: s.z, kind: 'station' })),
@@ -921,7 +939,7 @@ const weatherFx = buildWeather(scene, { sun });
 const discovered = new Set(JSON.parse(localStorage.getItem('tcnm_discovered') || '[]'));
 const discoverSpots = [
   ...townsFx.places, ...northwoodsFx.places, ...skiFx.places,
-  ...beachFx.places, ...hillFx.places, ...arizonaFx.places, ...candyFx.places, ...crayolaFx.places, ...legoFx.places,
+  ...beachFx.places, ...hillFx.places, ...arizonaFx.places, ...wyomingFx.places, ...montanaFx.places, ...candyFx.places, ...cookieFx.places, ...crayolaFx.places, ...legoFx.places,
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
@@ -1033,6 +1051,7 @@ const hideUi = initHideUi();
     // the main loop — bright
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.55)', width: 2 },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
+    { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     // the two branch routes — solid but dimmer
     ...branchViews.map(v => ({ pts: sample(v, 0, v.L, 25), color: 'rgba(255,255,255,0.38)', width: 2 })),
     // the secret spurs — faint dashed loops so you can go hunting
@@ -1052,6 +1071,8 @@ const hideUi = initHideUi();
     { pts: sample(tableHeritage, 0, tableHeritage.L, 15), color: 'rgba(255,200,120,0.5)', width: 1.5 },
     { pts: sample(tablePecos, 0, tablePecos.L, 20), color: 'rgba(255,170,110,0.5)', width: 1.5 },
     { pts: sample(tableArizona, 0, tableArizona.L, 20), color: 'rgba(214,120,70,0.6)', width: 1.5 },
+    { pts: sample(tableWyoming, 0, tableWyoming.L, 18), color: 'rgba(180,150,90,0.7)', width: 1.5 },
+    { pts: sample(tableMontana, 0, tableMontana.L, 16), color: 'rgba(196,164,106,0.8)', width: 1.5 },
     { pts: sample(tableSpaceport, 0, tableSpaceport.L, 16), color: 'rgba(150,205,255,0.6)', width: 1.5 },
     // 4th arg: tapping a switch square on the Big Map throws that junction.
     // `idx` indexes the same `junctions` array passed to updateMap() each frame.
@@ -1457,6 +1478,11 @@ const ROSTER = [
     id: 'tcnm', name: 'TCNM Freight', desc: 'Your blue & yellow workhorse', color: '#f2c12e',
     make: () => [buildDiesel(), buildBoxcar(), buildGondola(), buildTankCar(), buildLogCar(), buildCaboose()],
     opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 20 }, cruise: 15,
+  },
+  {
+    id: 'vegasneon', name: 'Las Vegas Neon Limited', desc: 'The special Vegas train', color: '#ff4fd8',
+    make: () => [buildVegasLoco(), buildVegasCoach(), buildVegasCoach(), buildVegasCoach()],
+    opts: { maxAccel: 0.7, maxBrake: 1.7, maxSpeed: 26 }, cruise: 20,
   },
   {
     id: 'logtrain', name: 'Northwoods Logger', desc: 'Shay & loaded log cars', color: '#6e5236',
@@ -2024,6 +2050,13 @@ const ROSTER = [
     statefair: () => [buildDiesel(), buildBoxcar(0xc9a23f), buildGondola(), buildReefer(), buildCaboose()],
     easter: () => [buildDiesel({ color: 0xf2e08a, accent: 0xffb7d5 }), buildCoach(0xf7d0e4), buildCoach(0xc9e8a8), buildCaboose()],
     newyear: () => [buildElectricLoco(), buildHiTechCar(), buildHiTechCar(), buildCaboose()],
+    bake: buildGoldCastleConsist,
+  };
+  const trainMakes = {
+    castleline: buildGoldCastleConsist,
+    bakebigboy: buildBakeryBigBoy,
+    flourlocal: buildFlourLocal,
+    ovenx: buildOvenExpress,
   };
   const fallback = [
     () => [buildDiesel(), buildCoach(0x1d3f8f), buildCoach(0x2a4a7a), buildCaboose()],
@@ -2043,12 +2076,20 @@ const ROSTER = [
         id: m.trainId,
         name: m.trainName || m.trainId,
         desc: `${ev.emoji} ${ev.name}`,
-        color: swatches[n % swatches.length],
+        color: m.trainId === 'castleline' ? '#e8b923'
+          : m.trainId === 'bakebigboy' ? '#5a5a60'
+          : m.trainId === 'flourlocal' ? '#f3e2c4'
+          : m.trainId === 'ovenx' ? '#c45a32'
+          : swatches[n % swatches.length],
         locked: true,
         eventId: ev.id,
-        make,
-        opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: ev.id === 'cota' ? 28 : 22 },
-        cruise: ev.id === 'cota' ? 24 : 16,
+        make: trainMakes[m.trainId] || make,
+        opts: {
+          maxAccel: m.trainId === 'bakebigboy' ? 0.5 : 0.7,
+          maxBrake: m.trainId === 'bakebigboy' ? 1.5 : 1.8,
+          maxSpeed: m.trainId === 'bakebigboy' ? 19 : (ev.id === 'cota' ? 28 : ev.id === 'bake' ? 24 : 22),
+        },
+        cruise: m.trainId === 'bakebigboy' ? 15 : (ev.id === 'cota' ? 24 : ev.id === 'bake' ? 20 : 16),
       });
     }
     n++;
@@ -2080,6 +2121,7 @@ const ENGINES = [
   { id: 'e-hitech', name: 'Nova Maglev Engine', desc: 'High-tech power car', color: '#3de0ff', make: () => [buildHiTechLoco()] },
   { id: 'e-steam', name: 'Steam 2-8-2', desc: 'With its tender', color: '#1e5631', make: () => [buildSteamLoco(), buildTender()] },
   { id: 'e-k36', name: 'D&S K-36', desc: 'With its tender', color: '#2b2b2e', make: () => [buildK36(), buildK36Tender()] },
+  { id: 'e-cookie', name: 'Cookie Steamer', desc: 'Chocolate-chip 2-8-2 + tender', color: '#d8a15a', make: () => [buildCookieLoco(), buildCookieTender()] },
   { id: 'e-bigboy', name: 'Big Boy', desc: 'The monster + tender', color: '#5a5a60', make: () => [buildBigBoy(), buildBigBoyTender()] },
   { id: 'e-genesis', name: 'Genesis', desc: 'Amtrak-style', color: '#9fd8f0', make: () => [buildGenesis()] },
   { id: 'e-warbonnet', name: 'Warbonnet F-unit', desc: 'Santa Fe red', color: '#c8102e', make: () => [buildWarbonnet()] },
@@ -2162,6 +2204,7 @@ const CARS = [
   { id: 'c-f1carrier', name: 'F1 Car Carrier', color: '#d42a2a', make: () => buildF1Carrier(carVariant++) },
   { id: 'c-monsterflat', name: 'Monster Truck Flat', color: '#e8431f', make: () => buildMonsterFlat(carVariant++) },
   { id: 'c-candy', name: 'Candy Shell Car', color: '#f2c12e', make: () => buildCandyCar(carVariant++) },
+  { id: 'c-cookie', name: 'Cookie Boxcar', color: '#d8a15a', make: () => buildCookieCar() },
   { id: 'c-tankflat', name: 'Tank Flatcar', color: '#5a6b3a', make: () => buildTankFlat(carVariant++) },
   { id: 'c-missile', name: 'Missile Launcher Car', color: '#4a5a30', make: () => buildMissileCar() },
 ];
@@ -2685,6 +2728,10 @@ function buyBrass(id) {
     if (it) toast(`${it.name} is already yours. Spawn it from a yellow circle.`, 4000);
     return;
   }
+  if (it.eventOnly && !unlocked.has(it.id)) {
+    toast(`🍞 ${it.name} is a Bakery Week prize. Check the banner for the goal.`, 5500);
+    return;
+  }
   if (bakerKeys < it.keys) {
     toast(`🔑 You need ${it.keys - bakerKeys} more keys. Finish freight jobs to earn them.`, 4500);
     return;
@@ -2707,6 +2754,7 @@ function openKeyShop(focusId) {
     color: t.color,
     cost: t.keys,
     owned: unlocked.has(t.id),
+    tag: t.eventOnly && !unlocked.has(t.id) ? 'Bakery Week prize' : undefined,
   })), bakerKeys, buyBrass, {
     title: '🍞 Bakery Train Shop',
     unit: '🔑',
@@ -3599,6 +3647,86 @@ for (const ln of arkansasFx.lines) {
     def: { id: 'ozarkltd', name: 'Ozark Limited', desc: 'Arkansas to Utah', color: '#d4a24a', cruise: 22 },
   });
 }
+// California & Nevada: about 20 trains on the Pacific loop. Far ones sleep.
+{
+  const PSTA = {
+    Reno: [-10650, -2100],
+    Sacramento: [-12750, -700],
+    'San Francisco': [-14100, -1750],
+    'Los Angeles': [-12850, 2700],
+    'Las Vegas': [-10550, 1720],
+  };
+  const pacificRoster = [
+    { id: 'vegasneon', name: 'Las Vegas Neon Limited', color: '#ff4fd8', cruise: 20, dwell: 18, maxSpeed: 26,
+      make: () => [buildVegasLoco(), buildVegasCoach(), buildVegasCoach(), buildVegasCoach()],
+      stops: ['Las Vegas', 'Los Angeles', 'San Francisco', 'Sacramento', 'Reno'] },
+    { id: 'daylight', name: 'California Daylight', color: '#f2a03a', cruise: 22, dwell: 12, maxSpeed: 26,
+      make: () => [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach(), buildDaylightCoach()],
+      stops: ['San Francisco', 'Los Angeles', 'Sacramento'] },
+    { id: 'surfliner', name: 'Pacific Surfliner', color: '#1a6bba', cruise: 21, dwell: 12, maxSpeed: 26,
+      make: () => [buildGenesis(), buildSuperliner(), buildSuperliner()],
+      stops: ['Los Angeles', 'San Francisco'] },
+    { id: 'capitol', name: 'Capitol Corridor', color: '#2a6a4a', cruise: 20, dwell: 12, maxSpeed: 24,
+      make: () => [buildGenesis(), buildSuperliner()],
+      stops: ['Sacramento', 'San Francisco'] },
+    { id: 'starlight', name: 'Coast Starlight', color: '#c4a46a', cruise: 19, dwell: 12, maxSpeed: 24,
+      make: () => [buildGenesis(), buildSuperliner(), buildSuperliner()],
+      stops: ['San Francisco', 'Sacramento', 'Los Angeles'] },
+    { id: 'sanjoaquin', name: 'San Joaquin', color: '#d4a24a', cruise: 18, dwell: 12, maxSpeed: 24,
+      make: () => [buildGenesis(), buildSuperliner()],
+      stops: ['Sacramento', 'Los Angeles'] },
+    { id: 'sierrazephyr', name: 'Sierra Zephyr', color: '#6a6a72', cruise: 14, dwell: 14, maxSpeed: 18,
+      make: () => [buildSteamLoco(), buildTender(), buildOldCoach(), buildOldCoach()],
+      stops: ['Reno', 'Sacramento'] },
+    { id: 'hollywood', name: 'Hollywood Starlight', color: '#e8c84a', cruise: 20, dwell: 12, maxSpeed: 24,
+      make: () => [buildGenesis(), buildSuperliner()],
+      stops: ['Los Angeles', 'Las Vegas'] },
+    { id: 'desertwind', name: 'Desert Wind', color: '#c47a3a', cruise: 19, dwell: 12, maxSpeed: 24,
+      make: () => [buildGenesis(), buildSuperliner()],
+      stops: ['Las Vegas', 'Reno'] },
+    { id: 'renosilver', name: 'Reno Silver Local', color: '#c9cdd4', cruise: 16, dwell: 14, maxSpeed: 20,
+      make: () => [buildRDC()],
+      stops: ['Reno'] },
+    { id: 'cacommet', name: 'California Comet', color: '#d23b2a', cruise: 22, dwell: 12, maxSpeed: 26,
+      make: () => [buildGenesis(), buildSuperliner(), buildSuperliner()],
+      stops: ['San Francisco', 'Sacramento', 'Los Angeles'] },
+    { id: 'hoover', name: 'Hoover Dam Local', color: '#3a6a8a', cruise: 15, dwell: 14, maxSpeed: 18,
+      make: () => [buildRDC()],
+      stops: ['Las Vegas'] },
+    { id: 'vegasparty', name: 'Vegas Party Train', color: '#ff4fd8', cruise: 12, dwell: 16, maxSpeed: 16,
+      make: () => [buildCarnivalLoco(), buildCarnivalCar(0), buildCarnivalCar(1)],
+      stops: ['Las Vegas'] },
+    { id: 'goldenstate', name: 'Golden State Freight', color: '#e0b040', cruise: 16, dwell: 0, maxSpeed: 20,
+      make: () => [buildDiesel(), buildBoxcar(), buildGondola(), buildCaboose()], stops: [] },
+    { id: 'nvore', name: 'Nevada Ore', color: '#b05c38', cruise: 12, dwell: 0, maxSpeed: 16,
+      make: () => [buildOreLoco(), buildOreHopper(0), buildOreHopper(1), buildCaboose()], stops: [] },
+    { id: 'redwood', name: 'Redwood Logger', color: '#6e5236', cruise: 10, dwell: 0, maxSpeed: 14,
+      make: () => [buildShay(), buildLogDisconnect(0), buildLogDisconnect(1), buildCaboose()], stops: [] },
+    { id: 'valleyfreight', name: 'Central Valley Freight', color: '#3d6b4f', cruise: 17, dwell: 0, maxSpeed: 20,
+      make: () => [buildDiesel({ color: 0x2f6b3a }), buildBoxcar(0x3d6b4f), buildTankCar(), buildCaboose()], stops: [] },
+    { id: 'pacificmail', name: 'Pacific Mail', color: '#1a3f6e', cruise: 18, dwell: 0, maxSpeed: 22,
+      make: () => [buildDiesel({ color: 0x1a3f6e, accent: 0xf2c12e }), buildBoxcar(0x1a3f6e), buildBoxcar(), buildCaboose()], stops: [] },
+    { id: 'sunsetltd', name: 'Sunset Limited', color: '#c8102e', cruise: 18, dwell: 0, maxSpeed: 22,
+      make: () => [buildWarbonnet(), buildOldCoach(), buildOldCoach()], stops: [] },
+    { id: 'baybridge', name: 'Bay Bridge Local', color: '#f27a1a', cruise: 15, dwell: 14, maxSpeed: 18,
+      make: () => [buildRDC()], stops: ['San Francisco'] },
+  ];
+  pacificRoster.forEach((def, i) => {
+    const cars = def.make();
+    const start = ((i + 0.5) / pacificRoster.length) * tablePacific.L;
+    const train = new Train(def.name, tablePacific, cars, start, { maxSpeed: def.maxSpeed });
+    train.addToScene(scene);
+    const stops = def.stops.map((name) => {
+      const a = PSTA[name];
+      return { name, s: tablePacific.closestS(a[0], a[1]) + train.length / 2 };
+    });
+    const controller = new NpcController(train, stops, { cruise: def.cruise, dwell: def.dwell || 12 });
+    trains.push({
+      train, controller, permanent: true, distant: true,
+      def: { id: def.id, name: def.name, desc: 'California & Nevada', color: def.color, cruise: def.cruise },
+    });
+  });
+}
 // the Grand Canyon Railway: a K-36 steam excursion forever working the rim,
 // Williams ↔ Grand Canyon Village, thundering across the high bridge each lap
 {
@@ -3613,6 +3741,35 @@ for (const ln of arkansasFx.lines) {
   trains.push({
     train, controller, permanent: true,
     def: { id: 'grandcanyon', name: 'Grand Canyon Railway', desc: 'Arizona rim excursion', color: '#b4502a', cruise: 10 },
+  });
+}
+// Wyoming steam loop: Cheyenne ↔ Devils Tower
+{
+  const cars = [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach()];
+  const train = new Train('Devils Tower Railway', tableWyoming, cars, 10, { maxSpeed: 14 });
+  train.addToScene(scene);
+  const stops = [
+    { name: 'Cheyenne', s: tableWyoming.closestS(5200, 3400) + train.length / 2 },
+    { name: 'Devils Tower', s: tableWyoming.closestS(6480, 3680) + train.length / 2 },
+  ];
+  const controller = new NpcController(train, stops, { cruise: 11, dwell: 12 });
+  trains.push({
+    train, controller, permanent: true,
+    def: { id: 'devilstower', name: 'Devils Tower Railway', desc: 'Wyoming steam loop', color: '#8d8478', cruise: 11 },
+  });
+}
+// Montana steam loop: one stop at Billings, then out around the prairie
+{
+  const cars = [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach()];
+  const train = new Train('Yellowstone Local', tableMontana, cars, 20, { maxSpeed: 14 });
+  train.addToScene(scene);
+  const stops = [
+    { name: 'Billings', s: tableMontana.closestS(7600, 4000) + train.length / 2 },
+  ];
+  const controller = new NpcController(train, stops, { cruise: 11, dwell: 16 });
+  trains.push({
+    train, controller, permanent: true,
+    def: { id: 'yellowstone', name: 'Yellowstone Local', desc: 'Billings steam loop', color: '#8d4034', cruise: 11 },
   });
 }
 // the Shuttle Express: a sleek diesel set forever circling the launch plain,
@@ -4714,8 +4871,21 @@ function setMode(m) {
   if (m === 'amtrak') { rig.mode = 'cab'; }   // first-person inside the Amtrak lounge
   if (m === 'golf') { rig.mode = 'chase'; }   // golf drives the camera itself
   if (m === 'kart') { rig.mode = 'chase'; }   // karting drives the camera itself
+  if (m === 'f1watch') { rig.mode = 'chase'; } // the Vegas race drives the camera
   if (m === 'car') { rig.mode = 'chase'; }    // street cars drive the camera itself
   if (m === 'operate') { rig.mode = 'chase'; } // the construction operator drives the camera itself
+}
+
+function startVegasWatch() {
+  vegasFx.startWatch();
+  setMode('f1watch');
+  toast('🏎 Las Vegas Grand Prix! Press C to switch camera. Press E to leave.', 5000);
+}
+function exitVegasWatch() {
+  vegasFx.stopWatch();
+  const g = vegasFx.gate;
+  player.spawn(g.x, g.z);
+  setMode('walk');
 }
 
 // --- Six Flags rides: hop onto a moving gondola / horse / coaster car ---------
@@ -6042,6 +6212,8 @@ window.addEventListener('keydown', (e) => {
   if (mode === 'car') { carGame.onKeyDown(e.code); return; }
   // 🏗 the construction operator owns E / Space (WASD/arrows are read live)
   if (mode === 'operate') { constructionGame.onKeyDown(e.code); return; }
+  if (mode === 'f1watch' && (e.code === 'KeyE' || e.code === 'Escape')) { exitVegasWatch(); return; }
+  if (mode === 'f1watch' && e.code === 'KeyC') { vegasFx.toggleCam(); return; }
 
   if (e.code === 'KeyM') {
     if (e.shiftKey) {                          // Shift+M → jump straight to the Big Map
@@ -6083,7 +6255,17 @@ window.addEventListener('keydown', (e) => {
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
         { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
+        { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
+        { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
+        { name: 'Montana', state: 'MT · Billings' },
+        { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
+        { name: 'Las Vegas', state: 'NV · Neon Limited' },
+        { name: 'San Francisco', state: 'CA' },
+        { name: 'Los Angeles', state: 'CA' },
+        { name: 'Sacramento', state: 'CA' },
+        { name: 'Reno', state: 'NV' },
         { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
+        { name: 'Cookie Factory', state: '🍪 warm cookies, near the fairgrounds' },
         { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
         ...newYorkFx.landmarks.map((lm) => ({
           name: `${lm.emoji} ${lm.name}`,
@@ -6091,7 +6273,8 @@ window.addEventListener('keydown', (e) => {
         })),
         { name: 'Austin Amtrak', state: '🚂 train to New York' },
         { name: 'Austin–Bergstrom (NY flights)', state: '✈ fly to New York' },
-        ...stations.map(s => ({ name: s.name, state: s.state })),
+        ...stations.filter((s) => !['Las Vegas', 'San Francisco', 'Los Angeles', 'Sacramento', 'Reno'].includes(s.name))
+          .map(s => ({ name: s.name, state: s.state })),
         ...PUBLIC_AIRPORTS.map(h => ({ name: h.name, state: '✈ big airport' })),
         ...trailheadSpots.map(t => ({ name: t.name, state: 'secret line' })),
         ...discoverSpots.filter(p => discovered.has(p.key) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
@@ -6462,11 +6645,47 @@ initTeleportMenu((name) => {
     toast('⛏ Crystal Mine. Walk into the elevator and press E. Two mine trains wait at the old station.', 7500);
     return;
   }
+  if (name === 'Big Mine') {
+    hideTeleportMenu();
+    warmTerrain(-1040, -588);
+    player.spawn(-1038, -588);
+    toast('⛏ Big Mine. Walk through the timber door. Keep going down to the Deep Vault.', 7000);
+    return;
+  }
+  if (name === 'Wyoming') {
+    hideTeleportMenu();
+    warmTerrain(6460, 3720);
+    player.spawn(6448, 3725);
+    toast('🏔 Wyoming. Climb Devils Tower. The geyser blows every few seconds. A steam train loops the state.', 7500);
+    return;
+  }
+  if (name === 'Montana') {
+    hideTeleportMenu();
+    warmTerrain(7608, 4124);
+    player.spawn(7608, 4124);
+    toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
+    return;
+  }
+  if (name === 'Las Vegas Grand Prix') {
+    hideTeleportMenu();
+    warmTerrain(vegasFx.gate.x, vegasFx.gate.z);
+    player.spawn(vegasFx.gate.x, vegasFx.gate.z);
+    toast('🏎 Las Vegas Grand Prix. Press E to watch the cars race.', 7000);
+    return;
+  }
   if (name === 'Bakery Shop') {
     hideTeleportMenu();
     warmTerrain(brassShop.x, brassShop.z);
     player.spawn(brassShop.x + 6, brassShop.z + 4);
     toast('🍞 Bakery shop. The train on the siding is the one you can unlock. Press E. Keys come from freight jobs.', 8000);
+    return;
+  }
+  if (name === 'Cookie Factory') {
+    hideTeleportMenu();
+    const p = cookieFx.places[0];
+    warmTerrain(p.x, p.z);
+    player.spawn(p.x, p.z + 10);
+    toast('🍪 Cookie Factory. Walk inside, or press E at the window for a warm cookie.', 6000);
     return;
   }
   if (name === 'New York City' || name === '🗽 New York City') {
@@ -6505,6 +6724,7 @@ initTeleportMenu((name) => {
     || discoverSpots.find(p => p.name === name && discovered.has(p.key));
   if (!st) return;
   hideTeleportMenu();
+  warmTerrain(st.x, st.z);
   player.spawn(st.x + 3, st.z + 7);
   toast(`🌀 Teleported to ${st.name}!`);
 });
@@ -6544,6 +6764,14 @@ function scanInteractions() {
   if (mode !== 'walk' || spawnMenuOpen() || teleportMenuOpen() || storeMenuOpen() || characterMenuOpen() || trainPaintMenuOpen()) return;
   player.worldPos(_pw);
   let bestD = 6.5;
+  {
+    const g = vegasFx.gate;
+    const d = Math.hypot(g.x - _pw.x, g.z - _pw.z);
+    if (d < 7 && d < bestD) {
+      bestD = d;
+      nearestAction = { label: '🏎 Press E — watch the Las Vegas Grand Prix', go: startVegasWatch };
+    }
+  }
 
   // airport security: walking through a checkpoint clears you to board; you stay
   // cleared until you board a flight or wander far from the terminal.
@@ -7044,6 +7272,46 @@ function scanInteractions() {
     if (d < 6 && d < bestD) {
       bestD = d;
       nearestAction = { label: `${ride.emoji} Press E — ride the ${ride.name}!`, go: () => boardRide(ride) };
+    }
+  }
+
+  {
+    const fun = sideFun.scan(_pw.x, _pw.z, bestD);
+    if (fun) {
+      bestD = fun.d;
+      nearestAction = {
+        label: fun.label,
+        go: () => {
+          const r = fun.go();
+          if (r.coins) addCoins(r.coins);
+          if (r.toast) toast(r.toast, r.ms || 4000);
+        },
+      };
+    }
+    const cookieAct = cookieFx.scan(_pw.x, _pw.z, bestD);
+    if (cookieAct) {
+      bestD = cookieAct.d;
+      nearestAction = {
+        label: cookieAct.label,
+        go: () => {
+          const r = cookieAct.go();
+          if (r.coins) addCoins(r.coins);
+          if (r.toast) toast(r.toast, r.ms || 4000);
+        },
+      };
+    }
+    const montanaAct = montanaFx.scan(_pw.x, _pw.z, bestD);
+    if (montanaAct) {
+      bestD = montanaAct.d;
+      nearestAction = {
+        label: montanaAct.label,
+        go: () => {
+          if (montanaAct.ride) { boardRide(montanaAct.ride); return; }
+          const r = montanaAct.go();
+          if (r && r.coins) addCoins(r.coins);
+          if (r && r.toast) toast(r.toast, r.ms || 4000);
+        },
+      };
     }
   }
 
@@ -7562,6 +7830,7 @@ function frame() {
   if (mode === 'kart') kartGame.update(dt);
   if (mode === 'car') carGame.update(dt);
   if (mode === 'operate') constructionGame.update(dt);
+  vegasFx.update(dt, camera.position.x, camera.position.z);
 
   BB('trains');
   // trains: player-driven, autopilot, and driverless runaways
@@ -7579,6 +7848,31 @@ function frame() {
       train.spinWheels(dt);
       emitSmoke(smoke, train, dt, Math.abs(train.v) > 0.5 || train.throttleNotch > 0);
       continue;
+    }
+    if (e.distant) {
+      const ridingThis = player.riding && train.cars.includes(player.riding);
+      const drivingThis = mode === 'drive' && e === activeEntry;
+      if (!ridingThis && !drivingThis) {
+        const lp = train.loco.group.position;
+        const dx = lp.x - camera.position.x;
+        const dz = lp.z - camera.position.z;
+        if (dx * dx + dz * dz > 2600 * 2600) {
+          if (e._vis !== false) {
+            for (const c of train.cars) c.group.visible = false;
+            e._vis = false;
+          }
+          e._farAcc = (e._farAcc || 0) + dt;
+          if (e._farAcc < 0.4) continue;
+          const step = Math.min(e._farAcc, 0.5);
+          e._farAcc = 0;
+          if (e.controller) e.controller.update(step, byTable.get(train.table));
+          continue;
+        }
+        if (e._vis === false) {
+          for (const c of train.cars) c.group.visible = true;
+          e._vis = true;
+        }
+      }
     }
     // bullet trains hate everything that isn't the high-speed main
     if (e.def && e.def.mainOnly && train.track !== tableWB && train.track !== tableEB && Math.abs(train.v) > 11) {
@@ -7623,6 +7917,7 @@ function frame() {
   for (const e of trains) {
     for (const car of e.train.cars) {
       const g = car.group;
+      if (!g.visible) continue;
       addTrainDeck(car, g.position.x, g.position.z, g.rotation.y, CAR_HALF_W, car.length / 2, g.position.y + car.topY);
     }
   }
@@ -7811,6 +8106,8 @@ function frame() {
   workExtraFx.update(dt);
   BB('arizona');
   if (nearPlaces(arizonaFx)) arizonaFx.update(dt);
+  if (nearPlaces(wyomingFx)) wyomingFx.update(dt);
+  if (nearPlaces(montanaFx)) montanaFx.update(dt);
   BB('arena');
   if (nearPlaces(arenaFx)) arenaFx.update(dt);
   BB('wimberley');
@@ -7828,6 +8125,8 @@ function frame() {
   }
   BB('candy');
   if (nearPlaces(candyFx)) candyFx.update(dt);
+  BB('cookie');
+  if (nearPlaces(cookieFx)) cookieFx.update(dt);
   BB('crayola');
   if (nearPlaces(crayolaFx)) crayolaFx.update(dt);
   BB('lego');
@@ -7868,6 +8167,7 @@ function frame() {
   BB('people');
   peopleFx.update(dt, trains, _pw);
   jobsFx.update(dt);
+  sideFun.update(dt);
   checkJobDelivery();
   checkSpyMission(dt);
   BB('weather');
@@ -7916,6 +8216,8 @@ function frame() {
     golfGame.updateCamera(dt, focus);   // golf positions the camera & writes the ball into focus
   } else if (mode === 'kart') {
     kartGame.updateCamera(dt, focus);   // karting positions the camera & writes the kart into focus
+  } else if (mode === 'f1watch') {
+    vegasFx.updateCamera(dt, camera, focus);
   } else if (mode === 'car') {
     carGame.updateCamera(dt, focus);    // the street car positions the camera & writes itself into focus
   } else if (mode === 'operate') {
@@ -8024,6 +8326,10 @@ function frame() {
     const st = kartGame.state();
     setTrainPanel('🏎 Go-Kart', st.speedMph, null, false, st.braking);
     setPrompt(st.prompt);
+  } else if (mode === 'f1watch') {
+    setTrainPanel('🏎 Las Vegas GP', 0, null, false, false);
+    setLocation('Las Vegas Grand Prix');
+    setPrompt('🏎 Watching the race · C change camera · E leave');
   } else if (mode === 'car') {
     const st = carGame.state();
     setTrainPanel('🚗 ' + st.name, st.speedMph, null, false, st.braking);

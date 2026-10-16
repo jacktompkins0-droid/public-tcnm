@@ -47,11 +47,22 @@ function addBogie(group, wheels, z, wheelR = 0.4) {
   ]);
   group.add(frame);
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3; // stretch the axle across the car
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -61,12 +72,17 @@ function addDriverSet(group, wheels, rods, centerZ, r, offsets, rodLen) {
   for (const side of [-1, 1]) {
     for (const dz of offsets) {
       const w = new THREE.Mesh(driverGeo(r), wheelMat);
-      w.position.set(side * 0.95, r, centerZ + dz);
+      w.position.set(side * 0.48, r, centerZ + dz);
       group.add(w);
       wheels.push({ mesh: w, r });
+      const flange = new THREE.Mesh(wheelGeo(r * 1.12), wheelMat);
+      flange.position.set(side * 0.30, r, centerZ + dz);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r });
     }
     const rod = new THREE.Mesh(B(0.1, 0.14, rodLen), rodMat);
-    rod.position.set(side * 1.1, r, centerZ);
+    rod.position.set(side * 0.70, r, centerZ);
     rod.castShadow = true;
     group.add(rod);
     rods.push({ mesh: rod, baseY: r, baseZ: centerZ, phase: side > 0 ? 0 : Math.PI / 2, crank: r * 0.48 });
@@ -77,9 +93,14 @@ function addDriverSet(group, wheels, rods, centerZ, r, offsets, rodLen) {
 function addSmallWheels(group, wheels, z, r = 0.3) {
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(wheelGeo(r), wheelMat);
-    w.position.set(side * 0.95, r, z);
+    w.position.set(side * 0.45, r, z);
     group.add(w);
     wheels.push({ mesh: w, r });
+    const flange = new THREE.Mesh(wheelGeo(r * 1.16), wheelMat);
+    flange.position.set(side * 0.30, r, z);
+    flange.scale.x = 0.38;
+    group.add(flange);
+    wheels.push({ mesh: flange, r });
   }
 }
 
@@ -93,9 +114,9 @@ export function buildK36() {
     { geo: B(2.4, 0.35, 11.5), color: BLACK, y: 1.0 },                          // frame
     { geo: C(0.98, 7.0, 12), color: BLACK, y: 2.1, z: 1.2, rx: Math.PI / 2 },   // boiler
     // boiler bands: thin proud hoops so the barrel reads riveted
-    { geo: C(1.0, 0.1, 12), color: 0x3c3c40, y: 2.1, z: -1.0, rx: Math.PI / 2 },
-    { geo: C(1.0, 0.1, 12), color: 0x3c3c40, y: 2.1, z: 1.6, rx: Math.PI / 2 },
-    { geo: C(1.0, 0.1, 12), color: 0x3c3c40, y: 2.1, z: 3.4, rx: Math.PI / 2 },
+    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: -1.0, rx: Math.PI / 2 },
+    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: 1.6, rx: Math.PI / 2 },
+    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: 3.4, rx: Math.PI / 2 },
     { geo: C(1.02, 1.3, 12), color: 0x3c3c40, y: 2.1, z: 5.0, rx: Math.PI / 2 }, // smokebox
     { geo: C(0.94, 0.14, 12), color: 0x2a2a2e, y: 2.1, z: 5.66, rx: Math.PI / 2 }, // proud smokebox face
     { geo: B(0.34, 0.42, 0.1), color: BRASS, y: 2.1, z: 5.74 },                 // number plate
@@ -107,8 +128,12 @@ export function buildK36() {
     { geo: C(0.44, 0.4, 10), color: BLACK, y: 3.22, z: 0.6 },                   // sand dome
     { geo: domeGeo(0.44, 10), color: BLACK, y: 3.42, z: 0.6 },
     { geo: B(2.6, 2.3, 2.3), color: BLACK, y: 2.6, z: -3.0 },                   // cab
-    { geo: B(2.66, 0.78, 1.45), color: 0xe8e8e0, y: 3.05, z: -3.0 },            // white window trim
-    { geo: B(2.72, 0.52, 1.15), color: GLASS, y: 3.05, z: -3.0 },               // cab windows
+    { geo: B(1.7, 0.5, 0.08), color: DARKGLASS, y: 3.15, z: -1.86 },
+    { geo: B(1.4, 0.42, 0.06), color: DARKGLASS, y: 3.05, z: -4.14 },
+    { geo: B(0.08, 0.62, 1.15), color: 0xe8e8e0, x: 1.32, y: 3.05, z: -3.0 },
+    { geo: B(0.08, 0.62, 1.15), color: 0xe8e8e0, x: -1.32, y: 3.05, z: -3.0 },
+    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: 1.36, y: 3.05, z: -3.0 },
+    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: -1.36, y: 3.05, z: -3.0 },
     { geo: roofGeo(2.9, 0.45, 2.7), color: BLACK, y: 3.75, z: -3.0 },           // rounded cab roof
     { geo: B(0.65, 0.65, 0.4), color: 0x2a2a2e, y: 3.0, z: 5.6 },               // big square headlight box
     { geo: B(0.46, 0.46, 0.12), color: HEADLIGHT, y: 3.0, z: 5.82 },            // lens
@@ -120,8 +145,8 @@ export function buildK36() {
     { geo: C(0.035, 5.4, 6), color: 0x8a8a92, x: 1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
     { geo: C(0.035, 5.4, 6), color: 0x8a8a92, x: -1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
     // steam cylinders ahead of the front drivers
-    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: 1.0, y: 1.15, z: 3.2, rx: Math.PI / 2 },
-    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: -1.0, y: 1.15, z: 3.2, rx: Math.PI / 2 },
+    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: 0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
+    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: -0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
   ];
   group.add(bodyMesh(parts));
   // 2-8-2: four big spoked drivers per side with rods, pilot + trailing wheels
@@ -275,9 +300,9 @@ export function buildBigBoy() {
     { geo: B(2.6, 0.4, 18.5), color: BLACK, y: 1.0 },                              // frame
     { geo: C(1.12, 12.5, 12), color: BLACK, y: 2.35, z: 1.5, rx: Math.PI / 2 },    // huge boiler
     // boiler bands marching down the barrel
-    { geo: C(1.14, 0.1, 12), color: 0x3c3c40, y: 2.35, z: -2.8, rx: Math.PI / 2 },
-    { geo: C(1.14, 0.1, 12), color: 0x3c3c40, y: 2.35, z: 1.6, rx: Math.PI / 2 },
-    { geo: C(1.14, 0.1, 12), color: 0x3c3c40, y: 2.35, z: 5.4, rx: Math.PI / 2 },
+    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: -2.8, rx: Math.PI / 2 },
+    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: 1.6, rx: Math.PI / 2 },
+    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: 5.4, rx: Math.PI / 2 },
     { geo: C(1.16, 1.6, 12), color: 0x3c3c40, y: 2.35, z: 8.0, rx: Math.PI / 2 },  // smokebox
     { geo: C(1.06, 0.14, 12), color: 0x2a2a2e, y: 2.35, z: 8.85, rx: Math.PI / 2 },// proud smokebox face
     { geo: B(0.4, 0.4, 0.1), color: BRASS, y: 2.35, z: 8.95 },                     // number plate
@@ -291,7 +316,10 @@ export function buildBigBoy() {
     { geo: C(0.5, 0.4, 10), color: BLACK, y: 3.58, z: -0.2 },
     { geo: domeGeo(0.5, 10), color: BLACK, y: 3.78, z: -0.2 },
     { geo: B(2.8, 2.4, 2.5), color: BLACK, y: 2.8, z: -8.0 },                      // cab
-    { geo: B(2.84, 0.6, 1.4), color: GLASS, y: 3.3, z: -8.0 },                     // cab windows
+    { geo: B(2.1, 0.55, 0.08), color: DARKGLASS, y: 3.4, z: -6.76 },
+    { geo: B(1.6, 0.46, 0.06), color: DARKGLASS, y: 3.25, z: -9.24 },
+    { geo: B(0.07, 0.52, 1.25), color: DARKGLASS, x: 1.42, y: 3.35, z: -8.0 },
+    { geo: B(0.07, 0.52, 1.25), color: DARKGLASS, x: -1.42, y: 3.35, z: -8.0 },
     { geo: roofGeo(3.0, 0.42, 2.8), color: BLACK, y: 4.0, z: -8.0 },               // rounded cab roof
     // elephant-ear smoke deflectors beside the smokebox
     { geo: B(0.12, 2.0, 1.7), color: 0x3c3c40, x: 1.6, y: 3.3, z: 8.0 },
@@ -306,10 +334,10 @@ export function buildBigBoy() {
     { geo: C(0.035, 9.0, 6), color: 0x8a8a92, x: 1.18, y: 3.05, z: 2.5, rx: Math.PI / 2 },
     { geo: C(0.035, 9.0, 6), color: 0x8a8a92, x: -1.18, y: 3.05, z: 2.5, rx: Math.PI / 2 },
     // TWO pairs of steam cylinders — one per articulated engine
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 1.18, y: 1.2, z: 6.3, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -1.18, y: 1.2, z: 6.3, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 1.18, y: 1.2, z: 0.2, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -1.18, y: 1.2, z: 0.2, rx: Math.PI / 2 },
+    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 0.70, y: 1.2, z: 6.3, rx: Math.PI / 2 },
+    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -0.70, y: 1.2, z: 6.3, rx: Math.PI / 2 },
+    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 0.70, y: 1.2, z: 0.2, rx: Math.PI / 2 },
+    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -0.70, y: 1.2, z: 0.2, rx: Math.PI / 2 },
   ];
   group.add(bodyMesh(parts));
   // TWO articulated engines: front + rear spoked driver sets, each with side rods
@@ -912,4 +940,94 @@ export function buildPlow() {
   addBogie(group, wheels, 2.4, 0.36);
   addBogie(group, wheels, -2.4, 0.36);
   return { group, wheels, length: 8, bogieSpacing: 4.8, topY: 4.0 };
+}
+
+// Cookie steamer: a real 2-8-2, baked-cookie colors, chips on the boiler.
+const COOKIE = 0xd8a15a;
+const CHIP = 0x4a2c14;
+const ICING = 0xf7f1e4;
+const COCOA = 0x6b3a22;
+const chipGeo = new THREE.SphereGeometry(0.11, 6, 5);
+
+export function buildCookieLoco() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const rods = [];
+  const parts = [
+    { geo: B(2.4, 0.35, 11.5), color: COCOA, y: 1.0 },
+    { geo: C(0.98, 7.0, 12), color: COOKIE, y: 2.1, z: 1.2, rx: Math.PI / 2 },
+    { geo: C(1.02, 0.12, 12), color: ICING, y: 2.1, z: -0.6, rx: Math.PI / 2 },
+    { geo: C(1.02, 0.12, 12), color: ICING, y: 2.1, z: 2.2, rx: Math.PI / 2 },
+    { geo: C(1.02, 1.3, 12), color: COCOA, y: 2.1, z: 5.0, rx: Math.PI / 2 },
+    { geo: C(0.32, 1.05, 8), color: COCOA, y: 3.55, z: 5.0 },
+    { geo: C(0.42, 0.2, 8), color: CHIP, y: 4.1, z: 5.0 },
+    { geo: C(0.48, 0.5, 10), color: COCOA, y: 3.28, z: 2.3 },
+    { geo: domeGeo(0.48, 10), color: COCOA, y: 3.52, z: 2.3 },
+    { geo: C(0.4, 0.42, 10), color: COOKIE, y: 3.2, z: 0.5 },
+    { geo: domeGeo(0.4, 10), color: COOKIE, y: 3.4, z: 0.5 },
+    { geo: B(2.6, 2.3, 2.3), color: COCOA, y: 2.6, z: -3.0 },
+    { geo: B(1.7, 0.5, 0.08), color: DARKGLASS, y: 3.15, z: -1.86 },
+    { geo: B(1.4, 0.42, 0.06), color: DARKGLASS, y: 3.05, z: -4.14 },
+    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: 1.36, y: 3.05, z: -3.0 },
+    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: -1.36, y: 3.05, z: -3.0 },
+    { geo: roofGeo(2.9, 0.45, 2.7), color: CHIP, y: 3.75, z: -3.0 },
+    { geo: B(0.62, 0.62, 0.35), color: COCOA, y: 3.0, z: 5.62 },
+    { geo: B(0.4, 0.4, 0.1), color: HEADLIGHT, y: 3.0, z: 5.82 },
+    { geo: taperBoxGeo(2.4, 0.7, 1.1, 0.5, 0.95), color: COCOA, y: 0.62, z: 5.38, rx: 0.85 },
+    { geo: B(0.85, 0.28, 6.2), color: ICING, y: 1.42, x: 1.15, z: 0.6 },
+    { geo: B(0.85, 0.28, 6.2), color: ICING, y: 1.42, x: -1.15, z: 0.6 },
+    { geo: C(0.38, 1.25, 10), color: CHIP, x: 0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
+    { geo: C(0.38, 1.25, 10), color: CHIP, x: -0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
+  ];
+  const chips = [[0.7, 2.7, 3.4], [-0.55, 2.85, 1.5], [0.4, 2.95, -0.4], [-0.75, 2.55, 2.8], [0.15, 3.0, 0.9]];
+  for (const [x, y, z] of chips) parts.push({ geo: chipGeo, color: CHIP, x, y, z });
+  group.add(bodyMesh(parts));
+  addDriverSet(group, wheels, rods, 0.6, 0.62, [-1.8, -0.6, 0.6, 1.8], 4.1);
+  addSmallWheels(group, wheels, 4.8, 0.3);
+  addSmallWheels(group, wheels, -4.6, 0.3);
+  return {
+    group, wheels, rods, length: 12, bogieSpacing: 7.5, topY: 4.2,
+    stack: new THREE.Vector3(0, 4.3, 5.0), smokeType: 'steam', isLoco: true, isSteam: true,
+    cabPos: new THREE.Vector3(0, 3.4, -3.0),
+  };
+}
+
+export function buildCookieTender() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const parts = [
+    { geo: B(2.4, 0.3, 6.6), color: COCOA, y: 1.0 },
+    { geo: B(2.5, 1.9, 6.4), color: COOKIE, y: 2.1 },
+    { geo: B(2.54, 0.16, 6.42), color: ICING, y: 2.55 },
+    { geo: taperBoxGeo(2.2, 3.4, 1.3, 2.1, 0.5), color: COCOA, y: 3.45, z: 0.7 },
+    { geo: B(2.2, 0.18, 2.4), color: ICING, y: 3.2, z: -1.8 },
+  ];
+  for (const [x, z] of [[0.6, 0.4], [-0.5, 1.1], [0.2, 1.5], [-0.3, 0.2]]) {
+    parts.push({ geo: chipGeo, color: CHIP, x, y: 3.85, z });
+  }
+  group.add(bodyMesh(parts));
+  addBogie(group, wheels, 2.0, 0.36);
+  addBogie(group, wheels, -2.0, 0.36);
+  return { group, wheels, length: 7.2, bogieSpacing: 4.0, topY: 3.9 };
+}
+
+export function buildCookieCar() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const parts = [
+    { geo: B(2.4, 0.3, 10.2), color: COCOA, y: 1.0 },
+    { geo: B(2.5, 2.15, 9.6), color: COOKIE, y: 2.25 },
+    { geo: B(2.56, 0.22, 9.64), color: ICING, y: 2.7 },
+    { geo: B(1.3, 1.7, 0.12), color: COCOA, y: 2.15, z: 4.82 },
+    { geo: roofGeo(2.7, 0.28, 10.0), color: COCOA, y: 3.4 },
+    { geo: C(1.15, 0.42, 16), color: COOKIE, y: 3.85 },
+  ];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    parts.push({ geo: chipGeo, color: CHIP, x: Math.cos(a) * 0.7, y: 4.02, z: Math.sin(a) * 0.7 });
+  }
+  group.add(bodyMesh(parts));
+  addBogie(group, wheels, 3.4, 0.38);
+  addBogie(group, wheels, -3.4, 0.38);
+  return { group, wheels, length: 11, bogieSpacing: 6.8, topY: 4.2 };
 }

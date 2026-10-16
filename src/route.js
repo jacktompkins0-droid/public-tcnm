@@ -97,6 +97,14 @@ export const STATIONS = [
   { name: 'Ozark Junction', state: 'AR', anchor: [7200, -800], depotColor: 0x2f6b3a, route: 'utahmain' },
   { name: 'Bonneville', state: 'UT', anchor: [-7050, -850], depotColor: 0xc4b49a, route: 'utahmain' },
   { name: 'Redrock', state: 'UT', anchor: [-6400, 380], depotColor: 0xb5462a, route: 'utahmain' },
+  { name: 'Reno', state: 'NV', anchor: [-10650, -2100], depotColor: 0xc4a46a, route: 'pacific' },
+  { name: 'Sacramento', state: 'CA', anchor: [-12750, -700], depotColor: 0x3d6b4f, route: 'pacific' },
+  { name: 'San Francisco', state: 'CA', anchor: [-14100, -1750], depotColor: 0xc45a32, route: 'pacific' },
+  { name: 'Los Angeles', state: 'CA', anchor: [-12850, 2700], depotColor: 0xd4a24a, route: 'pacific' },
+  { name: 'Las Vegas', state: 'NV', anchor: [-10550, 1720], depotColor: 0xff4fd8, route: 'pacific' },
+  { name: 'Cheyenne', state: 'WY', anchor: [5200, 3400], depotColor: 0x9c2f2f, route: 'wyoming' },
+  { name: 'Devils Tower', state: 'WY', anchor: [6480, 3680], depotColor: 0x8d8478, route: 'wyoming' },
+  { name: 'Billings', state: 'MT', anchor: [7600, 4000], depotColor: 0x8d4034, route: 'montana' },
 ];
 
 // --- branch routes -----------------------------------------------------------
@@ -666,6 +674,15 @@ export const MESAS = [
 ];
 
 export const ZONES = [
+  { name: 'Las Vegas', test: (x, z) => Math.hypot(x + 10687, z - 1523) < 420 },
+  { name: 'Los Angeles', test: (x, z) => Math.hypot(x + 12850, z - 2700) < 260 },
+  { name: 'San Francisco', test: (x, z) => Math.hypot(x + 14100, z + 1750) < 260 },
+  { name: 'Sacramento', test: (x, z) => Math.hypot(x + 12750, z + 700) < 240 },
+  { name: 'Reno', test: (x, z) => Math.hypot(x + 10650, z + 2100) < 240 },
+  { name: 'Pacific Ocean', test: (x) => x < -15000 },
+  { name: 'California', test: (x) => x < -12000 },
+  { name: 'Nevada', test: (x) => x < -8600 },
+  { name: 'Utah', test: (x) => x < -5200 },
   { name: 'Hadley Ella Victory Park', test: (x, z) => Math.hypot(x - 500, z - 880) < 95 },
   { name: 'Shadow Key', test: (x, z) => Math.hypot(x - 3650, z - 2080) < 160 },
   { name: 'Cape Texas Spaceport', test: (x, z) => z > 1500 && x > 250 && x < 1050 },
@@ -792,7 +809,15 @@ export const FLAT_PADS = [
   { x: 7200, z: -800, r: 110, y: 26 },   // Ozark Junction, Arkansas
   { x: -7050, z: -850, r: 120, y: 12 },  // Bonneville, Utah
   { x: -6400, z: 380, r: 110, y: 13 },   // Redrock, Utah
+  { x: -10650, z: -2100, r: 80, y: 12 }, // Reno
+  { x: -12750, z: -700, r: 90, y: 8 },   // Sacramento
+  { x: -14100, z: -1750, r: 100, y: 5 }, // San Francisco
+  { x: -12850, z: 2700, r: 100, y: 7 },  // Los Angeles
+  { x: -10550, z: 1720, r: 70, y: 10 },  // Las Vegas depot
+  { x: -10687, z: 1523, r: 200, y: 10 }, // Las Vegas strip (north of the rail)
   { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
+  { x: 1720, z: -400, r: 46, y: 1.7 },   // Cookie Factory — dry land south of the bay, west of the harbor spur
+  { x: 7620, z: 4080, r: 280, y: 18 },  // Billings — street, grain elevator, horse pasture, depot
 ];
 
 // lakes up in the northwoods — terrain dips under them, water on top
@@ -983,10 +1008,63 @@ export const UTAH_MAIN_POINTS = [
   [7350, 26, -860],
 ];
 
+// Pacific loop: Nevada, the Sierra, California, and back through Las Vegas.
+// It stays west of the Utah main. Nothing on this line crosses another railway.
+export const PACIFIC_POINTS = [
+  [-9100, 11, -1400],
+  [-9900, 10, -1900],
+  [-10650, 12, -2100],  // Reno
+  [-11350, 16, -1600],
+  [-11850, 22, -900],   // Sierra
+  [-12120, 16, -500],
+  [-12420, 11, -520],
+  [-12750, 8, -700],    // Sacramento
+  [-13400, 6, -1400],
+  [-14100, 5, -1750],   // San Francisco
+  [-14700, 5, -900],
+  [-14620, 5, 100],
+  [-14340, 6, 1100],
+  [-13640, 6, 2000],
+  [-12850, 7, 2700],    // Los Angeles
+  [-12000, 8, 2480],
+  [-11220, 9, 2080],
+  [-10550, 10, 1720],   // Las Vegas
+  [-9900, 10, 1180],
+  [-9420, 11, 380],
+  [-9080, 11, -420],
+  [-9180, 11, -980],
+];
+
+// Wyoming: a standalone loop east of the Texas coast.
+export const WYOMING_POINTS = [
+  [5200, 14, 3400],
+  [5600, 14, 3280],
+  [6100, 15, 3380],
+  [6480, 16, 3680],
+  [6560, 15, 4080],
+  [6240, 14, 4480],
+  [5720, 14, 4560],
+  [5220, 14, 4280],
+  [4980, 14, 3860],
+  [5060, 14, 3540],
+];
+
+// Montana: a standalone loop east of Wyoming. Billings sits on the south leg.
+// The street is north of z=4090, so this line stays south of the shops.
+export const MONTANA_POINTS = [
+  [7600, 18, 4000],
+  [8050, 18, 4060],
+  [8280, 18, 4480],
+  [7920, 18, 4900],
+  [7360, 18, 4760],
+  [7080, 18, 4340],
+  [7240, 18, 3960],
+];
+
 export const WORLD = {
-  // 4× the land, grown on every side. The old map sits in the middle.
-  sizeX: 16800, sizeZ: 10800,
-  minX: -8400, maxX: 8400, minZ: -4900, maxZ: 5900,
+  // Grown west for Nevada, California, and the Pacific.
+  sizeX: 24400, sizeZ: 10800,
+  minX: -16000, maxX: 8400, minZ: -4900, maxZ: 5900,
 };
 
 /**

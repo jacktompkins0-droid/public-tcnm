@@ -56,11 +56,22 @@ function addBogie(group, wheels, z, wheelR = 0.4) {
   ]);
   group.add(frame);
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3; // stretch the axle across the car
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -70,12 +81,17 @@ function addDriverSet(group, wheels, rods, centerZ, r, offsets, rodLen) {
   for (const side of [-1, 1]) {
     for (const dz of offsets) {
       const w = new THREE.Mesh(driverGeo(r), wheelMat);
-      w.position.set(side * 0.95, r, centerZ + dz);
+      w.position.set(side * 0.48, r, centerZ + dz);
       group.add(w);
       wheels.push({ mesh: w, r });
+      const flange = new THREE.Mesh(wheelGeo(r * 1.12), wheelMat);
+      flange.position.set(side * 0.30, r, centerZ + dz);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r });
     }
     const rod = new THREE.Mesh(B(0.1, 0.14, rodLen), rodMat);
-    rod.position.set(side * 1.1, r, centerZ);
+    rod.position.set(side * 0.70, r, centerZ);
     rod.castShadow = true;
     group.add(rod);
     rods.push({ mesh: rod, baseY: r, baseZ: centerZ, phase: side > 0 ? 0 : Math.PI / 2, crank: r * 0.48 });
@@ -86,9 +102,14 @@ function addDriverSet(group, wheels, rods, centerZ, r, offsets, rodLen) {
 function addSmallWheels(group, wheels, z, r = 0.3) {
   for (const side of [-1, 1]) {
     const w = new THREE.Mesh(wheelGeo(r), wheelMat);
-    w.position.set(side * 0.95, r, z);
+    w.position.set(side * 0.45, r, z);
     group.add(w);
     wheels.push({ mesh: w, r });
+    const flange = new THREE.Mesh(wheelGeo(r * 1.16), wheelMat);
+    flange.position.set(side * 0.30, r, z);
+    flange.scale.x = 0.38;
+    group.add(flange);
+    wheels.push({ mesh: flange, r });
   }
 }
 
@@ -409,8 +430,12 @@ export function buildBluebonnet() {
     { geo: B(0.12, 0.45, 0.12), color: BRASS, y: 3.55, z: 2.7 },                   // whistle
     // elegant cab
     { geo: B(2.6, 2.2, 2.2), color: BLUEBONNET, y: 2.7, z: -4.0 },
-    { geo: B(2.66, 0.7, 1.3), color: SNOW, y: 3.15, z: -4.0 },                     // white window trim
-    { geo: B(2.7, 0.45, 1.0), color: GLASS, y: 3.15, z: -4.0 },                    // cab windows
+    { geo: B(1.7, 0.5, 0.08), color: DARKGLASS, y: 3.2, z: -2.92 },
+    { geo: B(1.4, 0.42, 0.06), color: DARKGLASS, y: 3.1, z: -5.08 },
+    { geo: B(0.08, 0.58, 1.15), color: SNOW, x: 1.32, y: 3.15, z: -4.0 },
+    { geo: B(0.08, 0.58, 1.15), color: SNOW, x: -1.32, y: 3.15, z: -4.0 },
+    { geo: B(0.06, 0.42, 1.0), color: DARKGLASS, x: 1.36, y: 3.15, z: -4.0 },
+    { geo: B(0.06, 0.42, 1.0), color: DARKGLASS, x: -1.36, y: 3.15, z: -4.0 },
     { geo: roofGeo(2.85, 0.4, 2.6), color: SMOKEGRAY, y: 3.85, z: -4.0 },          // silver-gray roof
     // headlight
     { geo: B(0.6, 0.6, 0.38), color: 0x2a2a2e, y: 3.05, z: 5.3 },
@@ -424,8 +449,8 @@ export function buildBluebonnet() {
     { geo: C(0.035, 5.2, 6), color: 0x8a8a92, x: 1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
     { geo: C(0.035, 5.2, 6), color: 0x8a8a92, x: -1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
     // steam cylinders ahead of the drivers
-    { geo: C(0.4, 1.35, 10), color: 0x2c2c30, x: 1.0, y: 1.2, z: 3.0, rx: Math.PI / 2 },
-    { geo: C(0.4, 1.35, 10), color: 0x2c2c30, x: -1.0, y: 1.2, z: 3.0, rx: Math.PI / 2 },
+    { geo: C(0.4, 1.35, 10), color: 0x2c2c30, x: 0.62, y: 1.2, z: 3.0, rx: Math.PI / 2 },
+    { geo: C(0.4, 1.35, 10), color: 0x2c2c30, x: -0.62, y: 1.2, z: 3.0, rx: Math.PI / 2 },
     // cowcatcher
     { geo: taperBoxGeo(2.4, 0.75, 1.1, 0.5, 1.0), color: 0x2a2a2e, y: 0.64, z: 5.7, rx: 0.85 },
   ];

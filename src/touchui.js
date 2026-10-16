@@ -34,6 +34,7 @@ const LAYOUTS = {
   golf: [['⛳ SWING', 'Space'], ['CLUB ▲', 'KeyW'], ['CLUB ▼', 'KeyS'], ['AIM PIN', 'KeyR'], ['LEAVE', 'KeyE']],
   // the joystick drives the kart (up = gas, down = brake / reverse, left/right = steer)
   kart: [['E', 'KeyE'], ['🏁 RACE', 'KeyR'], ['MAP', 'KeyM'], BIG_MAP],
+  f1watch: [['LEAVE', 'KeyE'], ['CAM', 'KeyC'], ['MAP', 'KeyM'], BIG_MAP],
   // the joystick drives the street car the same way (up = gas, down = brake, L/R = steer)
   car: [['E', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP],
   // boat / cruise ship / yacht — stick is W/S throttle + A/D steer

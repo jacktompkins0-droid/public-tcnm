@@ -601,7 +601,9 @@ export function showStoreMenu(items, balance, onBuy, opts = {}) {
     const afford = balance >= it.cost;
     const tag = it.owned
       ? '<span style="margin-left:auto;color:#67bb4d;font-weight:800;white-space:nowrap">✓ Owned</span>'
-      : `<span style="margin-left:auto;color:${afford ? '#f2c12e' : '#d89a9a'};font-weight:800;white-space:nowrap">${afford ? '' : '🔒 '}${storeUnit} ${it.cost}</span>`;
+      : it.tag
+        ? `<span style="margin-left:auto;color:#f2c12e;font-weight:800;white-space:nowrap">${it.tag}</span>`
+        : `<span style="margin-left:auto;color:${afford ? '#f2c12e' : '#d89a9a'};font-weight:800;white-space:nowrap">${afford ? '' : '🔒 '}${storeUnit} ${it.cost}</span>`;
     const on = storeOnPreview && it.id === storeFocus;
     return `<button class="train-card store-item${it.owned ? ' owned' : ''}" data-id="${it.id}"
         style="--c:${it.color};${it.owned ? 'opacity:0.55;' : ''}${on ? 'border-color:var(--c);' : ''}">
@@ -622,7 +624,7 @@ function paintStoreUnlock() {
   b.style.display = '';
   const it = storeItems.find((row) => row.id === storeFocus);
   if (!it) { b.textContent = 'Pick a train'; return; }
-  b.textContent = it.owned ? `${it.name} is yours` : `Unlock ${it.name} · ${storeUnit} ${it.cost}`;
+  b.textContent = it.owned ? `${it.name} is yours` : (it.tag || `Unlock ${it.name} · ${storeUnit} ${it.cost}`);
 }
 
 export function hideStoreMenu() { document.getElementById('store-menu').style.display = 'none'; }
@@ -720,6 +722,8 @@ export function setHelp(mode) {
     helpEl.innerHTML = `⛳ GOLF! <b>A/D</b> aim · <b>W/S</b> change club · <b>R</b> aim at pin · <b>Space</b> ×3 = swing (start → power → impact) · <b>E</b> leave the course`;
   } else if (mode === 'kart') {
     helpEl.innerHTML = `🏎 GO-KART! <b>W/↑</b> gas · <b>S/↓</b> brake &amp; reverse · <b>A/D</b> steer · <b>R</b> start a 3-lap race · <b>E</b> pit out`;
+  } else if (mode === 'f1watch') {
+    helpEl.innerHTML = `🏎 LAS VEGAS GRAND PRIX! Watch the cars · <b>C</b> change camera · <b>E</b> leave the grandstand`;
   } else if (mode === 'car') {
     helpEl.innerHTML = `🚗 DRIVING! <b>W/↑</b> gas · <b>S/↓</b> brake &amp; reverse · <b>A/D</b> steer · roads are fastest, off-road is fine · <b>E</b> get out`;
   } else if (mode === 'operate') {
@@ -1634,47 +1638,12 @@ function renderEventSchedule(rows, accent) {
  * }} info
  */
 export function setEventBanner(info) {
+  // The top-of-screen festival card is turned off. Missions still run.
   if (!eventBannerEl) initEventBanner();
-  eventBannerInfo = info;
-  if (!info) {
-    eventBannerEl.style.display = 'none';
-    eventBannerOpen = false;
-    eventBannerSig = '';
-    return;
-  }
-  const sig = JSON.stringify({
-    title: info.title, emoji: info.emoji, badge: info.badge,
-    countdown: info.countdown, dates: info.dates, meta: info.meta,
-    line: info.line, accent: info.accent, progress: info.progress,
-    schedule: info.schedule, open: eventBannerOpen,
-  });
-  if (sig === eventBannerSig) return;
-  eventBannerSig = sig;
-  const accent = info.accent || '#3de0ff';
-  eventBannerEl.style.display = 'block';
-  eventBannerEl.style.borderColor = accent;
-  const badge = info.badge || '';
-  const badgeLook = {
-    LIVE: { bg: 'rgba(80,220,120,0.22)', fg: '#7fe39a', border: '#7fe39a' },
-    SOON: { bg: 'rgba(242,193,46,0.18)', fg: '#f2c12e', border: '#f2c12e' },
-    DONE: { bg: 'rgba(127,227,154,0.16)', fg: '#9be8b4', border: '#7fe39a' },
-  }[badge] || { bg: 'rgba(61,224,255,0.14)', fg: accent, border: accent };
-  const pct = info.progress == null ? null : Math.round(Math.max(0, Math.min(1, info.progress)) * 100);
-  const bar = pct == null ? '' : `<div style="margin:7px 0 5px;height:8px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden;">
-      <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${accent},#fff6a8);border-radius:99px;box-shadow:0 0 8px ${accent};"></div>
-    </div>`;
-  const dates = [info.dates, info.meta].filter(Boolean).join(' · ');
-  eventBannerEl.innerHTML =
-    `<div style="display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
-      <span style="font:800 16px inherit;color:${accent};">${info.emoji ? info.emoji + ' ' : ''}${info.title}</span>
-      ${badge ? `<span class="${badge === 'LIVE' ? 'hud-event-live' : ''}" style="font:800 10px inherit;letter-spacing:.1em;padding:2px 8px;border-radius:99px;background:${badgeLook.bg};color:${badgeLook.fg};border:1px solid ${badgeLook.border};">${badge}</span>` : ''}
-    </div>` +
-    (info.countdown ? `<div style="margin-top:4px;font:800 15px inherit;color:#fff;">⏱ ${info.countdown}</div>` : '') +
-    bar +
-    (dates ? `<div style="opacity:.88;margin-top:2px;font-size:12px;">${dates}</div>` : '') +
-    (info.line ? `<div style="opacity:.92;margin-top:4px;">${info.line}</div>` : '') +
-    (eventBannerOpen ? renderEventSchedule(info.schedule, accent) : '') +
-    `<div style="opacity:.5;font-size:10px;margin-top:5px;">${eventBannerOpen ? 'tap to hide dates' : 'tap to see all festival dates'}</div>`;
+  eventBannerInfo = null;
+  eventBannerEl.style.display = 'none';
+  eventBannerOpen = false;
+  eventBannerSig = '';
 }
 
 // --- ⛳ GOLF: scoreboard, swing meter, touch controls, end-of-round card ------

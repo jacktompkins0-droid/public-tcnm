@@ -47,11 +47,22 @@ function addBogie(group, wheels, z, wheelR = 0.4) {
   ]);
   group.add(frame);
   for (const dz of [-0.75, 0.75]) {
-    const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-    w.position.set(0, wheelR, z + dz);
-    w.scale.x = 7.3; // stretch the axle across the car
-    group.add(w);
-    wheels.push({ mesh: w, r: wheelR });
+    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
+    axle.position.set(0, wheelR, z + dz);
+    axle.scale.x = 3.5;
+    group.add(axle);
+    wheels.push({ mesh: axle, r: wheelR });
+    for (const side of [-1, 1]) {
+      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
+      w.position.set(side * 0.45, wheelR, z + dz);
+      group.add(w);
+      wheels.push({ mesh: w, r: wheelR });
+      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
+      flange.position.set(side * 0.30, wheelR, z + dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: wheelR });
+    }
   }
 }
 
@@ -70,10 +81,18 @@ export function buildDiesel(opts = {}) {
     { geo: B(2.04, 0.42, 7.62), color: accent, y: 2.0, z: -1.4 },  // hood stripe
     { geo: roofGeo(2.04, 0.25, 7.4), color: ROOF, y: 3.15, z: -1.4 },  // rounded hood top
     { geo: B(2.5, 2.35, 1.7), color: blue, y: 2.42, z: 3.2 },      // cab
-    { geo: B(2.54, 0.7, 1.2), color: 0x9fd8f0, y: 2.9, z: 3.2 },   // cab windows
+    { geo: B(2.05, 0.58, 0.08), color: 0x1a242e, y: 2.98, z: 4.02 }, // front windows
+    { geo: B(1.35, 0.48, 0.06), color: 0x1a242e, y: 2.9, z: 2.38 },  // rear cab window
     { geo: roofGeo(2.56, 0.25, 1.9), color: ROOF, y: 3.6, z: 3.2 },// curved cab roof
     { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: accent, y: 1.88, z: 4.9 }, // tapered nose
-    { geo: B(0.7, 0.3, 0.2), color: 0xfff6cc, y: 1.7, z: 5.6 },    // headlight
+    { geo: B(0.55, 0.28, 0.16), color: 0xfff6cc, y: 1.85, z: 5.62 }, // headlight
+    { geo: B(0.22, 0.18, 0.1), color: 0xfff6cc, x: 0.55, y: 1.32, z: 5.7 }, // ditch lights
+    { geo: B(0.22, 0.18, 0.1), color: 0xfff6cc, x: -0.55, y: 1.32, z: 5.7 },
+    { geo: B(0.34, 0.2, 0.06), color: 0x111114, x: 0.62, y: 3.28, z: 4.06 }, // number boards
+    { geo: B(0.34, 0.2, 0.06), color: 0x111114, x: -0.62, y: 3.28, z: 4.06 },
+    { geo: B(0.24, 0.12, 0.04), color: 0xfff3c4, x: 0.62, y: 3.28, z: 4.1 },
+    { geo: B(0.24, 0.12, 0.04), color: 0xfff3c4, x: -0.62, y: 3.28, z: 4.1 },
+    { geo: taperBoxGeo(2.15, 0.55, 1.7, 0.18, 0.4), color: BLACK, y: 0.58, z: 5.75 }, // pilot plow
     { geo: B(1.7, 0.85, 3.2), color: BLACK, y: 0.55 },             // fuel tank
     { geo: C(0.42, 0.2, 12), color: DARK, y: 3.42, z: -2.6 },      // fan ring
     { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.44, z: -2.6 },  // fan blades inset
@@ -81,10 +100,16 @@ export function buildDiesel(opts = {}) {
     { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.44, z: -0.6 },  // fan blades inset
     { geo: C(0.22, 0.5, 8), color: BLACK, y: 3.5, z: 0.9 },        // exhaust stack
     { geo: C(0.07, 0.32, 6), color: SILVER, y: 3.92, z: 2.6, rx: 1.2 }, // horn
+    { geo: B(1.4, 1.15, 0.08), color: 0x1a1c20, y: 2.15, z: -5.22 }, // rear radiator
+    { geo: B(1.4, 0.06, 0.05), color: 0x6a6e76, y: 1.75, z: -5.27 },
+    { geo: B(1.4, 0.06, 0.05), color: 0x6a6e76, y: 2.05, z: -5.27 },
+    { geo: B(1.4, 0.06, 0.05), color: 0x6a6e76, y: 2.35, z: -5.27 },
+    { geo: B(1.4, 0.06, 0.05), color: 0x6a6e76, y: 2.65, z: -5.27 },
   ];
   // walkway handrails with stanchions, both sides
   for (const s of [-1, 1]) {
     parts.push({ geo: B(0.05, 0.05, 7.6), color: accent, x: s * 1.18, y: 1.95, z: -1.4 });
+    parts.push({ geo: B(0.06, 0.52, 1.0), color: 0x1a242e, x: s * 1.27, y: 2.98, z: 3.2 });
     for (const z of [-5.0, -3.2, -1.4, 0.4, 2.2]) {
       parts.push({ geo: B(0.05, 0.7, 0.05), color: accent, x: s * 1.18, y: 1.6, z });
     }
@@ -121,13 +146,15 @@ export function buildSteamLoco() {
     { geo: C(0.45, 0.3, 10), color: 0xb9982f, y: 3.05, z: 0.4 },           // brass sand dome base
     { geo: domeGeo(0.45), color: 0xb9982f, y: 3.2, z: 0.4 },               // brass dome cap
     // three thin boiler bands so it reads as plated steel
-    { geo: C(boilerR + 0.02, 0.1, 12), color: 0x3c3c40, y: 2.05, z: -0.7, rx: Math.PI / 2 },
-    { geo: C(boilerR + 0.02, 0.1, 12), color: 0x3c3c40, y: 2.05, z: 1.5, rx: Math.PI / 2 },
-    { geo: C(boilerR + 0.02, 0.1, 12), color: 0x3c3c40, y: 2.05, z: 3.0, rx: Math.PI / 2 },
+    { geo: C(boilerR + 0.02, 0.1, 12), color: 0xb9982f, y: 2.05, z: -0.7, rx: Math.PI / 2 },
+    { geo: C(boilerR + 0.02, 0.1, 12), color: 0xb9982f, y: 2.05, z: 1.5, rx: Math.PI / 2 },
+    { geo: C(boilerR + 0.02, 0.1, 12), color: 0xb9982f, y: 2.05, z: 3.0, rx: Math.PI / 2 },
     { geo: B(2.6, 2.3, 2.3), color: STEAM_GREEN, y: 2.55, z: -2.6 },       // cab
-    { geo: B(2.64, 0.6, 1.3), color: 0x9fd8f0, y: 3.0, z: -2.6 },          // cab windows
+    { geo: B(1.7, 0.52, 0.08), color: 0x1a242e, y: 3.05, z: -1.46 },       // front cab panes
+    { geo: B(1.4, 0.46, 0.06), color: 0x1a242e, y: 2.95, z: -3.74 },       // back cab panes
     { geo: roofGeo(2.8, 0.26, 2.6), color: BLACK, y: 3.68, z: -2.6 },      // curved cab roof
-    { geo: B(0.55, 0.5, 0.3), color: 0xfff6cc, y: 2.6, z: 5.35 },          // headlight
+    { geo: B(0.42, 0.42, 0.2), color: 0xfff6cc, y: 2.78, z: 5.34 },        // headlight on the smokebox
+    { geo: B(0.5, 0.08, 0.14), color: BLACK, y: 2.52, z: 5.28 },           // headlight bracket
     { geo: taperBoxGeo(2.3, 0.7, 1.1, 0.25, 1.3), color: BLACK, y: 0.7, z: 4.95, rx: 0.85 }, // tilted cowcatcher
     { geo: B(0.16, 0.6, 0.16), color: 0xb9982f, y: 3.35, z: 1.4 },         // whistle
   ];
@@ -135,7 +162,8 @@ export function buildSteamLoco() {
   for (const s of [-1, 1]) {
     parts.push({ geo: C(0.035, 5.8, 6), color: 0x8a8a92, x: s * 0.99, y: 2.7, z: 1.0, rx: Math.PI / 2 }); // handrail
     parts.push({ geo: B(0.5, 0.08, 5.5), color: BLACK, x: s * 1.25, y: 1.75, z: 1.0 });                   // running board
-    parts.push({ geo: C(0.34, 1.4, 10), color: BLACK, x: s * 0.95, y: 1.0, z: 2.9, rx: Math.PI / 2 });    // steam cylinder
+    parts.push({ geo: C(0.34, 1.4, 10), color: BLACK, x: s * 0.62, y: 1.0, z: 2.9, rx: Math.PI / 2 });    // steam cylinder
+    parts.push({ geo: B(0.06, 0.48, 1.15), color: 0x1a242e, x: s * 1.32, y: 3.05, z: -2.6 });             // cab side pane
   }
   group.add(bodyMesh(parts));
   // four big spoked drivers per side + animated side rods
@@ -143,22 +171,34 @@ export function buildSteamLoco() {
   for (const side of [-1, 1]) {
     for (const dz of [-1.8, -0.6, 0.6, 1.8]) {
       const w = new THREE.Mesh(driverGeo(0.62), wheelMat);
-      w.position.set(side * 0.95, 0.62, dz + 0.4);
+      w.position.set(side * 0.48, 0.62, dz + 0.4);
       group.add(w);
       wheels.push({ mesh: w, r: 0.62 });
+      const flange = new THREE.Mesh(wheelGeo(0.7), wheelMat);
+      flange.position.set(side * 0.30, 0.62, dz + 0.4);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.62 });
     }
     const rod = new THREE.Mesh(B(0.1, 0.14, 4.1), rodMat);
-    rod.position.set(side * 1.1, 0.62, 0.4);
+    rod.position.set(side * 0.70, 0.62, 0.4);
     rod.castShadow = true;
     group.add(rod);
     rods.push({ mesh: rod, baseY: 0.62, baseZ: 0.4, phase: side > 0 ? 0 : Math.PI / 2, crank: 0.3 });
   }
-  // small pilot truck wheels
+  // pilot truck up front, trailing truck under the cab — a 2-8-2
   for (const side of [-1, 1]) {
-    const w = new THREE.Mesh(wheelGeo(0.3), wheelMat);
-    w.position.set(side * 0.95, 0.3, 4.6);
-    group.add(w);
-    wheels.push({ mesh: w, r: 0.3 });
+    for (const spec of [{ z: 4.6, r: 0.3 }, { z: -4.15, r: 0.32 }]) {
+      const w = new THREE.Mesh(wheelGeo(spec.r), wheelMat);
+      w.position.set(side * 0.45, spec.r, spec.z);
+      group.add(w);
+      wheels.push({ mesh: w, r: spec.r });
+      const flange = new THREE.Mesh(wheelGeo(spec.r * 1.16), wheelMat);
+      flange.position.set(side * 0.30, spec.r, spec.z);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: spec.r });
+    }
   }
   return {
     group, wheels, rods, length: 11.5, bogieSpacing: 7, topY: 3.5,
@@ -671,7 +711,7 @@ export function buildJupiter() {
   // brass handrails & little steam cylinders, one per side
   for (const s of [-1, 1]) {
     parts.push({ geo: C(0.03, 4.6, 6), color: BRASS, x: s * 0.83, y: 2.45, z: 1.2, rx: Math.PI / 2 });
-    parts.push({ geo: C(0.28, 1.1, 8), color: BLACK, x: s * 0.8, y: 0.85, z: 1.9, rx: Math.PI / 2 });
+    parts.push({ geo: C(0.28, 1.1, 8), color: BLACK, x: s * 0.62, y: 0.85, z: 1.9, rx: Math.PI / 2 });
   }
   group.add(bodyMesh(parts));
   // two big spoked red drivers per side + rods
@@ -679,21 +719,31 @@ export function buildJupiter() {
   for (const side of [-1, 1]) {
     for (const dz of [-1.6, -0.1]) {
       const w = new THREE.Mesh(driverGeo(0.78), redWheelMat);
-      w.position.set(side * 0.9, 0.78, dz);
+      w.position.set(side * 0.48, 0.78, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.78 });
+      const flange = new THREE.Mesh(wheelGeo(0.88), redWheelMat);
+      flange.position.set(side * 0.30, 0.78, dz);
+      flange.scale.x = 0.4;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.78 });
     }
     const rod = new THREE.Mesh(B(0.09, 0.13, 2.2), rodMat);
-    rod.position.set(side * 1.05, 0.78, -0.85);
+    rod.position.set(side * 0.70, 0.78, -0.85);
     group.add(rod);
     rods.push({ mesh: rod, baseY: 0.78, baseZ: -0.85, phase: side > 0 ? 0 : Math.PI / 2, crank: 0.34 });
   }
   for (const side of [-1, 1]) {
     for (const dz of [2.3, 3.5]) {
       const w = new THREE.Mesh(wheelGeo(0.34), redWheelMat);
-      w.position.set(side * 0.9, 0.34, dz);
+      w.position.set(side * 0.45, 0.34, dz);
       group.add(w);
       wheels.push({ mesh: w, r: 0.34 });
+      const flange = new THREE.Mesh(wheelGeo(0.39), redWheelMat);
+      flange.position.set(side * 0.30, 0.34, dz);
+      flange.scale.x = 0.38;
+      group.add(flange);
+      wheels.push({ mesh: flange, r: 0.34 });
     }
   }
   return {
@@ -771,13 +821,20 @@ export function buildPumpkin() {
     { geo: C(0.55, 0.18, 12), color: DARK, y: 4.5, z: -5.2 },           // radiator fan ring
     { geo: C(0.4, 0.22, 10), color: 0x202024, y: 4.52, z: -5.2 },       // fan inset
     { geo: B(2.7, 2.5, 2.2), color: ORANGE, y: 2.55, z: 3.4 },          // wide cab
-    { geo: B(2.74, 0.7, 1.4), color: 0x9fd8f0, y: 3.1, z: 3.4 },        // windows
+    { geo: B(2.15, 0.58, 0.08), color: 0x1a242e, y: 3.15, z: 4.48 },    // windshield
+    { geo: B(1.5, 0.48, 0.06), color: 0x1a242e, y: 3.05, z: 2.32 },     // rear cab window
     { geo: roofGeo(2.74, 0.26, 2.4), color: 0x4f4f55, y: 3.8, z: 3.4 }, // curved cab roof
     { geo: taperBoxGeo(2.5, 1.7, 2.2, 1.3, 1.5, -0.15), color: ORANGE, y: 1.95, z: 5.4 }, // sloped nose
     { geo: B(2.54, 0.5, 1.62), color: TCNM_YELLOW, y: 1.7, z: 5.42 },   // yellow chevron band
     { geo: B(0.8, 0.3, 0.2), color: 0xfff6cc, y: 2.85, z: 4.62 },       // headlight
+    { geo: B(0.32, 0.18, 0.06), color: 0x111114, x: 0.7, y: 3.55, z: 4.5 },
+    { geo: B(0.32, 0.18, 0.06), color: 0x111114, x: -0.7, y: 3.55, z: 4.5 },
+    { geo: B(0.22, 0.12, 0.04), color: 0xfff3c4, x: 0.7, y: 3.55, z: 4.54 },
+    { geo: B(0.22, 0.12, 0.04), color: 0xfff3c4, x: -0.7, y: 3.55, z: 4.54 },
     { geo: B(0.28, 0.26, 0.2), color: 0xfff6cc, x: 0.85, y: 1.45, z: 6.3 },  // ditch lights
     { geo: B(0.28, 0.26, 0.2), color: 0xfff6cc, x: -0.85, y: 1.45, z: 6.3 },
+    { geo: taperBoxGeo(2.4, 0.55, 2.0, 0.2, 0.48), color: 0x2c2c30, y: 0.68, z: 6.55 }, // pilot
+    { geo: B(1.7, 1.15, 0.08), color: 0x27303c, y: 2.35, z: -6.58 },    // rear grille
     { geo: C(0.2, 0.45, 8), color: BLACK, y: 3.75, z: -1.0 },           // exhaust stack
     { geo: C(0.07, 0.4, 6), color: SILVER, y: 4.15, z: 3.0, rx: 1.3 },  // horn
     { geo: B(2.0, 1.0, 3.6), color: BLACK, y: 0.6, z: 0.4 },            // fuel tank
@@ -785,6 +842,7 @@ export function buildPumpkin() {
   // walkway handrails, stanchions & step boxes
   for (const s of [-1, 1]) {
     parts.push({ geo: B(0.05, 0.05, 7.8), color: TCNM_YELLOW, x: s * 1.3, y: 2.05, z: -2.3 });
+    parts.push({ geo: B(0.06, 0.55, 1.15), color: 0x1a242e, x: s * 1.37, y: 3.15, z: 3.4 });
     for (const z of [-6.0, -4.2, -2.4, -0.6, 1.2]) {
       parts.push({ geo: B(0.05, 0.75, 0.05), color: TCNM_YELLOW, x: s * 1.3, y: 1.65, z });
     }
@@ -871,12 +929,28 @@ export function buildBoxcar(color = 0x7a3b2e) {
   const wheels = [];
   const parts = [
     { geo: B(2.4, 0.3, 9), color: BLACK, y: 1.0 },
-    { geo: B(2.6, 2.5, 8.6), color: color, y: 2.45 },
-    { geo: B(2.72, 1.9, 1.6), color: color, y: 2.3 },            // door panels
-    { geo: B(2.76, 0.08, 2.4), color: 0x2c2c30, y: 3.32 },       // door rails
-    { geo: B(2.76, 0.08, 2.4), color: 0x2c2c30, y: 1.34 },
-    { geo: roofGeo(2.62, 0.2, 8.8), color: ROOF, y: 3.7 },       // rounded roof
+    { geo: B(2.55, 2.45, 8.6), color: color, y: 2.42 },
+    { geo: roofGeo(2.62, 0.22, 8.8), color: ROOF, y: 3.68 },
+    { geo: C(0.22, 0.06, 8), color: 0xc8c8cc, y: 2.15, z: -4.32, rx: Math.PI / 2 }, // brake wheel
+    { geo: B(0.06, 0.55, 0.06), color: 0x8a8a92, y: 1.7, z: -4.28 },
   ];
+  for (let i = -4; i <= 4; i++) {
+    parts.push({ geo: B(2.48, 0.06, 0.08), color: 0x3a3a40, y: 3.78, z: i * 0.95 });
+  }
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.08, 1.85, 1.7), color: color, x: s * 1.32, y: 2.35, z: 0.15 });
+    parts.push({ geo: B(0.06, 1.9, 0.08), color: 0x2c2c30, x: s * 1.36, y: 2.35, z: -0.68 });
+    parts.push({ geo: B(0.06, 1.9, 0.08), color: 0x2c2c30, x: s * 1.36, y: 2.35, z: 0.98 });
+    parts.push({ geo: B(0.06, 0.08, 2.5), color: 0x2c2c30, x: s * 1.36, y: 3.28, z: 0.15 });
+    parts.push({ geo: B(0.06, 0.08, 2.5), color: 0x2c2c30, x: s * 1.36, y: 1.42, z: 0.15 });
+    for (const e of [-3.9, 3.9]) {
+      parts.push({ geo: B(0.05, 2.2, 0.05), color: 0x8a8a92, x: s * 1.18, y: 2.3, z: e });
+      parts.push({ geo: B(0.05, 2.2, 0.05), color: 0x8a8a92, x: s * 0.82, y: 2.3, z: e });
+      for (const ry of [1.5, 2.05, 2.6, 3.15]) {
+        parts.push({ geo: B(0.4, 0.04, 0.05), color: 0x8a8a92, x: s * 1.0, y: ry, z: e });
+      }
+    }
+  }
   group.add(bodyMesh(parts));
   addBogie(group, wheels, 3.0, 0.36);
   addBogie(group, wheels, -3.0, 0.36);
@@ -964,15 +1038,24 @@ export function buildCaboose() {
   const parts = [
     { geo: B(2.4, 0.3, 7), color: BLACK, y: 1.0 },
     { geo: B(2.5, 2.2, 5.6), color: 0xa3322a, y: 2.3 },
-    { geo: B(2.56, 0.7, 1.1), color: CREAM, y: 2.6 },            // side windows
+    { geo: B(2.56, 0.1, 5.62), color: CREAM, y: 2.15 },
+    { geo: B(0.06, 0.55, 2.2), color: 0x1a242e, x: 1.28, y: 2.55 },
+    { geo: B(0.06, 0.55, 2.2), color: 0x1a242e, x: -1.28, y: 2.55 },
     { geo: roofGeo(2.6, 0.24, 6.0), color: 0x4a3526, y: 3.4 },   // curved roof
     { geo: B(1.9, 1.1, 2.0), color: 0xa3322a, y: 4.0 },          // cupola
-    { geo: B(1.94, 0.5, 2.04), color: 0x9fd8f0, y: 4.15 },       // cupola windows
+    { geo: B(0.06, 0.42, 1.3), color: 0x1a242e, x: 0.98, y: 4.15 },
+    { geo: B(0.06, 0.42, 1.3), color: 0x1a242e, x: -0.98, y: 4.15 },
+    { geo: B(1.15, 0.4, 0.06), color: 0x1a242e, y: 4.15, z: 1.02 },
+    { geo: B(1.15, 0.4, 0.06), color: 0x1a242e, y: 4.15, z: -1.02 },
     { geo: roofGeo(2.0, 0.2, 2.2), color: 0x4a3526, y: 4.55 },   // curved cupola roof
     { geo: C(0.12, 0.9, 6), color: BLACK, y: 3.9, z: -1.8 },     // stove pipe
     { geo: C(0.2, 0.08, 6), color: BLACK, y: 4.38, z: -1.8 },    // pipe rain cap
     { geo: B(2.3, 0.25, 0.5), color: BLACK, y: 1.15, z: 3.25 },  // end platforms
     { geo: B(2.3, 0.25, 0.5), color: BLACK, y: 1.15, z: -3.25 },
+    { geo: C(0.09, 0.16, 8), color: 0xc43030, x: 0.72, y: 3.55, z: 2.95 },
+    { geo: C(0.09, 0.16, 8), color: 0xc43030, x: -0.72, y: 3.55, z: 2.95 },
+    { geo: C(0.09, 0.16, 8), color: 0x2f8f4e, x: 0.72, y: 3.55, z: -2.95 },
+    { geo: C(0.09, 0.16, 8), color: 0x2f8f4e, x: -0.72, y: 3.55, z: -2.95 },
   ];
   // end railings
   for (const e of [-1, 1]) {

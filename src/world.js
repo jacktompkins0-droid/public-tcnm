@@ -117,6 +117,22 @@ export function heightRaw(x, z) {
     const wasatch = smoothstep(7600, 8200, -x) * (16 + 34 * fbm(x * 0.0045 + 6.1, z * 0.0045, 3));
     h = lerp(h, basin + red + wasatch, wUT);
   }
+  // --- Nevada, the Sierra, California, and the Pacific. This fully replaces
+  // the Utah height once you are west of the salt flats. ---
+  const intoNV = smoothstep(8400, 9000, -x);
+  if (intoNV > 0) {
+    let land = 9 + 2.2 * fbm(x * 0.0026 + 4.4, z * 0.0026, 3);
+    land += Math.max(0, fbm(x * 0.0055 + 11, z * 0.0055, 2) - 0.55) * 16;
+    const sx = x + 11600;
+    land += Math.exp(-(sx * sx) / (900 * 900)) * (26 + 34 * fbm(x * 0.003 + 2, z * 0.003, 2));
+    const valley = smoothstep(12400, 13600, -x);
+    if (valley > 0) land = lerp(land, 6 + 1.5 * fbm(x * 0.004 + 7, z * 0.004, 2), valley);
+    const coast = smoothstep(14200, 14850, -x);
+    if (coast > 0) land = lerp(land, 4.2 + 1.1 * fbm(x * 0.006 + 3, z * 0.006, 2), coast);
+    const sea = smoothstep(15000, 15500, -x);
+    if (sea > 0) land = lerp(land, -3.5, sea);
+    h = lerp(h, land, intoNV);
+  }
   // northwoods lakes sink into the forest floor
   for (const lk of LAKES) {
     const d = Math.hypot(x - lk.x, z - lk.z);
@@ -581,6 +597,19 @@ function zoneColor(x, z, h, out) {
     else _ca.set(0xe7e2d2).lerp(_cb.set(0xd9d3c4), fbm(x * 0.015 + 8, z * 0.015, 2));
     out.lerp(_ca, wUTc * 0.94);
   }
+  // Nevada basin, Sierra snow, California valley, then the Pacific
+  const intoNVc = smoothstep(8400, 9000, -x);
+  if (intoNVc > 0) {
+    const sea = smoothstep(15000, 15500, -x);
+    if (sea > 0.35) _ca.set(0x1d6ea5);
+    else if (x < -14200 && h < 7) _ca.set(0xe6d2a2);
+    else if (h > 40) _ca.set(0xeef2f5);
+    else if (x < -12400) {
+      const g = fbm(x * 0.02 + 5, z * 0.02, 2);
+      _ca.setRGB(0.28 + 0.08 * g, 0.52 + 0.1 * g, 0.22 + 0.04 * g);
+    } else _ca.set(0xc4a06a).lerp(_cb.set(0xa86840), fbm(x * 0.016 + 2, z * 0.016, 2));
+    out.lerp(_ca, intoNVc * 0.95);
+  }
   // northwoods lakeshores
   for (const lk of LAKES) {
     const d = Math.hypot(x - lk.x, z - lk.z);
@@ -712,6 +741,8 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
     const z = z0 + rng() * (z1 - z0);
     if (!siteClear(x, z)) continue;
     const h = heightAt(x, z);
+    if (x < -15050) continue;
+    if (x < -8600 && x > -12400 && h < 22) continue;
     if (h < 6 || h > 70 || slopeAt(x, z) > 0.8) continue;
     spots.push([x, z, h, 0.8 + rng() * 0.9, rng() * Math.PI * 2]);
   }
