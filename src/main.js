@@ -139,6 +139,7 @@ import { buildBrassShop, BRASS_CATALOG, buildGoldCastleConsist, buildBakeryBigBo
 import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn } from './audio.js';
 import { buildBirthdayConsist, buildBirthdayFx, setBirthdayText, getBirthdayText } from './birthday.js';
 import { buildAmerica250Consist, buildAmerica250Fx, isAmerica250Season } from './america250.js';
+import { buildUsgpConsist, isUsgpSeason, updateUsgpLights } from './usgp.js';
 import {
   EVENTS as SEASONAL_EVENTS, EVENT_GROUNDS,
   getActiveEvent, getNextEvent, getEventTiming, formatDuration,
@@ -3289,6 +3290,24 @@ function boardAmerica250() {
   toast('🇺🇸🎆 Aboard the Liberty Bullet! Enjoy the parade — E to hop off, C for the roof.', 6000);
 }
 
+function boardUsgp() {
+  if (mode !== 'walk' && mode !== 'ride') { toast('Hop off first, then press G and pick the USGP Special.'); return; }
+  const entry = trains.find((e) => e.def && e.def.isUsgp);
+  if (!entry) {
+    toast(isUsgpSeason()
+      ? 'The USGP Special is not on the rails right now.'
+      : 'The USGP Special left on October 26.');
+    return;
+  }
+  const ridable = entry.train.cars.filter((c) => c.seat);
+  const car = ridable[0] || entry.train.cars[0];
+  player.group.visible = true;
+  player.board(car);
+  activeEntry = null;
+  setMode('ride');
+  toast('🏎 Aboard the USGP Special! It glows at night and leaves October 26. E to hop off.', 6000);
+}
+
 function attachCar(carDef) {
   const e = nearestEntry(95, false);
   if (e && !e.permanent && Math.abs(e.train.v) <= 0.5 && e.train.cars.length < 14) {
@@ -3988,6 +4007,18 @@ if (isAmerica250Season()) {
   trains.push({
     train, controller, permanent: true,
     def: { id: 'america250', name: 'Liberty Bullet', desc: "America's 250th — June 18–July 7", color: '#b22234', cruise: 17, isAmerica250: true },
+  });
+}
+
+// USGP Special — on the main line through October 26, then it leaves.
+if (isUsgpSeason()) {
+  const cars = buildUsgpConsist();
+  const train = new Train('USGP Special', tableWB, cars, wrap(tableWB.L * 0.41, tableWB.L), { maxSpeed: 22 });
+  train.addToScene(scene);
+  const controller = new NpcController(train, npcStops(tableWB, train.length), { cruise: 18, dwell: 14 });
+  trains.push({
+    train, controller, permanent: true,
+    def: { id: 'usgp', name: 'USGP Special', desc: 'United States Grand Prix — leaves October 26', color: '#e10600', cruise: 18, isUsgp: true },
   });
 }
 
@@ -6374,6 +6405,7 @@ window.addEventListener('keydown', (e) => {
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
+        { name: 'USGP Special', state: '🏎 leaves October 26 · glows at night' },
         { name: 'Shadow Key', state: '🕵 secret spy base' },
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -6771,6 +6803,11 @@ initTeleportMenu((name) => {
       localStorage.setItem('tcnm_discovered', JSON.stringify([...discovered]));
     } catch (e) { /* ignore */ }
     toast('🕵 Welcome to Shadow Key! Walk up to an agent in a dark suit and press E for a secret mission.', 8000);
+    return;
+  }
+  if (name === 'USGP Special') {
+    hideTeleportMenu();
+    boardUsgp();
     return;
   }
   if (name === 'Tesla Roadster') {
@@ -8141,6 +8178,7 @@ function frame() {
   birthdayFx.update(dt, trains);
   BB('america250');
   america250Fx.update(dt, trains, camera.position, weatherFx.state.dayness);
+  updateUsgpLights(trains, weatherFx.state.dayness);
 
   // world life
   here();
