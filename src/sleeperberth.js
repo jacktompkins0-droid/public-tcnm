@@ -13,7 +13,7 @@
 //   bind(train, stops) / unbind() — follow a train + its station stop list
 //   update(dt)  — scroll the window scenery + refresh the stop display
 import * as THREE from 'three';
-import { wrap, clamp, lerp } from './util.js';
+import { wrap } from './util.js';
 
 const HIDDEN = new THREE.Vector3(20000, 0, 20000);   // way past the playable world
 const _v = new THREE.Vector3();
@@ -52,9 +52,18 @@ export function buildSleeperBerth(scene, { announce } = {}) {
   add(box(0.12, 1.35, 0.65), panel, W, 1.37, -LEN + 0.32);    // post (head side)
   add(box(0.16, 0.14, 3.5), trim, W - 0.02, 0.72, 0);         // window trims
   add(box(0.16, 0.14, 3.5), trim, W - 0.02, 2.02, 0);
-  // a faint pane so it still feels like glass (kept very clear)
-  add(box(0.04, 1.3, 3.4), new THREE.MeshLambertMaterial({
-    color: 0x9fd8f0, transparent: true, opacity: 0.10 }), W - 0.04, 1.37, 0);
+  // a faint pane so it still feels like glass — replaced by the live view below
+  const rt = new THREE.WebGLRenderTarget(768, 320);
+  rt.texture.colorSpace = THREE.SRGBColorSpace;
+  const livePane = new THREE.Mesh(
+    box(0.05, 1.32, 4.55),
+    new THREE.MeshBasicMaterial({ map: rt.texture }),
+  );
+  livePane.position.set(W - 0.03, 1.36, 0);
+  group.add(livePane);
+  const portalCam = new THREE.PerspectiveCamera(48, 768 / 320, 0.35, 2800);
+  const _eye = new THREE.Vector3();
+  const _aim = new THREE.Vector3();
 
   // ----- the bed, tucked under the window, head toward -Z -----
   add(box(1.05, 0.45, 2 * LEN - 0.3), lit(0x4a3522), 0.92, 0.27, 0);     // bunk frame
@@ -85,11 +94,8 @@ export function buildSleeperBerth(scene, { announce } = {}) {
   // ----- the world outside the window: parallax scenery that scrolls by -----
   // Everything lives at +X (beyond the window) and slides along Z with the
   // train's speed. Three depth layers + a static sky/ground backdrop.
-  const ZH = 48;                              // half-length of the scenery belt
-  const sky = add(box(0.1, 46, 2 * ZH + 20), flat(0x8fc4e6), 70, 14, 0);
-  const ground = new THREE.Mesh(box(140, 0.1, 2 * ZH + 20), flat(0xcBa06a));
-  ground.position.set(36, 0.0, 0); group.add(ground);
-  // a sprinkle of stars on the sky (fade in at night)
+  const ZH = 48;                              // half-length of the unused belt
+  // a sprinkle of stars on the sky (kept off — the window shows the real world)
   const stars = [];
   for (let i = 0; i < 46; i++) {
     const sg = new THREE.Mesh(box(0.05, 0.4 + (i % 3) * 0.2, 0.4 + (i % 3) * 0.2),
@@ -106,6 +112,7 @@ export function buildSleeperBerth(scene, { announce } = {}) {
       const el = build(i);
       el.position.z = z;
       group.add(el);
+      el.visible = false;
       els.push(el);
     }
     layers.push({ els, factor });
@@ -145,16 +152,15 @@ export function buildSleeperBerth(scene, { announce } = {}) {
     return g;
   });
 
-  // ----- the stop display, mounted above the window -----
+  // a small "next stop" card in the corner of the window
   const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 200;
+  canvas.width = 384; canvas.height = 128;
   const ctx = canvas.getContext('2d');
   const tex = new THREE.CanvasTexture(canvas);
-  const screen = new THREE.Mesh(box(1.7, 0.66, 0.04),
+  const screen = new THREE.Mesh(box(0.92, 0.30, 0.03),
     new THREE.MeshBasicMaterial({ map: tex }));
-  screen.position.set(W - 0.06, 2.32, 0);
-  screen.rotation.y = -Math.PI / 2;                    // face into the room (-X)
-  screen.rotation.x = 0.12;                            // tip down toward the bed
+  screen.position.set(W - 0.14, 1.82, 1.55);
+  screen.rotation.y = -Math.PI / 2;
   group.add(screen);
 
   // camera anchor: where your head rests on the pillow
@@ -166,56 +172,31 @@ export function buildSleeperBerth(scene, { announce } = {}) {
 
   // ----- runtime state -----
   let bound = null;        // the Train we're following
+  let viewCar = null;      // the sleeper the window looks out of
   let stops = null;        // [{ name, s }]
-  let screenT = 0, blink = 0, lastArrival = null;
+  let screenT = 0, lastArrival = null;
 
   function drawScreen() {
     const W2 = canvas.width, H2 = canvas.height;
-    ctx.fillStyle = '#0a0e16'; ctx.fillRect(0, 0, W2, H2);
-    ctx.fillStyle = '#16203a'; ctx.fillRect(0, 0, W2, 34);
-    ctx.fillStyle = '#f2c12e'; ctx.font = 'bold 24px monospace';
+    ctx.fillStyle = '#0c1424'; ctx.fillRect(0, 0, W2, H2);
+    ctx.fillStyle = '#f2c12e'; ctx.fillRect(0, 0, 8, H2);
     ctx.textBaseline = 'middle';
-    ctx.fillText('★ TEXAS EAGLE', 14, 18);
-    ctx.fillStyle = '#9fd8f0'; ctx.font = '16px monospace';
-    if (!bound || !stops || !stops.length) {
-      ctx.fillStyle = '#cfe3ff'; ctx.font = '20px monospace';
-      ctx.fillText('Sweet dreams…', 14, 110);
-      tex.needsUpdate = true; return;
+    ctx.fillStyle = '#9fd8f0'; ctx.font = 'bold 22px monospace';
+    ctx.fillText('NEXT', 24, 36);
+    let name = 'the line';
+    if (bound && stops && stops.length) {
+      const L = bound.track.L, sFront = bound.sFront;
+      const ranked = stops.map(st => ({ st, d: wrap(st.s - sFront, L) })).sort((a, b) => a.d - b.d);
+      const next = ranked[0];
+      name = next.st.name;
+      if (announce && next.d < 60 && lastArrival !== next.st.name) {
+        lastArrival = next.st.name;
+        announce(next.st.name);
+      }
+      if (next.d > 140) lastArrival = null;
     }
-    const L = bound.track.L, sFront = bound.sFront;
-    const ranked = stops.map(st => ({ st, d: wrap(st.s - sFront, L) })).sort((a, b) => a.d - b.d);
-    const next = ranked[0];
-    const mph = Math.round(Math.abs(bound.v) * 2.237);
-    const arriving = next.d < 60;
-    // announce a stop once as we roll in
-    if (announce && arriving && lastArrival !== next.st.name) {
-      lastArrival = next.st.name;
-      announce(next.st.name);
-    }
-    if (next.d > 140) lastArrival = null;             // re-arm for the next one
-
-    ctx.fillStyle = '#7fa8d8'; ctx.font = '15px monospace';
-    ctx.fillText('NEXT STOP', 14, 56);
-    if (arriving && blink > 0.5) { ctx.fillStyle = '#1c2a14'; ctx.fillRect(300, 44, 198, 26); ctx.fillStyle = '#7CFC6A'; }
-    else ctx.fillStyle = arriving ? '#7CFC6A' : '#3a5a30';
-    ctx.font = 'bold 16px monospace';
-    ctx.fillText(arriving ? '◉ NOW ARRIVING' : `${mph} MPH`, 310, 56);
-
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px monospace';
-    ctx.fillText(next.st.name.toUpperCase().slice(0, 18), 14, 90);
-
-    const etaS = next.d / Math.max(Math.abs(bound.v), 1.2);
-    const mm = Math.floor(etaS / 60), ss = Math.floor(etaS % 60);
-    ctx.fillStyle = '#9fd8f0'; ctx.font = '17px monospace';
-    ctx.fillText(`${Math.round(next.d)} m   ·   ETA ${mm}:${ss < 10 ? '0' : ''}${ss}`, 14, 120);
-
-    ctx.strokeStyle = '#2a3a5a'; ctx.beginPath(); ctx.moveTo(14, 140); ctx.lineTo(498, 140); ctx.stroke();
-    ctx.fillStyle = '#6f86ad'; ctx.font = '14px monospace';
-    ctx.fillText('THEN', 14, 158);
-    ctx.fillStyle = '#c9d6ea'; ctx.font = '15px monospace';
-    for (let i = 1; i <= 2 && i < ranked.length; i++) {
-      ctx.fillText(`${ranked[i].st.name.slice(0, 22)}`, 70, 152 + (i - 1) * 22);
-    }
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 36px monospace';
+    ctx.fillText(name.slice(0, 16), 24, 84);
     tex.needsUpdate = true;
   }
   drawScreen();
@@ -225,30 +206,37 @@ export function buildSleeperBerth(scene, { announce } = {}) {
     cabInfo: () => ({ group: camAnchor, offset: eyeOffset }),
     defaultYaw: -Math.PI / 2,        // face out the window (+X)
     defaultPitch: 0.05,
-    bind(train, stopList) { bound = train; stops = stopList; lastArrival = null; screenT = 0; drawScreen(); },
-    unbind() { bound = null; stops = null; },
-    update(dt, dayness = 1) {
-      // scroll the scenery by the train's real speed (forward → slides to -Z)
-      const v = bound ? bound.v : 0;
-      const span = 2 * ZH;
-      for (const layer of layers) {
-        const dz = -v * layer.factor * dt;
-        for (const el of layer.els) {
-          let z = el.position.z + dz;
-          if (z > ZH) z -= span; else if (z < -ZH) z += span;
-          el.position.z = z;
-        }
-      }
-      // time-of-day tint on the window world
-      const night = clamp(1 - dayness, 0, 1);
-      sky.material.color.setRGB(lerp(0.10, 0.56, dayness), lerp(0.12, 0.77, dayness), lerp(0.25, 0.90, dayness));
-      ground.material.color.setRGB(lerp(0.22, 0.79, dayness), lerp(0.18, 0.63, dayness), lerp(0.13, 0.42, dayness));
-      const so = night * 0.9;
-      for (const m of stars) m.opacity = so;
-      // refresh the display a few times a second
-      blink = (blink + dt) % 1;
+    bind(train, stopList, car) {
+      bound = train;
+      viewCar = car || (train && train.cars.find((c) => c.sleeper)) || null;
+      stops = stopList;
+      lastArrival = null;
+      screenT = 0;
+      drawScreen();
+    },
+    unbind() { bound = null; viewCar = null; stops = null; },
+    renderView(renderer, scene) {
+      if (!bound || !viewCar) return;
+      const g = viewCar.group;
+      g.updateWorldMatrix(true, false);
+      const bz = viewCar.berthZ || 0;
+      _eye.set(1.7, 4.35, bz).applyMatrix4(g.matrixWorld);
+      _aim.set(36, 3.2, bz).applyMatrix4(g.matrixWorld);
+      portalCam.position.copy(_eye);
+      portalCam.up.set(0, 1, 0);
+      portalCam.lookAt(_aim);
+      group.visible = false;
+      const shadows = renderer.shadowMap.enabled;
+      renderer.shadowMap.enabled = false;
+      renderer.setRenderTarget(rt);
+      renderer.render(scene, portalCam);
+      renderer.setRenderTarget(null);
+      renderer.shadowMap.enabled = shadows;
+      group.visible = true;
+    },
+    update(dt) {
       screenT -= dt;
-      if (screenT <= 0) { screenT = 0.33; drawScreen(); }
+      if (screenT <= 0) { screenT = 0.4; drawScreen(); }
     },
   };
 }

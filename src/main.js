@@ -5247,7 +5247,7 @@ function enterBerth(car) {
       { cruise: (entry.def && entry.def.cruise) || 18, dwell: 16 });
     autopilot = true;
   }
-  berthFx.bind(train, entry.controller.stops);
+  berthFx.bind(train, entry.controller.stops, car);
   // tuck the player away (first-person from the pillow; body hidden)
   scene.add(player.group);
   player.group.visible = false;
@@ -8699,6 +8699,7 @@ function frame() {
   // letting the loop die. (GPU context-loss is handled separately, up top.)
   try {
     BB('render');
+    if (mode === 'berth') berthFx.renderView(renderer, scene);
     renderer.render(scene, camera);
     BB('end');
   } catch (err) { reportFrameError(err); }
