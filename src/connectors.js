@@ -140,7 +140,7 @@ const VAULTS = [
   {
     menu: 'Gold Tunnel',
     name: 'Gold Tunnel',
-    hint: '🏔 Gold Tunnel. Throw the switch (E or J), or walk down the bore. The Gold Castle is parked inside.',
+    hint: '🏔 Gold Tunnel. The Gold Castle is parked on the siding.',
     route: 'main',
     junction: [1050, -215],
     color: 0xf2c12e,
@@ -150,14 +150,16 @@ const VAULTS = [
       [940, -14, 10],
       [900, -14, 90],
       [860, -14, 170],
+      [824, -14, 242],
+      [788, -14, 313],
     ],
-    tunnel: { x1: 980, z1: -70, x2: 860, z2: 170, r: 18 },
+    tunnel: { x1: 980, z1: -70, x2: 788, z2: 313, r: 18, wide: true },
     train: 'gold',
   },
   {
     menu: 'Daylight Tunnel',
     name: 'Daylight Tunnel',
-    hint: '🏔 Daylight Tunnel, under the hill country. The orange streamliner is parked in the dark.',
+    hint: '🏔 Daylight Tunnel. The orange streamliner is parked on the siding.',
     route: 'south',
     junction: [220, 1350],
     color: 0xff6a1a,
@@ -167,14 +169,16 @@ const VAULTS = [
       [470, -10, 1245],
       [560, -10, 1210],
       [650, -10, 1185],
+      [727, -10, 1164],
+      [804, -10, 1142],
     ],
-    tunnel: { x1: 380, z1: 1285, x2: 650, z2: 1185, r: 18 },
+    tunnel: { x1: 380, z1: 1285, x2: 804, z2: 1142, r: 18, wide: true },
     train: 'daylight',
   },
   {
     menu: 'Big Boy Tunnel',
     name: 'Big Boy Tunnel',
-    hint: '🏔 Big Boy Tunnel, under the Pecos. The articulated engine is parked at the end.',
+    hint: '🏔 Big Boy Tunnel. The articulated engine is parked on the siding.',
     route: 'pecos',
     junction: [-1950, 1050],
     color: 0xc8ccd2,
@@ -184,11 +188,40 @@ const VAULTS = [
       [-1660, -8, 930],
       [-1560, -8, 905],
       [-1460, -8, 890],
+      [-1381, -8, 878],
+      [-1302, -8, 866],
     ],
-    tunnel: { x1: -1760, z1: 960, x2: -1460, z2: 890, r: 18 },
+    tunnel: { x1: -1760, z1: 960, x2: -1302, z2: 866, r: 18, wide: true },
     train: 'bigboy',
   },
 ];
+
+function boreSiding(scene, bore) {
+  const sEntry = Math.max(40, bore.L - 170);
+  const sFar = bore.L - 8;
+  const off = 5.6;
+  const pts = [];
+  const hold = new THREE.Vector3();
+  const tan = new THREE.Vector3();
+  const shift = (s, lat) => {
+    bore.posAt(s, hold);
+    bore.tanAt(s, tan);
+    const il = 1 / (Math.hypot(tan.x, tan.z) || 1);
+    pts.push([hold.x + tan.z * il * lat, hold.y, hold.z - tan.x * il * lat]);
+  };
+  for (let d = 36; d > 0; d -= 12) shift(Math.max(0, sEntry - d), 0);
+  const span = Math.max(20, sFar - sEntry);
+  shift(sEntry, 0);
+  shift(sEntry + span * 0.2, off);
+  shift(sEntry + span * 0.45, off);
+  shift(sEntry + span * 0.75, off);
+  shift(sFar, off);
+  const table = new OpenTrack(pts);
+  bore.posAt(sEntry, hold);
+  const sOn = Math.min(table.L - 30, table.closestS(hold.x, hold.z) + 6);
+  bore.posAt(sEntry + span * 0.45, hold);
+  return { table, sEntry, sOn, parkS: table.L - 8, x: hold.x, z: hold.z };
+}
 
 function portal(scene, x, y, z, color) {
   const mesh = new THREE.Mesh(
@@ -257,6 +290,9 @@ export function createConnectors(scene, tablesByRoute) {
     const table = new OpenTrack(pts);
     scene.add(buildTrackMeshes(table, { closed: false }));
     tables.push(table);
+    const siding = boreSiding(scene, table);
+    scene.add(buildTrackMeshes(siding.table, { closed: false }));
+    tables.push(siding.table);
     TUNNELS.push(def.tunnel);
     const mouth = def.points[0];
     portal(scene, mouth[0], mouth[1], mouth[2], def.color);
@@ -270,6 +306,7 @@ export function createConnectors(scene, tablesByRoute) {
       sJ,
       sJSpur: table.closestS(def.junction[0], def.junction[1]),
       portal: { x: def.junction[0], z: def.junction[1] },
+      siding,
     });
   }
 
@@ -344,6 +381,26 @@ export function createConnectors(scene, tablesByRoute) {
         table: vault.table,
         s: vault.sJSpur + 4,
         target: { table: vault.parent, s: vault.sJ },
+      });
+      const standS = buildSwitchStand(scene, vault.table, vault.siding.sEntry);
+      junctions.push({
+        name: vault.name + ' Siding',
+        branchLabel: vault.name + ' Siding',
+        x: vault.siding.x,
+        z: vault.siding.z,
+        state: 'main',
+        stand: standS,
+        entries: [{
+          table: vault.table,
+          s: vault.siding.sEntry,
+          branch: { table: vault.siding.table, s: vault.siding.sOn },
+          straight: null,
+        }],
+      });
+      reverseExits.push({
+        table: vault.siding.table,
+        s: Math.max(8, vault.siding.sOn - 2),
+        target: { table: vault.table, s: vault.siding.sEntry },
       });
     }
   }

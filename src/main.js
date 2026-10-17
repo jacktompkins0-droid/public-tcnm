@@ -3690,7 +3690,7 @@ for (const vault of connectors.vaults) {
     : vault.train === 'daylight'
       ? [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach(), buildDaylightCoach(), buildDaylightObs()]
       : [buildBigBoy(), buildBigBoyTender(), buildBoxcar(0x5a5a60), buildCaboose()];
-  const train = new Train(vault.name, vault.table, cars, Math.max(30, vault.table.L - 12), { maxSpeed: 24 });
+  const train = new Train(vault.name, vault.siding.table, cars, vault.siding.parkS, { maxSpeed: 24 });
   train.addToScene(scene);
   trains.push({
     train,
