@@ -594,7 +594,7 @@ const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || station
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableTelluride, ...connectors.tables]);
+buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, ...connectors.tables]);
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));

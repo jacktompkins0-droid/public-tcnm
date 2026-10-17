@@ -559,7 +559,15 @@ export const SPACEPORT_POINTS = [
 // tunnel bores: between these segment endpoints the mountain stays OVER the
 // track (no carve) — a tube and portals are built by structures.js
 export const TUNNELS = [
-  { x1: -1640, z1: -720, x2: -1950, z2: -820, r: 14 },
+  { x1: -1640, z1: -720, x2: -1950, z2: -820, r: 14 }, // Telluride, through the mountain
+  // Colorado main line — both tracks, so the bore is wide
+  { x1: -1450, z1: -540, x2: -1790, z2: -555, r: 20, wide: true }, // canyon bore
+  { x1: -1500, z1: 290, x2: -1310, z2: 360, r: 20, wide: true },   // south slope, coming down
+  // single-track mountain lines
+  { x1: -1330, z1: -370, x2: -1600, z2: -462, r: 16 }, // Silverpeak High Line
+  { x1: -2320, z1: -40, x2: -2580, z2: 30, r: 16 },    // Snowridge climb
+  { x1: -962, z1: 1080, x2: -1010, z2: 1265, r: 16 },  // Aspen ridge
+  { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
 ];
 
 // little airports — fly between them to cross the map in style.

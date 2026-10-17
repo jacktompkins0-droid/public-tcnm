@@ -430,11 +430,15 @@ export function buildTunnels(scene, tables) {
     const mx = (t.x1 + t.x2) / 2, mz = (t.z1 + t.z2) / 2;
     let table = null, sMid = 0;
     for (const tb of tables) {
-      const n = tb.nearest(mx, mz, 30);
-      if (n && n.d < 12) { table = tb; sMid = tb.closestS(mx, mz); break; }
+      const n = tb.nearest(mx, mz, 48);
+      if (n && n.d < 24) { table = tb; sMid = tb.closestS(mx, mz); break; }
     }
     if (!table) continue;
     const halfLen = Math.hypot(t.x2 - t.x1, t.z2 - t.z1) / 2;
+    const wide = !!t.wide;
+    const side = wide ? 8.6 : 4.2;
+    const span = wide ? 19 : 9.6;
+    const mouth = wide ? 13 : 7.6;
     const parts = [];
     let lastInterior = -1e9;
     for (let ds = -halfLen; ds <= halfLen; ds += 6) {
@@ -442,37 +446,31 @@ export function buildTunnels(scene, tables) {
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
       const yaw = Math.atan2(_tan.x, _tan.z);
-      // side walls + arched roof slab
       const il = 1 / (Math.hypot(_tan.x, _tan.z) || 1);
       const lxn = _tan.z * il, lzn = -_tan.x * il;
-      for (const off of [-4.2, 4.2]) {
+      for (const off of [-side, side]) {
         parts.push({
           geo: new THREE.BoxGeometry(1.2, 7.2, 6.4), color: DARK,
           x: _pos.x + lxn * off, y: _pos.y + 3.0, z: _pos.z + lzn * off, ry: yaw,
         });
       }
-      // roof underside at rail+6.5 — clears the bilevel Superliner (top 6.26)
-      parts.push({ geo: new THREE.BoxGeometry(9.6, 1.2, 6.4), color: DARK, x: _pos.x, y: _pos.y + 7.1, z: _pos.z, ry: yaw });
-      // warm little lamps down one wall
-      if (ds % 36 === 0) {
-        parts.push({ geo: new THREE.BoxGeometry(0.3, 0.3, 0.6), color: LAMP, x: _pos.x + lxn * 3.4, y: _pos.y + 3.4, z: _pos.z + lzn * 3.4, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(span, 1.2, 6.4), color: DARK, x: _pos.x, y: _pos.y + 7.1, z: _pos.z, ry: yaw });
+      if (Math.round(ds / 6) % 6 === 0) {
+        parts.push({ geo: new THREE.BoxGeometry(0.3, 0.3, 0.6), color: LAMP, x: _pos.x + lxn * (side - 0.8), y: _pos.y + 3.4, z: _pos.z + lzn * (side - 0.8), ry: yaw });
       }
-      // walk-through interior chunks
       if (ds - lastInterior >= 28) {
-        addInterior(_pos.x, _pos.z, yaw, 4.0, 16, _pos.y - 0.55);
+        addInterior(_pos.x, _pos.z, yaw, wide ? 7.2 : 4.0, 16, _pos.y - 0.55, _pos.y + 6.4);
         lastInterior = ds;
       }
     }
-    // stone portal facades at each end
     for (const ds of [-halfLen - 3, halfLen + 3]) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
       const yaw = Math.atan2(_tan.x, _tan.z);
-      parts.push({ geo: new THREE.BoxGeometry(13, 9.5, 1.6), color: STONE, x: _pos.x, y: _pos.y + 3.6, z: _pos.z, ry: yaw });
-      parts.push({ geo: new THREE.BoxGeometry(14.5, 1.4, 2.2), color: 0x5d564c, x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw });
-      // the opening: a dark inset arch so trains visibly enter the dark
-      parts.push({ geo: new THREE.BoxGeometry(7.6, 7.2, 2.0), color: 0x0a090c, x: _pos.x, y: _pos.y + 2.9, z: _pos.z, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(wide ? 22 : 13, 9.5, 1.6), color: STONE, x: _pos.x, y: _pos.y + 3.6, z: _pos.z, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(wide ? 24 : 14.5, 1.4, 2.2), color: 0x5d564c, x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(mouth, 7.2, 2.0), color: 0x0a090c, x: _pos.x, y: _pos.y + 2.9, z: _pos.z, ry: yaw });
     }
     scene.add(staticMesh(parts));
   }
