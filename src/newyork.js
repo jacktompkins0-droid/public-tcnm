@@ -129,20 +129,19 @@ const NY_POINTS_A = [
 function buildGroundAndPlaza(root) {
   const parts = [];
   // large city pad (player stands on walkable, not world terrain)
-  parts.push({ geo: B(480, 0.6, 480), color: ASPHALT, x: OX, y: GY - 0.3, z: OZ });
-  // sidewalk ring
-  parts.push({ geo: B(320, 0.25, 260), color: SIDEWALK, x: OX, y: GY + 0.05, z: OZ });
-  // Broadway strip (diagonal-ish north–south through plaza)
-  parts.push({ geo: B(14, 0.14, 140), color: 0x3a3e48, x: OX + 4, y: GY + 0.1, z: wz(20) });
-  // yellow center line dashes
-  for (let i = -6; i <= 6; i++) {
-    parts.push({ geo: B(0.35, 0.06, 3.2), color: YELLOW, x: OX + 4, y: GY + 0.18, z: wz(20 + i * 10) });
+  parts.push({ geo: B(560, 0.6, 520), color: ASPHALT, x: OX, y: GY - 0.3, z: OZ });
+  // sidewalk — wide open middle so the landmarks aren't jammed together
+  parts.push({ geo: B(400, 0.25, 340), color: SIDEWALK, x: OX, y: GY + 0.05, z: OZ });
+  // Broadway runs along the west side of the plaza, not through where you spawn
+  parts.push({ geo: B(16, 0.14, 170), color: 0x3a3e48, x: OX - 42, y: GY + 0.1, z: wz(8) });
+  for (let i = -7; i <= 7; i++) {
+    parts.push({ geo: B(0.35, 0.06, 3.2), color: YELLOW, x: OX - 42, y: GY + 0.18, z: wz(8 + i * 11) });
   }
 
   root.add(staticMesh(parts));
 
   // walkable city floor so feet stick even though terrain mesh stops at WORLD edge
-  addWalkable(OX, OZ, 0, 240, 240, GY);
+  addWalkable(OX, OZ, 0, 280, 260, GY);
 
   // welcome sign (updated for Phase 3 tour)
   const face = signFace(512, 280, (ctx) => {
@@ -172,11 +171,11 @@ function buildGroundAndPlaza(root) {
     face,
     face,
   ]);
-  board.position.set(OX, GY + 4.5, wz(28));
+  board.position.set(OX - 48, GY + 4.5, wz(48));
   root.add(board);
   root.add(staticMesh([
-    { geo: B(0.35, 4.8, 0.35), color: STEEL, x: OX - 4.5, y: GY + 2.4, z: wz(28) },
-    { geo: B(0.35, 4.8, 0.35), color: STEEL, x: OX + 4.5, y: GY + 2.4, z: wz(28) },
+    { geo: B(0.35, 4.8, 0.35), color: STEEL, x: OX - 52.5, y: GY + 2.4, z: wz(48) },
+    { geo: B(0.35, 4.8, 0.35), color: STEEL, x: OX - 43.5, y: GY + 2.4, z: wz(48) },
   ]));
 }
 
@@ -218,22 +217,18 @@ function hitsRailCorridor(x, z, halfW, halfD) {
 function buildSkyline(root, rng) {
   const parts = [];
   const colors = [GLASS, STEEL, TAN, DARK, 0x8a96a4, 0x5a6a7a];
-  // towers around the pocket rim — leave park, plaza, AND rail corridors open
+  // towers on the rim, with a real sidewalk between each one
   const rings = [
-    // west row — further west so Broadway/A elevated on the west fringe stay clear
-    ...Array.from({ length: 8 }, (_, i) => ({ x: -195, z: -95 + i * 28, w: 14 + rng() * 10, d: 14 + rng() * 10, h: 40 + rng() * 70 })),
-    // east row (set back from harbor, clear of Broadway east elev)
-    ...Array.from({ length: 7 }, (_, i) => ({ x: 195, z: -85 + i * 28, w: 12 + rng() * 12, d: 12 + rng() * 10, h: 35 + rng() * 80 })),
-    // north — past the 7 train (z≈−125), leave a gap
-    ...Array.from({ length: 6 }, (_, i) => ({ x: -90 + i * 36, z: -175, w: 16 + rng() * 8, d: 14 + rng() * 8, h: 50 + rng() * 90 })),
-    // south — north of airport elevated (z≈240), south of plaza underground
-    ...Array.from({ length: 6 }, (_, i) => ({ x: -85 + i * 34, z: 165, w: 14 + rng() * 10, d: 14 + rng() * 8, h: 45 + rng() * 75 })),
+    ...Array.from({ length: 5 }, (_, i) => ({ x: -220, z: -120 + i * 52, w: 12 + rng() * 6, d: 12 + rng() * 6, h: 36 + rng() * 55 })),
+    ...Array.from({ length: 5 }, (_, i) => ({ x: 220, z: -110 + i * 52, w: 12 + rng() * 6, d: 12 + rng() * 6, h: 32 + rng() * 60 })),
+    ...Array.from({ length: 4 }, (_, i) => ({ x: -110 + i * 72, z: -200, w: 14 + rng() * 5, d: 12 + rng() * 5, h: 48 + rng() * 70 })),
+    // south row leaves a gap in the middle so you can walk to the airport
+    { x: -130, z: 148, w: 14, d: 14, h: 38 + rng() * 36 },
+    { x: 140, z: 148, w: 14, d: 14, h: 40 + rng() * 32 },
   ];
-  // signature towers — kept off elevated lines and big landmarks
-  rings.push({ x: -50, z: 15, w: 18, d: 18, h: 130, spire: true });
-  rings.push({ x: 75, z: -25, w: 22, d: 16, h: 110, glass: true });
-  rings.push({ x: 55, z: 25, w: 16, d: 16, h: 95, steps: true });
-  rings.push({ x: 25, z: 95, w: 22, d: 18, h: 58 }); // midrise east of Times Sq
+  rings.push({ x: -200, z: -180, w: 16, d: 16, h: 120, spire: true });
+  rings.push({ x: 200, z: -175, w: 18, d: 16, h: 100, glass: true });
+  rings.push({ x: 205, z: 115, w: 15, d: 15, h: 78, steps: true });
 
   for (const t of rings) {
     // skip / nudge any tower that still lands in a rail or landmark keep-out
@@ -1414,7 +1409,7 @@ function buildNyAirport(root) {
 // PHASE 4 — street grid + NPC yellow cab traffic + parked driveable cabs
 // =============================================================================
 const ROAD_Y = GY + 0.14;
-const ROAD_HALF = 4.2;
+const ROAD_HALF = 5.4;
 
 function densifyLoop(xzPoints, maxStep = 18) {
   const out = [];
@@ -1473,21 +1468,21 @@ function buildNpcCabMesh() {
 function buildNyStreets(root) {
   // grid of closed loops / figure-8 style city blocks (local xz then world)
   const loops = [
-    // Broadway loop around plaza + park
+    // ring road around the parks and plazas, not through them
     [
-      [-120, -70], [120, -70], [120, 90], [-120, 90],
+      [-155, -95], [155, -95], [155, 115], [-155, 115],
     ],
-    // inner Times Square circuit
+    // block around Times Square, with sidewalk between the curb and the plaza
     [
-      [-50, 20], [50, 20], [50, 85], [-50, 85],
+      [-78, 6], [78, 6], [78, 112], [-78, 112],
     ],
-    // waterfront avenue (east)
+    // waterfront avenue (east), set off the towers
     [
-      [150, -90], [165, -90], [165, 100], [150, 100],
+      [175, -90], [190, -90], [190, 110], [175, 110],
     ],
     // airport approach (south)
     [
-      [-40, 130], [100, 130], [100, 180], [-40, 180],
+      [-40, 145], [110, 145], [110, 185], [-40, 185],
     ],
   ];
 
@@ -1543,16 +1538,16 @@ function buildNyStreets(root) {
 
   // parked driveable cars for cars.js (registered from main.js)
   const parkedCars = [
-    { anchor: [wx(-30), wz(45)], y: ROAD_Y + 0.02, heading: 0.3, model: 'taxi', color: 0xf2c41a, name: 'a NYC yellow cab' },
-    { anchor: [wx(25), wz(55)], y: ROAD_Y + 0.02, heading: -0.4, model: 'taxi', color: 0xf2c41a, name: 'a Broadway taxi' },
-    { anchor: [wx(10), wz(35)], y: ROAD_Y + 0.02, heading: 1.2, model: 'taxi', color: 0xf2c41a, name: 'a Times Square cab' },
-    { anchor: [wx(-60), wz(10)], y: ROAD_Y + 0.02, heading: 0, model: 'sedan', color: 0x3a7fd6, name: 'a NYC sedan' },
-    { anchor: [wx(70), wz(0)], y: ROAD_Y + 0.02, heading: Math.PI / 2, model: 'police', color: 0x1a2744, name: 'an NYPD cruiser' },
-    { anchor: [wx(-20), wz(-30)], y: ROAD_Y + 0.02, heading: -0.2, model: 'taxi', color: 0xf2c41a, name: 'a Central Park taxi' },
-    { anchor: [wx(100), wz(40)], y: ROAD_Y + 0.02, heading: Math.PI, model: 'bus', color: 0x37c46a, name: 'an MTA bus' },
-    { anchor: [wx(40), wz(150)], y: ROAD_Y + 0.02, heading: 0.1, model: 'taxi', color: 0xf2c41a, name: 'an airport taxi' },
-    { anchor: [wx(-90), wz(20)], y: ROAD_Y + 0.02, heading: 0.5, model: 'sedan', color: 0xe8e0d0, name: 'a white NYC car' },
-    { anchor: [wx(5), wz(70)], y: ROAD_Y + 0.02, heading: -1.0, model: 'taxi', color: 0xf2c41a, name: 'another yellow cab' },
+    { anchor: [wx(-30), wz(8)], y: ROAD_Y + 0.02, heading: 0.3, model: 'taxi', color: 0xf2c41a, name: 'a NYC yellow cab' },
+    { anchor: [wx(85), wz(20)], y: ROAD_Y + 0.02, heading: -0.4, model: 'taxi', color: 0xf2c41a, name: 'a Broadway taxi' },
+    { anchor: [wx(-85), wz(40)], y: ROAD_Y + 0.02, heading: 1.2, model: 'taxi', color: 0xf2c41a, name: 'a Times Square cab' },
+    { anchor: [wx(-90), wz(-20)], y: ROAD_Y + 0.02, heading: 0, model: 'sedan', color: 0x3a7fd6, name: 'a NYC sedan' },
+    { anchor: [wx(90), wz(-10)], y: ROAD_Y + 0.02, heading: Math.PI / 2, model: 'police', color: 0x1a2744, name: 'an NYPD cruiser' },
+    { anchor: [wx(-20), wz(-55)], y: ROAD_Y + 0.02, heading: -0.2, model: 'taxi', color: 0xf2c41a, name: 'a Central Park taxi' },
+    { anchor: [wx(120), wz(40)], y: ROAD_Y + 0.02, heading: Math.PI, model: 'bus', color: 0x37c46a, name: 'an MTA bus' },
+    { anchor: [wx(40), wz(160)], y: ROAD_Y + 0.02, heading: 0.1, model: 'taxi', color: 0xf2c41a, name: 'an airport taxi' },
+    { anchor: [wx(-140), wz(20)], y: ROAD_Y + 0.02, heading: 0.5, model: 'sedan', color: 0xe8e0d0, name: 'a white NYC car' },
+    { anchor: [wx(70), wz(100)], y: ROAD_Y + 0.02, heading: -1.0, model: 'taxi', color: 0xf2c41a, name: 'another yellow cab' },
   ];
 
   return {
