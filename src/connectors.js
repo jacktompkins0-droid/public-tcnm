@@ -112,6 +112,16 @@ const LINKS = [
     ],
   },
   {
+    name: 'Aspen Link',
+    from: { route: 'aspenbranch', x: -1010, z: 1425 },
+    to: { route: 'aspen', x: -1060, z: 1445 },
+    points: [
+      [-1010, 72, 1425],
+      [-1035, 72, 1435],
+      [-1060, 72, 1445],
+    ],
+  },
+  {
     name: 'Utah Link',
     from: { route: 'northstar', x: 1100, z: -1600 },
     to: { route: 'utahmain', x: 800, z: -1750 },
@@ -212,6 +222,27 @@ export function createConnectors(scene, tablesByRoute) {
     });
   }
 
+  // The heart-shaped balloon where the Colorado mine comes out. The mesh is
+  // built now so the ground gets carved. The mine table itself does not exist
+  // yet, so the switch is wired later.
+  const heartPts = [
+    [-2960, 22, -1690],
+    [-3020, 22, -1820],
+    [-3080, 22, -1960],
+    [-3140, 22, -2060],
+    [-3180, 22, -2140],
+  ];
+  const heart = {
+    name: 'Colorado Link',
+    from: { x: -2960, z: -1690 },
+    to: { x: -3180, z: -2140 },
+    toT: tablesByRoute.utahmain,
+    go: new OpenTrack(heartPts),
+    back: new OpenTrack(heartPts.slice().reverse()),
+  };
+  scene.add(buildTrackMeshes(heart.go, { closed: false }));
+  tables.push(heart.go);
+
   const vaults = [];
   for (const def of VAULTS) {
     const parent = tablesByRoute[def.route];
@@ -244,7 +275,10 @@ export function createConnectors(scene, tablesByRoute) {
 
   function wire(junctions, alwaysJoins, reverseExits, buildSwitchStand) {
     for (const link of links) {
-      const sFrom = link.fromT.closestS(link.from.x, link.from.z);
+      let sFrom = link.fromT.closestS(link.from.x, link.from.z);
+      // an open spur stops you 5 m before the bumper, so the switch has to sit
+      // before that or the train never reaches it
+      if (link.fromT.open) sFrom = Math.min(sFrom, Math.max(12, link.fromT.L - 22));
       const sTo = link.toT.closestS(link.to.x, link.to.z);
       const sGoIn = Math.min(link.go.L - 30, link.go.closestS(link.from.x, link.from.z) + 10);
       const sGoOut = Math.max(sGoIn + 16, link.go.L - 16);
@@ -306,5 +340,27 @@ export function createConnectors(scene, tablesByRoute) {
     }
   }
 
-  return { tables, vaults, wire };
+  function wireHeart(mineTable, junctions, alwaysJoins, buildSwitchStand) {
+    const link = { ...heart, fromT: mineTable };
+    let sFrom = link.fromT.closestS(link.from.x, link.from.z);
+    const sTo = link.toT.closestS(link.to.x, link.to.z);
+    const sGoIn = Math.min(link.go.L - 30, link.go.closestS(link.from.x, link.from.z) + 10);
+    const sGoOut = Math.max(sGoIn + 16, link.go.L - 16);
+    const sBackIn = Math.min(link.back.L - 30, link.back.closestS(link.to.x, link.to.z) + 10);
+    const sBackOut = Math.max(sBackIn + 16, link.back.L - 16);
+    junctions.push({
+      name: link.name, branchLabel: link.name, x: link.from.x, z: link.from.z, state: 'main',
+      stand: buildSwitchStand(scene, link.fromT, sFrom),
+      entries: [{ table: link.fromT, s: sFrom, branch: { table: link.go, s: sGoIn }, straight: null }],
+    });
+    alwaysJoins.push({ table: link.go, s: sGoOut, target: { table: link.toT, s: sTo }, label: link.name });
+    junctions.push({
+      name: link.name, branchLabel: link.name, x: link.to.x, z: link.to.z, state: 'main',
+      stand: buildSwitchStand(scene, link.toT, sTo),
+      entries: [{ table: link.toT, s: sTo, branch: { table: link.back, s: sBackIn }, straight: null }],
+    });
+    alwaysJoins.push({ table: link.back, s: sBackOut, target: { table: link.fromT, s: sFrom }, label: link.name });
+  }
+
+  return { tables, vaults, wire, wireHeart };
 }

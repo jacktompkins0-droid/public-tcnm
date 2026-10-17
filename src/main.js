@@ -358,6 +358,7 @@ const aspenBranch = (() => {
   const table = new OpenTrack(pts);
   return { table, sJMain: sJ, sJSpur: table.closestS(-820, 720), viewEnd: table.L };
 })();
+tablesByRoute.aspenbranch = aspenBranch.table;
 
 // above-ground links between the standalone railroads, and the rare-train tunnels
 const connectors = createConnectors(scene, tablesByRoute);
@@ -1194,6 +1195,10 @@ for (const y of yards) {
 }
 
 connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
+connectors.wireHeart(
+  arkansasFx.lines.find((ln) => ln.id === 'colorado').table,
+  junctions, alwaysJoins, buildSwitchStand,
+);
 
 function setJunction(j, state, quiet) {
   j.state = state;
