@@ -140,9 +140,12 @@ const VAULTS = [
   {
     menu: 'Gold Tunnel',
     name: 'Gold Tunnel',
-    hint: '🏔 Gold Tunnel. The Gold Castle is parked on the siding.',
+    hint: '🏔 Gold Tunnel. The Gold Castle is on the siding. Drive forward and you come out the other end.',
     route: 'main',
     junction: [1050, -215],
+    flat: [860, 170],
+    exit: [650, -245],
+    mouth: [655, 3, -210],
     color: 0xf2c12e,
     points: [
       [1020, 0.5, -150],
@@ -153,15 +156,26 @@ const VAULTS = [
       [824, -14, 242],
       [788, -14, 313],
     ],
+    climb: [
+      [760, -14, 220],
+      [730, -12, 100],
+      [700, -6, -20],
+      [675, 0, -120],
+      [655, 3, -210],
+    ],
     tunnel: { x1: 980, z1: -70, x2: 788, z2: 313, r: 18, wide: true },
+    exitTunnel: { x1: 730, z1: 100, x2: 655, z2: -210, r: 16, wide: true },
     train: 'gold',
   },
   {
     menu: 'Daylight Tunnel',
     name: 'Daylight Tunnel',
-    hint: '🏔 Daylight Tunnel. The orange streamliner is parked on the siding.',
+    hint: '🏔 Daylight Tunnel. The streamliner is on the siding. Drive forward and you come out the other end.',
     route: 'south',
     junction: [220, 1350],
+    flat: [650, 1185],
+    exit: [780, 960],
+    mouth: [860, 3, 860],
     color: 0xff6a1a,
     points: [
       [300, 6, 1320],
@@ -172,15 +186,27 @@ const VAULTS = [
       [727, -10, 1164],
       [804, -10, 1142],
     ],
+    climb: [
+      [850, -10, 1080],
+      [900, -8, 1000],
+      [930, -4, 920],
+      [900, 0, 860],
+      [860, 3, 860],
+      [820, 5, 920],
+    ],
     tunnel: { x1: 380, z1: 1285, x2: 804, z2: 1142, r: 18, wide: true },
+    exitTunnel: { x1: 900, z1: 1000, x2: 820, z2: 920, r: 16, wide: true },
     train: 'daylight',
   },
   {
     menu: 'Big Boy Tunnel',
     name: 'Big Boy Tunnel',
-    hint: '🏔 Big Boy Tunnel. The articulated engine is parked on the siding.',
+    hint: '🏔 Big Boy Tunnel. The engine is on the siding. Drive forward and you come out the other end.',
     route: 'pecos',
     junction: [-1950, 1050],
+    flat: [-1660, 930],
+    exit: [-2200, 1100],
+    mouth: [-2150, 8, 1080],
     color: 0xc8ccd2,
     points: [
       [-1860, 8, 1000],
@@ -191,14 +217,20 @@ const VAULTS = [
       [-1381, -8, 878],
       [-1302, -8, 866],
     ],
+    climb: [
+      [-1500, -8, 860],
+      [-1700, -8, 880],
+      [-1900, -4, 940],
+      [-2050, 2, 1020],
+      [-2150, 8, 1080],
+    ],
     tunnel: { x1: -1760, z1: 960, x2: -1302, z2: 866, r: 18, wide: true },
+    exitTunnel: { x1: -1900, z1: 940, x2: -2150, z2: 1080, r: 16, wide: true },
     train: 'bigboy',
   },
 ];
 
-function boreSiding(scene, bore) {
-  const sEntry = Math.max(40, bore.L - 170);
-  const sFar = bore.L - 8;
+function boreSiding(bore, sEntry, sFar) {
   const off = 5.6;
   const pts = [];
   const hold = new THREE.Vector3();
@@ -209,8 +241,10 @@ function boreSiding(scene, bore) {
     const il = 1 / (Math.hypot(tan.x, tan.z) || 1);
     pts.push([hold.x + tan.z * il * lat, hold.y, hold.z - tan.x * il * lat]);
   };
+  sEntry = Math.max(24, sEntry);
+  sFar = Math.max(sEntry + 40, sFar);
   for (let d = 36; d > 0; d -= 12) shift(Math.max(0, sEntry - d), 0);
-  const span = Math.max(20, sFar - sEntry);
+  const span = sFar - sEntry;
   shift(sEntry, 0);
   shift(sEntry + span * 0.2, off);
   shift(sEntry + span * 0.45, off);
@@ -287,15 +321,25 @@ export function createConnectors(scene, tablesByRoute) {
       pts.push([hold.x, hold.y, hold.z]);
     }
     for (const q of def.points) pts.push(q);
+    for (const q of def.climb) pts.push(q);
+    const sExit = parent.closestS(def.exit[0], def.exit[1]);
+    for (let d = 0; d <= 80; d += 16) {
+      parent.posAt((sExit + d) % parent.L, hold);
+      pts.push([hold.x, hold.y, hold.z]);
+    }
     const table = new OpenTrack(pts);
     scene.add(buildTrackMeshes(table, { closed: false }));
     tables.push(table);
-    const siding = boreSiding(scene, table);
+    const sFlat = table.closestS(def.flat[0], def.flat[1]);
+    const sClimb = table.closestSAfter(sFlat + 20, def.climb[0][0], def.climb[0][2]);
+    const siding = boreSiding(table, sFlat, Math.min(sClimb - 8, sFlat + 120));
     scene.add(buildTrackMeshes(siding.table, { closed: false }));
     tables.push(siding.table);
     TUNNELS.push(def.tunnel);
+    if (def.exitTunnel) TUNNELS.push(def.exitTunnel);
     const mouth = def.points[0];
     portal(scene, mouth[0], mouth[1], mouth[2], def.color);
+    portal(scene, def.mouth[0], def.mouth[1], def.mouth[2], def.color);
     vaults.push({
       menu: def.menu,
       name: def.name,
@@ -306,6 +350,7 @@ export function createConnectors(scene, tablesByRoute) {
       sJ,
       sJSpur: table.closestS(def.junction[0], def.junction[1]),
       portal: { x: def.junction[0], z: def.junction[1] },
+      sExit,
       siding,
     });
   }
@@ -401,6 +446,12 @@ export function createConnectors(scene, tablesByRoute) {
         table: vault.siding.table,
         s: Math.max(8, vault.siding.sOn - 2),
         target: { table: vault.table, s: vault.siding.sEntry },
+      });
+      alwaysJoins.push({
+        table: vault.table,
+        s: vault.table.L - 16,
+        target: { table: vault.parent, s: vault.sExit + 64 },
+        label: 'Out of the tunnel!',
       });
     }
   }
