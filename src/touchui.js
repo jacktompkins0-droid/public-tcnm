@@ -36,7 +36,7 @@ const LAYOUTS = {
   kart: [['E', 'KeyE'], ['🏁 RACE', 'KeyR'], ['MAP', 'KeyM'], BIG_MAP],
   f1watch: [['LEAVE', 'KeyE'], ['CAM', 'KeyC'], ['MAP', 'KeyM'], BIG_MAP],
   // the joystick drives the street car the same way (up = gas, down = brake, L/R = steer)
-  car: [['E', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP],
+  car: [['E', 'KeyE'], ['FLY', 'KeyF'], ['UP', 'Space', true], ['DOWN', 'ShiftLeft', true], ['MAP', 'KeyM'], BIG_MAP],
   // boat / cruise ship / yacht — stick is W/S throttle + A/D steer
   boat: [['E hop deck', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP],
   // helicopter on iPad: stick = turn + forward; giant hold UP/DOWN + land

@@ -26,6 +26,8 @@ const ROAD_HALF_W = 3.5;        // matches roads.js asphalt half-width
 const TINT = 0x20262e;          // dark canopy glass
 const BLACK = 0x17171a;
 const GLASS = 0x9fd8f0;
+// Kickflip ramp west of the car factory. Drive toward -Z, up the slope, off the lip.
+const RAMP = { x: 1380, zLip: 356, zToe: 378, halfW: 6.2, rise: 4.8, base: 2.4 };
 
 // scratch (module-level so the hot path never allocates)
 const _p = new THREE.Vector3();
@@ -207,6 +209,30 @@ function buildTesla(color) {
   return g;
 }
 
+// 2008-style Roadster: low open two-seater, round lamps, no roof. Nose toward +Z.
+function buildRoadster(color = 0xc41218) {
+  const g = new THREE.Group();
+  const SKIRT = 0x141416;
+  g.add(bodyMesh([
+    { geo: B(1.78, 0.22, 3.85), color: SKIRT, y: 0.28, z: 0.05 },
+    { geo: B(1.74, 0.32, 3.55), color, y: 0.5, z: 0.02 },
+    { geo: wedgeGeo(1.66, 0.26, 0.72), color, y: 0.46, z: 1.82 },
+    { geo: B(1.5, 0.16, 1.15), color: 0x1a1c20, y: 0.72, z: -0.2 },
+    { geo: B(0.46, 0.28, 0.46), color: 0x2a2420, x: -0.36, y: 0.86, z: -0.15 },
+    { geo: B(0.46, 0.28, 0.46), color: 0x2a2420, x: 0.36, y: 0.86, z: -0.15 },
+    { geo: B(0.16, 0.34, 0.16), color: 0x111214, y: 0.78, z: -0.15 },
+    { geo: B(1.42, 0.34, 0.08), color: 0xb7d7ea, y: 0.92, z: 0.55, rx: -0.7 },
+    { geo: CYL(0.13, 0.13, 0.1, 12), color: 0xfff4c8, x: -0.46, y: 0.58, z: 1.78, rx: HALF_PI },
+    { geo: CYL(0.13, 0.13, 0.1, 12), color: 0xfff4c8, x: 0.46, y: 0.58, z: 1.78, rx: HALF_PI },
+    { geo: B(0.55, 0.1, 0.08), color: 0xff2430, x: -0.4, y: 0.55, z: -1.9 },
+    { geo: B(0.55, 0.1, 0.08), color: 0xff2430, x: 0.4, y: 0.55, z: -1.9 },
+    { geo: B(0.22, 0.08, 0.16), color: SKIRT, x: -0.92, y: 0.78, z: 0.35 },
+    { geo: B(0.22, 0.08, 0.16), color: SKIRT, x: 0.92, y: 0.78, z: 0.35 },
+  ]));
+  addWheels(g, [[-0.86, 1.2], [0.86, 1.2], [-0.86, -1.22], [0.86, -1.22]], 0.34);
+  return g;
+}
+
 // Compact sedan / taxi body
 function buildSedan(color, opts = {}) {
   const g = new THREE.Group();
@@ -296,6 +322,7 @@ const MODELS = {
   hero: buildHeroCar,
   super: buildSupercar,
   tesla: buildTesla,
+  roadster: buildRoadster,
   police: buildPolice,
   truck: buildTruck,
   bus: buildBus,
@@ -327,6 +354,8 @@ const PARKED_SPEC = [
   { anchor: [1460, 450], model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Tesla' },
   { anchor: [1500, 410], model: 'tesla', color: 0x1d1d22, name: 'a Midnight Tesla' },
   { anchor: [1440, 400], model: 'tesla', color: 0x2a5bd7, name: 'a Blue Tesla' },
+  // stunt strip just west of the factory — nose points at the kickflip ramp
+  { anchor: [1380, 400], model: 'roadster', color: 0xc41218, name: 'the Tesla Roadster', sit: true, heading: Math.PI },
   // Austin area
   { anchor: [1700, 500], model: 'taxi', color: 0xf2c41a, name: 'an Austin taxi' },
   { anchor: [1850, 520], model: 'sedan', color: 0x3a7fd6, name: 'an Austin sedan' },
@@ -423,7 +452,10 @@ export function buildCars(scene, roadTables) {
 
   function parkSpec(spec) {
     const group = (MODELS[spec.model] || buildSupercar)(spec.color);
-    if (spec.y != null && spec.heading != null) {
+    if (spec.sit) {
+      const y = heightAt(spec.anchor[0], spec.anchor[1]) + 0.12;
+      placeAt(group, spec.anchor[0], y, spec.anchor[1], spec.heading || 0);
+    } else if (spec.y != null && spec.heading != null) {
       placeAt(group, spec.anchor[0], spec.y, spec.anchor[1], spec.heading);
     } else {
       placeOnRoad(group, spec.anchor[0], spec.anchor[1], spec.shoulder != null ? spec.shoulder : 1.6);
@@ -440,6 +472,49 @@ export function buildCars(scene, roadTables) {
   }
 
   for (const spec of PARKED_SPEC) parkSpec(spec);
+
+  // Kickflip ramp. Low end faces +Z (the Roadster's nose points at it).
+  RAMP.base = heightAt(RAMP.x, (RAMP.zLip + RAMP.zToe) * 0.5);
+  {
+    const ramp = new THREE.Group();
+    const deck = new THREE.Mesh(
+      wedgeGeo(12.4, RAMP.rise, RAMP.zToe - RAMP.zLip),
+      new THREE.MeshLambertMaterial({ color: 0x8d939c, flatShading: true }),
+    );
+    // wedgeGeo is centered; its high lip is at local -Z. Shift so the lip sits at zLip.
+    deck.position.set(RAMP.x, RAMP.base + RAMP.rise * 0.5, (RAMP.zLip + RAMP.zToe) * 0.5);
+    deck.castShadow = true;
+    deck.receiveShadow = true;
+    ramp.add(deck);
+    const runLen = 28;
+    const run = new THREE.Mesh(B(12.4, 0.18, runLen), new THREE.MeshLambertMaterial({ color: 0x2c3138 }));
+    run.position.set(RAMP.x, RAMP.base + 0.08, RAMP.zToe + runLen * 0.5 - 0.4);
+    run.receiveShadow = true;
+    ramp.add(run);
+    for (const side of [-1, 1]) {
+      const rail = new THREE.Mesh(B(0.28, 0.45, RAMP.zToe - RAMP.zLip + 1), new THREE.MeshLambertMaterial({ color: 0xf2c12e }));
+      rail.position.set(RAMP.x + side * 6.3, RAMP.base + RAMP.rise * 0.72, (RAMP.zLip + RAMP.zToe) * 0.5);
+      ramp.add(rail);
+    }
+    const signC = document.createElement('canvas');
+    signC.width = 512; signC.height = 160;
+    const sg = signC.getContext('2d');
+    sg.fillStyle = '#1a1c22';
+    sg.fillRect(0, 0, 512, 160);
+    sg.fillStyle = '#f2c12e';
+    sg.font = 'bold 78px Arial, sans-serif';
+    sg.textAlign = 'center';
+    sg.textBaseline = 'middle';
+    sg.fillText('KICKFLIP', 256, 82);
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 2.5),
+      new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(signC) }),
+    );
+    sign.position.set(RAMP.x, RAMP.base + 3.2, RAMP.zToe + 2.2);
+    sign.rotation.y = Math.PI;
+    ramp.add(sign);
+    scene.add(ramp);
+  }
 
   /** Spawn a fresh driveable car near (x,z) on the nearest road (or at the player). */
   function spawnCarNear(x, z, spec) {
@@ -485,7 +560,7 @@ export function buildCars(scene, roadTables) {
     parkCars,
     nearestRoad: (x, z, maxR) => nearestRoad(tables, x, z, maxR),
     places: [
-      { name: 'Scuderia Supercars', x: 1200, z: 560, kind: 'place' },
+      { name: 'Tesla Roadster', x: 1380, z: 400, kind: 'place' },
       { name: 'Austin Street Cars', x: 1750, z: 520, kind: 'place' },
       { name: 'Houston Street Cars', x: 2350, z: 1350, kind: 'place' },
       { name: 'New York Yellow Cabs', x: 12500, z: -7200, kind: 'place' },
@@ -516,6 +591,12 @@ function createGame(ctx, env) {
     pos: new THREE.Vector3(),
     heading: 0,
     v: 0,
+    vy: 0,
+    flying: false,
+    air: false,
+    flipT: 0,
+    roll: 0,
+    pitch: 0,
     braking: false,
     roadY: 0,
     camPos: new THREE.Vector3(), camInit: false,
@@ -529,10 +610,22 @@ function createGame(ctx, env) {
 
   function placeCarVisual() {
     g.car.position.set(g.pos.x, g.roadY, g.pos.z);
-    g.car.rotation.y = g.heading;
+    g.car.rotation.order = 'YXZ';
+    g.car.rotation.set(g.pitch, g.heading, g.roll);
     const spin = g.v * 0.05;
     const ws = g.car.userData.wheels;
     if (ws) for (const w of ws) w.rotation.x += spin;
+  }
+
+  function rampAt(x, z) {
+    if (Math.abs(x - RAMP.x) > RAMP.halfW) return null;
+    if (z < RAMP.zLip || z > RAMP.zToe) return null;
+    const t = (RAMP.zToe - z) / (RAMP.zToe - RAMP.zLip);
+    return { t, y: RAMP.base + t * RAMP.rise };
+  }
+
+  function onStuntPad() {
+    return Math.abs(g.pos.x - RAMP.x) < 16 && g.pos.z > RAMP.zLip - 6 && g.pos.z < RAMP.zToe + 36;
   }
 
   function start(parked) {
@@ -546,14 +639,22 @@ function createGame(ctx, env) {
     g.pos.copy(parked.group.position);
     g.heading = parked.group.rotation.y;
     g.v = 0;
+    g.vy = 0;
+    g.flying = false;
+    g.air = false;
+    g.flipT = 0;
+    g.roll = 0;
+    g.pitch = 0;
     const near = nearestRoad(roadTables, g.pos.x, g.pos.z);
-    g.roadY = near ? near.y : heightAt(g.pos.x, g.pos.z) + 0.12;
+    g.roadY = g.model === 'roadster' ? g.pos.y : (near ? near.y : heightAt(g.pos.x, g.pos.z) + 0.12);
     g.camInit = false;
     // you ride the chase cam — hide the walking avatar so it never clips the roof
     player.group.visible = false;
     if (player.vel) player.vel.set(0, 0, 0);
     setMode('car');
-    toast(`🚗 You're driving ${g.name}! W/↑ gas · S/↓ brake · A/D steer · E to get out`, 6000);
+    toast(g.model === 'roadster'
+      ? '🚀 Tesla Roadster! W gas · A/D steer · F to fly · Space up · Shift down · hit the ramp for a kickflip · E out'
+      : `🚗 You're driving ${g.name}! W/↑ gas · S/↓ brake · A/D steer · E to get out`, 7000);
   }
 
   function exit() {
@@ -578,61 +679,113 @@ function createGame(ctx, env) {
 
     const gas = keys.has('KeyW') || keys.has('ArrowUp');
     const brk = keys.has('KeyS') || keys.has('ArrowDown');
+    const up = keys.has('Space');
+    const down = keys.has('ShiftLeft') || keys.has('ShiftRight');
     let steer = 0;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) steer -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) steer += 1;
-    g.braking = brk && g.v > 0.2;
+    g.braking = brk && g.v > 0.2 && !g.flying;
 
-    // longitudinal
-    if (gas) g.v += ACCEL * dt;
-    else if (brk) {
+    const stunt = onStuntPad();
+    const airborne = g.flying || g.air;
+
+    if (gas) g.v += (g.flying ? 22 : ACCEL) * dt;
+    else if (brk && !g.flying) {
       if (g.v > 0.1) g.v -= BRAKE * dt;
-      else g.v -= REV_ACCEL * dt;              // roll into reverse
+      else g.v -= REV_ACCEL * dt;
+    } else if (brk && g.flying) {
+      g.v -= 16 * dt;
     } else {
       const d = (DRAG * Math.sign(g.v) + ROLL * g.v) * dt;
       if (Math.abs(d) > Math.abs(g.v)) g.v = 0; else g.v -= d;
     }
 
-    // where's the road? cap speed by how far off the asphalt we are
     const near = nearestRoad(roadTables, g.pos.x, g.pos.z);
     const nd = near ? near.d : Infinity;
-    let vcap = VMAX_GRASS;
-    if (near) vcap = nd <= ASPHALT_EDGE ? VMAX : (nd <= CORRIDOR ? VMAX_SHOULDER : VMAX_GRASS);
-    g.v = clamp(g.v, -REV_MAX, vcap);
-    if (nd > ASPHALT_EDGE) g.v *= (1 - 0.25 * dt);  // light grass drag (still driveable off-road)
+    let vcap = g.flying ? 42 : VMAX_GRASS;
+    if (!g.flying) {
+      if (stunt) vcap = VMAX;
+      else if (near) vcap = nd <= ASPHALT_EDGE ? VMAX : (nd <= CORRIDOR ? VMAX_SHOULDER : VMAX_GRASS);
+    }
+    g.v = clamp(g.v, g.flying ? -16 : -REV_MAX, vcap);
+    if (!airborne && !stunt && nd > ASPHALT_EDGE) g.v *= (1 - 0.25 * dt);
 
-    // steering: needs motion; eases off a touch at top speed; inverts in reverse.
-    // subtract so A/← turns left and D/→ turns right (same as the karts).
-    if (steer && Math.abs(g.v) > 0.25) {
-      const grip = 1 - 0.18 * (Math.abs(g.v) / VMAX);
-      g.heading -= steer * STEER_RATE * grip * dt * Math.sign(g.v) *
-        clamp(Math.abs(g.v) / 3, 0.5, 1);
+    if (steer && (g.flying || Math.abs(g.v) > 0.25)) {
+      const grip = 1 - 0.18 * (Math.abs(g.v) / (g.flying ? 42 : VMAX));
+      const dir = g.flying ? 1 : Math.sign(g.v || 1);
+      g.heading -= steer * STEER_RATE * grip * dt * dir *
+        (g.flying ? 1 : clamp(Math.abs(g.v) / 3, 0.5, 1));
     }
 
-    // integrate along heading
     g.pos.x += Math.sin(g.heading) * g.v * dt;
     g.pos.z += Math.cos(g.heading) * g.v * dt;
 
-    // soft road corridor: if you wander past the shoulder, slide back onto it and
-    // ease the nose toward whichever way down the road you were already pointing
-    // (so you can drive either direction — it never spins you around).
-    const near2 = nearestRoad(roadTables, g.pos.x, g.pos.z);
-    if (near2 && near2.d > CORRIDOR) {
-      near2.table.posAt(near2.s, _np);
-      const ux = (g.pos.x - _np.x) / near2.d, uz = (g.pos.z - _np.z) / near2.d;
-      g.pos.x = _np.x + ux * CORRIDOR;
-      g.pos.z = _np.z + uz * CORRIDOR;
-      near2.table.tanAt(near2.s, _t);
-      const th = Math.atan2(_t.x, _t.z);
-      const dh1 = angWrap(th - g.heading), dh2 = angWrap(th + Math.PI - g.heading);
-      const dh = Math.abs(dh1) < Math.abs(dh2) ? dh1 : dh2;
-      g.heading += clamp(dh, -0.06, 0.06);
-      g.v *= 0.7;
+    if (!airborne && !stunt) {
+      const near2 = nearestRoad(roadTables, g.pos.x, g.pos.z);
+      if (near2 && near2.d > CORRIDOR) {
+        near2.table.posAt(near2.s, _np);
+        const ux = (g.pos.x - _np.x) / near2.d, uz = (g.pos.z - _np.z) / near2.d;
+        g.pos.x = _np.x + ux * CORRIDOR;
+        g.pos.z = _np.z + uz * CORRIDOR;
+        near2.table.tanAt(near2.s, _t);
+        const th = Math.atan2(_t.x, _t.z);
+        const dh1 = angWrap(th - g.heading), dh2 = angWrap(th + Math.PI - g.heading);
+        const dh = Math.abs(dh1) < Math.abs(dh2) ? dh1 : dh2;
+        g.heading += clamp(dh, -0.06, 0.06);
+        g.v *= 0.7;
+      }
     }
 
-    // ride the road surface (or the bare terrain if somehow off it)
-    const ny = near2 || near;
-    g.roadY = ny ? ny.y : heightAt(g.pos.x, g.pos.z) + 0.12;
+    const ground = heightAt(g.pos.x, g.pos.z) + 0.12;
+    const ramp = rampAt(g.pos.x, g.pos.z);
+
+    if (g.flying) {
+      if (up) g.vy += 16 * dt;
+      else if (down) g.vy -= 16 * dt;
+      else g.vy *= Math.max(0, 1 - 2.4 * dt);
+      g.vy = clamp(g.vy, -18, 18);
+      g.roadY += g.vy * dt;
+      if (g.roadY < ground) { g.roadY = ground; g.vy = 0; }
+      g.pitch = clamp(-g.vy * 0.035, -0.4, 0.35);
+      g.roll = 0;
+      g.air = false;
+      g.flipT = 0;
+    } else if (g.air) {
+      g.vy -= 20 * dt;
+      g.roadY += g.vy * dt;
+      if (g.flipT > 0) {
+        g.flipT = Math.min(1, g.flipT + dt / 0.7);
+        g.roll = g.flipT * Math.PI * 2;
+        g.pitch = Math.sin(g.flipT * Math.PI) * 0.25;
+      }
+      const floor = ramp ? ramp.y + 0.15 : ground;
+      if (g.roadY <= floor && g.vy <= 0) {
+        g.roadY = floor;
+        g.vy = 0;
+        g.air = false;
+        const did = g.flipT >= 0.9;
+        g.flipT = 0;
+        g.roll = 0;
+        g.pitch = 0;
+        if (did) toast('🛹 KICKFLIP!', 2200);
+      }
+    } else {
+      if (ramp) {
+        g.roadY = ramp.y + 0.1;
+        g.pitch = -0.42;
+        if (ramp.t > 0.88 && g.v > 11 && Math.cos(g.heading) < -0.35) {
+          g.air = true;
+          g.flipT = 0.04;
+          g.vy = Math.min(16, g.v * 0.48);
+          g.roadY = ramp.y + 0.4;
+        }
+      } else {
+        const ny = nearestRoad(roadTables, g.pos.x, g.pos.z);
+        g.roadY = stunt ? ground : (ny ? ny.y : ground);
+        g.pitch = 0;
+        g.roll = 0;
+      }
+    }
     placeCarVisual();
   }
 
@@ -661,7 +814,11 @@ function createGame(ctx, env) {
       color: g.color,
       speedMph: Math.round(Math.abs(g.v) * 2.237),
       braking: g.braking,
-      prompt: `🚗 ${g.name} · W/↑ gas · S/↓ brake · A/D steer · E to get out`,
+      prompt: g.flying
+        ? `🚀 Flying the Roadster · Space up · Shift down · F to land · E out`
+        : (g.model === 'roadster'
+          ? `🚀 Tesla Roadster · W gas · F fly · ramp = kickflip · E out`
+          : `🚗 ${g.name} · W/↑ gas · S/↓ brake · A/D steer · E to get out`),
       x: g.pos.x,
       y: g.roadY,
       z: g.pos.z,
@@ -672,6 +829,25 @@ function createGame(ctx, env) {
 
   function onKeyDown(code) {
     if (!g.active) return;
+    if (code === 'KeyF') {
+      if (g.model !== 'roadster') {
+        toast('Only the Tesla Roadster can fly. Press G and pick it.', 3500);
+        return;
+      }
+      g.flying = !g.flying;
+      g.roll = 0;
+      g.flipT = 0;
+      if (g.flying) {
+        g.air = false;
+        g.vy = 4;
+        toast('🚀 Flying! Space goes up, Shift comes down, F lands.', 4000);
+      } else {
+        g.air = g.roadY > heightAt(g.pos.x, g.pos.z) + 1.2;
+        g.pitch = 0;
+        toast(g.air ? 'Coming down.' : 'Wheels on the ground.', 2500);
+      }
+      return;
+    }
     if (code === 'KeyE' || code === 'Escape') exit();
   }
 

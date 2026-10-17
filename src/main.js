@@ -6295,6 +6295,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
         { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
+        { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
         { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
         { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
         { name: 'Montana', state: 'MT · Billings' },
@@ -6678,6 +6679,13 @@ initTeleportMenu((name) => {
       localStorage.setItem('tcnm_discovered', JSON.stringify([...discovered]));
     } catch (e) { /* ignore */ }
     toast('🕵 Welcome to Shadow Key! Walk up to an agent in a dark suit and press E for a secret mission.', 8000);
+    return;
+  }
+  if (name === 'Tesla Roadster') {
+    hideTeleportMenu();
+    warmTerrain(1372, 408);
+    player.spawn(1372, 408);
+    toast('🚀 Tesla Roadster is the red convertible. Press E to drive, F to fly. Aim at the ramp and go fast for a kickflip.', 8000);
     return;
   }
   if (name === 'Crystal Mine') {
