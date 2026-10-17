@@ -209,28 +209,86 @@ function buildTesla(color) {
   return g;
 }
 
-// 2008-style Roadster: low open two-seater, round lamps, no roof. Nose toward +Z.
-function buildRoadster(color = 0xc41218) {
+// The Roadster from the October 2026 reveal: white wedge, dark canopy,
+// raised rear wing, and cold-air thrusters you can see.
+function buildRoadster() {
   const g = new THREE.Group();
-  const SKIRT = 0x141416;
+  const WHITE = 0xf3f4f6;
+  const BLACK = 0x14161a;
+  const GLASS = 0x1c1816;
+  const GOLD = 0xc6a15a;
   g.add(bodyMesh([
-    { geo: B(1.78, 0.22, 3.85), color: SKIRT, y: 0.28, z: 0.05 },
-    { geo: B(1.74, 0.32, 3.55), color, y: 0.5, z: 0.02 },
-    { geo: wedgeGeo(1.66, 0.26, 0.72), color, y: 0.46, z: 1.82 },
-    { geo: B(1.5, 0.16, 1.15), color: 0x1a1c20, y: 0.72, z: -0.2 },
-    { geo: B(0.46, 0.28, 0.46), color: 0x2a2420, x: -0.36, y: 0.86, z: -0.15 },
-    { geo: B(0.46, 0.28, 0.46), color: 0x2a2420, x: 0.36, y: 0.86, z: -0.15 },
-    { geo: B(0.16, 0.34, 0.16), color: 0x111214, y: 0.78, z: -0.15 },
-    { geo: B(1.42, 0.34, 0.08), color: 0xb7d7ea, y: 0.92, z: 0.55, rx: -0.7 },
-    { geo: CYL(0.13, 0.13, 0.1, 12), color: 0xfff4c8, x: -0.46, y: 0.58, z: 1.78, rx: HALF_PI },
-    { geo: CYL(0.13, 0.13, 0.1, 12), color: 0xfff4c8, x: 0.46, y: 0.58, z: 1.78, rx: HALF_PI },
-    { geo: B(0.55, 0.1, 0.08), color: 0xff2430, x: -0.4, y: 0.55, z: -1.9 },
-    { geo: B(0.55, 0.1, 0.08), color: 0xff2430, x: 0.4, y: 0.55, z: -1.9 },
-    { geo: B(0.22, 0.08, 0.16), color: SKIRT, x: -0.92, y: 0.78, z: 0.35 },
-    { geo: B(0.22, 0.08, 0.16), color: SKIRT, x: 0.92, y: 0.78, z: 0.35 },
+    { geo: B(1.86, 0.14, 4.35), color: BLACK, y: 0.2, z: 0.02 },
+    { geo: B(1.78, 0.28, 3.55), color: WHITE, y: 0.4, z: -0.15 },
+    { geo: wedgeGeo(1.62, 0.34, 1.35), color: WHITE, y: 0.4, z: 1.72 },
+    { geo: B(1.7, 0.05, 0.42), color: BLACK, y: 0.16, z: 2.22 },
+    { geo: taperBoxGeo(1.5, 2.15, 1.15, 1.35, 0.3), color: GLASS, y: 0.72, z: 0.15 },
+    { geo: wedgeGeo(1.42, 0.2, 0.7), color: GLASS, y: 0.62, z: 1.22 },
+    { geo: B(1.55, 0.16, 0.9), color: WHITE, y: 0.62, z: -1.35 },
+    { geo: B(0.08, 0.22, 0.08), color: BLACK, x: -0.42, y: 0.95, z: -1.72 },
+    { geo: B(0.08, 0.22, 0.08), color: BLACK, x: 0.42, y: 0.95, z: -1.72 },
+    { geo: B(1.55, 0.07, 0.48), color: WHITE, y: 1.12, z: -1.95, rx: -0.42 },
+    { geo: B(1.62, 0.32, 0.42), color: BLACK, y: 0.32, z: -2.12 },
+    { geo: B(0.16, 0.05, 0.08), color: 0xff8a2a, x: -0.9, y: 0.48, z: 0.7 },
+    { geo: B(0.16, 0.05, 0.08), color: 0xff8a2a, x: 0.9, y: 0.48, z: 0.7 },
   ]));
-  addWheels(g, [[-0.86, 1.2], [0.86, 1.2], [-0.86, -1.22], [0.86, -1.22]], 0.34);
+  const bar = new THREE.Mesh(
+    new THREE.BoxGeometry(1.42, 0.07, 0.05),
+    new THREE.MeshBasicMaterial({ color: 0xff2438 }),
+  );
+  bar.position.set(0, 0.64, -2.08);
+  g.add(bar);
+
+  const ringGeo = CYL(0.1, 0.1, 0.07, 10);
+  const holeGeo = CYL(0.055, 0.055, 0.09, 8);
+  const ringMat = new THREE.MeshLambertMaterial({ color: GOLD });
+  const holeMat = new THREE.MeshLambertMaterial({ color: 0x07080a });
+  const rear = [];
+  for (const x of [-0.52, -0.2, 0.2, 0.52]) {
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = HALF_PI;
+    ring.position.set(x, 0.3, -2.28);
+    g.add(ring);
+    const hole = new THREE.Mesh(holeGeo, holeMat);
+    hole.rotation.x = HALF_PI;
+    hole.position.set(x, 0.3, -2.3);
+    g.add(hole);
+    rear.push(makePlume(g, x, 0.3, -2.36, 'back'));
+  }
+  const down = [];
+  for (const [x, z] of [[-0.7, 1.15], [0.7, 1.15], [-0.7, -1.2], [0.7, -1.2]]) {
+    down.push(makePlume(g, x, 0.12, z, 'down'));
+  }
+  g.userData.thrusters = { rear, down };
+
+  addWheels(g, [[-0.9, 1.28], [0.9, 1.28], [-0.9, -1.4], [0.9, -1.4]], 0.38);
   return g;
+}
+
+function makePlume(parent, x, y, z, dir) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.15, 1, 8),
+    new THREE.MeshBasicMaterial({ color: 0xf7fbff, transparent: true, opacity: 0.8, depthWrite: false }),
+  );
+  mesh.position.set(x, y, z);
+  if (dir === 'back') mesh.rotation.x = -HALF_PI;
+  mesh.scale.set(1, 0.01, 1);
+  mesh.visible = false;
+  mesh.userData.base = { x, y, z, dir };
+  parent.add(mesh);
+  return mesh;
+}
+
+function posePlumes(list, len) {
+  for (const p of list) {
+    const b = p.userData.base;
+    const on = len > 0.15;
+    p.visible = on;
+    if (!on) continue;
+    p.scale.y = len;
+    if (b.dir === 'back') p.position.z = b.z - len * 0.5;
+    else p.position.y = b.y - len * 0.5;
+  }
 }
 
 // Compact sedan / taxi body
@@ -355,7 +413,7 @@ const PARKED_SPEC = [
   { anchor: [1500, 410], model: 'tesla', color: 0x1d1d22, name: 'a Midnight Tesla' },
   { anchor: [1440, 400], model: 'tesla', color: 0x2a5bd7, name: 'a Blue Tesla' },
   // stunt strip just west of the factory — nose points at the kickflip ramp
-  { anchor: [1380, 400], model: 'roadster', color: 0xc41218, name: 'the Tesla Roadster', sit: true, heading: Math.PI },
+  { anchor: [1380, 400], model: 'roadster', color: 0xf4f6f8, name: 'the Tesla Roadster', sit: true, heading: Math.PI },
   // Austin area
   { anchor: [1700, 500], model: 'taxi', color: 0xf2c41a, name: 'an Austin taxi' },
   { anchor: [1850, 520], model: 'sedan', color: 0x3a7fd6, name: 'an Austin sedan' },
@@ -787,6 +845,13 @@ function createGame(ctx, env) {
       }
     }
     placeCarVisual();
+    const thr = g.car.userData.thrusters;
+    if (thr) {
+      const rear = g.flying ? 2.6 : (g.air ? 1.8 : (gas && g.v > 1 ? 1.15 : 0));
+      const lift = g.flying ? (up ? 1.9 : 0.75) : 0;
+      posePlumes(thr.rear, rear);
+      posePlumes(thr.down, lift);
+    }
   }
 
   // ---- chase camera (mirrors golf/karting updateCamera contract) ----------
