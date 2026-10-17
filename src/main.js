@@ -1055,6 +1055,66 @@ const photoMode = initPhotoMode(() => {
 });
 // Clean walk: strip the sidebar + HUD chrome so you can just wander the world
 const hideUi = initHideUi();
+
+// Heart Line: the default way off the main line at the Colorado summit.
+// You peel off, go through Reno, Sacramento, San Francisco, Los Angeles and
+// Las Vegas, then the track puts you back on the primary line.
+const tableHeart = (() => {
+  const sLeave = tableWB.closestS(-2012, 10);
+  const sJoin = tableWB.closestS(-1880, 140);
+  const hold = new THREE.Vector3();
+  const pts = [];
+  for (let d = 80; d >= 0; d -= 20) {
+    tableWB.posAt(wrap(sLeave - d, tableWB.L), hold);
+    pts.push([hold.x, hold.y, hold.z]);
+  }
+  pts.push(
+    [-2300, 38, -140],
+    [-2800, 30, -600],
+    [-3800, 22, -1200],
+    [-5600, 16, -1700],
+    [-7800, 13, -2000],
+    [-9600, 12, -2200],
+    [-10650, 11, -2360],
+    [-11600, 13, -1600],
+    [-12420, 9, -1100],
+    [-12780, 8, -980],
+    [-13420, 7, -1300],
+    [-14040, 6, -1600],
+    [-14420, 6, -1750],
+    [-14460, 6, -700],
+    [-14040, 6, 500],
+    [-13440, 7, 1700],
+    [-12850, 8, 3000],
+    [-12040, 9, 2680],
+    [-11240, 10, 2100],
+    [-10420, 10, 1480],
+    [-9600, 14, 800],
+    [-8000, 20, 360],
+    [-6000, 28, 220],
+    [-4200, 34, 180],
+    [-3000, 37, 200],
+    [-2400, 38, 180],
+  );
+  for (let d = 70; d >= 0; d -= 14) {
+    tableWB.posAt(wrap(sJoin - d, tableWB.L), hold);
+    pts.push([hold.x, hold.y, hold.z]);
+  }
+  const table = new OpenTrack(pts);
+  table.__heartLeave = sLeave;
+  table.__heartJoin = sJoin;
+  scene.add(buildTrackMeshes(table, { closed: false }));
+  const at = (x, z, name) => ({ name, s: table.closestS(x, z) });
+  table.__stops = [
+    at(-10650, -2360, 'Reno'),
+    at(-12780, -980, 'Sacramento'),
+    at(-14420, -1750, 'San Francisco'),
+    at(-12850, 3000, 'Los Angeles'),
+    at(-10420, 1480, 'Las Vegas'),
+  ];
+  return table;
+})();
+
 {
   const sample = (trackLike, s0, s1, step) => {
     const pts = [];
@@ -1071,6 +1131,7 @@ const hideUi = initHideUi();
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.55)', width: 2 },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
+    { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2 },
     // the two branch routes — solid but dimmer
     ...branchViews.map(v => ({ pts: sample(v, 0, v.L, 25), color: 'rgba(255,255,255,0.38)', width: 2 })),
     // the secret spurs — faint dashed loops so you can go hunting
@@ -1181,6 +1242,28 @@ for (const y of yards) {
   branchJoinS.set(tableWimberley, sJoinWim);
 }
 
+// Heart Line: default switch at the Colorado summit. Thrown to the branch, so
+// a train on the primary line goes out through the western cities and Vegas,
+// then the end of the line sets it back down on the main.
+{
+  const sLeave = tableHeart.__heartLeave;
+  const sJoin = tableHeart.__heartJoin;
+  const sOn = Math.min(tableHeart.L - 40, tableHeart.closestS(-2012, 10) + 8);
+  const stand = buildSwitchStand(scene, tableWB, sLeave);
+  const heartJ = {
+    name: 'Heart Junction', branchLabel: 'Heart Line', x: -2012, z: 10, state: 'branch', stand,
+    entries: [{ table: tableWB, s: sLeave, branch: { table: tableHeart, s: sOn }, straight: null }],
+  };
+  junctions.push(heartJ);
+  setJunction(heartJ, 'branch', true);
+  alwaysJoins.push({
+    table: tableHeart, s: tableHeart.L - 18,
+    target: { table: tableWB, s: sJoin },
+    label: 'Back on the main line!',
+  });
+  reverseExits.push({ table: tableHeart, s: Math.max(8, sOn - 4), target: { table: tableWB, s: sLeave } });
+}
+
 // --- Aspen Branch: a dead-end climbing spur off the Hill Country Loop -----------
 // A switch on the loop at [-820,720] sends you UP the branch — over the badlands,
 // climbing the flank of the Aspen range — to the terminal at Aspen Village. It's a
@@ -1232,7 +1315,9 @@ function doTransfer(e, target, overshoot, label) {
     const sd = target.table.__siding;
     e.controller = sd
       ? new SidingController(train, sd)
-      : new NpcController(train, stopsFor(train.table, train.length), { cruise: e.def.cruise, dwell: 20 });
+      : new NpcController(train, (target.table.__stops && target.table.__stops.length >= 2)
+        ? target.table.__stops.map((st) => ({ name: st.name, s: st.s + train.length / 2 }))
+        : stopsFor(train.table, train.length), { cruise: e.def.cruise, dwell: 20 });
   }
   const involved = (mode === 'drive' && e === activeEntry) ||
     (player.riding && train.cars.includes(player.riding));
