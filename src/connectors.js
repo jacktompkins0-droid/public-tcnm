@@ -299,6 +299,10 @@ export function createConnectors(scene, tablesByRoute) {
         target: { table: link.toT, s: sTo },
         label: link.name,
       });
+      reverseExits.push({
+        table: link.go, s: Math.max(8, sGoIn - 2),
+        target: { table: link.fromT, s: sFrom },
+      });
       const standB = buildSwitchStand(scene, link.toT, sTo);
       junctions.push({
         name: link.name,
@@ -313,6 +317,10 @@ export function createConnectors(scene, tablesByRoute) {
         table: link.back, s: sBackOut,
         target: { table: link.fromT, s: sFrom },
         label: link.name,
+      });
+      reverseExits.push({
+        table: link.back, s: Math.max(8, sBackIn - 2),
+        target: { table: link.toT, s: sTo },
       });
     }
 
@@ -340,7 +348,7 @@ export function createConnectors(scene, tablesByRoute) {
     }
   }
 
-  function wireHeart(mineTable, junctions, alwaysJoins, buildSwitchStand) {
+  function wireHeart(mineTable, junctions, alwaysJoins, reverseExits, buildSwitchStand) {
     const link = { ...heart, fromT: mineTable };
     let sFrom = link.fromT.closestS(link.from.x, link.from.z);
     const sTo = link.toT.closestS(link.to.x, link.to.z);
@@ -354,12 +362,14 @@ export function createConnectors(scene, tablesByRoute) {
       entries: [{ table: link.fromT, s: sFrom, branch: { table: link.go, s: sGoIn }, straight: null }],
     });
     alwaysJoins.push({ table: link.go, s: sGoOut, target: { table: link.toT, s: sTo }, label: link.name });
+    reverseExits.push({ table: link.go, s: Math.max(8, sGoIn - 2), target: { table: link.fromT, s: sFrom } });
     junctions.push({
       name: link.name, branchLabel: link.name, x: link.to.x, z: link.to.z, state: 'main',
       stand: buildSwitchStand(scene, link.toT, sTo),
       entries: [{ table: link.toT, s: sTo, branch: { table: link.back, s: sBackIn }, straight: null }],
     });
     alwaysJoins.push({ table: link.back, s: sBackOut, target: { table: link.fromT, s: sFrom }, label: link.name });
+    reverseExits.push({ table: link.back, s: Math.max(8, sBackIn - 2), target: { table: link.toT, s: sTo } });
   }
 
   return { tables, vaults, wire, wireHeart };

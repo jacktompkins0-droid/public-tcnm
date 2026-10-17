@@ -1197,7 +1197,7 @@ for (const y of yards) {
 connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
 connectors.wireHeart(
   arkansasFx.lines.find((ln) => ln.id === 'colorado').table,
-  junctions, alwaysJoins, buildSwitchStand,
+  junctions, alwaysJoins, reverseExits, buildSwitchStand,
 );
 
 function setJunction(j, state, quiet) {
@@ -1245,14 +1245,17 @@ function checkTransfers() {
     const open = !!train.table.open;
     const prev = e._prevS ?? train.sFront;
 
-    // dead-end bumpers on open track
+    // dead-end bumpers on open track. The low end yields to a reverse exit,
+    // so backing out of a link or a spur actually puts you back on the line.
     if (open) {
       if (train.v > 0 && train.sFront > L - 5) {
         train.sFront = L - 5; train.v = 0; train.throttleNotch = 0; train.place();
         if (mode === 'drive' && e === activeEntry) toast('End of track! (R to reverse out)');
       }
       if (train.v < 0 && train.sFront - train.length < 3) {
-        train.sFront = train.length + 3; train.v = 0; train.place();
+        const wayOut = reverseExits.some((ex) => ex.table === train.table && ex.s < prev + 1);
+        if (wayOut) train.sFront = Math.min(train.sFront, 1);
+        else { train.sFront = train.length + 3; train.v = 0; train.place(); }
       }
     }
 
@@ -1285,21 +1288,44 @@ function checkTransfers() {
           }
         }
       }
-    } else if (train.v < 0 && open) {
-      // backing a spur out onto the main line
-      for (const ex of reverseExits) {
-        if (ex.table !== train.table) continue;
-        if (prev >= ex.s - 0.001 && train.sFront < ex.s) {
-          const back = ex.s - train.sFront;
-          train.track = ex.target.table;
-          train.sFront = wrap(ex.target.s - back, ex.target.table.L);
-          train.place();
-          if (e.controller) {
-            e.controller = new NpcController(train, stopsFor(train.table, train.length),
-              { cruise: e.def.cruise, dwell: 20 });
+    } else if (train.v < 0) {
+      let backed = false;
+      if (open) {
+        for (const ex of reverseExits) {
+          if (ex.table !== train.table) continue;
+          if (prev >= ex.s - 0.001 && train.sFront < ex.s) {
+            const back = ex.s - train.sFront;
+            train.track = ex.target.table;
+            train.sFront = wrap(ex.target.s - back, ex.target.table.L);
+            train.place();
+            if (e.controller) {
+              e.controller = new NpcController(train, stopsFor(train.table, train.length),
+                { cruise: e.def.cruise, dwell: 20 });
+            }
+            if (mode === 'drive' && e === activeEntry) toast('Backed out onto the line!');
+            backed = true;
+            break;
           }
-          if (mode === 'drive' && e === activeEntry) toast('Backed out onto the main line!');
-          break;
+        }
+      }
+      // a thrown switch works from either direction, so you can enter a loop and leave it
+      if (!backed) {
+        const moved = open ? prev - train.sFront : wrap(prev - train.sFront, L);
+        if (moved > 0 && moved < 80) {
+          for (const j of junctions) {
+            if (j.state !== 'branch') continue;
+            for (const en of j.entries) {
+              if (en.table !== train.table || !en.branch) continue;
+              const dCross = open ? prev - en.s : wrap(prev - en.s, L);
+              if (dCross >= -0.001 && dCross <= moved + 0.001) {
+                doTransfer(e, en.branch, Math.max(4, moved - dCross), `Taking the ${j.branchLabel}!`);
+                train.v = Math.max(2, Math.abs(train.v));
+                backed = true;
+                break;
+              }
+            }
+            if (backed) break;
+          }
         }
       }
     }
