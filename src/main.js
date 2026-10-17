@@ -5256,6 +5256,12 @@ const kartGame = kartFx.createGame({ scene, player, camera, setMode, toast, keys
 
 // --- 🚗 Drivable street cars: hop into a parked car and drive the roads --------
 const carGame = carsFx.createGame({ scene, player, camera, setMode, toast, keys });
+
+function enterRoadster() {
+  const car = carsFx.cars.find((c) => c.model === 'roadster');
+  if (!car) { toast('The Tesla Roadster is not out right now.'); return; }
+  carGame.start(car);
+}
 // HUD shortcut: always grab a car near you (or on the nearest road)
 {
   const btn = document.createElement('div');
@@ -6496,6 +6502,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE') tryExitRocket();
   } else if (mode === 'walk') {
     if (e.code === 'KeyF') toggleFlashlight();
+    if (e.code === 'KeyR') enterRoadster();
     if (e.code === 'KeyE' && nearestAction) nearestAction.go();
   } else if (mode === 'fly') {
     if (flight && flight.manual) {
