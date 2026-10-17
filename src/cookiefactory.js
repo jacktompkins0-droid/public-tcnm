@@ -7,7 +7,7 @@ import { heightAt, addBlocker, addWalkable, addRoomWalls } from './world.js';
 import { taperBoxGeo } from './shapes.js';
 import { treatChime } from './audio.js';
 
-export const COOKIE_AT = { x: 1720, z: -400 };
+export const COOKIE_AT = { x: 1540, z: -560 };
 
 const CREAM = 0xf4e7c8;
 const BROWN = 0x6b3a22;

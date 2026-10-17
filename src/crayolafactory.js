@@ -18,7 +18,7 @@ const C = (r, h, seg = 12) => new THREE.CylinderGeometry(r, r, h, seg);
 const CONE = (r, h, seg = 12) => new THREE.ConeGeometry(r, h, seg);
 
 // --- the factory site --------------------------------------------------------
-const HX = 1000, HZ = -330;          // crayon-box hall center
+const HX = 760, HZ = -560;           // south of the main line, clear of the farm
 const BRAND_YELLOW = 0xffd21a;
 const BRAND_GREEN = 0x00a651;
 const WRAP = 0x222226;               // black crayon-wrapper bands

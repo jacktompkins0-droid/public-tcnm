@@ -576,15 +576,15 @@ export const TUNNELS = [
 // landmark keep-outs). Private strip ≈ 42×270 m; leave ~30 m+ free around it.
 export const AIRPORTS = [
   // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
-  { id: 'sa', name: 'San Antonio Field', x: 250, z: 1000, yaw: 0.3 },
+  { id: 'sa', name: 'San Antonio Field', x: 80, z: 760, yaw: 0.3 },
   { id: 'austin', name: 'Austin Municipal', x: 2250, z: 620, yaw: -0.6 },
-  { id: 'telluride', name: 'Telluride Mesa Strip', x: -3350, z: -1390, yaw: 1.2 },
-  { id: 'aspen', name: 'Aspen / Sardy Field', x: -850, z: 1900, yaw: 0, jet: 'nicholas', fbo: true },
+  { id: 'telluride', name: 'Telluride Mesa Strip', x: -3620, z: -1760, yaw: 1.2 },
+  { id: 'aspen', name: 'Aspen / Sardy Field', x: -520, z: 2140, yaw: 0, jet: 'nicholas', fbo: true },
   // north of the main line, west of Bandera Junction — clear of farm spur / Crayola
   // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
   { id: 'bandera', name: 'Bandera Regional', x: 900, z: 90, yaw: 1.3, jet: 'netjets' },
   // east of the beach, clear of the Houston Line balloon
-  { id: 'sandypier', name: 'Sandy Pier Seaside', x: 1680, z: 480, yaw: 0.8, jet: 'nicholas' },
+  { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2140, z: 240, yaw: 0.8, jet: 'nicholas' },
   { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1700, yaw: 1.8 },
   { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1250, yaw: 0.4 },
   { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
@@ -769,7 +769,7 @@ export const FLAT_PADS = [
   { x: 650, z: 480, r: 130, y: 4.0 },    // Six Flags
   { x: 500, z: 880, r: 145, y: 7.0 },    // Hadley Ella Victory theme park
   { x: 3650, z: 2080, r: 120, y: 4.2 },  // Shadow Key spy island
-  { x: 430, z: 470, r: 110, y: 5.5 },    // salt factory
+  { x: 430, z: 470, r: 70, y: 5.5 },     // salt factory
   { x: -960, z: -515, r: 60, y: 23 },    // old mine portal bench
   { x: 1480, z: 420, r: 120, y: 2.4 },   // car factory
   { x: 1860, z: -430, r: 90, y: 1.2 },   // harbor approach
@@ -784,23 +784,23 @@ export const FLAT_PADS = [
   { x: 1190, z: -310, r: 165, y: 2.8 },  // Lone Star Farm — level farmyard inside the farm spur loop
   { x: 320, z: 1290, r: 140, y: 9 },     // San Antonio
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
-  { x: 250, z: 1000, r: 320, y: 9 },     // San Antonio Field (airport) — 3× pad
-  { x: 2250, z: 620, r: 320, y: 1.6 },   // Austin Municipal (airport)
-  { x: -3350, z: -1390, r: 420, y: 58 }, // Telluride Mesa Strip (airport)
-  { x: -850, z: 1900, r: 420, y: 14 },   // Aspen / Sardy Field (private FBO)
+  { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
+  { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
+  { x: -3620, z: -1760, r: 160, y: 56 }, // Telluride Mesa Strip — south of town
+  { x: -520, z: 2140, r: 160, y: 16 },   // Aspen / Sardy Field — east of the ski town
   { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
-  { x: 1000, z: -315, r: 130, y: 2.5 },  // Crayola Factory (Texas plains, main line)
-  { x: 900, z: 90, r: 320, y: 2.5 },     // Bandera Regional — south of the main line
-  { x: 1680, z: 480, r: 320, y: 1.8 },   // Sandy Pier Seaside — west of the Houston Line
-  { x: -150, z: -1700, r: 320, y: 10.5 },// Pinewood Bush Strip (airport)
+  { x: 760, z: -560, r: 70, y: 3.2 },    // Crayola Factory — south of the main line, clear of the farm
+  { x: 900, z: 90, r: 160, y: 2.5 },     // Bandera Regional
+  { x: 2140, z: 240, r: 160, y: 2.2 },   // Sandy Pier Seaside — clear of the car factory
+  { x: -150, z: -1700, r: 160, y: 10.5 },// Pinewood Bush Strip
   { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
-  { x: 2030, z: 1250, r: 320, y: 4.5 },  // Houston Hobby Airport
-  { x: 2150, z: 1720, r: 320, y: 5.0 },  // Galveston Field
-  { x: 1580, z: 1980, r: 250, y: 3.2 },  // Houston Gulf Gateway — west of the bay
-  { x: 3520, z: 700, r: 240, y: 2.0 },   // Austin–Bergstrom — east of Austin, clear of the Air Depot
-  { x: 1250, z: 1450, r: 240, y: 7.5 },  // San Antonio International — east of the depot, clear of the spaceport
-  { x: -3050, z: -1560, r: 480, y: 54 }, // Telluride Regional (public hub)
-  { x: -1300, z: 1980, r: 920, y: 72 },  // Aspen Mountain Regional — south of the ski loop, on the new land
+  { x: 2030, z: 1250, r: 170, y: 4.5 },  // Houston Hobby Airport
+  { x: 2150, z: 1720, r: 170, y: 5.0 },  // Galveston Field
+  { x: 1580, z: 1980, r: 220, y: 3.2 },  // Houston Gulf Gateway
+  { x: 3520, z: 700, r: 220, y: 2.0 },   // Austin–Bergstrom
+  { x: 1250, z: 1450, r: 200, y: 7.5 },  // San Antonio International
+  { x: -3050, z: -1560, r: 300, y: 54 }, // Telluride Regional
+  { x: -1300, z: 1980, r: 340, y: 72 },  // Aspen Mountain Regional
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
   { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
@@ -819,9 +819,9 @@ export const FLAT_PADS = [
   { x: -14100, z: -1750, r: 100, y: 5 }, // San Francisco
   { x: -12850, z: 2700, r: 100, y: 7 },  // Los Angeles
   { x: -10550, z: 1720, r: 70, y: 10 },  // Las Vegas depot
-  { x: -10687, z: 1523, r: 200, y: 10 }, // Las Vegas strip (north of the rail)
-  { x: 1780, z: -220, r: 100, y: 1.8 },  // Bandera Event Fairgrounds (seasonal festivals)
-  { x: 1720, z: -400, r: 46, y: 1.7 },   // Cookie Factory — dry land south of the bay, west of the harbor spur
+  { x: -10687, z: 1523, r: 120, y: 10 }, // Las Vegas strip — kept off the depot
+  { x: 1780, z: -220, r: 90, y: 1.8 },   // Bandera Event Fairgrounds
+  { x: 1540, z: -560, r: 48, y: 2.4 },   // Cookie Factory — south of the fairgrounds
   { x: 7620, z: 4080, r: 280, y: 18 },  // Billings — street, grain elevator, horse pasture, depot
 ];
 
