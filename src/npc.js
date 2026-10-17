@@ -57,6 +57,7 @@ export class NpcController {
       train.v = 0;
       if (this.dwellT <= 0) {
         this.state = 'run';
+        this.leftS = train.sFront;
         this.stopIdx = (this.stopIdx + 1) % this.stops.length;
       }
       train.update(0.0001);
@@ -65,9 +66,10 @@ export class NpcController {
 
     const stopS = this.stops[this.stopIdx].s;
     const dist = wrap(stopS - train.sFront, L);
-
-    // arrived?
-    if (dist < 1.4 || dist > L - 40) {
+    // A one-stop train (the Vegas locals) used to snap right back onto the
+    // platform. Let it roll clear before it can arrive again.
+    const leaving = this.leftS != null && wrap(train.sFront - this.leftS, L) < 80;
+    if (!leaving && (dist < 1.4 || dist > L - 40)) {
       train.sFront = stopS;
       train.v = 0;
       this.state = 'dwell';
