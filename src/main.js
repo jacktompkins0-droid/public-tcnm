@@ -6684,7 +6684,7 @@ initTeleportMenu((name) => {
     hideTeleportMenu();
     warmTerrain(arkansasFx.spawn.x, arkansasFx.spawn.z);
     player.spawn(arkansasFx.spawn.x, arkansasFx.spawn.z);
-    toast('⛏ Crystal Mine. Walk into the elevator and press E. A mine train waits on each tunnel.', 7500);
+    toast('⛏ Crystal Mine. Ride the elevator down, then walk the hall to the tracks.', 7500);
     return;
   }
   if (name === 'Big Mine') {

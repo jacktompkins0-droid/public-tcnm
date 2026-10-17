@@ -296,6 +296,33 @@ export function buildArkansas(scene) {
   addInterior(800, -452, 0, 2.4, 2.4, FLOOR, 0.2);
   addWalkable(800, -452, 0, 2.1, 2.1, FLOOR + 0.05);
 
+  // The cage used to stop a step short of the station. This hall joins them
+  // so you can walk straight from the elevator to the tracks.
+  const hall = [];
+  box(hall, 14, 0.35, 48, 800, FLOOR - 0.05, -472, 0x6e5438);
+  box(hall, 0.7, 5.4, 46, 793.1, FLOOR + 2.6, -472, ROCK);
+  box(hall, 0.7, 5.4, 46, 806.9, FLOOR + 2.6, -472, ROCK);
+  box(hall, 14.4, 0.45, 48, 800, FLOOR + 5.3, -472, 0x2a2622);
+  const hallMesh = new THREE.Mesh(
+    mergeParts(hall),
+    new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+  );
+  hallMesh.matrixAutoUpdate = false;
+  hallMesh.updateMatrix();
+  scene.add(hallMesh);
+  addBlocker(793.1, -472, 0, 0.45, 23, 1);
+  addBlocker(806.9, -472, 0, 0.45, 23, 1);
+  addInterior(800, -472, 0, 6.2, 25, FLOOR, -0.3);
+  addWalkable(800, -472, 0, 5.4, 24, FLOOR + 0.05);
+  for (const hz of [-458, -486]) {
+    const hl = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 0.18, 1.2),
+      new THREE.MeshLambertMaterial({ color: LAMP, emissive: 0x886622 }),
+    );
+    hl.position.set(800, FLOOR + 4.6, hz);
+    scene.add(hl);
+  }
+
   const signC = document.createElement('canvas');
   signC.width = 512; signC.height = 128;
   const sg = signC.getContext('2d');
