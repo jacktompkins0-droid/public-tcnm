@@ -586,17 +586,14 @@ export const AIRPORTS = [
 // BIG public airports — the big cities plus the two mountain resorts. NPC
 // airliners fly between these on their own; you can't pilot them, but you can
 // RIDE along as a passenger. Kept apart from the little private fields above
-// (different network). Big runway ≈ 90×660 m — hubs must stay well clear of
-// each other, stations, and cities. Houston hub sits NW of the city on open
-// plain; Austin hub sits between Austin & Houston (not stacked on Houston's
-// strip); SA hub sits NE of San Antonio station (was E–W across the depot).
-// Aspen's hub sits on a high mesa on the WEST shoulder of the Snow Line shelf
-// (y≈72), runway N–S so its climb/approach corridors run out over open ground,
-// clear of the resort's twin peaks to the NE.
+// (different network). Big runway ≈ 90×660 m — the three Texas hubs used to
+// sit on top of each other between San Antonio and Houston. They are split
+// now: San Antonio stays by that city, Austin–Bergstrom is east of Austin on
+// the coastal plain, and Houston Gulf Gateway is west of Galveston Bay.
 export const PUBLIC_AIRPORTS = [
-  { id: 'hub_houston',   name: 'Houston Intercontinental', city: 'HOUSTON',     x: 1400,  z: 1850,  yaw: 0.0,    y: 3.5 },
-  { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 1600,  z: 1300,  yaw: 0.0,    y: 2.2 },
-  { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1000,  z: 1500,  yaw: 0.0,    y: 8.0 },
+  { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
+  { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
+  { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
   { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3050, z: -1560, yaw: 1.1,    y: 54.0 },
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 1980,  yaw: 0.0,    y: 72.0 },
 ];
@@ -791,9 +788,9 @@ export const FLAT_PADS = [
   { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
   { x: 2030, z: 1250, r: 320, y: 4.5 },  // Houston Hobby Airport
   { x: 2150, z: 1720, r: 320, y: 5.0 },  // Galveston Field
-  { x: 1400, z: 1850, r: 520, y: 3.5 },  // Houston Intercontinental (public hub) — 3× pad
-  { x: 1600, z: 1300, r: 500, y: 2.2 },  // Austin–Bergstrom (public hub)
-  { x: 1000, z: 1500, r: 480, y: 8.0 },  // San Antonio International (public hub)
+  { x: 1580, z: 1980, r: 250, y: 3.2 },  // Houston Gulf Gateway — west of the bay
+  { x: 3520, z: 700, r: 240, y: 2.0 },   // Austin–Bergstrom — east of Austin, clear of the Air Depot
+  { x: 1250, z: 1450, r: 240, y: 7.5 },  // San Antonio International — east of the depot, clear of the spaceport
   { x: -3050, z: -1560, r: 480, y: 54 }, // Telluride Regional (public hub)
   { x: -1300, z: 1980, r: 920, y: 72 },  // Aspen Mountain Regional — south of the ski loop, on the new land
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
