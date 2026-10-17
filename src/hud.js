@@ -701,9 +701,9 @@ export function toast(text, ms = 3200) {
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {
-    helpEl.innerHTML = `<b>WASD</b> walk · <b>Shift</b> sprint · <b>Space</b> jump · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
+    helpEl.innerHTML = `<b>WASD</b> walk · <b>Shift</b> sprint · <b>Space</b> jump · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
   } else if (mode === 'ride') {
-    helpEl.innerHTML = `Enjoy the ride! <b>C</b> window seat / roof · <b>T</b> take the controls · <b>E</b> jump off · ${common}`;
+    helpEl.innerHTML = `Enjoy the ride! <b>F</b> flashlight · <b>C</b> window seat / roof · <b>T</b> take the controls · <b>E</b> jump off · ${common}`;
   } else if (mode === 'fairride') {
     helpEl.innerHTML = `🎢 You're on the ride! Enjoy the spin · <b>E</b> hop off · <b>Mouse</b> look around · <b>Scroll</b> zoom`;
   } else if (mode === 'inside') {

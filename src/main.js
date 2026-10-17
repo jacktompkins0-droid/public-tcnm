@@ -4456,6 +4456,35 @@ const player = new Player();
 player.spawn(stations[0].x, stations[0].z);
 scene.add(player.group);
 
+// handheld flashlight. F while walking or riding. The beam follows where you look.
+const flash = new THREE.SpotLight(0xfff1c8, 0, 42, 0.62, 0.42, 0.55);
+flash.castShadow = false;
+flash.visible = false;
+scene.add(flash);
+scene.add(flash.target);
+const flashFill = new THREE.PointLight(0xffe6b0, 0, 9, 1.4);
+flashFill.visible = false;
+scene.add(flashFill);
+const flashBody = new THREE.Mesh(
+  new THREE.BoxGeometry(0.1, 0.1, 0.32),
+  new THREE.MeshLambertMaterial({ color: 0x1c1c1c, emissive: 0x000000 }),
+);
+flashBody.position.set(0.42, 1.2, 0.34);
+player.body.add(flashBody);
+const flashLens = new THREE.Mesh(
+  new THREE.BoxGeometry(0.08, 0.08, 0.04),
+  new THREE.MeshLambertMaterial({ color: 0xfff3c4, emissive: 0x000000 }),
+);
+flashLens.position.set(0.42, 1.2, 0.5);
+player.body.add(flashLens);
+let flashWant = false;
+const _flashDir = new THREE.Vector3();
+function setFlashlight(on) {
+  flashWant = on;
+  toast(on ? '🔦 Flashlight on. Press F again to turn it off.' : '🔦 Flashlight off.');
+}
+function toggleFlashlight() { setFlashlight(!flashWant); }
+
 // --- multiplayer: other players as remote avatars + name tags ----------------
 const remoteAvatars = new Map(); // id -> { player, target, label }
 const mpTagLayer = document.getElementById('mp-nametags');
@@ -6342,6 +6371,7 @@ window.addEventListener('keydown', (e) => {
     }
     if (e.code === 'KeyE') exitDrive(Math.abs(train.v) >= 0.6);
   } else if (mode === 'ride') {
+    if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyT') toggleAutopilot();
     if (e.code === 'KeyC') player.toggleSeat();
     if (e.code === 'KeyE') {
@@ -6384,6 +6414,7 @@ window.addEventListener('keydown', (e) => {
   } else if (mode === 'rocket') {
     if (e.code === 'KeyE') tryExitRocket();
   } else if (mode === 'walk') {
+    if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyE' && nearestAction) nearestAction.go();
   } else if (mode === 'fly') {
     if (flight && flight.manual) {
@@ -8266,6 +8297,28 @@ function frame() {
   if (headlight.visible) {
     const night = 1 - weatherFx.state.dayness;            // 0 = noon … 1 = deep night
     headlight.intensity = Math.max(0, (night - 0.4) / 0.6) * headlightMax;
+  }
+
+  // flashlight: on while walking, riding, or inside a car. Off in the cab and in planes.
+  {
+    const hold = mode === 'walk' || mode === 'ride' || mode === 'inside' || mode === 'berth';
+    const lit = flashWant && hold;
+    flash.visible = lit;
+    flashFill.visible = lit;
+    flash.intensity = lit ? 75 : 0;
+    flashFill.intensity = lit ? 6 : 0;
+    flashBody.material.emissive.setHex(lit ? 0x3a2a10 : 0x000000);
+    flashLens.material.emissive.setHex(lit ? 0xfff1c2 : 0x000000);
+    if (lit) {
+      _flashDir.copy(focus).sub(camera.position);
+      if (_flashDir.lengthSq() < 0.04) _flashDir.set(-Math.sin(rig.yaw), -0.15, -Math.cos(rig.yaw));
+      _flashDir.normalize();
+      flash.position.copy(focus);
+      flash.position.y += 1.15;
+      flash.position.addScaledVector(_flashDir, 0.45);
+      flash.target.position.copy(flash.position).addScaledVector(_flashDir, 16);
+      flashFill.position.copy(flash.position);
+    }
   }
 
   BB('scan');

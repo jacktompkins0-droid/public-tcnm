@@ -23,14 +23,14 @@ function sendKey(code, down, mods = {}) {
 const BIG_MAP = ['🗺 BIG', 'KeyM', false, { shiftKey: true }];   // Shift+M = open the Big Map
 const LAYOUTS = {
   walk: [
-    ['E', 'KeyE'], ['JUMP', 'Space', true], ['RUN', 'ShiftLeft', 'toggle'],
+    ['E', 'KeyE'], ['🔦', 'KeyF'], ['JUMP', 'Space', true], ['RUN', 'ShiftLeft', 'toggle'],
     ['MAP', 'KeyM'], BIG_MAP, ['AIR', 'KeyP'], ['🌀', 'KeyG'], ['🎂', 'KeyK'], ['👁 UI', 'KeyU'],
   ],
   drive: [
     ['E', 'KeyE'], ['▲', 'KeyW'], ['▼', 'KeyS'], ['BRAKE', 'Space', true],
     ['AUTO', 'KeyT'], ['📯', 'KeyH'], ['⇆', 'KeyR'], ['J', 'KeyJ'], ['🎂', 'KeyK'], ['STOP!', 'KeyX'], ['MAP', 'KeyM'], BIG_MAP,
   ],
-  ride: [['E', 'KeyE'], ['SEAT', 'KeyC'], ['DRIVE', 'KeyT'], ['🎂', 'KeyK'], ['MAP', 'KeyM'], BIG_MAP],
+  ride: [['E', 'KeyE'], ['🔦', 'KeyF'], ['SEAT', 'KeyC'], ['DRIVE', 'KeyT'], ['🎂', 'KeyK'], ['MAP', 'KeyM'], BIG_MAP],
   golf: [['⛳ SWING', 'Space'], ['CLUB ▲', 'KeyW'], ['CLUB ▼', 'KeyS'], ['AIM PIN', 'KeyR'], ['LEAVE', 'KeyE']],
   // the joystick drives the kart (up = gas, down = brake / reverse, left/right = steer)
   kart: [['E', 'KeyE'], ['🏁 RACE', 'KeyR'], ['MAP', 'KeyM'], BIG_MAP],
