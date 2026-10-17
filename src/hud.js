@@ -715,9 +715,9 @@ export function setHelp(mode) {
   } else if (mode === 'amtrak') {
     helpEl.innerHTML = `🚂 AMTRAK EXPRESS! Pick New York or Austin · sit back for a ~28 second ride · doors open at your stop · <b>Mouse</b> look around · <b>E</b> cancel (before departure)`;
   } else if (mode === 'pilot') {
-    helpEl.innerHTML = `🛩 You're the PILOT! <b>W/S</b> throttle · <b>↑/↓</b> climb / dive · <b>←/→</b> bank &amp; turn (steer on the ground) · <b>Space</b> brake · <b>E</b> hop out (stopped on the ground) · <b>J</b> parachute · ${common}`;
+    helpEl.innerHTML = `🛩 You're the PILOT! <b>W/S</b> throttle · <b>↑/↓</b> climb / dive · <b>←/→</b> bank &amp; turn (steer on the ground) · <b>N</b> anti-stall · <b>Space</b> brake · <b>E</b> hop out (stopped on the ground) · <b>J</b> parachute · ${common}`;
   } else if (mode === 'pilotHard') {
-    helpEl.innerHTML = `🔴 HARD PILOT! <b>W/S</b> throttle · <b>↑/↓</b> climb / dive · <b>←/→</b> bank &amp; turn · <b>F</b> flaps · <b>Space</b> brake · line up &amp; land GENTLY on a runway! · <b>E</b> hop out (stopped) · <b>J</b> parachute · ${common}`;
+    helpEl.innerHTML = `🔴 HARD PILOT! <b>W/S</b> throttle · <b>↑/↓</b> climb / dive · <b>←/→</b> bank &amp; turn · <b>N</b> anti-stall · <b>F</b> flaps · <b>Space</b> brake · line up &amp; land GENTLY on a runway! · <b>E</b> hop out (stopped) · <b>J</b> parachute · ${common}`;
   } else if (mode === 'golf') {
     helpEl.innerHTML = `⛳ GOLF! <b>A/D</b> aim · <b>W/S</b> change club · <b>R</b> aim at pin · <b>Space</b> ×3 = swing (start → power → impact) · <b>E</b> leave the course`;
   } else if (mode === 'kart') {

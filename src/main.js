@@ -5622,7 +5622,7 @@ function startManualFlight(fromId, planeIdx = 0, difficulty = 'easy') {
   flight = {
     plane, manual: true, hard, fromId,
     heading: info.yaw, pitch: 0, roll: 0, speed: 0, throttle: 0,
-    airborne: false, brake: false, flaps: false,
+    airborne: false, brake: false, flaps: false, antiStall: true, protecting: false,
     // Phase 1 aero state: the world-space velocity vector + readouts for the panel
     vel: new THREE.Vector3(), aoa: 0, g: 1, stall: false,
     // Hard mode only: the "map of the plane" — each part 0 ok / 1 dinged / 2 broken
@@ -5634,11 +5634,11 @@ function startManualFlight(fromId, planeIdx = 0, difficulty = 'easy') {
     touchUI.setMode('flyManualHard');
     setHelp('pilotHard');
     showDamage(); updateDamage(flight.damage);
-    toast('🔴 HARD MODE! Line up and land GENTLY on a runway. Bank too low or slam down and you damage the plane (PLANE STATUS map). Wreck both wings and you can only glide! No stalls — wings always fly. Press F for flaps. 🛩', 9500);
+    toast('🔴 HARD MODE! Line up and land GENTLY on a runway. Bank too low or slam down and you damage the plane (PLANE STATUS map). Wreck both wings and you can only glide! Press N to turn anti-stall off. Press F for flaps. 🛩', 9500);
   } else {
     touchUI.setMode('flyManual');
     setHelp('pilot');
-    toast(`🛩 You're flying the ${plane.userData.planeName || 'plane'}! Taxi to the runway, throttle up, then pull ↑ to fly!`, 8000);
+    toast(`🛩 You're flying the ${plane.userData.planeName || 'plane'}! Taxi to the runway, throttle up, then pull ↑ to fly! Anti-stall is ON (N to turn it off).`, 8000);
   }
 }
 
@@ -5694,6 +5694,13 @@ function updateManualFlightAero(dt) {
         else if (down) f.pitch = Math.max(-0.4, f.pitch - h * 0.9);
         else f.pitch += (0.04 - f.pitch) * Math.min(1, h * 0.9);    // trims to a gentle climb
       }
+      // Anti-stall: if the wing is about to quit, drop the nose and add power.
+      const stallSpeed = Math.max(MIN_AIR_SPEED + 4, Vc * 0.42);
+      if (f.antiStall && f.speed < stallSpeed * 1.25 && f.pitch > -0.05) {
+        f.pitch += (-0.14 - f.pitch) * Math.min(1, h * 2.6);
+        if (!glideOnly && f.throttle < 0.7) f.throttle = Math.min(0.7, f.throttle + h * 1.1);
+        f.protecting = true;
+      } else f.protecting = false;
       if (left) f.roll = Math.min(0.8, f.roll + h * 1.4);
       else if (right) f.roll = Math.max(-0.8, f.roll - h * 1.4);
       else f.roll += (0 - f.roll) * Math.min(1, h * 1.6);
@@ -5727,11 +5734,16 @@ function updateManualFlightAero(dt) {
       _vhat.copy(_fwd);
       aoa = f.pitch;
     }
-    // never enter a stall regime — wing always keeps linear lift
-    aoa = clamp(aoa, -A_MAX, A_MAX);
+    // Anti-stall keeps the wing below the break. Off, a steep nose at low
+    // speed dumps the lift and the nose falls through.
+    const stallAoa = 0.28;
+    if (f.antiStall) aoa = clamp(aoa, -A_MAX, A_MAX);
+    else aoa = clamp(aoa, -0.7, 0.7);
+    const stalled = !f.antiStall && f.airborne && aoa > stallAoa && f.speed < Vc * 0.7;
 
-    // ----- lift coefficient (linear only — no stall break) -----
-    let cl = CL_A * aoa;
+    // ----- lift coefficient -----
+    let cl = CL_A * Math.min(aoa, stallAoa);
+    if (stalled) cl *= Math.max(0.2, 1 - (aoa - stallAoa) * 3.2);
     if (f.flaps) cl += 0.5;   // flaps add camber: more lift at low speed
 
     // ----- forces as accelerations (mass folded into the coefficients) -----
@@ -5753,8 +5765,8 @@ function updateManualFlightAero(dt) {
     f.vel.addScaledVector(_acc, h);
     const vl = f.vel.length();
     if (vl > VMAX * 1.6) f.vel.multiplyScalar(VMAX * 1.6 / vl);   // never silly-fast
-    // airborne floor: never let airspeed collapse to zero (no "falling out of the sky")
-    if (f.airborne && f.vel.length() < MIN_AIR_SPEED) {
+    // airborne floor only while anti-stall is holding the wing
+    if (f.airborne && f.antiStall && f.vel.length() < MIN_AIR_SPEED) {
       const fl = f.vel.length() || 1;
       f.vel.multiplyScalar(MIN_AIR_SPEED / fl);
     }
@@ -5763,7 +5775,8 @@ function updateManualFlightAero(dt) {
     f.speed = f.vel.length();
     f.aoa = aoa;
     f.g = liftA / G;
-    f.stall = false; // stalls disabled for everyone
+    f.stall = stalled;
+    if (stalled && !up) f.pitch += (-0.28 - f.pitch) * Math.min(1, h * 1.6);
 
     // ----- rotate for takeoff once the wing can carry the weight -----
     if (!f.airborne && up && !glideOnly && liftA > G * 0.85) f.airborne = true;
@@ -5822,7 +5835,7 @@ function updateManualFlightClassic(dt) {
   const left = keys.has('ArrowLeft'), right = keys.has('ArrowRight');
 
   if (f.airborne) {
-    if (f.speed < MIN_AIR_SPEED) f.speed = MIN_AIR_SPEED;   // keep air over the wings
+    if (f.speed < MIN_AIR_SPEED && f.antiStall) f.speed = MIN_AIR_SPEED;   // keep air over the wings
     if (glideOnly) {
       // crippled: ease into a descent; ↑ only flares to soften the sink, never climbs
       const target = up ? -0.05 : -0.2;
@@ -5834,6 +5847,17 @@ function updateManualFlightClassic(dt) {
       else { const rest = -0.12 * (1 - f.throttle); f.pitch += (rest - f.pitch) * Math.min(1, dt * 1.2); }
       // one busted wing saps the climb
       if (hard && (dmg.wingL >= 2 || dmg.wingR >= 2)) f.pitch = Math.min(f.pitch, 0.25);
+      const stallSpeed = Math.max(MIN_AIR_SPEED + 4, maxSpeed * 0.42);
+      if (f.antiStall && f.speed < stallSpeed * 1.25 && f.pitch > -0.05) {
+        f.pitch += (-0.14 - f.pitch) * Math.min(1, dt * 2.6);
+        if (!glideOnly && f.throttle < 0.7) f.throttle = Math.min(0.7, f.throttle + dt * 1.1);
+        f.protecting = true;
+        f.stall = false;
+      } else {
+        f.protecting = false;
+        f.stall = !f.antiStall && f.speed < stallSpeed && f.pitch > 0.12;
+        if (f.stall) f.pitch += (-0.28 - f.pitch) * Math.min(1, dt * 1.4);
+      }
     }
     // bank: ← / →, auto-levelling when hands off; banked wings turn the nose
     if (left) f.roll = Math.min(0.7, f.roll + dt * 1.4);
@@ -6452,6 +6476,11 @@ window.addEventListener('keydown', (e) => {
           : '✈ Land on the ground to hop out — or press J to parachute!', 4000);
       } else if (e.code === 'KeyJ') {
         jumpWithParachute();
+      } else if (e.code === 'KeyN') {
+        flight.antiStall = !flight.antiStall;
+        toast(flight.antiStall
+          ? '🛡 Anti-stall ON — the plane drops its nose and adds power if it gets too slow'
+          : '⚠️ Anti-stall OFF — pull up too hard and the wing can stall', 4000);
       } else if (e.code === 'KeyF' && flight.hard) {
         flight.flaps = !flight.flaps;
         toast(flight.flaps ? '🛬 Flaps DOWN — slower & steeper for landing' : '🛫 Flaps UP — clean wing', 2500);
@@ -8456,11 +8485,12 @@ function frame() {
       aoa: flight.aoa, g: flight.g, throttle: flight.throttle, stall: flight.stall,
       flaps: flight.flaps, gearDown: !flight.airborne || flight.speed < 8,
     });
+    const asTxt = flight.antiStall ? (flight.protecting ? ' · ANTI-STALL' : ' · N anti-stall on') : ' · anti-stall OFF';
     const flapTxt = flight.hard ? (flight.flaps ? ' · flaps DOWN' : ' · F flaps') : '';
     if (flight.airborne) {
       const glide = flight.hard && ((flight.damage.wingL >= 2 && flight.damage.wingR >= 2) || flight.damage.engine >= 2);
       if (glide) setPrompt(`🛟 GLIDING — ${ftAlt} ft · ${mph} mph  ·  ←→ steer toward a runway · ↑ to flare · land gently!`);
-      else setPrompt(`✈ ${ftAlt} ft · ${mph} mph  ·  ↑↓ climb / dive · ←→ turn · Space slow${flapTxt} · J parachute`);
+      else setPrompt(`✈ ${ftAlt} ft · ${mph} mph  ·  ↑↓ climb / dive · ←→ turn · Space slow${asTxt}${flapTxt} · J parachute`);
     } else {
       setPrompt(flight.speed > ROTATE_SPEED
         ? `🛫 ${mph} mph — pull ↑ to take off!  ·  ←→ steer · Space brake${flapTxt}`
