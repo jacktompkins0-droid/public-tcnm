@@ -44,6 +44,7 @@ import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './
 import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes } from './track.js';
+import { createConnectors } from './connectors.js';
 import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
 import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels } from './structures.js';
 import {
@@ -358,6 +359,9 @@ const aspenBranch = (() => {
   return { table, sJMain: sJ, sJSpur: table.closestS(-820, 720), viewEnd: table.L };
 })();
 
+// above-ground links between the standalone railroads, and the rare-train tunnels
+const connectors = createConnectors(scene, tablesByRoute);
+
 // stations: the 6 towns plus the two spur-end terminals
 const stationDefs = STATIONS.map(def => ({ ...def, table: tablesByRoute[def.route] || tableWB }));
 stationDefs.push(
@@ -488,6 +492,7 @@ initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, aspenBranch.table,
+  ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table),
   ...sidings.map(s => s.table)], riverTable);
 
@@ -588,7 +593,7 @@ const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || station
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableTelluride]);
+buildTunnels(scene, [tableTelluride, ...connectors.tables]);
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
@@ -1187,6 +1192,8 @@ for (const y of yards) {
   });
   reverseExits.push({ table: aspenBranch.table, s: aspenBranch.sJSpur, target: { table: tableSouth, s: aspenBranch.sJMain } });
 }
+
+connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
 
 function setJunction(j, state, quiet) {
   j.state = state;
@@ -3539,6 +3546,21 @@ for (const ex of museumFx.exhibits) {
   const train = new Train(ex.name, table, ex.cars, ex.sFront, { maxSpeed: 0 });
   train.addToScene(scene);
   trains.push({ train, def: ex.def, permanent: true });
+}
+
+// rare trains parked in the underground bores — drive one out with R to reverse
+for (const vault of connectors.vaults) {
+  const cars = vault.train === 'gold'
+    ? buildGoldCastleConsist()
+    : vault.train === 'daylight'
+      ? [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach(), buildDaylightCoach(), buildDaylightObs()]
+      : [buildBigBoy(), buildBigBoyTender(), buildBoxcar(0x5a5a60), buildCaboose()];
+  const train = new Train(vault.name, vault.table, cars, Math.max(30, vault.table.L - 12), { maxSpeed: 24 });
+  train.addToScene(scene);
+  trains.push({
+    train,
+    def: { id: 'rare-' + vault.train, name: vault.name, desc: 'Hidden underground', color: '#f2c12e' },
+  });
 }
 
 // --- the autonomous subway -----------------------------------------------------------
@@ -6295,6 +6317,9 @@ window.addEventListener('keydown', (e) => {
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
         { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
+        { name: 'Gold Tunnel', state: '🏔 rare train under the plains' },
+        { name: 'Daylight Tunnel', state: '🏔 rare train under the hill country' },
+        { name: 'Big Boy Tunnel', state: '🏔 rare train under the Pecos' },
         { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
         { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
         { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
@@ -6686,6 +6711,14 @@ initTeleportMenu((name) => {
     warmTerrain(1372, 408);
     player.spawn(1372, 408);
     toast('🚀 Tesla Roadster is the red convertible. Press E to drive, F to fly. Aim at the ramp and go fast for a kickflip.', 8000);
+    return;
+  }
+  const vaultTp = connectors.vaults.find((v) => v.menu === name);
+  if (vaultTp) {
+    hideTeleportMenu();
+    warmTerrain(vaultTp.portal.x, vaultTp.portal.z);
+    player.spawn(vaultTp.portal.x + 14, vaultTp.portal.z + 14);
+    toast(vaultTp.hint, 8000);
     return;
   }
   if (name === 'Crystal Mine') {

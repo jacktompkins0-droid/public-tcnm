@@ -1,0 +1,310 @@
+// connectors.js — above-ground links between the standalone railroads, plus
+// three underground bores with a rare train parked at the end of each.
+import * as THREE from 'three';
+import { OpenTrack, buildTrackMeshes } from './track.js';
+import { TUNNELS } from './route.js';
+import { mergeParts, PART_MAT } from './util.js';
+
+const LINKS = [
+  {
+    name: 'Houston Link',
+    from: { route: 'houston2', x: 2480, z: 1248 },
+    to: { route: 'gulf2', x: 2440, z: 1272 },
+    points: [
+      [2480, 1.0, 1248],
+      [2468, 1.8, 1258],
+      [2454, 2.5, 1266],
+      [2440, 3.0, 1272],
+    ],
+  },
+  {
+    name: 'Arena Link',
+    from: { route: 'gulf2', x: 2860, z: 1280 },
+    to: { route: 'arena', x: 2900, z: 1165 },
+    points: [
+      [2860, 3.0, 1280],
+      [2875, 3.0, 1240],
+      [2890, 3.0, 1200],
+      [2900, 3.0, 1165],
+    ],
+  },
+  {
+    name: 'Trolley Link',
+    from: { route: 'gulf2', x: 2760, z: 1948 },
+    to: { route: 'trolley', x: 2780, z: 1872 },
+    points: [
+      [2760, 1.6, 1948],
+      [2768, 1.6, 1922],
+      [2774, 1.6, 1896],
+      [2780, 1.6, 1872],
+    ],
+  },
+  {
+    name: 'Spaceport Link',
+    from: { route: 'south', x: 420, z: 1290 },
+    to: { route: 'spaceport', x: 650, z: 1615 },
+    points: [
+      [420, 9.0, 1290],
+      [480, 10.2, 1380],
+      [540, 12.0, 1480],
+      [600, 13.2, 1555],
+      [650, 14.0, 1615],
+    ],
+  },
+  {
+    name: 'Pecos Link',
+    from: { route: 'pecos', x: -1680, z: 1340 },
+    to: { route: 'south', x: -800, z: 560 },
+    points: [
+      [-1680, 14.0, 1340],
+      [-1500, 14.4, 1160],
+      [-1280, 14.8, 980],
+      [-1060, 15.0, 780],
+      [-900, 15.0, 660],
+      [-800, 15.0, 560],
+    ],
+  },
+  {
+    name: 'Arizona Link',
+    from: { route: 'pecos', x: -2400, z: 1250 },
+    to: { route: 'arizona', x: -2860, z: 1140 },
+    points: [
+      [-2400, 15.5, 1250],
+      [-2560, 15.4, 1215],
+      [-2720, 15.2, 1175],
+      [-2860, 15.0, 1140],
+    ],
+  },
+  {
+    name: 'Pacific Link',
+    from: { route: 'utahmain', x: -7420, z: -280 },
+    to: { route: 'pacific', x: -9100, z: -1400 },
+    points: [
+      [-7420, 12, -280],
+      [-7900, 12, -520],
+      [-8400, 11.5, -820],
+      [-8800, 11, -1120],
+      [-9100, 11, -1400],
+    ],
+  },
+  {
+    name: 'Wyoming Link',
+    from: { route: 'utahmain', x: 5000, z: -600 },
+    to: { route: 'wyoming', x: 5200, z: 3400 },
+    points: [
+      [5000, 16, -600],
+      [5080, 16, 200],
+      [5140, 15.5, 1100],
+      [5180, 15, 2000],
+      [5200, 14.5, 2800],
+      [5200, 14, 3400],
+    ],
+  },
+  {
+    name: 'Montana Link',
+    from: { route: 'wyoming', x: 6560, z: 4080 },
+    to: { route: 'montana', x: 7240, z: 3960 },
+    points: [
+      [6560, 15, 4080],
+      [6820, 16, 4040],
+      [7060, 17, 4000],
+      [7240, 18, 3960],
+    ],
+  },
+  {
+    name: 'Utah Link',
+    from: { route: 'northstar', x: 1100, z: -1600 },
+    to: { route: 'utahmain', x: 800, z: -1750 },
+    points: [
+      [1100, 8.2, -1600],
+      [1000, 10, -1655],
+      [900, 11.6, -1705],
+      [800, 13, -1750],
+    ],
+  },
+];
+
+// Dive off a surface railroad, then run flat underground. The rare train
+// waits on the flat part. parent route + junction must be a real control point.
+const VAULTS = [
+  {
+    menu: 'Gold Tunnel',
+    name: 'Gold Tunnel',
+    hint: '🏔 Gold Tunnel. Throw the switch (E or J), or walk down the bore. The Gold Castle is parked inside.',
+    route: 'main',
+    junction: [1050, -215],
+    color: 0xf2c12e,
+    points: [
+      [1020, 0.5, -150],
+      [980, -6, -70],
+      [940, -14, 10],
+      [900, -14, 90],
+      [860, -14, 170],
+    ],
+    tunnel: { x1: 980, z1: -70, x2: 860, z2: 170, r: 18 },
+    train: 'gold',
+  },
+  {
+    menu: 'Daylight Tunnel',
+    name: 'Daylight Tunnel',
+    hint: '🏔 Daylight Tunnel, under the hill country. The orange streamliner is parked in the dark.',
+    route: 'south',
+    junction: [220, 1350],
+    color: 0xff6a1a,
+    points: [
+      [300, 6, 1320],
+      [380, -2, 1285],
+      [470, -10, 1245],
+      [560, -10, 1210],
+      [650, -10, 1185],
+    ],
+    tunnel: { x1: 380, z1: 1285, x2: 650, z2: 1185, r: 18 },
+    train: 'daylight',
+  },
+  {
+    menu: 'Big Boy Tunnel',
+    name: 'Big Boy Tunnel',
+    hint: '🏔 Big Boy Tunnel, under the Pecos. The articulated engine is parked at the end.',
+    route: 'pecos',
+    junction: [-1950, 1050],
+    color: 0xc8ccd2,
+    points: [
+      [-1860, 8, 1000],
+      [-1760, 0, 960],
+      [-1660, -8, 930],
+      [-1560, -8, 905],
+      [-1460, -8, 890],
+    ],
+    tunnel: { x1: -1760, z1: 960, x2: -1460, z2: 890, r: 18 },
+    train: 'bigboy',
+  },
+];
+
+function portal(scene, x, y, z, color) {
+  const mesh = new THREE.Mesh(
+    mergeParts([
+      { geo: new THREE.BoxGeometry(0.6, 6, 0.6), color, x: -3.2, y: 3 },
+      { geo: new THREE.BoxGeometry(0.6, 6, 0.6), color, x: 3.2, y: 3 },
+      { geo: new THREE.BoxGeometry(7.2, 0.6, 0.6), color, y: 6.1 },
+    ]),
+    PART_MAT,
+  );
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+}
+
+export function createConnectors(scene, tablesByRoute) {
+  const tables = [];
+  const links = [];
+
+  for (const def of LINKS) {
+    const fromT = tablesByRoute[def.from.route];
+    const toT = tablesByRoute[def.to.route];
+    const go = new OpenTrack(def.points);
+    const back = new OpenTrack(def.points.slice().reverse());
+    scene.add(buildTrackMeshes(go, { closed: false }));
+    tables.push(go);
+    links.push({
+      name: def.name,
+      fromT, toT, go, back,
+      from: def.from,
+      to: def.to,
+    });
+  }
+
+  const vaults = [];
+  for (const def of VAULTS) {
+    const parent = tablesByRoute[def.route];
+    const sJ = parent.closestS(def.junction[0], def.junction[1]);
+    const pts = [];
+    const hold = new THREE.Vector3();
+    for (let d = 120; d >= 0; d -= 30) {
+      parent.posAt(sJ - d, hold);
+      pts.push([hold.x, hold.y, hold.z]);
+    }
+    for (const q of def.points) pts.push(q);
+    const table = new OpenTrack(pts);
+    scene.add(buildTrackMeshes(table, { closed: false }));
+    tables.push(table);
+    TUNNELS.push(def.tunnel);
+    const mouth = def.points[0];
+    portal(scene, mouth[0], mouth[1], mouth[2], def.color);
+    vaults.push({
+      menu: def.menu,
+      name: def.name,
+      hint: def.hint,
+      train: def.train,
+      parent,
+      table,
+      sJ,
+      sJSpur: table.closestS(def.junction[0], def.junction[1]),
+      portal: { x: def.junction[0], z: def.junction[1] },
+    });
+  }
+
+  function wire(junctions, alwaysJoins, reverseExits, buildSwitchStand) {
+    for (const link of links) {
+      const sFrom = link.fromT.closestS(link.from.x, link.from.z);
+      const sTo = link.toT.closestS(link.to.x, link.to.z);
+      const sGoIn = Math.min(link.go.L - 30, link.go.closestS(link.from.x, link.from.z) + 10);
+      const sGoOut = Math.max(sGoIn + 16, link.go.L - 16);
+      const sBackIn = Math.min(link.back.L - 30, link.back.closestS(link.to.x, link.to.z) + 10);
+      const sBackOut = Math.max(sBackIn + 16, link.back.L - 16);
+      const standA = buildSwitchStand(scene, link.fromT, sFrom);
+      junctions.push({
+        name: link.name,
+        branchLabel: link.name,
+        x: link.from.x,
+        z: link.from.z,
+        state: 'main',
+        stand: standA,
+        entries: [{ table: link.fromT, s: sFrom, branch: { table: link.go, s: sGoIn }, straight: null }],
+      });
+      alwaysJoins.push({
+        table: link.go, s: sGoOut,
+        target: { table: link.toT, s: sTo },
+        label: link.name,
+      });
+      const standB = buildSwitchStand(scene, link.toT, sTo);
+      junctions.push({
+        name: link.name,
+        branchLabel: link.name,
+        x: link.to.x,
+        z: link.to.z,
+        state: 'main',
+        stand: standB,
+        entries: [{ table: link.toT, s: sTo, branch: { table: link.back, s: sBackIn }, straight: null }],
+      });
+      alwaysJoins.push({
+        table: link.back, s: sBackOut,
+        target: { table: link.fromT, s: sFrom },
+        label: link.name,
+      });
+    }
+
+    for (const vault of vaults) {
+      const stand = buildSwitchStand(scene, vault.parent, vault.sJ);
+      junctions.push({
+        name: vault.name,
+        branchLabel: vault.name,
+        x: vault.portal.x,
+        z: vault.portal.z,
+        state: 'main',
+        stand,
+        entries: [{
+          table: vault.parent,
+          s: vault.sJ,
+          branch: { table: vault.table, s: Math.min(vault.table.L - 20, vault.sJSpur + 12) },
+          straight: null,
+        }],
+      });
+      reverseExits.push({
+        table: vault.table,
+        s: vault.sJSpur + 4,
+        target: { table: vault.parent, s: vault.sJ },
+      });
+    }
+  }
+
+  return { tables, vaults, wire };
+}
