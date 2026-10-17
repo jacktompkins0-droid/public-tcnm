@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -435,6 +435,7 @@ export function buildTunnels(scene, tables) {
     const halfLen = Math.hypot(t.x2 - t.x1, t.z2 - t.z1) / 2;
     const wide = !!t.wide;
     const side = wide ? 8.6 : 4.2;
+    addTunnelWalk(table, sMid - halfLen, sMid + halfLen, wide ? 7.2 : 3.4);
     const span = wide ? 19 : 9.6;
     const parts = [];
     let lastInterior = -1e9;

@@ -404,6 +404,34 @@ export function containMineTube(pos) {
   }
 }
 const tubeHold = new THREE.Vector3();
+
+// Mountain bores you can walk. A span of track, not a pile of boxes, so there
+// are no gaps that turn the hillside back into a wall.
+const TUNNEL_WALKS = [];
+export function addTunnelWalk(table, s0, s1, halfW) {
+  TUNNEL_WALKS.push({
+    table,
+    s0: Math.min(s0, s1) - 18,
+    s1: Math.max(s0, s1) + 18,
+    halfW,
+  });
+}
+
+function tunnelFloor(x, z, feetY, surf) {
+  let best = null, bestD = 1e9;
+  for (const t of TUNNEL_WALKS) {
+    const n = t.table.nearest(x, z, t.halfW + 0.6);
+    if (!n || n.d > t.halfW || n.s < t.s0 || n.s > t.s1) continue;
+    if (n.d >= bestD) continue;
+    best = n;
+    bestD = n.d;
+  }
+  if (!best) return null;
+  const floorY = best.y - 0.02;
+  const ceilY = best.y + 6.1;
+  if (feetY != null && feetY > ceilY + 1.3 && feetY > surf - 1.2) return null;
+  return { floorY, ceilY };
+}
 export function addInterior(cx, cz, yaw, halfW, halfL, floorY, ceilY) {
   INTERIORS.push({
     cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, floorY,
@@ -436,6 +464,8 @@ export function interiorAt(x, z, feetY) {
     if (span < bestSpan) { bestSpan = span; best = zone; }
   }
   if (feetY != null && !best) {
+    const walk = tunnelFloor(x, z, feetY, heightAt(x, z));
+    if (walk && feetY <= walk.ceilY + 1.2 && feetY >= walk.floorY - 1.6) return walk;
     const surf = heightAt(x, z);
     if (feetY < surf - 1.6) {
       const tube = tubeBand(x, z, surf);
@@ -508,6 +538,13 @@ export function groundHeightAt(x, z, feetY) {
     if (feetY > zone.ceilY + 1.2 && feetY > h - 1.6) continue;
     if (zone.floorY > feetY + 1.4) continue;
     if (zone.floorY > stair) { stair = zone.floorY; stairHit = true; }
+  }
+  if (feetY != null) {
+    const walk = tunnelFloor(x, z, feetY, h);
+    if (walk && walk.floorY <= feetY + 1.6 && walk.floorY >= feetY - 3.2 && walk.floorY > stair) {
+      stair = walk.floorY;
+      stairHit = true;
+    }
   }
   if (feetY == null || feetY < h - 1.6) {
     const tube = tubeBand(x, z, h);
