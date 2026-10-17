@@ -274,7 +274,13 @@ export function heightAt(x, z) {
   // terrain is forced to roof over the rails (the tube is built separately)
   let tun = 0;
   for (const t of TUNNELS) {
-    const d2 = segDist2(x, z, t.x1, t.z1, t.x2, t.z2);
+    // leave the last stretch of each end as an open cut, so you can see
+    // into the bore from outside instead of a hill plugged over the mouth
+    const dx = t.x2 - t.x1, dz = t.z2 - t.z1;
+    const L = Math.hypot(dx, dz) || 1;
+    const inset = Math.min(26, L * 0.2);
+    const ux = dx / L, uz = dz / L;
+    const d2 = segDist2(x, z, t.x1 + ux * inset, t.z1 + uz * inset, t.x2 - ux * inset, t.z2 - uz * inset);
     if (d2 < t.r * t.r * 9) {
       const k = 1 - smoothstep(t.r, t.r * 3, Math.sqrt(d2));
       if (k > tun) tun = k;

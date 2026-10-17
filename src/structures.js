@@ -423,8 +423,6 @@ export function buildTrestles(scene, tables) {
 // registers walk-through interior zones so the player can hike the bore.
 export function buildTunnels(scene, tables) {
   const STONE = 0x6e655a;
-  const DARK = 0x17151a;
-  const LAMP = 0xffd9a0;
   for (const t of TUNNELS) {
     // find the table that actually runs through this bore
     const mx = (t.x1 + t.x2) / 2, mz = (t.z1 + t.z2) / 2;
@@ -438,10 +436,10 @@ export function buildTunnels(scene, tables) {
     const wide = !!t.wide;
     const side = wide ? 8.6 : 4.2;
     const span = wide ? 19 : 9.6;
-    const mouth = wide ? 13 : 7.6;
     const parts = [];
     let lastInterior = -1e9;
-    for (let ds = -halfLen; ds <= halfLen; ds += 6) {
+    // walls start a little inside the mouth so you can see down the bore
+    for (let ds = -halfLen + 8; ds <= halfLen - 8; ds += 6) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
@@ -450,27 +448,40 @@ export function buildTunnels(scene, tables) {
       const lxn = _tan.z * il, lzn = -_tan.x * il;
       for (const off of [-side, side]) {
         parts.push({
-          geo: new THREE.BoxGeometry(1.2, 7.2, 6.4), color: DARK,
+          geo: new THREE.BoxGeometry(1.1, 7.2, 6.4), color: 0x5a534a,
           x: _pos.x + lxn * off, y: _pos.y + 3.0, z: _pos.z + lzn * off, ry: yaw,
         });
       }
-      parts.push({ geo: new THREE.BoxGeometry(span, 1.2, 6.4), color: DARK, x: _pos.x, y: _pos.y + 7.1, z: _pos.z, ry: yaw });
-      if (Math.round(ds / 6) % 6 === 0) {
-        parts.push({ geo: new THREE.BoxGeometry(0.3, 0.3, 0.6), color: LAMP, x: _pos.x + lxn * (side - 0.8), y: _pos.y + 3.4, z: _pos.z + lzn * (side - 0.8), ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(span, 0.7, 6.4), color: 0x6a6258, x: _pos.x, y: _pos.y + 6.7, z: _pos.z, ry: yaw });
+      if (Math.round(ds / 6) % 2 === 0) {
+        parts.push({
+          geo: new THREE.BoxGeometry(0.7, 0.45, 0.35), color: 0xfff1b0,
+          x: _pos.x + lxn * (side - 1.1), y: _pos.y + 3.2, z: _pos.z + lzn * (side - 1.1), ry: yaw,
+        });
       }
       if (ds - lastInterior >= 28) {
         addInterior(_pos.x, _pos.z, yaw, wide ? 7.2 : 4.0, 16, _pos.y - 0.55, _pos.y + 6.4);
         lastInterior = ds;
       }
     }
-    for (const ds of [-halfLen - 3, halfLen + 3]) {
+    for (const ds of [-halfLen - 2, halfLen + 2]) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
       const yaw = Math.atan2(_tan.x, _tan.z);
-      parts.push({ geo: new THREE.BoxGeometry(wide ? 22 : 13, 9.5, 1.6), color: STONE, x: _pos.x, y: _pos.y + 3.6, z: _pos.z, ry: yaw });
-      parts.push({ geo: new THREE.BoxGeometry(wide ? 24 : 14.5, 1.4, 2.2), color: 0x5d564c, x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw });
-      parts.push({ geo: new THREE.BoxGeometry(mouth, 7.2, 2.0), color: 0x0a090c, x: _pos.x, y: _pos.y + 2.9, z: _pos.z, ry: yaw });
+      const il = 1 / (Math.hypot(_tan.x, _tan.z) || 1);
+      const lxn = _tan.z * il, lzn = -_tan.x * il;
+      const pier = side + 1.3;
+      for (const off of [-pier, pier]) {
+        parts.push({
+          geo: new THREE.BoxGeometry(2.2, 9.4, 2.4), color: STONE,
+          x: _pos.x + lxn * off, y: _pos.y + 4.4, z: _pos.z + lzn * off, ry: yaw,
+        });
+      }
+      parts.push({
+        geo: new THREE.BoxGeometry(span + 6, 1.8, 2.6), color: 0x5d564c,
+        x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw,
+      });
     }
     scene.add(staticMesh(parts));
   }
