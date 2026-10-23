@@ -76,12 +76,11 @@ export function buildFUnit(p = {}) {
   const parts = [
     { geo: B(2.6, 0.45, 12.4), color: DARK, y: 0.95 },
     { geo: B(2.55, 2.7, 8.6), color: body, y: 2.55, z: -1.5 },
-    { geo: B(2.58, 2.85, 2.5), color: nose, y: 2.6, z: 3.3 },
-    { geo: B(2.2, 1.15, 1.5), color: nose, y: 2.15, z: 5.15 },
-    { geo: B(1.7, 0.85, 0.9), color: nose, y: 2.55, z: 6.05 },
-    { geo: B(1.35, 0.45, 0.45), color: nose, y: 3.15, z: 6.35 },
-    { geo: B(1.5, 0.42, 0.1), color: 0x1d232b, y: 3.55, z: 6.15, rx: -0.6 },
-    { geo: B(0.55, 0.28, 0.12), color: 0xfff6cc, y: 2.35, z: 6.55 },
+    { geo: new THREE.SphereGeometry(1.22, 12, 8), color: nose, y: 2.45, z: 4.85, sx: 1.08, sy: 0.95, sz: 1.55 },
+    { geo: B(2.2, 0.72, 1.35), color: nose, y: 1.52, z: 5.35 },
+    { geo: B(1.7, 0.28, 0.55), color: 0x1d232b, y: 3.42, z: 6.05, rx: -0.5 },
+    { geo: B(0.5, 0.24, 0.12), color: 0xfff6cc, y: 2.15, z: 6.45 },
+    { geo: B(2.35, 0.14, 0.7), color: nose, y: 3.95, z: 2.35 },
     { geo: B(2.62, 0.28, 8.6), color: stripe, y: 1.55, z: -1.5 },
     { geo: roofGeo(2.5, 0.22, 8.2), color: nose, y: 4.0, z: -1.6 },
     { geo: B(0.08, 0.55, 0.9), color: 0x1d232b, x: 1.3, y: 3.15, z: 3.4 },
@@ -194,14 +193,20 @@ export function buildCatalogSteam(p = {}) {
   const L = mallet ? 13.5 : tank ? 8.2 : 11.2;
   const group = new THREE.Group();
   const wheels = [];
+  const cabZ = mallet ? -4.6 : tank ? -2.3 : -3.5;
+  const noseZ = mallet ? 5.05 : tank ? 3.15 : 4.05;
   const parts = [
     { geo: B(2.3, 0.32, L), color: BLACK, y: 0.95 },
     { geo: C(0.9, mallet ? 8.2 : tank ? 4.6 : 6.4, 12), color: boiler, y: 2.0, z: 0.6, rx: Math.PI / 2 },
-    { geo: C(0.28, 1.0, 8), color: BLACK, y: 3.25, z: (mallet ? 4.8 : tank ? 3.0 : 4.0) },
+    { geo: C(0.96, 0.32, 12), color: BLACK, y: 2.0, z: noseZ, rx: Math.PI / 2 },
+    { geo: C(0.55, 0.08, 12), color: trim, y: 2.0, z: noseZ + 0.12, rx: Math.PI / 2 },
+    { geo: C(0.28, 1.0, 8), color: BLACK, y: 3.25, z: noseZ - 0.15 },
     { geo: domeGeo(0.42), color: trim, y: 2.95, z: 1.2 },
-    { geo: B(2.45, 2.15, 2.15), color: cab, y: 2.35, z: mallet ? -4.6 : tank ? -2.3 : -3.5 },
-    { geo: B(2.5, 0.5, 1.15), color: 0x9fd8f0, y: 2.85, z: mallet ? -4.6 : tank ? -2.3 : -3.5 },
-    { geo: roofGeo(2.6, 0.22, 2.4), color: BLACK, y: 3.5, z: mallet ? -4.6 : tank ? -2.3 : -3.5 },
+    { geo: B(2.55, 2.45, 2.4), color: cab, y: 2.5, z: cabZ },
+    { geo: B(1.7, 0.85, 0.08), color: 0x1d232b, y: 2.95, z: cabZ + 1.15 },
+    { geo: B(0.08, 0.7, 1.3), color: 0x1d232b, x: 1.28, y: 2.85, z: cabZ },
+    { geo: B(0.08, 0.7, 1.3), color: 0x1d232b, x: -1.28, y: 2.85, z: cabZ },
+    { geo: roofGeo(2.85, 0.24, 2.85), color: BLACK, y: 3.78, z: cabZ - 0.05 },
     { geo: B(0.45, 0.4, 0.25), color: 0xfff6cc, y: 2.4, z: L / 2 - 0.3 },
     { geo: B(2.1, 0.45, 1.1), color: BLACK, y: 0.7, z: L / 2 - 0.8 },
   ];
@@ -488,6 +493,25 @@ export function buildOvenExpress() {
   return [buildOvenLoco(), buildOvenTender(), buildCoach(0xf3e2c4), buildCoach(0xe8c07a), buildCoach(0xc45a32)];
 }
 
+export function buildBunLocal() {
+  const group = new THREE.Group();
+  const wheels = [];
+  group.add(bodyMesh([
+    { geo: B(2.3, 0.35, 8.4), color: 0xf3e2c4, y: 0.95 },
+    { geo: B(2.15, 1.45, 3.6), color: 0xe8c07a, y: 1.9, z: -0.2 },
+    { geo: new THREE.SphereGeometry(1.15, 12, 8), color: 0xf6d48a, y: 2.15, z: 2.55, sx: 1.15, sy: 1.02, sz: 1.4 },
+    { geo: B(2.2, 2.15, 2.05), color: 0xc45a32, y: 2.35, z: -2.55 },
+    { geo: B(1.45, 0.75, 0.08), color: 0x1d232b, y: 2.75, z: -1.55 },
+    { geo: roofGeo(2.45, 0.22, 2.45), color: 0x5a2e1a, y: 3.5, z: -2.55 },
+    { geo: B(0.42, 0.22, 0.12), color: 0xfff6cc, y: 2.15, z: 3.85 },
+  ]));
+  addBogie(group, wheels, 1.5, 0.36, 0.6);
+  addBogie(group, wheels, -1.7, 0.36, 0.6);
+  const loco = pack(group, wheels, 9.2, 3.2, -2.55, 2.2, 3.6);
+  loco.smokeType = 'steam';
+  return [loco, buildCoach(0xf6d48a), buildCoach(0xe8c07a)];
+}
+
 const GOLD_CASTLE = {
   id: 'castleline',
   name: 'Gold Castle Express',
@@ -532,6 +556,17 @@ const OVEN_EXPRESS = {
   eventOnly: true,
 };
 
+const BUN_LOCAL = {
+  id: 'bunlocal',
+  name: 'Bun Local',
+  desc: 'Bakery Week prize. Round bun nose and a little brown cab.',
+  keys: 0,
+  color: '#e8b45a',
+  make: buildBunLocal,
+  cruise: 16,
+  eventOnly: true,
+};
+
 const F = (body, nose, stripe) => () => [buildFUnit({ body, nose, stripe }), buildCoachSimple(nose)];
 const GP = (body, accent, long) => () => [hoodUnit({ body, accent }, long)];
 const ST = (boiler, cab, trim, kind) => () => {
@@ -545,6 +580,7 @@ export const BRASS_CATALOG = [
   BAKERY_BIGBOY,
   FLOUR_LOCAL,
   OVEN_EXPRESS,
+  BUN_LOCAL,
   P('emd-f3', 'EMD F3', 'Bulldog nose F unit · Santa Fe red', 6, '#c8102e', F(0xc9cdd4, 0xc8102e, 0xf2c12e), 26),
   P('emd-f7', 'EMD F7', 'Bulldog nose F unit · Great Northern', 6, '#1b4d2e', F(0x1b4d2e, 0xf2c12e, 0xf4f4f6), 26),
   P('emd-f9', 'EMD F9', 'Tenshodo F-9 · green and gold', 6, '#d4af37', F(0x1e5631, 0xd4af37, 0xf4e6b0), 26),

@@ -619,8 +619,8 @@ EVENTS.push({
   name: 'Bakery Week',
   emoji: '🍞',
   start: { m: 10, d: 7 },
-  end: { m: 10, d: 15 },
-  desc: 'Fresh bread at the Bandera fairgrounds. Four train shapes: Flour Local, Oven Express, Big Boy, and the Gold Castle.',
+  end: { m: 10, d: 31 },
+  desc: 'Fresh bread at the Bandera fairgrounds. Five train shapes: Flour Local, Oven Express, Bun Local, Big Boy, and the Gold Castle.',
   theme: 'bake',
   missions: [
     {
@@ -642,6 +642,11 @@ EVENTS.push({
       id: 'bake-6', trainId: 'castleline', trainName: 'Gold Castle Express',
       keys: 3, type: 'drive_any', goal: 1200,
       goalText: 'Drive any train about 3 miles',
+    },
+    {
+      id: 'bake-10', trainId: 'bunlocal', trainName: 'Bun Local',
+      keys: 2, type: 'grounds', goal: 1,
+      goalText: 'Visit the bakery fairgrounds again for the Bun Local',
     },
   ],
 });

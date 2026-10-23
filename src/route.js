@@ -102,6 +102,10 @@ export const STATIONS = [
   { name: 'San Francisco', state: 'CA', anchor: [-14100, -1750], depotColor: 0xc45a32, route: 'pacific' },
   { name: 'Los Angeles', state: 'CA', anchor: [-12850, 2700], depotColor: 0xd4a24a, route: 'pacific' },
   { name: 'Las Vegas', state: 'NV', anchor: [-10550, 1720], depotColor: 0xff4fd8, route: 'pacific' },
+  { name: 'Donner Pass', state: 'CA', anchor: [-11850, -900], depotColor: 0xd8dee6, route: 'pacific' },
+  { name: 'Ozark Ridge', state: 'AR', anchor: [4500, -1280], depotColor: 0x6a8f4e, route: 'utahmain' },
+  { name: 'Laramie', state: 'WY', anchor: [5720, 4560], depotColor: 0x8d4034, route: 'wyoming' },
+  { name: 'Miles City', state: 'MT', anchor: [8280, 4480], depotColor: 0xc4a46a, route: 'montana' },
   { name: 'Cheyenne', state: 'WY', anchor: [5200, 3400], depotColor: 0x9c2f2f, route: 'wyoming' },
   { name: 'Devils Tower', state: 'WY', anchor: [6480, 3680], depotColor: 0x8d8478, route: 'wyoming' },
   { name: 'Billings', state: 'MT', anchor: [7600, 4000], depotColor: 0x8d4034, route: 'montana' },
@@ -578,7 +582,7 @@ export const AIRPORTS = [
   // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
   { id: 'sa', name: 'San Antonio Field', x: 80, z: 760, yaw: 0.3 },
   { id: 'austin', name: 'Austin Municipal', x: 2250, z: 620, yaw: -0.6 },
-  { id: 'telluride', name: 'Telluride Mesa Strip', x: -3620, z: -1760, yaw: 1.2 },
+  { id: 'telluride', name: 'Telluride Mesa Strip', x: -4680, z: -1980, yaw: 1.2 },
   { id: 'aspen', name: 'Aspen / Sardy Field', x: -520, z: 2140, yaw: 0, jet: 'nicholas', fbo: true },
   // north of the main line, west of Bandera Junction — clear of farm spur / Crayola
   // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
@@ -602,7 +606,7 @@ export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
   { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
-  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3050, z: -1560, yaw: 1.1,    y: 54.0 },
+  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -4100, z: -2300, yaw: 1.1,    y: 54.0 },
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 1980,  yaw: 0.0,    y: 72.0 },
 ];
 
@@ -786,7 +790,7 @@ export const FLAT_PADS = [
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
-  { x: -3620, z: -1760, r: 160, y: 56 }, // Telluride Mesa Strip — south of town
+  { x: -4680, z: -1980, r: 160, y: 56 }, // Telluride Mesa Strip — south of town, off the mine
   { x: -520, z: 2140, r: 160, y: 16 },   // Aspen / Sardy Field — east of the ski town
   { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
   { x: 760, z: -560, r: 70, y: 3.2 },    // Crayola Factory — south of the main line, clear of the farm
@@ -799,7 +803,7 @@ export const FLAT_PADS = [
   { x: 1580, z: 1980, r: 220, y: 3.2 },  // Houston Gulf Gateway
   { x: 3520, z: 700, r: 220, y: 2.0 },   // Austin–Bergstrom
   { x: 1250, z: 1450, r: 200, y: 7.5 },  // San Antonio International
-  { x: -3050, z: -1560, r: 300, y: 54 }, // Telluride Regional
+  { x: -4100, z: -2300, r: 300, y: 54 }, // Telluride Regional — south of town, clear of the mine
   { x: -1300, z: 1980, r: 340, y: 72 },  // Aspen Mountain Regional
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
   { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
@@ -936,6 +940,14 @@ export const SPURS = [
     points: [[1380, 2.7, -250], [1330, 2.8, -330], [1255, 2.85, -385], [1170, 2.85, -400]],
     returnPoints: [[1130, 2.85, -360], [1085, 2.8, -300], [1075, 2.7, -240]],
     joinPoint: [1050, -215],
+  },
+  {
+    // Cedar Draw: a short loop north of the desert main, clear of the old mine
+    // and the river, then back onto the main at Cactus Flats.
+    id: 'cedardraw', name: 'Cedar Draw Spur', junction: [-420, -242],
+    points: [[-340, 8.2, -340], [-250, 9.2, -430], [-180, 10, -510]],
+    returnPoints: [[-80, 9, -420], [40, 8, -340], [140, 6.5, -300]],
+    joinPoint: [250, -270],
   },
 ];
 

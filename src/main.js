@@ -135,7 +135,7 @@ import {
   initGolfHud, setGolfHud, showGolfCard,
   trackerArrow,
 } from './hud.js';
-import { buildBrassShop, BRASS_CATALOG, buildGoldCastleConsist, buildBakeryBigBoy, buildFlourLocal, buildOvenExpress } from './brassshop.js';
+import { buildBrassShop, BRASS_CATALOG, buildGoldCastleConsist, buildBakeryBigBoy, buildFlourLocal, buildOvenExpress, buildBunLocal } from './brassshop.js';
 import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn } from './audio.js';
 import { buildBirthdayConsist, buildBirthdayFx, setBirthdayText, getBirthdayText } from './birthday.js';
 import { buildAmerica250Consist, buildAmerica250Fx, isAmerica250Season } from './america250.js';
@@ -371,6 +371,7 @@ stationDefs.push(
   { name: 'Harbor', state: 'TX', anchor: [1862, -425], depotColor: 0x4a7d8c, table: spurById.dock.table },
   { name: 'Aspen Village', state: 'CO', anchor: [-1010, 1425], depotColor: 0xdfe7ef, table: aspenBranch.table },
   { name: 'Lone Star Farm', state: 'TX', anchor: [1215, -390], depotColor: 0x8a3a2a, table: spurById.farm.table },
+  { name: 'Cedar Draw', state: 'NM', anchor: [-180, -510], depotColor: 0xc4a46a, table: spurById.cedardraw.table },
 );
 
 // spawn yards: a little ladder track beside each town station
@@ -2193,6 +2194,7 @@ const ROSTER = [
     bakebigboy: buildBakeryBigBoy,
     flourlocal: buildFlourLocal,
     ovenx: buildOvenExpress,
+    bunlocal: buildBunLocal,
   };
   const fallback = [
     () => [buildDiesel(), buildCoach(0x1d3f8f), buildCoach(0x2a4a7a), buildCaboose()],
@@ -2216,6 +2218,7 @@ const ROSTER = [
           : m.trainId === 'bakebigboy' ? '#5a5a60'
           : m.trainId === 'flourlocal' ? '#f3e2c4'
           : m.trainId === 'ovenx' ? '#c45a32'
+          : m.trainId === 'bunlocal' ? '#e8b45a'
           : swatches[n % swatches.length],
         locked: true,
         eventId: ev.id,
@@ -8033,6 +8036,33 @@ function nearAny(list, r2 = LIVE_R2) {
   return false;
 }
 
+function nextStopLine(train) {
+  if (!train || !train.track) return '';
+  const L = train.track.L;
+  const open = !!train.track.open;
+  const forward = train.v >= -0.05;
+  let best = null;
+  let bd = Infinity;
+  const consider = (name, s) => {
+    const d = open
+      ? (forward ? s - train.sFront : train.sFront - s)
+      : (forward ? wrap(s - train.sFront, L) : wrap(train.sFront - s, L));
+    if (d < 12 || d >= bd) return;
+    bd = d;
+    best = name;
+  };
+  for (const st of stations) {
+    if (st.table !== train.track) continue;
+    consider(st.name, st.s);
+  }
+  if (train.track.__stops) {
+    for (const st of train.track.__stops) consider(st.name, st.s);
+  }
+  if (!best) return '';
+  const dist = bd >= 1609 ? `${(bd / 1609).toFixed(1)} mi` : `${Math.round(bd)} m`;
+  return `Next: ${best} · ${dist}`;
+}
+
 function frame() {
   if (!stepping) requestAnimationFrame(frame);
   // While the GPU context is being restored, render() would just no-op and spew
@@ -8560,7 +8590,7 @@ function frame() {
   if (mode === 'drive' && activeEntry) {
     const train = activeEntry.train;
     setTrainPanel(activeEntry.def.name, train.speedMph(), train.throttleNotch, train.reverse,
-      keys.has('Space') || train.emergency);
+      keys.has('Space') || train.emergency, nextStopLine(train));
     const parts = [];
     if (activeEntry.def.mainOnly && train.track !== tableWB && train.track !== tableEB) {
       parts.push('🚄 Off the high-speed main — crawling!');
@@ -8576,11 +8606,11 @@ function frame() {
     setPrompt(parts.join('  ·  '));
   } else if (mode === 'ride') {
     const entry = player.riding ? entryOfCar(player.riding) : null;
-    if (entry) setTrainPanel(entry.def.name, entry.train.speedMph(), null, false, false);
+    if (entry) setTrainPanel(entry.def.name, entry.train.speedMph(), null, false, false, nextStopLine(entry.train));
     setPrompt(entry && Math.abs(entry.train.v) < 2 ? 'E — hop off · T — take the controls · C — change seat' : '');
   } else if (mode === 'inside') {
     const entry = player.riding ? entryOfCar(player.riding) : null;
-    if (entry) setTrainPanel(entry.def.name, entry.train.speedMph(), null, false, false);
+    if (entry) setTrainPanel(entry.def.name, entry.train.speedMph(), null, false, false, nextStopLine(entry.train));
     setPrompt(nearBerth(player.riding)
       ? '🛏 F — climb into your sleeper berth!  ·  E — step off'
       : player.insideSeated
@@ -8699,7 +8729,8 @@ function frame() {
   updateMap(
     trains.map(e => ({
       x: e.train.loco.group.position.x, z: e.train.loco.group.position.z,
-      color: e.def.color, active: mode === 'drive' && e === activeEntry,
+      color: e.def.color,
+      active: (mode === 'drive' && e === activeEntry) || !!(player.riding && e.train.cars.includes(player.riding)),
       name: e.def?.name || '',
     })),
     { x: _pw.x, z: _pw.z },

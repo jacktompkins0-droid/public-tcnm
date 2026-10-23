@@ -19,6 +19,8 @@ const LOAVES = [
 const HAY = [6092, 4364];
 const BISON = [6108, 4374];
 const CONE = [2624, -90];
+const BELL = [1588, -95];
+const PHOTO = [820, 560];
 const FLAVORS = [
   { name: 'cherry', color: 0xe24b6a },
   { name: 'blue raspberry', color: 0x3a6ad4 },
@@ -68,9 +70,11 @@ function loadSave() {
       loaves: new Set(s.loaves || []),
       bison: !!s.bison,
       cones: new Set(s.cones || []),
+      bell: !!s.bell,
+      photo: !!s.photo,
     };
   } catch (e) {
-    return { loaves: new Set(), bison: false, cones: new Set() };
+    return { loaves: new Set(), bison: false, cones: new Set(), bell: false, photo: false };
   }
 }
 
@@ -80,6 +84,8 @@ function writeSave(save) {
       loaves: [...save.loaves],
       bison: save.bison,
       cones: [...save.cones],
+      bell: !!save.bell,
+      photo: !!save.photo,
     }));
   } catch (e) {}
 }
@@ -153,6 +159,28 @@ export function buildSideFun(scene) {
   scene.add(cart);
   sign(scene, CONE[0], CONE[1] - 3.2, 0, 'SNOW CONES');
 
+  const bellY = heightAt(BELL[0], BELL[1]);
+  const bell = new THREE.Group();
+  bell.add(mesh([
+    { geo: B(0.16, 2.4, 0.16), color: 0x4e3420, y: 1.2 },
+    { geo: new THREE.SphereGeometry(0.34, 8, 6), color: 0xd4a017, y: 2.55, sy: 0.8 },
+    { geo: CYL(0.05, 0.35, 6), color: 0x3a3a3e, y: 2.15 },
+  ]));
+  bell.position.set(BELL[0], bellY, BELL[1]);
+  scene.add(bell);
+  sign(scene, BELL[0] + 3.2, BELL[1] + 1.5, 0.6, 'RING THE BELL');
+
+  const photoY = heightAt(PHOTO[0], PHOTO[1]);
+  const photo = mesh([
+    { geo: B(0.12, 1.6, 0.12), color: 0x222226, x: -0.7, y: 0.8 },
+    { geo: B(0.12, 1.6, 0.12), color: 0x222226, x: 0.7, y: 0.8 },
+    { geo: B(1.8, 1.05, 0.08), color: 0x111114, y: 1.7 },
+  ]);
+  photo.position.set(PHOTO[0], photoY, PHOTO[1]);
+  scene.add(photo);
+  sign(scene, PHOTO[0], PHOTO[1] - 3, 0.2, 'F1 PHOTO');
+  let flash = 0;
+
   let flavor = 0;
   let nod = 0;
   let t = 0;
@@ -208,6 +236,26 @@ export function buildSideFun(scene) {
       if (first) return { coins: 4, toast: `🍧 ${nice} snow cone!`, ms: 3500 };
       return { toast: `🍧 ${nice}. Cold and sweet.`, ms: 3000 };
     });
+    take(BELL[0], BELL[1], 3.4, '🔔 Press E — ring the station bell', () => {
+      treatChime();
+      bell.rotation.z = 0.35;
+      if (!save.bell) {
+        save.bell = true;
+        writeSave(save);
+        return { coins: 6, toast: '🔔 The bell rings over Bandera. 6 coins.', ms: 4000 };
+      }
+      return { toast: '🔔 It rings again.', ms: 2500 };
+    });
+    take(PHOTO[0], PHOTO[1], 3.6, '🏎 Press E — stand for an F1 photo', () => {
+      flash = 0.35;
+      treatChime();
+      if (!save.photo) {
+        save.photo = true;
+        writeSave(save);
+        return { coins: 5, toast: '🏎 Click. You are on the F1 photo board. 5 coins.', ms: 4000 };
+      }
+      return { toast: '🏎 Another photo. The board keeps the first one.', ms: 3000 };
+    });
     return best;
   }
 
@@ -225,6 +273,9 @@ export function buildSideFun(scene) {
       bison.rotation.x = 0;
     }
     hay.rotation.y = Math.sin(t * 0.4) * 0.05;
+    if (bell.rotation.z > 0.01) bell.rotation.z *= Math.max(0, 1 - dt * 3);
+    else bell.rotation.z = Math.sin(t * 2.2) * 0.02;
+    if (flash > 0) flash = Math.max(0, flash - dt);
   }
 
   return { scan, update };

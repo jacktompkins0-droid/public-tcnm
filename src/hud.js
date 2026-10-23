@@ -1,5 +1,5 @@
 // hud.js — DOM overlay: speed, throttle, prompts, toasts, help, minimap, spawn menu
-let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl;
+let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl, nextEl;
 let mapCanvas, mapCtx, mapWrap, mapLine = null, mapStations = [], mapBounds = null;
 let mapExpandBtn = null, mapEnlargedFlag = false, mapSwitches = [], mapOnSwitch = null;
 const MAP_W = 300, MAP_H = 130;          // the corner minimap's base buffer size
@@ -31,6 +31,7 @@ export function initHud() {
     <div id="hud-train" class="panel" style="display:none">
       <div id="hud-train-name"></div>
       <div class="bigspeed"><span id="hud-speed">0</span><span class="unit"> mph</span></div>
+      <div id="hud-next" style="margin-top:2px;font:600 13px 'Segoe UI',Verdana,sans-serif;color:#f2c12e"></div>
       <div id="hud-throttle"></div>
     </div>
     <div id="hud-toast"></div>
@@ -83,6 +84,7 @@ export function initHud() {
     </div>
   `;
   speedEl = document.getElementById('hud-speed');
+  nextEl = document.getElementById('hud-next');
   throttleEl = document.getElementById('hud-throttle');
   promptEl = document.getElementById('hud-prompt');
   toastEl = document.getElementById('hud-toast');
@@ -287,10 +289,22 @@ export function updateMap(trainDots, playerXZ, switches) {
   for (const t of trainDots) {
     const [x, y] = mapXY(t.x, t.z);
     ctx.fillStyle = t.color;
-    const r = big ? (t.active ? 8 : 6.5) : (t.active ? 5 : 4);
+    const r = big ? (t.active ? 9 : 6.5) : (t.active ? 6.5 : 4);
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    if (t.active || big) { ctx.strokeStyle = '#fff'; ctx.lineWidth = big ? 2 : 1.6; ctx.stroke(); }
-    if (big && t.name) mapLabel(ctx, t.name, x + r + 3, y + 0.5, '#ffffff');
+    if (t.active) {
+      ctx.strokeStyle = '#7fd4ff';
+      ctx.lineWidth = big ? 3 : 2.4;
+      ctx.beginPath(); ctx.arc(x, y, r + 3.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = big ? 2 : 1.6;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 9px Verdana, sans-serif';
+      ctx.fillStyle = '#dff6ff';
+      if (!big) ctx.fillText('YOU', x + r + 5, y);
+    } else if (big) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (big && t.name) mapLabel(ctx, t.active ? 'YOU · ' + t.name : t.name, x + r + 3, y + 0.5, t.active ? '#dff6ff' : '#ffffff');
   }
   // player
   if (playerXZ) {
@@ -673,11 +687,12 @@ export function spawnMenuOpen() { return menuEl && menuEl.style.display !== 'non
 
 export function setLocation(text) { locEl.textContent = text; }
 
-export function setTrainPanel(name, mph, notch, reverse, braking) {
+export function setTrainPanel(name, mph, notch, reverse, braking, next) {
   if (!name) { trainEl.style.display = 'none'; return; }
   trainEl.style.display = 'block';
   document.getElementById('hud-train-name').textContent = name;
   speedEl.textContent = Math.round(mph);
+  if (nextEl) nextEl.textContent = next || '';
   if (notch == null) { throttleEl.innerHTML = ''; return; }
   let bars = '';
   for (let i = 1; i <= 8; i++) bars += `<span class="bar ${i <= notch ? 'on' : ''}"></span>`;

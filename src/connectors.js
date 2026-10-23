@@ -257,6 +257,34 @@ function boreSiding(bore, sEntry, sFar) {
   return { table, sEntry, sOn, parkS: table.L - 8, x: hold.x, z: hold.z };
 }
 
+function wayOutSign(scene, x, y, z) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1a2430';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#f2c12e';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(8, 8, 496, 112);
+  ctx.fillStyle = '#fff6d0';
+  ctx.font = 'bold 54px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('WAY OUT  →', 256, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.MeshBasicMaterial({ map: tex });
+  const side = new THREE.MeshLambertMaterial({ color: 0x3a4450 });
+  const board = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.05, 0.12), [side, side, side, side, face, face]);
+  board.position.set(x, y + 2.6, z);
+  scene.add(board);
+  scene.add(new THREE.Mesh(mergeParts([
+    { geo: new THREE.BoxGeometry(0.14, 2.6, 0.14), color: 0x3a4450, x: x - 1.6, y: y + 1.3, z },
+    { geo: new THREE.BoxGeometry(0.14, 2.6, 0.14), color: 0x3a4450, x: x + 1.6, y: y + 1.3, z },
+  ]), PART_MAT));
+}
+
 function portal(scene, x, y, z, color) {
   const mesh = new THREE.Mesh(
     mergeParts([
@@ -340,6 +368,7 @@ export function createConnectors(scene, tablesByRoute) {
     const mouth = def.points[0];
     portal(scene, mouth[0], mouth[1], mouth[2], def.color);
     portal(scene, def.mouth[0], def.mouth[1], def.mouth[2], def.color);
+    wayOutSign(scene, def.mouth[0] + 8, def.mouth[1], def.mouth[2] + 4);
     vaults.push({
       menu: def.menu,
       name: def.name,
