@@ -3,7 +3,7 @@
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { wedgeGeo, taperBoxGeo, roofGeo, domeGeo, driverGeo, loftNose } from './shapes.js';
+import { wedgeGeo, taperBoxGeo, roofGeo, domeGeo, driverGeo } from './shapes.js';
 
 // --- shared palette ----------------------------------------------------------
 const BLACK = 0x232326;
@@ -708,24 +708,16 @@ export function buildBullet() {
     { geo: B(0.08, 0.7, 0.08), color: 0x6a6f78, y: 4.3, z: -1.8 },
     { geo: B(0.08, 0.7, 0.08), color: 0x6a6f78, y: 4.3, z: -2.6 },
     { geo: B(0.9, 0.08, 1.2), color: CYAN, y: 4.7, z: -2.2 },
-    { geo: loftNose([
-      { z: 3.15, cy: 2.45, rx: 1.28, ry: 1.18, p: 2.8 },
-      { z: 3.9, cy: 2.32, rx: 1.12, ry: 1.02, p: 2.5 },
-      { z: 4.6, cy: 2.12, rx: 0.88, ry: 0.78, p: 2.3 },
-      { z: 5.3, cy: 1.9, rx: 0.58, ry: 0.5, p: 2.15 },
-      { z: 5.95, cy: 1.68, rx: 0.32, ry: 0.28, p: 2 },
-      { z: 6.5, cy: 1.5, rx: 0.14, ry: 0.12, p: 2 },
-      { z: 6.95, cy: 1.38, rx: 0.04, ry: 0.04, p: 2 },
-    ], 18), color: WHITE },
-    { geo: B(1.55, 0.38, 0.7), color: DARK, y: 3.15, z: 3.85, rx: -0.38 },
-    { geo: B(1.15, 0.32, 0.65), color: DARK, y: 2.72, z: 4.55, rx: -0.48 },
-    { geo: B(0.72, 0.24, 0.5), color: DARK, y: 2.28, z: 5.2, rx: -0.55 },
-    { geo: B(2.2, 0.16, 2.4), color: BLUE, y: 1.55, z: 4.3 },
-    { geo: B(1.6, 0.08, 2.2), color: CYAN, y: 1.68, z: 4.6 },
-    { geo: B(0.7, 0.1, 0.08), color: 0xe8fbff, y: 1.55, z: 6.55 },
-    { geo: B(0.16, 0.16, 0.1), color: CYAN, x: 0.38, y: 1.52, z: 6.45 },
-    { geo: B(0.16, 0.16, 0.1), color: CYAN, x: -0.38, y: 1.52, z: 6.45 },
-    { geo: B(1.3, 0.28, 0.7), color: DARK, y: 0.7, z: 5.6 },
+    // long duck-bill nose
+    { geo: taperBoxGeo(2.62, 3.6, 1.55, 0.75, 2.1, -1.15), color: WHITE, y: 2.3, z: 4.8, rx: Math.PI / 2 },
+    { geo: taperBoxGeo(1.55, 1.8, 0.75, 0.28, 1.7, -0.55), color: WHITE, y: 2.0, z: 6.55, rx: Math.PI / 2 },
+    { geo: B(1.75, 0.55, 1.7), color: DARK, y: 3.0, z: 4.55, rx: -0.48 },
+    { geo: B(2.66, 0.22, 5.4), color: BLUE, y: 1.62, z: 4.5 },
+    { geo: B(2.68, 0.08, 5.4), color: CYAN, y: 1.74, z: 4.5 },
+    { geo: B(1.0, 0.16, 0.14), color: 0xe8fbff, y: 1.88, z: 7.2 },
+    { geo: B(0.22, 0.22, 0.18), color: CYAN, x: 0.55, y: 1.88, z: 7.25 },
+    { geo: B(0.22, 0.22, 0.18), color: CYAN, x: -0.55, y: 1.88, z: 7.25 },
+    { geo: B(2.0, 0.55, 0.7), color: DARK, y: 0.58, z: 6.2 },
   ];
   group.add(bodyMesh(parts));
   addBogie(group, wheels, 4.5, 0.4);
@@ -791,19 +783,12 @@ export function buildHiTechLoco() {
     { geo: B(1.4, 0.18, 3.2), color: HT_DARK, y: 3.95, z: -1.0 },
     { geo: B(0.12, 0.9, 0.12), color: HT_GLOW, y: 4.45, z: 0.4 },
     { geo: C(0.18, 0.14, 8), color: HT_GLOW, y: 4.95, z: 0.4 },
-    { geo: loftNose([
-      { z: 4.2, cy: 2.4, rx: 1.22, ry: 1.12, p: 2.6 },
-      { z: 5.0, cy: 2.15, rx: 0.85, ry: 0.75, p: 2.3 },
-      { z: 5.7, cy: 1.85, rx: 0.48, ry: 0.4, p: 2.1 },
-      { z: 6.3, cy: 1.58, rx: 0.2, ry: 0.16, p: 2 },
-      { z: 6.8, cy: 1.4, rx: 0.05, ry: 0.04, p: 2 },
-    ], 16), color: HT_BODY },
-    { geo: B(1.2, 0.32, 0.6), color: HT_DARK, y: 3.05, z: 4.7, rx: -0.5 },
-    { geo: B(0.7, 0.22, 0.45), color: HT_DARK, y: 2.5, z: 5.35, rx: -0.55 },
-    { geo: B(1.5, 0.1, 2.2), color: HT_GLOW, y: 1.55, z: 5.1 },
-    { geo: B(0.45, 0.1, 0.08), color: 0xe8fbff, y: 1.52, z: 6.45 },
-    { geo: B(0.14, 0.14, 0.1), color: HT_GLOW, x: 0.28, y: 1.5, z: 6.35 },
-    { geo: B(0.14, 0.14, 0.1), color: HT_GLOW, x: -0.28, y: 1.5, z: 6.35 },
+    // duck-bill nose, same idea as the Lone Star Bullet
+    { geo: taperBoxGeo(2.5, 3.4, 1.4, 0.7, 2.05, -1.05), color: HT_BODY, y: 2.3, z: 5.6, rx: Math.PI / 2 },
+    { geo: taperBoxGeo(1.4, 1.6, 0.55, 0.22, 1.55, -0.45), color: HT_BODY, y: 2.0, z: 7.05, rx: Math.PI / 2 },
+    { geo: B(1.6, 0.48, 1.4), color: HT_DARK, y: 3.0, z: 5.35, rx: -0.45 },
+    { geo: B(2.2, 0.14, 3.2), color: HT_GLOW, y: 1.55, z: 5.4 },
+    { geo: B(0.9, 0.14, 0.12), color: 0xe8fbff, y: 1.75, z: 7.45 },
     // side tech vents
     { geo: B(0.08, 0.55, 1.8), color: HT_GLOW, x: 1.28, y: 2.4, z: -2.5 },
     { geo: B(0.08, 0.55, 1.8), color: HT_GLOW, x: -1.28, y: 2.4, z: -2.5 },

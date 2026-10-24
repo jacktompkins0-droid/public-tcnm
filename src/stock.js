@@ -447,37 +447,22 @@ export function buildGenesis() {
     { geo: B(2.7, 0.5, 13), color: DARK, y: 1.0 },
     // monocoque slab body with slight inward roof taper (2.7 -> 2.34 wide)
     { geo: taperBoxGeo(2.7, 10.6, 2.34, 10.4, 3.2), color: AMTK_BLUE, y: 2.85, z: -1.2 },
-    { geo: loftNose([
-      { z: 3.85, cy: 2.9, rx: 1.32, ry: 1.55, p: 3.4 },
-      { z: 4.55, cy: 2.72, rx: 1.22, ry: 1.38, p: 3.0 },
-      { z: 5.2, cy: 2.45, rx: 1.02, ry: 1.12, p: 2.6 },
-      { z: 5.8, cy: 2.15, rx: 0.72, ry: 0.78, p: 2.3 },
-      { z: 6.3, cy: 1.88, rx: 0.4, ry: 0.42, p: 2.1 },
-      { z: 6.65, cy: 1.68, rx: 0.12, ry: 0.14, p: 2 },
-    ], 18), color: AMTK_BLUE },
+    // short nose, one big front window
+    { geo: B(2.55, 2.2, 0.85), color: AMTK_BLUE, y: 2.85, z: 4.4 },
+    { geo: taperBoxGeo(2.35, 0.8, 1.9, 0.35, 0.6), color: AMTK_BLUE, y: 1.25, z: 4.95 },
     { geo: B(2.0, 0.07, 9.6), color: 0x8d939c, y: 4.49, z: -1.3 },
-    { geo: B(0.62, 0.48, 0.55), color: 0x1d232b, x: -0.4, y: 3.85, z: 4.85, rx: -0.55 },
-    { geo: B(0.62, 0.48, 0.55), color: 0x1d232b, x: 0.4, y: 3.85, z: 4.85, rx: -0.55 },
-    { geo: B(0.08, 0.52, 0.5), color: AMTK_BLUE, y: 3.85, z: 4.95, rx: -0.55 },
+    { geo: B(2.05, 1.15, 0.08), color: 0x1d232b, y: 3.35, z: 4.86 },
+    { geo: B(0.08, 1.2, 0.1), color: AMTK_BLUE, y: 3.35, z: 4.9 },
     { geo: B(0.07, 0.5, 0.9), color: 0x1d232b, x: 1.24, y: 3.9, z: 3.6 },
     { geo: B(0.07, 0.5, 0.9), color: 0x1d232b, x: -1.24, y: 3.9, z: 3.6 },
-    { geo: B(0.28, 0.16, 0.08), color: 0xfff0b0, x: 0.62, y: 4.25, z: 4.7, rx: -0.55 },
-    { geo: B(0.28, 0.16, 0.08), color: 0xfff0b0, x: -0.62, y: 4.25, z: 4.7, rx: -0.55 },
-    { geo: C(0.26, 0.06, 12), color: 0xc5c8ce, y: 2.55, z: 6.15, rx: Math.PI / 2 },
-    { geo: C(0.16, 0.12, 12), color: 0xfff6cc, y: 2.55, z: 6.22, rx: Math.PI / 2 },
-    // red/white stripe running the sides and wrapping the nose face
+    { geo: B(0.32, 0.16, 0.06), color: 0xfff0b0, x: 0.72, y: 4.15, z: 4.86 },
+    { geo: B(0.32, 0.16, 0.06), color: 0xfff0b0, x: -0.72, y: 4.15, z: 4.86 },
+    { geo: B(1.4, 0.16, 0.08), color: 0xfff6cc, y: 2.45, z: 4.88 },
+    // red/white stripe along the body
     { geo: B(2.72, 0.34, 10.6), color: AMTK_RED, y: 2.6, z: -1.2 },
     { geo: B(2.72, 0.15, 10.6), color: WHITE, y: 2.3, z: -1.2 },
-    { geo: B(0.09, 0.34, 1.7), color: AMTK_RED, x: 1.3, y: 2.6, z: 4.95 },     // nose flank stripes
-    { geo: B(0.09, 0.34, 1.7), color: AMTK_RED, x: -1.3, y: 2.6, z: 4.95 },
-    { geo: B(0.09, 0.15, 1.85), color: WHITE, x: 1.3, y: 2.3, z: 5.02 },
-    { geo: B(0.09, 0.15, 1.85), color: WHITE, x: -1.3, y: 2.3, z: 5.02 },
-    { geo: B(2.45, 0.34, 0.1), color: AMTK_RED, y: 2.6, z: 5.9, rx: -0.44 },   // stripes across the slope
-    { geo: B(2.5, 0.16, 0.1), color: WHITE, y: 2.3, z: 6.04, rx: -0.44 },
-    // ditch lights + anticlimber plow
-    { geo: B(0.26, 0.26, 0.2), color: 0xfff6cc, x: 0.85, y: 1.6, z: 6.4 },
-    { geo: B(0.26, 0.26, 0.2), color: 0xfff6cc, x: -0.85, y: 1.6, z: 6.4 },
-    { geo: taperBoxGeo(2.5, 0.7, 2.2, 0.4, 0.65), color: 0x2c2c30, y: 0.85, z: 6.1 },
+    { geo: B(0.2, 0.16, 0.1), color: 0xfff6cc, x: 0.85, y: 1.4, z: 5.2 },
+    { geo: B(0.2, 0.16, 0.1), color: 0xfff6cc, x: -0.85, y: 1.4, z: 5.2 },
     // roof vent boxes, exhaust hatch & horn
     { geo: B(1.7, 0.26, 1.8), color: DARK, y: 4.56, z: -3.6 },
     { geo: B(1.5, 0.22, 1.6), color: DARK, y: 4.54, z: 0.6 },
@@ -520,27 +505,20 @@ export function buildWarbonnet() {
     { geo: B(2.73, 1.9, 1.3), color: RED, y: 3.3, z: 1.3 },                 // sweep step 1
     { geo: B(2.74, 1.1, 1.6), color: RED, y: 3.7, z: 0.0 },                 // sweep step 2
     { geo: B(2.745, 0.55, 2.4), color: RED, y: 3.975, z: -1.6 },            // sweep step 3
-    // rounded bulldog — cheeks stay full, then the snout rounds off
+    // wide flat nose, like the freight engines, in warbonnet colors
     { geo: loftNose([
-      { z: 4.15, cy: 2.7, rx: 1.34, ry: 1.42, p: 2.6 },
-      { z: 4.7, cy: 2.55, rx: 1.22, ry: 1.28, p: 2.4 },
-      { z: 5.2, cy: 2.38, rx: 1.02, ry: 1.05, p: 2.2 },
-      { z: 5.65, cy: 2.2, rx: 0.74, ry: 0.76, p: 2.1 },
-      { z: 6.05, cy: 2.05, rx: 0.42, ry: 0.44, p: 2 },
-      { z: 6.35, cy: 1.95, rx: 0.14, ry: 0.16, p: 2 },
-    ], 18), color: RED },
-    { geo: B(0.62, 0.42, 0.4), color: 0x1d232b, x: -0.4, y: 3.85, z: 5.15, rx: -0.7 },
-    { geo: B(0.62, 0.42, 0.4), color: 0x1d232b, x: 0.4, y: 3.85, z: 5.15, rx: -0.7 },
-    { geo: B(0.1, 0.46, 0.36), color: RED, y: 3.85, z: 5.22, rx: -0.7 },
-    { geo: C(0.28, 0.08, 12), color: SILVER, y: 2.85, z: 5.85, rx: Math.PI / 2 },
-    { geo: C(0.18, 0.12, 12), color: 0xfff6cc, y: 2.85, z: 5.92, rx: Math.PI / 2 },
-    { geo: B(1.15, 0.28, 0.06), color: BLACK, y: 2.25, z: 5.95 },
-    { geo: B(0.06, 0.22, 0.07), color: SILVER, x: -0.28, y: 2.25, z: 5.99 },
-    { geo: B(0.06, 0.22, 0.07), color: SILVER, y: 2.25, z: 5.99 },
-    { geo: B(0.06, 0.22, 0.07), color: SILVER, x: 0.28, y: 2.25, z: 5.99 },
-    { geo: C(0.32, 0.08, 14), color: TCNM_YELLOW, y: 1.72, z: 5.85, rx: Math.PI / 2 },
-    { geo: B(0.5, 0.08, 0.05), color: BLACK, y: 1.72, z: 5.92 },
-    { geo: B(0.08, 0.48, 0.05), color: BLACK, y: 1.72, z: 5.95 },
+      { z: 4.4, cy: 2.15, rx: 1.32, ry: 1.05, p: 3.6 },
+      { z: 5.2, cy: 2.05, rx: 1.22, ry: 0.98, p: 3.2 },
+    ], 16, true), color: RED },
+    { geo: B(1.75, 0.58, 0.08), color: 0x1d232b, y: 3.65, z: 4.68 },
+    { geo: C(0.26, 0.1, 12), color: 0xfff6cc, y: 2.65, z: 5.28, rx: Math.PI / 2 },
+    { geo: B(1.15, 0.26, 0.06), color: BLACK, y: 1.9, z: 5.28 },
+    { geo: B(0.05, 0.2, 0.07), color: SILVER, x: -0.28, y: 1.9, z: 5.32 },
+    { geo: B(0.05, 0.2, 0.07), color: SILVER, y: 1.9, z: 5.32 },
+    { geo: B(0.05, 0.2, 0.07), color: SILVER, x: 0.28, y: 1.9, z: 5.32 },
+    { geo: C(0.3, 0.08, 14), color: TCNM_YELLOW, y: 1.38, z: 5.26, rx: Math.PI / 2 },
+    { geo: B(0.46, 0.07, 0.05), color: BLACK, y: 1.38, z: 5.32 },
+    { geo: B(0.07, 0.44, 0.05), color: BLACK, y: 1.38, z: 5.34 },
     // roof: red rounded caps front-to-back + nose crown
     { geo: roofGeo(2.6, 0.26, 8.4), color: RED, y: 4.25, z: -2.05 },
     { geo: roofGeo(2.6, 0.28, 2.5), color: RED, y: 4.25, z: 3.35 },
@@ -579,8 +557,7 @@ export function buildWarbonnet() {
   parts.push({ geo: C(0.13, 0.3, 8), color: 0x2c2c30, y: 4.55, z: -5.85 });
   for (const s of [-1, 1]) {
     // lit number boards angled beside the headlight
-    parts.push({ geo: B(0.4, 0.34, 0.1), color: BLACK, x: s * 0.72, y: 3.5, z: 5.98, rx: -0.36, ry: s * 0.25 });
-    parts.push({ geo: B(0.3, 0.24, 0.08), color: 0xfff0b0, x: s * 0.73, y: 3.5, z: 6.03, rx: -0.36, ry: s * 0.25 });
+    parts.push({ geo: B(0.36, 0.22, 0.08), color: 0xfff0b0, x: s * 0.7, y: 3.15, z: 5.26 });
     // fluting strips standing proud of the silver band
     for (const y of [1.5, 1.66, 1.82]) {
       parts.push({ geo: B(0.05, 0.09, 9.6), color: 0xb8bcc4, x: s * 1.38, y, z: -1.45 });
