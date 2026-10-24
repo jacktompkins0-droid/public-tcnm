@@ -124,11 +124,17 @@ export function buildRedFreightLoco() {
     { geo: B(2.2, 0.7, 1.7), color: RED, y: 3.3, z: -0.9 },              // dynamic-brake blister
     { geo: taperBoxGeo(2.0, 1.8, 2.5, 1.8, 1.0), color: REDDARK, y: 3.1, z: -4.7 }, // flared radiators
     { geo: B(2.5, 2.4, 1.8), color: RED, y: 2.45, z: 3.0 },              // cab
-    { geo: B(2.54, 0.7, 1.3), color: GLASS, y: 2.95, z: 3.0 },           // cab windows
+    { geo: B(0.95, 0.62, 0.08), color: GLASS, x: -0.58, y: 3.05, z: 3.9 },
+    { geo: B(0.95, 0.62, 0.08), color: GLASS, x: 0.58, y: 3.05, z: 3.9 },
+    { geo: B(0.12, 0.7, 0.1), color: RED, y: 3.05, z: 3.94 },
     { geo: roofGeo(2.56, 0.25, 2.0), color: DARKROOF, y: 3.7, z: 3.0 },  // cab roof
-    { geo: taperBoxGeo(2.0, 1.6, 1.7, 1.3, 1.3), color: RED, y: 1.9, z: 4.85 },     // nose
-    { geo: B(1.5, 0.55, 0.16), color: WHITE, y: 2.15, z: 5.6 },          // white nose chevron
-    { geo: B(0.7, 0.3, 0.2), color: 0xfff6cc, y: 1.55, z: 5.66 },        // headlight
+    { geo: taperBoxGeo(2.48, 1.5, 2.35, 1.1, 1.6, -0.1), color: RED, y: 1.95, z: 4.7 },
+    { geo: B(1.55, 0.22, 0.1), color: WHITE, y: 2.05, z: 5.45 },
+    { geo: B(0.08, 1.05, 0.08), color: REDDARK, x: 0.46, y: 1.9, z: 5.42 },
+    { geo: B(0.08, 1.05, 0.08), color: REDDARK, x: -0.46, y: 1.9, z: 5.42 },
+    { geo: C(0.2, 0.16, 12), color: 0xfff6cc, y: 2.4, z: 5.5, rx: Math.PI / 2 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: 0.85, y: 1.4, z: 5.45 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: -0.85, y: 1.4, z: 5.45 },
     { geo: B(1.7, 0.85, 3.6), color: BLACK, y: 0.55 },                   // fuel tank
     { geo: C(0.42, 0.2, 12), color: DARKROOF, y: 3.52, z: -3.4 },        // fan rings
     { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.54, z: -3.4 },
@@ -192,12 +198,18 @@ export function buildTNLoco() {
     { geo: taperBoxGeo(2.0, 2.0, 2.5, 2.0, 1.1), color: 0x1c1c20, y: 3.05, z: -4.9 }, // flared radiators
     // the big comfort cab spans the full width
     { geo: B(2.56, 2.45, 2.2), color: TN_BLACK, y: 2.5, z: 2.9 },
-    { geo: B(2.6, 0.72, 1.5), color: GLASS, y: 3.05, z: 2.9 },           // wide windshield
+    { geo: B(1.0, 0.62, 0.08), color: GLASS, x: -0.6, y: 3.1, z: 4.0 },
+    { geo: B(1.0, 0.62, 0.08), color: GLASS, x: 0.6, y: 3.1, z: 4.0 },
+    { geo: B(0.12, 0.7, 0.1), color: TN_BLACK, y: 3.1, z: 4.04 },
     { geo: roofGeo(2.6, 0.25, 2.3), color: 0x1c1c20, y: 3.75, z: 2.9 },  // cab roof
-    { geo: taperBoxGeo(2.3, 1.7, 2.0, 1.4, 1.35), color: TN_BLACK, y: 1.93, z: 4.85 }, // low wide nose
-    { geo: B(1.7, 0.2, 0.16), color: WHITE, y: 2.35, z: 5.62 },          // twin white nose stripes
-    { geo: B(1.7, 0.2, 0.16), color: WHITE, y: 1.85, z: 5.66 },
-    { geo: B(0.7, 0.3, 0.2), color: 0xfff6cc, y: 1.5, z: 5.7 },          // headlight
+    { geo: taperBoxGeo(2.55, 1.45, 2.4, 1.05, 1.6, -0.08), color: TN_BLACK, y: 1.95, z: 4.65 },
+    { geo: B(1.6, 0.14, 0.08), color: WHITE, y: 2.25, z: 5.38 },
+    { geo: B(1.6, 0.14, 0.08), color: WHITE, y: 1.85, z: 5.4 },
+    { geo: B(0.08, 1.0, 0.08), color: 0x111114, x: 0.48, y: 1.9, z: 5.36 },
+    { geo: B(0.08, 1.0, 0.08), color: 0x111114, x: -0.48, y: 1.9, z: 5.36 },
+    { geo: C(0.2, 0.16, 12), color: 0xfff6cc, y: 2.45, z: 5.42, rx: Math.PI / 2 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: 0.88, y: 1.38, z: 5.4 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: -0.88, y: 1.38, z: 5.4 },
     { geo: B(1.7, 0.85, 3.6), color: BLACK, y: 0.55 },                   // fuel tank
     { geo: C(0.42, 0.2, 12), color: 0x1c1c20, y: 3.52, z: -3.6 },        // fan rings
     { geo: C(0.3, 0.24, 10), color: 0x101014, y: 3.54, z: -3.6 },

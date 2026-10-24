@@ -81,13 +81,18 @@ export function buildDiesel(opts = {}) {
     { geo: B(2.04, 0.42, 7.62), color: accent, y: 2.0, z: -1.4 },  // hood stripe
     { geo: roofGeo(2.04, 0.25, 7.4), color: ROOF, y: 3.15, z: -1.4 },  // rounded hood top
     { geo: B(2.5, 2.35, 1.7), color: blue, y: 2.42, z: 3.2 },      // cab
-    { geo: B(2.05, 0.58, 0.08), color: 0x1a242e, y: 2.98, z: 4.02 }, // front windows
+    { geo: B(0.82, 0.62, 0.08), color: 0x1a242e, x: -0.52, y: 3.02, z: 4.06 },
+    { geo: B(0.82, 0.62, 0.08), color: 0x1a242e, x: 0.52, y: 3.02, z: 4.06 },
+    { geo: B(0.12, 0.7, 0.1), color: blue, y: 3.02, z: 4.08 },
     { geo: B(1.35, 0.48, 0.06), color: 0x1a242e, y: 2.9, z: 2.38 },  // rear cab window
     { geo: roofGeo(2.56, 0.25, 1.9), color: ROOF, y: 3.6, z: 3.2 },// curved cab roof
-    { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: accent, y: 1.88, z: 4.9 }, // tapered nose
-    { geo: B(0.55, 0.28, 0.16), color: 0xfff6cc, y: 1.85, z: 5.62 }, // headlight
-    { geo: B(0.22, 0.18, 0.1), color: 0xfff6cc, x: 0.55, y: 1.32, z: 5.7 }, // ditch lights
-    { geo: B(0.22, 0.18, 0.1), color: 0xfff6cc, x: -0.55, y: 1.32, z: 5.7 },
+    { geo: taperBoxGeo(2.48, 1.45, 2.35, 1.05, 1.55, -0.1), color: blue, y: 1.95, z: 4.82 },
+    { geo: B(0.08, 1.05, 0.08), color: DARK, x: 0.42, y: 1.85, z: 5.55 },
+    { geo: B(0.08, 1.05, 0.08), color: DARK, x: -0.42, y: 1.85, z: 5.55 },
+    { geo: B(0.92, 0.08, 0.08), color: DARK, y: 2.34, z: 5.55 },
+    { geo: C(0.2, 0.16, 12), color: 0xfff6cc, y: 2.35, z: 5.62, rx: Math.PI / 2 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: 0.85, y: 1.42, z: 5.58 },
+    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: -0.85, y: 1.42, z: 5.58 },
     { geo: B(0.34, 0.2, 0.06), color: 0x111114, x: 0.62, y: 3.28, z: 4.06 }, // number boards
     { geo: B(0.34, 0.2, 0.06), color: 0x111114, x: -0.62, y: 3.28, z: 4.06 },
     { geo: B(0.24, 0.12, 0.04), color: 0xfff3c4, x: 0.62, y: 3.28, z: 4.1 },
@@ -449,17 +454,19 @@ export function buildGenesis() {
     { geo: B(2.7, 0.5, 13), color: DARK, y: 1.0 },
     // monocoque slab body with slight inward roof taper (2.7 -> 2.34 wide)
     { geo: taperBoxGeo(2.7, 10.6, 2.34, 10.4, 3.2), color: AMTK_BLUE, y: 2.85, z: -1.2 },
-    // one-piece sloped nose, flush with the slab sides
-    { geo: taperBoxGeo(2.7, 2.5, 2.34, 1.0, 3.2, -0.75), color: AMTK_BLUE, y: 2.85, z: 5.25 },
+    // sloped Genesis nose with a blunt lower face, like a real P42
+    { geo: taperBoxGeo(2.68, 2.15, 2.4, 1.15, 2.3, -0.42), color: AMTK_BLUE, y: 3.05, z: 5.05 },
+    { geo: taperBoxGeo(2.45, 1.25, 2.1, 0.95, 1.2, 0.02), color: AMTK_BLUE, y: 1.52, z: 5.85 },
     { geo: B(2.0, 0.07, 9.6), color: 0x8d939c, y: 4.49, z: -1.3 },             // roof walk strip
-    // flush windshield band + cab side windows
-    { geo: B(1.9, 0.62, 0.1), color: 0x1d232b, y: 4.08, z: 5.21, rx: -0.44 },
+    { geo: B(0.7, 0.55, 0.08), color: 0x1d232b, x: -0.46, y: 3.95, z: 5.22, rx: -0.48 },
+    { geo: B(0.7, 0.55, 0.08), color: 0x1d232b, x: 0.46, y: 3.95, z: 5.22, rx: -0.48 },
+    { geo: B(0.1, 0.62, 0.1), color: AMTK_BLUE, y: 3.95, z: 5.28, rx: -0.48 },
     { geo: B(0.07, 0.5, 0.9), color: 0x1d232b, x: 1.24, y: 3.9, z: 3.6 },
     { geo: B(0.07, 0.5, 0.9), color: 0x1d232b, x: -1.24, y: 3.9, z: 3.6 },
-    // headlight + number boards above the windshield
-    { geo: B(0.85, 0.2, 0.12), color: 0xfff6cc, y: 4.42, z: 5.06, rx: -0.44 },
-    { geo: B(0.28, 0.18, 0.1), color: 0xfff0b0, x: 0.66, y: 4.4, z: 5.07, rx: -0.44 },
-    { geo: B(0.28, 0.18, 0.1), color: 0xfff0b0, x: -0.66, y: 4.4, z: 5.07, rx: -0.44 },
+    { geo: B(0.32, 0.18, 0.1), color: 0xfff0b0, x: 0.72, y: 4.38, z: 5.05, rx: -0.48 },
+    { geo: B(0.32, 0.18, 0.1), color: 0xfff0b0, x: -0.72, y: 4.38, z: 5.05, rx: -0.48 },
+    { geo: C(0.28, 0.08, 12), color: 0xc5c8ce, y: 2.95, z: 6.22, rx: Math.PI / 2 },
+    { geo: C(0.18, 0.14, 12), color: 0xfff6cc, y: 2.95, z: 6.28, rx: Math.PI / 2 },
     // red/white stripe running the sides and wrapping the nose face
     { geo: B(2.72, 0.34, 10.6), color: AMTK_RED, y: 2.6, z: -1.2 },
     { geo: B(2.72, 0.15, 10.6), color: WHITE, y: 2.3, z: -1.2 },
@@ -515,25 +522,23 @@ export function buildWarbonnet() {
     { geo: B(2.73, 1.9, 1.3), color: RED, y: 3.3, z: 1.3 },                 // sweep step 1
     { geo: B(2.74, 1.1, 1.6), color: RED, y: 3.7, z: 0.0 },                 // sweep step 2
     { geo: B(2.745, 0.55, 2.4), color: RED, y: 3.975, z: -1.6 },            // sweep step 3
-    // crisper bulldog nose: three stacked tapers (lip, mid, backswept brow)
-    { geo: taperBoxGeo(2.7, 2.0, 2.55, 1.75, 1.5, 0.1), color: RED, y: 1.95, z: 5.5 },
-    { geo: taperBoxGeo(2.55, 1.75, 2.2, 1.3, 1.15, -0.2), color: RED, y: 3.27, z: 5.45 },
-    { geo: taperBoxGeo(2.2, 1.3, 1.55, 0.75, 0.6, -0.25), color: RED, y: 4.16, z: 5.2 },
+    // rounded bulldog nose — the real Santa Fe F-unit snout
+    { geo: new THREE.SphereGeometry(1.3, 14, 10), color: RED, y: 2.55, z: 5.05, sx: 1.04, sy: 0.9, sz: 1.22 },
+    { geo: taperBoxGeo(2.15, 1.05, 1.55, 0.55, 0.85, -0.12), color: RED, y: 3.85, z: 5.2 },
+    { geo: B(2.05, 0.42, 0.95), color: RED, y: 1.32, z: 5.25 },
     // two-pane windshield with a red center pillar
-    { geo: B(1.85, 0.62, 0.12), color: 0x1d232b, y: 4.13, z: 5.66, rx: -0.72 },
-    { geo: B(0.14, 0.66, 0.13), color: RED, y: 4.13, z: 5.67, rx: -0.72 },
-    // headlight with silver bezel, set into the mid nose
-    { geo: C(0.33, 0.1, 10), color: SILVER, y: 3.45, z: 6.0, rx: Math.PI / 2 - 0.36 },
-    { geo: C(0.26, 0.2, 10), color: 0xfff6cc, y: 3.45, z: 6.06, rx: Math.PI / 2 - 0.36 },
-    // black nose grille band with silver bars
-    { geo: B(1.9, 0.55, 0.12), color: BLACK, y: 2.4, z: 6.46 },
-    { geo: B(0.08, 0.45, 0.12), color: SILVER, y: 2.4, z: 6.5 },
-    { geo: B(0.08, 0.45, 0.12), color: SILVER, x: 0.6, y: 2.4, z: 6.5 },
-    { geo: B(0.08, 0.45, 0.12), color: SILVER, x: -0.6, y: 2.4, z: 6.5 },
-    // round Santa Fe nose medallion: yellow disc with a black cross
-    { geo: C(0.46, 0.12, 14), color: TCNM_YELLOW, y: 1.9, z: 6.45, rx: Math.PI / 2 - 0.34 },
-    { geo: B(0.8, 0.13, 0.06), color: BLACK, y: 1.9, z: 6.53, rx: -0.34 },
-    { geo: B(0.13, 0.78, 0.06), color: BLACK, y: 1.9, z: 6.6, rx: -0.34 },
+    { geo: B(0.72, 0.55, 0.1), color: 0x1d232b, x: -0.46, y: 4.05, z: 5.55, rx: -0.62 },
+    { geo: B(0.72, 0.55, 0.1), color: 0x1d232b, x: 0.46, y: 4.05, z: 5.55, rx: -0.62 },
+    { geo: B(0.12, 0.6, 0.12), color: RED, y: 4.05, z: 5.58, rx: -0.62 },
+    { geo: C(0.32, 0.1, 12), color: SILVER, y: 3.15, z: 6.35, rx: Math.PI / 2 },
+    { geo: C(0.22, 0.16, 12), color: 0xfff6cc, y: 3.15, z: 6.42, rx: Math.PI / 2 },
+    { geo: B(1.55, 0.42, 0.1), color: BLACK, y: 2.15, z: 6.55 },
+    { geo: B(0.07, 0.34, 0.1), color: SILVER, y: 2.15, z: 6.6 },
+    { geo: B(0.07, 0.34, 0.1), color: SILVER, x: 0.45, y: 2.15, z: 6.6 },
+    { geo: B(0.07, 0.34, 0.1), color: SILVER, x: -0.45, y: 2.15, z: 6.6 },
+    { geo: C(0.38, 0.1, 14), color: TCNM_YELLOW, y: 1.62, z: 6.42, rx: Math.PI / 2 },
+    { geo: B(0.62, 0.1, 0.06), color: BLACK, y: 1.62, z: 6.5 },
+    { geo: B(0.1, 0.6, 0.06), color: BLACK, y: 1.62, z: 6.54 },
     // roof: red rounded caps front-to-back + nose crown
     { geo: roofGeo(2.6, 0.26, 8.4), color: RED, y: 4.25, z: -2.05 },
     { geo: roofGeo(2.6, 0.28, 2.5), color: RED, y: 4.25, z: 3.35 },
@@ -821,12 +826,16 @@ export function buildPumpkin() {
     { geo: C(0.55, 0.18, 12), color: DARK, y: 4.5, z: -5.2 },           // radiator fan ring
     { geo: C(0.4, 0.22, 10), color: 0x202024, y: 4.52, z: -5.2 },       // fan inset
     { geo: B(2.7, 2.5, 2.2), color: ORANGE, y: 2.55, z: 3.4 },          // wide cab
-    { geo: B(2.15, 0.58, 0.08), color: 0x1a242e, y: 3.15, z: 4.48 },    // windshield
+    { geo: B(0.9, 0.62, 0.08), color: 0x1a242e, x: -0.55, y: 3.15, z: 4.5 },
+    { geo: B(0.9, 0.62, 0.08), color: 0x1a242e, x: 0.55, y: 3.15, z: 4.5 },
+    { geo: B(0.12, 0.7, 0.1), color: ORANGE, y: 3.15, z: 4.54 },
     { geo: B(1.5, 0.48, 0.06), color: 0x1a242e, y: 3.05, z: 2.32 },     // rear cab window
     { geo: roofGeo(2.74, 0.26, 2.4), color: 0x4f4f55, y: 3.8, z: 3.4 }, // curved cab roof
-    { geo: taperBoxGeo(2.5, 1.7, 2.2, 1.3, 1.5, -0.15), color: ORANGE, y: 1.95, z: 5.4 }, // sloped nose
-    { geo: B(2.54, 0.5, 1.62), color: TCNM_YELLOW, y: 1.7, z: 5.42 },   // yellow chevron band
-    { geo: B(0.8, 0.3, 0.2), color: 0xfff6cc, y: 2.85, z: 4.62 },       // headlight
+    { geo: taperBoxGeo(2.6, 1.55, 2.45, 1.15, 1.65, -0.1), color: ORANGE, y: 2.0, z: 5.15 },
+    { geo: B(1.7, 0.28, 0.1), color: TCNM_YELLOW, y: 1.85, z: 5.9 },
+    { geo: B(0.08, 1.1, 0.08), color: 0x3a2414, x: 0.48, y: 1.9, z: 5.88 },
+    { geo: B(0.08, 1.1, 0.08), color: 0x3a2414, x: -0.48, y: 1.9, z: 5.88 },
+    { geo: C(0.22, 0.16, 12), color: 0xfff6cc, y: 2.45, z: 5.95, rx: Math.PI / 2 },
     { geo: B(0.32, 0.18, 0.06), color: 0x111114, x: 0.7, y: 3.55, z: 4.5 },
     { geo: B(0.32, 0.18, 0.06), color: 0x111114, x: -0.7, y: 3.55, z: 4.5 },
     { geo: B(0.22, 0.12, 0.04), color: 0xfff3c4, x: 0.7, y: 3.55, z: 4.54 },
