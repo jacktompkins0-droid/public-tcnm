@@ -3,7 +3,7 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { taperBoxGeo, roofGeo } from './shapes.js';
+import { taperBoxGeo, roofGeo, wideCabNose } from './shapes.js';
 
 const BLACK = 0x232326;
 const SILVER = 0xc9cdd4;
@@ -128,13 +128,7 @@ export function buildRedFreightLoco() {
     { geo: B(0.95, 0.62, 0.08), color: GLASS, x: 0.58, y: 3.05, z: 3.9 },
     { geo: B(0.12, 0.7, 0.1), color: RED, y: 3.05, z: 3.94 },
     { geo: roofGeo(2.56, 0.25, 2.0), color: DARKROOF, y: 3.7, z: 3.0 },  // cab roof
-    { geo: taperBoxGeo(2.48, 1.5, 2.35, 1.1, 1.6, -0.1), color: RED, y: 1.95, z: 4.7 },
-    { geo: B(1.55, 0.22, 0.1), color: WHITE, y: 2.05, z: 5.45 },
-    { geo: B(0.08, 1.05, 0.08), color: REDDARK, x: 0.46, y: 1.9, z: 5.42 },
-    { geo: B(0.08, 1.05, 0.08), color: REDDARK, x: -0.46, y: 1.9, z: 5.42 },
-    { geo: C(0.2, 0.16, 12), color: 0xfff6cc, y: 2.4, z: 5.5, rx: Math.PI / 2 },
-    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: 0.85, y: 1.4, z: 5.45 },
-    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: -0.85, y: 1.4, z: 5.45 },
+    ...wideCabNose(RED, 3.75, WHITE),
     { geo: B(1.7, 0.85, 3.6), color: BLACK, y: 0.55 },                   // fuel tank
     { geo: C(0.42, 0.2, 12), color: DARKROOF, y: 3.52, z: -3.4 },        // fan rings
     { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.54, z: -3.4 },
@@ -202,14 +196,7 @@ export function buildTNLoco() {
     { geo: B(1.0, 0.62, 0.08), color: GLASS, x: 0.6, y: 3.1, z: 4.0 },
     { geo: B(0.12, 0.7, 0.1), color: TN_BLACK, y: 3.1, z: 4.04 },
     { geo: roofGeo(2.6, 0.25, 2.3), color: 0x1c1c20, y: 3.75, z: 2.9 },  // cab roof
-    { geo: taperBoxGeo(2.55, 1.45, 2.4, 1.05, 1.6, -0.08), color: TN_BLACK, y: 1.95, z: 4.65 },
-    { geo: B(1.6, 0.14, 0.08), color: WHITE, y: 2.25, z: 5.38 },
-    { geo: B(1.6, 0.14, 0.08), color: WHITE, y: 1.85, z: 5.4 },
-    { geo: B(0.08, 1.0, 0.08), color: 0x111114, x: 0.48, y: 1.9, z: 5.36 },
-    { geo: B(0.08, 1.0, 0.08), color: 0x111114, x: -0.48, y: 1.9, z: 5.36 },
-    { geo: C(0.2, 0.16, 12), color: 0xfff6cc, y: 2.45, z: 5.42, rx: Math.PI / 2 },
-    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: 0.88, y: 1.38, z: 5.4 },
-    { geo: B(0.22, 0.2, 0.12), color: 0xfff6cc, x: -0.88, y: 1.38, z: 5.4 },
+    ...wideCabNose(TN_BLACK, 3.85, WHITE),
     { geo: B(1.7, 0.85, 3.6), color: BLACK, y: 0.55 },                   // fuel tank
     { geo: C(0.42, 0.2, 12), color: 0x1c1c20, y: 3.52, z: -3.6 },        // fan rings
     { geo: C(0.3, 0.24, 10), color: 0x101014, y: 3.54, z: -3.6 },

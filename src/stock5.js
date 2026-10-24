@@ -2,7 +2,7 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { taperBoxGeo, roofGeo, domeGeo, driverGeo } from './shapes.js';
+import { taperBoxGeo, roofGeo, domeGeo, driverGeo, loftNose } from './shapes.js';
 
 const GUN = 0x4e545c;      // gunmetal gray shroud
 const GUNDARK = 0x3a3f46;
@@ -66,19 +66,21 @@ export function buildHudson(pal = {}) {
   const parts = [
     { geo: B(2.5, 0.35, 12.4), color: BLACK, y: 1.0 },                            // frame
     // the smooth shroud: a long round casing instead of a bare boiler
-    { geo: C(1.05, 8.6, 14), color: body, y: 2.3, z: 0.6, rx: Math.PI / 2 },      // casing
-    { geo: domeGeo(1.05, 14), color: body, y: 2.3, z: 4.9, rx: Math.PI / 2 },     // bullet nose
-    // the signature vertical center fin running over the nose
-    { geo: B(0.16, 0.85, 3.4), color: trim, y: 3.35, z: 4.0 },
-    { geo: B(0.16, 0.6, 1.2), color: trim, y: 2.9, z: 5.45, rx: 0.7 },            // fin curls down the nose
-    // silver speed stripe low along the casing, wrapping the nose
+    { geo: C(1.05, 8.6, 14), color: body, y: 2.3, z: 0.6, rx: Math.PI / 2 },
+    { geo: loftNose([
+      { z: 4.7, cy: 2.3, rx: 1.05, ry: 1.05, p: 2 },
+      { z: 5.15, cy: 2.22, rx: 0.82, ry: 0.78, p: 2 },
+      { z: 5.55, cy: 2.1, rx: 0.5, ry: 0.46, p: 2 },
+      { z: 5.9, cy: 1.98, rx: 0.22, ry: 0.2, p: 2 },
+      { z: 6.15, cy: 1.9, rx: 0.05, ry: 0.05, p: 2 },
+    ], 16), color: body },
+    { geo: B(0.14, 0.7, 2.6), color: trim, y: 3.2, z: 4.5 },
+    { geo: B(0.12, 0.35, 0.9), color: trim, y: 2.55, z: 5.55, rx: 0.8 },
     { geo: B(2.16, 0.18, 8.6), color: stripe, y: 1.85, z: 0.6 },
-    { geo: B(1.7, 0.18, 1.3), color: stripe, y: 1.85, z: 5.15 },
-    // skirts hiding the running gear
+    { geo: B(1.2, 0.12, 0.9), color: stripe, y: 1.7, z: 5.35 },
     { geo: B(0.14, 1.0, 9.6), color: trim, x: 1.24, y: 1.25, z: 0.4 },
     { geo: B(0.14, 1.0, 9.6), color: trim, x: -1.24, y: 1.25, z: 0.4 },
-    // recessed headlight in the nose
-    { geo: B(0.5, 0.5, 0.2), color: 0xfff6cc, y: 2.6, z: 5.78 },
+    { geo: C(0.22, 0.12, 12), color: 0xfff6cc, y: 2.15, z: 5.85, rx: Math.PI / 2 },
     // low streamlined cab flowing out of the casing
     { geo: taperBoxGeo(2.6, 2.4, 2.4, 2.2, 1.9), color: body, y: 2.7, z: -4.4 },
     { geo: B(2.62, 0.5, 1.15), color: 0x1d232b, y: 3.1, z: -4.3 },               // cab glass

@@ -87,3 +87,66 @@ export function driverGeo(r) {
   driverGeos.set(r, geo);
   return geo;
 }
+
+// Lofted nose. Each station is a superellipse: { z, cy, rx, ry, p }.
+// p = 2 is a round oval, p = 4 is a squarish face with rounded corners.
+// The mesh is in final loco coordinates. Leave the part's x/y/z at 0.
+export function loftNose(stations, sides = 16, flatCap = false) {
+  const n = sides;
+  const ring = (st) => {
+    const exp = 2 / (st.p || 2);
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      const ct = Math.sign(c) * Math.pow(Math.abs(c), exp);
+      const sn = Math.sign(s) * Math.pow(Math.abs(s), exp);
+      pts.push([ct * st.rx, st.cy + sn * st.ry, st.z]);
+    }
+    return pts;
+  };
+  const rings = stations.map(ring);
+  const pos = [];
+  const push = (a, b, c) => pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+  for (let r = 0; r < rings.length - 1; r++) {
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const a = rings[r][i];
+      const b = rings[r][j];
+      const c = rings[r + 1][j];
+      const d = rings[r + 1][i];
+      push(a, b, c);
+      push(a, c, d);
+    }
+  }
+  const last = stations[stations.length - 1];
+  const tip = rings[rings.length - 1];
+  const center = [0, last.cy, last.z + (flatCap ? 0.015 : 0.06)];
+  for (let i = 0; i < n; i++) push(tip[i], tip[(i + 1) % n], center);
+  return triGeo(pos);
+}
+
+// Modern wide-cab freight face: short rounded hood, flat nose door, headlight, ditch lights.
+export function wideCabNose(color, z0, stripe) {
+  const face = z0 + 1.05;
+  const parts = [
+    { geo: loftNose([
+      { z: z0, cy: 2.02, rx: 1.28, ry: 0.98, p: 4 },
+      { z: z0 + 0.5, cy: 1.96, rx: 1.24, ry: 0.92, p: 3.6 },
+      { z: face, cy: 1.88, rx: 1.16, ry: 0.84, p: 3.2 },
+    ], 18, true), color },
+    { geo: new THREE.BoxGeometry(0.72, 1.02, 0.06), color: 0x12141a, y: 1.72, z: face + 0.04 },
+    { geo: new THREE.BoxGeometry(0.8, 0.05, 0.08), color: 0x2c2c32, y: 2.24, z: face + 0.05 },
+    { geo: new THREE.BoxGeometry(0.8, 0.05, 0.08), color: 0x2c2c32, y: 1.2, z: face + 0.05 },
+    { geo: new THREE.CylinderGeometry(0.22, 0.22, 0.05, 12), color: 0x1a1a1e, y: 2.52, z: face + 0.02, rx: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.14, 0.14, 0.1, 12), color: 0xfff6cc, y: 2.52, z: face + 0.06, rx: Math.PI / 2 },
+    { geo: new THREE.BoxGeometry(0.2, 0.16, 0.1), color: 0xfff6cc, x: 0.82, y: 1.28, z: face + 0.04 },
+    { geo: new THREE.BoxGeometry(0.2, 0.16, 0.1), color: 0xfff6cc, x: -0.82, y: 1.28, z: face + 0.04 },
+    { geo: new THREE.BoxGeometry(2.15, 0.1, 0.22), color: 0x1a1a1e, y: 1.08, z: z0 + 0.72 },
+  ];
+  if (stripe != null) {
+    parts.push({ geo: new THREE.BoxGeometry(1.9, 0.14, 0.05), color: stripe, y: 1.95, z: face + 0.05 });
+  }
+  return parts;
+}
