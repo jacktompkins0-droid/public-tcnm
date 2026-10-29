@@ -1336,8 +1336,15 @@ function checkTransfers() {
     // so backing out of a link or a spur actually puts you back on the line.
     if (open) {
       if (train.v > 0 && train.sFront > L - 5) {
-        train.sFront = L - 5; train.v = 0; train.throttleNotch = 0; train.place();
-        if (mode === 'drive' && e === activeEntry) toast('End of track! (R to reverse out)');
+        // A line that rejoins (Heart Line after Vegas, a tunnel) must not
+        // stop dead if the train reaches the bumper before the handoff.
+        const exit = alwaysJoins.find((jn) => jn.table === train.table && jn.s > L - 60);
+        if (exit) {
+          doTransfer(e, exit.target, 4, exit.label);
+        } else {
+          train.sFront = L - 5; train.v = 0; train.throttleNotch = 0; train.place();
+          if (mode === 'drive' && e === activeEntry) toast('End of track! (R to reverse out)');
+        }
       }
       if (train.v < 0 && train.sFront - train.length < 3) {
         const wayOut = reverseExits.some((ex) => ex.table === train.table && ex.s < prev + 1);
