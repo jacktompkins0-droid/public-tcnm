@@ -1341,6 +1341,8 @@ function checkTransfers() {
         const exit = alwaysJoins.find((jn) => jn.table === train.table && jn.s > L - 60);
         if (exit) {
           doTransfer(e, exit.target, 4, exit.label);
+          e._prevS = train.sFront;
+          continue;
         } else {
           train.sFront = L - 5; train.v = 0; train.throttleNotch = 0; train.place();
           if (mode === 'drive' && e === activeEntry) toast('End of track! (R to reverse out)');

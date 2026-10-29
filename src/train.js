@@ -163,7 +163,10 @@ export class Train {
   }
 
   // world position of the rear of the train (for following-train gaps)
-  get sRear() { return wrap(this.sFront - this.length, this.track.L); }
+  get sRear() {
+    const s = this.sFront - this.length;
+    return this.track.open ? s : wrap(s, this.track.L);
+  }
 
   speedMph() { return Math.abs(this.v) * 2.237; }
 }

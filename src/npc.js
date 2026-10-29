@@ -18,9 +18,12 @@ export class NpcController {
   pickNextStop() {
     // closest stop ahead of the train
     const L = this.train.track.L;
+    const open = !!this.train.track.open;
     let bestIdx = 0, bestDist = Infinity;
     for (let i = 0; i < this.stops.length; i++) {
-      const d = wrap(this.stops[i].s - this.train.sFront, L);
+      const d = open
+        ? this.stops[i].s - this.train.sFront
+        : wrap(this.stops[i].s - this.train.sFront, L);
       if (d > 30 && d < bestDist) { bestDist = d; bestIdx = i; }
     }
     return bestIdx;
@@ -39,9 +42,11 @@ export class NpcController {
     if (!this.stops.length) {
       let target = this.cruise;
       for (const other of allTrains) {
-        if (other === train) continue;
-        const gap = wrap(other.sRear - train.sFront, L);
-        if (gap < 220) {
+        if (other === train || other.track !== train.track) continue;
+        const gap = train.track.open
+          ? other.sRear - train.sFront
+          : wrap(other.sRear - train.sFront, L);
+        if (gap >= 0 && gap < 220) {
           target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
           if (gap < 32) target = 0;
         }
@@ -65,11 +70,46 @@ export class NpcController {
     }
 
     const stopS = this.stops[this.stopIdx].s;
-    const dist = wrap(stopS - train.sFront, L);
+    const open = !!train.track.open;
+    let dist = open ? stopS - train.sFront : wrap(stopS - train.sFront, L);
+    // On an open line the next listed stop can be behind you (you already
+    // passed it, or the list wrapped). Don't stop forever — take the next
+    // stop ahead, or just run on to the end of the line.
+    if (open && dist < -6) {
+      let bestI = -1, bestD = Infinity;
+      for (let i = 0; i < this.stops.length; i++) {
+        const d = this.stops[i].s - train.sFront;
+        if (d > 30 && d < bestD) { bestD = d; bestI = i; }
+      }
+      if (bestI < 0) {
+        let target = this.cruise;
+        for (const other of allTrains) {
+          if (other === train || other.track !== train.track) continue;
+          const gap = other.sRear - train.sFront;
+          if (gap >= 0 && gap < 220) {
+            target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
+            if (gap < 32) target = 0;
+          }
+        }
+        const a = clamp((target - train.v) * 0.6, -1.1, ACCEL);
+        train.v = clamp(train.v + a * dt, 0, this.cruise);
+        train.update(dt);
+        return;
+      }
+      this.stopIdx = bestI;
+      dist = bestD;
+    }
     // A one-stop train (the Vegas locals) used to snap right back onto the
     // platform. Let it roll clear before it can arrive again.
-    const leaving = this.leftS != null && wrap(train.sFront - this.leftS, L) < 80;
-    if (!leaving && (dist < 1.4 || dist > L - 40)) {
+    // On an open line, "almost a full loop ahead" is NOT the station — that
+    // check is only for a closed loop.
+    const leaving = this.leftS != null && (open
+      ? train.sFront - this.leftS
+      : wrap(train.sFront - this.leftS, L)) < 80;
+    const arrived = !leaving && (open
+      ? dist < 1.4 && dist > -6
+      : (dist < 1.4 || dist > L - 40));
+    if (arrived) {
       train.sFront = stopS;
       train.v = 0;
       this.state = 'dwell';
@@ -83,9 +123,11 @@ export class NpcController {
 
     // keep distance from any train ahead (including the player's)
     for (const other of allTrains) {
-      if (other === train) continue;
-      const gap = wrap(other.sRear - train.sFront, L);
-      if (gap < 220) {
+      if (other === train || other.track !== train.track) continue;
+      const gap = open
+        ? other.sRear - train.sFront
+        : wrap(other.sRear - train.sFront, L);
+      if (gap >= 0 && gap < 220) {
         target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)) , Math.abs(other.v) + Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
         if (gap < 32) target = 0;
       }
