@@ -324,104 +324,256 @@ function raceCarMesh(color) {
   return m;
 }
 
+
+// =============================== COTA ======================================
+// Circuit of the Americas, squeezed into the raceway spur's safe footprint.
+// South edge stays north of the highway (z ~ 540). The train still arrives
+// at the open plaza on the east side of the paddock.
 function buildRaceway(group) {
-  const cx = 950, cz = 480, Y = 3.0;
-  // oval-ish loop of 10 points (~276 x 100 m), flat at y 3.15
-  // (z half-extent 49 keeps the south straight clear of the highway at z~540)
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const w = 1 + 0.07 * Math.sin(a * 3 + 1.3);
-    pts.push([cx + Math.cos(a) * 138 * w, 3.15, cz + Math.sin(a) * 49 * w]);
-  }
+  const Y = 3.15;
+  // west -> east pit straight, uphill Turn 1, esses, a stadium kink, hairpin home
+  const pts = [
+    [848, Y, 506],
+    [910, Y, 510],
+    [975, Y, 510],
+    [1040, Y, 506],
+    [1090, Y + 0.4, 496],
+    [1124, Y + 1.8, 474],
+    [1142, Y + 4.2, 446],
+    [1134, Y + 6.4, 418],
+    [1098, Y + 7.2, 396],
+    [1048, Y + 6.2, 388],
+    [996, Y + 4.8, 400],
+    [948, Y + 3.6, 386],
+    [900, Y + 2.4, 404],
+    [862, Y + 1.5, 384],
+    [838, Y + 0.9, 408],
+    [852, Y + 0.45, 436],
+    [828, Y + 0.2, 462],
+    [816, Y, 492],
+  ];
   const track = new TrackTable(pts, 4096);
 
-  // dark asphalt ribbon, width 10 (deep skirts — terrain dips toward Texas at the east end)
-  const asphalt = new THREE.Mesh(loopRibbonGeo(track, 5, 0.06, 2.2, 2.2),
-    new THREE.MeshLambertMaterial({ color: 0x3c3c42, flatShading: true }));
+  const asphalt = new THREE.Mesh(loopRibbonGeo(track, 7.2, 0.08, 2.4, 2.0),
+    new THREE.MeshLambertMaterial({ color: 0x2e2e34, flatShading: true }));
   asphalt.receiveShadow = true;
   group.add(asphalt);
 
-  // red/white curbs on the corners (where the loop bends hard)
+  // red/white curbs wherever the circuit bends
   const curbs = [];
-  const cStep = 3;
+  const cStep = 2.6;
   const cn = Math.floor(track.L / cStep);
   for (let i = 0; i < cn; i++) {
     const s = i * cStep;
     track.tanAt(s, _t);
     const t1x = _t.x, t1z = _t.z;
     track.tanAt(s + cStep, _t);
-    if (Math.abs(t1x * _t.z - t1z * _t.x) < 0.045) continue;
+    if (Math.abs(t1x * _t.z - t1z * _t.x) < 0.04) continue;
     track.posAt(s, _a);
     track.tanAt(s, _t);
     const yaw = Math.atan2(_t.x, _t.z);
     let rx = _t.z, rz = -_t.x;
     const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
-    for (const side of [-5.6, 5.6]) {
-      curbs.push({ geo: B(1.1, 0.18, 3.0), color: i % 2 ? 0xd23b2e : 0xf0f0ec, x: _a.x + rx * side, y: _a.y + 0.1, z: _a.z + rz * side, ry: yaw });
+    for (const side of [-8.1, 8.1]) {
+      curbs.push({
+        geo: B(1.15, 0.16, 2.5),
+        color: i % 2 ? 0xd0021b : 0xf4f4f4,
+        x: _a.x + rx * side, y: _a.y + 0.12, z: _a.z + rz * side, ry: yaw,
+      });
     }
   }
   group.add(staticMesh(curbs));
 
-  // grandstand on the north straight: stepped seats + colorful crowd + roof
-  const gs = [];
-  for (let r = 0; r < 5; r++) {
-    gs.push({ geo: B(46, 1.0, 2.6), color: 0x8d939c, x: cx, y: Y + 0.5 + r, z: 412 - r * 2.6 });
+  // start/finish line across the pit straight
+  track.posAt(track.L * 0.08, _a);
+  track.tanAt(track.L * 0.08, _t);
+  const lineYaw = Math.atan2(_t.x, _t.z);
+  const line = [];
+  for (let i = 0; i < 10; i++) {
+    line.push({
+      geo: B(1.15, 0.06, 0.55),
+      color: i % 2 ? 0x111114 : 0xf7f7f7,
+      x: _a.x + Math.cos(lineYaw) * 0 + (i - 4.5) * 1.15 * Math.cos(lineYaw + Math.PI / 2),
+      y: _a.y + 0.16,
+      z: _a.z + (i - 4.5) * 1.15 * Math.sin(lineYaw + Math.PI / 2),
+      ry: lineYaw,
+    });
   }
-  gs.push({ geo: B(48, 0.5, 17), color: 0x2d6dbb, x: cx, y: Y + 9.0, z: 407 });
-  for (const dx of [-22, 0, 22]) {
-    gs.push({ geo: B(0.5, 9.0, 0.5), color: 0x5d6266, x: cx + dx, y: Y + 4.5, z: 401.5 });
-    gs.push({ geo: B(0.5, 9.0, 0.5), color: 0x5d6266, x: cx + dx, y: Y + 4.5, z: 412.5 });
-  }
-  const rng = mulberry32(424242);
-  const crowdCols = [0xd0021b, 0xf2c12e, 0x1d6fe0, 0x1faa59, 0xf0f0ec, 0xf07818, 0x9b59b6];
-  for (let r = 0; r < 5; r++) {
-    for (let i = 0; i < 30; i++) {
-      if (rng() < 0.25) continue;
-      gs.push({ geo: B(0.55, 0.8, 0.5), color: crowdCols[(rng() * crowdCols.length) | 0], x: cx - 22 + i * 1.5 + rng(), y: Y + 1.4 + r, z: 412 - r * 2.6 });
-    }
-  }
-  group.add(staticMesh(gs));
+  group.add(staticMesh(line));
 
-  // start/finish gantry with checkered banner
-  track.posAt(0, _a);
-  track.tanAt(0, _t);
+  // gantry
   const gg = new THREE.Group();
   gg.position.copy(_a);
-  gg.rotation.y = Math.atan2(_t.x, _t.z);
+  gg.rotation.y = lineYaw;
   const gp = [];
-  for (const dx of [-7, 7]) gp.push({ geo: B(0.6, 8.0, 0.6), color: 0xc9cdd4, x: dx, y: 2.9 });
-  gp.push({ geo: B(14.6, 0.5, 0.8), color: 0xc9cdd4, y: 7.1 });
-  for (let i = 0; i < 12; i++) {
+  for (const dx of [-8.2, 8.2]) gp.push({ geo: B(0.55, 9.2, 0.55), color: 0xd7dbe0, x: dx, y: 4.6 });
+  gp.push({ geo: B(17.2, 0.45, 0.7), color: 0xd7dbe0, y: 9.2 });
+  for (let i = 0; i < 14; i++) {
     for (let r = 0; r < 2; r++) {
-      gp.push({ geo: B(1.1, 0.5, 0.85), color: (i + r) % 2 ? 0x111114 : 0xf4f4f4, x: -6.05 + i * 1.1, y: 6.35 + r * 0.5 });
+      gp.push({
+        geo: B(1.05, 0.42, 0.72),
+        color: (i + r) % 2 ? 0x111114 : 0xf4f4f4,
+        x: -7.3 + i * 1.08, y: 8.35 + r * 0.42,
+      });
     }
   }
+  gp.push({ geo: B(6.2, 0.7, 0.2), color: 0xd0021b, y: 9.8 });
   gg.add(staticMesh(gp));
   group.add(gg);
 
-  // grandstand + pit building are solid
-  addBlocker(cx, 407, 0, 23.4, 7.0, Y + 9.5);
-  addBlocker(cx, 446, 0, 17.3, 4.8, Y + 5);
-
-  // pit building inside the loop, garage doors facing the straight
-  const pit = [
-    { geo: B(34, 4.4, 9), color: 0xdfe3e6, x: cx, y: Y + 2.2, z: 446 },
-    { geo: B(34.6, 0.6, 9.6), color: 0x3c3c42, x: cx, y: Y + 4.6, z: 446 },
-  ];
-  for (let i = 0; i < 6; i++) {
-    pit.push({ geo: B(3.6, 3.0, 0.4), color: 0x2a3038, x: cx - 14 + i * 5.6, y: Y + 1.6, z: 441.4 });
+  // ---- main grandstand, outside the pit straight (south), facing the cars ----
+  const gs = [];
+  const gx = 960, gz0 = 516;
+  for (let r = 0; r < 7; r++) {
+    gs.push({ geo: B(150, 1.05, 2.4), color: r % 2 ? 0x9aa3ad : 0x7d868f, x: gx, y: Y + 0.55 + r * 0.95, z: gz0 + r * 1.15 });
+    addWalkable(gx, gz0 + r * 1.15, 0, 74, 1.15, Y + 1.05 + r * 0.95);
   }
-  group.add(staticMesh(pit));
+  gs.push({ geo: B(156, 0.45, 12), color: 0xb11226, x: gx, y: Y + 8.4, z: gz0 + 4.2 });
+  for (const dx of [-70, -35, 0, 35, 70]) {
+    gs.push({ geo: B(0.7, 8.6, 0.7), color: 0x4a5158, x: gx + dx, y: Y + 4.3, z: gz0 - 1.2 });
+    gs.push({ geo: B(0.7, 8.6, 0.7), color: 0x4a5158, x: gx + dx, y: Y + 4.3, z: gz0 + 8.2 });
+  }
+  // COTA letters on the roof fascia
+  const letters = [
+    // C
+    [0, 1.35, 1.5, 0.28], [0, -1.35, 1.5, 0.28], [-0.62, 0, 0.28, 2.7],
+  ];
+  const word = [
+    { dx: -7.2, blocks: letters },
+    { dx: -4.6, blocks: [[0, 0, 0.28, 2.9], [0.7, 0, 0.28, 2.9], [0, 1.35, 1.4, 0.28], [0, -1.35, 1.4, 0.28]] },
+    { dx: -1.8, blocks: [[0, 1.45, 1.5, 0.28], [0, 0, 0.28, 1.6]] },
+    { dx: 1.2, blocks: [[-0.55, 0, 0.28, 2.9], [0.55, 0, 0.28, 2.9], [0, 1.35, 1.15, 0.28], [0, -0.15, 1.05, 0.22]] },
+  ];
+  for (const w of word) {
+    for (const [lx, ly, lw, lh] of w.blocks) {
+      gs.push({
+        geo: B(lw, lh, 0.28), color: 0xf7f7f7,
+        x: gx + w.dx + lx, y: Y + 9.15 + ly * 0.55, z: gz0 + 9.7,
+      });
+    }
+  }
+  const rng = mulberry32(424242);
+  const crowdCols = [0xd0021b, 0xf2c12e, 0x1d6fe0, 0x1faa59, 0xf4f4f4, 0xf07818, 0x111114, 0x9b59b6];
+  for (let r = 0; r < 7; r++) {
+    for (let i = 0; i < 70; i++) {
+      if (rng() < 0.22) continue;
+      gs.push({
+        geo: B(0.55, 0.8, 0.45),
+        color: crowdCols[(rng() * crowdCols.length) | 0],
+        x: gx - 72 + i * 2.05 + rng() * 0.3,
+        y: Y + 1.35 + r * 0.95,
+        z: gz0 + r * 1.15,
+      });
+    }
+  }
+  group.add(staticMesh(gs));
+  addBlocker(gx, gz0 + 5, 0, 78, 2.2, Y + 2.2);
 
-  // six racing cars, two lanes, looping forever
-  const liveries = [0xd0021b, 0x1d6fe0, 0xf2c12e, 0x1faa59, 0xf07818, 0x19c2d8];
+  // ---- Turn 1 grandstand, outside the climb ----
+  const t1 = [];
+  const t1x = 1168, t1z = 440;
+  for (let r = 0; r < 6; r++) {
+    t1.push({ geo: B(2.3, 1.0, 36), color: 0x8d939c, x: t1x + r * 1.7, y: Y + 3.2 + r * 0.9, z: t1z });
+    addWalkable(t1x + r * 1.7, t1z, 0, 1.1, 17, Y + 3.7 + r * 0.9);
+  }
+  t1.push({ geo: B(14, 0.4, 40), color: 0x1a1a1a, x: t1x + 4, y: Y + 9.2, z: t1z });
+  t1.push({ geo: B(8, 1.1, 0.35), color: 0xf4f4f4, x: t1x + 4, y: Y + 10.0, z: t1z - 18 });
+  t1.push({ geo: B(1.6, 0.7, 0.3), color: 0xd0021b, x: t1x + 1.2, y: Y + 10.0, z: t1z - 18.2 });
+  for (let i = 0; i < 16; i++) {
+    if (rng() < 0.2) continue;
+    t1.push({
+      geo: B(0.5, 0.75, 0.45),
+      color: crowdCols[(rng() * crowdCols.length) | 0],
+      x: t1x + (i % 5) * 1.6,
+      y: Y + 4.0 + (i % 5) * 0.85,
+      z: t1z - 16 + (i % 8) * 4,
+    });
+  }
+  group.add(staticMesh(t1));
+
+  // small back-straight stand
+  const back = [];
+  for (let r = 0; r < 4; r++) {
+    back.push({ geo: B(42, 0.9, 2.2), color: 0x6e7480, x: 930, y: Y + 4.6 + r * 0.85, z: 368 - r * 1.3 });
+    addWalkable(930, 368 - r * 1.3, 0, 20, 1.05, Y + 5.05 + r * 0.85);
+  }
+  back.push({ geo: B(44, 0.35, 8), color: 0x22262c, x: 930, y: Y + 8.3, z: 364 });
+  group.add(staticMesh(back));
+
+  // ---- paddock + pit lane, infield, clear of the spur plaza at (1060, 470) ----
+  const pad = [];
+  // pit lane
+  pad.push({ geo: B(168, 0.12, 9), color: 0x3a3a42, x: 940, y: Y + 0.2, z: 486 });
+  // pit wall
+  pad.push({ geo: B(160, 1.15, 0.35), color: 0xf4f4f4, x: 940, y: Y + 0.8, z: 480.6 });
+  for (let i = 0; i < 18; i++) {
+    pad.push({ geo: B(3.2, 0.7, 0.12), color: i % 2 ? 0xd0021b : 0x1a1a1a, x: 864 + i * 8.6, y: Y + 1.15, z: 480.75 });
+  }
+  // garage building
+  pad.push({ geo: B(150, 6.2, 14), color: 0xd5d8dc, x: 930, y: Y + 3.2, z: 458 });
+  pad.push({ geo: B(152, 0.7, 15), color: 0x1c1c20, x: 930, y: Y + 6.5, z: 458 });
+  const teams = [0xd0021b, 0x151515, 0x1e3a8a, 0xc5c8ce, 0xe8772e, 0x16a34a, 0xf2c12e, 0x6d28d9, 0x0ea5e9, 0xbe123c];
+  for (let i = 0; i < teams.length; i++) {
+    const x = 862 + i * 14.6;
+    pad.push({ geo: B(10.5, 3.4, 0.35), color: 0x141418, x, y: Y + 2.1, z: 451.1 });
+    pad.push({ geo: B(10.8, 1.15, 0.4), color: teams[i], x, y: Y + 4.5, z: 451.2 });
+    pad.push({ geo: B(2.2, 0.45, 0.3), color: 0xf7f7f7, x, y: Y + 5.5, z: 451.3 });
+  }
+  // hospitality / motorhomes behind the garages
+  const homes = [
+    [868, 0xd0021b], [910, 0x1e3a8a], [952, 0xc5c8ce], [994, 0x111114],
+  ];
+  for (const [x, col] of homes) {
+    pad.push({ geo: B(28, 5.2, 10), color: col, x, y: Y + 2.7, z: 434 });
+    pad.push({ geo: B(26, 1.6, 8), color: 0xf4f1ea, x, y: Y + 5.8, z: 434 });
+    pad.push({ geo: B(6, 2.2, 0.2), color: 0x9bd4ff, x: x - 6, y: Y + 3.2, z: 428.9 });
+    pad.push({ geo: B(6, 2.2, 0.2), color: 0x9bd4ff, x: x + 6, y: Y + 3.2, z: 428.9 });
+  }
+  // observation tower — the COTA landmark, red over white
+  const twx = 1016, twz = 424;
+  for (let k = 0; k < 11; k++) {
+    const col = k % 2 ? 0xd0021b : 0xf4f4f4;
+    const y = Y + 2 + k * 3.1;
+    for (const dx of [-2.2, 2.2]) for (const dz of [-2.2, 2.2]) {
+      pad.push({ geo: B(0.55, 3.1, 0.55), color: col, x: twx + dx, y, z: twz + dz });
+    }
+    if (k % 2 === 0) {
+      pad.push({ geo: B(5.2, 0.28, 0.28), color: col, x: twx, y: y + 1.2, z: twz - 2.2 });
+      pad.push({ geo: B(5.2, 0.28, 0.28), color: col, x: twx, y: y + 1.2, z: twz + 2.2 });
+      pad.push({ geo: B(0.28, 0.28, 5.2), color: col, x: twx - 2.2, y: y + 1.2, z: twz });
+      pad.push({ geo: B(0.28, 0.28, 5.2), color: col, x: twx + 2.2, y: y + 1.2, z: twz });
+    }
+  }
+  pad.push({ geo: B(9, 1.3, 9), color: 0x1a1a1a, x: twx, y: Y + 36.5, z: twz });
+  pad.push({ geo: B(7, 2.4, 7), color: 0xd0021b, x: twx, y: Y + 38.2, z: twz });
+  pad.push({ geo: B(0.35, 6, 0.35), color: 0xf4f4f4, x: twx, y: Y + 42, z: twz });
+  // arrival plaza by the spur, east of the garages — no building on the rails
+  pad.push({ geo: B(22, 0.35, 14), color: 0xc8ccd1, x: 1052, y: Y + 0.2, z: 470 });
+  pad.push({ geo: B(8, 2.4, 0.3), color: 0xd0021b, x: 1052, y: Y + 2.4, z: 464 });
+  pad.push({ geo: B(6.4, 1.5, 0.25), color: 0xf7f7f7, x: 1052, y: Y + 2.5, z: 463.7 });
+  group.add(staticMesh(pad));
+
+  addBlocker(930, 458, 0, 76, 8, Y + 7);
+  addBlocker(930, 434, 0, 80, 6, Y + 6);
+  addBlocker(twx, twz, 0, 3.2, 3.2, Y + 40);
+
+  // a few cars sat in the pit lane
+  const parked = [0xd0021b, 0x1e3a8a, 0xf2c12e, 0x16a34a];
+  parked.forEach((col, i) => {
+    const car = raceCarMesh(col);
+    car.position.set(880 + i * 22, Y + 0.15, 486);
+    car.rotation.y = Math.PI / 2;
+    group.add(car);
+  });
+
+  // ten cars racing the circuit
+  const liveries = [0xd0021b, 0x1e3a8a, 0xf2c12e, 0x16a34a, 0xf07818, 0x111114, 0x0ea5e9, 0x6d28d9, 0xe8e8e8, 0xbe123c];
   const cars = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < liveries.length; i++) {
     const cg = new THREE.Group();
     cg.add(raceCarMesh(liveries[i]));
     group.add(cg);
-    cars.push({ g: cg, s: i * 14, v: 55 + i * 2, lane: i % 2 ? 2.4 : -2.4 });
+    cars.push({ g: cg, s: (i / liveries.length) * track.L, v: 36 + (i % 5) * 4, lane: i % 2 ? 2.2 : -2.2 });
   }
 
   return function update(dt) {
@@ -431,13 +583,12 @@ function buildRaceway(group) {
       track.tanAt(car.s, _t);
       let rx = _t.z, rz = -_t.x;
       const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
-      car.g.position.set(_a.x + rx * car.lane, _a.y + 0.06, _a.z + rz * car.lane);
-      track.posAt(car.s + 2.5, _b); // two-point sampling for heading
+      car.g.position.set(_a.x + rx * car.lane, _a.y + 0.08, _a.z + rz * car.lane);
+      track.posAt(car.s + 3, _b);
       car.g.lookAt(_b.x + rx * car.lane, car.g.position.y, _b.z + rz * car.lane);
     }
   };
 }
-
 // =============================== SIX FLAGS =================================
 const FLAG_COLS = [0xd0021b, 0xf2c12e, 0x1d6fe0, 0x1faa59, 0xf07818, 0x9b59b6];
 
