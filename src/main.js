@@ -49,7 +49,7 @@ import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClo
 import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels } from './structures.js';
 import {
   buildDiesel, buildSteamLoco, buildTender, buildCoach,
-  buildSuperliner, buildEagleSleeper, buildGenesis, buildBoxcar, buildGondola,
+  buildSuperliner, buildEagleSleeper, buildGenesis, buildCharger, buildAiroCar, buildBoxcar, buildGondola,
   buildTankCar, buildLogCar, buildCaboose,
   buildWarbonnet, buildStreamliner, buildChiefObservation, buildJupiter, buildJupiterTender,
   buildOldCoach, buildPumpkin, buildWellCar, buildGoose,
@@ -2021,6 +2021,11 @@ const ROSTER = [
     opts: { maxAccel: 0.7, maxBrake: 1.5, maxSpeed: 23 }, cruise: 20,
   },
   {
+    id: 'charger', name: 'Amtrak Charger', desc: 'Siemens Charger and the new cars', color: '#041e42',
+    make: () => [buildCharger(), buildAiroCar(), buildAiroCar(), buildAiroCar(), buildAiroCar()],
+    opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: 26 }, cruise: 22,
+  },
+  {
     id: 'eagle', name: 'Texas Eagle', desc: 'Amtrak sleeper — climb into a berth & nap!', color: '#12326b',
     make: () => [buildGenesis(), buildEagleSleeper(), buildEagleSleeper(), buildSuperliner()],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 20,
@@ -2559,6 +2564,7 @@ const ENGINES = [
   { id: 'e-cookie', name: 'Cookie Steamer', desc: 'Chocolate-chip 2-8-2 + tender', color: '#d8a15a', make: () => [buildCookieLoco(), buildCookieTender()] },
   { id: 'e-bigboy', name: 'Big Boy', desc: 'The monster + tender', color: '#5a5a60', make: () => [buildBigBoy(), buildBigBoyTender()] },
   { id: 'e-genesis', name: 'Genesis', desc: 'Amtrak-style', color: '#9fd8f0', make: () => [buildGenesis()] },
+  { id: 'e-charger', name: 'Siemens Charger', desc: 'New Amtrak engine', color: '#041e42', make: () => [buildCharger()] },
   { id: 'e-warbonnet', name: 'Warbonnet F-unit', desc: 'Santa Fe red', color: '#c8102e', make: () => [buildWarbonnet()] },
   { id: 'e-texasf', name: 'Texas Special F-unit', desc: 'Red & silver', color: '#d42a2a', make: () => [buildTexasSpecialLoco()] },
   { id: 'e-daylight', name: 'Daylight GS-4', desc: 'Orange streamliner steam + tender', color: '#f37021', make: () => [buildDaylightLoco(), buildDaylightTender()] },
@@ -2599,6 +2605,7 @@ const CARS = [
     make: () => buildCoach(paintNum(loadTrainPaint().coach, 0x1e5631)) },
   { id: 'c-hitech', name: 'Nova Maglev Car', color: '#3de0ff', make: () => buildHiTechCar() },
   { id: 'c-superliner', name: 'Superliner', color: '#c9cdd4', make: () => buildSuperliner() },
+  { id: 'c-airo', name: 'Airo Car', color: '#041e42', make: () => buildAiroCar() },
   { id: 'c-streamliner', name: 'Streamliner Coach', color: '#b8bcc4', make: () => buildStreamliner() },
   { id: 'c-obs', name: 'Super Chief Tail Car', color: '#c9cdd4', make: () => buildChiefObservation() },
   { id: 'c-oldcoach', name: 'Old West Coach', color: '#c9a23f', make: () => buildOldCoach() },

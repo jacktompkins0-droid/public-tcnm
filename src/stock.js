@@ -494,6 +494,95 @@ export function buildGenesis() {
   };
 }
 
+// Siemens Charger (Amtrak ALC-42). Blunt nose and a big windshield,
+// not the long Genesis point. Navy body, red stripe, gray roof.
+export function buildCharger() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const NAVY = 0x041e42;
+  const parts = [
+    { geo: B(2.55, 0.42, 12.4), color: DARK, y: 0.95 },
+    { geo: B(2.5, 2.55, 9.2), color: NAVY, y: 2.35, z: -1.15 },
+    { geo: taperBoxGeo(2.5, 2.2, 2.15, 1.15, 2.55, -0.15), color: NAVY, y: 2.35, z: 4.85 },
+    { geo: B(2.15, 0.16, 8.6), color: 0x8d939c, y: 3.7, z: -1.2 },
+    { geo: B(1.7, 0.7, 0.08), color: 0x1a242e, y: 2.85, z: 5.55 },
+    { geo: B(0.08, 0.55, 0.85), color: 0x1a242e, x: 1.22, y: 2.7, z: 3.85 },
+    { geo: B(0.08, 0.55, 0.85), color: 0x1a242e, x: -1.22, y: 2.7, z: 3.85 },
+    { geo: B(2.52, 0.16, 9.3), color: AMTK_RED, y: 1.55, z: -1.15 },
+    { geo: B(2.2, 0.14, 0.08), color: AMTK_RED, y: 1.55, z: 5.35 },
+    { geo: B(0.22, 0.16, 0.08), color: 0xfff6cc, x: 0.55, y: 1.15, z: 5.62 },
+    { geo: B(0.22, 0.16, 0.08), color: 0xfff6cc, x: -0.55, y: 1.15, z: 5.62 },
+    { geo: B(0.16, 0.12, 0.06), color: 0xfff6cc, y: 3.15, z: 5.58 },
+    { geo: B(1.7, 0.9, 0.1), color: 0x27303c, y: 2.3, z: -6.15 },
+    { geo: B(1.5, 0.85, 3.2), color: BLACK, y: 0.62, z: -0.4 },
+    { geo: B(1.3, 0.22, 1.4), color: DARK, y: 3.78, z: -3.4 },
+    { geo: C(0.05, 0.32, 6), color: SILVER, y: 3.9, z: 1.6, rx: 1.2 },
+  ];
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.08, 0.7, 1.6), color: 0x27303c, x: s * 1.26, y: 2.2, z: -4.6 });
+  }
+  group.add(bodyMesh(parts));
+  addBogie(group, wheels, 4.1, 0.45);
+  addBogie(group, wheels, -4.1, 0.45);
+  return {
+    group, wheels, length: 13, bogieSpacing: 8.2, topY: 3.85,
+    stack: new THREE.Vector3(0, 3.9, -3.4), smokeType: 'diesel', isLoco: true,
+    cabPos: new THREE.Vector3(0, 2.7, 4.3),
+  };
+}
+
+// New single-level Amtrak car for the Charger. Big windows, not a Superliner.
+export function buildAiroCar() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const NAVY = 0x041e42;
+  const parts = [
+    { geo: B(2.5, 0.35, 12.6), color: DARK, y: 0.85 },
+    { geo: B(2.45, 0.7, 12.4), color: NAVY, y: 1.35 },
+    { geo: roofGeo(2.4, 0.28, 12.5), color: 0x8d939c, y: 3.55 },
+    { geo: B(2.2, 0.06, 12.2), color: 0xe6e2d6, y: 3.42 },
+    { geo: B(2.3, 0.08, 12.2), color: 0x6a7078, y: 1.16 },
+  ];
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.1, 0.45, 12.4), color: NAVY, x: s * 1.22, y: 1.85 });
+    parts.push({ geo: B(0.1, 0.4, 12.4), color: NAVY, x: s * 1.22, y: 3.25 });
+    parts.push({ geo: B(0.06, 0.1, 12.45), color: AMTK_RED, x: s * 1.28, y: 1.72 });
+    for (let i = -4; i <= 4; i++) {
+      parts.push({ geo: B(0.1, 1.05, 0.16), color: NAVY, x: s * 1.22, y: 2.55, z: i * 1.2 });
+    }
+    for (const e of [-1, 1]) {
+      parts.push({ geo: B(0.1, 1.05, 0.45), color: NAVY, x: s * 1.22, y: 2.55, z: e * 5.9 });
+    }
+  }
+  for (const e of [-1, 1]) {
+    parts.push({ geo: B(0.55, 2.15, 0.16), color: NAVY, x: 0.9, y: 2.25, z: e * 6.25 });
+    parts.push({ geo: B(0.55, 2.15, 0.16), color: NAVY, x: -0.9, y: 2.25, z: e * 6.25 });
+    parts.push({ geo: B(1.2, 0.4, 0.16), color: NAVY, y: 3.2, z: e * 6.25 });
+  }
+  const seats = [];
+  for (let r = 0; r < 8; r++) {
+    const z = -4.0 + r * 1.15;
+    for (const s of [-1, 1]) {
+      parts.push({ geo: B(0.7, 0.14, 0.55), color: 0x1c3f73, x: s * 0.78, y: 1.42, z });
+      parts.push({ geo: B(0.7, 0.5, 0.12), color: 0x16345f, x: s * 0.78, y: 1.72, z: z - 0.26 });
+      seats.push({ x: s * 0.78, z });
+    }
+  }
+  group.add(bodyMesh(parts));
+  const glass = new THREE.Mesh(mergeParts([
+    { geo: B(0.05, 1.0, 11.2), color: 0xffffff, x: 1.22, y: 2.55 },
+    { geo: B(0.05, 1.0, 11.2), color: 0xffffff, x: -1.22, y: 2.55 },
+  ]), glassMat);
+  group.add(glass);
+  addBogie(group, wheels, 4.4, 0.42);
+  addBogie(group, wheels, -4.4, 0.42);
+  return {
+    group, wheels, length: 13.2, bogieSpacing: 8.8, topY: 3.8,
+    seat: { x: 1.05, y: 1.15, z: 5.4 },
+    interior: { floorY: 1.2, halfW: 0.9, zMin: -5.3, zMax: 5.3, seats, gangway: true },
+  };
+}
+
 // =============================== SANTA FE ==================================
 // Warbonnet F-unit — the SUPER CHIEF: crisp bulldog nose, red warbonnet sweep
 // curving back over a red roof, fluted silver flanks, truck skirts, 3 roof fans.
