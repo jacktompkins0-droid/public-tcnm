@@ -494,6 +494,46 @@ const sidings = pickSidingSites().map((sEntry, i) => {
   }
 }
 
+// Eagle Pass Yard — in a canyon south of the summit, behind a mountain.
+// The lead leaves the main, bores through the ridge, and the three build
+// tracks sit on the canyon floor. The far end climbs back out to the main.
+const eagleYard = [];
+{
+  const pins = [[-1620, 220], [-1550, 255], [-1480, 295]];
+  const pouts = [[-1260, 365], [-1180, 378], [-1100, 385]];
+  const floor = 18.4;
+  TUNNELS.push({ x1: -1700, z1: 360, x2: -1700, z2: 560, r: 18 });
+  for (let i = 0; i < 3; i++) {
+    const sIn = tableWB.closestS(pins[i][0], pins[i][1]);
+    const sOut = tableWB.closestS(pouts[i][0], pouts[i][1]);
+    tableWB.posAt(sIn, _v1);
+    tableWB.posAt(sOut, _v2);
+    const zBody = 700 + (i - 1) * 22;
+    const yIn = _v1.y;
+    const pts = [
+      [_v1.x, yIn, _v1.z],
+      [_v1.x - 30, yIn - 1, _v1.z + 70],
+      [-1700, yIn - 4, 360],
+      [-1700, (yIn + floor) * 0.5, 460],
+      [-1700, floor + 1.2, 560],
+      [-1800, floor, 640],
+      [-1900, floor, zBody],
+      [-1680, floor, zBody],
+      [-1480, floor, zBody],
+      [-1360, floor + 2, 620 - i * 8],
+      [-1320, (_v2.y + floor) * 0.5, 500],
+      [_v2.x, _v2.y, _v2.z],
+    ];
+    const table = new OpenTrack(pts);
+    scene.add(buildTrackMeshes(table, { closed: false }));
+    const bodyS = table.closestS(-1680, zBody);
+    eagleYard.push({
+      name: `Track ${i + 1}`, table, bodyS, joinS: table.L - 8,
+      sWest: sIn, sEast: sOut,
+    });
+  }
+}
+
 // --- the world --------------------------------------------------------------------
 const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
@@ -501,7 +541,7 @@ initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
-  ...spurs.map(s => s.table), ...yards.map(y => y.table),
+  ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
   ...sidings.map(s => s.table)], riverTable);
 
 status('Shaping the land, out to California…'); await breathe();
@@ -612,47 +652,12 @@ const amtrakFx = buildAmtrak(scene);
 // --- towns & stations ----------------------------------------------------------------
 status('Building towns and stations…'); await breathe();
 const stations = buildStations(scene, stationDefs);
-
-// Eagle Pass Yard — a new switching yard south of the summit, not a station.
-// Three tracks for building trains. Drive forward onto the main, or back out
-// the other end. The leads swing wide so they don't sit on the main line.
-const eagleYard = [];
-{
-  const eagleDef = stationDefs.find(d => d.name === 'Eagle Pass Summit');
-  const eagleS = tableWB.closestS(eagleDef.anchor[0], eagleDef.anchor[1]);
-  const yardNames = ['Track 1', 'Track 2', 'Track 3'];
-  for (let i = 0; i < 3; i++) {
-    const lat = -112 - i * 18;
-    const sW = eagleS + 40 + i * 36;
-    const sE = eagleS + 460 + i * 36;
-    const pts = [];
-    const add = (ds, l) => {
-      leftOffset(tableWB, wrap(sW + ds, tableWB.L), l, _v1);
-      pts.push([_v1.x, heightAt(_v1.x, _v1.z) + 0.2, _v1.z]);
-    };
-    const span = sE - sW;
-    add(0, 0);
-    add(span * 0.18, lat * 0.45);
-    add(span * 0.34, lat);
-    add(span * 0.55, lat);
-    add(span * 0.74, lat);
-    add(span * 0.88, lat * 0.4);
-    add(span, 0);
-    const table = new OpenTrack(pts);
-    const bodyS = table.closestS(pts[3][0], pts[3][2]);
-    scene.add(buildTrackMeshes(table, { closed: false }));
-    eagleYard.push({
-      name: yardNames[i], table, bodyS, joinS: table.L - 8,
-      sWest: wrap(sW, tableWB.L), sEast: wrap(sE, tableWB.L),
-    });
-  }
-}
 buildYardAndIndustries(scene, tableWB, stations.slice(0, 6));
 const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || stations[0];
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, ...connectors.tables]);
+buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, ...connectors.tables, ...eagleYard.map(y => y.table)]);
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
@@ -3450,7 +3455,7 @@ function spawnConsist(def, dir, station, pad) {
       const sFront = rear + len;
       if (!clearanceOk(y.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, y.table, sFront);
-      toast(`${def.name} is on ${y.name}. Forward leaves east. Back up to leave west.`);
+      toast(`${def.name} is on ${y.name} in the canyon. Forward leaves the far end. Back up through the tunnel.`);
       return;
     }
     toast('That yard track is full. Use another pad, or drive a train out.');
@@ -6904,7 +6909,7 @@ function openPadMenu(pad) {
   currentPad = pad;
   if (pad.eagleYard) {
     refreshMenus();
-    showSpawnMenu(`Eagle Pass Yard — ${pad.eagleYard.name}`, 1, '🛤 Build here. Forward leaves east, back up leaves west.');
+    showSpawnMenu(`Eagle Pass Yard — ${pad.eagleYard.name}`, 1, '🛤 Canyon yard. Forward leaves the far end. Back up through the tunnel.');
     toast('This yard is for building trains. It is not a station.');
     return;
   }

@@ -263,6 +263,20 @@ export function heightRaw(x, z) {
       h = lerp(h, hy - 0.5, k);
     }
   }
+  // Eagle Pass canyon. A ridge stands between the summit and a flat yard
+  // floor. The lead bores through that ridge; the rails in the canyon sit
+  // on the floor instead of under the mountain.
+  if (x > -2100 && x < -1100 && z > 200 && z < 1050) {
+    const ridgeK = Math.exp(-((z - 470) * (z - 470)) / (70 * 70))
+      * smoothstep(-2080, -1980, x) * (1 - smoothstep(-1520, -1440, x));
+    if (ridgeK > 0.03) h = lerp(h, 64, Math.min(1, ridgeK));
+    const floorK = smoothstep(-2020, -1940, x) * (1 - smoothstep(-1380, -1300, x))
+      * smoothstep(580, 650, z) * (1 - smoothstep(860, 960, z));
+    if (floorK > 0) h = lerp(h, 18, floorK);
+    const southWall = Math.exp(-((z - 980) * (z - 980)) / (50 * 50))
+      * smoothstep(-2000, -1900, x) * (1 - smoothstep(-1400, -1320, x));
+    if (southWall > 0.05) h = Math.max(h, lerp(h, 46, Math.min(1, southWall)));
+  }
   return h;
 }
 
