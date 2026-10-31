@@ -263,19 +263,18 @@ export function heightRaw(x, z) {
       h = lerp(h, hy - 0.5, k);
     }
   }
-  // Eagle Pass canyon. A ridge stands between the summit and a flat yard
-  // floor. The lead bores through that ridge; the rails in the canyon sit
-  // on the floor instead of under the mountain.
-  if (x > -2100 && x < -1100 && z > 200 && z < 1050) {
-    const ridgeK = Math.exp(-((z - 470) * (z - 470)) / (70 * 70))
-      * smoothstep(-2080, -1980, x) * (1 - smoothstep(-1520, -1440, x));
+  // Eagle Pass canyon. The yard sits on the floor. A ridge stands between
+  // it and the main line, and the leads bore through that ridge.
+  if (x > -1850 && x < -950 && z > 250 && z < 1200) {
+    const ridgeK = Math.exp(-((z - 530) * (z - 530)) / (75 * 75))
+      * smoothstep(-1800, -1700, x) * (1 - smoothstep(-1080, -1000, x));
     if (ridgeK > 0.03) h = lerp(h, 64, Math.min(1, ridgeK));
-    const floorK = smoothstep(-2020, -1940, x) * (1 - smoothstep(-1380, -1300, x))
-      * smoothstep(580, 650, z) * (1 - smoothstep(860, 960, z));
+    const floorK = smoothstep(-1680, -1580, x) * (1 - smoothstep(-1080, -1000, x))
+      * smoothstep(700, 780, z) * (1 - smoothstep(1040, 1140, z));
     if (floorK > 0) h = lerp(h, 18, floorK);
-    const southWall = Math.exp(-((z - 980) * (z - 980)) / (50 * 50))
-      * smoothstep(-2000, -1900, x) * (1 - smoothstep(-1400, -1320, x));
-    if (southWall > 0.05) h = Math.max(h, lerp(h, 46, Math.min(1, southWall)));
+    const southWall = Math.exp(-((z - 1120) * (z - 1120)) / (45 * 45))
+      * smoothstep(-1650, -1550, x) * (1 - smoothstep(-1100, -1020, x));
+    if (southWall > 0.05) h = Math.max(h, lerp(h, 44, Math.min(1, southWall)));
   }
   return h;
 }

@@ -494,41 +494,71 @@ const sidings = pickSidingSites().map((sEntry, i) => {
   }
 }
 
-// Eagle Pass Yard — in a canyon south of the summit, behind a mountain.
-// The lead leaves the main, bores through the ridge, and the three build
-// tracks sit on the canyon floor. The far end climbs back out to the main.
+// Eagle Pass Yard — canyon south of the summit.
+// East tracks face east. West tracks face west. Both leads are wide curves,
+// not a hairpin, and they bore through the ridge instead of climbing it.
 const eagleYard = [];
 {
-  const pins = [[-1620, 220], [-1550, 255], [-1480, 295]];
-  const pouts = [[-1260, 365], [-1180, 378], [-1100, 385]];
   const floor = 18.4;
-  TUNNELS.push({ x1: -1700, z1: 360, x2: -1700, z2: 560, r: 18 });
-  for (let i = 0; i < 3; i++) {
-    const sIn = tableWB.closestS(pins[i][0], pins[i][1]);
-    const sOut = tableWB.closestS(pouts[i][0], pouts[i][1]);
+  TUNNELS.push({ x1: -1400, z1: 470, x2: -1400, z2: 700, r: 16 });
+  TUNNELS.push({ x1: -1220, z1: 470, x2: -1220, z2: 700, r: 16 });
+  const addLead = (pin, pout, dir, side, zBody, tunnelX) => {
+    tableWB.tanAt(tableWB.closestS(pin.x, pin.z), _v2);
+    const tlen = Math.hypot(_v2.x, _v2.z) || 1;
+    const tx = _v2.x / tlen, tz = _v2.z / tlen;
+    let rx = -tz, rz = tx;
+    if (rz < 0) { rx = -rx; rz = -rz; }
+    const fx = tx * dir, fz = tz * dir;
+    const yIn = pin.y;
+    const x0 = -1560 + side;
+    const x1 = -1180 + side;
+    const pts = dir > 0
+      ? [
+        [pin.x, yIn, pin.z],
+        [pin.x + fx * 100 + rx * 30, yIn - 1, pin.z + fz * 100 + rz * 30],
+        [pin.x + fx * 180 + rx * 110, yIn - 3, pin.z + fz * 180 + rz * 110],
+        [tunnelX, (yIn + floor) * 0.5, 560],
+        [tunnelX - 40, floor + 1, 720],
+        [x0, floor, zBody],
+        [x1, floor, zBody],
+        [x1 + 80, floor + 1, zBody - 80],
+        [pout.x + fx * -80 + rx * 40, (pout.y + floor) * 0.5, pout.z + 90],
+        [pout.x, pout.y, pout.z],
+      ]
+      : [
+        [pin.x, yIn, pin.z],
+        [pin.x + fx * 100 + rx * 30, yIn - 1, pin.z + fz * 100 + rz * 30],
+        [pin.x + fx * 180 + rx * 110, yIn - 3, pin.z + fz * 180 + rz * 110],
+        [tunnelX, (yIn + floor) * 0.5, 560],
+        [tunnelX + 20, floor + 1, 720],
+        [x1, floor, zBody],
+        [x0, floor, zBody],
+        [x0 - 80, floor + 1, zBody - 60],
+        [pout.x + 70, (pout.y + floor) * 0.5, pout.z + 80],
+        [pout.x, pout.y, pout.z],
+      ];
+    return pts;
+  };
+  const specs = [
+    { name: 'East 1', way: 'east', pin: [-1660, 185], pout: [-1140, 378], z: 800, tunnel: -1400 },
+    { name: 'East 2', way: 'east', pin: [-1580, 230], pout: [-1080, 385], z: 824, tunnel: -1400 },
+    { name: 'West 1', way: 'west', pin: [-1120, 380], pout: [-1700, 170], z: 860, tunnel: -1220 },
+    { name: 'West 2', way: 'west', pin: [-1060, 370], pout: [-1760, 155], z: 884, tunnel: -1220 },
+  ];
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i];
+    const sIn = tableWB.closestS(spec.pin[0], spec.pin[1]);
+    const sOut = tableWB.closestS(spec.pout[0], spec.pout[1]);
     tableWB.posAt(sIn, _v1);
-    tableWB.posAt(sOut, _v2);
-    const zBody = 700 + (i - 1) * 22;
-    const yIn = _v1.y;
-    const pts = [
-      [_v1.x, yIn, _v1.z],
-      [_v1.x - 30, yIn - 1, _v1.z + 70],
-      [-1700, yIn - 4, 360],
-      [-1700, (yIn + floor) * 0.5, 460],
-      [-1700, floor + 1.2, 560],
-      [-1800, floor, 640],
-      [-1900, floor, zBody],
-      [-1680, floor, zBody],
-      [-1480, floor, zBody],
-      [-1360, floor + 2, 620 - i * 8],
-      [-1320, (_v2.y + floor) * 0.5, 500],
-      [_v2.x, _v2.y, _v2.z],
-    ];
+    const pout = new THREE.Vector3();
+    tableWB.posAt(sOut, pout);
+    const dir = spec.way === 'east' ? 1 : -1;
+    const pts = addLead(_v1, pout, dir, (i % 2) * 16, spec.z, spec.tunnel);
     const table = new OpenTrack(pts);
     scene.add(buildTrackMeshes(table, { closed: false }));
-    const bodyS = table.closestS(-1680, zBody);
+    const bodyS = table.closestS(spec.way === 'east' ? -1380 : -1300, spec.z);
     eagleYard.push({
-      name: `Track ${i + 1}`, table, bodyS, joinS: table.L - 8,
+      name: spec.name, way: spec.way, table, bodyS, joinS: table.L - 8,
       sWest: sIn, sEast: sOut,
     });
   }
@@ -1655,6 +1685,49 @@ function fasterChaserBehind(train, sameTrains) {
 
 // A controller for a train sitting on a passing siding: pull in, stop, wait for the
 // faster train to pass and the signal to clear, then roll forward (checkTransfers rejoins).
+class YardShuttle {
+  constructor(train) {
+    this.train = train;
+    this.lo = 55;
+    this.hi = Math.max(90, train.track.L - 55);
+    this.cruise = 7;
+    this.phase = 'go';
+    this.wait = 0;
+    this.dir = 1;
+  }
+  update(dt, allTrains) {
+    const train = this.train;
+    if (this.phase === 'wait') {
+      this.wait -= dt;
+      train.v = 0;
+      if (this.wait <= 0) { this.phase = 'go'; this.dir *= -1; }
+      train.update(0.0001);
+      return;
+    }
+    const dest = this.dir > 0 ? this.hi : this.lo;
+    const dist = (dest - train.sFront) * this.dir;
+    if (dist < 2.5) {
+      train.v = 0;
+      this.phase = 'wait';
+      this.wait = 6;
+      train.update(0.0001);
+      return;
+    }
+    let target = Math.min(this.cruise, Math.sqrt(2 * 0.45 * Math.max(0, dist - 2)));
+    for (const other of allTrains || []) {
+      if (other === train || other.track !== train.track) continue;
+      const gap = this.dir > 0 ? other.sRear - train.sFront : train.sRear - other.sFront;
+      if (gap >= 0 && gap < 70) target = 0;
+    }
+    const want = this.dir * target;
+    const a = clamp((want - train.v) * 0.6, -1.2, 0.45);
+    train.v = clamp(train.v + a * dt, -this.cruise, this.cruise);
+    train.update(dt);
+  }
+  get nextStop() { return { name: 'Eagle Pass Yard' }; }
+  get isBoardable() { return this.phase === 'wait' || Math.abs(this.train.v) < 0.5; }
+}
+
 class SidingController {
   constructor(train, siding) {
     this.train = train;
@@ -3379,6 +3452,16 @@ function checkSpyMission(dt) {
 // --- train management ------------------------------------------------------------------
 const MAX_TRAINS = 100;
 const trains = [];        // { train, def, controller, permanent? }
+for (const y of eagleYard) {
+  if (y.name !== 'East 2' && y.name !== 'West 2') continue;
+  const cars = [buildRDC()];
+  const train = new Train('Yard Job', y.table, cars, y.bodyS, { maxSpeed: 10 });
+  train.addToScene(scene);
+  trains.push({
+    train, controller: new YardShuttle(train), permanent: true,
+    def: { id: 'yardjob', name: 'Yard Job', desc: 'Runs the Eagle Pass Yard by itself', color: '#f2c12e', cruise: 7 },
+  });
+}
 let activeEntry = null;
 
 const _stopProbe = new THREE.Vector3();
@@ -3455,7 +3538,7 @@ function spawnConsist(def, dir, station, pad) {
       const sFront = rear + len;
       if (!clearanceOk(y.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, y.table, sFront);
-      toast(`${def.name} is on ${y.name} in the canyon. Forward leaves the far end. Back up through the tunnel.`);
+      toast(`${def.name} is on ${y.name}, facing ${y.way}. Press T to let it run the siding.`);
       return;
     }
     toast('That yard track is full. Use another pad, or drive a train out.');
@@ -6612,6 +6695,16 @@ function speedLimitFor(train) {
 function toggleAutopilot() {
   if (mode === 'drive' && activeEntry) {
     const entry = activeEntry;
+    const yard = eagleYard.find(y => y.table === entry.train.table);
+    if (yard) {
+      entry.controller = new YardShuttle(entry.train);
+      player.group.visible = true;
+      player.board(entry.train.cars[0], 'roof');
+      activeEntry = null;
+      setMode('ride');
+      toast('Autopilot on — it will run this yard track by itself.');
+      return;
+    }
     const stops = stopsFor(entry.train.table, entry.train.length);
     if (!stops.length) { toast('No stations on this track — drive it yourself!'); return; }
     entry.controller = new NpcController(entry.train, stops, { cruise: 13.41 /* 30 mph */, dwell: 20 });
@@ -6909,8 +7002,9 @@ function openPadMenu(pad) {
   currentPad = pad;
   if (pad.eagleYard) {
     refreshMenus();
-    showSpawnMenu(`Eagle Pass Yard — ${pad.eagleYard.name}`, 1, '🛤 Canyon yard. Forward leaves the far end. Back up through the tunnel.');
-    toast('This yard is for building trains. It is not a station.');
+    const way = pad.eagleYard.way === 'east' ? 'east' : 'west';
+    showSpawnMenu(`Eagle Pass Yard — ${pad.eagleYard.name}`, 1, `🛤 This track faces ${way}. Forward leaves that way.`);
+    toast('East tracks face east. West tracks face west. Press T and a train runs the siding by itself.');
     return;
   }
   // only main-line town stations offer the eastbound Track ② choice
