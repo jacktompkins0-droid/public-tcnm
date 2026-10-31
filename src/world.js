@@ -306,6 +306,15 @@ export function heightAt(x, z) {
     }
   }
   if (!tracks.length) return g;
+  // yard tracks are level. Keep a flat bed under them so the main line's
+  // grade and the canyon ridge cannot push dirt up onto the rails.
+  let yardHit = null;
+  for (const t of tracks) {
+    if (!t.__yardFlat) continue;
+    const yn = t.nearest(x, z, 12);
+    if (yn && (!yardHit || yn.d < yardHit.d)) yardHit = yn;
+  }
+  if (yardHit && yardHit.d < 11) return yardHit.y - 1.05;
   const n = nearestTrack(x, z, 70);
   if (!n) return g;
   // trestle gullies: terrain drops away beneath the rails instead of rising

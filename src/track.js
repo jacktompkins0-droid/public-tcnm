@@ -116,20 +116,49 @@ export class TrackTable {
 // interface as TrackTable but with two dead ends instead of a loop.
 // Trains must never run past the ends — main.js enforces bumpers/transfers.
 export class OpenTrack {
-  constructor(points, samples = 1024) {
-    const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
-    const curve = new THREE.CatmullRomCurve3(vecs, false, 'centripetal', 0.5);
+  constructor(points, samples = 1024, linear = false) {
     this.open = true;
     this.N = samples;
     this.px = new Float32Array(samples); this.py = new Float32Array(samples); this.pz = new Float32Array(samples);
     this.tx = new Float32Array(samples); this.ty = new Float32Array(samples); this.tz = new Float32Array(samples);
     this.cum = new Float64Array(samples + 1);
-    let prev = curve.getPoint(0);
+    if (linear && points.length >= 2) {
+      const segs = [];
+      let total = 0;
+      for (let i = 1; i < points.length; i++) {
+        const a = points[i - 1], b = points[i];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        segs.push({ a, b, len, start: total });
+        total += len;
+      }
+      for (let i = 0; i < samples; i++) {
+        const dist = total * (i / (samples - 1));
+        let seg = segs[segs.length - 1];
+        for (const s of segs) {
+          if (dist <= s.start + s.len || s === segs[segs.length - 1]) { seg = s; break; }
+        }
+        const t = seg.len > 1e-6 ? Math.min(1, (dist - seg.start) / seg.len) : 0;
+        this.px[i] = seg.a[0] + (seg.b[0] - seg.a[0]) * t;
+        this.py[i] = seg.a[1] + (seg.b[1] - seg.a[1]) * t;
+        this.pz[i] = seg.a[2] + (seg.b[2] - seg.a[2]) * t;
+      }
+    } else {
+      const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs, false, 'centripetal', 0.5);
+      const prev = curve.getPoint(0);
+      for (let i = 0; i < samples; i++) {
+        const p = i === 0 ? prev : curve.getPoint(i / (samples - 1));
+        this.px[i] = p.x; this.py[i] = p.y; this.pz[i] = p.z;
+      }
+    }
+    let prevx = this.px[0], prevy = this.py[0], prevz = this.pz[0];
     let total = 0;
     for (let i = 0; i < samples; i++) {
-      const p = i === 0 ? prev : curve.getPoint(i / (samples - 1));
-      this.px[i] = p.x; this.py[i] = p.y; this.pz[i] = p.z;
-      if (i > 0) { total += p.distanceTo(prev); this.cum[i] = total; prev = p; }
+      if (i > 0) {
+        total += Math.hypot(this.px[i] - prevx, this.py[i] - prevy, this.pz[i] - prevz);
+        prevx = this.px[i]; prevy = this.py[i]; prevz = this.pz[i];
+      }
+      this.cum[i] = total;
     }
     this.cum[samples] = total;
     this.L = total;

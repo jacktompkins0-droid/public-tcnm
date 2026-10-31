@@ -384,12 +384,16 @@ for (const def of stationDefs) {
   const home = def.table;
   const s0 = home.closestS(def.anchor[0], def.anchor[1]) + 50;
   const steps = [[0, 0], [60, 12], [110, 12], [160, 12], [210, 12], [250, 0], [290, 0]];
+  leftOffset(home, s0 + 150, 12, _v1);
+  const flatY = _v1.y;
   const pts = [];
   for (const [ds, lat] of steps) {
     leftOffset(home, s0 + ds, lat, _v1);
-    pts.push([_v1.x, _v1.y, _v1.z]);
+    const y = (ds === 0 || ds === 290) ? _v1.y : flatY;
+    pts.push([_v1.x, y, _v1.z]);
   }
-  const table = new OpenTrack(pts);
+  const table = new OpenTrack(pts, 1024, true);
+  table.__yardFlat = true;
   const joinAt = 250;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
@@ -557,7 +561,8 @@ const eagleYard = [];
     tableWB.posAt(sOut, pout);
     const dir = spec.way === 'east' ? 1 : -1;
     const pts = addLead(_v1, pout, dir, (i % 2) * 16, spec.z, spec.tunnel);
-    const table = new OpenTrack(pts);
+    const table = new OpenTrack(pts, 1024, true);
+    table.__yardFlat = true;
     scene.add(buildTrackMeshes(table, { closed: false }));
     const bodyS = table.closestS(spec.way === 'east' ? -1380 : -1300, spec.z);
     table.__yardBody = { lo: table.L * 0.30, hi: table.L * 0.70 };
