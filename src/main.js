@@ -5472,6 +5472,7 @@ const berthFx = buildSleeperBerth(scene, {
   announce: (name) => toast(`🛏 Now arriving: ${name} — we won't stop long.`, 4000),
 });
 let inBerth = null;   // { entry, car, autopilot } while you're asleep
+let driveInRoom = false; // driving from inside the Superliner berth, not the chase cam
 
 // --- 🚄 Lone Star Bullet Express: board → lounge → pick station → ~20s trip ---
 const bulletLoungeFx = buildBulletLounge(scene);
@@ -5757,15 +5758,22 @@ function enterDrive(entry) {
   activeEntry = entry;
   if (entry.controller) entry.controller = null;
   setMode('drive');
+  driveInRoom = true;
+  berthFx.bind(entry.train, stopsFor(entry.train.table, entry.train.length), null);
+  rig.mode = 'cab';
+  rig.yaw = berthFx.defaultYaw;
+  rig.pitch = berthFx.defaultPitch;
   player.group.visible = false;
   attachHeadlight(entry.train.loco);
-  toast(`You're running the ${entry.def.name}! W to notch up.`);
+  toast(`You're in the Superliner room. W notches up. Mouse looks around. C for outside.`);
 }
 
 function exitDrive(jumping) {
   const entry = activeEntry;
   const train = entry.train;
   detachHeadlight();
+  berthFx.unbind();
+  driveInRoom = false;
   if (!jumping) train.throttleNotch = 0;
   player.group.visible = true;
   train.table.posAt(train.sFront - 6, _v1);
@@ -6898,13 +6906,19 @@ window.addEventListener('keydown', (e) => {
       }
     }
     if (e.code === 'KeyC') {
-      if (driveCam === 'chase' && activeEntry.train.loco.cabPos) {
-        driveCam = 'cab';
-        rig.mode = 'cab';
-        rig.yaw = Math.PI + train.loco.group.rotation.y;
-      } else {
+      if (driveInRoom) {
+        driveInRoom = false;
         driveCam = 'chase';
         rig.mode = 'chase';
+        rig.wantDist = 17;
+        toast('Outside view. C goes back in the room.');
+      } else {
+        driveInRoom = true;
+        berthFx.bind(train, stopsFor(train.table, train.length), null);
+        rig.mode = 'cab';
+        rig.yaw = berthFx.defaultYaw;
+        rig.pitch = berthFx.defaultPitch;
+        toast('Back in the Superliner room.');
       }
     }
     if (e.code === 'KeyE') exitDrive(Math.abs(train.v) >= 0.6);
@@ -8806,7 +8820,13 @@ function frame() {
   if (nearPlaces(secretMetroFx)) secretMetroFx.update(dt);
   if (nearPlaces(newYorkFx)) newYorkFx.update(dt);
   BB('berth');
-  if (mode === 'berth' || nearPlaces(berthFx)) berthFx.update(dt, weatherFx.state.dayness);
+  if (mode === 'berth' || driveInRoom || nearPlaces(berthFx)) {
+    if (mode === 'drive' && activeEntry && driveInRoom) {
+      const t = activeEntry.train;
+      berthFx.setStatus(`${Math.round(t.speedMph())} mph   notch ${t.throttleNotch}${t.reverse ? '  REV' : ''}`);
+    } else berthFx.setStatus('');
+    berthFx.update(dt, weatherFx.state.dayness);
+  }
   if (mode === 'bullet' && bulletTrip) {
     const r = bulletLoungeFx.update(dt);
     if (r === 'arrive') finishBulletTrip();
@@ -8995,6 +9015,10 @@ function frame() {
     // first-person from the berth pillow; the camera anchor lives in the cabin
     berthFx.cabInfo().group.getWorldPosition(focus);
     rig.update(dt, focus, berthFx.cabInfo());
+  } else if (mode === 'drive' && activeEntry && driveInRoom) {
+    berthFx.cabInfo().group.getWorldPosition(focus);
+    rig.mode = 'cab';
+    rig.update(dt, focus, berthFx.cabInfo());
   } else if (mode === 'bullet') {
     // first-person inside the Bullet Express lounge
     bulletLoungeFx.cabInfo().group.getWorldPosition(focus);
@@ -9074,7 +9098,7 @@ function frame() {
     if (!ttSpinning && activeEntry && Math.hypot(train.loco.group.position.x - turntableFx.x, train.loco.group.position.z - turntableFx.z) < turntableFx.radius + 2.5) {
       parts.push('J — spin the turntable!');
     }
-    if (Math.abs(train.v) < 0.6) parts.push('E — climb down · T — autopilot');
+    if (Math.abs(train.v) < 0.6) parts.push(driveInRoom ? 'E — climb down · C — outside view' : 'E — climb down · C — back in the room · T — autopilot');
     setPrompt(parts.join('  ·  '));
   } else if (mode === 'ride') {
     const entry = player.riding ? entryOfCar(player.riding) : null;
@@ -9289,7 +9313,7 @@ function frame() {
   // letting the loop die. (GPU context-loss is handled separately, up top.)
   try {
     BB('render');
-    if (mode === 'berth') berthFx.renderView(renderer, scene);
+    if (mode === 'berth' || (mode === 'drive' && driveInRoom)) berthFx.renderView(renderer, scene);
     renderer.render(scene, camera);
     BB('end');
   } catch (err) { reportFrameError(err); }

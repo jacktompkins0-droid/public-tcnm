@@ -64,6 +64,8 @@ export function buildSleeperBerth(scene, { announce } = {}) {
   const portalCam = new THREE.PerspectiveCamera(48, 768 / 320, 0.35, 2800);
   const _eye = new THREE.Vector3();
   const _aim = new THREE.Vector3();
+  const _fwd = new THREE.Vector3();
+  let driveLine = '';
 
   // ----- the bed, tucked under the window, head toward -Z -----
   add(box(1.05, 0.45, 2 * LEN - 0.3), lit(0x4a3522), 0.92, 0.27, 0);     // bunk frame
@@ -196,7 +198,11 @@ export function buildSleeperBerth(scene, { announce } = {}) {
       if (next.d > 140) lastArrival = null;
     }
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 36px monospace';
-    ctx.fillText(name.slice(0, 16), 24, 84);
+    ctx.fillText(name.slice(0, 16), 24, 78);
+    if (driveLine) {
+      ctx.fillStyle = '#f2c12e'; ctx.font = 'bold 18px monospace';
+      ctx.fillText(driveLine.slice(0, 28), 24, 112);
+    }
     tex.needsUpdate = true;
   }
   drawScreen();
@@ -214,14 +220,33 @@ export function buildSleeperBerth(scene, { announce } = {}) {
       screenT = 0;
       drawScreen();
     },
-    unbind() { bound = null; viewCar = null; stops = null; },
+    unbind() { bound = null; viewCar = null; stops = null; driveLine = ''; },
+    setStatus(line) { driveLine = line || ''; },
     renderView(renderer, scene) {
-      if (!bound || !viewCar) return;
-      const g = viewCar.group;
-      g.updateWorldMatrix(true, false);
-      const bz = viewCar.berthZ || 0;
-      _eye.set(1.7, 4.35, bz).applyMatrix4(g.matrixWorld);
-      _aim.set(36, 3.2, bz).applyMatrix4(g.matrixWorld);
+      if (!bound) return;
+      if (viewCar) {
+        const g = viewCar.group;
+        g.updateWorldMatrix(true, false);
+        const bz = viewCar.berthZ || 0;
+        _eye.set(1.7, 4.35, bz).applyMatrix4(g.matrixWorld);
+        _aim.set(36, 3.2, bz).applyMatrix4(g.matrixWorld);
+        portalCam.fov = 48;
+      } else {
+        // driving: the same window, but it looks ahead from the engine
+        // so you see the track in front and the land to both sides
+        const g = bound.loco.group;
+        g.updateWorldMatrix(true, false);
+        const cab = bound.loco.cabPos;
+        if (cab) _eye.set(cab.x, cab.y, cab.z);
+        else _eye.set(0, 3.2, 0.4);
+        _eye.applyMatrix4(g.matrixWorld);
+        bound.track.tanAt(bound.sFront, _fwd);
+        const dir = (bound.reverse || bound.v < -0.05) ? -1 : 1;
+        _aim.set(_eye.x + _fwd.x * 55 * dir, _eye.y + 1.4, _eye.z + _fwd.z * 55 * dir);
+        portalCam.fov = 68;
+      }
+      portalCam.aspect = 768 / 320;
+      portalCam.updateProjectionMatrix();
       portalCam.position.copy(_eye);
       portalCam.up.set(0, 1, 0);
       portalCam.lookAt(_aim);
