@@ -612,6 +612,41 @@ const amtrakFx = buildAmtrak(scene);
 // --- towns & stations ----------------------------------------------------------------
 status('Building towns and stations…'); await breathe();
 const stations = buildStations(scene, stationDefs);
+
+// Eagle Pass Yard — a new switching yard south of the summit, not a station.
+// Three tracks for building trains. Drive forward onto the main, or back out
+// the other end. The leads swing wide so they don't sit on the main line.
+const eagleYard = [];
+{
+  const eagleDef = stationDefs.find(d => d.name === 'Eagle Pass Summit');
+  const eagleS = tableWB.closestS(eagleDef.anchor[0], eagleDef.anchor[1]);
+  const yardNames = ['Track 1', 'Track 2', 'Track 3'];
+  for (let i = 0; i < 3; i++) {
+    const lat = -112 - i * 18;
+    const sW = eagleS + 40 + i * 36;
+    const sE = eagleS + 460 + i * 36;
+    const pts = [];
+    const add = (ds, l) => {
+      leftOffset(tableWB, wrap(sW + ds, tableWB.L), l, _v1);
+      pts.push([_v1.x, heightAt(_v1.x, _v1.z) + 0.2, _v1.z]);
+    };
+    const span = sE - sW;
+    add(0, 0);
+    add(span * 0.18, lat * 0.45);
+    add(span * 0.34, lat);
+    add(span * 0.55, lat);
+    add(span * 0.74, lat);
+    add(span * 0.88, lat * 0.4);
+    add(span, 0);
+    const table = new OpenTrack(pts);
+    const bodyS = table.closestS(pts[3][0], pts[3][2]);
+    scene.add(buildTrackMeshes(table, { closed: false }));
+    eagleYard.push({
+      name: yardNames[i], table, bodyS, joinS: table.L - 8,
+      sWest: wrap(sW, tableWB.L), sEast: wrap(sE, tableWB.L),
+    });
+  }
+}
 buildYardAndIndustries(scene, tableWB, stations.slice(0, 6));
 const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || stations[0];
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
@@ -1041,6 +1076,61 @@ const pads = buildSpawnPads(scene, stations);
   }
 }
 
+// pads on the new Eagle Pass Yard — one per build track
+{
+  const gems = [0xf2c12e, 0xff8a3d, 0x3ddc97];
+  eagleYard.forEach((y, i) => {
+    y.table.posAt(y.bodyS, _v1);
+    y.table.tanAt(y.bodyS, _v2);
+    const side = 8 / (Math.hypot(_v2.x, _v2.z) || 1);
+    const x = _v1.x + _v2.z * side;
+    const z = _v1.z - _v2.x * side;
+    const yGround = _v1.y;
+    const group = new THREE.Group();
+    const disc = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.0, 3.2, 0.3, 24),
+      new THREE.MeshLambertMaterial({ color: 0xf2c12e, emissive: 0x8a6a10, flatShading: true }),
+    );
+    const inner = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.1, 0.34, 20),
+      new THREE.MeshLambertMaterial({ color: 0x11203a, emissive: 0x0a1322, flatShading: true }),
+    );
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.7, 0),
+      new THREE.MeshLambertMaterial({ color: gems[i], emissive: gems[i], emissiveIntensity: 0.4, flatShading: true }),
+    );
+    gem.position.y = 2.6;
+    group.add(disc, inner, gem);
+    group.position.set(x, yGround, z);
+    scene.add(group);
+    pads.push({
+      station: { name: 'Eagle Pass Yard', state: 'CO', table: y.table, x, z, s: y.bodyS },
+      eagleYard: y,
+      x, z, group, disc, gem,
+      clickables: [disc, inner, gem], inside: false,
+    });
+    y.padX = x;
+    y.padZ = z;
+  });
+  const mid = eagleYard[1];
+  mid.table.posAt(mid.bodyS, _v1);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512; canvas.height = 128;
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#1a2436';
+  g.fillRect(0, 0, 512, 128);
+  g.fillStyle = '#f2c12e';
+  g.font = '700 54px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('EAGLE PASS YARD', 256, 82);
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(9, 2.2, 0.25),
+    new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(canvas) }),
+  );
+  board.position.set(_v1.x, _v1.y + 4.2, _v1.z - 16);
+  scene.add(board);
+}
+
 // night life: window/lamp glows registered by the builders above are baked into
 // one mesh here; fireworks bloom over real towns & stations after dark
 const nightFx = buildNightLife(scene, {
@@ -1169,6 +1259,10 @@ const tableHeart = (() => {
       pts: sample(sp.table, sp.sJSpur, sp.viewEnd, 20),
       color: 'rgba(255,224,130,0.45)', width: 1.5, dash: [3, 3],
     })),
+    ...eagleYard.map(y => ({
+      pts: sample(y.table, 0, y.table.L, 24),
+      color: 'rgba(242,193,46,0.9)', width: 1.6,
+    })),
     // the Austin subway — dashed blue, deep underground
     { pts: sample(subwayFx.table, 0, subwayFx.table.L, 20), color: 'rgba(110,200,255,0.55)', width: 1.5, dash: [2, 3] },
     ...arkansasFx.lines.map((ln) => ({
@@ -1259,6 +1353,20 @@ for (const sd of sidings) {
 }
 for (const y of yards) {
   alwaysJoins.push({ table: y.table, s: y.joinS, target: { table: y.home, s: y.homeJoinS }, label: 'Out of the yard — onto the line!' });
+}
+for (const y of eagleYard) {
+  const stand = buildSwitchStand(scene, tableWB, y.sWest);
+  tableWB.posAt(y.sWest, _v1);
+  junctions.push({
+    name: 'Eagle Pass Yard', branchLabel: y.name,
+    x: _v1.x, z: _v1.z, state: 'main', stand, kind: 'yard',
+    entries: [{ table: tableWB, s: y.sWest, branch: { table: y.table, s: 14 }, straight: null }],
+  });
+  reverseExits.push({ table: y.table, s: 12, target: { table: tableWB, s: y.sWest } });
+  alwaysJoins.push({
+    table: y.table, s: y.joinS, target: { table: tableWB, s: y.sEast },
+    label: 'Out of the yard — onto the main!',
+  });
 }
 
 // --- Colorado link: the Telluride Extension ⇄ the Heritage Railroad loop -------
@@ -3316,12 +3424,12 @@ function placeConsist(name, cars, def, table, sFront) {
   return entry;
 }
 
-function spawnConsist(def, dir, station) {
+function spawnConsist(def, dir, station, pad) {
   if (trains.filter(e => !e.permanent).length >= MAX_TRAINS) {
     toast('Too many trains! Remove one first.');
     return;
   }
-  if (def.mainOnly && station.table !== tableWB) {
+  if (def.mainOnly && station.table !== tableWB && !(pad && pad.eagleYard)) {
     toast('🚄 Bullet trains only depart from main-line stations!');
     return;
   }
@@ -3334,6 +3442,20 @@ function spawnConsist(def, dir, station) {
     else if (recipeGroup) c.recipe = { kind: 'consist', group: recipeGroup, id: def.id, i };
   });
   const len = consistLength(cars);
+
+  if (pad && pad.eagleYard) {
+    const y = pad.eagleYard;
+    const limit = y.joinS - 10;
+    for (let rear = Math.max(36, y.bodyS - 80); rear + len < limit; rear += Math.max(22, len + 8)) {
+      const sFront = rear + len;
+      if (!clearanceOk(y.table, sFront, len)) continue;
+      placeConsist(def.name, cars, def, y.table, sFront);
+      toast(`${def.name} is on ${y.name}. Forward leaves east. Back up to leave west.`);
+      return;
+    }
+    toast('That yard track is full. Use another pad, or drive a train out.');
+    return;
+  }
   const home = station.table;
 
   // into the station yard, starting next to the pad. Later pieces line up
@@ -3470,13 +3592,15 @@ function boardUsgp() {
 }
 
 function attachCar(carDef) {
-  const yard = currentPad ? yardByStation[currentPad.station.name] : null;
+  const yardTrack = currentPad && currentPad.eagleYard ? currentPad.eagleYard.table : null;
+  const yard = yardTrack ? null : (currentPad ? yardByStation[currentPad.station.name] : null);
   let e = null;
-  if (yard) {
+  const onTable = yardTrack || (yard && yard.table);
+  if (onTable) {
     player.worldPos(_pw);
     let bd = 160;
     for (const en of trains) {
-      if (en.permanent || en.train.table !== yard.table || Math.abs(en.train.v) > 0.5) continue;
+      if (en.permanent || en.train.table !== onTable || Math.abs(en.train.v) > 0.5) continue;
       const p = en.train.loco.group.position;
       const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
       if (d < bd) { bd = d; e = en; }
@@ -3504,7 +3628,7 @@ function attachCar(carDef) {
     spawnConsist({
       id: 'car:' + carDef.id, name: carDef.name, desc: 'standing car', color: carDef.color || '#c9cdd4',
       make: () => [carDef.make()], opts: { maxAccel: 0.3, maxBrake: 1.2, maxSpeed: 18 },
-    }, 1, currentPad.station);
+    }, 1, currentPad.station, currentPad);
     toast(`${carDef.name} parked on the track — back a train into it to couple!`);
   } else {
     toast('No stopped train nearby to couple to!');
@@ -6778,6 +6902,12 @@ let dirSuggestion = 1;
 
 function openPadMenu(pad) {
   currentPad = pad;
+  if (pad.eagleYard) {
+    refreshMenus();
+    showSpawnMenu(`Eagle Pass Yard — ${pad.eagleYard.name}`, 1, '🛤 Build here. Forward leaves east, back up leaves west.');
+    toast('This yard is for building trains. It is not a station.');
+    return;
+  }
   // only main-line town stations offer the eastbound Track ② choice
   const lockDir = pad.station.table !== tableWB;
   refreshMenus();
@@ -6796,12 +6926,12 @@ initSpawnMenu({
     if (!currentPad) return;
     if (kind === 'trains') {
       const def = visibleRoster().find(d => d.id === id);
-      if (def) spawnConsist(def, dir, currentPad.station);
+      if (def) spawnConsist(def, dir, currentPad.station, currentPad);
       dirSuggestion = -dir;
       hideSpawnMenu();
     } else if (kind === 'engines') {
       const def = ENGINES.find(d => d.id === id);
-      if (def) spawnConsist({ ...def, opts: { maxAccel: 0.7, maxBrake: 1.7, maxSpeed: 20 }, cruise: 14 }, dir, currentPad.station);
+      if (def) spawnConsist({ ...def, opts: { maxAccel: 0.7, maxBrake: 1.7, maxSpeed: 20 }, cruise: 14 }, dir, currentPad.station, currentPad);
       hideSpawnMenu();
     } else if (kind === 'cars') {
       const def = CARS.find(d => d.id === id);
@@ -7867,6 +7997,10 @@ function updateLocation() {
     }
   }
   let nearest = null, nd = 90;
+  for (const y of eagleYard) {
+    const d = Math.hypot(y.padX - _pw.x, y.padZ - _pw.z);
+    if (d < 70) { setLocation('Eagle Pass Yard'); return; }
+  }
   for (const st of stations) {
     const d = Math.hypot(st.x - _pw.x, st.z - _pw.z);
     if (d < nd) { nd = d; nearest = st; }
