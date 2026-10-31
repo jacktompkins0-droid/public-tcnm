@@ -590,7 +590,7 @@ let cotaRail = null;
     pts.push([hold.x, hold.y + 0.05, hold.z]);
   }
   const st = cotaFx.station;
-  pts.push([8600, 24, -880], [9100, 21, -940], [st.x, st.y, st.z]);
+  pts.push([8300, 22, -480], [9000, 20, -600], [st.x, st.y, st.z]);
   cotaRail = new OpenTrack(pts);
   scene.add(buildTrackMeshes(cotaRail, { closed: false }));
 }

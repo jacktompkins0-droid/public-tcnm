@@ -782,7 +782,7 @@ export const FLAT_PADS = [
   { x: -820, z: -1140, r: 80, y: 12 },   // the sawmill
   { x: -2780, z: 170, r: 90, y: 84 },    // Snowridge ski town
   { x: 2560, z: -60, r: 120, y: 1.8 },   // Sandy Pier beach town
-  { x: 850, z: 1080, r: 130, y: 6.5 },   // New Braunfels & Gruene
+  { x: 890, z: 1055, r: 250, y: 6.5 },   // New Braunfels & Gruene — wide flat valley, no mountain through town
   { x: 1015, z: 1080, r: 72, y: 6.5 },   // New Braunfels Speedway (indoor karting) — east of town, clear of rail
   { x: -600, z: 350, r: 100, y: 11 },    // Rio Verde Depot Site (construction) — south edge of town, clear of the main line
   { x: 1190, z: -310, r: 165, y: 2.8 },  // Lone Star Farm — level farmyard inside the farm spur loop

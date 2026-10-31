@@ -218,11 +218,11 @@ export function buildCota(scene) {
 
   // Turn 1 grandstand on the outside of the climb (east)
   const t1 = [];
-  for (let r = 0; r < 6; r++) {
-    t1.push({ geo: B(8, 1.3, 140), color: 0x7d868f, x: 11755 + r * 8, y: 44 + r * 1.2, z: -2920 });
-    addWalkable(11755 + r * 8, -2920, 0, 4, 66, 44.6 + r * 1.2);
+  for (let r = 0; r < 5; r++) {
+    t1.push({ geo: B(8, 1.3, 90), color: 0x7d868f, x: 11685 + r * 7, y: 43 + r * 1.1, z: -2960 });
+    addWalkable(11685 + r * 7, -2960, 0, 3.4, 42, 43.6 + r * 1.1);
   }
-  t1.push({ geo: B(50, 0.6, 150), color: 0x1a1a1a, x: 11775, y: 52, z: -2920 });
+  t1.push({ geo: B(40, 0.6, 96), color: 0x1a1a1a, x: 11705, y: 49, z: -2960 });
   group.add(mesh(t1));
 
   const drivers = DRIVERS.map((d, i) => {
@@ -272,7 +272,7 @@ export function buildCota(scene) {
     drivers,
     center: { x: 10000, z: -2100 },
     spawn: { x: pitX, z: pitZ + 40 },
-    station: { x: 9492, y: Y0, z: -980 },
+    station: { x: 9492, y: Y0, z: -720 },
     marker: { name: 'Circuit of the Americas', x: pitX, z: pitZ + 40 },
     mapPts,
     places: [

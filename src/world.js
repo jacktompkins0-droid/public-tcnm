@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS } from './route.js';
 
+const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
+
 // squared distance from a point to a segment (for tunnel bores)
 function segDist2(px, pz, x1, z1, x2, z2) {
   const dx = x2 - x1, dz = z2 - z1;
@@ -89,7 +91,7 @@ export function heightRaw(x, z) {
   // --- Wimberley: a tall green Hill Country massif — a cypress-hill oasis rising
   // out of the red badlands to the summit town (bounded for perf; the summit
   // FLAT_PAD flattens the very top, the rail carve + trestles cut the spiral) ---
-  if (x > -480 && x < 180 && z > 1430 && z < 2180) {
+  if (x > -480 && x < 180 && z > 1600 && z < 2180) {
     const d = Math.hypot(x, z - 1965);
     if (d < 690) {
       const k = 1 - smoothstep(150, 690, d);
@@ -239,6 +241,27 @@ export function heightRaw(x, z) {
   // Keep this under the street pad (2.0) so walkables / decks win.
   if (x > 12100 && x < 13150 && z > -7700 && z < -6800) {
     h = 1.35;
+  }
+  // New Braunfels and Gruene stay in a flat valley. The Wimberley mountain
+  // starts further south, so it does not rise through the towns.
+  {
+    const dTown = Math.hypot(x - 890, z - 1055);
+    if (dTown < 280) h = lerp(h, 6.5, 1 - smoothstep(160, 280, dTown));
+  }
+  // Hills under the COTA circuit. The infield stays flat; the ground rises
+  // to meet the asphalt, highest at Turn 1.
+  if (x > 8200 && x < 12000 && z < -1000 && z > -3300) {
+    let best = 1e9, hy = 18;
+    for (let i = 0; i < COTA_HILL.length; i++) {
+      const p = COTA_HILL[i];
+      const dx = x - p[0], dz = z - p[2];
+      const d = Math.hypot(dx, dz);
+      if (d < best) { best = d; hy = p[1]; }
+    }
+    if (best < 140) {
+      const k = 1 - smoothstep(28, 140, best);
+      h = lerp(h, hy - 0.5, k);
+    }
   }
   return h;
 }
@@ -609,7 +632,7 @@ function zoneColor(x, z, h, out) {
   }
   // Wimberley Hills — a green cypress-hill oasis amid the red badlands: lush
   // green low, pale limestone bluffs up high on the summit massif
-  if (x > -480 && x < 180 && z > 1430 && z < 2180) {
+  if (x > -480 && x < 180 && z > 1600 && z < 2180) {
     const d = Math.hypot(x, z - 1965);
     if (d < 680) {
       const k = 1 - smoothstep(160, 680, d);
@@ -1019,7 +1042,10 @@ export async function buildScenery(onTick) {
     { geo: new THREE.DodecahedronGeometry(1.7, 0), color: 0x60a44b, y: 4.6, x: 1.3, sy: 0.7 },
   ];
   const oaks = await scatter(rng, 2000, (x, z) => {
-    if (z > 850 && x > 250) return slopeAt(x, z) < 0.5;           // Gruene hill country
+    if (z > 850 && x > 250) {
+      if (Math.hypot(x - 890, z - 1055) < 240) return false; // not on New Braunfels or Gruene
+      return slopeAt(x, z) < 0.5;
+    }
     if (z > 850 || z < -850) return false;
     return smoothstep(450, 850, x) > 0.6 && slopeAt(x, z) < 0.5;
   }, onTick);
