@@ -1,5 +1,5 @@
-// A small cab you stand inside the engine. Walls face inward, with a
-// windshield and side windows so you see the real world from first person.
+// A small cab you stand inside the engine. The engine shell is hidden while
+// you're in here so the big windows actually show the world.
 import * as THREE from 'three';
 
 const mat = (color, side) => new THREE.MeshLambertMaterial({ color, flatShading: true, side });
@@ -12,6 +12,13 @@ function add(group, geo, material, x, y, z) {
   return m;
 }
 
+function belongsTo(obj, root) {
+  for (let p = obj; p; p = p.parent) if (p === root) return true;
+  return false;
+}
+
+export const CAB_EYE = 1.15;
+
 export function attachCabInterior(loco) {
   const cab = loco.cabPos || new THREE.Vector3(0, 3.2, 1);
   const floorY = cab.y - 1.42;
@@ -19,46 +26,52 @@ export function attachCabInterior(loco) {
   const group = new THREE.Group();
   const wall = mat(0x2a3340, THREE.BackSide);
   const trim = mat(0xc5ccd6, THREE.FrontSide);
-  const floorM = mat(0x3a3530, THREE.FrontSide);
+  const floorM = mat(0x3a3530, THREE.DoubleSide);
   const deskM = mat(0x1c2430, THREE.FrontSide);
 
-  add(group, box(1.7, 0.06, 1.7), floorM, 0, floorY, z0 - 0.15);
-  // walls sit just inside the engine shell. Openings are the windows.
-  add(group, box(1.7, 0.55, 0.06), wall, 0, floorY + 0.28, z0 + 0.62);          // front sill
-  add(group, box(1.7, 0.42, 0.06), wall, 0, floorY + 1.55, z0 + 0.62);         // front header
-  add(group, box(0.28, 0.85, 0.06), wall, -0.7, floorY + 0.95, z0 + 0.62);
-  add(group, box(0.28, 0.85, 0.06), wall, 0.7, floorY + 0.95, z0 + 0.62);
-  add(group, box(1.7, 1.75, 0.06), wall, 0, floorY + 0.9, z0 - 0.95);          // back wall
-  add(group, box(0.06, 0.55, 1.55), wall, -0.82, floorY + 0.28, z0 - 0.15);
-  add(group, box(0.06, 0.45, 1.55), wall, -0.82, floorY + 1.5, z0 - 0.15);
-  add(group, box(0.06, 0.7, 0.35), wall, -0.82, floorY + 0.95, z0 + 0.45);
-  add(group, box(0.06, 0.7, 0.35), wall, -0.82, floorY + 0.95, z0 - 0.75);
-  add(group, box(0.06, 0.55, 1.55), wall, 0.82, floorY + 0.28, z0 - 0.15);
-  add(group, box(0.06, 0.45, 1.55), wall, 0.82, floorY + 1.5, z0 - 0.15);
-  add(group, box(0.06, 0.7, 0.35), wall, 0.82, floorY + 0.95, z0 + 0.45);
-  add(group, box(0.06, 0.7, 0.35), wall, 0.82, floorY + 0.95, z0 - 0.75);
-  add(group, box(1.7, 0.08, 1.7), wall, 0, floorY + 1.78, z0 - 0.15);          // ceiling
-  // control desk under the windshield
-  add(group, box(1.15, 0.08, 0.38), deskM, 0, floorY + 0.92, z0 + 0.38);
-  add(group, box(0.08, 0.7, 0.38), deskM, -0.54, floorY + 0.55, z0 + 0.38);
-  add(group, box(0.08, 0.7, 0.38), deskM, 0.54, floorY + 0.55, z0 + 0.38);
-  add(group, box(0.16, 0.28, 0.16), trim, -0.28, floorY + 1.1, z0 + 0.42);    // throttle lever
-  add(group, box(0.34, 0.16, 0.04), mat(0x12326b, THREE.FrontSide), 0.22, floorY + 1.08, z0 + 0.52);
+  add(group, box(2.2, 0.06, 2.2), floorM, 0, floorY, z0 - 0.1);
+  // big openings: only a low sill and a thin header, so you can see out
+  add(group, box(2.1, 0.32, 0.05), wall, 0, floorY + 0.16, z0 + 0.85);
+  add(group, box(2.1, 0.16, 0.05), wall, 0, floorY + 1.68, z0 + 0.85);
+  add(group, box(0.08, 1.2, 0.05), wall, -1.0, floorY + 0.95, z0 + 0.85);
+  add(group, box(0.08, 1.2, 0.05), wall, 1.0, floorY + 0.95, z0 + 0.85);
+  add(group, box(2.1, 1.8, 0.05), wall, 0, floorY + 0.9, z0 - 1.05);
+  for (const x of [-1.02, 1.02]) {
+    add(group, box(0.05, 0.32, 1.9), wall, x, floorY + 0.16, z0 - 0.1);
+    add(group, box(0.05, 0.16, 1.9), wall, x, floorY + 1.68, z0 - 0.1);
+    add(group, box(0.05, 1.2, 0.08), wall, x, floorY + 0.95, z0 + 0.7);
+    add(group, box(0.05, 1.2, 0.08), wall, x, floorY + 0.95, z0 - 0.9);
+  }
+  add(group, box(2.1, 0.08, 2.0), wall, 0, floorY + 1.82, z0 - 0.1);
+  // low desk so it doesn't cover the windshield
+  add(group, box(1.2, 0.06, 0.32), deskM, 0, floorY + 0.72, z0 + 0.55);
+  add(group, box(0.07, 0.55, 0.32), deskM, -0.55, floorY + 0.42, z0 + 0.55);
+  add(group, box(0.07, 0.55, 0.32), deskM, 0.55, floorY + 0.42, z0 + 0.55);
+  add(group, box(0.1, 0.22, 0.1), trim, -0.25, floorY + 0.86, z0 + 0.58);
 
+  const hidden = [];
+  loco.group.traverse((obj) => {
+    if (obj.isMesh && !belongsTo(obj, group)) {
+      hidden.push(obj);
+      obj.visible = false;
+    }
+  });
   loco.group.add(group);
+
   const interior = {
     floorY,
-    halfW: 0.68,
-    zMin: z0 - 0.78,
-    zMax: z0 + 0.42,
+    halfW: 0.9,
+    zMin: z0 - 0.9,
+    zMax: z0 + 0.65,
     gangway: false,
   };
   loco.interior = interior;
   return {
     group,
     interior,
-    standAt: new THREE.Vector3(0, floorY, z0 - 0.15),
+    standAt: new THREE.Vector3(0, floorY, z0 - 0.05),
     remove() {
+      for (const obj of hidden) obj.visible = true;
       loco.group.remove(group);
       if (loco.interior === interior) loco.interior = null;
     },

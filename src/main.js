@@ -111,7 +111,7 @@ import { buildNewYork } from './newyork.js';
 import { buildAmtrak } from './amtrak.js';
 import { buildAmtrakLounge } from './amtraklounge.js';
 import { buildSleeperBerth } from './sleeperberth.js';
-import { attachCabInterior } from './cabinterior.js';
+import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildBulletLounge } from './bulletlounge.js';
 import { buildMining } from './mining.js';
 import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js';
@@ -9054,7 +9054,7 @@ function frame() {
       rig.yaw += d;
       cabBase = base;
     }
-    _v1.set(player.group.position.x, player.group.position.y + 1.45, player.group.position.z);
+    _v1.set(player.group.position.x, player.group.position.y + CAB_EYE, player.group.position.z);
     rig.mode = 'cab';
     rig.update(dt, focus, { group: loco.group, offset: _v1 });
   } else if (mode === 'bullet') {
