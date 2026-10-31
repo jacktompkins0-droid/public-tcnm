@@ -7,7 +7,7 @@
 // materials only; only the windmill fans and the hens move in update(dt).
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
-import { heightAt, addBlocker } from './world.js';
+import { heightAt, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
 
 // --- palette -----------------------------------------------------------------
@@ -41,6 +41,8 @@ export function buildFarm(scene) {
 
   // place a local-coord parts list at world (x,z), on the ground, rotated yaw
   function place(parts, x, z, yaw = 0) {
+    const p = pushOffRails(x, z, 8);
+    x = p.x; z = p.z;
     const m = meshOf(parts);
     m.position.set(x, gy(x, z), z);
     m.rotation.y = yaw;

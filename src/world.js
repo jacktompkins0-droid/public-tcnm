@@ -33,6 +33,18 @@ function nearestTrack(x, z, maxR) {
   return best;
 }
 
+// Move a point off the rails. Used so buildings, houses, and props never sit
+// on a track. Returns the same point when it is already clear.
+export function pushOffRails(x, z, minDist = 8) {
+  const n = nearestTrack(x, z, minDist + 20);
+  if (!n || n.d >= minDist) return { x, z };
+  let dx = x - n.x, dz = z - n.z;
+  let len = Math.hypot(dx, dz);
+  if (len < 0.25) { dx = 1; dz = 0; len = 1; }
+  const push = minDist - n.d + 0.6;
+  return { x: x + (dx / len) * push, z: z + (dz / len) * push };
+}
+
 // --- height -----------------------------------------------------------------
 function mesaHeight(x, z, list = MESAS) {
   let h = 0;
@@ -324,11 +336,9 @@ export function heightAt(x, z) {
   }
   if (tun > 0) g = Math.max(g, lerp(g, n.y + 9, tun));
   const sub = n.y - 0.7; // subgrade sits below the railhead
-  // flat shelf out to 13m so the ~9m terrain quads always have level vertices
-  // beside the rails — steep mountainsides used to slice across the corridor.
-  // Trestle zones only suppress the FILL direction (the gully must stay a
-  // gully) — mountainsides above the rails still get cut away.
-  const w = (1 - smoothstep(13, 52, n.d)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
+  // flat shelf out past two terrain quads (the grid is ~9 m). A shorter shelf
+  // let a high mountain vertex slant its triangle across the rails.
+  const w = (1 - smoothstep(22, 72, n.d)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
   return lerp(g, sub, w);
 }
 
@@ -953,7 +963,7 @@ function slopeAt(x, z) {
 // keep scenery off the rails, roads-to-be, city, bay, building pads and river
 function siteClear(x, z) {
   const n = tracks.length ? nearestTrack(x, z, 30) : null;
-  if (n && n.d < 19) return false;
+  if (n && n.d < 22) return false;
   if (rectBlend(x, z, SITES.austin, 30) > 0.02) return false;
   if (rectBlend(x, z, SITES.bay, 30) > 0.02) return false;
   if (rectBlend(x, z, SITES.houston, 30) > 0.02) return false;

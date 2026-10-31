@@ -97,7 +97,7 @@ export class TrackTable {
     if (bi < 0) return null;
     const d = Math.sqrt(best);
     if (d > maxR) return null;
-    return { d, y: this.py[bi], s: this.cum[bi] };
+    return { d, y: this.py[bi], s: this.cum[bi], x: this.px[bi], z: this.pz[bi] };
   }
 
   // find s of the closest point to (x, z) — used to anchor stations
@@ -200,7 +200,7 @@ export class OpenTrack {
     if (bi < 0) return null;
     const d = Math.sqrt(best);
     if (d > maxR) return null;
-    return { d, y: this.py[bi], s: this.cum[bi] };
+    return { d, y: this.py[bi], s: this.cum[bi], x: this.px[bi], z: this.pz[bi] };
   }
 
   closestS(x, z) {

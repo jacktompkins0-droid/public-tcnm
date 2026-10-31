@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -223,7 +223,7 @@ export function buildYardAndIndustries(scene, table, stations) {
   ];
   gableRoof(shedParts, 7, 16, 5, 0x4f4f55);
   const shed = staticMesh(shedParts);
-  trackSide(table, bandera.s - 290, 7.2, shed);
+  trackSide(table, bandera.s - 290, 14, shed);
   scene.add(shed);
   addRoomWalls(shed.position.x, shed.position.z, shed.rotation.y, SW / 2 - 0.05, SD / 2 - 0.05, shed.position.y + SH + 0.4, SDOOR / 2);
   addWalkable(shed.position.x, shed.position.z, shed.rotation.y, SW / 2 - 0.4, SD / 2 - 0.4, shed.position.y + 0.18);
@@ -236,7 +236,7 @@ export function buildYardAndIndustries(scene, table, stations) {
     towerParts.push({ geo: new THREE.BoxGeometry(0.3, 5.0, 0.3), color: 0x5b4632, x: lx, y: 2.5, z: lz });
   }
   const tower = staticMesh(towerParts);
-  trackSide(table, bandera.s + 58, 7.0, tower);
+  trackSide(table, bandera.s + 58, 12, tower);
   scene.add(tower);
 
   const elevatorParts = [
@@ -288,7 +288,7 @@ export function buildYardAndIndustries(scene, table, stations) {
   }
   gableRoof(tippleParts, 8, 6, 12, 0x3f3f44);
   const tipple = staticMesh(tippleParts);
-  trackSide(table, eagle.s + 130, 10.5, tipple);
+  trackSide(table, eagle.s + 130, 18, tipple);
   scene.add(tipple);
 
   const logParts = [
@@ -299,7 +299,7 @@ export function buildYardAndIndustries(scene, table, stations) {
     { geo: new THREE.BoxGeometry(0.4, 6, 0.4), color: 0x8a6f52, x: -3, y: 3, rz: -0.5 },
   ];
   const logs = staticMesh(logParts);
-  trackSide(table, rio.s - 60, 8, logs);
+  trackSide(table, rio.s - 60, 14, logs);
   scene.add(logs);
 
   // --- town buildings near every station (on that station's own route)
@@ -307,11 +307,15 @@ export function buildYardAndIndustries(scene, table, stations) {
   for (const st of stations) {
     for (let i = 0; i < 6; i++) {
       const h = house(rng);
-      const side = 14 + rng() * 40;
+      const side = 18 + rng() * 36;
       const along = (rng() - 0.5) * 160;
       const placed = trackSide(st.table, st.s + along, side, h);
+      const clear = pushOffRails(placed.x, placed.z, 9);
+      if (clear.x !== placed.x || clear.z !== placed.z) {
+        h.position.set(clear.x, heightAt(clear.x, clear.z), clear.z);
+      }
       h.rotation.y = Math.round(h.rotation.y / (Math.PI / 2)) * (Math.PI / 2) + (rng() > 0.7 ? Math.PI / 2 : 0);
-      h.position.y = heightAt(placed.x, placed.z);
+      h.position.y = heightAt(h.position.x, h.position.z);
       const fp = h.userData.footprint;
       addBlocker(h.position.x, h.position.z, h.rotation.y, fp.halfW, fp.halfL, h.position.y + fp.h);
       // a few windows glow warm at night (skip the back wall — houses face the street)

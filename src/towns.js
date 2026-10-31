@@ -5,7 +5,7 @@
 // for solid buildings and walkables for the lookout platform & stairs.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
-import { heightAt, addWalkable, addBlocker, addRoomWalls } from './world.js';
+import { heightAt, addWalkable, addBlocker, addRoomWalls, pushOffRails } from './world.js';
 import { domeGeo } from './shapes.js';
 import { addBuildingLights } from './nightlife.js';
 
@@ -67,6 +67,8 @@ function paintedSign(lines, opt = {}) {
 
 // place a finished building mesh on the ground and register its blocker
 function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH) {
+  const p = pushOffRails(x, z, 8);
+  x = p.x; z = p.z;
   const g = heightAt(x, z);
   mesh.position.set(x, g, z);
   mesh.rotation.y = yaw;
