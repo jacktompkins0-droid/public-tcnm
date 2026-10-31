@@ -29,6 +29,14 @@
   #hud-clock { color: #f2c12e; font-size: 18px; letter-spacing: 0.5px; cursor: pointer; pointer-events: auto; }
   #hud-sched { position: absolute; top: 132px; left: 14px; width: min(360px, 86vw); max-height: 46vh; overflow: auto;
     padding: 8px 10px; z-index: 40; pointer-events: auto; }
+  #hud-sched.sched-full {
+    top: 10px; left: 10px; right: 10px; bottom: 10px; width: auto; max-height: none;
+    background: rgba(10, 16, 30, 0.94); padding: 22px 28px; z-index: 60;
+  }
+  #hud-sched.sched-full .sched-head { font-size: 28px; margin-bottom: 14px; }
+  #hud-sched.sched-full .sched-empty { font-size: 20px; }
+  #hud-sched.sched-full .sched-name { font-size: 22px; }
+  #hud-sched.sched-full .sched-stop { font-size: 18px; padding: 6px 0 6px 12px; }
   .sched-head { font: 800 13px "Segoe UI", Verdana, sans-serif; letter-spacing: 1px; color: #f2c12e; margin-bottom: 6px; }
   .sched-empty { font-size: 13px; color: #c5d4e4; line-height: 1.35; }
   .sched-train { margin-bottom: 8px; }

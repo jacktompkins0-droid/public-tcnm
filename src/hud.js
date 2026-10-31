@@ -1,6 +1,6 @@
 // hud.js — DOM overlay: speed, throttle, prompts, toasts, help, minimap, spawn menu
 let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl, nextEl;
-let clockEl = null, schedEl = null, schedBody = null, schedOpen = false;
+let clockEl = null, schedEl = null, schedBody = null, schedOpen = false, schedFull = false;
 let mapCanvas, mapCtx, mapWrap, mapLine = null, mapStations = [], mapBounds = null;
 let mapExpandBtn = null, mapEnlargedFlag = false, mapSwitches = [], mapOnSwitch = null;
 const MAP_W = 340, MAP_H = 200;          // the corner minimap's base buffer size
@@ -826,15 +826,32 @@ export function formatGameTime(t) {
 
 export function setClock(text) { if (clockEl) clockEl.textContent = text; }
 
+function applySchedule() {
+  if (!schedEl) return;
+  schedEl.style.display = schedOpen ? 'block' : 'none';
+  schedEl.classList.toggle('sched-full', schedOpen && schedFull);
+  const head = schedEl.querySelector('.sched-head');
+  if (head) head.textContent = schedFull ? 'Arrivals — press S to close' : 'Arrivals';
+}
+
 export function toggleSchedule() {
-  schedOpen = !schedOpen;
-  if (schedEl) schedEl.style.display = schedOpen ? 'block' : 'none';
+  if (!schedOpen) {
+    schedOpen = true;
+    schedFull = false;
+  } else if (!schedFull) {
+    schedFull = true;
+  } else {
+    schedOpen = false;
+    schedFull = false;
+  }
+  applySchedule();
   return schedOpen;
 }
 export function scheduleOpen() { return schedOpen; }
 export function hideSchedule() {
   schedOpen = false;
-  if (schedEl) schedEl.style.display = 'none';
+  schedFull = false;
+  applySchedule();
 }
 
 export function setSchedule(rows) {
