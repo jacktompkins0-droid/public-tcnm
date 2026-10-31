@@ -383,14 +383,14 @@ for (const def of stationDefs) {
   if (def.table.open) continue; // spur terminals: the spur itself is the yard
   const home = def.table;
   const s0 = home.closestS(def.anchor[0], def.anchor[1]) + 50;
-  const steps = [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]];
+  const steps = [[0, 0], [60, 12], [110, 12], [160, 12], [210, 12], [250, 0], [290, 0]];
   const pts = [];
   for (const [ds, lat] of steps) {
     leftOffset(home, s0 + ds, lat, _v1);
     pts.push([_v1.x, _v1.y, _v1.z]);
   }
   const table = new OpenTrack(pts);
-  const joinAt = 190;
+  const joinAt = 250;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
   yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
@@ -1531,6 +1531,17 @@ function checkTransfers() {
     const open = !!train.table.open;
     const prev = e._prevS ?? train.sFront;
 
+    // Yard shuttles stay in the canyon. They must not roll out onto the main
+    // and jam the little station yards.
+    if (e.controller instanceof YardShuttle) {
+      const c = e.controller;
+      if (train.sFront > c.hi) { train.sFront = c.hi; train.v = 0; }
+      if (train.sFront < c.lo) { train.sFront = c.lo; train.v = 0; }
+      train.place();
+      e._prevS = train.sFront;
+      continue;
+    }
+
     // dead-end bumpers on open track. The low end yields to a reverse exit,
     // so backing out of a link or a spur actually puts you back on the line.
     if (open) {
@@ -1688,8 +1699,8 @@ function fasterChaserBehind(train, sameTrains) {
 class YardShuttle {
   constructor(train) {
     this.train = train;
-    this.lo = 55;
-    this.hi = Math.max(90, train.track.L - 55);
+    this.lo = train.track.L * 0.36;
+    this.hi = train.track.L * 0.64;
     this.cruise = 7;
     this.phase = 'go';
     this.wait = 0;
@@ -3452,16 +3463,6 @@ function checkSpyMission(dt) {
 // --- train management ------------------------------------------------------------------
 const MAX_TRAINS = 100;
 const trains = [];        // { train, def, controller, permanent? }
-for (const y of eagleYard) {
-  if (y.name !== 'East 2' && y.name !== 'West 2') continue;
-  const cars = [buildRDC()];
-  const train = new Train('Yard Job', y.table, cars, y.bodyS, { maxSpeed: 10 });
-  train.addToScene(scene);
-  trains.push({
-    train, controller: new YardShuttle(train), permanent: true,
-    def: { id: 'yardjob', name: 'Yard Job', desc: 'Runs the Eagle Pass Yard by itself', color: '#f2c12e', cruise: 7 },
-  });
-}
 let activeEntry = null;
 
 const _stopProbe = new THREE.Vector3();
@@ -3550,9 +3551,8 @@ function spawnConsist(def, dir, station, pad) {
   // behind on the same track. They do not jump over to the far main line.
   const yard = yardByStation[station.name];
   if (dir === 1 && yard) {
-    const limit = yard.joinS - 8;
-    const firstRear = (120 + len < limit) ? 120 : 18;
-    for (let rear = firstRear; rear + len < limit; rear += Math.max(20, len + 6)) {
+    const limit = Math.min(yard.joinS - 40, 200);
+    for (let rear = 105; rear + len < limit; rear += Math.max(20, len + 6)) {
       const sFront = rear + len;
       if (!clearanceOk(yard.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, yard.table, sFront);
