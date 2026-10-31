@@ -152,21 +152,31 @@ export const HIGH_POINTS = [
   ...ROUTE_POINTS.slice(rpIndex(-1880, 140)),
 ];
 
-// Eagle Pass line: leave the bench, climb into the peaks, bore through
-// the mountain, and come back down onto the main past the summit.
+// Eagle Pass line: leaves the straight before the hairpin on a wide curve,
+// climbs through the mountains well clear of the other railroads, crosses
+// the south leg on a high bridge, and comes back past the summit.
 const EAGLE_AROUND = [
-  [-1840, 40, -340],
-  [-1900, 48, -400],
-  [-1950, 56, -320],
-  [-2000, 60, -240],
-  [-2050, 54, -160],
-  [-2100, 46, -80],
-  [-2000, 38, 240],
-  [-1820, 34, 300],
-  [-1580, 30, 350],
+  [-1240, 26, -860],
+  [-1120, 36, -1220],
+  [-1020, 46, -1580],
+  [-1140, 54, -1860],
+  [-1500, 60, -2000],
+  [-1900, 62, -2040],
+  [-2280, 58, -1920],
+  [-2400, 50, -1620],
+  [-2320, 44, -1300],
+  [-2060, 38, -1060],
+  [-1720, 34, -940],
+  [-1400, 30, -860],
+  [-1120, 28, -680],
+  [-940, 30, -380],
+  [-860, 38, 40],
+  [-860, 42, 620],
+  [-1120, 34, 700],
+  [-1400, 30, 560],
 ];
 export const EAGLE_BYPASS_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(-1760, -235) + 1),
+  ...ROUTE_POINTS.slice(0, rpIndex(-1300, -505) + 1),
   ...EAGLE_AROUND,
   ...ROUTE_POINTS.slice(rpIndex(-1310, 360)),
 ];
@@ -589,7 +599,7 @@ export const TUNNELS = [
   // single-track mountain lines
   { x1: -1330, z1: -370, x2: -1600, z2: -462, r: 16 }, // Silverpeak High Line
   { x1: -2320, z1: -40, x2: -2580, z2: 30, r: 16 },    // Snowridge climb
-  { x1: -1900, z1: -400, x2: -2100, z2: -80, r: 16 }, // Eagle Pass line, through the peak
+  { x1: -1500, z1: -1980, x2: -2200, z2: -2020, r: 16 }, // Eagle Pass line, through the peaks
   { x1: -962, z1: 1080, x2: -1010, z2: 1265, r: 16 },  // Aspen ridge
   { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
 ];
@@ -690,7 +700,7 @@ export const JUNCTIONS = [
     appliesRoutes: ['main'],
   },
   {
-    name: 'Eagle Pass Bypass', point: [-1760, -235],
+    name: 'Eagle Pass Bypass', point: [-1300, -505],
     branchRoute: 'eaglebypass', branchLabel: 'Through the Mountains',
     joinPoint: [-1310, 360],
     appliesRoutes: ['main'],
