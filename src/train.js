@@ -106,7 +106,11 @@ export class Train {
       const dec = this.brake * this.maxBrake;
       a -= Math.sign(this.v) * Math.min(dec, Math.abs(this.v) / dt);
     }
-    this.v = clamp(this.v + a * dt, -this.maxSpeed * 0.6, this.maxSpeed);
+    // Forward reverser: gravity may stop you on a hill, but it must not
+    // roll the train backward. Backward only happens with the reverser set
+    // and the throttle open.
+    const minV = (this.reverse && this.throttleNotch > 0) ? -this.maxSpeed * 0.6 : 0;
+    this.v = clamp(this.v + a * dt, minV, this.maxSpeed);
     if (this.throttleNotch === 0 && Math.abs(this.v) < 0.06 && Math.abs(_tan.y) < 0.005) this.v = 0;
     this.advance(dt);
   }

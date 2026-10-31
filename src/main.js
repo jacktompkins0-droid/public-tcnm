@@ -1711,7 +1711,7 @@ class YardShuttle {
     if (this.phase === 'wait') {
       this.wait -= dt;
       train.v = 0;
-      if (this.wait <= 0) { this.phase = 'go'; this.dir *= -1; }
+      if (this.wait <= 0) this.phase = 'go';
       train.update(0.0001);
       return;
     }
@@ -1720,7 +1720,7 @@ class YardShuttle {
     if (dist < 2.5) {
       train.v = 0;
       this.phase = 'wait';
-      this.wait = 6;
+      this.wait = 1e9;
       train.update(0.0001);
       return;
     }
@@ -1730,9 +1730,9 @@ class YardShuttle {
       const gap = this.dir > 0 ? other.sRear - train.sFront : train.sRear - other.sFront;
       if (gap >= 0 && gap < 70) target = 0;
     }
-    const want = this.dir * target;
+    const want = target;
     const a = clamp((want - train.v) * 0.6, -1.2, 0.45);
-    train.v = clamp(train.v + a * dt, -this.cruise, this.cruise);
+    train.v = clamp(train.v + a * dt, 0, this.cruise);
     train.update(dt);
   }
   get nextStop() { return { name: 'Eagle Pass Yard' }; }
