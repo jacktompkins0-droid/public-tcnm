@@ -1,4 +1,5 @@
 // hud.js — DOM overlay: speed, throttle, prompts, toasts, help, minimap, spawn menu
+let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl, nextEl;
 let clockEl = null, schedEl = null, schedBody = null, schedOpen = false;
 let mapCanvas, mapCtx, mapWrap, mapLine = null, mapStations = [], mapBounds = null;
 let mapExpandBtn = null, mapEnlargedFlag = false, mapSwitches = [], mapOnSwitch = null;
