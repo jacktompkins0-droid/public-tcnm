@@ -5791,7 +5791,7 @@ function enterEngineCab(entry) {
   driveInRoom = true;
   cabBase = null;
   rig.mode = 'cab';
-  rig.pitch = 0.02;
+  rig.pitch = 0.18;
 }
 
 function leaveEngineCab() {
