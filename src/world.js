@@ -287,6 +287,9 @@ export function heightRaw(x, z) {
     const southWall = Math.exp(-((z - 1120) * (z - 1120)) / (45 * 45))
       * smoothstep(-1650, -1550, x) * (1 - smoothstep(-1100, -1020, x));
     if (southWall > 0.05) h = Math.max(h, lerp(h, 44, Math.min(1, southWall)));
+    // the yard itself is a hard flat floor. A soft blend left little hills
+    // sitting on the rails.
+    if (x > -1720 && x < -980 && z > 740 && z < 980) h = 17;
   }
   return h;
 }
@@ -339,7 +342,10 @@ export function heightAt(x, z) {
   // flat shelf out past two terrain quads (the grid is ~9 m). A shorter shelf
   // let a high mountain vertex slant its triangle across the rails.
   const w = (1 - smoothstep(22, 72, n.d)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
-  return lerp(g, sub, w);
+  let out = lerp(g, sub, w);
+  // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
+  if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
+  return out;
 }
 
 // walkable platforms etc. registered by structures.js (oriented boxes)
