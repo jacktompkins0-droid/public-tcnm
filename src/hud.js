@@ -30,6 +30,7 @@ export function initHud() {
     </div>
     <div id="hud-sched" class="panel" style="display:none">
       <div class="sched-head">Arrivals</div>
+      <input id="hud-sched-find" type="text" placeholder="Look up a station" autocomplete="off" spellcheck="false">
       <div id="hud-sched-body"></div>
     </div>
     <div id="hud-map" class="panel">
@@ -832,6 +833,12 @@ function applySchedule() {
   schedEl.classList.toggle('sched-full', schedOpen && schedFull);
   const head = schedEl.querySelector('.sched-head');
   if (head) head.textContent = schedFull ? 'Arrivals — press S to close' : 'Arrivals';
+  if (schedOpen && document.exitPointerLock) document.exitPointerLock();
+}
+
+export function scheduleQuery() {
+  const el = document.getElementById('hud-sched-find');
+  return el ? el.value.trim() : '';
 }
 
 export function toggleSchedule() {
@@ -854,6 +861,33 @@ export function hideSchedule() {
   applySchedule();
 }
 
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => {
+    if (c === '&') return '&' + 'amp;';
+    if (c === '<') return '&' + 'lt;';
+    if (c === '>') return '&' + 'gt;';
+    if (c === '"') return '&' + 'quot;';
+    return '&' + '#39;';
+  });
+}
+
+export function setStationLookup(groups) {
+  if (!schedBody) return;
+  if (!groups || !groups.length) {
+    schedBody.innerHTML = '<div class="sched-empty">No station matches that. Try part of the name.</div>';
+    return;
+  }
+  schedBody.innerHTML = groups.map(g => {
+    const where = g.state ? `<div class="sched-empty">${esc(g.state)}</div>` : '';
+    const trains = (g.trains && g.trains.length)
+      ? g.trains.map(t =>
+        `<div class="sched-stop"><span>${esc(t.name)}</span><b>${esc(t.when)}</b><em>${esc(t.eta)}</em></div>`
+      ).join('')
+      : '<div class="sched-empty">No train is heading there yet.</div>';
+    return `<div class="sched-train"><div class="sched-name" style="border-color:#f2c12e">${esc(g.name)}</div>${where}${trains}</div>`;
+  }).join('');
+}
+
 export function setSchedule(rows) {
   if (!schedBody) return;
   if (!rows || !rows.length) {
@@ -862,9 +896,9 @@ export function setSchedule(rows) {
   }
   schedBody.innerHTML = rows.map(r => {
     const stops = (r.stops || []).map(s =>
-      `<div class="sched-stop"><span>${s.name}</span><b>${s.when}</b><em>${s.eta}</em></div>`
+      `<div class="sched-stop"><span>${esc(s.name)}</span><b>${esc(s.when)}</b><em>${esc(s.eta)}</em></div>`
     ).join('');
-    return `<div class="sched-train"><div class="sched-name" style="border-color:${r.color || '#f2c12e'}">${r.name}</div>${stops}</div>`;
+    return `<div class="sched-train"><div class="sched-name" style="border-color:${r.color || '#f2c12e'}">${esc(r.name)}</div>${stops}</div>`;
   }).join('');
 }
 

@@ -37,7 +37,14 @@
   #hud-sched.sched-full .sched-empty { font-size: 20px; }
   #hud-sched.sched-full .sched-name { font-size: 22px; }
   #hud-sched.sched-full .sched-stop { font-size: 18px; padding: 6px 0 6px 12px; }
-  .sched-head { font: 800 13px "Segoe UI", Verdana, sans-serif; letter-spacing: 1px; color: #f2c12e; margin-bottom: 6px; }
+  #hud-sched-find {
+    width: 100%; box-sizing: border-box; margin: 0 0 8px;
+    background: rgba(255,255,255,0.08); color: #fff;
+    border: 1px solid rgba(242,193,46,0.5); border-radius: 8px;
+    padding: 7px 10px; font: 600 14px "Segoe UI", Verdana, sans-serif;
+  }
+  #hud-sched-find::placeholder { color: #9fb4c8; }
+  #hud-sched.sched-full #hud-sched-find { font-size: 20px; padding: 12px 14px; margin-bottom: 16px; }
   .sched-empty { font-size: 13px; color: #c5d4e4; line-height: 1.35; }
   .sched-train { margin-bottom: 8px; }
   .sched-name { font: 700 14px "Segoe UI", Verdana, sans-serif; border-left: 4px solid #f2c12e; padding-left: 6px; }

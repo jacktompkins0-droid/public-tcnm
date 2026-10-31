@@ -119,7 +119,7 @@ import { NpcController } from './npc.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
-  initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, hideSchedule, setSchedule, toast,
+  initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
@@ -8235,7 +8235,52 @@ function aheadDist(train, s) {
   return back ? wrap(train.sFront - s, L) : wrap(s - train.sFront, L);
 }
 
+function lookupStations(query) {
+  const q = query.toLowerCase();
+  const hits = stations.filter(st => st.name && st.name.toLowerCase().includes(q));
+  hits.sort((a, b) => {
+    const as = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+    const bs = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+    return as - bs || a.name.length - b.name.length;
+  });
+  const now = weatherFx.state.timeOfDay;
+  return hits.slice(0, 8).map(st => {
+    const trainsHere = [];
+    for (const e of trains) {
+      if (e.permanent || e.secret || e.mpRemote || !e.onSheet) continue;
+      const train = e.train;
+      if (!train.track) continue;
+      let s = null;
+      if (st.table && train.track === st.table) s = st.s;
+      else if (typeof train.track.closestS === 'function') {
+        const cs = train.track.closestS(st.x, st.z);
+        train.track.posAt(cs, _stopProbe);
+        if (Math.hypot(_stopProbe.x - st.x, _stopProbe.z - st.z) < 30) s = cs;
+      }
+      if (s == null) continue;
+      const d = aheadDist(train, s);
+      if (d < -4) continue;
+      const ctrl = e.controller;
+      const spd = Math.abs(train.v) > 2 ? Math.abs(train.v) : ((ctrl && ctrl.cruise) || 12);
+      const tSec = Math.max(0, d) / spd;
+      trainsHere.push({
+        name: (e.def && e.def.name) || 'Train',
+        when: d <= 12 ? 'here' : formatGameTime(now + tSec / 1200),
+        eta: d <= 12 ? 'now' : (tSec < 90 ? 'in 1 min' : `in ${Math.round(tSec / 60)} min`),
+        t: tSec,
+      });
+    }
+    trainsHere.sort((a, b) => a.t - b.t);
+    return { name: st.name, state: st.state || '', trains: trainsHere.slice(0, 8) };
+  });
+}
+
 function refreshArrivals() {
+  const q = scheduleQuery();
+  if (q) {
+    setStationLookup(lookupStations(q));
+    return;
+  }
   const rows = [];
   for (const e of trains) {
     if (e.permanent || e.secret || e.mpRemote) continue;
