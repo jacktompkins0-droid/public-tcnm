@@ -383,11 +383,11 @@ for (const def of stationDefs) {
   if (def.table.open) continue; // spur terminals: the spur itself is the yard
   const home = def.table;
   const eagle = def.name === 'Eagle Pass Summit';
-  // Eagle Pass: a long spawn track on the side opposite the mine spur,
-  // so custom trains do not appear on top of the gondolas.
-  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + (eagle ? -40 : 50);
+  // A close build track beside the depot. Engines and cars spawn here,
+  // next to the yellow pad, not out on the far main line.
+  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + (eagle ? -140 : 50);
   const steps = eagle
-    ? [[0, 0], [40, -8], [100, -8], [180, -8], [260, -8], [330, -8], [380, 0], [420, 0]]
+    ? [[0, 0], [18, -6], [40, -6], [110, -6], [180, -6], [250, -6], [300, -6], [340, 0], [370, 0]]
     : [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]];
   const pts = [];
   for (const [ds, lat] of steps) {
@@ -395,7 +395,7 @@ for (const def of stationDefs) {
     pts.push([_v1.x, _v1.y, _v1.z]);
   }
   const table = new OpenTrack(pts);
-  const joinAt = eagle ? 380 : 190;
+  const joinAt = eagle ? 340 : 190;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
   yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
@@ -1010,7 +1010,7 @@ const pads = buildSpawnPads(scene, stations);
   const pad = pads.find(p => p.station && p.station.name === 'Eagle Pass Summit');
   if (pad) {
     const hold = new THREE.Vector3();
-    leftOffset(pad.station.table, pad.station.s - 16, -10, hold);
+    leftOffset(pad.station.table, pad.station.s + 12, -9, hold);
     pad.group.position.set(hold.x, hold.y + 0.05, hold.z);
     pad.x = hold.x;
     pad.z = hold.z;
@@ -3298,12 +3298,17 @@ function stopsFor(table, len) {
 }
 
 function clearanceOk(table, sFront, len) {
-  const margin = 22;
+  const margin = 10;
+  const rear = sFront - len;
   for (const e of trains) {
     if (e.train.table !== table) continue;
-    const d1 = wrap(e.train.sRear - sFront, table.L);
-    const d2 = wrap((sFront - len) - e.train.sFront, table.L);
-    if (d1 < margin || d2 < margin || d1 + d2 > table.L - 1) return false;
+    if (table.open) {
+      if (sFront > e.train.sRear - margin && rear < e.train.sFront + margin) return false;
+    } else {
+      const d1 = wrap(e.train.sRear - sFront, table.L);
+      const d2 = wrap(rear - e.train.sFront, table.L);
+      if (d1 < margin || d2 < margin || d1 + d2 > table.L - 1) return false;
+    }
   }
   return true;
 }
@@ -3347,14 +3352,23 @@ function spawnConsist(def, dir, station) {
   const len = consistLength(cars);
   const home = station.table;
 
-  // 1) into the station's yard (westbound choice at town stations).
-  // Spawn well forward so there's room to couple more cars on behind.
+  // into the station yard, starting next to the pad. Later pieces line up
+  // behind on the same track. They do not jump over to the far main line.
   const yard = yardByStation[station.name];
-  if (dir === 1 && yard && len + 14 < yard.joinS) {
-    const sFront = Math.min(yard.joinS - 12, len + 80);
-    if (clearanceOk(yard.table, sFront, len)) {
+  if (dir === 1 && yard) {
+    const limit = yard.joinS - 8;
+    const firstRear = (120 + len < limit) ? 120 : 18;
+    for (let rear = firstRear; rear + len < limit; rear += Math.max(20, len + 6)) {
+      const sFront = rear + len;
+      if (!clearanceOk(yard.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, yard.table, sFront);
-      toast(`${def.name} is ready in the ${station.name} yard!`);
+      toast(station.name === 'Eagle Pass Summit'
+        ? `${def.name} is on the build track. Add cars, then drive it out.`
+        : `${def.name} is ready in the ${station.name} yard!`);
+      return;
+    }
+    if (station.name === 'Eagle Pass Summit') {
+      toast('The build track is full. Drive a train out, then add more.');
       return;
     }
   }
@@ -3478,7 +3492,19 @@ function boardUsgp() {
 }
 
 function attachCar(carDef) {
-  const e = nearestEntry(95, false);
+  const yard = currentPad ? yardByStation[currentPad.station.name] : null;
+  let e = null;
+  if (yard) {
+    player.worldPos(_pw);
+    let bd = 160;
+    for (const en of trains) {
+      if (en.permanent || en.train.table !== yard.table || Math.abs(en.train.v) > 0.5) continue;
+      const p = en.train.loco.group.position;
+      const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
+      if (d < bd) { bd = d; e = en; }
+    }
+  }
+  if (!e) e = nearestEntry(95, false);
   if (e && !e.permanent && Math.abs(e.train.v) <= 0.5 && e.train.cars.length < 14) {
     // a stopped train is here — couple straight onto it like always
     const car = carDef.make();
@@ -6775,13 +6801,15 @@ let dirSuggestion = 1;
 function openPadMenu(pad) {
   currentPad = pad;
   // only main-line town stations offer the eastbound Track ② choice
-  const lockDir = pad.station.table !== tableWB;
+  const eagle = pad.station.name === 'Eagle Pass Summit';
+  const lockDir = eagle || pad.station.table !== tableWB;
   refreshMenus();
   const title = isNySpawnPad(pad)
     ? '🗽 New York Subway — NY specials unlocked!'
     : `${pad.station.name}, ${pad.station.state}`;
   showSpawnMenu(title, lockDir ? 1 : dirSuggestion,
-    lockDir ? '🛤 This station’s track' : null);
+    eagle ? '🛤 Build track — engine, then cars'
+      : (lockDir ? '🛤 This station’s track' : null));
   if (isNySpawnPad(pad)) {
     toast('🗽 NY special trains are in the list — MTA, Amtrak Acela, PATH, LIRR & more!', 5500);
   }
