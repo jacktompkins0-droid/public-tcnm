@@ -26,7 +26,15 @@ export function initHud() {
       <div class="herald-sub">Texas, Colorado &amp; New Mexico Ry.</div>
       <div id="hud-loc" class="loc"></div>
     </div>
-    <div id="hud-map" class="panel"><canvas id="hud-map-canvas" width="300" height="130"></canvas><button id="map-expand" type="button" title="Enlarge the map &amp; flip switches remotely">⤢ Big Map</button></div>
+    <div id="hud-map" class="panel">
+      <div id="map-modes">
+        <button type="button" data-mode="main">Main line</button>
+        <button type="button" data-mode="mini" class="on">Mini</button>
+        <button type="button" data-mode="trains">Trains</button>
+      </div>
+      <canvas id="hud-map-canvas" width="340" height="200"></canvas>
+      <button id="map-expand" type="button" title="Make the map big">Big</button>
+    </div>
     <div id="hud-airmap" class="panel"><div class="airmap-title"><span>✈ AIR TRAFFIC</span><button id="airmap-size" type="button" title="Make the plane map bigger">⤢ Size</button></div><canvas id="hud-airmap-canvas" width="300" height="130"></canvas></div>
     <div id="hud-train" class="panel" style="display:none">
       <div id="hud-train-name"></div>
@@ -100,6 +108,11 @@ export function initHud() {
   const toggleBig = (e) => { e.preventDefault(); e.stopPropagation(); setMapEnlarged(!mapEnlargedFlag); };
   mapExpandBtn.addEventListener('click', toggleBig);
   mapExpandBtn.addEventListener('touchstart', toggleBig, { passive: false });
+  document.querySelectorAll('#map-modes button').forEach(btn => {
+    const pick = (e) => { e.preventDefault(); e.stopPropagation(); setMapMode(btn.dataset.mode); };
+    btn.addEventListener('click', pick);
+    btn.addEventListener('touchstart', pick, { passive: false });
+  });
   mapCanvas.addEventListener('click', onMapClick);
   mapCanvas.addEventListener('touchstart', onMapClick, { passive: false });
   window.addEventListener('resize', () => { if (mapEnlargedFlag) sizeEnlargedMap(); });
@@ -176,6 +189,8 @@ export function initMap(lines, stations, bounds, onSwitch) {
   mapLine = lines.map(l => Array.isArray(l) ? { pts: l } : l);
   mapStations = stations;
   mapOnSwitch = onSwitch || null;
+  const main = mapLine.filter(l => l.role === 'main');
+  mainBounds = boundsFromPts(main.map(l => l.pts.map(p => [p[0], p[1]])));
   if (mapCanvas && !mapEnlargedFlag) {
     mapCanvas.width = MAP_W;
     mapCanvas.height = MAP_H;
@@ -192,9 +207,16 @@ function mapXY(x, z) {
   ];
 }
 
-// the corner map stays zoomed on you. the big map is the whole railroad.
-function mapViewFor(playerXZ, big) {
-  if (big || !playerXZ || !mapBounds) return mapBounds;
+// Mini stays on you. Main line frames just the main railroad. Trains frames every train.
+function mapViewFor(playerXZ, trains) {
+  if (mapMode === 'main' && mainBounds) return mainBounds;
+  if (mapMode === 'trains') {
+    const pts = [];
+    if (playerXZ) pts.push([playerXZ.x, playerXZ.z]);
+    for (const t of trains || []) pts.push([t.x, t.z]);
+    if (pts.length) return boundsFromPts([pts]);
+  }
+  if (!playerXZ || !mapBounds) return mapBounds;
   const aspect = mapCanvas.width / Math.max(1, mapCanvas.height);
   const halfZ = 520;
   const halfX = halfZ * aspect;
@@ -222,8 +244,9 @@ export function mapVisible() { return mapWrap.style.display !== 'none'; }
 // fit the Big Map canvas into ~90% of the screen while keeping the world's
 // proportions, so the route isn't stretched and labels have room
 function sizeEnlargedMap() {
-  const aspect = mapBounds ? mapBounds.sizeX / mapBounds.sizeZ : MAP_W / MAP_H;
-  const availW = window.innerWidth * 0.9, availH = window.innerHeight * 0.9;
+  const b = mapMode === 'main' && mainBounds ? mainBounds : mapBounds;
+  const aspect = b ? b.sizeX / b.sizeZ : MAP_W / MAP_H;
+  const availW = window.innerWidth * 0.9, availH = window.innerHeight * 0.82;
   let w, h;
   if (availW / availH > aspect) { h = availH; w = h * aspect; }
   else { w = availW; h = w / aspect; }
@@ -235,7 +258,10 @@ export function setMapEnlarged(v) {
   mapEnlargedFlag = v;
   if (v) mapWrap.style.display = 'block';   // can't enlarge a hidden map
   mapWrap.classList.toggle('enlarged', v);
-  if (mapExpandBtn) mapExpandBtn.textContent = v ? '✕ Close' : '⤢ Big Map';
+  if (mapExpandBtn) mapExpandBtn.textContent = v ? '✕ Close' : '⤢ Big';
+  if (!v) mapMode = 'mini';
+  else if (mapMode === 'mini') mapMode = 'main';
+  paintModeButtons();
   if (v) sizeEnlargedMap();
   else { mapCanvas.width = MAP_W; mapCanvas.height = MAP_H; }
 }
@@ -258,25 +284,64 @@ function onMapClick(e) {
   if (best >= 0) mapOnSwitch(best);
 }
 
+let mapMode = 'mini';
 let mapView = null;
+let mainBounds = null;
+
+function paintModeButtons() {
+  document.querySelectorAll('#map-modes button').forEach(b => {
+    b.classList.toggle('on', b.dataset.mode === mapMode);
+  });
+}
+
+function boundsFromPts(ptLists) {
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const pts of ptLists) {
+    for (const p of pts) {
+      if (p[0] < minX) minX = p[0];
+      if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minZ) minZ = p[1];
+      if (p[1] > maxZ) maxZ = p[1];
+    }
+  }
+  if (!isFinite(minX)) return mapBounds;
+  const padX = Math.max(80, (maxX - minX) * 0.08);
+  const padZ = Math.max(80, (maxZ - minZ) * 0.08);
+  return {
+    minX: minX - padX, maxX: maxX + padX,
+    minZ: minZ - padZ, maxZ: maxZ + padZ,
+    sizeX: (maxX - minX) + padX * 2,
+    sizeZ: (maxZ - minZ) + padZ * 2,
+  };
+}
+
+function setMapMode(mode) {
+  mapMode = mode;
+  paintModeButtons();
+  if (mode === 'mini') setMapEnlarged(false);
+  else if (!mapEnlargedFlag) setMapEnlarged(true);
+  else sizeEnlargedMap();
+}
 
 export function updateMap(trainDots, playerXZ, switches, facing) {
   if (!mapLine || mapWrap.style.display === 'none') return;
   mapSwitches = switches || [];            // keep for tap hit-testing on the Big Map
   const big = mapEnlargedFlag;
-  mapView = mapViewFor(playerXZ, big);
+  mapView = mapViewFor(playerXZ, trainDots);
   const ctx = mapCtx;
   ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
-  // soft ground so the rails read
-  ctx.fillStyle = big ? 'rgba(18, 36, 28, 0.35)' : 'rgba(16, 32, 26, 0.28)';
+  ctx.fillStyle = 'rgba(14, 28, 24, 0.45)';
   ctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  // the lines: main loop, branches, spurs (dashed), subway
+  const showLine = (line) => mapMode !== 'main' || line.role === 'main';
   for (let li = 0; li < mapLine.length; li++) {
     const line = mapLine[li];
-    ctx.strokeStyle = line.color || (li === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)');
-    ctx.lineWidth = (line.width || 2) * (big ? 1.6 : 1.35);
-    ctx.setLineDash(line.dash || []);
+    if (!showLine(line)) continue;
+    ctx.strokeStyle = mapMode === 'trains'
+      ? 'rgba(255,255,255,0.22)'
+      : (line.role === 'main' ? 'rgba(255,255,255,0.9)' : (line.color || 'rgba(255,255,255,0.4)'));
+    ctx.lineWidth = (line.role === 'main' ? 3 : (line.width || 2)) * (big ? 1.4 : 1.2);
+    ctx.setLineDash(mapMode === 'main' ? [] : (line.dash || []));
     ctx.beginPath();
     let pen = false;
     for (let i = 0; i < line.pts.length; i++) {
@@ -293,66 +358,61 @@ export function updateMap(trainDots, playerXZ, switches, facing) {
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  // junction switches: green square = main, amber = branch (tappable when big)
-  if (switches) {
-    const sz = big ? 9 : 5.2;
-    ctx.font = 'bold 11px Verdana, sans-serif';
+  // switches only on the main-line map
+  if (mapMode === 'main' && switches) {
+    const sz = big ? 8 : 5;
     for (const sw of switches) {
       const [x, y] = mapXY(sw.x, sw.z);
+      if (x < 0 || y < 0 || x > mapCanvas.width || y > mapCanvas.height) continue;
       ctx.fillStyle = sw.branch ? '#f2a31a' : '#37c46a';
       ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
-      if (big) {
-        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1;
-        ctx.strokeRect(x - sz / 2, y - sz / 2, sz, sz);
-        const lab = sw.branch && sw.label ? '➜ ' + sw.label : (sw.name || '');
-        mapLabel(ctx, lab, x + sz, y + 0.5, sw.branch ? '#ffd28a' : '#a9f0c4');
-      }
     }
   }
-  // stations — on the corner map, only name the closest few so it stays readable
-  ctx.fillStyle = '#f2c12e';
-  const stR = big ? 4.5 : 3.2;
-  let nameThese = mapStations;
-  if (!big && playerXZ) {
-    nameThese = mapStations
+  const labels = [];
+  const canLabel = (x, y) => {
+    for (const q of labels) if (Math.hypot(q[0] - x, q[1] - y) < 36) return false;
+    labels.push([x, y]);
+    return true;
+  };
+  let nameStations = mapStations;
+  if (mapMode === 'mini' && playerXZ) {
+    nameStations = mapStations
       .map(st => ({ st, d: Math.hypot(st.x - playerXZ.x, st.z - playerXZ.z) }))
       .filter(s => s.d < 900)
       .sort((a, b) => a.d - b.d)
-      .slice(0, 4)
+      .slice(0, 3)
       .map(s => s.st);
   }
-  const named = new Set(nameThese);
-  ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
+  const named = new Set(mapMode === 'trains' ? [] : nameStations);
+  ctx.font = 'bold 12px Verdana, sans-serif';
   for (const st of mapStations) {
     const [x, y] = mapXY(st.x, st.z);
-    if (x < -20 || y < -20 || x > mapCanvas.width + 20 || y > mapCanvas.height + 20) continue;
+    if (x < -12 || y < -12 || x > mapCanvas.width + 12 || y > mapCanvas.height + 12) continue;
     ctx.fillStyle = '#f2c12e';
-    ctx.beginPath(); ctx.arc(x, y, stR, 0, Math.PI * 2); ctx.fill();
-    if (st.name && (big || named.has(st))) mapLabel(ctx, st.name, x + stR + 3, y, 'rgba(255,235,170,0.95)');
+    ctx.beginPath(); ctx.arc(x, y, mapMode === 'trains' ? 2.5 : 4, 0, Math.PI * 2); ctx.fill();
+    if (st.name && named.has(st) && canLabel(x, y)) mapLabel(ctx, st.name, x + 6, y, '#ffe9a8');
   }
-  // trains — dots for all of them, a name only for yours
   for (const t of trainDots) {
     const [x, y] = mapXY(t.x, t.z);
-    if (!t.active && (x < -8 || y < -8 || x > mapCanvas.width + 8 || y > mapCanvas.height + 8)) continue;
-    ctx.fillStyle = t.color;
-    const r = big ? (t.active ? 9 : 5.5) : (t.active ? 6.5 : 3.6);
+    if (x < -10 || y < -10 || x > mapCanvas.width + 10 || y > mapCanvas.height + 10) continue;
+    const r = t.active ? 8 : (mapMode === 'trains' ? 6 : 4);
+    ctx.fillStyle = t.color || '#ffffff';
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     if (t.active) {
       ctx.strokeStyle = '#7fd4ff';
-      ctx.lineWidth = big ? 3 : 2.4;
-      ctx.beginPath(); ctx.arc(x, y, r + 3.5, 0, Math.PI * 2); ctx.stroke();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = big ? 2 : 1.6;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = big ? 'bold 14px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
-      mapLabel(ctx, t.name ? 'YOU · ' + t.name : 'YOU', x + r + 4, y, '#dff6ff');
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (mapMode === 'trains' && t.name && canLabel(x, y)) {
+      mapLabel(ctx, t.active ? 'YOU · ' + t.name : t.name, x + r + 3, y, t.active ? '#dff6ff' : '#ffffff');
+    } else if (t.active && mapMode !== 'trains') {
+      mapLabel(ctx, 'YOU', x + r + 3, y, '#dff6ff');
     }
   }
-  // you, as an arrow that points the way you are facing (north is up)
   if (playerXZ) {
     const [x, y] = mapXY(playerXZ.x, playerXZ.z);
     const yaw = facing || 0;
-    const tip = big ? 16 : 11;
+    const tip = big ? 14 : 10;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(yaw);
@@ -368,40 +428,15 @@ export function updateMap(trainDots, playerXZ, switches, facing) {
     ctx.fill();
     ctx.stroke();
     ctx.restore();
-    if (big) mapLabel(ctx, 'You', x + 12, y, '#dff1ff');
   }
-  ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
-  ctx.fillStyle = 'rgba(200,230,255,0.92)';
-  if (big) {
-    const regions = [
-      ['TEXAS', 900, 200],
-      ['CALIFORNIA', -12800, 400],
-      ['LAS VEGAS', -10550, 1720],
-      ['NEW YORK', 12640, -7300],
-      ['MONTANA', 7900, 4300],
-      ['WYOMING', 6000, 3700],
-      ['ARKANSAS', 7200, -900],
-      ['COTA', 10000, -2100],
-    ];
-    ctx.font = 'bold 15px Verdana, sans-serif';
-    for (const [name, rx, rz] of regions) {
-      const [x, y] = mapXY(rx, rz);
-      if (x < 8 || y < 8 || x > mapCanvas.width - 8 || y > mapCanvas.height - 8) continue;
-      ctx.fillStyle = 'rgba(180,210,255,0.55)';
-      ctx.fillText(name, x, y);
-    }
-    ctx.font = 'bold 13px Verdana, sans-serif';
-    ctx.fillStyle = 'rgba(180,225,255,0.9)';
-    ctx.fillText('Tap a switch ▣ to flip it   ·   green = straight   ·   amber = turned', 10, mapCanvas.height - 14);
-  } else {
-    ctx.fillText('N', 12, 16);
-    ctx.beginPath();
-    ctx.moveTo(18, 26); ctx.lineTo(18, 40);
-    ctx.moveTo(14, 30); ctx.lineTo(18, 26); ctx.lineTo(22, 30);
-    ctx.strokeStyle = 'rgba(200,230,255,0.9)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    ctx.fillText('near you', mapCanvas.width - 62, 16);
+  ctx.font = 'bold 13px Verdana, sans-serif';
+  ctx.fillStyle = 'rgba(210,230,255,0.95)';
+  const title = mapMode === 'main' ? 'Main line' : (mapMode === 'trains' ? 'Find a train' : 'Near you');
+  ctx.fillText(title, 10, 16);
+  if (mapMode === 'main' && big) {
+    ctx.font = 'bold 12px Verdana, sans-serif';
+    ctx.fillStyle = 'rgba(180,225,255,0.85)';
+    ctx.fillText('Green square = straight   ·   orange = turned   ·   tap one to switch', 10, mapCanvas.height - 12);
   }
 }
 

@@ -52,6 +52,11 @@
   #hud-help { position: absolute; bottom: 14px; left: 14px; font-size: 12.5px; opacity: 0.92; max-width: 60vw; }
   #hud-help b { color: #f2c12e; }
   #hud-map { position: absolute; top: 14px; right: 14px; padding: 6px; }
+  #map-modes { display: flex; gap: 4px; margin: 0 70px 4px 0; }
+  #map-modes button { flex: 1; pointer-events: auto; cursor: pointer; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #d7e6f5;
+    font: 700 12px "Segoe UI", Verdana, sans-serif; padding: 4px 6px; }
+  #map-modes button.on { background: #f2c12e; color: #1c1406; border-color: #f2c12e; }
   #hud-map:not(.enlarged) #hud-map-canvas { display: block; border-radius: 8px; background: rgba(12, 28, 22, 0.72); width: 340px; height: 200px; }
   #hud-map.enlarged #hud-map-canvas { width: auto; height: auto; max-width: 92vw; max-height: 86vh; }
   #map-expand { position: absolute; top: 10px; right: 10px; pointer-events: auto; cursor: pointer;
@@ -67,7 +72,7 @@
     box-shadow: 0 12px 50px rgba(0,0,0,0.6); }
   #hud-map.enlarged #hud-map-canvas { pointer-events: auto; cursor: pointer;
     background: rgba(12, 22, 40, 0.6); }
-  #hud-airmap { position: absolute; top: 248px; right: 14px; padding: 6px; }
+  #hud-airmap { position: absolute; top: 286px; right: 14px; padding: 6px; }
   #hud-airmap-canvas { display: block; border-radius: 8px; background: rgba(16, 28, 50, 0.55); }
   .airmap-title { display: flex; align-items: center; justify-content: space-between; gap: 8px;
     font-size: 10px; font-weight: 700; letter-spacing: 1px; color: #7fd4ff; padding: 1px 2px 3px; }

@@ -1146,7 +1146,7 @@ const tableHeart = (() => {
   };
   initMap([
     // the main loop — bright
-    { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.55)', width: 2 },
+    { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.9)', width: 3, role: 'main' },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2 },
