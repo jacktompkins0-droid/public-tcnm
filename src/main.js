@@ -9384,6 +9384,9 @@ function frame() {
   try {
     BB('render');
     if (mode === 'berth') berthFx.renderView(renderer, scene);
+    if (mode === 'drive' && driveInRoom && cabRoom && activeEntry) {
+      cabRoom.renderViews(renderer, scene, activeEntry.train);
+    }
     renderer.render(scene, camera);
     BB('end');
   } catch (err) { reportFrameError(err); }
