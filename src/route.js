@@ -769,7 +769,7 @@ export const SITES = {
 
 // circular spots where terrain gently flattens for buildings
 export const FLAT_PADS = [
-  { x: 950, z: 480, r: 150, y: 3.0 },    // F-1 raceway
+  { x: 10000, z: -2100, r: 2200, y: 18 }, // Circuit of the Americas — flat land east of Arkansas
   { x: 650, z: 480, r: 130, y: 4.0 },    // Six Flags
   { x: 500, z: 880, r: 145, y: 7.0 },    // Hadley Ella Victory theme park
   { x: 3650, z: 2080, r: 120, y: 4.2 },  // Shadow Key spy island
@@ -1079,9 +1079,9 @@ export const MONTANA_POINTS = [
 ];
 
 export const WORLD = {
-  // Grown west for Nevada, California, and the Pacific.
-  sizeX: 24400, sizeZ: 10800,
-  minX: -16000, maxX: 8400, minZ: -4900, maxZ: 5900,
+  // Grown east for Circuit of the Americas.
+  sizeX: 28400, sizeZ: 10800,
+  minX: -16000, maxX: 12400, minZ: -4900, maxZ: 5900,
 };
 
 /**

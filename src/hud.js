@@ -2,7 +2,7 @@
 let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl, nextEl;
 let mapCanvas, mapCtx, mapWrap, mapLine = null, mapStations = [], mapBounds = null;
 let mapExpandBtn = null, mapEnlargedFlag = false, mapSwitches = [], mapOnSwitch = null;
-const MAP_W = 300, MAP_H = 130;          // the corner minimap's base buffer size
+const MAP_W = 340, MAP_H = 200;          // the corner minimap's base buffer size
 let airCanvas, airCtx, airWrap, airAirports = null, airDepot = null, airHubs = null;
 const AIR_W = 300, AIR_H = 130;          // plane-map base size (×1)
 const AIR_SCALES = [1, 1.5, 2];          // Normal / Big / Huge — cycled by the ⤢ button
@@ -176,15 +176,34 @@ export function initMap(lines, stations, bounds, onSwitch) {
   mapLine = lines.map(l => Array.isArray(l) ? { pts: l } : l);
   mapStations = stations;
   mapOnSwitch = onSwitch || null;
+  if (mapCanvas && !mapEnlargedFlag) {
+    mapCanvas.width = MAP_W;
+    mapCanvas.height = MAP_H;
+  }
 }
 
 function mapXY(x, z) {
+  const b = mapView || mapBounds;
   const pad = 10;
   const w = mapCanvas.width - pad * 2, h = mapCanvas.height - pad * 2;
   return [
-    pad + ((x - mapBounds.minX) / mapBounds.sizeX) * w,
-    pad + ((z - mapBounds.minZ) / mapBounds.sizeZ) * h,
+    pad + ((x - b.minX) / b.sizeX) * w,
+    pad + ((z - b.minZ) / b.sizeZ) * h,
   ];
+}
+
+// the corner map stays zoomed on you. the big map is the whole railroad.
+function mapViewFor(playerXZ, big) {
+  if (big || !playerXZ || !mapBounds) return mapBounds;
+  const aspect = mapCanvas.width / Math.max(1, mapCanvas.height);
+  const halfZ = 520;
+  const halfX = halfZ * aspect;
+  return {
+    minX: playerXZ.x - halfX,
+    minZ: playerXZ.z - halfZ,
+    sizeX: halfX * 2,
+    sizeZ: halfZ * 2,
+  };
 }
 
 // a tiny label, flipped to the left of its anchor if it would run off the right edge
@@ -239,23 +258,37 @@ function onMapClick(e) {
   if (best >= 0) mapOnSwitch(best);
 }
 
-export function updateMap(trainDots, playerXZ, switches) {
+let mapView = null;
+
+export function updateMap(trainDots, playerXZ, switches, facing) {
   if (!mapLine || mapWrap.style.display === 'none') return;
   mapSwitches = switches || [];            // keep for tap hit-testing on the Big Map
   const big = mapEnlargedFlag;
+  mapView = mapViewFor(playerXZ, big);
   const ctx = mapCtx;
   ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+  // soft ground so the rails read
+  ctx.fillStyle = big ? 'rgba(18, 36, 28, 0.35)' : 'rgba(16, 32, 26, 0.28)';
+  ctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   // the lines: main loop, branches, spurs (dashed), subway
   for (let li = 0; li < mapLine.length; li++) {
     const line = mapLine[li];
     ctx.strokeStyle = line.color || (li === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(255,255,255,0.35)');
-    ctx.lineWidth = (line.width || 2) * (big ? 1.6 : 1);
+    ctx.lineWidth = (line.width || 2) * (big ? 1.6 : 1.35);
     ctx.setLineDash(line.dash || []);
     ctx.beginPath();
+    let pen = false;
     for (let i = 0; i < line.pts.length; i++) {
       const [x, y] = mapXY(line.pts[i][0], line.pts[i][1]);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      // skip the long empty jumps (Texas to New York) so they don't slash the map
+      if (i > 0) {
+        const prev = line.pts[i - 1];
+        const jump = Math.hypot(line.pts[i][0] - prev[0], line.pts[i][1] - prev[1]);
+        if (jump > 2500) { pen = false; continue; }
+      }
+      if (!pen) { ctx.moveTo(x, y); pen = true; }
+      else ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
@@ -276,20 +309,33 @@ export function updateMap(trainDots, playerXZ, switches) {
       }
     }
   }
-  // stations
+  // stations — on the corner map, only name the closest few so it stays readable
   ctx.fillStyle = '#f2c12e';
-  const stR = big ? 4.5 : 3;
+  const stR = big ? 4.5 : 3.2;
+  let nameThese = mapStations;
+  if (!big && playerXZ) {
+    nameThese = mapStations
+      .map(st => ({ st, d: Math.hypot(st.x - playerXZ.x, st.z - playerXZ.z) }))
+      .filter(s => s.d < 900)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 4)
+      .map(s => s.st);
+  }
+  const named = new Set(nameThese);
+  ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
   for (const st of mapStations) {
     const [x, y] = mapXY(st.x, st.z);
+    if (x < -20 || y < -20 || x > mapCanvas.width + 20 || y > mapCanvas.height + 20) continue;
+    ctx.fillStyle = '#f2c12e';
     ctx.beginPath(); ctx.arc(x, y, stR, 0, Math.PI * 2); ctx.fill();
-    if (big && st.name) mapLabel(ctx, st.name, x + stR + 2, y + 0.5, 'rgba(255,235,170,0.9)');
+    if (st.name && (big || named.has(st))) mapLabel(ctx, st.name, x + stR + 3, y, 'rgba(255,235,170,0.95)');
   }
-  // trains
-  ctx.font = 'bold 13px Verdana, sans-serif';
+  // trains — dots for all of them, a name only for yours
   for (const t of trainDots) {
     const [x, y] = mapXY(t.x, t.z);
+    if (!t.active && (x < -8 || y < -8 || x > mapCanvas.width + 8 || y > mapCanvas.height + 8)) continue;
     ctx.fillStyle = t.color;
-    const r = big ? (t.active ? 9 : 6.5) : (t.active ? 6.5 : 4);
+    const r = big ? (t.active ? 9 : 5.5) : (t.active ? 6.5 : 3.6);
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     if (t.active) {
       ctx.strokeStyle = '#7fd4ff';
@@ -298,29 +344,64 @@ export function updateMap(trainDots, playerXZ, switches) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = big ? 2 : 1.6;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 9px Verdana, sans-serif';
-      ctx.fillStyle = '#dff6ff';
-      if (!big) ctx.fillText('YOU', x + r + 5, y);
-    } else if (big) {
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = big ? 'bold 14px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
+      mapLabel(ctx, t.name ? 'YOU · ' + t.name : 'YOU', x + r + 4, y, '#dff6ff');
     }
-    if (big && t.name) mapLabel(ctx, t.active ? 'YOU · ' + t.name : t.name, x + r + 3, y + 0.5, t.active ? '#dff6ff' : '#ffffff');
   }
-  // player
+  // you, as an arrow that points the way you are facing (north is up)
   if (playerXZ) {
     const [x, y] = mapXY(playerXZ.x, playerXZ.z);
-    const r = big ? 5 : 3.4;
+    const yaw = facing || 0;
+    const tip = big ? 16 : 11;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(yaw);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#11203a';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    if (big) mapLabel(ctx, 'You', x + r + 3, y + 0.5, '#dff1ff');
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, tip);
+    ctx.lineTo(tip * 0.55, -tip * 0.75);
+    ctx.lineTo(0, -tip * 0.35);
+    ctx.lineTo(-tip * 0.55, -tip * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    if (big) mapLabel(ctx, 'You', x + 12, y, '#dff1ff');
   }
-  // a tap hint along the bottom of the Big Map
+  ctx.font = big ? 'bold 13px Verdana, sans-serif' : 'bold 11px Verdana, sans-serif';
+  ctx.fillStyle = 'rgba(200,230,255,0.92)';
   if (big) {
+    const regions = [
+      ['TEXAS', 900, 200],
+      ['CALIFORNIA', -12800, 400],
+      ['LAS VEGAS', -10550, 1720],
+      ['NEW YORK', 12640, -7300],
+      ['MONTANA', 7900, 4300],
+      ['WYOMING', 6000, 3700],
+      ['ARKANSAS', 7200, -900],
+      ['COTA', 10000, -2100],
+    ];
+    ctx.font = 'bold 15px Verdana, sans-serif';
+    for (const [name, rx, rz] of regions) {
+      const [x, y] = mapXY(rx, rz);
+      if (x < 8 || y < 8 || x > mapCanvas.width - 8 || y > mapCanvas.height - 8) continue;
+      ctx.fillStyle = 'rgba(180,210,255,0.55)';
+      ctx.fillText(name, x, y);
+    }
     ctx.font = 'bold 13px Verdana, sans-serif';
     ctx.fillStyle = 'rgba(180,225,255,0.9)';
-    ctx.fillText('Tap a switch ▣ to flip it  (green = main · amber = branch)', 10, mapCanvas.height - 12);
+    ctx.fillText('Tap a switch ▣ to flip it   ·   green = straight   ·   amber = turned', 10, mapCanvas.height - 14);
+  } else {
+    ctx.fillText('N', 12, 16);
+    ctx.beginPath();
+    ctx.moveTo(18, 26); ctx.lineTo(18, 40);
+    ctx.moveTo(14, 30); ctx.lineTo(18, 26); ctx.lineTo(22, 30);
+    ctx.strokeStyle = 'rgba(200,230,255,0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillText('near you', mapCanvas.width - 62, 16);
   }
 }
 

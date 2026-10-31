@@ -71,6 +71,7 @@ import { buildPassengerShips } from './ships.js';
 import { buildSpyHq } from './spyhq.js';
 import { buildRoads } from './roads.js';
 import { buildAttractions } from './attractions.js';
+import { buildCota } from './cota.js';
 import { buildHadleyPark } from './hadleypark.js';
 import { buildSignals } from './signals.js';
 import { buildTurntable, buildRoundhouse } from './turntable.js';
@@ -577,6 +578,22 @@ status('Paving roads and crossings…'); await breathe();
 const roadsFx = buildRoads(scene);
 status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
+status('Paving Circuit of the Americas…'); await breathe();
+const cotaFx = buildCota(scene);
+let cotaRail = null;
+{
+  const sJ = tableUtahMain.closestS(7900, -750);
+  const hold = new THREE.Vector3();
+  const pts = [];
+  for (let d = 80; d >= 0; d -= 16) {
+    tableUtahMain.posAt((sJ - d + tableUtahMain.L) % tableUtahMain.L, hold);
+    pts.push([hold.x, hold.y + 0.05, hold.z]);
+  }
+  const st = cotaFx.station;
+  pts.push([8600, 24, -880], [9100, 21, -940], [st.x, st.y, st.z]);
+  cotaRail = new OpenTrack(pts);
+  scene.add(buildTrackMeshes(cotaRail, { closed: false }));
+}
 status('Opening Hadley Ella Victory Park…'); await breathe();
 const hadleyFx = buildHadleyPark(scene);
 status('Digging the Austin subway…'); await breathe();
@@ -1133,8 +1150,16 @@ const tableHeart = (() => {
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2 },
-    // the two branch routes — solid but dimmer
+    // the branch routes — solid but dimmer
     ...branchViews.map(v => ({ pts: sample(v, 0, v.L, 25), color: 'rgba(255,255,255,0.38)', width: 2 })),
+    ...connectors.tables.map(t => ({
+      pts: sample(t, 0, t.L, 40), color: 'rgba(125,210,255,0.75)', width: 1.6,
+    })),
+    ...newYorkFx.lines.map(ln => ({
+      pts: sample(ln.table, 0, ln.table.L, 18), color: 'rgba(90,170,255,0.85)', width: 1.5,
+    })),
+    { pts: cotaFx.mapPts, color: 'rgba(208,2,27,0.9)', width: 2 },
+    { pts: sample(cotaRail, 0, cotaRail.L, 40), color: 'rgba(208,2,27,0.55)', width: 1.5, dash: [6, 4] },
     // the secret spurs — faint dashed loops so you can go hunting
     ...spurs.map(sp => ({
       pts: sample(sp.table, sp.sJSpur, sp.viewEnd, 20),
@@ -1157,7 +1182,19 @@ const tableHeart = (() => {
     { pts: sample(tableSpaceport, 0, tableSpaceport.L, 16), color: 'rgba(150,205,255,0.6)', width: 1.5 },
     // 4th arg: tapping a switch square on the Big Map throws that junction.
     // `idx` indexes the same `junctions` array passed to updateMap() each frame.
-  ], [...stations, museumFx.marker, arkansasFx.marker], WORLD, (idx) => {
+  ], [...stations, museumFx.marker, arkansasFx.marker, newYorkFx.marker, cotaFx.marker], (() => {
+    let minX = WORLD.minX, maxX = WORLD.maxX, minZ = WORLD.minZ, maxZ = WORLD.maxZ;
+    const grow = (x, z) => {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    };
+    grow(newYorkFx.marker.x, newYorkFx.marker.z);
+    const padX = 400, padZ = 400;
+    return {
+      minX: minX - padX, maxX: maxX + padX, minZ: minZ - padZ, maxZ: maxZ + padZ,
+      sizeX: (maxX - minX) + padX * 2, sizeZ: (maxZ - minZ) + padZ * 2,
+    };
+  })(), (idx) => {
     const j = junctions[idx];
     if (j) setJunction(j, j.state === 'main' ? 'branch' : 'main');
   });
@@ -1193,6 +1230,21 @@ for (const sp of spurs) {
   }
   const stand = buildSwitchStand(scene, tableWB, sp.sJMain);
   junctions.push({ name: sp.name, branchLabel: sp.name, x: sp.junction[0], z: sp.junction[1], state: 'main', entries, stand, kind: 'spur' });
+}
+// COTA line: throw the switch at the east end of the Arkansas loop
+{
+  const sFrom = tableUtahMain.closestS(7900, -750);
+  const sGo = Math.min(cotaRail.L - 40, 36);
+  const stand = buildSwitchStand(scene, tableUtahMain, sFrom);
+  junctions.push({
+    name: 'COTA Line', branchLabel: 'Circuit of the Americas',
+    x: 7900, z: -750, state: 'main', stand,
+    entries: [{ table: tableUtahMain, s: sFrom, branch: { table: cotaRail, s: sGo }, straight: null }],
+  });
+  reverseExits.push({
+    table: cotaRail, s: Math.max(8, sGo - 2),
+    target: { table: tableUtahMain, s: sFrom },
+  });
 }
 for (const sd of sidings) {
   const entries = [{ table: tableWB, s: sd.sEntryMain, branch: { table: sd.table, s: sd.sEntrySiding }, straight: null }];
@@ -6502,7 +6554,7 @@ window.addEventListener('keydown', (e) => {
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
-        { name: 'USGP Special', state: '🏎 leaves October 26 · glows at night' },
+        { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
         { name: 'Shadow Key', state: '🕵 secret spy base' },
         { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
         { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -6950,6 +7002,13 @@ initTeleportMenu((name) => {
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
     return;
   }
+  if (name === 'Circuit of the Americas') {
+    hideTeleportMenu();
+    warmTerrain(cotaFx.spawn.x, cotaFx.spawn.z);
+    player.spawn(cotaFx.spawn.x, cotaFx.spawn.z);
+    toast('🏎 Circuit of the Americas. Walk the paddock and press E to talk to a driver. The red track on the map is the lap.', 8000);
+    return;
+  }
   if (name === 'Las Vegas Grand Prix') {
     hideTeleportMenu();
     warmTerrain(vegasFx.gate.x, vegasFx.gate.z);
@@ -7054,6 +7113,19 @@ function scanInteractions() {
     if (d < 7 && d < bestD) {
       bestD = d;
       nearestAction = { label: '🏎 Press E — watch the Las Vegas Grand Prix', go: startVegasWatch };
+    }
+  }
+  for (const d of cotaFx.drivers) {
+    const dist = Math.hypot(d.x - _pw.x, d.z - _pw.z);
+    if (dist < 5.5 && dist < bestD) {
+      bestD = dist;
+      nearestAction = {
+        label: `🎤 Press E — talk to ${d.name} · ${d.team}`,
+        go: () => {
+          toast(`${d.name}: ${d.lines[d.i % d.lines.length]}`, 6500);
+          d.i = (d.i + 1) % d.lines.length;
+        },
+      };
     }
   }
 
@@ -8342,6 +8414,7 @@ function frame() {
   roadsFx.update(dt, trains.map(e => e.train), weatherFx.state.nightness, _pw.x, _pw.z);
   BB('attractions');
   if (nearPlaces(attractionsFx)) attractionsFx.update(dt);
+  if (nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800)) cotaFx.update(dt);
   BB('hadley');
   if (nearPlaces(hadleyFx)) hadleyFx.update(dt);
   BB('subway');
@@ -8746,6 +8819,8 @@ function frame() {
     junctions.map(j => ({
       x: j.x, z: j.z, branch: j.state === 'branch', name: j.name, label: j.branchLabel,
     })),
+    (mode === 'drive' && activeEntry) ? activeEntry.train.loco.group.rotation.y
+      : (player.riding ? player.riding.group.rotation.y : player.facing),
   );
   if (airMapVisible()) {
     const paths = [], planeDots = [];
