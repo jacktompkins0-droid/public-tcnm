@@ -1288,7 +1288,7 @@ const tableHeart = (() => {
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.9)', width: 3, role: 'main' },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
-    { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2 },
+    { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2.4, role: 'main' },
     // the branch routes — solid but dimmer
     ...branchViews.map(v => ({ pts: sample(v, 0, v.L, 25), color: 'rgba(255,255,255,0.38)', width: 2 })),
     ...connectors.tables.map(t => ({
@@ -1325,7 +1325,13 @@ const tableHeart = (() => {
     { pts: sample(tableSpaceport, 0, tableSpaceport.L, 16), color: 'rgba(150,205,255,0.6)', width: 1.5 },
     // 4th arg: tapping a switch square on the Big Map throws that junction.
     // `idx` indexes the same `junctions` array passed to updateMap() each frame.
-  ], [...stations, museumFx.marker, arkansasFx.marker, newYorkFx.marker, cotaFx.marker], (() => {
+  ], [...stations, museumFx.marker, arkansasFx.marker, newYorkFx.marker, cotaFx.marker,
+    ...tableHeart.__stops.map((st) => {
+      const p = new THREE.Vector3();
+      tableHeart.posAt(st.s, p);
+      return { name: st.name, x: p.x, z: p.z };
+    }),
+  ], (() => {
     let minX = WORLD.minX, maxX = WORLD.maxX, minZ = WORLD.minZ, maxZ = WORLD.maxZ;
     const grow = (x, z) => {
       if (x < minX) minX = x; if (x > maxX) maxX = x;

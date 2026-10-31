@@ -37,6 +37,7 @@ export function initHud() {
       <div id="map-modes">
         <button type="button" data-mode="main">Main line</button>
         <button type="button" data-mode="mini" class="on">Mini</button>
+        <button type="button" data-mode="all">All lines</button>
         <button type="button" data-mode="trains">Trains</button>
       </div>
       <canvas id="hud-map-canvas" width="340" height="200"></canvas>
@@ -221,6 +222,7 @@ function mapXY(x, z) {
 // Mini stays on you. Main line frames just the main railroad. Trains frames every train.
 function mapViewFor(playerXZ, trains) {
   if (mapMode === 'main' && mainBounds) return mainBounds;
+  if (mapMode === 'all') return mapBounds;
   if (mapMode === 'trains') {
     const pts = [];
     if (playerXZ) pts.push([playerXZ.x, playerXZ.z]);
@@ -255,7 +257,7 @@ export function mapVisible() { return mapWrap.style.display !== 'none'; }
 // fit the Big Map canvas into ~90% of the screen while keeping the world's
 // proportions, so the route isn't stretched and labels have room
 function sizeEnlargedMap() {
-  const b = mapMode === 'main' && mainBounds ? mainBounds : mapBounds;
+  const b = (mapMode === 'main' && mainBounds) ? mainBounds : mapBounds;
   const aspect = b ? b.sizeX / b.sizeZ : MAP_W / MAP_H;
   const availW = window.innerWidth * 0.9, availH = window.innerHeight * 0.82;
   let w, h;
@@ -442,12 +444,17 @@ export function updateMap(trainDots, playerXZ, switches, facing) {
   }
   ctx.font = 'bold 13px Verdana, sans-serif';
   ctx.fillStyle = 'rgba(210,230,255,0.95)';
-  const title = mapMode === 'main' ? 'Main line' : (mapMode === 'trains' ? 'Find a train' : 'Near you');
+  const title = mapMode === 'main' ? 'Main line + heart'
+    : (mapMode === 'all' ? 'All lines' : (mapMode === 'trains' ? 'Find a train' : 'Near you'));
   ctx.fillText(title, 10, 16);
   if (mapMode === 'main' && big) {
     ctx.font = 'bold 12px Verdana, sans-serif';
     ctx.fillStyle = 'rgba(180,225,255,0.85)';
     ctx.fillText('Green square = straight   ·   orange = turned   ·   tap one to switch', 10, mapCanvas.height - 12);
+  } else if (mapMode === 'all' && big) {
+    ctx.font = 'bold 12px Verdana, sans-serif';
+    ctx.fillStyle = 'rgba(180,225,255,0.85)';
+    ctx.fillText('White = main   ·   gold = heart   ·   dashed = spurs and underground', 10, mapCanvas.height - 12);
   }
 }
 
