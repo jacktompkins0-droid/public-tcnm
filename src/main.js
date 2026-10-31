@@ -393,6 +393,7 @@ for (const def of stationDefs) {
   const joinAt = 250;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
+  table.__yardBody = { lo: 100, hi: Math.max(150, joinS - 40) };
   yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
 }
 const yardByStation = Object.fromEntries(yards.map(y => [y.stationName, y]));
@@ -557,6 +558,7 @@ const eagleYard = [];
     const table = new OpenTrack(pts);
     scene.add(buildTrackMeshes(table, { closed: false }));
     const bodyS = table.closestS(spec.way === 'east' ? -1380 : -1300, spec.z);
+    table.__yardBody = { lo: table.L * 0.30, hi: table.L * 0.70 };
     eagleYard.push({
       name: spec.name, way: spec.way, table, bodyS, joinS: table.L - 8,
       sWest: sIn, sEast: sOut,
@@ -1636,6 +1638,45 @@ function checkTransfers() {
       }
     }
     e._prevS = train.sFront;
+  }
+}
+
+// A stopped train must not sit on a yard lead. The middle is for parking.
+// Both ends stay empty so a train can always leave.
+function clearYardExits() {
+  for (const e of trains) {
+    const train = e.train;
+    const body = train.track && train.track.__yardBody;
+    if (!body) continue;
+    if (Math.abs(train.v) > 0.4) continue;
+    if (mode === 'drive' && e === activeEntry && train.throttleNotch > 0) continue;
+    const rear = train.sFront - train.length;
+    if (rear >= body.lo - 1 && train.sFront <= body.hi + 1) continue;
+    let sFront = Math.min(train.sFront, body.hi - 2);
+    if (sFront - train.length < body.lo) sFront = body.lo + train.length + 2;
+    const fits = sFront - train.length >= body.lo - 1 && sFront <= body.hi - 1;
+    let blocked = false;
+    if (fits) {
+      for (const o of trains) {
+        if (o.train === train || o.train.table !== train.table) continue;
+        if (sFront > o.train.sRear - 8 && sFront - train.length < o.train.sFront + 8) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    if (fits && !blocked) {
+      train.sFront = sFront;
+      train.v = 0;
+      train.place();
+      e._prevS = sFront;
+      continue;
+    }
+    const exit = alwaysJoins.find((jn) => jn.table === train.table);
+    if (exit) {
+      doTransfer(e, exit.target, 8, null);
+      e._prevS = train.sFront;
+    }
   }
 }
 
@@ -3534,8 +3575,8 @@ function spawnConsist(def, dir, station, pad) {
 
   if (pad && pad.eagleYard) {
     const y = pad.eagleYard;
-    const limit = y.joinS - 10;
-    for (let rear = Math.max(36, y.bodyS - 80); rear + len < limit; rear += Math.max(22, len + 8)) {
+    const body = y.table.__yardBody;
+    for (let rear = body.lo + 4; rear + len < body.hi - 4; rear += Math.max(22, len + 8)) {
       const sFront = rear + len;
       if (!clearanceOk(y.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, y.table, sFront);
@@ -3551,8 +3592,10 @@ function spawnConsist(def, dir, station, pad) {
   // behind on the same track. They do not jump over to the far main line.
   const yard = yardByStation[station.name];
   if (dir === 1 && yard) {
-    const limit = Math.min(yard.joinS - 40, 200);
-    for (let rear = 105; rear + len < limit; rear += Math.max(20, len + 6)) {
+    const body = yard.table.__yardBody;
+    const limit = body ? body.hi - 4 : Math.min(yard.joinS - 40, 200);
+    const rear0 = body ? body.lo + 4 : 105;
+    for (let rear = rear0; rear + len < limit; rear += Math.max(20, len + 6)) {
       const sFront = rear + len;
       if (!clearanceOk(yard.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, yard.table, sFront);
@@ -8727,6 +8770,7 @@ function frame() {
   }
   BB('transfers');
   checkTransfers();
+  clearYardExits();
   refreshDeleteButtons();
   BB('smoke');
   smoke.update(dt);
