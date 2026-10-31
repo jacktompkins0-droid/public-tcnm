@@ -1,5 +1,5 @@
 // hud.js — DOM overlay: speed, throttle, prompts, toasts, help, minimap, spawn menu
-let speedEl, throttleEl, promptEl, toastEl, trainEl, helpEl, locEl, nextEl;
+let clockEl = null, schedEl = null, schedBody = null, schedOpen = false;
 let mapCanvas, mapCtx, mapWrap, mapLine = null, mapStations = [], mapBounds = null;
 let mapExpandBtn = null, mapEnlargedFlag = false, mapSwitches = [], mapOnSwitch = null;
 const MAP_W = 340, MAP_H = 200;          // the corner minimap's base buffer size
@@ -25,6 +25,11 @@ export function initHud() {
       <div class="herald">TCNM</div>
       <div class="herald-sub">Texas, Colorado &amp; New Mexico Ry.</div>
       <div id="hud-loc" class="loc"></div>
+      <div id="hud-clock" class="loc" title="Tap for arrivals">12:00 PM</div>
+    </div>
+    <div id="hud-sched" class="panel" style="display:none">
+      <div class="sched-head">Arrivals</div>
+      <div id="hud-sched-body"></div>
     </div>
     <div id="hud-map" class="panel">
       <div id="map-modes">
@@ -99,6 +104,10 @@ export function initHud() {
   trainEl = document.getElementById('hud-train');
   helpEl = document.getElementById('hud-help');
   locEl = document.getElementById('hud-loc');
+  clockEl = document.getElementById('hud-clock');
+  schedEl = document.getElementById('hud-sched');
+  schedBody = document.getElementById('hud-sched-body');
+  clockEl.addEventListener('click', (e) => { e.stopPropagation(); toggleSchedule(); });
   mapWrap = document.getElementById('hud-map');
   mapCanvas = document.getElementById('hud-map-canvas');
   mapCtx = mapCanvas.getContext('2d');
@@ -803,6 +812,44 @@ export function spawnMenuOpen() { return menuEl && menuEl.style.display !== 'non
 
 export function setLocation(text) { locEl.textContent = text; }
 
+// t is the day cycle, 0 = 6:00 AM. A full cycle is one game day.
+export function formatGameTime(t) {
+  const mins = Math.floor((6 * 60 + ((t % 1) + 1) % 1 * 24 * 60) % (24 * 60));
+  let h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const ap = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${h}:${String(m).padStart(2, '0')} ${ap}`;
+}
+
+export function setClock(text) { if (clockEl) clockEl.textContent = text; }
+
+export function toggleSchedule() {
+  schedOpen = !schedOpen;
+  if (schedEl) schedEl.style.display = schedOpen ? 'block' : 'none';
+  return schedOpen;
+}
+export function scheduleOpen() { return schedOpen; }
+export function hideSchedule() {
+  schedOpen = false;
+  if (schedEl) schedEl.style.display = 'none';
+}
+
+export function setSchedule(rows) {
+  if (!schedBody) return;
+  if (!rows || !rows.length) {
+    schedBody.innerHTML = '<div class="sched-empty">No moving trains yet. Spawn one, drive it or press T, and it shows up here.</div>';
+    return;
+  }
+  schedBody.innerHTML = rows.map(r => {
+    const stops = (r.stops || []).map(s =>
+      `<div class="sched-stop"><span>${s.name}</span><b>${s.when}</b><em>${s.eta}</em></div>`
+    ).join('');
+    return `<div class="sched-train"><div class="sched-name" style="border-color:${r.color || '#f2c12e'}">${r.name}</div>${stops}</div>`;
+  }).join('');
+}
+
 export function setTrainPanel(name, mph, notch, reverse, braking, next) {
   if (!name) { trainEl.style.display = 'none'; return; }
   trainEl.style.display = 'block';
@@ -832,7 +879,7 @@ export function toast(text, ms = 3200) {
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {
-    helpEl.innerHTML = `<b>WASD</b> walk · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Tesla Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
+    helpEl.innerHTML = `<b>WASD</b> walk · <b>tap S</b> arrivals · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Tesla Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
   } else if (mode === 'ride') {
     helpEl.innerHTML = `Enjoy the ride! <b>F</b> flashlight · <b>C</b> window seat / roof · <b>T</b> take the controls · <b>E</b> jump off · ${common}`;
   } else if (mode === 'fairride') {

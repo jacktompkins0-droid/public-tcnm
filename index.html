@@ -26,6 +26,16 @@
   .herald { font-size: 26px; font-weight: 800; letter-spacing: 3px; color: #f2c12e; }
   .herald-sub { font-size: 11px; opacity: 0.85; }
   .loc { font-size: 15px; margin-top: 6px; color: #bfe0ff; font-weight: 600; }
+  #hud-clock { color: #f2c12e; font-size: 18px; letter-spacing: 0.5px; cursor: pointer; pointer-events: auto; }
+  #hud-sched { position: absolute; top: 132px; left: 14px; width: min(360px, 86vw); max-height: 46vh; overflow: auto;
+    padding: 8px 10px; z-index: 40; pointer-events: auto; }
+  .sched-head { font: 800 13px "Segoe UI", Verdana, sans-serif; letter-spacing: 1px; color: #f2c12e; margin-bottom: 6px; }
+  .sched-empty { font-size: 13px; color: #c5d4e4; line-height: 1.35; }
+  .sched-train { margin-bottom: 8px; }
+  .sched-name { font: 700 14px "Segoe UI", Verdana, sans-serif; border-left: 4px solid #f2c12e; padding-left: 6px; }
+  .sched-stop { display: flex; gap: 8px; font-size: 13px; padding: 2px 0 2px 10px; color: #d5e4f2; }
+  .sched-stop b { margin-left: auto; color: #fff; font-weight: 700; }
+  .sched-stop em { font-style: normal; color: #9fd4ff; min-width: 64px; text-align: right; }
   #hud-train { position: absolute; bottom: 18px; right: 18px; text-align: right; min-width: 210px; }
   #hud-train-name { font-size: 13px; color: #f2c12e; font-weight: 700; }
   .bigspeed { font-size: 40px; font-weight: 800; line-height: 1.1; }

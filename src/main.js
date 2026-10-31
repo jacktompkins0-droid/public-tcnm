@@ -119,7 +119,7 @@ import { NpcController } from './npc.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
-  initHud, setHelp, setPrompt, setTrainPanel, setLocation, toast,
+  initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, hideSchedule, setSchedule, toast,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
@@ -6480,6 +6480,7 @@ function toggleAutopilot() {
   }
 }
 
+let sTapAt = 0;
 window.addEventListener('keydown', (e) => {
   // Room chat / any text field: don't drive the train while typing
   const typing = isChatFocused()
@@ -6492,6 +6493,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   if (e.repeat) return;
   keys.add(e.code);
+  if (e.code === 'KeyS') sTapAt = performance.now();
   ensureAudio();
 
   // 🔐 the cipher keypad owns every key while it's up (digits / ⌫ / Enter / Esc)
@@ -6540,6 +6542,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     if (hideUi.open) { hideUi.toggle(false); return; }
     if (mapEnlarged()) setMapEnlarged(false);
+    if (scheduleOpen()) hideSchedule();
     if (spawnMenuOpen()) hideSpawnMenu();
     if (teleportMenuOpen()) hideTeleportMenu();
     if (storeMenuOpen()) hideStoreMenu();
@@ -6733,6 +6736,13 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code);
+  // a quick tap of S opens arrivals. holding S still walks backward.
+  if (e.code === 'KeyS' && mode === 'walk' && sTapAt && performance.now() - sTapAt < 220
+      && !spawnMenuOpen() && !teleportMenuOpen() && !storeMenuOpen()) {
+    toggleSchedule();
+    if (scheduleOpen()) refreshArrivals();
+  }
+  sTapAt = 0;
 });
 // If you open chat mid-sprint, drop held keys so the avatar stops walking
 document.addEventListener('focusin', (e) => {
@@ -8141,8 +8151,58 @@ function nextStopLine(train) {
   }
   if (!best) return '';
   const dist = bd >= 1609 ? `${(bd / 1609).toFixed(1)} mi` : `${Math.round(bd)} m`;
-  return `Next: ${best} · ${dist}`;
+  const spd = Math.max(2, Math.abs(train.v) || 12);
+  const mins = Math.max(1, Math.round(bd / spd / 60));
+  const when = formatGameTime(weatherFx.state.timeOfDay + (bd / spd) / 1200);
+  return `Next: ${best} · ${dist} · ${when} · in ${mins} min`;
 }
+
+function arrivalStops(entry) {
+  const train = entry.train;
+  if (!train.track) return [];
+  const ctrl = entry.controller;
+  let list = (ctrl && ctrl.stops && ctrl.stops.length) ? ctrl.stops : stopsFor(train.track, train.length);
+  if (!list.length) return [];
+  const spd = Math.abs(train.v) > 2 ? Math.abs(train.v) : ((ctrl && ctrl.cruise) || (entry.def && entry.def.cruise) || 12);
+  const dwell = (ctrl && ctrl.dwellTime) || 20;
+  const dwellLeft = (ctrl && ctrl.state === 'dwell') ? Math.max(0, ctrl.dwellT) : 0;
+  const ranked = list.map(st => ({ name: st.name, d: aheadDist(train, st.s) }))
+    .filter(st => st.d > 8)
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 4);
+  const now = weatherFx.state.timeOfDay;
+  return ranked.map((st, i) => {
+    const tSec = st.d / spd + dwellLeft + i * dwell;
+    const when = formatGameTime(now + tSec / 1200);
+    const eta = tSec < 45 ? 'now' : (tSec < 90 ? 'in 1 min' : `in ${Math.round(tSec / 60)} min`);
+    return { name: st.name, when, eta };
+  });
+}
+
+function aheadDist(train, s) {
+  const L = train.track.L || 1;
+  const open = !!train.track.open;
+  const back = !!train.reverse || train.v < -0.05;
+  if (open) return back ? train.sFront - s : s - train.sFront;
+  return back ? wrap(train.sFront - s, L) : wrap(s - train.sFront, L);
+}
+
+function refreshArrivals() {
+  const rows = [];
+  for (const e of trains) {
+    if (e.permanent || e.secret || e.mpRemote) continue;
+    if (!e.onSheet && Math.abs(e.train.v) > 0.8) e.onSheet = true;
+    if (!e.onSheet) continue;
+    rows.push({
+      name: (e.def && e.def.name) || 'Train',
+      color: (e.def && e.def.color) || '#f2c12e',
+      stops: arrivalStops(e),
+    });
+  }
+  setSchedule(rows);
+}
+
+let clockTick = 0;
 
 function frame() {
   if (!stepping) requestAnimationFrame(frame);
@@ -8669,6 +8729,12 @@ function frame() {
   tickEventProgress(dt);
   BB('location');
   updateLocation();
+  clockTick += dt;
+  if (clockTick > 0.4) {
+    clockTick = 0;
+    setClock(formatGameTime(weatherFx.state.timeOfDay));
+    if (scheduleOpen()) refreshArrivals();
+  }
   if (mode === 'drive' && activeEntry) {
     const train = activeEntry.train;
     setTrainPanel(activeEntry.def.name, train.speedMph(), train.throttleNotch, train.reverse,
