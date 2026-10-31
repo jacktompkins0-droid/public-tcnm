@@ -8,7 +8,7 @@ import {
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
-  WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS,
+  WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS, EAGLE_BYPASS_POINTS,
   PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
 } from './route.js';
 import {
@@ -276,6 +276,7 @@ const tableUtahMain = new TrackTable(UTAH_MAIN_POINTS);               // Ozark &
 const tablePacific = new TrackTable(PACIFIC_POINTS);                 // California & Nevada loop
 const tableWyoming = new TrackTable(WYOMING_POINTS);                 // Devils Tower loop
 const tableMontana = new TrackTable(MONTANA_POINTS);                 // Billings loop
+const tableEagleBypass = new TrackTable(EAGLE_BYPASS_POINTS);       // around Eagle Pass Summit
 const tablesByRoute = {
   main: tableWB, short: tableShort, high: tableHigh,
   woods: tableWoods, summit: tableSummit, coast: tableCoast, south: tableSouth,
@@ -283,6 +284,7 @@ const tablesByRoute = {
   gulf2: tableGulf2, trolley: tableTrolley, aspen: tableAspen, houston2: tableHouston2,
   arizona: tableArizona, arena: tableArena, spaceport: tableSpaceport, wimberley: tableWimberley,
   utahmain: tableUtahMain, pacific: tablePacific, wyoming: tableWyoming, montana: tableMontana,
+  eaglebypass: tableEagleBypass,
 };
 
 // spur tables: a sampled prefix along the main line, then off into the wild
@@ -380,16 +382,23 @@ const yards = [];
 for (const def of stationDefs) {
   if (def.table.open) continue; // spur terminals: the spur itself is the yard
   const home = def.table;
-  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + 50;
+  const eagle = def.name === 'Eagle Pass Summit';
+  // Eagle Pass: a long spawn track on the side opposite the mine spur,
+  // so custom trains do not appear on top of the gondolas.
+  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + (eagle ? -40 : 50);
+  const steps = eagle
+    ? [[0, 0], [40, -8], [100, -8], [180, -8], [260, -8], [330, -8], [380, 0], [420, 0]]
+    : [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]];
   const pts = [];
-  for (const [ds, lat] of [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]]) {
+  for (const [ds, lat] of steps) {
     leftOffset(home, s0 + ds, lat, _v1);
     pts.push([_v1.x, _v1.y, _v1.z]);
   }
   const table = new OpenTrack(pts);
-  home.posAt(s0 + 190, _v1);
+  const joinAt = eagle ? 380 : 190;
+  home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
-  yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + 190, home.L) });
+  yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
 }
 const yardByStation = Object.fromEntries(yards.map(y => [y.stationName, y]));
 
@@ -495,7 +504,7 @@ const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
-  tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, aspenBranch.table,
+  tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table),
   ...sidings.map(s => s.table)], riverTable);
@@ -996,6 +1005,17 @@ const trailheadSpots = trailheadsFx.trailheads.map(th => ({
   name: th.name + ' Trailhead', x: th.x, z: th.z, key: 'trail:' + th.id,
 }));
 const pads = buildSpawnPads(scene, stations);
+{
+  // the Eagle Pass pad stands on the spawn track, not on the mine spur
+  const pad = pads.find(p => p.station && p.station.name === 'Eagle Pass Summit');
+  if (pad) {
+    const hold = new THREE.Vector3();
+    leftOffset(pad.station.table, pad.station.s - 16, -10, hold);
+    pad.group.position.set(hold.x, hold.y + 0.05, hold.z);
+    pad.x = hold.x;
+    pad.z = hold.z;
+  }
+}
 // New York train-spawn pads — one per subway line (yellow disc + line-color gem)
 {
   const padSpecs = [

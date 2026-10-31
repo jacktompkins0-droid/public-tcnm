@@ -152,6 +152,22 @@ export const HIGH_POINTS = [
   ...ROUTE_POINTS.slice(rpIndex(-1880, 140)),
 ];
 
+// Around Eagle Pass: leave the main on the bench before the summit hairpin,
+// swing south of the town, and come back onto the descent. Throw the switch
+// to skip Eagle Pass Summit. The station itself stays on the main line.
+const EAGLE_AROUND = [
+  [-1800, 32, -90],
+  [-1880, 30, 40],
+  [-1840, 28, 200],
+  [-1680, 26, 300],
+  [-1500, 26, 380],
+];
+export const EAGLE_BYPASS_POINTS = [
+  ...ROUTE_POINTS.slice(0, rpIndex(-1760, -235) + 1),
+  ...EAGLE_AROUND,
+  ...ROUTE_POINTS.slice(rpIndex(-1310, 360)),
+];
+
 // =============================================================================
 // THE BIG EXPANSION — four new branch circuits into brand-new country
 // =============================================================================
@@ -667,6 +683,12 @@ export const JUNCTIONS = [
     name: 'Houston Junction', point: [1800, 110],
     branchRoute: 'houston2', branchLabel: 'Houston Line',
     joinPoint: [1980, 40],
+    appliesRoutes: ['main'],
+  },
+  {
+    name: 'Eagle Pass Bypass', point: [-1760, -235],
+    branchRoute: 'eaglebypass', branchLabel: 'Around Eagle Pass',
+    joinPoint: [-1310, 360],
     appliesRoutes: ['main'],
   },
 ];
