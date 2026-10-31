@@ -1515,18 +1515,21 @@ function junctionAhead(train, maxDist = 420) {
 
 function doTransfer(e, target, overshoot, label) {
   const train = e.train;
+  const fromYard = !!(train.track && (train.track.__yardFlat || train.track.__yardBody));
   train.track = target.table;
   train.sFront = target.table.open
     ? Math.min(target.table.L - 6, target.s + overshoot)
     : wrap(target.s + overshoot, target.table.L);
   train.place();
-  if (e.controller) {
+  const driving = mode === 'drive' && e === activeEntry;
+  const ontoMain = !(target.table.__yardFlat || target.table.__yardBody);
+  if (e.controller || (fromYard && ontoMain && !driving)) {
     const sd = target.table.__siding;
     e.controller = sd
       ? new SidingController(train, sd)
       : new NpcController(train, (target.table.__stops && target.table.__stops.length >= 2)
         ? target.table.__stops.map((st) => ({ name: st.name, s: st.s + train.length / 2 }))
-        : stopsFor(train.table, train.length), { cruise: e.def.cruise, dwell: 20 });
+        : stopsFor(train.table, train.length), { cruise: (e.def && e.def.cruise) || 13.41, dwell: 20 });
   }
   const involved = (mode === 'drive' && e === activeEntry) ||
     (player.riding && train.cars.includes(player.riding));
@@ -1539,17 +1542,6 @@ function checkTransfers() {
     const L = train.table.L;
     const open = !!train.table.open;
     const prev = e._prevS ?? train.sFront;
-
-    // Yard shuttles stay in the canyon. They must not roll out onto the main
-    // and jam the little station yards.
-    if (e.controller instanceof YardShuttle) {
-      const c = e.controller;
-      if (train.sFront > c.hi) { train.sFront = c.hi; train.v = 0; }
-      if (train.sFront < c.lo) { train.sFront = c.lo; train.v = 0; }
-      train.place();
-      e._prevS = train.sFront;
-      continue;
-    }
 
     // dead-end bumpers on open track. The low end yields to a reverse exit,
     // so backing out of a link or a spur actually puts you back on the line.
@@ -1656,6 +1648,7 @@ function clearYardExits() {
     const body = train.track && train.track.__yardBody;
     if (!body) continue;
     if (Math.abs(train.v) > 0.4) continue;
+    if (e.controller instanceof YardShuttle) continue;
     if (mode === 'drive' && e === activeEntry && train.throttleNotch > 0) continue;
     const rear = train.sFront - train.length;
     if (rear >= body.lo - 1 && train.sFront <= body.hi + 1) continue;
@@ -1747,44 +1740,22 @@ function fasterChaserBehind(train, sameTrains) {
 class YardShuttle {
   constructor(train) {
     this.train = train;
-    this.lo = train.track.L * 0.36;
-    this.hi = train.track.L * 0.64;
     this.cruise = 7;
-    this.phase = 'go';
-    this.wait = 0;
-    this.dir = 1;
   }
   update(dt, allTrains) {
     const train = this.train;
-    if (this.phase === 'wait') {
-      this.wait -= dt;
-      train.v = 0;
-      if (this.wait <= 0) this.phase = 'go';
-      train.update(0.0001);
-      return;
-    }
-    const dest = this.dir > 0 ? this.hi : this.lo;
-    const dist = (dest - train.sFront) * this.dir;
-    if (dist < 2.5) {
-      train.v = 0;
-      this.phase = 'wait';
-      this.wait = 1e9;
-      train.update(0.0001);
-      return;
-    }
-    let target = Math.min(this.cruise, Math.sqrt(2 * 0.45 * Math.max(0, dist - 2)));
+    let target = this.cruise;
     for (const other of allTrains || []) {
       if (other === train || other.track !== train.track) continue;
-      const gap = this.dir > 0 ? other.sRear - train.sFront : train.sRear - other.sFront;
+      const gap = other.sRear - train.sFront;
       if (gap >= 0 && gap < 70) target = 0;
     }
-    const want = target;
-    const a = clamp((want - train.v) * 0.6, -1.2, 0.45);
+    const a = clamp((target - train.v) * 0.6, -1.2, 0.45);
     train.v = clamp(train.v + a * dt, 0, this.cruise);
     train.update(dt);
   }
-  get nextStop() { return { name: 'Eagle Pass Yard' }; }
-  get isBoardable() { return this.phase === 'wait' || Math.abs(this.train.v) < 0.5; }
+  get nextStop() { return { name: 'the main line' }; }
+  get isBoardable() { return Math.abs(this.train.v) < 0.5; }
 }
 
 class SidingController {
@@ -6752,7 +6723,7 @@ function toggleAutopilot() {
       player.board(entry.train.cars[0], 'roof');
       activeEntry = null;
       setMode('ride');
-      toast('Autopilot on — it will run this yard track by itself.');
+      toast('Autopilot on — it will leave the yard and run the main line.');
       return;
     }
     const stops = stopsFor(entry.train.table, entry.train.length);
