@@ -382,20 +382,15 @@ const yards = [];
 for (const def of stationDefs) {
   if (def.table.open) continue; // spur terminals: the spur itself is the yard
   const home = def.table;
-  const eagle = def.name === 'Eagle Pass Summit';
-  // A close build track beside the depot. Engines and cars spawn here,
-  // next to the yellow pad, not out on the far main line.
-  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + (eagle ? -140 : 50);
-  const steps = eagle
-    ? [[0, 0], [18, -6], [40, -6], [110, -6], [180, -6], [250, -6], [300, -6], [340, 0], [370, 0]]
-    : [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]];
+  const s0 = home.closestS(def.anchor[0], def.anchor[1]) + 50;
+  const steps = [[0, 0], [45, 5], [100, 5], [150, 5], [190, 0], [228, 0]];
   const pts = [];
   for (const [ds, lat] of steps) {
     leftOffset(home, s0 + ds, lat, _v1);
     pts.push([_v1.x, _v1.y, _v1.z]);
   }
   const table = new OpenTrack(pts);
-  const joinAt = eagle ? 340 : 190;
+  const joinAt = 190;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
   yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
@@ -1005,17 +1000,6 @@ const trailheadSpots = trailheadsFx.trailheads.map(th => ({
   name: th.name + ' Trailhead', x: th.x, z: th.z, key: 'trail:' + th.id,
 }));
 const pads = buildSpawnPads(scene, stations);
-{
-  // the Eagle Pass pad stands on the spawn track, not on the mine spur
-  const pad = pads.find(p => p.station && p.station.name === 'Eagle Pass Summit');
-  if (pad) {
-    const hold = new THREE.Vector3();
-    leftOffset(pad.station.table, pad.station.s + 12, -9, hold);
-    pad.group.position.set(hold.x, hold.y + 0.05, hold.z);
-    pad.x = hold.x;
-    pad.z = hold.z;
-  }
-}
 // New York train-spawn pads — one per subway line (yellow disc + line-color gem)
 {
   const padSpecs = [
@@ -3362,13 +3346,7 @@ function spawnConsist(def, dir, station) {
       const sFront = rear + len;
       if (!clearanceOk(yard.table, sFront, len)) continue;
       placeConsist(def.name, cars, def, yard.table, sFront);
-      toast(station.name === 'Eagle Pass Summit'
-        ? `${def.name} is on the build track. Add cars, then drive it out.`
-        : `${def.name} is ready in the ${station.name} yard!`);
-      return;
-    }
-    if (station.name === 'Eagle Pass Summit') {
-      toast('The build track is full. Drive a train out, then add more.');
+      toast(`${def.name} is ready in the ${station.name} yard!`);
       return;
     }
   }
@@ -6801,15 +6779,13 @@ let dirSuggestion = 1;
 function openPadMenu(pad) {
   currentPad = pad;
   // only main-line town stations offer the eastbound Track ② choice
-  const eagle = pad.station.name === 'Eagle Pass Summit';
-  const lockDir = eagle || pad.station.table !== tableWB;
+  const lockDir = pad.station.table !== tableWB;
   refreshMenus();
   const title = isNySpawnPad(pad)
     ? '🗽 New York Subway — NY specials unlocked!'
     : `${pad.station.name}, ${pad.station.state}`;
   showSpawnMenu(title, lockDir ? 1 : dirSuggestion,
-    eagle ? '🛤 Build track — engine, then cars'
-      : (lockDir ? '🛤 This station’s track' : null));
+    lockDir ? '🛤 This station’s track' : null);
   if (isNySpawnPad(pad)) {
     toast('🗽 NY special trains are in the list — MTA, Amtrak Acela, PATH, LIRR & more!', 5500);
   }
