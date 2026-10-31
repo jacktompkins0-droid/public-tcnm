@@ -2007,6 +2007,15 @@ const ROSTER = [
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 21,
   },
   {
+    id: 'longsuper', name: 'Extra Long Superliner', desc: '2 engines and 10 Superliner cars', color: '#0a3161',
+    make: () => [
+      buildGenesis(), buildGenesis(),
+      buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(),
+      buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(),
+    ],
+    opts: { maxAccel: 0.7, maxBrake: 1.5, maxSpeed: 23 }, cruise: 20,
+  },
+  {
     id: 'eagle', name: 'Texas Eagle', desc: 'Amtrak sleeper — climb into a berth & nap!', color: '#12326b',
     make: () => [buildGenesis(), buildEagleSleeper(), buildEagleSleeper(), buildSuperliner()],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 20,
