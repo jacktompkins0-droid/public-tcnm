@@ -1524,7 +1524,12 @@ function doTransfer(e, target, overshoot, label) {
   train.place();
   const driving = mode === 'drive' && e === activeEntry;
   const ontoMain = !(target.table.__yardFlat || target.table.__yardBody);
-  if (e.controller || (fromYard && ontoMain && !driving)) {
+  const hasEngine = train.cars.some((c) => c.isLoco);
+  if (!hasEngine) {
+    e.controller = null;
+    train.v = 0;
+    train.throttleNotch = 0;
+  } else if (e.controller || (fromYard && ontoMain && !driving)) {
     const sd = target.table.__siding;
     e.controller = sd
       ? new SidingController(train, sd)
@@ -6759,6 +6764,10 @@ function toggleAutopilot() {
     const entry = activeEntry;
     const yard = eagleYard.find(y => y.table === entry.train.table);
     if (yard) {
+      if (!entry.train.cars.some((c) => c.isLoco)) {
+        toast('That car needs an engine before it can run.');
+        return;
+      }
       entry.controller = new YardShuttle(entry.train);
       player.group.visible = true;
       player.board(entry.train.cars[0], 'roof');
@@ -8668,6 +8677,13 @@ function frame() {
     if (e.mpRemote) {
       train.spinWheels(dt);
       emitSmoke(smoke, train, dt, Math.abs(train.v) > 0.5 || train.throttleNotch > 0);
+      continue;
+    }
+    // a freight car with no engine stays where it was set out
+    if (!e.permanent && !train.cars.some((c) => c.isLoco) && !(mode === 'drive' && e === activeEntry)) {
+      e.controller = null;
+      train.throttleNotch = 0;
+      if (train.v !== 0) { train.v = 0; train.place(); }
       continue;
     }
     if (e.distant) {
