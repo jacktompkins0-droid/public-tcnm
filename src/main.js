@@ -1303,6 +1303,85 @@ const tableHeart = (() => {
     }
   }
   pads.push(...buildSpawnPads(scene, built));
+
+  // Santa Barbara is a real town the train runs past, not through.
+  const sb = built.find((st) => st.name === 'Santa Barbara');
+  if (sb) {
+    const tan = new THREE.Vector3();
+    tableHeart.tanAt(sb.s, tan);
+    const sideX = -tan.z;
+    const sideZ = tan.x;
+    const alongX = tan.x;
+    const alongZ = tan.z;
+    const start = 42;
+    const block = 16;
+    const roadW = 5.5;
+    const walls = [0xe8dcc8, 0xc97f6a, 0x9db6c9, 0xd8c9a8, 0xb6c9a0, 0xf2efe6, 0xc4a46a];
+    const cars = [0xc8281e, 0xf2f2f2, 0x1d3f8f, 0x232326, 0xc9cdd4, 0xf2c12e, 0x2e9e4f];
+    const at = (along, side) => {
+      const x = sb.x + alongX * along + sideX * (start + side);
+      const z = sb.z + alongZ * along + sideZ * (start + side);
+      return { x, z, y: heightAt(x, z) };
+    };
+    for (let r = 0; r < 5; r++) {
+      const a0 = -40 + r * block;
+      const p0 = at(a0, 0);
+      const p1 = at(a0, 4 * block);
+      const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+      const road = new THREE.Mesh(
+        new THREE.BoxGeometry(roadW, 0.12, len),
+        new THREE.MeshLambertMaterial({ color: 0x3a3d44, flatShading: true }),
+      );
+      road.position.set((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 + 0.06, (p0.z + p1.z) / 2);
+      road.rotation.y = Math.atan2(sideX, sideZ);
+      scene.add(road);
+    }
+    for (let c = 0; c < 5; c++) {
+      const s0 = c * block;
+      const p0 = at(-40, s0);
+      const p1 = at(40, s0);
+      const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
+      const road = new THREE.Mesh(
+        new THREE.BoxGeometry(roadW, 0.12, len),
+        new THREE.MeshLambertMaterial({ color: 0x3a3d44, flatShading: true }),
+      );
+      road.position.set((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 + 0.07, (p0.z + p1.z) / 2);
+      road.rotation.y = Math.atan2(alongX, alongZ);
+      scene.add(road);
+    }
+    let n = 0;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const p = at(-32 + c * block, 8 + r * block);
+        const h = 5 + (n % 5) * 2.2;
+        const w = 7 + (n % 3);
+        const b = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, w * 0.8),
+          new THREE.MeshLambertMaterial({ color: walls[n % walls.length], flatShading: true }),
+        );
+        b.position.set(p.x, p.y + h / 2, p.z);
+        b.rotation.y = Math.atan2(alongX, alongZ);
+        scene.add(b);
+        const win = new THREE.Mesh(
+          new THREE.BoxGeometry(w * 0.7, 0.5, 0.08),
+          new THREE.MeshLambertMaterial({ color: 0x9fd8f0, emissive: 0x223344 }),
+        );
+        win.position.set(p.x, p.y + h * 0.65, p.z);
+        scene.add(win);
+        n++;
+      }
+    }
+    for (let i = 0; i < 22; i++) {
+      const p = at(-36 + (i % 11) * 7, 2 + Math.floor(i / 11) * block);
+      const car = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 1.1, 4.2),
+        new THREE.MeshLambertMaterial({ color: cars[i % cars.length], flatShading: true }),
+      );
+      car.position.set(p.x, p.y + 0.7, p.z);
+      car.rotation.y = Math.atan2(alongX, alongZ) + (i % 2 ? Math.PI : 0);
+      scene.add(car);
+    }
+  }
 }
 
 {
