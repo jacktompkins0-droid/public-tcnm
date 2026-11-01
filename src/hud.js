@@ -953,6 +953,35 @@ export function toast(text, ms = 3200) {
   toastTimer = setTimeout(() => { toastEl.style.opacity = 0; }, ms);
 }
 
+let coupleEl = null;
+let coupleOnYes = null;
+let coupleOnNo = null;
+
+export function showCouplePrompt(nameA, nameB, onYes, onNo) {
+  coupleOnYes = onYes;
+  coupleOnNo = onNo;
+  if (!coupleEl) {
+    coupleEl = document.createElement('div');
+    coupleEl.id = 'couple-card';
+    coupleEl.style.cssText = `position:fixed; top:14px; right:14px; z-index:42;
+      background:rgba(14,24,44,0.94); color:#e7f0f6; border:2px solid #f2c12e;
+      border-radius:12px; padding:12px 14px; width:250px; max-width:80vw;
+      font:600 14px "Segoe UI", Verdana, sans-serif; box-shadow:0 4px 14px rgba(0,0,0,0.45);`;
+    document.body.appendChild(coupleEl);
+  }
+  coupleEl.innerHTML = `
+    <div style="margin-bottom:10px;line-height:1.35">Should <b>${nameA}</b> and <b>${nameB}</b> couple?</div>
+    <div style="display:flex; gap:8px">
+      <button type="button" data-ans="yes" style="flex:1; padding:7px; border-radius:8px; border:0; background:#37c46a; color:#11203a; font:700 13px Verdana; cursor:pointer">Yes</button>
+      <button type="button" data-ans="no" style="flex:1; padding:7px; border-radius:8px; border:0; background:#c8372e; color:#fff; font:700 13px Verdana; cursor:pointer">No</button>
+    </div>`;
+  coupleEl.style.display = 'block';
+  coupleEl.querySelector('[data-ans="yes"]').onclick = () => { hideCouplePrompt(); if (coupleOnYes) coupleOnYes(); };
+  coupleEl.querySelector('[data-ans="no"]').onclick = () => { hideCouplePrompt(); if (coupleOnNo) coupleOnNo(); };
+}
+export function hideCouplePrompt() { if (coupleEl) coupleEl.style.display = 'none'; }
+export function couplePromptOpen() { return !!(coupleEl && coupleEl.style.display !== 'none'); }
+
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {

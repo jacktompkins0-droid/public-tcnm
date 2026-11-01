@@ -121,6 +121,7 @@ import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_
 import { CameraRig } from './camera.js';
 import {
   initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
+  showCouplePrompt, hideCouplePrompt, couplePromptOpen,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
@@ -6863,6 +6864,39 @@ function jumpWithParachute() {
 }
 
 let bumpCooldown = 0; // seconds until the next "you bumped a train" toast
+let couplePending = null;
+let coupleNo = null;
+const samePair = (p, a, b) => p && ((p.a === a && p.b === b) || (p.a === b && p.b === a));
+
+function askCouple(mover, other, atFront) {
+  const ea = trains.find(en => en.train === mover);
+  const eb = trains.find(en => en.train === other);
+  if (!ea || !eb || ea.permanent || eb.permanent) return;
+  if (couplePromptOpen()) return;
+  if (samePair(coupleNo, ea, eb)) return;
+  couplePending = { mover, other, atFront, ea, eb };
+  const nameA = ea.def?.name || mover.name || 'Train';
+  const nameB = eb.def?.name || other.name || 'Train';
+  showCouplePrompt(nameA, nameB, () => {
+    if (!couplePending) return;
+    const { mover: m, other: o, atFront: front, ea: keep, eb: drop } = couplePending;
+    couplePending = null;
+    coupleNo = null;
+    const idx = trains.indexOf(drop);
+    if (idx < 0) return;
+    if (drop.delBtn && drop.delBtn.parent) drop.delBtn.parent.remove(drop.delBtn);
+    trains.splice(idx, 1);
+    if (front) m.prependCars(o.cars);
+    else for (const c of o.cars) m.addCar(c);
+    if (activeEntry === drop) activeEntry = keep;
+    keep.def = { ...keep.def, name: `${keep.def?.name || 'Train'} + ${drop.def?.name || 'Train'}` };
+    m.name = keep.def.name;
+    toast(`🔗 Coupled ${keep.def.name}`);
+  }, () => {
+    coupleNo = couplePending ? { a: couplePending.ea, b: couplePending.eb } : null;
+    couplePending = null;
+  });
+}
 
 // --- turntable: spin the consist 180° on the bridge --------------------------------
 let ttSpinning = null; // { train, lastAngle }
@@ -8955,6 +8989,8 @@ function frame() {
           if (gap >= 0 && gap < 3 && a.v > Math.max(0, b.v)) {
             if (isCut(b) && !trains.find(en => en.train === b)?.permanent) {
               if (coupleCut(a, b, true)) { coupled = true; break; }
+            } else if (!isCut(b)) {
+              askCouple(a, b, true);
             }
             a.v = Math.max(0, b.v);
             if (mode === 'drive' && activeEntry && a === activeEntry.train && bumpCooldown <= 0) {
@@ -8967,6 +9003,8 @@ function frame() {
           if (gap >= 0 && gap < 3 && a.v < Math.min(0, b.v)) {
             if (isCut(b) && !trains.find(en => en.train === b)?.permanent) {
               if (coupleCut(a, b, false)) { coupled = true; break; }
+            } else if (!isCut(b)) {
+              askCouple(a, b, false);
             }
             a.v = Math.min(0, b.v);
             if (mode === 'drive' && activeEntry && a === activeEntry.train && bumpCooldown <= 0) {
@@ -8976,6 +9014,24 @@ function frame() {
           }
         }
       }
+    }
+  }
+  if (coupleNo && coupleNo.a && coupleNo.b) {
+    const ta = coupleNo.a.train, tb = coupleNo.b.train;
+    if (!ta || !tb || ta.track !== tb.track) coupleNo = null;
+    else {
+      const gap = Math.abs(ta.sFront - tb.sFront) - Math.max(ta.length, tb.length);
+      if (gap > 8) coupleNo = null;
+    }
+  }
+  if (couplePromptOpen() && couplePending) {
+    const ta = couplePending.mover, tb = couplePending.other;
+    if (!trains.includes(couplePending.ea) || !trains.includes(couplePending.eb)) {
+      hideCouplePrompt();
+      couplePending = null;
+    } else {
+      const gap = Math.abs(ta.sFront - tb.sFront) - Math.max(ta.length, tb.length);
+      if (gap > 8) { hideCouplePrompt(); couplePending = null; }
     }
   }
   BB('transfers');
