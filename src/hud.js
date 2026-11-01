@@ -973,11 +973,19 @@ export function showCouplePrompt(nameA, nameB, onYes, onNo) {
     <div style="margin-bottom:10px;line-height:1.35">Should <b>${nameA}</b> and <b>${nameB}</b> couple?</div>
     <div style="display:flex; gap:8px">
       <button type="button" data-ans="yes" style="flex:1; padding:7px; border-radius:8px; border:0; background:#37c46a; color:#11203a; font:700 13px Verdana; cursor:pointer">Yes</button>
-      <button type="button" data-ans="no" style="flex:1; padding:7px; border-radius:8px; border:0; background:#c8372e; color:#fff; font:700 13px Verdana; cursor:pointer">No</button>
+      <button type="button" data-ans="no" style="flex:1; padding:7px; border-radius:8px; border:0; background:#c8372e; color:#fff; font:700 13px Verdana; cursor:pointer">Cancel</button>
     </div>`;
   coupleEl.style.display = 'block';
   coupleEl.querySelector('[data-ans="yes"]').onclick = () => { hideCouplePrompt(); if (coupleOnYes) coupleOnYes(); };
   coupleEl.querySelector('[data-ans="no"]').onclick = () => { hideCouplePrompt(); if (coupleOnNo) coupleOnNo(); };
+}
+export function showUncoupleButton(onUncouple) {
+  if (!coupleEl) return;
+  coupleEl.innerHTML = `
+    <div style="margin-bottom:10px;line-height:1.35">Trains are coupled.</div>
+    <button type="button" data-ans="undo" style="width:100%; padding:7px; border-radius:8px; border:0; background:#c8372e; color:#fff; font:700 13px Verdana; cursor:pointer">Uncouple</button>`;
+  coupleEl.style.display = 'block';
+  coupleEl.querySelector('[data-ans="undo"]').onclick = () => { hideCouplePrompt(); if (onUncouple) onUncouple(); };
 }
 export function hideCouplePrompt() { if (coupleEl) coupleEl.style.display = 'none'; }
 export function couplePromptOpen() { return !!(coupleEl && coupleEl.style.display !== 'none'); }

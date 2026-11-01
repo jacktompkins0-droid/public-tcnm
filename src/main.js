@@ -121,7 +121,7 @@ import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_
 import { CameraRig } from './camera.js';
 import {
   initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
-  showCouplePrompt, hideCouplePrompt, couplePromptOpen,
+  showCouplePrompt, hideCouplePrompt, couplePromptOpen, showUncoupleButton,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
@@ -6886,12 +6886,47 @@ function askCouple(mover, other, atFront) {
     if (idx < 0) return;
     if (drop.delBtn && drop.delBtn.parent) drop.delBtn.parent.remove(drop.delBtn);
     trains.splice(idx, 1);
+    const saved = {
+      front,
+      otherS: o.sFront,
+      otherName: drop.def?.name || 'Train',
+      otherDef: drop.def,
+      keepName: keep.def?.name || 'Train',
+      otherCount: o.cars.length,
+      before: m.cars.length,
+    };
     if (front) m.prependCars(o.cars);
     else for (const c of o.cars) m.addCar(c);
     if (activeEntry === drop) activeEntry = keep;
-    keep.def = { ...keep.def, name: `${keep.def?.name || 'Train'} + ${drop.def?.name || 'Train'}` };
+    keep.def = { ...keep.def, name: `${saved.keepName} + ${saved.otherName}` };
     m.name = keep.def.name;
     toast(`🔗 Coupled ${keep.def.name}`);
+    showUncoupleButton(() => {
+      const cutCars = saved.front
+        ? m.cars.splice(0, saved.otherCount)
+        : m.cars.splice(saved.before);
+      m.carOffsets = [];
+      let off = 0, total = 0;
+      for (const c of m.cars) {
+        m.carOffsets.push(off + c.length / 2);
+        off += c.length + 1;
+        total += c.length + 1;
+      }
+      m.length = Math.max(0, total - 1);
+      if (saved.front) {
+        const add = cutCars.reduce((n, c) => n + c.length + 1, 0);
+        m.sFront = m.track.open ? Math.max(0.1, m.sFront - add) : wrap(m.sFront - add, m.track.L);
+      }
+      m.place();
+      const cut = new Train(saved.otherName, m.track, cutCars, saved.otherS, {});
+      cut.place();
+      drop.train = cut;
+      drop.def = saved.otherDef;
+      trains.push(drop);
+      keep.def = { ...keep.def, name: saved.keepName };
+      m.name = saved.keepName;
+      toast('Uncoupled.');
+    });
   }, () => {
     coupleNo = couplePending ? { a: couplePending.ea, b: couplePending.eb } : null;
     couplePending = null;
