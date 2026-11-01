@@ -1351,27 +1351,54 @@ const tableHeart = (() => {
         road(p0.x, p0.z, p1.x, p1.z, (p0.y + p1.y) / 2);
       }
       let n = 0;
+      const winMat = new THREE.MeshLambertMaterial({ color: 0x9fd8f0, emissive: 0x223344 });
+      const doorMat = new THREE.MeshLambertMaterial({ color: 0x3a2a1c });
+      const roofMat = new THREE.MeshLambertMaterial({ color: 0x5a4636, flatShading: true });
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const along = -cols * block / 2 + c * block + block / 2;
           const side = sign * (clear + r * block + block / 2);
           const p = at(along, side);
           const h = 5 + (n % 6) * 2.2;
+          const d = bld * 0.7;
           const yaw = Math.atan2(alongX, alongZ);
-          const b = new THREE.Mesh(
-            new THREE.BoxGeometry(bld, h, bld * 0.7),
+          const group = new THREE.Group();
+          group.position.set(p.x, p.y, p.z);
+          group.rotation.y = yaw;
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(bld, h, d),
             new THREE.MeshLambertMaterial({ color: walls[n % walls.length], flatShading: true }),
           );
-          b.position.set(p.x, p.y + h / 2, p.z);
-          b.rotation.y = yaw;
-          scene.add(b);
-          const win = new THREE.Mesh(
-            new THREE.BoxGeometry(bld * 0.55, 0.5, 0.06),
-            new THREE.MeshLambertMaterial({ color: 0x9fd8f0, emissive: 0x223344 }),
+          body.position.y = h / 2;
+          group.add(body);
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(bld + 0.4, 0.35, d + 0.4), roofMat);
+          roof.position.y = h + 0.15;
+          group.add(roof);
+          if (n % 3 !== 0) {
+            const slope = new THREE.Mesh(new THREE.BoxGeometry(bld * 0.55, 0.2, d + 0.5), roofMat);
+            slope.position.set(-bld * 0.18, h + 0.45, 0);
+            slope.rotation.z = 0.45;
+            group.add(slope);
+          }
+          const floors = Math.max(1, Math.floor((h - 1.6) / 2.2));
+          for (let f = 0; f < floors; f++) {
+            const wy = 2.1 + f * 2.2;
+            for (const wx of [-bld * 0.28, bld * 0.28]) {
+              const win = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.06), winMat);
+              win.position.set(wx, wy, d / 2 + 0.02);
+              group.add(win);
+            }
+          }
+          const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.08), doorMat);
+          door.position.set(0, 1.05, d / 2 + 0.03);
+          group.add(door);
+          const awning = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 0.08, 0.8),
+            new THREE.MeshLambertMaterial({ color: 0xc8281e, flatShading: true }),
           );
-          win.position.set(p.x, p.y + h * 0.62, p.z);
-          win.rotation.y = yaw;
-          scene.add(win);
+          awning.position.set(0, 2.2, d / 2 + 0.35);
+          group.add(awning);
+          scene.add(group);
           n++;
         }
       }
