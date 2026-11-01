@@ -1273,6 +1273,39 @@ const tableHeart = (() => {
 })();
 
 {
+  const heartTowns = [
+    { name: 'Donner Summit', state: 'CA', anchor: [-7800, -2000], depotColor: 0x8d6b4a },
+    { name: 'Stockton', state: 'CA', anchor: [-13420, -1300], depotColor: 0xc4a46a },
+    { name: 'Santa Barbara', state: 'CA', anchor: [-14040, 500], depotColor: 0xdfe7ef },
+    { name: 'Barstow', state: 'CA', anchor: [-11240, 2100], depotColor: 0xc47a3a },
+    { name: 'St. George', state: 'UT', anchor: [-6000, 220], depotColor: 0xb85c38 },
+  ];
+  const built = buildStations(scene, heartTowns.map((t) => ({ ...t, table: tableHeart })));
+  stations.push(...built);
+  for (const t of heartTowns) {
+    tableHeart.__stops.push({ name: t.name, s: tableHeart.closestS(t.anchor[0], t.anchor[1]) });
+  }
+  tableHeart.__stops.sort((a, b) => a.s - b.s);
+  const colors = [0xc9b89a, 0x8a3a2a, 0x6a8dc9];
+  for (const st of built) {
+    for (let i = 0; i < 3; i++) {
+      const ang = 0.9 + i * 0.8;
+      const r = 20 + i * 7;
+      const x = st.x + Math.cos(ang) * r;
+      const z = st.z + Math.sin(ang) * r;
+      const h = 4 + i * 1.5;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(6.5, h, 5.2),
+        new THREE.MeshLambertMaterial({ color: colors[i], flatShading: true }),
+      );
+      mesh.position.set(x, heightAt(x, z) + h / 2, z);
+      scene.add(mesh);
+    }
+  }
+  pads.push(...buildSpawnPads(scene, built));
+}
+
+{
   const sample = (trackLike, s0, s1, step) => {
     const pts = [];
     const p = new THREE.Vector3();
@@ -1326,11 +1359,13 @@ const tableHeart = (() => {
     // 4th arg: tapping a switch square on the Big Map throws that junction.
     // `idx` indexes the same `junctions` array passed to updateMap() each frame.
   ], [...stations, museumFx.marker, arkansasFx.marker, newYorkFx.marker, cotaFx.marker,
-    ...tableHeart.__stops.map((st) => {
-      const p = new THREE.Vector3();
-      tableHeart.posAt(st.s, p);
-      return { name: st.name, x: p.x, z: p.z };
-    }),
+    ...tableHeart.__stops
+      .filter((st) => !stations.some((s) => s.name === st.name))
+      .map((st) => {
+        const p = new THREE.Vector3();
+        tableHeart.posAt(st.s, p);
+        return { name: st.name, x: p.x, z: p.z };
+      }),
   ], (() => {
     let minX = WORLD.minX, maxX = WORLD.maxX, minZ = WORLD.minZ, maxZ = WORLD.maxZ;
     const grow = (x, z) => {
