@@ -9301,6 +9301,7 @@ function frame() {
   updateMap(
     trains.map(e => ({
       x: e.train.loco.group.position.x, z: e.train.loco.group.position.z,
+      yaw: e.train.loco.group.rotation.y + (e.train.v < -0.05 ? Math.PI : 0),
       color: e.def.color,
       active: (mode === 'drive' && e === activeEntry) || !!(player.riding && e.train.cars.includes(player.riding)),
       name: e.def?.name || '',

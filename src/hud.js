@@ -407,19 +407,37 @@ export function updateMap(trainDots, playerXZ, switches, facing) {
   }
   for (const t of trainDots) {
     const [x, y] = mapXY(t.x, t.z);
-    if (x < -10 || y < -10 || x > mapCanvas.width + 10 || y > mapCanvas.height + 10) continue;
-    const r = t.active ? 8 : (mapMode === 'trains' ? 6 : 4);
-    ctx.fillStyle = t.color || '#ffffff';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (x < -16 || y < -16 || x > mapCanvas.width + 16 || y > mapCanvas.height + 16) continue;
+    const len = t.active ? (big ? 16 : 12) : (big ? 12 : 9);
+    const w = len * 0.42;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(t.yaw || 0);
     if (t.active) {
       ctx.strokeStyle = '#7fd4ff';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(x, y, r + 3, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 2.2;
+      ctx.strokeRect(-w * 0.7, -len * 0.7, w * 1.4, len * 1.4);
     }
+    ctx.fillStyle = t.color || '#ffffff';
+    ctx.strokeStyle = '#11203a';
+    ctx.lineWidth = 1;
+    // nose points down the map the same way the player arrow does
+    ctx.beginPath();
+    ctx.moveTo(0, len * 0.55);
+    ctx.lineTo(w * 0.55, len * 0.15);
+    ctx.lineTo(w * 0.45, -len * 0.35);
+    ctx.lineTo(-w * 0.45, -len * 0.35);
+    ctx.lineTo(-w * 0.55, len * 0.15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1a242e';
+    ctx.fillRect(-w * 0.28, -len * 0.12, w * 0.56, len * 0.18);
+    ctx.restore();
     if (mapMode === 'trains' && t.name && canLabel(x, y)) {
-      mapLabel(ctx, t.active ? 'YOU · ' + t.name : t.name, x + r + 3, y, t.active ? '#dff6ff' : '#ffffff');
+      mapLabel(ctx, t.active ? 'YOU · ' + t.name : t.name, x + len * 0.6, y, t.active ? '#dff6ff' : '#ffffff');
     } else if (t.active && mapMode !== 'trains') {
-      mapLabel(ctx, 'YOU', x + r + 3, y, '#dff6ff');
+      mapLabel(ctx, 'YOU', x + len * 0.6, y, '#dff6ff');
     }
   }
   if (playerXZ) {
