@@ -9060,13 +9060,9 @@ function frame() {
     }
   }
   if (couplePromptOpen() && couplePending) {
-    const ta = couplePending.mover, tb = couplePending.other;
     if (!trains.includes(couplePending.ea) || !trains.includes(couplePending.eb)) {
       hideCouplePrompt();
       couplePending = null;
-    } else {
-      const gap = Math.abs(ta.sFront - tb.sFront) - Math.max(ta.length, tb.length);
-      if (gap > 8) { hideCouplePrompt(); couplePending = null; }
     }
   }
   BB('transfers');
