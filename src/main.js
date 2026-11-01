@@ -1288,6 +1288,7 @@ const tableHeart = (() => {
   tableHeart.__stops.sort((a, b) => a.s - b.s);
   const colors = [0xc9b89a, 0x8a3a2a, 0x6a8dc9];
   for (const st of built) {
+    if (st.name === 'Santa Barbara') continue;
     for (let i = 0; i < 3; i++) {
       const ang = 0.9 + i * 0.8;
       const r = 20 + i * 7;
@@ -1304,7 +1305,7 @@ const tableHeart = (() => {
   }
   pads.push(...buildSpawnPads(scene, built));
 
-  // Santa Barbara is a real town the train runs past, not through.
+  // Santa Barbara: the track runs through town. Roads and buildings stay off the rails.
   const sb = built.find((st) => st.name === 'Santa Barbara');
   if (sb) {
     const tan = new THREE.Vector3();
@@ -1313,84 +1314,79 @@ const tableHeart = (() => {
     const sideZ = tan.x;
     const alongX = tan.x;
     const alongZ = tan.z;
-    const start = 42;
-    const block = 14;
-    const roadW = 5.2;
+    const block = 18;
+    const roadW = 4;
+    const clear = 22;
+    const bld = 7.2;
     const walls = [0xe8dcc8, 0xc97f6a, 0x9db6c9, 0xd8c9a8, 0xb6c9a0, 0xf2efe6, 0xc4a46a, 0x8a3a2a, 0x6a8dc9];
     const cars = [0xc8281e, 0xf2f2f2, 0x1d3f8f, 0x232326, 0xc9cdd4, 0xf2c12e, 0x2e9e4f];
     const cols = 8;
-    const rows = 6;
+    const rows = 4;
     const at = (along, side) => {
-      const x = sb.x + alongX * along + sideX * (start + side);
-      const z = sb.z + alongZ * along + sideZ * (start + side);
+      const x = sb.x + alongX * along + sideX * side;
+      const z = sb.z + alongZ * along + sideZ * side;
       return { x, z, y: heightAt(x, z) };
     };
-    for (let r = 0; r <= rows; r++) {
-      const a0 = -56;
-      const p0 = at(a0, r * block);
-      const p1 = at(a0 + cols * block, r * block);
-      const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-      const road = new THREE.Mesh(
-        new THREE.BoxGeometry(roadW, 0.12, len),
+    const road = (x0, z0, x1, z1, y) => {
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(roadW, 0.1, len),
         new THREE.MeshLambertMaterial({ color: 0x3a3d44, flatShading: true }),
       );
-      road.position.set((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 + 0.06, (p0.z + p1.z) / 2);
-      road.rotation.y = Math.atan2(alongX, alongZ);
-      scene.add(road);
-    }
-    for (let c = 0; c <= cols; c++) {
-      const p0 = at(-56 + c * block, 0);
-      const p1 = at(-56 + c * block, rows * block);
-      const len = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-      const road = new THREE.Mesh(
-        new THREE.BoxGeometry(roadW, 0.12, len),
-        new THREE.MeshLambertMaterial({ color: 0x3a3d44, flatShading: true }),
-      );
-      road.position.set((p0.x + p1.x) / 2, (p0.y + p1.y) / 2 + 0.07, (p0.z + p1.z) / 2);
-      road.rotation.y = Math.atan2(sideX, sideZ);
-      scene.add(road);
-    }
-    let n = 0;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const p = at(-49 + c * block, 7 + r * block);
-        const h = 4 + (n % 7) * 2.4;
-        const w = 6 + (n % 3);
-        const b = new THREE.Mesh(
-          new THREE.BoxGeometry(w, h, w * 0.75),
-          new THREE.MeshLambertMaterial({ color: walls[n % walls.length], flatShading: true }),
-        );
-        b.position.set(p.x, p.y + h / 2, p.z);
-        b.rotation.y = Math.atan2(alongX, alongZ);
-        scene.add(b);
-        const win = new THREE.Mesh(
-          new THREE.BoxGeometry(w * 0.65, 0.45, 0.08),
-          new THREE.MeshLambertMaterial({ color: 0x9fd8f0, emissive: 0x223344 }),
-        );
-        win.position.set(p.x, p.y + h * 0.62, p.z);
-        scene.add(win);
-        if (n % 3 === 0) {
-          const p2 = at(-44 + c * block, 11 + r * block);
-          const h2 = 3.2 + (n % 4);
-          const shop = new THREE.Mesh(
-            new THREE.BoxGeometry(4.2, h2, 3.6),
-            new THREE.MeshLambertMaterial({ color: walls[(n + 3) % walls.length], flatShading: true }),
-          );
-          shop.position.set(p2.x, p2.y + h2 / 2, p2.z);
-          scene.add(shop);
-        }
-        n++;
+      mesh.position.set((x0 + x1) / 2, y + 0.05, (z0 + z1) / 2);
+      mesh.rotation.y = Math.atan2(x1 - x0, z1 - z0);
+      scene.add(mesh);
+    };
+    for (const sign of [-1, 1]) {
+      for (let r = 0; r <= rows; r++) {
+        const side0 = sign * (clear + r * block);
+        const p0 = at(-cols * block / 2, side0);
+        const p1 = at(cols * block / 2, side0);
+        road(p0.x, p0.z, p1.x, p1.z, (p0.y + p1.y) / 2);
       }
-    }
-    for (let i = 0; i < 48; i++) {
-      const p = at(-52 + (i % 16) * 7, 2 + Math.floor(i / 16) * block);
-      const car = new THREE.Mesh(
-        new THREE.BoxGeometry(1.8, 1.1, 4.2),
-        new THREE.MeshLambertMaterial({ color: cars[i % cars.length], flatShading: true }),
-      );
-      car.position.set(p.x, p.y + 0.7, p.z);
-      car.rotation.y = Math.atan2(alongX, alongZ) + (i % 2 ? Math.PI : 0);
-      scene.add(car);
+      for (let c = 0; c <= cols; c++) {
+        const along = -cols * block / 2 + c * block;
+        const p0 = at(along, sign * clear);
+        const p1 = at(along, sign * (clear + rows * block));
+        road(p0.x, p0.z, p1.x, p1.z, (p0.y + p1.y) / 2);
+      }
+      let n = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const along = -cols * block / 2 + c * block + block / 2;
+          const side = sign * (clear + r * block + block / 2);
+          const p = at(along, side);
+          const h = 5 + (n % 6) * 2.2;
+          const yaw = Math.atan2(alongX, alongZ);
+          const b = new THREE.Mesh(
+            new THREE.BoxGeometry(bld, h, bld * 0.7),
+            new THREE.MeshLambertMaterial({ color: walls[n % walls.length], flatShading: true }),
+          );
+          b.position.set(p.x, p.y + h / 2, p.z);
+          b.rotation.y = yaw;
+          scene.add(b);
+          const win = new THREE.Mesh(
+            new THREE.BoxGeometry(bld * 0.55, 0.5, 0.06),
+            new THREE.MeshLambertMaterial({ color: 0x9fd8f0, emissive: 0x223344 }),
+          );
+          win.position.set(p.x, p.y + h * 0.62, p.z);
+          win.rotation.y = yaw;
+          scene.add(win);
+          n++;
+        }
+      }
+      for (let i = 0; i < 16; i++) {
+        const along = -cols * block / 2 + 8 + (i % 8) * 16;
+        const side = sign * (clear + 1.4);
+        const p = at(along, side);
+        const car = new THREE.Mesh(
+          new THREE.BoxGeometry(1.6, 1.0, 3.6),
+          new THREE.MeshLambertMaterial({ color: cars[i % cars.length], flatShading: true }),
+        );
+        car.position.set(p.x, p.y + 0.6, p.z);
+        car.rotation.y = Math.atan2(alongX, alongZ) + (i % 2 ? Math.PI : 0);
+        scene.add(car);
+      }
     }
   }
 }
