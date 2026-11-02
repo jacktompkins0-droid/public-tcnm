@@ -992,6 +992,77 @@ export function showUncoupleButton(onUncouple) {
 export function hideCouplePrompt() { if (coupleEl) coupleEl.style.display = 'none'; }
 export function couplePromptOpen() { return !!(coupleEl && coupleEl.style.display !== 'none'); }
 
+const HOWTO = [
+  {
+    title: 'How to play',
+    body: 'This is a train world. You can walk, ride, drive, and fly. Click Next to see the keys.',
+  },
+  {
+    title: 'Walk around',
+    body: '<b>W A S D</b> walk<br><b>Shift</b> sprint<br><b>Space</b> jump<br><b>Mouse</b> look around<br><b>Scroll</b> zoom',
+  },
+  {
+    title: 'Get a train',
+    body: 'Step on a <b>yellow circle</b> to spawn a train.<br><b>E</b> board a train<br><b>T</b> take the controls<br><b>W / S</b> throttle and brake<br><b>E</b> hop off',
+  },
+  {
+    title: 'Inside the engine',
+    body: 'While driving, you can walk in the cab.<br><b>Arrow keys</b> run the throttle in the cab<br><b>C</b> switch the camera<br>Bump another train to couple it. Pick <b>Yes</b> or <b>Cancel</b>.',
+  },
+  {
+    title: 'Map and stops',
+    body: '<b>M</b> open the map<br>Use <b>Main line</b>, <b>All lines</b>, and <b>Trains</b><br><b>S</b> arrivals board<br>Type a station name to look it up<br><b>G</b> teleport to a station',
+  },
+  {
+    title: 'More to do',
+    body: '<b>F</b> flashlight<br><b>R</b> Tesla Roadster<br>Walk to a road car and press <b>E</b> to drive<br>Walk into a train to climb on top<br><b>P</b> plane map<br><b>[ ]</b> resize you',
+  },
+  {
+    title: 'Ready',
+    body: 'That is the main stuff. You can open this again with the <b>How to play</b> button.',
+  },
+];
+
+let howtoEl = null;
+let howtoStep = 0;
+
+export function showHowTo(step = 0) {
+  howtoStep = Math.max(0, Math.min(HOWTO.length - 1, step));
+  if (!howtoEl) {
+    howtoEl = document.createElement('div');
+    howtoEl.id = 'howto';
+    howtoEl.style.cssText = `position:fixed; inset:0; z-index:80; display:flex;
+      align-items:center; justify-content:center; background:rgba(8,14,26,0.55);`;
+    document.body.appendChild(howtoEl);
+  }
+  const page = HOWTO[howtoStep];
+  const last = howtoStep === HOWTO.length - 1;
+  howtoEl.innerHTML = `
+    <div style="width:min(460px,90vw); background:#12203a; color:#e7f0f6;
+      border:2px solid #f2c12e; border-radius:16px; padding:22px 22px 16px;
+      font:600 16px 'Segoe UI', Verdana, sans-serif; box-shadow:0 8px 28px rgba(0,0,0,0.45);">
+      <div style="font:800 22px Verdana; color:#f2c12e; margin-bottom:8px">${page.title}</div>
+      <div style="line-height:1.55; min-height:120px">${page.body}</div>
+      <div style="display:flex; gap:8px; margin-top:16px; align-items:center">
+        <span style="flex:1; color:#9fb0c4; font-size:13px">${howtoStep + 1} / ${HOWTO.length}</span>
+        ${howtoStep > 0 ? '<button type="button" data-go="back" style="padding:8px 14px; border:0; border-radius:8px; background:#2a3a55; color:#fff; font:700 14px Verdana; cursor:pointer">Back</button>' : ''}
+        <button type="button" data-go="next" style="padding:8px 16px; border:0; border-radius:8px; background:#37c46a; color:#11203a; font:700 14px Verdana; cursor:pointer">${last ? 'Start' : 'Next'}</button>
+      </div>
+    </div>`;
+  howtoEl.style.display = 'flex';
+  const back = howtoEl.querySelector('[data-go="back"]');
+  if (back) back.onclick = () => showHowTo(howtoStep - 1);
+  howtoEl.querySelector('[data-go="next"]').onclick = () => {
+    if (last) hideHowTo(true);
+    else showHowTo(howtoStep + 1);
+  };
+}
+export function hideHowTo(done) {
+  if (howtoEl) howtoEl.style.display = 'none';
+  if (done) localStorage.setItem('tcnm_howto', '1');
+}
+export function howToOpen() { return !!(howtoEl && howtoEl.style.display !== 'none'); }
+
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {

@@ -122,6 +122,7 @@ import { CameraRig } from './camera.js';
 import {
   initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
   showCouplePrompt, hideCouplePrompt, couplePromptOpen, showUncoupleButton,
+  showHowTo, hideHowTo, howToOpen,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
@@ -9654,6 +9655,15 @@ status('Warming up the graphics card…'); await breathe();
 
 document.getElementById('loading').remove();
 frame();
+if (!localStorage.getItem('tcnm_howto')) showHowTo(0);
+{
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = 'How to play';
+  btn.className = 'hud-tool';
+  btn.onclick = () => showHowTo(0);
+  (document.getElementById('hud-tools') || document.body).appendChild(btn);
+}
 
 // debug handle (open the browser console and poke around)
 window.TCNM = {
