@@ -986,6 +986,8 @@ export function showUncoupleButton(onUncouple) {
     <button type="button" data-ans="undo" style="width:100%; padding:7px; border-radius:8px; border:0; background:#c8372e; color:#fff; font:700 13px Verdana; cursor:pointer">Uncouple</button>`;
   coupleEl.style.display = 'block';
   coupleEl.querySelector('[data-ans="undo"]').onclick = () => { hideCouplePrompt(); if (onUncouple) onUncouple(); };
+  if (coupleEl._hideTimer) clearTimeout(coupleEl._hideTimer);
+  coupleEl._hideTimer = setTimeout(() => hideCouplePrompt(), 10000);
 }
 export function hideCouplePrompt() { if (coupleEl) coupleEl.style.display = 'none'; }
 export function couplePromptOpen() { return !!(coupleEl && coupleEl.style.display !== 'none'); }
