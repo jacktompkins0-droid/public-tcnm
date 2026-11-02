@@ -9655,7 +9655,7 @@ status('Warming up the graphics card…'); await breathe();
 
 document.getElementById('loading').remove();
 frame();
-if (!localStorage.getItem('tcnm_howto')) showHowTo(0);
+showHowTo(0);
 {
   const btn = document.createElement('button');
   btn.type = 'button';
