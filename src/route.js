@@ -482,34 +482,42 @@ export const TROLLEY_POINTS = [
 // Aspen Branch that climbs the range from the Hill Country Loop. The Aspen Ski
 // Train works the loop forever. (Relocated from the far north 2026-06-19 +485,+3310.)
 export const ASPEN_POINTS = [
-  [-1255, 72, 1520],   // Aspen town & station
-  [-1360, 72, 1505],
-  [-1455, 72, 1420],
-  [-1440, 72, 1320],
-  [-1320, 72, 1255],
-  [-1180, 72, 1265],
-  [-1085, 72, 1345],
-  [-1060, 72, 1445],
-  [-1145, 72, 1510],
+  [-1255, 72, 1520],
+  [-1400, 72, 1480],
+  [-1520, 72, 1360],
+  [-1480, 72, 1220],
+  [-1320, 72, 1140],
+  [-1140, 72, 1180],
+  [-1040, 72, 1320],
+  [-1080, 72, 1460],
+  [-1180, 72, 1540],
 ];
 
-// the Aspen Branch: a climbing dead-end SPUR off the Hill Country Loop (tableSouth)
-// at [-820,720]. It leaves the red badlands and climbs the flank of the new snowy
-// range up to a little terminal on the east edge of Aspen town — the way to ride a
-// train up to Aspen instead of teleporting (reverse out to come back down).
-// (Audited: min radius 35m, grade ≤ ~8.6%, 22° turnout, zero terrain-over-track.
-// Built into a spur table in main.js: 160m of tableSouth sampled back from the
-// junction + these climb points.)
+// the Aspen Branch: a climbing spur off the Hill Country Loop (tableSouth)
+// at [-820,720]. It climbs to Aspen, sweeps around on a wide curve, and
+// comes back down to rejoin the loop. No reverse needed.
 export const ASPEN_SPUR_POINTS = [
   [-870, 21, 778],
   [-905, 27, 842],
   [-930, 33, 916],
-  [-948, 39, 996],    // ── crossing the high ridge ──
+  [-948, 39, 996],
   [-962, 46, 1080],
   [-985, 53, 1170],
   [-1010, 61, 1265],
   [-1030, 67, 1350],
-  [-1010, 72, 1425],  // terminus — beside the Snow Line, not on it
+  [-1010, 72, 1425],  // Aspen Village
+  // wide balloon around the town so trains don't stop on a tight turn
+  [-1120, 72, 1520],
+  [-1240, 70, 1560],
+  [-1360, 66, 1480],
+  [-1380, 60, 1360],
+  [-1320, 52, 1240],
+  [-1200, 42, 1160],
+  [-1060, 32, 1120],
+  [-920, 24, 1140],
+  [-780, 18, 1200],
+  [-640, 16, 1280],
+  [-500, 14, 1340],  // gliding in beside the loop
 ];
 
 // the Monster Truck Arena Loop: a standalone oval ring railway encircling the

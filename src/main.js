@@ -412,16 +412,22 @@ spurById.carson = nevadaSpurs[0];
 spurById.elko = nevadaSpurs[1];
 spurById.ely = nevadaSpurs[2];
 
-// the Aspen Branch — a climbing spur built like the SPURS tables, but it hangs off
-// the Hill Country Loop (tableSouth), not tableWB: 160m of the loop sampled back
-// from the junction (seamless turnout) + the climb up to Aspen town.
+// the Aspen Branch — climbs off the Hill Country Loop, sweeps around Aspen
+// on a wide curve, and comes back down to rejoin the loop. No reverse.
 const aspenBranch = (() => {
   const sJ = tableSouth.closestS(-820, 720);
   const pts = [];
   for (let d = 160; d >= 0; d -= 40) { tableSouth.posAt(sJ - d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
   for (const q of ASPEN_SPUR_POINTS) pts.push(q);
+  const sJoinMain = tableSouth.closestS(-380, 1330);
+  for (let d = 90; d >= 0; d -= 30) { tableSouth.posAt(sJoinMain - d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
   const table = new OpenTrack(pts);
-  return { table, sJMain: sJ, sJSpur: table.closestS(-820, 720), viewEnd: table.L };
+  tableSouth.posAt(sJoinMain - 30, _v1);
+  const joinS = table.closestS(_v1.x, _v1.z);
+  return {
+    table, sJMain: sJ, sJSpur: table.closestS(-820, 720), viewEnd: table.L,
+    joinAt: { s: joinS, mainS: wrap(sJoinMain - 30, tableSouth.L) },
+  };
 })();
 tablesByRoute.aspenbranch = aspenBranch.table;
 
@@ -1692,11 +1698,9 @@ for (const y of eagleYard) {
   reverseExits.push({ table: tableHeart, s: Math.max(8, sOn - 4), target: { table: tableWB, s: sLeave } });
 }
 
-// --- Aspen Branch: a dead-end climbing spur off the Hill Country Loop -----------
+// --- Aspen Branch: a balloon off the Hill Country Loop ---------------------------
 // A switch on the loop at [-820,720] sends you UP the branch — over the badlands,
-// climbing the flank of the Aspen range — to the terminal at Aspen Village. It's a
-// dead-end (reverse out to come back, like the Old Mine Spur). Manual, because the
-// spur hangs off tableSouth, not tableWB.
+// around Aspen on a wide curve — and back down onto the loop. No reverse.
 {
   const stand = buildSwitchStand(scene, tableSouth, aspenBranch.sJMain);
   junctions.push({
@@ -1704,6 +1708,11 @@ for (const y of eagleYard) {
     entries: [{ table: tableSouth, s: aspenBranch.sJMain, branch: { table: aspenBranch.table, s: aspenBranch.sJSpur }, straight: null }],
   });
   reverseExits.push({ table: aspenBranch.table, s: aspenBranch.sJSpur, target: { table: tableSouth, s: aspenBranch.sJMain } });
+  alwaysJoins.push({
+    table: aspenBranch.table, s: aspenBranch.joinAt.s,
+    target: { table: tableSouth, s: aspenBranch.joinAt.mainS },
+    label: 'Back on the line!',
+  });
 }
 
 connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
