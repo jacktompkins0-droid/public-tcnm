@@ -138,7 +138,10 @@ export function heightRaw(x, z) {
     let land = 9 + 2.2 * fbm(x * 0.0026 + 4.4, z * 0.0026, 3);
     land += Math.max(0, fbm(x * 0.0055 + 11, z * 0.0055, 2) - 0.55) * 16;
     const sx = x + 11600;
-    land += Math.exp(-(sx * sx) / (900 * 900)) * (26 + 34 * fbm(x * 0.003 + 2, z * 0.003, 2));
+    land += Math.exp(-(sx * sx) / (1400 * 1400)) * (34 + 46 * fbm(x * 0.003 + 2, z * 0.003, 2));
+    // a second ridge further west so the range runs longer
+    const sx2 = x + 12200;
+    land += Math.exp(-(sx2 * sx2) / (700 * 700)) * (18 + 22 * fbm(x * 0.004 + 5, z * 0.004, 2));
     const valley = smoothstep(12400, 13600, -x);
     if (valley > 0) land = lerp(land, 6 + 1.5 * fbm(x * 0.004 + 7, z * 0.004, 2), valley);
     const coast = smoothstep(14200, 14850, -x);

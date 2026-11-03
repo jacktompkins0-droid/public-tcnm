@@ -354,6 +354,64 @@ for (const sp of spurs) {
   if (!(sp.viewEnd > sp.sJSpur)) sp.viewEnd = sp.table.L;
 }
 
+// Nevada special spurs: little cities off the Pacific loop. Either direction
+// can take the switch, run the spur, and come back onto the loop.
+const NEVADA_SPURS = [
+  {
+    id: 'carson', name: 'Carson City Spur',
+    junction: [-10650, -2100],
+    points: [[-10540, 12, -2280], [-10420, 12, -2460], [-10310, 12, -2580]],
+    returnPoints: [[-10220, 12, -2420], [-10340, 12, -2240], [-10480, 12, -2080]],
+    joinPoint: [-9900, -1900],
+    city: { name: 'Carson City', state: 'NV', anchor: [-10310, -2580], depotColor: 0xc4a46a },
+  },
+  {
+    id: 'elko', name: 'Elko Spur',
+    junction: [-9900, -1900],
+    points: [[-9780, 11, -2080], [-9660, 11, -2260], [-9540, 11, -2380]],
+    returnPoints: [[-9460, 11, -2200], [-9580, 11, -2000], [-9720, 11, -1840]],
+    joinPoint: [-10650, -2100],
+    city: { name: 'Elko', state: 'NV', anchor: [-9540, -2380], depotColor: 0x8a3a2a },
+  },
+  {
+    id: 'ely', name: 'Ely Spur',
+    junction: [-11350, -1600],
+    points: [[-11240, 15, -1780], [-11120, 16, -1960], [-11000, 16, -2080]],
+    returnPoints: [[-10920, 15, -1900], [-11040, 15, -1720], [-11180, 15, -1560]],
+    joinPoint: [-11850, -900],
+    city: { name: 'Ely', state: 'NV', anchor: [-11000, -2080], depotColor: 0x6a8dc9 },
+  },
+];
+const nevadaSpurs = NEVADA_SPURS.map(def => {
+  const sJ = tablePacific.closestS(def.junction[0], def.junction[1]);
+  const pts = [];
+  for (let d = 120; d >= 0; d -= 30) {
+    tablePacific.posAt(sJ - d, _v1);
+    pts.push([_v1.x, _v1.y, _v1.z]);
+  }
+  for (const q of def.points) pts.push(q);
+  if (def.returnPoints) for (const q of def.returnPoints) pts.push(q);
+  const sJoinMain = tablePacific.closestS(def.joinPoint[0], def.joinPoint[1]);
+  for (let d = 90; d >= 0; d -= 30) {
+    tablePacific.posAt(sJoinMain - d, _v1);
+    pts.push([_v1.x, _v1.y, _v1.z]);
+  }
+  const table = new OpenTrack(pts);
+  const sJSpur = table.closestS(def.junction[0], def.junction[1]);
+  tablePacific.posAt(sJoinMain - 30, _v1);
+  const joinS = table.closestS(_v1.x, _v1.z);
+  return {
+    ...def, table, sJMain: sJ, sJSpur,
+    home: tablePacific,
+    joinAt: { s: joinS, mainS: wrap(sJoinMain - 30, tablePacific.L) },
+    viewEnd: table.L,
+  };
+});
+for (const sp of nevadaSpurs) spurs.push(sp);
+spurById.carson = nevadaSpurs[0];
+spurById.elko = nevadaSpurs[1];
+spurById.ely = nevadaSpurs[2];
+
 // the Aspen Branch — a climbing spur built like the SPURS tables, but it hangs off
 // the Hill Country Loop (tableSouth), not tableWB: 160m of the loop sampled back
 // from the junction (seamless turnout) + the climb up to Aspen town.
@@ -378,6 +436,9 @@ stationDefs.push(
   { name: 'Aspen Village', state: 'CO', anchor: [-1010, 1425], depotColor: 0xdfe7ef, table: aspenBranch.table },
   { name: 'Lone Star Farm', state: 'TX', anchor: [1215, -390], depotColor: 0x8a3a2a, table: spurById.farm.table },
   { name: 'Cedar Draw', state: 'NM', anchor: [-180, -510], depotColor: 0xc4a46a, table: spurById.cedardraw.table },
+  { name: 'Carson City', state: 'NV', anchor: [-10310, -2580], depotColor: 0xc4a46a, table: spurById.carson.table },
+  { name: 'Elko', state: 'NV', anchor: [-9540, -2380], depotColor: 0x8a3a2a, table: spurById.elko.table },
+  { name: 'Ely', state: 'NV', anchor: [-11000, -2080], depotColor: 0x6a8dc9, table: spurById.ely.table },
 );
 
 // spawn yards: a little ladder track beside each town station
@@ -1521,13 +1582,14 @@ for (const j of JUNCTIONS) {
   junctions.push({ name: j.name, branchLabel: j.branchLabel, x: j.point[0], z: j.point[1], state: 'main', entries, stand, kind: 'branch' });
 }
 for (const sp of spurs) {
-  const entries = [{ table: tableWB, s: sp.sJMain, branch: { table: sp.table, s: sp.sJSpur }, straight: null }];
-  reverseExits.push({ table: sp.table, s: sp.sJSpur, target: { table: tableWB, s: sp.sJMain } });
+  const home = sp.home || tableWB;
+  const entries = [{ table: home, s: sp.sJMain, branch: { table: sp.table, s: sp.sJSpur }, straight: null }];
+  reverseExits.push({ table: sp.table, s: sp.sJSpur, target: { table: home, s: sp.sJMain } });
   if (sp.joinAt) {
-    // every spur loops back onto the main line
-    alwaysJoins.push({ table: sp.table, s: sp.joinAt.s, target: { table: tableWB, s: sp.joinAt.mainS }, label: 'Back on the main line!' });
+    // every spur loops back onto its line
+    alwaysJoins.push({ table: sp.table, s: sp.joinAt.s, target: { table: home, s: sp.joinAt.mainS }, label: 'Back on the line!' });
   }
-  const stand = buildSwitchStand(scene, tableWB, sp.sJMain);
+  const stand = buildSwitchStand(scene, home, sp.sJMain);
   junctions.push({ name: sp.name, branchLabel: sp.name, x: sp.junction[0], z: sp.junction[1], state: 'main', entries, stand, kind: 'spur' });
 }
 // COTA line: throw the switch at the east end of the Arkansas loop
