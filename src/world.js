@@ -86,7 +86,7 @@ export function heightRaw(x, z) {
   if (wM > 0) {
     const deep = smoothstep(700, 1400, -x);  // how far into the mountains
     const ridge = Math.pow(1 - Math.abs(2 * fbm(x * 0.004 + 7.3, z * 0.004, 4) - 1), 1.6);
-    h += wM * (8 + ridge * (15 + 95 * deep));
+    h += wM * (12 + ridge * (22 + 140 * deep));
   }
   // the new country: piney northwoods (far north) & badlands/hill country (far south)
   const wN = smoothstep(800, 1050, -z);

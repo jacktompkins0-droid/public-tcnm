@@ -24,20 +24,25 @@ export const ROUTE_POINTS = [
   [-1200, 18.0, -440],  // the Old Mine Spur rejoins here
   [-1300, 19.5, -505],
   [-1450, 21.0, -540],  // squeezed between the cliffs and the river
-  [-1620, 22.5, -555],
-  [-1790, 24.0, -555],
-  // — the Great Horseshoe: wrap the ravine head and double back east —
-  [-1960, 26.0, -500],
-  [-2050, 28.0, -390],  // horseshoe apex (trestle over the ravine)
-  [-2010, 30.0, -290],
-  [-1890, 31.5, -250],
-  [-1760, 33.0, -235],  // running the bench — look down at the canyon you climbed
-  // — Summit Hairpin: one more switchback to the top of the world —
-  [-1650, 34.5, -190],
-  [-1600, 36.0, -95],   // hairpin apex
-  [-1670, 37.5, -30],
-  [-1810, 38.5, -5],
-  [-1930, 39.5, 0],
+  // — mainline into Telluride, then Durango, then back —
+  [-1600, 24.0, -700],
+  [-1850, 28.0, -850],
+  [-2200, 34.0, -980],
+  [-2650, 40.0, -1080],
+  [-3100, 46.0, -1150],
+  [-3550, 51.0, -1210], // Telluride
+  [-3850, 52.0, -1280],
+  [-4100, 48.0, -1180],
+  [-4280, 44.0, -1000],
+  [-4350, 40.0, -780],  // Durango
+  [-4200, 36.0, -560],
+  [-3950, 32.0, -400],
+  [-3600, 30.0, -280],
+  [-3200, 28.0, -200],
+  [-2800, 30.0, -120],
+  [-2400, 34.0, -40],
+  [-2100, 38.0, 40],
+  // back onto the summit and down
   [-2012, 40.3, 10],    // west apex — a smooth summit U-turn
   [-2060, 40.5, 52],
   [-2040, 40.2, 95],
@@ -81,7 +86,8 @@ export const STATIONS = [
   { name: 'Sandy Pier', state: 'TX', anchor: [2540, -110], depotColor: 0x4ab3c9, route: 'coast' },
   { name: 'San Antonio', state: 'TX', anchor: [420, 1290], depotColor: 0xc9b08a, route: 'south' },
   { name: 'New Braunfels', state: 'TX', anchor: [800, 1150], depotColor: 0x8ab06a, route: 'south' },
-  { name: 'Telluride', state: 'CO', anchor: [-3550, -1210], depotColor: 0x9e3a3a, route: 'telluride' },
+  { name: 'Telluride', state: 'CO', anchor: [-3550, -1210], depotColor: 0x9e3a3a, route: 'main' },
+  { name: 'Durango', state: 'CO', anchor: [-4350, -780], depotColor: 0xc45a32, route: 'main' },
   { name: 'Moose Hollow', state: 'CO', anchor: [40, -1560], depotColor: 0x4a6b38, route: 'northstar' },
   { name: 'Pecos Junction', state: 'NM', anchor: [-1950, 1050], depotColor: 0xb05c38, route: 'pecos' },
   { name: 'Rattlesnake Flats', state: 'NM', anchor: [-2400, 1650], depotColor: 0xc98e5a, route: 'pecos' },
@@ -244,7 +250,7 @@ const SUMMIT_LINE = [
   [-2090, 43.5, 85],  // gliding down beside the apex for the merge
 ];
 export const SUMMIT_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(-1930, 0) + 1),
+  ...ROUTE_POINTS.slice(0, rpIndex(-2012, 10) + 1),
   ...SUMMIT_LINE,
   ...ROUTE_POINTS.slice(rpIndex(-1995, 100)),
 ];
@@ -375,7 +381,7 @@ const TELLURIDE_LINE = [
 export const TELLURIDE_POINTS = [
   ...ROUTE_POINTS.slice(0, rpIndex(-1450, -540) + 1),
   ...TELLURIDE_LINE,
-  ...ROUTE_POINTS.slice(rpIndex(-1890, -250)),
+  ...ROUTE_POINTS.slice(rpIndex(-2100, 40)),
 ];
 
 // North Star Loop: a long lonely scenic branch — out of Bandera, over the
@@ -692,7 +698,7 @@ export const JUNCTIONS = [
   {
     name: 'Telluride Junction', point: [-1450, -540],
     branchRoute: 'telluride', branchLabel: 'Telluride Extension',
-    joinPoint: [-1890, -250],
+    joinPoint: [-2100, 40],
     appliesRoutes: ['main'],
   },
   {
@@ -740,6 +746,7 @@ export const ZONES = [
   { name: 'Shadow Key', test: (x, z) => Math.hypot(x - 3650, z - 2080) < 160 },
   { name: 'Cape Texas Spaceport', test: (x, z) => z > 1500 && x > 250 && x < 1050 },
   { name: 'Telluride Box Canyon', test: (x, z) => x < -3000 && z < -900 },
+  { name: 'Durango', test: (x, z) => Math.hypot(x + 4350, z + 780) < 180 },
   { name: 'San Juan High Country', test: (x, z) => x < -2150 && z < -700 },
   { name: 'Aspen', test: (x, z) => x > -1560 && x < -940 && z > 1180 && z < 1640 },
   { name: 'Piney Northwoods', test: (x, z) => z < -800 && x < 1400 },
@@ -832,6 +839,7 @@ export const FLAT_PADS = [
   { x: 1190, z: -310, r: 165, y: 2.8 },  // Lone Star Farm — level farmyard inside the farm spur loop
   { x: 320, z: 1290, r: 140, y: 9 },     // San Antonio
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
+  { x: -4350, z: -780, r: 100, y: 40 },  // Durango
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
   { x: -4680, z: -1980, r: 160, y: 56 }, // Telluride Mesa Strip — south of town, off the mine
