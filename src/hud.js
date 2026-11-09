@@ -886,6 +886,29 @@ export function hideSchedule() {
   applySchedule();
 }
 
+let dsEl = null;
+let dsOpen = false;
+export function toggleDsSchedule() {
+  if (!dsEl) {
+    dsEl = document.createElement('div');
+    dsEl.className = 'panel';
+    dsEl.style.cssText = 'position:fixed;top:64px;right:14px;width:360px;max-height:72vh;overflow:auto;z-index:40;display:none;padding:12px 14px;';
+    (document.getElementById('hud') || document.body).appendChild(dsEl);
+  }
+  dsOpen = !dsOpen;
+  dsEl.style.display = dsOpen ? 'block' : 'none';
+  if (dsOpen && document.exitPointerLock) document.exitPointerLock();
+  return dsOpen;
+}
+export function dsScheduleOpen() { return dsOpen; }
+export function hideDsSchedule() {
+  dsOpen = false;
+  if (dsEl) dsEl.style.display = 'none';
+}
+export function setDsSchedule(html) {
+  if (dsEl) dsEl.innerHTML = html;
+}
+
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => {
     if (c === '&') return '&' + 'amp;';
@@ -1066,7 +1089,7 @@ export function howToOpen() { return !!(howtoEl && howtoEl.style.display !== 'no
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {
-    helpEl.innerHTML = `<b>WASD</b> walk · <b>tap S</b> arrivals · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Tesla Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
+    helpEl.innerHTML = `<b>WASD</b> walk · <b>tap S</b> arrivals · <b>tap D</b> Durango schedule · <b>H</b> at night calls the repair train · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Tesla Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · ${common}`;
   } else if (mode === 'ride') {
     helpEl.innerHTML = `Enjoy the ride! <b>F</b> flashlight · <b>C</b> window seat / roof · <b>T</b> take the controls · <b>E</b> jump off · ${common}`;
   } else if (mode === 'fairride') {
@@ -1101,6 +1124,8 @@ export function setHelp(mode) {
     helpEl.innerHTML = `🛳 YOU'RE THE CAPTAIN! <b>W/S</b> throttle · <b>A/D</b> steer · stay on the water · <b>E</b> hop onto the deck · ${common}`;
   } else if (mode === 'rocket') {
     helpEl.innerHTML = `🚀 ROCKET RIDE! Sit back for the trip to the <b>Orbital Lab</b> · <b>E</b> hop out when docked or landed · <b>Mouse</b> look around · <b>Scroll</b> zoom`;
+  } else if (mode === 'atv') {
+    helpEl.innerHTML = `Repair truck · <b>W/S</b> go · <b>A/D</b> turn · the hiking trails are ok for this truck · <b>E</b> hop off`;
   } else {
     helpEl.innerHTML = `<b>W/S</b> throttle · <b>Space</b> brake · <b>X</b> EMERGENCY stop · <b>J</b> junction / turntable · <b>R</b> reverse · <b>H</b> horn · <b>T</b> autopilot · <b>C</b> cab view · <b>E</b> climb down / jump out · ${common}`;
   }

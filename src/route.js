@@ -88,7 +88,10 @@ export const STATIONS = [
   { name: 'New Braunfels', state: 'TX', anchor: [800, 1150], depotColor: 0x8ab06a, route: 'south' },
   { name: 'Telluride', state: 'CO', anchor: [-3550, -1210], depotColor: 0x9e3a3a, route: 'main' },
   { name: 'Durango', state: 'CO', anchor: [-4350, -780], depotColor: 0xc45a32, route: 'main' },
-  { name: 'Silverton', state: 'CO', anchor: [-4680, -2160], depotColor: 0x8a3a2a, route: 'silverton' },
+  { name: 'Silverton', state: 'CO', anchor: [-13400, -4100], depotColor: 0x8a3a2a, route: 'silverton' },
+  { name: 'Rockwood', state: 'CO', anchor: [-7300, -2350], depotColor: 0x8a5a3a, route: 'silverton' },
+  { name: 'Cascade', state: 'CO', anchor: [-9700, -2300], depotColor: 0x3a6a8a, route: 'silverton' },
+  { name: 'Needleton', state: 'CO', anchor: [-11800, -3200], depotColor: 0x4a6a3a, route: 'silverton' },
   { name: 'Moose Hollow', state: 'CO', anchor: [40, -1560], depotColor: 0x4a6b38, route: 'northstar' },
   { name: 'Pecos Junction', state: 'NM', anchor: [-1950, 1050], depotColor: 0xb05c38, route: 'pecos' },
   { name: 'Rattlesnake Flats', state: 'NM', anchor: [-2400, 1650], depotColor: 0xc98e5a, route: 'pecos' },
@@ -604,36 +607,35 @@ export const SPACEPORT_POINTS = [
   [845, 14, 1717],
 ];
 
-// Durango & Silverton: a scenic balloon off the mainline at Durango.
-// Climbs high through the San Juans — bridges over gorges, tunnels through
-// ridges, cliff-side running — to Silverton, then sweeps home.
-const SILVERTON_LINE = [
-  [-4380, 42, -860],   // peel off Durango
-  [-4480, 46, -980],   // ── high bridge over the first gorge ──
-  [-4580, 50, -1120],
-  [-4680, 54, -1260],  // climbing the canyon wall
-  [-4760, 58, -1400],  // ── tunnel through the ridge ──
-  [-4840, 62, -1540],  // out the other side
-  [-4900, 66, -1680],  // running the cliff face
-  [-4920, 70, -1820],  // ── second high bridge ──
-  [-4880, 74, -1960],
-  [-4800, 76, -2080],  // ── second tunnel ──
-  [-4680, 78, -2160],  // Silverton
-  [-4540, 76, -2200],  // wide balloon around town
-  [-4400, 72, -2140],
-  [-4320, 66, -2000],
-  [-4280, 60, -1840],  // cliff-side coming down
-  [-4300, 54, -1680],  // ── third bridge ──
-  [-4360, 48, -1520],
-  [-4440, 44, -1360],
-  [-4480, 42, -1200],
-  [-4440, 40, -1040],
-  [-4360, 40, -900],   // gliding back to Durango
-];
-export const SILVERTON_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(-4350, -780) + 1),
-  ...SILVERTON_LINE,
-  ...ROUTE_POINTS.slice(rpIndex(-4350, -780) + 1),
+// Durango & Silverton: one mountain line, about as long as Bandera to Eagle Pass.
+// Northwest from Durango. One track. Silverton is the end, then they turn back.
+export const DS_POINTS = [
+  [-4380, 44, -980],
+  [-4790, 47, -1265],
+  [-5200, 50, -1550],
+  [-5533, 52, -1700],
+  [-5867, 54, -1850],
+  [-6200, 56, -2000],
+  [-6567, 57.7, -2117],
+  [-6933, 59.3, -2233],
+  [-7300, 61, -2350],
+  [-7700, 62.7, -2417],
+  [-8100, 64.3, -2483],
+  [-8500, 66, -2550],
+  [-8900, 67.7, -2467],
+  [-9300, 69.3, -2383],
+  [-9700, 71, -2300],
+  [-10067, 72.7, -2433],
+  [-10433, 74.3, -2567],
+  [-10800, 76, -2700],
+  [-11133, 77.3, -2867],
+  [-11467, 78.7, -3033],
+  [-11800, 80, -3200],
+  [-12250, 82, -3400],
+  [-12700, 84, -3600],
+  [-13050, 85.5, -3850],
+  [-13400, 87, -4100],
+  [-13570, 88, -4230],
 ];
 
 // tunnel bores: between these segment endpoints the mountain stays OVER the
@@ -649,8 +651,8 @@ export const TUNNELS = [
   { x1: -1500, z1: -1980, x2: -2200, z2: -2020, r: 16 }, // Eagle Pass line, through the peaks
   { x1: -962, z1: 1080, x2: -1010, z2: 1265, r: 16 },  // Aspen ridge
   { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
-  { x1: -4760, z1: -1400, x2: -4840, z2: -1540, r: 16 }, // Silverton ridge
-  { x1: -4800, z1: -2080, x2: -4680, z2: -2160, r: 16 }, // Silverton upper tunnel
+  { x1: -8500, z1: -2550, x2: -8900, z2: -2467, r: 16 }, // D&S ridge
+  { x1: -10433, z1: -2567, x2: -10800, z2: -2700, r: 16 }, // D&S upper bore
 ];
 
 // little airports — fly between them to cross the map in style.
@@ -737,12 +739,6 @@ export const JUNCTIONS = [
     appliesRoutes: ['main'],
   },
   {
-    name: 'Durango Junction', point: [-4350, -780],
-    branchRoute: 'silverton', branchLabel: 'Durango & Silverton',
-    joinPoint: [-4200, -560],
-    appliesRoutes: ['main'],
-  },
-  {
     name: 'North Star Junction', point: [1650, -150],
     branchRoute: 'northstar', branchLabel: 'North Star Loop',
     joinPoint: [1400, -185],
@@ -788,7 +784,8 @@ export const ZONES = [
   { name: 'Cape Texas Spaceport', test: (x, z) => z > 1500 && x > 250 && x < 1050 },
   { name: 'Telluride Box Canyon', test: (x, z) => x < -3000 && z < -900 },
   { name: 'Durango', test: (x, z) => Math.hypot(x + 4350, z + 780) < 180 },
-  { name: 'Silverton', test: (x, z) => Math.hypot(x + 4680, z + 2160) < 160 },
+  { name: 'Silverton', test: (x, z) => Math.hypot(x + 13400, z + 4100) < 180 },
+  { name: 'Cascade', test: (x, z) => Math.hypot(x + 9700, z + 2300) < 160 },
   { name: 'San Juan High Country', test: (x, z) => x < -2150 && z < -700 },
   { name: 'Aspen', test: (x, z) => x > -1560 && x < -940 && z > 1180 && z < 1640 },
   { name: 'Piney Northwoods', test: (x, z) => z < -800 && x < 1400 },
@@ -882,7 +879,10 @@ export const FLAT_PADS = [
   { x: 320, z: 1290, r: 140, y: 9 },     // San Antonio
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: -4350, z: -780, r: 100, y: 40 },  // Durango
-  { x: -4680, z: -2160, r: 90, y: 78 },  // Silverton
+  { x: -13400, z: -4100, r: 110, y: 87 }, // Silverton
+  { x: -7300, z: -2350, r: 70, y: 61 },
+  { x: -9700, z: -2300, r: 70, y: 71 },
+  { x: -11800, z: -3200, r: 70, y: 80 },
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
   { x: -4680, z: -1980, r: 160, y: 56 }, // Telluride Mesa Strip — south of town, off the mine
@@ -981,9 +981,9 @@ export const TRESTLES = [
   { x: 2380, z: 1752, r: 60, depth: 5 },
   { x: 2372, z: 1645, r: 60, depth: 5 },
   { x: -3960, z: 1182, r: 95, depth: 22, floor: -6 }, // the Grand Canyon — Arizona's high bridge
-  { x: -4480, z: -980, r: 55, depth: 14 },   // Silverton — first gorge bridge
-  { x: -4920, z: -1820, r: 60, depth: 16 },  // Silverton — high canyon bridge
-  { x: -4300, z: -1680, r: 50, depth: 12 },  // Silverton — return bridge
+  { x: -8100, z: -2483, r: 50, depth: 12 },  // D&S small falls bridge
+  { x: -9700, z: -2300, r: 70, depth: 18 },  // Cascade — the big waterfall gorge
+  { x: -11133, z: -2867, r: 46, depth: 10 }, // D&S second small falls
   { x: -405, z: 1610, r: 55, depth: 16 },   // Wimberley — the Cypress Creek viaduct
   { x: -150, z: 1898, r: 62, depth: 8, floor: 33 }, // Wimberley — the spiral crossover (two heights)
 ];

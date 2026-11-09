@@ -294,6 +294,13 @@ export function heightRaw(x, z) {
     // sitting on the rails.
     if (x > -1720 && x < -980 && z > 740 && z < 980) h = 17;
   }
+  // San Juan mountains for the Durango & Silverton. High country, not desert.
+  if (x < -4200 && x > -15200 && z < -700 && z > -4750) {
+    const ridge = 78 + 32 * fbm(x * 0.0021 + 4.2, z * 0.0021, 3);
+    const k = smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x))
+      * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z));
+    if (k > 0) h = lerp(h, ridge, k);
+  }
   return h;
 }
 

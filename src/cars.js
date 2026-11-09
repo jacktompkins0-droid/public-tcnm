@@ -872,6 +872,13 @@ function createGame(ctx, env) {
   }
 
   // HUD state read by main.js's prompt/panel block
+  function shove(x, z) {
+    if (!g.active) return;
+    g.pos.x = x;
+    g.pos.z = z;
+    g.v = 0;
+  }
+
   function state() {
     return {
       name: g.name,
@@ -927,7 +934,7 @@ function createGame(ctx, env) {
   }
 
   return {
-    start, exit, update, updateCamera, onKeyDown, state, summonAndStart,
+    start, exit, update, updateCamera, onKeyDown, state, summonAndStart, shove,
     get active() { return g.active; },
   };
 }

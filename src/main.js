@@ -8,7 +8,6 @@ import {
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
-  SILVERTON_POINTS,
   WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS, EAGLE_BYPASS_POINTS,
   PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
 } from './route.js';
@@ -56,7 +55,7 @@ import {
   buildOldCoach, buildPumpkin, buildWellCar, buildGoose,
 } from './stock.js';
 import {
-  buildK36, buildK36Tender, buildDSCoach, buildTexasSpecialLoco, buildTexasSpecialCoach,
+  buildK36, buildK36Tender, buildDSCoach, buildDSOpenAir, buildTexasSpecialLoco, buildTexasSpecialCoach,
   buildBigBoy, buildBigBoyTender, buildBumblebee, buildRPOCar, buildOreLoco, buildOreHopper,
   buildElectricLoco, buildAutorack, buildCarnivalLoco, buildCarnivalCar, buildSubwayCar, buildPlow,
   buildMineSubwayConsist, buildShadowMetroConsist, buildCookieLoco, buildCookieTender, buildCookieCar,
@@ -118,10 +117,12 @@ import { buildMining } from './mining.js';
 import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js';
 import { Train, SmokePool, emitSmoke } from './train.js';
 import { NpcController } from './npc.js';
+import { startDurango, buildDsTracks } from './durango.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
   initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
+  toggleDsSchedule, dsScheduleOpen, hideDsSchedule, setDsSchedule,
   showCouplePrompt, hideCouplePrompt, couplePromptOpen, showUncoupleButton,
   showHowTo, hideHowTo, howToOpen,
   initMap, updateMap, setMapVisible, mapVisible, setMapEnlarged, mapEnlarged,
@@ -265,7 +266,8 @@ const tableSummit = new TrackTable(SUMMIT_POINTS);                     // Snowri
 const tableCoast = new TrackTable(COAST_POINTS);                       // Gulf Coast balloon loop
 const tableSouth = new TrackTable(SOUTH_POINTS);                       // Hill Country grand loop
 const tableTelluride = new TrackTable(TELLURIDE_POINTS);               // Telluride Extension loop
-const tableSilverton = new TrackTable(SILVERTON_POINTS);               // Durango & Silverton scenic
+const dsTracks = buildDsTracks();
+const tableSilverton = dsTracks.table;                                 // Durango & Silverton, one way up
 const tableHeritage = new TrackTable(HERITAGE_POINTS);                 // Telluride Heritage Railroad
 const tableNorthstar = new TrackTable(NORTHSTAR_POINTS);               // North Star Loop
 const tablePecos = new TrackTable(PECOS_POINTS);                       // Pecos Valley Railway (standalone)
@@ -648,7 +650,8 @@ const eagleYard = [];
 // --- the world --------------------------------------------------------------------
 const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
-  tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton, tableHeritage,
+  tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
+  dsTracks.siding, dsTracks.wye, ...dsTracks.yards, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
@@ -1503,6 +1506,7 @@ const tableHeart = (() => {
   initMap([
     // the main loop — bright
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.9)', width: 3, role: 'main' },
+    { pts: sample(tableSilverton, 0, tableSilverton.L, 40), color: 'rgba(255,140,40,0.95)', width: 2.2 },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2.4, role: 'main' },
@@ -1715,6 +1719,30 @@ for (const y of eagleYard) {
     target: { table: tableSouth, s: aspenBranch.joinAt.mainS },
     label: 'Back on the line!',
   });
+}
+
+// Durango & Silverton leaves the main line at Durango. The switch stays on the
+// main unless you throw it. Backing down the start of the branch returns you.
+{
+  const sMain = tableWB.closestS(-4350, -780);
+  const sOn = Math.min(36, tableSilverton.L * 0.01);
+  const stand = buildSwitchStand(scene, tableWB, sMain);
+  tableWB.posAt(sMain, _v1);
+  tableSilverton.posAt(sOn, _v2);
+  junctions.push({
+    name: 'Durango Junction', branchLabel: 'Durango & Silverton',
+    x: _v1.x, z: _v1.z, state: 'main', stand,
+    entries: [{ table: tableWB, s: sMain, branch: { table: tableSilverton, s: sOn }, straight: null }],
+  });
+  reverseExits.push({
+    table: tableSilverton, s: Math.max(12, sOn - 4),
+    target: { table: tableWB, s: sMain },
+  });
+  const dsLink = new OpenTrack([
+    [_v1.x, _v1.y, _v1.z],
+    [_v2.x, _v2.y, _v2.z],
+  ], 24, true);
+  scene.add(buildTrackMeshes(dsLink, { closed: false }));
 }
 
 connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
@@ -2219,7 +2247,7 @@ const ROSTER = [
   },
   {
     id: 'durango', name: 'Durango & Silverton', desc: 'Famous Colorado narrow gauge', color: '#f59f1b',
-    make: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach(), buildDSCoach()],
+    make: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach(), buildDSOpenAir()],
     opts: { maxAccel: 0.5, maxBrake: 1.4, maxSpeed: 16 }, cruise: 13,
   },
   {
@@ -3733,6 +3761,7 @@ function checkSpyMission(dt) {
 // --- train management ------------------------------------------------------------------
 const MAX_TRAINS = 100;
 const trains = [];        // { train, def, controller, permanent? }
+let dsFx = null;
 let activeEntry = null;
 
 const _stopProbe = new THREE.Vector3();
@@ -5197,6 +5226,18 @@ const player = new Player();
 player.spawn(stations[0].x, stations[0].z);
 scene.add(player.group);
 
+dsFx = startDurango({
+  scene,
+  tracks: dsTracks,
+  trains,
+  makeSteam: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach(), buildDSOpenAir()],
+  makeDiesel: () => [buildBumblebee(), buildDSCoach(), buildDSCoach()],
+  toast,
+  nightness: () => weatherFx.state.nightness,
+  setMode,
+  player,
+});
+
 // handheld flashlight. F while walking or riding. The beam follows where you look.
 const flash = new THREE.SpotLight(0xfff1c8, 0, 42, 0.62, 0.42, 0.55);
 flash.castShadow = false;
@@ -5655,6 +5696,7 @@ function setMode(m) {
   if (m === 'f1watch') { rig.mode = 'chase'; } // the Vegas race drives the camera
   if (m === 'car') { rig.mode = 'chase'; }    // street cars drive the camera itself
   if (m === 'operate') { rig.mode = 'chase'; } // the construction operator drives the camera itself
+  if (m === 'atv') { rig.mode = 'chase'; rig.wantDist = 9; }
 }
 
 function startVegasWatch() {
@@ -7102,6 +7144,7 @@ function toggleAutopilot() {
 }
 
 let sTapAt = 0;
+let dTapAt = 0;
 window.addEventListener('keydown', (e) => {
   // Room chat / any text field: don't drive the train while typing
   const typing = isChatFocused()
@@ -7115,6 +7158,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
   keys.add(e.code);
   if (e.code === 'KeyS') sTapAt = performance.now();
+  if (e.code === 'KeyD') dTapAt = performance.now();
   ensureAudio();
 
   // 🔐 the cipher keypad owns every key while it's up (digits / ⌫ / Enter / Esc)
@@ -7164,6 +7208,7 @@ window.addEventListener('keydown', (e) => {
     if (hideUi.open) { hideUi.toggle(false); return; }
     if (mapEnlarged()) setMapEnlarged(false);
     if (scheduleOpen()) hideSchedule();
+    if (dsScheduleOpen()) hideDsSchedule();
     if (spawnMenuOpen()) hideSpawnMenu();
     if (teleportMenuOpen()) hideTeleportMenu();
     if (storeMenuOpen()) hideStoreMenu();
@@ -7310,9 +7355,12 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE') tryExitShip();
   } else if (mode === 'rocket') {
     if (e.code === 'KeyE') tryExitRocket();
+  } else if (mode === 'atv') {
+    if (e.code === 'KeyE' && dsFx) dsFx.hopOff();
   } else if (mode === 'walk') {
     if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyR') enterRoadster();
+    if (e.code === 'KeyH' && dsFx) dsFx.summon();
     if (e.code === 'KeyE' && nearestAction) nearestAction.go();
   } else if (mode === 'fly') {
     if (flight && flight.manual) {
@@ -7368,7 +7416,13 @@ window.addEventListener('keyup', (e) => {
     toggleSchedule();
     if (scheduleOpen()) refreshArrivals();
   }
+  if (e.code === 'KeyD' && mode === 'walk' && dTapAt && performance.now() - dTapAt < 220
+      && !spawnMenuOpen() && !teleportMenuOpen() && !storeMenuOpen()) {
+    toggleDsSchedule();
+    if (dsScheduleOpen()) refreshDsSchedule();
+  }
   sTapAt = 0;
+  dTapAt = 0;
 });
 // If you open chat mid-sprint, drop held keys so the avatar stops walking
 document.addEventListener('focusin', (e) => {
@@ -8408,6 +8462,10 @@ function scanInteractions() {
     }
   }
 
+  if (dsFx) {
+    const act = dsFx.scan(_pw.x, _pw.z);
+    if (act && bestD > 8) nearestAction = act;
+  }
   setPrompt(nearestAction ? nearestAction.label :
     (!rig.locked && !rig.hasLooked ? 'Walk with WASD — click or drag the screen to look around' : ''));
 }
@@ -8884,6 +8942,17 @@ function refreshArrivals() {
   setSchedule(rows);
 }
 
+function refreshDsSchedule() {
+  if (!dsFx) return;
+  const r = dsFx.rows();
+  setDsSchedule(
+    `<div class="sched-name" style="border-color:#f2c12e">Durango & Silverton</div>` +
+    `<div class="sched-stop"><span>Steam train</span><em>${r.steam}</em></div>` +
+    `<div class="sched-stop"><span>Rio Grande diesel</span><em>${r.diesel}</em></div>` +
+    `<div class="sched-empty">${r.note}</div>`
+  );
+}
+
 let clockTick = 0;
 
 function frame() {
@@ -8929,6 +8998,9 @@ function frame() {
       }
     }
     if (moveDir.lengthSq() > 0.001) rig.follow(dt, player.facing + Math.PI, 0.32, 2.2);
+  } else if (mode === 'atv' && dsFx) {
+    const yaw = dsFx.drive(dt, keys);
+    if (yaw != null) rig.follow(dt, yaw + Math.PI, 0.28, 2);
   } else if (mode === 'drive' && driveInRoom && activeEntry && player.riding) {
     rig.moveBasis(camFwd);
     moveDir.set(0, 0, 0);
@@ -8963,10 +9035,17 @@ function frame() {
   if (mode === 'golf') golfGame.update(dt);
   if (mode === 'kart') kartGame.update(dt);
   if (mode === 'car') carGame.update(dt);
+  if (dsFx && carGame.active) {
+    const st = carGame.state();
+    dsFx.blockIfNeeded('car', st.x, st.z, () => {
+      carGame.shove(st.x - Math.sin(st.yaw) * 2.4, st.z - Math.cos(st.yaw) * 2.4);
+    });
+  }
   if (mode === 'operate') constructionGame.update(dt);
   vegasFx.update(dt, camera.position.x, camera.position.z);
 
   BB('trains');
+  if (dsFx) dsFx.update(dt);
   // trains: player-driven, autopilot, and driverless runaways
   byTable.clear();
   for (const e of trains) {
@@ -8981,6 +9060,10 @@ function frame() {
     if (e.mpRemote) {
       train.spinWheels(dt);
       emitSmoke(smoke, train, dt, Math.abs(train.v) > 0.5 || train.throttleNotch > 0);
+      continue;
+    }
+    if (e.dsAi) {
+      emitSmoke(smoke, train, dt, Math.abs(train.v) > 0.3);
       continue;
     }
     // a freight car with no engine stays where it was set out
@@ -9417,7 +9500,8 @@ function frame() {
     focus.y += 30;
     rig.update(dt, focus, null);
   } else {
-    if (mode === 'drive' && activeEntry) focus.copy(activeEntry.train.loco.group.position);
+    if (mode === 'atv' && dsFx) dsFx.focus(focus);
+    else if (mode === 'drive' && activeEntry) focus.copy(activeEntry.train.loco.group.position);
     else if (mode === 'boat' && boatRide) {
       focus.copy(boatRide.group.position);
       focus.y += boatRide.helm.y * 0.55;
@@ -9467,6 +9551,7 @@ function frame() {
     clockTick = 0;
     setClock(formatGameTime(weatherFx.state.timeOfDay));
     if (scheduleOpen()) refreshArrivals();
+    if (dsScheduleOpen()) refreshDsSchedule();
   }
   if (mode === 'drive' && activeEntry) {
     const train = activeEntry.train;

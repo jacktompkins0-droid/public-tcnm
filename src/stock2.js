@@ -215,6 +215,28 @@ export function buildDSCoach() {
   return { group, wheels, length: 11, bogieSpacing: 7.6, topY: 3.85, seat: { x: 1.1, y: 1.25, z: 5.1 } };
 }
 
+// Open-air car for the back of the Durango train. Benches, no roof.
+export function buildDSOpenAir() {
+  const group = new THREE.Group();
+  const wheels = [];
+  const ORANGE = 0xf57f17;
+  const parts = [
+    { geo: B(2.4, 0.3, 11), color: BLACK, y: 1.0 },
+    { geo: B(2.5, 0.7, 10.2), color: ORANGE, y: 1.45 },
+    { geo: B(2.2, 0.35, 8.6), color: 0x6b4a2e, y: 1.85 },
+    { geo: B(0.12, 0.7, 10.2), color: ORANGE, x: 1.2, y: 1.9 },
+    { geo: B(0.12, 0.7, 10.2), color: ORANGE, x: -1.2, y: 1.9 },
+  ];
+  for (let i = -3; i <= 3; i++) {
+    parts.push({ geo: B(2.0, 0.28, 0.7), color: 0xc4a574, y: 2.05, z: i * 1.25 });
+    parts.push({ geo: B(2.0, 0.45, 0.12), color: 0x8a6238, y: 2.3, z: i * 1.25 - 0.28 });
+  }
+  group.add(bodyMesh(parts));
+  addBogie(group, wheels, 3.8, 0.36);
+  addBogie(group, wheels, -3.8, 0.36);
+  return { group, wheels, length: 11, bogieSpacing: 7.6, topY: 2.6, seat: { x: 0.4, y: 1.35, z: -4.2 } };
+}
+
 // =============================== TEXAS SPECIAL ==============================
 // "Texas Special" streamlined F-unit: bright red with stainless flanks
 export function buildTexasSpecialLoco() {
