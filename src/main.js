@@ -8,6 +8,7 @@ import {
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
+  SILVERTON_POINTS,
   WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS, EAGLE_BYPASS_POINTS,
   PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
 } from './route.js';
@@ -264,6 +265,7 @@ const tableSummit = new TrackTable(SUMMIT_POINTS);                     // Snowri
 const tableCoast = new TrackTable(COAST_POINTS);                       // Gulf Coast balloon loop
 const tableSouth = new TrackTable(SOUTH_POINTS);                       // Hill Country grand loop
 const tableTelluride = new TrackTable(TELLURIDE_POINTS);               // Telluride Extension loop
+const tableSilverton = new TrackTable(SILVERTON_POINTS);               // Durango & Silverton scenic
 const tableHeritage = new TrackTable(HERITAGE_POINTS);                 // Telluride Heritage Railroad
 const tableNorthstar = new TrackTable(NORTHSTAR_POINTS);               // North Star Loop
 const tablePecos = new TrackTable(PECOS_POINTS);                       // Pecos Valley Railway (standalone)
@@ -283,7 +285,7 @@ const tableEagleBypass = new TrackTable(EAGLE_BYPASS_POINTS);       // around Ea
 const tablesByRoute = {
   main: tableWB, short: tableShort, high: tableHigh,
   woods: tableWoods, summit: tableSummit, coast: tableCoast, south: tableSouth,
-  telluride: tableTelluride, northstar: tableNorthstar, pecos: tablePecos,
+  telluride: tableTelluride, silverton: tableSilverton, northstar: tableNorthstar, pecos: tablePecos,
   gulf2: tableGulf2, trolley: tableTrolley, aspen: tableAspen, houston2: tableHouston2,
   arizona: tableArizona, arena: tableArena, spaceport: tableSpaceport, wimberley: tableWimberley,
   utahmain: tableUtahMain, pacific: tablePacific, wyoming: tableWyoming, montana: tableMontana,
@@ -646,7 +648,7 @@ const eagleYard = [];
 // --- the world --------------------------------------------------------------------
 const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
-  tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableHeritage,
+  tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
@@ -765,8 +767,8 @@ buildYardAndIndustries(scene, tableWB, stations.slice(0, 6));
 const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || stations[0];
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
-  tableTelluride, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, ...connectors.tables, ...eagleYard.map(y => y.table)]);
+  tableTelluride, tableSilverton, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
+buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...connectors.tables, ...eagleYard.map(y => y.table)]);
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
