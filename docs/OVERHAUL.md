@@ -49,8 +49,27 @@ up the code knows where things stand. Branch: `realism-overhaul`.
 - A dispatcher's office you can walk into, with a board showing the dispatcher's reasoning.
 - A radio on the **L** key to hear trains and dispatcher talking.
 
-**Bugs**
+**Durango (added later)**
+- Durango has ONLY the Durango & Silverton — no other railroad reaches it (like the real town).
+  You get there by bus from Eagle Pass, or you drive.
+- Durango town built like the new Austin (buildings packed along the streets), but old buildings.
+- The Durango & Silverton runs through the town for the first stretch after the depot.
+- The Durango yard should look like the real one (depot, roundhouse and turntable, car shop, yard tracks).
+
+**Bugs / feel**
 - People sinking into the ground.
+- Walking should be much smoother.
+- The whole game should feel less glitchy and less slow.
+- Stations and boarding must be above ground (tunnels only between stations).
+- Where a line has to go through a mountain: a real tunnel you can walk into.
+
+**New features (added later)**
+- Driverless taxis in Austin that NPCs ride; call one to where you stand with **Z** (B is photo mode).
+- A maps screen on **G**: type a place name, get directions by train and by car. Keep teleport inside it.
+  Own name and look — not Google's.
+- Riding a train puts you inside THAT train: walk car to car, lie on beds, look at cargo,
+  walk into the engine for the controls.
+- The Siemens Charger must look like the real one; every train gets a quality pass.
 
 ## Real Durango & Silverton reference (used for the rebuild)
 
@@ -72,6 +91,26 @@ up the code knows where things stand. Branch: `realism-overhaul`.
 - In the browser console: `TCNM.diag({minRadius: 60})` lists tight curves and buried track per line;
   `TCNM.blockerDiag()` lists track that runs through buildings; `TCNM.gfx.topDown(x, z, half)` and
   `TCNM.gfx.snap(px,py,pz, tx,ty,tz)` draw quick debug views.
+- `await TCNM.overlap()` is the overlap checker: ground over rails, two tracks in the same place,
+  buildings on rails. Its numbers are what "nothing overlaps" is judged by.
+- `TCNM.crossingsFx.list` is every road/rail crossing the game found by itself.
+
+## How some of the new parts work (read before changing them)
+
+- **Curves** (`src/align.js`): every railway table is built with a minimum radius. Points where
+  routes split or join are pinned and share one tangent, so two tables that share rails are identical there.
+- **Tunnels** (`autoBores` / `buildBores`): a tunnel follows its track for any length and any curve;
+  it is lined, lit and walkable, and the hill stays whole above it.
+- **Crossings**: nobody lists them. `roads.js` walks every road and makes a crossing wherever it
+  meets rails on the level (tracks close together become one wide crossing). `crossings.js` builds the
+  deck, masts, gates and bell, and its `active` flag is what road traffic obeys.
+- **Switches** (`Train.link`): a train changes track nose first; the cars behind stay on the old
+  track until they have rolled through the switch. Without this the tail snapped sideways at every merge.
+- **Austin** (`src/austin.js`, grid in `AUSTIN_GRID` in route.js): streets, lots and buildings are generated
+  and drawn as about fifteen batched meshes (`CityBatch` in gfx/city.js). A building is only placed if
+  every part of its lot is at least 5.3 m from the nearest track centre line.
+- **Branch tables pass their own junction twice** when they come home along the main line; `via` and
+  `mergeAt` on a JUNCTIONS entry tell the two passes apart (see `branchSpan` in main.js).
 
 ## Status
 
@@ -92,12 +131,29 @@ Updated at each tested milestone.
 | People sinking: four platforms were registered with a missing argument (fairgrounds, Hadley Park, Spy HQ ×2) | Fixed, tested |
 | Track: no mountains over rails — terrain rule + automatic trestles where lines cross | Done, tested; cuttings are deep in places |
 | Loading time | About 5× faster (the terrain now finds nearby track through a grid) |
-| Austin street grid | First version; being replaced by the through-line city |
-| Track: curve radius everywhere | In progress |
-| Road / rail crossings everywhere (bridge, or lights + bell + gates) | Hardware exists for the listed crossings; automatic placement + bell not started |
-| Austin through line, dense downtown | Not started |
-| Durango & Silverton rebuild + dispatcher + radio (L) | Not started |
-| Real-shape pass on the other real trains | Not started |
+| Track: curve radius | Main line, Summit, Telluride approach, High Line, the whole east end: 85–100 m or wider. Still tight: the little loop spurs, North Star, Wimberley, Hill Country junctions, Telluride box canyon, Heritage loop, Eagle bypass, the short connectors. Durango & Silverton waits for its rebuild |
+| Walk-in tunnels that follow the track; Heart Line (the way west) brought to the surface | Built; the Heart Line's stations have not been re-checked since |
+| Road / rail crossings everywhere (lights + bell + gates, found automatically) | Done, tested: 15 crossings, gates and lights seen working with a train passing. The bell has not been heard (no sound in the test rig) |
+| Austin: main line through downtown, station, Lady Bird Lake bridges | Done, tested |
+| Austin: dense downtown (436 buildings, 54 towers), Capitol, 6th Street, park, lakefront | Done, tested. Cars are still the old blocky ones; no pedestrians yet |
+| Trains changing track without the tail snapping | Done, tested on the Houston and Gulf Coast lines (was up to 9 m of snap, now none) |
+| Shade no longer navy blue (paler sky used for fill light) | Done |
+| Overlap checker (`TCNM.overlap()`) | Built. East end: clean except where a branch crosses the second main track on the level at its junction. West: about 190 spots still listed (see "Known problems") |
+| Speed: frame cost measured — about 7.6 million triangles a frame, mostly trees and track ties | Measured, NOT fixed yet (next) |
+| Smoother walking | Not started (next) |
+| Driverless taxis (Z), maps screen (G) | Not started |
+| Durango & Silverton rebuild, Durango-only, old town, real yard, bus from Eagle Pass, dispatcher + radio (L) | Not started |
+| Siemens Charger rebuild; quality pass on every train; better track (rails, ties, ballast) | Not started |
+| Walk-through train interiors | Not started |
 | Couplers on every car | Amtrak only so far |
 | Remaining blocky things (stations, houses, vehicles, props) | Not started |
 | HUD polish, character picker | Not started |
+
+## Known problems (honest list)
+
+- At junctions on the double-track main line, a branch leaving one track crosses the other on the level.
+- West of Eagle Pass the overlap checker still lists track-on-track spots (yard leads at Eagle Pass,
+  the Telluride yard, short connectors meeting lines at sharp angles) and 50-odd small buildings or
+  fences on rails (Telluride depot area, Durango, a farm shed, the Lego factory, end-of-track bumpers).
+- Lake bridges at Austin are timber trestles (the automatic bridge builder); a steel girder bridge would suit better.
+- The bell at crossings only rings once the player has made some other sound (browser rule).

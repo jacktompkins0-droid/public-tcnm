@@ -1,30 +1,46 @@
 // track.js — track curve sampling table, spatial grid, and rail/tie/ballast meshes
 import * as THREE from 'three';
 import { wrap, UP } from './util.js';
+import { buildAlignment, resample, declareRoutes, addPin, addPinZone } from './align.js';
+export { buildAlignment, fitProfile } from './align.js';
 
 const GRID_CELL = 64;
 
 // Precomputed arc-length table over a closed CatmullRom loop.
 // All train motion and terrain carving samples this.
 export class TrackTable {
-  constructor(points, samples = 8192) {
+  // opts.minRadius > 0 makes this a real railway line: its curves are widened to
+  // at least that radius and it follows the shared-junction rules in align.js.
+  // Without it (roads, flight paths…) the points are joined by a plain spline.
+  // opts.polyline = { x, y, z } builds the table straight from a ready-made line.
+  constructor(points, samples = 8192, opts = {}) {
     TrackTable.all.push(this);
     this.ctrl = points;
-    const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
-    const curve = new THREE.CatmullRomCurve3(vecs, true, 'centripetal', 0.5);
+    this.minRadius = opts.minRadius || 0;
     this.N = samples;
-    this.px = new Float32Array(samples); this.py = new Float32Array(samples); this.pz = new Float32Array(samples);
     this.tx = new Float32Array(samples); this.ty = new Float32Array(samples); this.tz = new Float32Array(samples);
     this.cum = new Float64Array(samples + 1);
-
-    let prev = curve.getPoint(0);
-    let total = 0;
-    for (let i = 0; i < samples; i++) {
-      const p = i === 0 ? prev : curve.getPoint(i / samples);
-      this.px[i] = p.x; this.py[i] = p.y; this.pz[i] = p.z;
-      if (i > 0) { total += p.distanceTo(prev); this.cum[i] = total; prev = p; }
+    this.notes = [];
+    if (opts.polyline || this.minRadius > 0) {
+      const line = opts.polyline || buildAlignment(points, { closed: true, minRadius: this.minRadius, shared: opts.shared !== false });
+      if (line.notes) this.notes = line.notes;
+      const r = resample(line.x, line.y, line.z, true, samples);
+      this.px = r.px; this.py = r.py; this.pz = r.pz;
+    } else {
+      const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
+      const curve = new THREE.CatmullRomCurve3(vecs, true, 'centripetal', 0.5);
+      this.px = new Float32Array(samples); this.py = new Float32Array(samples); this.pz = new Float32Array(samples);
+      for (let i = 0; i < samples; i++) {
+        const p = curve.getPoint(i / samples);
+        this.px[i] = p.x; this.py[i] = p.y; this.pz[i] = p.z;
+      }
     }
-    total += curve.getPoint(1).distanceTo(prev); // close the loop
+    let total = 0;
+    for (let i = 1; i < samples; i++) {
+      total += Math.hypot(this.px[i] - this.px[i - 1], this.py[i] - this.py[i - 1], this.pz[i] - this.pz[i - 1]);
+      this.cum[i] = total;
+    }
+    total += Math.hypot(this.px[0] - this.px[samples - 1], this.py[0] - this.py[samples - 1], this.pz[0] - this.pz[samples - 1]); // close the loop
     this.cum[samples] = total;
     this.L = total;
 
@@ -45,6 +61,26 @@ export class TrackTable {
       arr.push(i);
     }
   }
+
+  // A second track running exactly parallel to `src`, `lateral` metres to its
+  // left (negative = right), optionally running the other way round.
+  static parallel(src, lateral, reverse = false, samples = src.N) {
+    const n = src.N, x = new Array(n), y = new Array(n), z = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const l = Math.hypot(src.tx[i], src.tz[i]) || 1;
+      const k = reverse ? n - 1 - i : i;
+      // (tz, -tx) is left of travel
+      x[k] = src.px[i] + (src.tz[i] / l) * lateral; y[k] = src.py[i]; z[k] = src.pz[i] - (src.tx[i] / l) * lateral;
+    }
+    const t = new TrackTable(src.ctrl, samples, { polyline: { x, y, z } });
+    t.minRadius = src.minRadius;
+    return t;
+  }
+
+  // set-up for real railway lines (see align.js)
+  static declareRoutes(lists) { declareRoutes(lists); }
+  static addPin(x, z, r) { addPin(x, z, r); }
+  static addPinZone(x1, z1, x2, z2, r) { addPinZone(x1, z1, x2, z2, r); }
 
   _key(x, z) { return Math.floor(x / GRID_CELL) + '_' + Math.floor(z / GRID_CELL); }
 
@@ -110,23 +146,73 @@ export class TrackTable {
       const d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; bi = i; }
     }
-    return this.cum[bi];
+    return refineS(this, bi, x, z);
   }
+
+  // The same search, kept to one stretch of the line: sLo..sHi (which may run
+  // through s = 0). For lines that pass the same spot twice.
+  closestSIn(x, z, sLo, sHi) {
+    sLo = wrap(sLo, this.L); sHi = wrap(sHi, this.L);
+    const through = sLo > sHi;
+    let best = Infinity, bi = -1;
+    for (let i = 0; i < this.N; i++) {
+      const c = this.cum[i];
+      if (through ? (c < sLo && c > sHi) : (c < sLo || c > sHi)) continue;
+      const dx = this.px[i] - x, dz = this.pz[i] - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; bi = i; }
+    }
+    return bi < 0 ? this.closestS(x, z) : refineS(this, bi, x, z);
+  }
+}
+
+// The coarse searches above only look at samples. This finishes the job: the
+// exact s of the nearest point on the few track segments around sample bi, so
+// two tables that share a stretch of rail agree on where a switch is to the
+// centimetre (a train changing tables there must not lurch).
+function refineS(t, bi, x, z) {
+  const N = t.N, closed = !t.open;
+  let best = Infinity, bs = t.cum[bi];
+  for (let k = -2; k < 2; k++) {
+    let i = bi + k;
+    if (closed) i = (i + N) % N;
+    else if (i < 0 || i > N - 2) continue;
+    const j = closed ? (i + 1) % N : i + 1;
+    const ax = t.px[i], az = t.pz[i];
+    const dx = t.px[j] - ax, dz = t.pz[j] - az;
+    const L2 = dx * dx + dz * dz;
+    if (L2 < 1e-12) continue;
+    const f = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+    const ex = x - (ax + dx * f), ez = z - (az + dz * f);
+    const d2 = ex * ex + ez * ez;
+    if (d2 < best) { best = d2; bs = t.cum[i] + (t.cum[i + 1] - t.cum[i]) * f; }
+  }
+  return bs;
 }
 
 // An OPEN stretch of track (spur lines, yard tracks): same sampled-table
 // interface as TrackTable but with two dead ends instead of a loop.
 // Trains must never run past the ends — main.js enforces bumpers/transfers.
 export class OpenTrack {
-  constructor(points, samples = 1024, linear = false) {
+  // opts.minRadius > 0: a real railway track — curves widened to that radius.
+  // opts.fixed = [[i0, i1], …]: control-point ranges to leave untouched (a lead-in
+  // that must stay exactly on the main line it shares).
+  constructor(points, samples = 1024, linear = false, opts = {}) {
     TrackTable.allOpen.push(this);
     this.ctrl = points;
     this.open = true;
+    this.minRadius = opts.minRadius || 0;
+    this.notes = [];
     this.N = samples;
     this.px = new Float32Array(samples); this.py = new Float32Array(samples); this.pz = new Float32Array(samples);
     this.tx = new Float32Array(samples); this.ty = new Float32Array(samples); this.tz = new Float32Array(samples);
     this.cum = new Float64Array(samples + 1);
-    if (linear && points.length >= 2) {
+    if (opts.polyline || (this.minRadius > 0 && points.length >= 2)) {
+      const line = opts.polyline || buildAlignment(points, { closed: false, linear, minRadius: this.minRadius, fixed: opts.fixed || [] });
+      this.notes = line.notes || [];
+      const r = resample(line.x, line.y, line.z, false, samples);
+      this.px = r.px; this.py = r.py; this.pz = r.pz;
+    } else if (linear && points.length >= 2) {
       const segs = [];
       let total = 0;
       for (let i = 1; i < points.length; i++) {
@@ -243,7 +329,7 @@ export class OpenTrack {
       const d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; bi = i; }
     }
-    return this.cum[bi];
+    return refineS(this, bi, x, z);
   }
 
   // Same search, but only along the part of the track after minS.
@@ -257,7 +343,19 @@ export class OpenTrack {
       const d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; bi = i; }
     }
-    return bi < 0 ? this.L : this.cum[bi];
+    return bi < 0 ? this.L : Math.max(minS, refineS(this, bi, x, z));
+  }
+
+  closestSIn(x, z, sLo, sHi) {
+    let best = Infinity, bi = -1;
+    for (let i = 0; i < this.N; i++) {
+      const c = this.cum[i];
+      if (c < sLo || c > sHi) continue;
+      const dx = this.px[i] - x, dz = this.pz[i] - z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < best) { best = d2; bi = i; }
+    }
+    return bi < 0 ? this.closestS(x, z) : refineS(this, bi, x, z);
   }
 }
 

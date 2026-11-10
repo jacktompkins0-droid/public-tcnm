@@ -1,12 +1,13 @@
 // camera.js — pointer-lock orbit camera with walk / chase / cab modes
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
-import { heightAt, groundHeightAt, interiorAt } from './world.js';
+import { heightAt, groundHeightAt, interiorAt, boreAt } from './world.js';
 import { TUNNELS } from './route.js';
 import { GFX_CUT, CUT_HIDE } from './gfx/settings.js';
 
 // are we inside one of the mountain rail tunnels?
 function inRailTunnel(x, z) {
+  if (boreAt(x, z)) return true;
   for (const t of TUNNELS) {
     const dx = t.x2 - t.x1, dz = t.z2 - t.z1;
     const L2 = dx * dx + dz * dz || 1;

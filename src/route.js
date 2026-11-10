@@ -4,10 +4,11 @@
 
 export const ROUTE_POINTS = [
   // x, y(railhead height), z
-  [2045, 1.0, 18],      // the east loop — a smooth balloon end
-  [2072, 1.0, -32],     // east apex (Gulf Coast junction)
-  [2040, 1.0, -72],
-  [1960, 1.0, -88],
+  // The east end of the railroad is Austin: the line comes up the east side of
+  // downtown (see the end of this list), swings west here, and heads out
+  // across Texas. (It used to turn back in a tight little balloon at x≈2070.)
+  [2030, 1.1, -20],
+  [1970, 1.05, -72],
   [1900, 1.0, -90],     // Harbor Spur junction
   [1650, 1.5, -150],    // Bandera Junction, TX — yard & station
   [1400, 2.0, -185],
@@ -40,12 +41,10 @@ export const ROUTE_POINTS = [
   [-3600, 30.0, -280],
   [-3200, 28.0, -200],
   [-2800, 30.0, -120],
-  [-2400, 34.0, -40],
-  [-2100, 38.0, 40],
-  // back onto the summit and down
-  [-2012, 40.3, 10],    // west apex — a smooth summit U-turn
-  [-2060, 40.5, 52],
-  [-2040, 40.2, 95],
+  [-2400, 34.0, -40],   // Snowridge Junction — the Summit Line peels off to the south here
+  [-2100, 38.0, 40],    // (the Telluride Extension rejoins here)
+  // over the summit and down. (This used to hook back on itself in a tight
+  // zigzag left over from when the railroad ended here; now it runs straight on.)
   [-1995, 40.0, 100],   // (the Snowridge line rejoins here)
   [-1880, 38.0, 140],   // Eagle Pass Summit, CO
   // — descent: long sweeping S-curves down the south slopes —
@@ -61,9 +60,34 @@ export const ROUTE_POINTS = [
   [300, 5.0, 275],      // Salt Flat Spur junction
   [750, 3.5, 250],      // Six Flags Spur junction
   [1150, 2.5, 220],     // Raceway Spur junction
-  [1500, 2.0, 180],     // Austin Lead junction
-  [1800, 1.5, 110],
-  [1980, 1.0, 40],      // closes back to the east apex
+  // — Austin: the main line runs right through downtown, like the real one —
+  [1400, 2.3, 200],
+  [1520, 2.4, 215],     // a long easy curve round to the south
+  [1590, 2.6, 270],
+  // Downtown the rails sit on a low ballast bank (railhead 0.7 m above the
+  // streets), so every cross street climbs a short ramp to its crossing.
+  [1620, 2.7, 350],     // down the west side of downtown, street crossings all the way
+  [1620, 2.7, 400],     // Austin station
+  [1620, 2.7, 520],
+  [1620, 2.7, 640],
+  [1620, 2.7, 722],     // last street crossing (Cesar Chavez), then up onto the bridge…
+  [1620, 4.3, 796],     // …over Lady Bird Lake…
+  [1620, 3.9, 860],     // …and round the south bank on a 220 m curve
+  [1636.7, 3.6, 934.2],
+  [1684.4, 3.4, 1005.6],
+  [1755.8, 3.2, 1053.3],
+  [1840, 3.0, 1070],    // Gulf Junction — the Houston Line carries straight on east
+  [1924.2, 3.2, 1053.3],
+  [1995.6, 3.4, 1005.6],
+  [2043.3, 3.6, 934.2],
+  [2060, 3.9, 860],
+  [2060, 4.3, 796],     // back over the lake on the east bridge
+  [2060, 2.7, 722],
+  [2060, 2.7, 640],     // north up the east side of downtown
+  [2060, 2.7, 450],
+  [2060, 2.7, 300],     // (the Gulf Coast and Houston lines come back in here)
+  [2060, 2.1, 190],
+  [2060, 1.2, 70],      // Gulf Coast Junction
 ];
 
 // find the index of a control point by its x,z — keeps branch slices honest
@@ -119,6 +143,8 @@ export const STATIONS = [
   { name: 'Cheyenne', state: 'WY', anchor: [5200, 3400], depotColor: 0x9c2f2f, route: 'wyoming' },
   { name: 'Devils Tower', state: 'WY', anchor: [6480, 3680], depotColor: 0x8d8478, route: 'wyoming' },
   { name: 'Billings', state: 'MT', anchor: [7600, 4000], depotColor: 0x8d4034, route: 'montana' },
+  // (kept last: a few builders still pick the first six stations by position)
+  { name: 'Austin', state: 'TX', anchor: [1620, 400], depotColor: 0x6a8dc9, route: 'main' },
 ];
 
 // --- branch routes -----------------------------------------------------------
@@ -141,9 +167,11 @@ const HIGHLINE_POINTS = [
   [-1700, 50, -480],  // Silverpeak
   [-1850, 47, -395],
   [-1920, 44, -220],
-  [-1960, 42.2, -40],   // east of the summit line's departure
-  [-1940, 40.6, 70],
-  [-1925, 38.6, 126], // converging alongside the main into Eagle Pass
+  [-1992.5, 41.3, -40],
+  [-1978.8, 40.2, 38.7], // 125 m radius curve round to the east…
+  [-1968, 39.7, 71.8],
+  [-1948.6, 39.2, 100.6],
+  [-1921.9, 38.6, 123],  // …converging alongside the main into Eagle Pass
 ];
 
 // Short Loop: main line to the cutoff junction, across the cutoff, back along
@@ -229,55 +257,81 @@ export const WOODS_POINTS = [
 // LOOP (it crosses over itself on a trestle!) to the ski town, and swings
 // back down to the west apex.
 const SUMMIT_LINE = [
-  [-2080, 42.5, -30],
-  [-2180, 46, -70],
-  [-2320, 51, -40],
-  [-2460, 55, 0],
-  [-2580, 58, 30],     // spiral: pass UNDER here…
-  [-2700, 62, 90],
-  [-2820, 65, 40],
-  [-2880, 68, -60],
+  // Leaves the main at Snowridge Junction heading east, swings right through a
+  // wide half-circle (106 m radius) and climbs west along the south side of the
+  // main line to the foot of the spiral.
+  [-2351.5, 36.4, -14.3],
+  [-2322.3, 38.8, 32.1],
+  [-2320.3, 41.2, 87],
+  [-2345.9, 43.5, 135.5],
+  [-2392.4, 45.9, 164.6],
+  [-2447.2, 48.3, 166.7],
+  [-2530, 51.7, 148],
+  [-2610, 55.1, 120],
+  [-2700, 59, 90],     // spiral: pass UNDER here…
+  [-2820, 63, 40],
+  [-2880, 67, -60],
   [-2820, 72, -160],
   [-2690, 75, -170],
   [-2590, 77, -90],
   [-2600, 79, 10],
   [-2700, 82, 120],    // …and OVER here, 20m above your own track
   [-2780, 84, 180],    // Snowridge ski town
-  [-2862, 81, 225],
-  [-2890, 80, 278],
-  [-2812, 78, 318],
-  [-2700, 74, 330],
-  [-2520, 66, 330],
-  [-2360, 57, 290],
-  [-2220, 50, 220],
-  [-2120, 46, 150],
-  [-2090, 43.5, 85],  // gliding down beside the apex for the merge
+  // a wide loop (102 m radius) around the south side of town, then back east
+  [-2815, 84, 199.2],
+  [-2853.2, 81.9, 235.8],
+  [-2868, 79.9, 286.5],
+  [-2855.4, 77.8, 337.7],
+  [-2818.9, 75.8, 375.9],
+  [-2775.3, 74, 390.2],
+  [-2700, 71.2, 393],
+  [-2600, 67.2, 374],
+  [-2520, 63.9, 348],
+  [-2360, 57.3, 292],
+  [-2260, 52.8, 235],
+  [-2190, 49, 170],
+  [-2140, 46, 115],
+  [-2075, 43.2, 85],   // drawing alongside the main for the merge
 ];
 export const SUMMIT_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(-2012, 10) + 1),
+  ...ROUTE_POINTS.slice(0, rpIndex(-2400, -40) + 1),
   ...SUMMIT_LINE,
   ...ROUTE_POINTS.slice(rpIndex(-1995, 100)),
 ];
 
 // Gulf Coast Line: a balloon loop east of the apex — causeway over the
 // lagoon, Sandy Pier beach town, and back along the shore.
+// The tail the Gulf Coast and Houston lines share on their way back to Austin:
+// west from Sandy Pier, down round the airfield, and a wide half-circle into
+// the main line on the east side of downtown.
+const COAST_RETURN = [
+  [2480, 1.3, 130],
+  [2400, 1.3, 128],
+  [2322.2, 1.3, 160.2],  // 110 m radius, round to the south
+  [2290, 1.4, 238],
+  [2290, 1.7, 300],      // 115 m radius half-circle back to the north…
+  [2256.3, 2.2, 381.3],  // …climbing onto the downtown ballast bank: the loop swings through
+  [2175, 2.7, 415],      // the north-east corner of downtown Austin, over East Avenue and
+  [2093.7, 2.7, 381.3],  // 11th Street on gated crossings, before it meets the main line
+];
 const COAST_LINE = [
-  [2096, 1.0, -76],   // straight off the apex, no lurch
-  [2160, 1.0, -95],
-  [2300, 1.0, -90],
+  // off the east-side run, round to the east (120 m radius) and out along the shore
+  [2095.1, 1.1, -14.9],
+  [2180, 1.0, -50],
+  [2300, 1.0, -88],
   [2420, 1.2, -130],   // causeway over the lagoon
   [2540, 1.5, -110],   // Sandy Pier
   [2620, 1.5, -10],
-  [2600, 1.4, 90],
-  [2480, 1.3, 130],
-  [2330, 1.2, 100],
-  [2180, 1.1, 30],
-  [2040, 1.0, -50],
+  [2605, 1.4, 85],
+  ...COAST_RETURN,
 ];
+// The Gulf Coast line leaves at Gulf Coast Junction — the LAST main-line point —
+// and comes back in three points before it, so this loop runs the short
+// stretch (2060,300)→(2060,70) twice: once before leaving, once coming home.
 export const COAST_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(2072, -32) + 1),
+  ...ROUTE_POINTS.slice(0, rpIndex(2060, 70) + 1),
   ...COAST_LINE,
-  ...ROUTE_POINTS.slice(rpIndex(1900, -90)),
+  ...ROUTE_POINTS.slice(rpIndex(2060, 300)),
 ];
 
 // Hill Country Loop: south through the red-rock badlands, over the deep
@@ -363,8 +417,8 @@ export const WIMBERLEY_POINTS = [
 // TUNNEL clean through the mountain, and climbs the high country to the
 // box-canyon town of Telluride — then sweeps home over the bench.
 const TELLURIDE_LINE = [
-  [-1520, 21.5, -565],
-  [-1545, 22.5, -625], // river bridge
+  [-1515, 21.6, -590],
+  [-1575, 22.8, -655], // river bridge
   [-1640, 24.0, -720], // tunnel portal — into the dark!
   [-1950, 27.0, -820], // …and out the other side
   [-2250, 31.0, -900],
@@ -380,7 +434,13 @@ const TELLURIDE_LINE = [
   [-2550, 37.0, -750],
   [-2250, 34.0, -550],
   [-2120, 33.0, -420],
-  [-2030, 32.0, -300],
+  [-2076, 33.4, -300],
+  [-2125, 33.9, -208],
+  // 110 m radius curve round to the east, to meet the main line head-on
+  [-2171.6, 34.6, -119],
+  [-2184.5, 35.2, -67.5],
+  [-2170, 36, -12.5],
+  [-2145, 36.8, 17],
 ];
 export const TELLURIDE_POINTS = [
   ...ROUTE_POINTS.slice(0, rpIndex(-1450, -540) + 1),
@@ -553,19 +613,29 @@ export const ARENA_POINTS = [
 // side of the gap (east of the Austin airport), a turning loop at Houston, then
 // back up the other side and onto the main. Ride in and out, no reversing.
 const HOUSTON2_LINE = [
-  [1950, 1.4, 170], [2120, 1.3, 290], [2290, 1.2, 410], [2410, 1.15, 540],
-  [2465, 1.1, 700], [2470, 1.1, 890], [2458, 1.1, 1055],
-  // a wide, gentle turning loop at Houston (the widened gap = no track crossing)
-  [2425, 1.05, 1140], [2418, 1.0, 1220], [2480, 1.0, 1248], [2570, 1.0, 1245],
-  [2630, 1.05, 1185], [2648, 1.1, 1090],
-  // back up the east side of the gap and onto the main
-  [2655, 1.1, 1010], [2655, 1.1, 830], [2645, 1.15, 650], [2580, 1.2, 480],
-  [2450, 1.3, 320], [2280, 1.4, 185], [2090, 1.4, 90], [1995, 1.1, 50],
+  // straight on east from Gulf Junction, south of Austin, then down to Houston
+  [1960, 2.8, 1066],
+  [2080, 2.5, 1045],
+  [2200, 2.0, 1012],
+  [2315, 1.6, 1000],
+  [2392.8, 1.4, 1032.2],   // 110 m radius, round to the south
+  [2425, 1.2, 1110],
+  // the Houston loop (112 m radius). Its southern tip stops 10 m short of the
+  // Houston station yard, which lies alongside the Gulf line just below it.
+  [2425, 1.4, 1127],
+  [2457.8, 2.1, 1206.2],
+  [2537, 2.6, 1239],       // (climbs to the level of the Gulf line and the yard beside it)
+  [2616.2, 2.1, 1206.2],
+  [2649, 1.4, 1127],
+  // back north up the shore to meet the Gulf Coast line at Sandy Pier
+  [2652, 1.1, 1010], [2655, 1.1, 830], [2645, 1.15, 650], [2640, 1.2, 480],
+  [2625, 1.25, 330], [2590, 1.3, 215], [2535, 1.3, 155],
+  ...COAST_RETURN,
 ];
 export const HOUSTON2_POINTS = [
-  ...ROUTE_POINTS.slice(0, rpIndex(1800, 110) + 1),
+  ...ROUTE_POINTS.slice(0, rpIndex(1840, 1070) + 1),
   ...HOUSTON2_LINE,
-  ...ROUTE_POINTS.slice(rpIndex(1980, 40)),
+  ...ROUTE_POINTS.slice(rpIndex(2060, 300)),
 ];
 
 // the Grand Canyon Railway: Arizona's standalone loop in the far southwest —
@@ -666,7 +736,6 @@ export const TUNNELS = [
   { x1: -1500, z1: 290, x2: -1310, z2: 360, r: 20, wide: true },   // south slope, coming down
   // single-track mountain lines
   { x1: -1330, z1: -370, x2: -1600, z2: -462, r: 16 }, // Silverpeak High Line
-  { x1: -2320, z1: -40, x2: -2580, z2: 30, r: 16 },    // Snowridge climb
   { x1: -1500, z1: -1980, x2: -2200, z2: -2020, r: 16 }, // Eagle Pass line, through the peaks
   { x1: -962, z1: 1080, x2: -1010, z2: 1265, r: 16 },  // Aspen ridge
   { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
@@ -690,7 +759,9 @@ export const AIRPORTS = [
   // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
   { id: 'bandera', name: 'Bandera Regional', x: 900, z: 90, yaw: 1.3, jet: 'netjets' },
   // east of the beach, clear of the Houston Line balloon
-  { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2140, z: 240, yaw: 0.8, jet: 'nicholas' },
+  // moved north of the shore line: its old spot is where the main line now
+  // runs up the east side of Austin
+  { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2480, z: -310, yaw: 1.2, jet: 'nicholas' },
   { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1700, yaw: 1.8 },
   { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1250, yaw: 0.4 },
   { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
@@ -736,15 +807,19 @@ export const JUNCTIONS = [
     appliesRoutes: ['main'],
   },
   {
-    name: 'Snowridge Junction', point: [-2012, 10],
+    name: 'Snowridge Junction', point: [-2400, -40],
     branchRoute: 'summit', branchLabel: 'Snowridge Summit Line',
     joinPoint: [-1995, 100],
     appliesRoutes: ['main'],
   },
   {
-    name: 'Gulf Coast Junction', point: [2072, -32],
+    name: 'Gulf Coast Junction', point: [2060, 70],
     branchRoute: 'coast', branchLabel: 'Gulf Coast Line',
-    joinPoint: [1900, -90],
+    // the loop passes its own junction twice (see COAST_POINTS): `via` is a spot
+    // on the branch just after the switch, `mergeAt` is where its rails meet
+    // the main again, and the train is handed back to the main at joinPoint
+    via: [2180, -50], mergeAt: [2060, 300],
+    joinPoint: [2030, -20],
     appliesRoutes: ['main'],
   },
   {
@@ -766,9 +841,10 @@ export const JUNCTIONS = [
     appliesRoutes: ['main'],
   },
   {
-    name: 'Houston Junction', point: [1800, 110],
+    name: 'Houston Junction', point: [1840, 1070],
     branchRoute: 'houston2', branchLabel: 'Houston Line',
-    joinPoint: [1980, 40],
+    mergeAt: [2480, 130],   // from here it shares the Gulf Coast line's track home
+    joinPoint: [2060, 300],
     appliesRoutes: ['main'],
   },
   {
@@ -828,7 +904,9 @@ export const ZONES = [
 // --- regions & special sites ---------------------------------------------------
 export const SITES = {
   // the city — terrain flattens here, subway runs underneath
-  austin: { x0: 1350, x1: 2150, z0: 380, z1: 740, ground: 2.0, center: [1750, 560] },
+  austin: { x0: 1390, x1: 2190, z0: 280, z1: 800, ground: 2.0, feather: 60, center: [1840, 530] },
+  // Lady Bird Lake, along the south edge of downtown; both main tracks bridge it
+  ladybird: { x0: 1330, x1: 2130, z0: 752, z1: 840, waterY: 0.9, floor: -2.4 },
   // the bay in the northeast corner — ships, dock, the river empties here
   bay: { x0: 1450, x1: 2250, z0: -780, z1: -470, waterY: -1.2, floor: -5 },
   // the gulf along the whole east edge — the Coast Line's beach faces it
@@ -913,7 +991,7 @@ export const FLAT_PADS = [
   { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
   { x: 760, z: -560, r: 70, y: 3.2 },    // Crayola Factory — south of the main line, clear of the farm
   { x: 900, z: 90, r: 160, y: 2.5 },     // Bandera Regional
-  { x: 2140, z: 240, r: 160, y: 2.2 },   // Sandy Pier Seaside — clear of the car factory
+  { x: 2480, z: -310, r: 160, y: 1.6 },  // Sandy Pier Seaside (moved north of the shore line with its airfield)
   { x: -150, z: -1700, r: 160, y: 10.5 },// Pinewood Bush Strip
   { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
   { x: 2030, z: 1250, r: 170, y: 4.5 },  // Houston Hobby Airport
@@ -985,11 +1063,11 @@ export const RIVER_POINTS = [
 // instead of rising to meet the rails — the track flies across on timber bents.
 export const TRESTLES = [
   { x: -1140, z: -330, r: 42, depth: 9 },   // canyon-entrance wash
-  { x: -2050, z: -390, r: 55, depth: 12 },  // the Great Horseshoe ravine
+  { x: -2100, z: -372, r: 55, depth: 12 },  // the Great Horseshoe ravine
   { x: -1130, z: 385, r: 70, depth: 13 },   // dry ravine on the descent
   { x: 523, z: -562, r: 55, depth: 6 },     // Northwoods river bridge (east)
   { x: -540, z: -585, r: 55, depth: 6 },    // Northwoods river bridge (west)
-  { x: -2645, z: 62, r: 100, depth: 8, floor: 52 }, // Snowridge spiral crossover (two heights)
+  { x: -2655, z: 92, r: 90, depth: 8, floor: 53 }, // Snowridge spiral crossover (two heights)
   { x: 2360, z: -112, r: 60, depth: 4 },    // Gulf Coast lagoon causeway
   { x: -80, z: 1395, r: 60, depth: 14 },    // the badlands gorge — high bridge
   { x: -1540, z: -595, r: 50, depth: 5 },   // Telluride Extension river bridge
@@ -1031,12 +1109,6 @@ export const SPURS = [
     joinPoint: [565, 263],
   },
   {
-    id: 'austin', name: 'Austin Industrial Lead', junction: [1500, 180],
-    points: [[1500, 2.2, 280], [1500, 2.15, 400], [1640, 2.05, 500], [1800, 2.0, 500]],
-    returnPoints: [[1920, 2.0, 420], [1840, 1.7, 300], [1680, 1.55, 240], [1560, 1.5, 195]],
-    joinPoint: [1560, 185],
-  },
-  {
     id: 'dock', name: 'Harbor Spur', junction: [1900, -90],
     points: [[1882, 1.2, -220], [1868, 1.2, -350], [1855, 1.2, -462]],
     returnPoints: [[1985, 1.2, -390], [2030, 1.1, -260], [1990, 1.0, -160]],
@@ -1074,35 +1146,65 @@ export const SPURS = [
 
 // road loops (x,z only — roads drape over the terrain). `crossings` are
 // where the road crosses the rails: flashing lights + cars that stop.
+// Crossings are found automatically wherever a road meets a track on the level
+// (roads.js), so no crossing lists are kept here any more.
 export const ROADS = [
   {
+    // comes in from the west, swings round on West Avenue at the edge of downtown
+    // Austin, and heads back out
     id: 'highway', closed: true, speed: 14,
     points: [
-      [1750, 640], [1300, 580], [950, 540], [650, 560], [300, 610],
+      [1500, 612], [1300, 584], [950, 540], [650, 560], [300, 610],
       [-150, 560], [-550, 440], [-750, 560], [-320, 780], [160, 860],
-      [700, 690], [1200, 680],
+      [700, 690], [1200, 690], [1420, 668], [1500, 664], [1520, 652], [1520, 624],
     ],
-    crossings: [[179, 596], [385, 789]],
   },
   {
+    // Bandera to Austin: out and back on a pair of lanes
     id: 'bandera-road', closed: true, speed: 10,
     points: [
-      [1640, 520], [1640, 140], [1640, -60], [1640, -230],
-      [1700, -230], [1700, -60], [1700, 140], [1700, 520],
+      [1680, 340], [1680, 140], [1680, -60], [1680, -230],
+      [1740, -230], [1740, -60], [1740, 140], [1740, 340],
     ],
-    crossings: [[1640, 147], [1640, -149], [1700, 146], [1700, -152], [1640, 496], [1700, 500], [1640, 223], [1700, 247]],
   },
   {
     id: 'cactus-road', closed: true, speed: 9,
     points: [[222, -390], [222, -180], [285, -180], [285, -390]],
-    crossings: [[222, -271], [285, -268]],
+  },
+  // downtown Austin: traffic circuits on the street grid (AUSTIN_GRID below;
+  // attractions.js draws the streets themselves). The first two cross both
+  // railroad corridors at gated crossings.
+  {
+    id: 'austin-loop', closed: true, speed: 10, city: true,
+    points: [[1520, 340], [2120, 340], [2120, 720], [1520, 720]],
   },
   {
-    id: 'austin-loop', closed: true, speed: 11,
-    points: [[1430, 440], [2070, 440], [2070, 710], [1430, 710]],
-    crossings: [[1525, 440], [1904, 440]],
+    id: 'austin-6th', closed: true, speed: 9, city: true,
+    points: [[1520, 500], [2120, 500], [2120, 612], [1520, 612]],
+  },
+  {
+    id: 'austin-congress', closed: true, speed: 9, city: true,
+    points: [[1836, 440], [1836, 720], [1740, 720], [1740, 440]],
   },
 ];
+
+// Downtown Austin's street grid. Avenues run north–south (x), streets east–west
+// (z). `rail` are the two railroad corridors (x ranges kept clear of buildings);
+// streets listed in `cross` go over the tracks at gated crossings, the others
+// stop at the corridor on each side.
+export const AUSTIN_GRID = {
+  avenues: [1520, 1680, 1740, 1836, 1916, 1994, 2120],
+  streets: [340, 440, 500, 560, 612, 664, 720],
+  cross: [340, 500, 612, 720],
+  rail: [[1610.5, 1637.5], [2054.5, 2069.5]],
+  roadHalf: 4, walk: 3,            // roadway half-width, sidewalk width
+  westExits: [612, 664],           // where the highway meets West Avenue (in, and back out)
+  northExits: [1680, 1740],        // avenues that carry on north as the Bandera road
+  west: 1450, east: 2152, lake: 746, // edges of the built-up area
+  congress: 1836,                  // Congress Avenue: ends at the Capitol
+  capitol: { x: 1836, z: 388 },
+};
+
 
 // the Ozark & Utah Main: a new main line. It starts in the Arkansas hills,
 // runs west across the north country, crosses a pass on the far side of the

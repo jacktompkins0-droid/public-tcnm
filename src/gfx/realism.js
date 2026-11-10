@@ -129,12 +129,13 @@ export function initRealism({ renderer, scene, camera, sun }) {
   su.skyExposure = { value: 0.3 };
   su.nightTint = { value: new THREE.Color(0x0d1838) };
   su.nightAmt = { value: 0 };
+  su.skySat = { value: 1.75 };          // how rich the sky's colour is (lower for the lighting capture)
   skyMat.fragmentShader = skyMat.fragmentShader
-    .replace('uniform vec3 up;', 'uniform vec3 up;\nuniform float skyExposure;\nuniform vec3 nightTint;\nuniform float nightAmt;')
+    .replace('uniform vec3 up;', 'uniform vec3 up;\nuniform float skyExposure;\nuniform vec3 nightTint;\nuniform float nightAmt;\nuniform float skySat;')
     .replace('gl_FragColor = vec4( retColor, 1.0 );',
       `vec3 skc = retColor * skyExposure;
       float skl = dot( skc, vec3( 0.2126, 0.7152, 0.0722 ) );
-      skc = max( mix( vec3( skl ), skc, 1.75 ), 0.0 );       // richer blue / warmer sunsets
+      skc = max( mix( vec3( skl ), skc, skySat ), 0.0 );     // richer blue / warmer sunsets
       gl_FragColor = vec4( skc + nightTint * nightAmt, 1.0 );`);
   scene.add(sky);
 
@@ -152,7 +153,12 @@ export function initRealism({ renderer, scene, camera, sun }) {
   envScene.add(ground);
   let envRT = null;
   function rebuildEnv() {
+    // The sky we LOOK at is deliberately rich. Used as the light that fills every
+    // shadow, that much blue turned shaded streets and walls navy — so the light
+    // capture uses a paler sky, the way haze and bounce light wash real shade out.
+    su.skySat.value = 0.62;
     const rt = pmrem.fromScene(envScene, 0, 1, 4000);
+    su.skySat.value = 1.75;
     scene.environment = rt.texture;
     if (envRT) envRT.dispose();
     envRT = rt;

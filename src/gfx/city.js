@@ -81,6 +81,48 @@ function facade(style, seed) {
       o.fillStyle = orm(0.06, 0.85); o.fillRect(x + 13, y + 15, PX - 26, PX - 28);
       litWindows(e, rng, x + 13, y + 15, PX - 26, PX - 28, 0.34);
     }
+  } else if (style === 'shop') {
+    // street-level shopfronts: big display windows, a door every few bays, a
+    // signboard band over the glass and a dark kick plate at the pavement
+    c.fillStyle = rgb(58, 56, 54); c.fillRect(0, 0, cc.width, cc.height);
+    o.fillStyle = orm(0.8, 0.0); o.fillRect(0, 0, oc.width, oc.height);
+    for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
+      const x = i * PX, y = j * PX;
+      const door = (i + j * 3) % 4 === 1;
+      const hue = rng();
+      // signboard band (painted timber / metal panel, a different colour per shop)
+      const band = hue < 0.25 ? [142, 44, 38] : hue < 0.5 ? [34, 70, 92] : hue < 0.7 ? [40, 82, 58] : hue < 0.85 ? [196, 166, 82] : [28, 28, 30];
+      c.fillStyle = rgb(band[0], band[1], band[2]); c.fillRect(x, y + 3, PX, 12);
+      c.fillStyle = 'rgba(255,255,255,0.75)'; c.fillRect(x + 8, y + 7, PX - 16, 4);      // lettering, far too small to read
+      c.fillStyle = rgb(36, 34, 34); c.fillRect(x, y + 15, PX, 2);
+      // glass, with the things on show behind it (rails of clothes, shelves, a counter)
+      c.fillStyle = rgb(66, 84, 96); c.fillRect(x + 3, y + 18, PX - 6, PX - 26);
+      o.fillStyle = orm(0.1, 0.55); o.fillRect(x + 3, y + 18, PX - 6, PX - 26);
+      if (!door) {
+        for (let k = 0; k < 5; k++) {
+          const sh = rng();
+          c.fillStyle = sh < 0.3 ? rgb(150, 120, 96) : sh < 0.6 ? rgb(110, 128, 140) : rgb(168, 158, 132);
+          c.fillRect(x + 6 + rng() * (PX - 22), y + PX - 14 - rng() * 16, 4 + rng() * 10, 6 + rng() * 14);
+        }
+        c.fillStyle = 'rgba(210,225,235,0.22)';                                         // a streak of reflected sky
+        c.beginPath(); c.moveTo(x + 6, y + 18); c.lineTo(x + 22, y + 18); c.lineTo(x + 10, y + PX - 8); c.lineTo(x + 3, y + PX - 8); c.fill();
+      }
+      c.fillStyle = rgb(200, 198, 190);                                                 // mullions
+      if (door) { c.fillRect(x + 19, y + 18, 2, PX - 18); c.fillRect(x + PX - 21, y + 18, 2, PX - 18); c.fillRect(x + 19, y + 24, PX - 40, 2); }
+      else c.fillRect(x + PX / 2 - 1, y + 18, 2, PX - 26);
+      // kick plate
+      c.fillStyle = rgb(44, 44, 46); c.fillRect(x, y + PX - 8, PX, 8);
+      if (door) { c.fillStyle = rgb(66, 84, 96); c.fillRect(x + 21, y + PX - 8, PX - 42, 8); }
+      // shops stay lit late
+      if (rng() < 0.8) {
+        const v = 0.55 + rng() * 0.45, warm = rng() < 0.75;
+        e.fillStyle = warm ? rgb(255 * v, 206 * v, 138 * v) : rgb(190 * v, 225 * v, 255 * v);
+        e.fillRect(x + 3, y + 18, PX - 6, PX - 26);
+        e.fillStyle = 'rgba(0,0,0,0.35)';                                                // things in the window
+        for (let k = 0; k < 4; k++) e.fillRect(x + 5 + rng() * (PX - 18), y + PX - 22 - rng() * 14, 4 + rng() * 9, 8 + rng() * 14);
+      }
+      e.fillStyle = rgb(band[0] * 0.5 + 60, band[1] * 0.5 + 50, band[2] * 0.5 + 40); e.fillRect(x + 8, y + 7, PX - 16, 4);
+    }
   } else {                                                // brick
     c.fillStyle = rgb(128, 70, 54); c.fillRect(0, 0, cc.width, cc.height);
     for (let y = 0; y < cc.height; y += 4) {
@@ -108,8 +150,8 @@ const NIGHT_MATS = [];
 const cache = new Map();
 
 // style: 'glass' | 'office' | 'brick'; tint multiplies the facade colour
-export function facadeMaterial(style, tint = 0xffffff, variant = 0) {
-  const key = style + tint + '_' + variant;
+export function facadeMaterial(style, tint = 0xffffff, variant = 0, vertexTint = false) {
+  const key = style + tint + '_' + variant + (vertexTint ? '_vc' : '');
   if (cache.has(key)) return cache.get(key);
   const baseKey = style + '_' + variant;
   if (!cache.has(baseKey)) cache.set(baseKey, facade(style, 1000 + variant * 77 + style.length));
@@ -117,6 +159,7 @@ export function facadeMaterial(style, tint = 0xffffff, variant = 0) {
   const mat = new THREE.MeshStandardMaterial({
     map: f.map, roughnessMap: f.orm, metalnessMap: f.orm, roughness: 1, metalness: 1,
     emissiveMap: f.emissive, emissive: 0xffffff, emissiveIntensity: 0, color: tint,
+    vertexColors: vertexTint,
   });
   mat.envMapIntensity = style === 'glass' ? 1.35 : 1.0;
   NIGHT_MATS.push(mat);
@@ -131,7 +174,7 @@ const BEACON_MAT = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0
 // windows glow as it gets dark (called every frame from gfx/realism.js)
 export function setCityNight(night) {
   const k = Math.max(0, (night - 0.25) / 0.75);
-  for (const m of NIGHT_MATS) m.emissiveIntensity = k * 2.4;
+  for (const m of NIGHT_MATS) m.emissiveIntensity = k * 2.4 * (m.userData.nightGain || 1);
   BEACON_MAT.emissiveIntensity = k * 6;
 }
 
@@ -258,3 +301,242 @@ export function buildBlock({ w, d, h, style = 'brick', tint = 0xffffff, variant 
   }
   return grp;
 }
+
+// ---------------------------------------------------------------------------------
+// CityBatch — a whole district as a handful of meshes.
+// Every wall that uses the same facade texture goes into ONE mesh (each
+// building's tint rides on vertex colours), and all the roofs, ledges, awnings
+// and street furniture share a few more. Three hundred buildings then cost a
+// dozen draw calls instead of a few thousand.
+const SIGN_WORDS = [
+  ['TACOS', '#b3261e', '#fff3d6'], ['BBQ', '#3a2418', '#ffd27a'], ['COFFEE', '#2f4a3a', '#f4ead2'], ['RECORDS', '#16161a', '#ff5fa2'],
+  ['GUITARS', '#1d3557', '#f1faee'], ['BOOTS', '#6b3f1d', '#ffe9c4'], ['DINER', '#c1121f', '#ffffff'], ['HOTEL', '#101820', '#f2c14e'],
+  ['BOOKS', '#264653', '#e9c46a'], ['PIZZA', '#1b5e20', '#fff8e1'], ['LIVE MUSIC', '#1a1a2e', '#4cc9f0'], ['BAKERY', '#f2e8cf', '#6a3d1a'],
+  ['PHARMACY', '#ffffff', '#1b7f3b'], ['BANK', '#e9ecef', '#1d3557'], ['CINEMA', '#7b0d1e', '#ffd166'], ['TEX-MEX', '#e76f51', '#fff1d0'],
+  ['BARBER', '#f8f9fa', '#c1121f'], ['MARKET', '#2a9d8f', '#ffffff'], ['ARCADE', '#3a0ca3', '#f72585'], ['ICE CREAM', '#ffd6e0', '#7b2d5b'],
+];
+const SIGN_COLS = 4, SIGN_ROWS = 5;
+let signMatCache = null;
+function signMaterial() {
+  if (signMatCache) return signMatCache;
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 640;
+  const g = c.getContext('2d');
+  const cw = c.width / SIGN_COLS, ch = c.height / SIGN_ROWS;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  SIGN_WORDS.forEach(([word, bg, fg], i) => {
+    const x = (i % SIGN_COLS) * cw, y = Math.floor(i / SIGN_COLS) * ch;
+    g.fillStyle = bg; g.fillRect(x, y, cw, ch);
+    g.strokeStyle = fg; g.lineWidth = 5; g.strokeRect(x + 9, y + 9, cw - 18, ch - 18);
+    g.fillStyle = fg;
+    let px = 76;
+    g.font = `bold ${px}px Arial, Helvetica, sans-serif`;
+    while (g.measureText(word).width > cw - 44 && px > 20) { px -= 4; g.font = `bold ${px}px Arial, Helvetica, sans-serif`; }
+    g.fillText(word, x + cw / 2, y + ch / 2 + 3);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  signMatCache = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.6, metalness: 0,
+  });
+  signMatCache.userData.nightGain = 0.75;
+  NIGHT_MATS.push(signMatCache);
+  return signMatCache;
+}
+export const SIGN_COUNT = SIGN_WORDS.length;
+
+// --- ground surfaces: asphalt, paving slabs, ballast gravel, lawn ----------------
+// Tiled in WORLD space (uv = x,z / tile metres), so a street keeps the same
+// grain from one end to the other however it was pieced together.
+export const GROUND_TILE = { asphalt: 9, paving: 3, gravel: 5, lawn: 7 };
+const groundMats = new Map();
+export function groundMaterial(kind) {
+  if (groundMats.has(kind)) return groundMats.get(kind);
+  const N = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  const rng = mulberry32(kind.length * 7919 + 13);
+  const speck = (count, lo, hi, size) => {
+    for (let k = 0; k < count; k++) {
+      const v = lo + rng() * (hi - lo);
+      g.fillStyle = `rgba(${v | 0},${v | 0},${v | 0},${0.25 + rng() * 0.5})`;
+      const sz = size * (0.5 + rng());
+      g.fillRect(rng() * N, rng() * N, sz, sz);
+    }
+  };
+  let rough = 0.9;
+  if (kind === 'asphalt') {
+    g.fillStyle = 'rgb(205,205,205)'; g.fillRect(0, 0, N, N);
+    speck(5200, 150, 255, 1.6);                                       // aggregate
+    for (let k = 0; k < 9; k++) {                                     // worn patches
+      g.fillStyle = `rgba(${rng() < 0.5 ? 120 : 250},${rng() < 0.5 ? 120 : 250},${rng() < 0.5 ? 120 : 250},0.07)`;
+      g.beginPath(); g.ellipse(rng() * N, rng() * N, 20 + rng() * 50, 10 + rng() * 26, rng() * 3, 0, 7); g.fill();
+    }
+    g.strokeStyle = 'rgba(40,40,40,0.5)'; g.lineWidth = 1;            // hairline cracks
+    for (let k = 0; k < 5; k++) {
+      let x = rng() * N, y = rng() * N;
+      g.beginPath(); g.moveTo(x, y);
+      for (let j = 0; j < 9; j++) { x += (rng() - 0.5) * 34; y += (rng() - 0.3) * 26; g.lineTo(x, y); }
+      g.stroke();
+    }
+    rough = 0.93;
+  } else if (kind === 'paving') {
+    g.fillStyle = 'rgb(232,232,232)'; g.fillRect(0, 0, N, N);
+    const H = N / 2;
+    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {         // four slabs, each a touch different
+      const v = 214 + rng() * 38;
+      g.fillStyle = `rgb(${v | 0},${v | 0},${v | 0})`;
+      g.fillRect(i * H + 1, j * H + 1, H - 2, H - 2);
+    }
+    speck(2600, 170, 255, 1.4);
+    g.fillStyle = 'rgba(70,70,70,0.75)';                              // joints
+    for (let i = 0; i < 2; i++) { g.fillRect(i * H, 0, 1.5, N); g.fillRect(0, i * H, N, 1.5); }
+    rough = 0.88;
+  } else if (kind === 'gravel') {
+    g.fillStyle = 'rgb(176,176,176)'; g.fillRect(0, 0, N, N);
+    for (let k = 0; k < 4200; k++) {                                  // stones
+      const v = 110 + rng() * 145;
+      g.fillStyle = `rgb(${v | 0},${(v * 0.97) | 0},${(v * 0.93) | 0})`;
+      g.beginPath(); g.ellipse(rng() * N, rng() * N, 1.2 + rng() * 2.2, 1 + rng() * 1.8, rng() * 3, 0, 7); g.fill();
+    }
+    rough = 0.97;
+  } else {                                                            // lawn
+    g.fillStyle = 'rgb(214,214,214)'; g.fillRect(0, 0, N, N);
+    for (let k = 0; k < 6000; k++) {
+      const v = 150 + rng() * 105;
+      g.strokeStyle = `rgba(${(v * 0.9) | 0},${v | 0},${(v * 0.8) | 0},0.5)`;
+      const x = rng() * N, y = rng() * N;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rng() - 0.5) * 3, y - 2 - rng() * 4); g.stroke();
+    }
+    rough = 0.95;
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  const mat = new THREE.MeshStandardMaterial({ map: tex, vertexColors: true, roughness: rough, metalness: 0 });
+  groundMats.set(kind, mat);
+  return mat;
+}
+
+const _bm = new THREE.Matrix4(), _bq = new THREE.Quaternion(), _be = new THREE.Euler();
+const _bp = new THREE.Vector3(), _bs = new THREE.Vector3(), _bn = new THREE.Matrix3(), _bv = new THREE.Vector3();
+const _bc = new THREE.Color();
+
+export class CityBatch {
+  constructor() { this.buckets = new Map(); }
+
+  _bucket(key, mat) {
+    let b = this.buckets.get(key);
+    if (!b) this.buckets.set(key, b = { mat, pos: [], norm: [], uv: [], col: [] });
+    return b;
+  }
+  _plainBucket(kind) {
+    if (kind === 'metal') return this._bucket('metal', CityBatch.METAL);
+    if (kind === 'glow') return this._bucket('glow', CityBatch.GLOW);
+    if (kind === 'glass') return this._bucket('glass', CityBatch.GLASS);
+    if (GROUND_TILE[kind]) return this._bucket(kind, groundMaterial(kind));
+    return this._bucket('matte', CityBatch.MATTE);
+  }
+
+  // one wall quad: a..b along the base, h tall, facing (nx, nz). u0..u1 / v0..v1 tile the facade
+  _wall(b, ax, az, bx, bz, y, h, nx, nz, u0, u1, v0, v1, r, g, bl) {
+    b.pos.push(ax, y, az, bx, y, bz, bx, y + h, bz, ax, y, az, bx, y + h, bz, ax, y + h, az);
+    b.uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1);
+    for (let k = 0; k < 6; k++) { b.norm.push(nx, 0, nz); b.col.push(r, g, bl); }
+  }
+
+  // A box with facade walls tiled at real-world scale. (x, z) centre, y base.
+  //   sides: which walls to build, any of 'n' (−z) 's' (+z) 'e' (+x) 'w' (−x)
+  //   roof: colour of the top slab, or null for none
+  facade(style, variant, w, h, d, x, y, z, { yaw = 0, tint = 0xffffff, sides = 'nsew', roof = 0x55585c } = {}) {
+    const b = this._bucket('f_' + style + variant, facadeMaterial(style, 0xffffff, variant, true));
+    _bc.set(tint);
+    const r = _bc.r, g = _bc.g, bl = _bc.b;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+    const N = (lx, lz) => [lx * c + lz * s, -lx * s + lz * c];
+    const rep = (len, unit) => Math.max(1, Math.round(len / unit)) / CELLS;
+    const rv = rep(h, FLOOR);
+    const hw = w / 2, hd = d / 2;
+    const off = ((x * 0.37 + z * 0.73) % 1 + 1) % 1;
+    const walls = { s: [-hw, hd, hw, hd, 0, 1, w, 0], n: [hw, -hd, -hw, -hd, 0, -1, w, 0.31], e: [hw, hd, hw, -hd, 1, 0, d, 0.57], w: [-hw, -hd, -hw, hd, -1, 0, d, 0.83] };
+    for (const k of sides) {
+      const q = walls[k];
+      const a = P(q[0], q[1]), e = P(q[2], q[3]), n = N(q[4], q[5]);
+      const ru = rep(q[6], BAY), u0 = Math.floor((off + q[7]) * CELLS) / CELLS;
+      this._wall(b, a[0], a[1], e[0], e[1], y, h, n[0], n[1], u0, u0 + ru, 0, rv, r, g, bl);
+    }
+    if (roof !== null) this.box('matte', w, 0.12, d, x, y + h - 0.06, z, { yaw, color: roof });
+    return this;
+  }
+
+  // a plain box. kind: 'matte' (paint, stone, asphalt) | 'metal' | 'glass' | 'glow' (lit after dark)
+  box(kind, w, h, d, x, y, z, { yaw = 0, color = 0xffffff, rx = 0, rz = 0 } = {}) {
+    return this.geo(kind, CityBatch.UNIT_BOX, x, y, z, { yaw, color, rx, rz, sx: w, sy: h, sz: d });
+  }
+
+  // any geometry, merged in. (x, y, z) is the geometry's origin.
+  geo(kind, geometry, x, y, z, { yaw = 0, color = 0xffffff, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
+    const b = this._plainBucket(kind);
+    const src = geometry.index ? (geometry.userData.flat || (geometry.userData.flat = geometry.toNonIndexed())) : geometry;
+    _be.set(rx, yaw, rz, 'YXZ'); _bq.setFromEuler(_be);
+    _bp.set(x, y, z); _bs.set(sx, sy, sz);
+    _bm.compose(_bp, _bq, _bs);
+    _bn.getNormalMatrix(_bm);
+    _bc.set(color);
+    const tile = GROUND_TILE[kind] || 0;      // ground surfaces are textured in world space
+    const pa = src.attributes.position.array, na = src.attributes.normal.array;
+    for (let i = 0; i < pa.length; i += 3) {
+      _bv.set(pa[i], pa[i + 1], pa[i + 2]).applyMatrix4(_bm);
+      b.pos.push(_bv.x, _bv.y, _bv.z);
+      if (tile) b.uv.push(_bv.x / tile, _bv.z / tile); else b.uv.push(0, 0);
+      _bv.set(na[i], na[i + 1], na[i + 2]).applyMatrix3(_bn).normalize();
+      b.norm.push(_bv.x, _bv.y, _bv.z);
+      b.col.push(_bc.r, _bc.g, _bc.b);
+    }
+    return this;
+  }
+
+  // a shop sign: a word from the shared sign sheet on a board w × h, facing (yaw) its local +Z
+  sign(index, w, h, x, y, z, yaw = 0) {
+    const b = this._bucket('sign', signMaterial());
+    const i = ((index % SIGN_WORDS.length) + SIGN_WORDS.length) % SIGN_WORDS.length;
+    const u0 = (i % SIGN_COLS) / SIGN_COLS, u1 = u0 + 1 / SIGN_COLS;
+    const v1 = 1 - Math.floor(i / SIGN_COLS) / SIGN_ROWS, v0 = v1 - 1 / SIGN_ROWS;
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const ax = x - (w / 2) * c, az = z + (w / 2) * s, bx = x + (w / 2) * c, bz = z - (w / 2) * s;
+    this._wall(b, ax, az, bx, bz, y - h / 2, h, s, c, u0, u1, v0, v1, 1, 1, 1);
+    return this;
+  }
+
+  build() {
+    const grp = new THREE.Group();
+    for (const [key, b] of this.buckets) {
+      if (!b.pos.length) continue;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+      geo.computeBoundingSphere();
+      const m = new THREE.Mesh(geo, b.mat);
+      m.name = 'city:' + key;
+      m.castShadow = key !== 'sign' && key !== 'glow' && !GROUND_TILE[key];
+      m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      grp.add(m);
+    }
+    return grp;
+  }
+}
+CityBatch.UNIT_BOX = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+CityBatch.MATTE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.02 });
+CityBatch.METAL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.75 });
+CityBatch.GLASS = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.85, envMapIntensity: 1.3 });
+// lamp heads, lit signs: dark by day, glowing after dusk
+CityBatch.GLOW = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: 0xffe2a8, emissiveIntensity: 0 });
+CityBatch.GLOW.userData.nightGain = 1.6;
+NIGHT_MATS.push(CityBatch.GLOW);

@@ -4,11 +4,11 @@
 import { initRealism } from './gfx/realism.js';
 import { facadeBox, facadeMaterial } from './gfx/city.js';
 import { GFX, setQuality } from './gfx/settings.js';
-import { trackDiag, mapDump, blockerDiag } from './gfx/diag.js';
+import { trackDiag, mapDump, blockerDiag, overlapDiag } from './gfx/diag.js';
 import * as THREE from 'three';
 import {
   ROUTE_POINTS, SHORT_POINTS, HIGH_POINTS, JUNCTIONS, STATIONS, SPURS,
-  TRESTLES, TUNNELS, ROADS,
+  TRESTLES, TUNNELS, ROADS, AUSTIN_GRID, SITES,
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
@@ -47,10 +47,10 @@ import { buildFarm } from './farm.js';
 import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './farmstock.js';
 import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
-import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes } from './track.js';
+import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
-import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels } from './structures.js';
+import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
+import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels, buildBores } from './structures.js';
 import {
   buildDiesel, buildSteamLoco, buildTender, buildCoach,
   buildSuperliner, buildEagleSleeper, buildGenesis, buildCharger, buildAiroCar, buildBoxcar, buildGondola,
@@ -262,33 +262,49 @@ const _v2 = new THREE.Vector3();
 
 // --- tracks: mains, branches, spurs, yards ---------------------------------------
 status('Surveying the route…'); await breathe();
-const tableWB = new TrackTable(ROUTE_POINTS);                          // Track 1 — westbound
-const tableEB = new TrackTable(offsetLoopPoints(ROUTE_POINTS, -4.0));  // Track 2 — eastbound
-const tableShort = new TrackTable(SHORT_POINTS);                       // Mesa Wells Cutoff loop
-const tableHigh = new TrackTable(HIGH_POINTS);                         // Silverpeak High Line loop
-const tableWoods = new TrackTable(WOODS_POINTS);                       // Northwoods Line loop
-const tableSummit = new TrackTable(SUMMIT_POINTS);                     // Snowridge Summit loop
-const tableCoast = new TrackTable(COAST_POINTS);                       // Gulf Coast balloon loop
-const tableSouth = new TrackTable(SOUTH_POINTS);                       // Hill Country grand loop
-const tableTelluride = new TrackTable(TELLURIDE_POINTS);               // Telluride Extension loop
+// Real railway rules (align.js): tell the track builder about every route up
+// front so it knows where lines split and join, pin down the places that must
+// not shift (stations, tunnel bores, declared trestles), then build each line
+// with a minimum curve radius. Curves that the plain points would make too
+// tight are widened automatically.
+const MAIN_RADIUS = 100;     // tightest curve on the main line and its branches
+TrackTable.declareRoutes([
+  ROUTE_POINTS, SHORT_POINTS, HIGH_POINTS, WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
+  TELLURIDE_POINTS, NORTHSTAR_POINTS, HOUSTON2_POINTS, WIMBERLEY_POINTS, EAGLE_BYPASS_POINTS,
+  HERITAGE_POINTS, PECOS_POINTS, GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ARIZONA_POINTS,
+  ARENA_POINTS, SPACEPORT_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS,
+]);
+for (const st of STATIONS) TrackTable.addPin(st.anchor[0], st.anchor[1], 40);
+for (const t of TUNNELS) TrackTable.addPinZone(t.x1, t.z1, t.x2, t.z2, 10);
+for (const t of TRESTLES) TrackTable.addPin(t.x, t.z, Math.min(40, t.r));
+const rail = (pts, minRadius = MAIN_RADIUS, samples = 8192) => new TrackTable(pts, samples, { minRadius });
+const tableWB = rail(ROUTE_POINTS);                                    // Track 1 — westbound
+const tableEB = TrackTable.parallel(tableWB, -4.0, true);              // Track 2 — eastbound: exactly parallel, other way round
+const tableShort = rail(SHORT_POINTS);                                 // Mesa Wells Cutoff loop
+const tableHigh = rail(HIGH_POINTS);                                   // Silverpeak High Line loop
+const tableWoods = rail(WOODS_POINTS);                                 // Northwoods Line loop
+const tableSummit = rail(SUMMIT_POINTS);                               // Snowridge Summit loop
+const tableCoast = rail(COAST_POINTS);                                 // Gulf Coast balloon loop
+const tableSouth = rail(SOUTH_POINTS);                                 // Hill Country grand loop
+const tableTelluride = rail(TELLURIDE_POINTS);                         // Telluride Extension loop
 const dsTracks = buildDsTracks();
 const tableSilverton = dsTracks.table;                                 // Durango & Silverton, one way up
-const tableHeritage = new TrackTable(HERITAGE_POINTS);                 // Telluride Heritage Railroad
-const tableNorthstar = new TrackTable(NORTHSTAR_POINTS);               // North Star Loop
-const tablePecos = new TrackTable(PECOS_POINTS);                       // Pecos Valley Railway (standalone)
-const tableGulf2 = new TrackTable(GULF2_POINTS);                       // Houston–Galveston Railway (standalone)
-const tableTrolley = new TrackTable(TROLLEY_POINTS);                   // Galveston Island Trolley
-const tableAspen = new TrackTable(ASPEN_POINTS);                       // Aspen Snow Line (standalone)
-const tableHouston2 = new TrackTable(HOUSTON2_POINTS);                 // Houston Line balloon branch
-const tableArizona = new TrackTable(ARIZONA_POINTS);                   // Grand Canyon Railway (standalone)
-const tableArena = new TrackTable(ARENA_POINTS);                       // Monster Truck Arena ring (standalone)
-const tableSpaceport = new TrackTable(SPACEPORT_POINTS);               // Cape Texas Spaceport (standalone)
-const tableWimberley = new TrackTable(WIMBERLEY_POINTS);               // Wimberley Hills balloon (off the Hill Country Loop)
-const tableUtahMain = new TrackTable(UTAH_MAIN_POINTS);               // Ozark & Utah Main
-const tablePacific = new TrackTable(PACIFIC_POINTS);                 // California & Nevada loop
-const tableWyoming = new TrackTable(WYOMING_POINTS);                 // Devils Tower loop
-const tableMontana = new TrackTable(MONTANA_POINTS);                 // Billings loop
-const tableEagleBypass = new TrackTable(EAGLE_BYPASS_POINTS);       // around Eagle Pass Summit
+const tableHeritage = rail(HERITAGE_POINTS, 30, 2048);                 // Telluride Heritage Railroad
+const tableNorthstar = rail(NORTHSTAR_POINTS);                         // North Star Loop
+const tablePecos = rail(PECOS_POINTS, 90);                             // Pecos Valley Railway (standalone)
+const tableGulf2 = rail(GULF2_POINTS, 90);                             // Houston–Galveston Railway (standalone)
+const tableTrolley = rail(TROLLEY_POINTS, 16, 2048);                   // Galveston Island Trolley
+const tableAspen = rail(ASPEN_POINTS, 80);                             // Aspen Snow Line (standalone)
+const tableHouston2 = rail(HOUSTON2_POINTS);                           // Houston Line balloon branch
+const tableArizona = rail(ARIZONA_POINTS, 90);                         // Grand Canyon Railway (standalone)
+const tableArena = rail(ARENA_POINTS, 60);                             // Monster Truck Arena ring (standalone)
+const tableSpaceport = rail(SPACEPORT_POINTS, 90);                     // Cape Texas Spaceport (standalone)
+const tableWimberley = rail(WIMBERLEY_POINTS);                         // Wimberley Hills balloon (off the Hill Country Loop)
+const tableUtahMain = rail(UTAH_MAIN_POINTS);                          // Ozark & Utah Main
+const tablePacific = rail(PACIFIC_POINTS);                             // California & Nevada loop
+const tableWyoming = rail(WYOMING_POINTS);                             // Devils Tower loop
+const tableMontana = rail(MONTANA_POINTS);                             // Billings loop
+const tableEagleBypass = rail(EAGLE_BYPASS_POINTS);                    // around Eagle Pass Summit
 const tablesByRoute = {
   main: tableWB, short: tableShort, high: tableHigh,
   woods: tableWoods, summit: tableSummit, coast: tableCoast, south: tableSouth,
@@ -320,25 +336,34 @@ const TT_LEAD = {
   ],
 };
 
+// A branch shares its first and last stretch with the line it leaves and
+// rejoins: those points are sampled ON that line (every 10 m) and marked
+// `fixed`, so a train changing tables there does not move sideways. Everything
+// in between is laid out with wide curves (see align.js).
+function sharedRun(parent, sEnd, len, pts) {
+  const first = pts.length;
+  for (let d = len; d >= 0; d -= 10) {
+    parent.posAt(parent.open ? Math.max(0, sEnd - d) : wrap(sEnd - d, parent.L), _v1);
+    pts.push([_v1.x, _v1.y, _v1.z]);
+  }
+  return [first, pts.length - 1];
+}
+const SPUR_RADIUS = 70;      // tightest curve on spurs and branches
+const YARD_RADIUS = 55;      // yard ladders, sidings and crossovers
+
 const spurs = [...SPURS, TT_LEAD].map(def => {
   const sJ = tableWB.closestS(def.junction[0], def.junction[1]);
   const pts = [];
-  for (let d = 160; d >= 0; d -= 40) {
-    tableWB.posAt(sJ - d, _v1);
-    pts.push([_v1.x, _v1.y, _v1.z]);
-  }
+  const fixed = [sharedRun(tableWB, sJ, 160, pts)];
   for (const q of def.points) pts.push(q);
   if (def.returnPoints) for (const q of def.returnPoints) pts.push(q);
   // merge suffix: sampled ON the main line so the rejoin is seamless
   let sJoinMain = null;
   if (def.joinPoint) {
     sJoinMain = tableWB.closestS(def.joinPoint[0], def.joinPoint[1]);
-    for (let d = 120; d >= 0; d -= 40) {
-      tableWB.posAt(sJoinMain - d, _v1);
-      pts.push([_v1.x, _v1.y, _v1.z]);
-    }
+    fixed.push(sharedRun(tableWB, sJoinMain, 120, pts));
   }
-  const table = new OpenTrack(pts);
+  const table = new OpenTrack(pts, 1024, false, { minRadius: def.minRadius || SPUR_RADIUS, fixed });
   const sp = {
     ...def, table, sJMain: sJ,
     sJSpur: table.closestS(def.junction[0], def.junction[1]),
@@ -394,18 +419,12 @@ const NEVADA_SPURS = [
 const nevadaSpurs = NEVADA_SPURS.map(def => {
   const sJ = tablePacific.closestS(def.junction[0], def.junction[1]);
   const pts = [];
-  for (let d = 120; d >= 0; d -= 30) {
-    tablePacific.posAt(sJ - d, _v1);
-    pts.push([_v1.x, _v1.y, _v1.z]);
-  }
+  const fixed = [sharedRun(tablePacific, sJ, 120, pts)];
   for (const q of def.points) pts.push(q);
   if (def.returnPoints) for (const q of def.returnPoints) pts.push(q);
   const sJoinMain = tablePacific.closestS(def.joinPoint[0], def.joinPoint[1]);
-  for (let d = 90; d >= 0; d -= 30) {
-    tablePacific.posAt(sJoinMain - d, _v1);
-    pts.push([_v1.x, _v1.y, _v1.z]);
-  }
-  const table = new OpenTrack(pts);
+  fixed.push(sharedRun(tablePacific, sJoinMain, 90, pts));
+  const table = new OpenTrack(pts, 1024, false, { minRadius: SPUR_RADIUS, fixed });
   const sJSpur = table.closestS(def.junction[0], def.junction[1]);
   tablePacific.posAt(sJoinMain - 30, _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
@@ -426,11 +445,11 @@ spurById.ely = nevadaSpurs[2];
 const aspenBranch = (() => {
   const sJ = tableSouth.closestS(-820, 720);
   const pts = [];
-  for (let d = 160; d >= 0; d -= 40) { tableSouth.posAt(sJ - d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
+  const fixed = [sharedRun(tableSouth, sJ, 160, pts)];
   for (const q of ASPEN_SPUR_POINTS) pts.push(q);
   const sJoinMain = tableSouth.closestS(-380, 1330);
-  for (let d = 90; d >= 0; d -= 30) { tableSouth.posAt(sJoinMain - d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
-  const table = new OpenTrack(pts);
+  fixed.push(sharedRun(tableSouth, sJoinMain, 90, pts));
+  const table = new OpenTrack(pts, 2048, false, { minRadius: SPUR_RADIUS, fixed });
   tableSouth.posAt(sJoinMain - 30, _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
   return {
@@ -446,7 +465,6 @@ const connectors = createConnectors(scene, tablesByRoute);
 // stations: the 6 towns plus the two spur-end terminals
 const stationDefs = STATIONS.map(def => ({ ...def, table: tablesByRoute[def.route] || tableWB }));
 stationDefs.push(
-  { name: 'Austin Central', state: 'TX', anchor: [1800, 500], depotColor: 0x6a8dc9, table: spurById.austin.table },
   { name: 'Harbor', state: 'TX', anchor: [1862, -425], depotColor: 0x4a7d8c, table: spurById.dock.table },
   { name: 'Aspen Village', state: 'CO', anchor: [-1010, 1425], depotColor: 0xdfe7ef, table: aspenBranch.table },
   { name: 'Lone Star Farm', state: 'TX', anchor: [1215, -390], depotColor: 0x8a3a2a, table: spurById.farm.table },
@@ -462,21 +480,24 @@ for (const def of stationDefs) {
   if (def.table.open) continue; // spur terminals: the spur itself is the yard
   const home = def.table;
   const s0 = home.closestS(def.anchor[0], def.anchor[1]) + 50;
-  const steps = [[0, 0], [60, 12], [110, 12], [160, 12], [210, 12], [250, 0], [290, 0]];
-  leftOffset(home, s0 + 150, 12, _v1);
+  // The yard track swings out from the main on a gentle S-curve (about 60 m
+  // radius), runs level alongside it 12 m away, and swings back in the same way.
+  const OFF = 12, EASE = 66, OUT = 200, joinAt = OUT + EASE, END = joinAt + 34;
+  const ss = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  leftOffset(home, s0 + 150, OFF, _v1);
   const flatY = _v1.y;
   const pts = [];
-  for (const [ds, lat] of steps) {
-    leftOffset(home, s0 + ds, lat, _v1);
-    const y = (ds === 0 || ds === 290) ? _v1.y : flatY;
-    pts.push([_v1.x, y, _v1.z]);
+  for (let ds = 0; ds <= END; ds += 6) {
+    const k = ds < EASE ? ss(ds / EASE) : ds <= OUT ? 1 : 1 - ss((ds - OUT) / EASE);
+    leftOffset(home, s0 + ds, OFF * k, _v1);
+    pts.push([_v1.x, _v1.y + (flatY - _v1.y) * k, _v1.z]);      // level in the yard, on the main's grade at each end
   }
-  const table = new OpenTrack(pts, 1024, true);
+  const table = new OpenTrack(pts, 1024);
+  table.minRadius = YARD_RADIUS;
   table.__yardFlat = true;
-  const joinAt = 250;
   home.posAt(wrap(s0 + joinAt, home.L), _v1);
   const joinS = table.closestS(_v1.x, _v1.z);
-  table.__yardBody = { lo: 100, hi: Math.max(150, joinS - 40) };
+  table.__yardBody = { lo: 90, hi: Math.max(150, joinS - 76) };
   yards.push({ stationName: def.name, table, joinS, home, homeJoinS: wrap(s0 + joinAt, home.L) });
 }
 const yardByStation = Object.fromEntries(yards.map(y => [y.stationName, y]));
@@ -488,7 +509,7 @@ const yardByStation = Object.fromEntries(yards.map(y => [y.stationName, y]));
 // eastbound track), then wired up as ordinary switch + rejoin pairs in the junction
 // section below. A train diverts onto a siding when its entry switch is thrown to
 // "branch" and always transfers back to the main at the far end.
-const SIDING_LEN = 120, SIDING_OFFSET = 8, SIDING_COUNT = 4, SIDING_SPACING = 480;
+const SIDING_LEN = 240, SIDING_OFFSET = 6, SIDING_EASE = 46, SIDING_COUNT = 4, SIDING_SPACING = 480;
 function pickSidingSites() {
   const L = tableWB.L;
   const avoid = [];
@@ -499,7 +520,10 @@ function pickSidingSites() {
   avoid.push({ x: TT_LEAD.junction[0], z: TT_LEAD.junction[1], r: 70 });
   for (const t of TRESTLES) avoid.push({ x: t.x, z: t.z, r: t.r + 12 });
   for (const t of TUNNELS) avoid.push({ x: t.x1, z: t.z1, r: t.r * 2 + 20 }, { x: t.x2, z: t.z2, r: t.r * 2 + 20 });
-  for (const rd of ROADS) for (const c of (rd.crossings || [])) avoid.push({ x: c[0], z: c[1], r: 35 });
+  // downtown Austin: buildings stand right beside the rails there — no room for a siding
+  for (const [lo, hi] of AUSTIN_GRID.rail) {
+    for (let z = SITES.austin.z0; z <= SITES.ladybird.z1 + 40; z += 50) avoid.push({ x: (lo + hi) / 2, z, r: 60 });
+  }
   const t0 = new THREE.Vector3(), t1 = new THREE.Vector3(), p = new THREE.Vector3();
   const cand = [];
   for (let s = 0; s < L; s += 12) {
@@ -537,20 +561,24 @@ function nearestStationName(x, z) {
 const sidings = pickSidingSites().map((sEntry, i) => {
   const off = SIDING_OFFSET, len = SIDING_LEN;
   const pts = [];
-  // lead-in sampled on the main so the turnout tangent is smooth
-  for (let d = 60; d > 0; d -= 20) { tableWB.posAt(sEntry - d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
-  // ease out, run parallel, ease back to the main
-  for (const [ds, lat] of [[0, 0], [16, off], [len * 0.5, off], [len - 16, off], [len, 0]]) {
-    leftOffset(tableWB, sEntry + ds, lat, _v1); pts.push([_v1.x, _v1.y, _v1.z]);
+  // lead-in sampled on the main so the turnout leaves it dead straight
+  const fixed = [sharedRun(tableWB, sEntry, 60, pts)];
+  // swing out on an S-curve (about 55 m radius), run parallel, swing back to the main
+  const ss = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+  for (let ds = 6; ds < len; ds += 6) {
+    const k = ds < SIDING_EASE ? ss(ds / SIDING_EASE) : ds <= len - SIDING_EASE ? 1 : 1 - ss((ds - (len - SIDING_EASE)) / SIDING_EASE);
+    leftOffset(tableWB, sEntry + ds, off * k, _v1); pts.push([_v1.x, _v1.y, _v1.z]);
   }
   // merge suffix on the main so the rejoin is seamless
-  for (let d = 20; d <= 90; d += 20) { tableWB.posAt(sEntry + len + d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
-  const table = new OpenTrack(pts);
+  const tail0 = pts.length;
+  for (let d = 0; d <= 90; d += 10) { tableWB.posAt(sEntry + len + d, _v1); pts.push([_v1.x, _v1.y, _v1.z]); }
+  fixed.push([tail0, pts.length - 1]);
+  const table = new OpenTrack(pts, 1024, false, { minRadius: YARD_RADIUS, fixed });
   tableWB.posAt(sEntry, _v1);            const sEntrySiding = table.closestS(_v1.x, _v1.z);
   tableWB.posAt(sEntry + len, _v1);
   let sExitSiding = table.closestS(_v1.x, _v1.z);
   if (sExitSiding <= sEntrySiding) sExitSiding = table.closestSAfter(sEntrySiding + 1, _v1.x, _v1.z);
-  tableWB.posAt(sEntry + len - 28, _v1);
+  tableWB.posAt(sEntry + len - SIDING_EASE - 14, _v1);
   let parkS = table.closestS(_v1.x, _v1.z);
   if (parkS <= sEntrySiding || parkS >= sExitSiding) {
     parkS = table.closestSAfter(sEntrySiding + 1, _v1.x, _v1.z);
@@ -563,7 +591,7 @@ const sidings = pickSidingSites().map((sEntry, i) => {
     id: 'siding' + i, name: nearestStationName(mid.x, mid.z) + ' Siding',
     table, sEntryMain: sEntry, sEntrySiding, sExitSiding, parkS,
     joinSiding: sExitSiding, joinMainS: wrap(sEntry + len, tableWB.L),
-    fit: len - 44,   // longest train (m) that parks clear of the main here
+    fit: len - 2 * SIDING_EASE - 12,   // longest train (m) that parks clear of the main here
     x: mid.x, z: mid.z,
   };
   table.__siding = sd;
@@ -640,7 +668,7 @@ const eagleYard = [];
     tableWB.posAt(sOut, pout);
     const dir = spec.way === 'east' ? 1 : -1;
     const pts = addLead(_v1, pout, dir, (i % 2) * 16, spec.z, spec.tunnel);
-    const table = new OpenTrack(pts, 1024, true);
+    const table = new OpenTrack(pts, 1024, true, { minRadius: YARD_RADIUS });
     table.__yardFlat = true;
     scene.add(buildTrackMeshes(table, { closed: false }));
     const bodyS = table.closestS(spec.way === 'east' ? -1380 : -1300, spec.z);
@@ -650,6 +678,87 @@ const eagleYard = [];
       sWest: sIn, sEast: sOut,
     });
   }
+}
+
+// Heart Line: the grand tour west. It leaves the main line at Telluride —
+// carrying on west where the main turns south for Durango — runs out through
+// Reno, Sacramento, San Francisco, Los Angeles and Las Vegas, and comes back
+// in from the south-west to rejoin the main before Snowridge Junction.
+// (It used to start with a hairpin at the summit and then run INSIDE the
+// mountains for most of its length.) Now it is laid on the land: its heights
+// follow the real ground, never steeper than 2.2%, and where a mountain is in
+// the way it goes through in a proper tunnel you can walk into.
+const HEART_LEAVE = [-3850, -1280], HEART_JOIN = [-3200, -200];
+const HEART_STOPS = [
+  [-10650, -2360, 'Reno'], [-12780, -980, 'Sacramento'], [-14420, -1750, 'San Francisco'],
+  [-12850, 3000, 'Los Angeles'], [-10420, 1480, 'Las Vegas'],
+];
+const HEART_TOWNS = [
+  { name: 'Donner Summit', state: 'CA', anchor: [-7800, -2000], depotColor: 0x8d6b4a },
+  { name: 'Stockton', state: 'CA', anchor: [-13420, -1300], depotColor: 0xc4a46a },
+  { name: 'Santa Barbara', state: 'CA', anchor: [-14040, 500], depotColor: 0xdfe7ef },
+  { name: 'Barstow', state: 'CA', anchor: [-11240, 2100], depotColor: 0xc47a3a },
+  { name: 'St. George', state: 'UT', anchor: [-6000, 220], depotColor: 0xb85c38 },
+];
+const tableHeart = (() => {
+  const sLeave = tableWB.closestS(HEART_LEAVE[0], HEART_LEAVE[1]);
+  const sJoin = tableWB.closestS(HEART_JOIN[0], HEART_JOIN[1]);
+  const pts = [];
+  const fixed = [sharedRun(tableWB, sLeave, 120, pts)];
+  pts.push(
+    [-4300, 50, -1390],
+    [-4750, 40, -1510],
+    [-5600, 16, -1700],
+    [-7800, 13, -2000],
+    [-9600, 12, -2200],
+    [-10650, 11, -2360],
+    [-11600, 13, -1600],
+    [-12420, 9, -1100],
+    [-12780, 8, -980],
+    [-13420, 7, -1300],
+    [-14040, 6, -1600],
+    [-14420, 6, -1750],
+    [-14460, 6, -700],
+    [-14040, 6, 500],
+    [-13440, 7, 1700],
+    [-12850, 8, 3000],
+    [-12040, 9, 2680],
+    [-11240, 10, 2100],
+    [-10420, 10, 1480],
+    [-9600, 14, 800],
+    [-8000, 20, 360],
+    [-6000, 28, 220],
+    [-4200, 34, 180],
+    [-3800, 32, 100],
+    [-3500, 30, -60],
+    [-3330, 28.5, -165],
+  );
+  fixed.push(sharedRun(tableWB, sJoin, 120, pts));
+  const line = buildAlignment(pts, { closed: false, minRadius: 180, fixed });
+  // every stop sits on the surface, at the height of the land around it
+  const anchors = [...HEART_STOPS.map(([x, z]) => [x, z]), ...HEART_TOWNS.map((t) => t.anchor)]
+    .map(([x, z]) => ({ x, z, y: heightRaw(x, z) + 0.6, r: 170 }));
+  fitProfile(line, heightRaw, { maxGrade: 0.022, lockStart: 132, lockEnd: 132, anchors });
+  const table = new OpenTrack(pts, 8192, false, { polyline: line });
+  table.minRadius = 180;
+  table.name = 'heart';
+  table.__heartLeave = sLeave;
+  table.__heartJoin = sJoin;
+  tableWB.posAt(sLeave, _v1);
+  table.__heartOn = table.closestS(_v1.x, _v1.z);
+  scene.add(buildTrackMeshes(table, { closed: false }));
+  const at = (x, z, name) => ({ name, s: table.closestS(x, z) });
+  table.__stops = HEART_STOPS.map(([x, z, name]) => at(x, z, name));
+  // tunnels wherever the mountains are in the way — but never at a stop
+  const keepOpen = [...table.__stops, ...HEART_TOWNS.map((t) => at(t.anchor[0], t.anchor[1], t.name))].map((st) => ({ s: st.s, half: 90 }));
+  table.__bores = autoBores(table, { sMin: 160, sMax: table.L - 160, keepOpen });
+  return table;
+})();
+
+// The Ozark & Utah Main passes 27 m beneath Telluride: that stretch is a tunnel.
+{
+  const sMid = tableUtahMain.closestS(-3659, -1215);
+  autoBores(tableUtahMain, { cover: 12, sMin: sMid - 420, sMax: sMid + 420 });
 }
 
 // --- the world --------------------------------------------------------------------
@@ -672,7 +781,7 @@ initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
-  ...sidings.map(s => s.table)], riverTable);
+  ...sidings.map(s => s.table), tableHeart], riverTable);
 
 status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
@@ -719,10 +828,28 @@ scene.add(buildTrackMeshes(tableEB, { closed: true }));
 
 // branch lines: render only their unique stretch
 const branchViews = [];
-for (const j of JUNCTIONS) {
+// A branch table is the main line with the branch spliced in, so it can pass
+// its own junction twice (out on the main, and again after it has come back).
+// `via` is a spot on the branch itself that tells the two passes apart, and
+// `mergeAt` is where its own rails end (it may then ride the main to joinPoint).
+function branchSpan(j) {
   const bt = tablesByRoute[j.branchRoute];
-  const s0 = bt.closestS(j.point[0], j.point[1]);
-  const s1 = bt.closestS(j.joinPoint[0], j.joinPoint[1]);
+  if (!j.via) {
+    const s0 = bt.closestS(j.point[0], j.point[1]);
+    const s1 = bt.closestS(j.joinPoint[0], j.joinPoint[1]);
+    // a branch that comes home along another branch's rails only owns (and draws) as far as mergeAt
+    const sEnd = j.mergeAt ? bt.closestSIn(j.mergeAt[0], j.mergeAt[1], s0, s1 > s0 ? s1 : s1 + bt.L) : s1;
+    return { bt, s0, sEnd, sJoin: s1 };
+  }
+  const sVia = bt.closestS(j.via[0], j.via[1]);
+  const s0 = bt.closestSIn(j.point[0], j.point[1], sVia - 700, sVia);
+  const m = j.mergeAt || j.joinPoint;
+  const sEnd = bt.closestSIn(m[0], m[1], sVia, sVia + bt.L * 0.5);
+  const sJoin = bt.closestSIn(j.joinPoint[0], j.joinPoint[1], sEnd, sEnd + bt.L * 0.4);
+  return { bt, s0, sEnd, sJoin };
+}
+for (const j of JUNCTIONS) {
+  const { bt, s0, sEnd: s1 } = branchSpan(j);
   const view = new OffsetTrack(bt, s0, s1 > s0 ? s1 : s1 + bt.L, 0);
   scene.add(buildTrackMeshes(view, { closed: false }));
   branchViews.push(view);
@@ -790,6 +917,7 @@ const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableSilverton, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
 buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...dsTracks.sheds, ...connectors.tables, ...eagleYard.map(y => y.table)]);
+buildBores(scene);   // lined walk-in tunnels that follow their track (world.js autoBores)
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
@@ -1306,73 +1434,8 @@ const photoMode = initPhotoMode(() => {
 // Clean walk: strip the sidebar + HUD chrome so you can just wander the world
 const hideUi = initHideUi();
 
-// Heart Line: the default way off the main line at the Colorado summit.
-// You peel off, go through Reno, Sacramento, San Francisco, Los Angeles and
-// Las Vegas, then the track puts you back on the primary line.
-const tableHeart = (() => {
-  const sLeave = tableWB.closestS(-2012, 10);
-  const sJoin = tableWB.closestS(-1880, 140);
-  const hold = new THREE.Vector3();
-  const pts = [];
-  for (let d = 80; d >= 0; d -= 20) {
-    tableWB.posAt(wrap(sLeave - d, tableWB.L), hold);
-    pts.push([hold.x, hold.y, hold.z]);
-  }
-  pts.push(
-    [-2300, 38, -140],
-    [-2800, 30, -600],
-    [-3800, 22, -1200],
-    [-5600, 16, -1700],
-    [-7800, 13, -2000],
-    [-9600, 12, -2200],
-    [-10650, 11, -2360],
-    [-11600, 13, -1600],
-    [-12420, 9, -1100],
-    [-12780, 8, -980],
-    [-13420, 7, -1300],
-    [-14040, 6, -1600],
-    [-14420, 6, -1750],
-    [-14460, 6, -700],
-    [-14040, 6, 500],
-    [-13440, 7, 1700],
-    [-12850, 8, 3000],
-    [-12040, 9, 2680],
-    [-11240, 10, 2100],
-    [-10420, 10, 1480],
-    [-9600, 14, 800],
-    [-8000, 20, 360],
-    [-6000, 28, 220],
-    [-4200, 34, 180],
-    [-3000, 37, 200],
-    [-2400, 38, 180],
-  );
-  for (let d = 70; d >= 0; d -= 14) {
-    tableWB.posAt(wrap(sJoin - d, tableWB.L), hold);
-    pts.push([hold.x, hold.y, hold.z]);
-  }
-  const table = new OpenTrack(pts);
-  table.__heartLeave = sLeave;
-  table.__heartJoin = sJoin;
-  scene.add(buildTrackMeshes(table, { closed: false }));
-  const at = (x, z, name) => ({ name, s: table.closestS(x, z) });
-  table.__stops = [
-    at(-10650, -2360, 'Reno'),
-    at(-12780, -980, 'Sacramento'),
-    at(-14420, -1750, 'San Francisco'),
-    at(-12850, 3000, 'Los Angeles'),
-    at(-10420, 1480, 'Las Vegas'),
-  ];
-  return table;
-})();
-
 {
-  const heartTowns = [
-    { name: 'Donner Summit', state: 'CA', anchor: [-7800, -2000], depotColor: 0x8d6b4a },
-    { name: 'Stockton', state: 'CA', anchor: [-13420, -1300], depotColor: 0xc4a46a },
-    { name: 'Santa Barbara', state: 'CA', anchor: [-14040, 500], depotColor: 0xdfe7ef },
-    { name: 'Barstow', state: 'CA', anchor: [-11240, 2100], depotColor: 0xc47a3a },
-    { name: 'St. George', state: 'UT', anchor: [-6000, 220], depotColor: 0xb85c38 },
-  ];
+  const heartTowns = HEART_TOWNS;
   const built = buildStations(scene, heartTowns.map((t) => ({ ...t, table: tableHeart })));
   stations.push(...built);
   for (const t of heartTowns) {
@@ -1598,13 +1661,14 @@ const reverseExits = [];  // backward: backing a spur out onto the main
 
 const junctions = [];
 for (const j of JUNCTIONS) {
-  const branchTable = tablesByRoute[j.branchRoute];
-  const sBranch = branchTable.closestS(j.point[0], j.point[1]);
+  const span = branchSpan(j);
+  const branchTable = span.bt;
+  const sBranch = span.s0;
   const entries = j.appliesRoutes.map(r => {
     const t = tablesByRoute[r];
     return { table: t, s: t.closestS(j.point[0], j.point[1]), branch: { table: branchTable, s: sBranch }, straight: null };
   });
-  const joinS = branchTable.closestS(j.joinPoint[0], j.joinPoint[1]);
+  const joinS = span.sJoin;
   alwaysJoins.push({ table: branchTable, s: joinS, target: { table: tableWB, s: tableWB.closestS(j.joinPoint[0], j.joinPoint[1]) }, label: 'Back on the main line!' });
   branchJoinS.set(branchTable, joinS);
   const stand = buildSwitchStand(scene, tableWB, tableWB.closestS(j.point[0], j.point[1]));
@@ -1705,17 +1769,17 @@ for (const y of eagleYard) {
 {
   const sLeave = tableHeart.__heartLeave;
   const sJoin = tableHeart.__heartJoin;
-  const sOn = Math.min(tableHeart.L - 40, tableHeart.closestS(-2012, 10) + 8);
+  const sOn = Math.min(tableHeart.L - 40, tableHeart.__heartOn);
   const stand = buildSwitchStand(scene, tableWB, sLeave);
   const heartJ = {
-    name: 'Heart Junction', branchLabel: 'Heart Line', x: -2012, z: 10, state: 'branch', stand,
+    name: 'Heart Junction', branchLabel: 'Heart Line', x: HEART_LEAVE[0], z: HEART_LEAVE[1], state: 'branch', stand,
     entries: [{ table: tableWB, s: sLeave, branch: { table: tableHeart, s: sOn }, straight: null }],
   };
   junctions.push(heartJ);
   setJunction(heartJ, 'branch', true);
   alwaysJoins.push({
     table: tableHeart, s: tableHeart.L - 18,
-    target: { table: tableWB, s: sJoin },
+    target: { table: tableWB, s: wrap(sJoin - 18, tableWB.L) },
     label: 'Back on the main line!',
   });
   reverseExits.push({ table: tableHeart, s: Math.max(8, sOn - 4), target: { table: tableWB, s: sLeave } });
@@ -1788,13 +1852,20 @@ function junctionAhead(train, maxDist = 420) {
   return best;
 }
 
-function doTransfer(e, target, overshoot, label) {
+// fromS (when given) = where the switch is along the track the train is leaving.
+// The nose goes onto the new track; the cars behind it stay on the old one until
+// they have rolled through the switch (Train.link), so nothing snaps sideways.
+function doTransfer(e, target, overshoot, label, fromS) {
   const train = e.train;
   const fromYard = !!(train.track && (train.track.__yardFlat || train.track.__yardBody));
+  const oldTrack = train.track, oldLink = train.link;
   train.track = target.table;
   train.sFront = target.table.open
     ? Math.min(target.table.L - 6, target.s + overshoot)
     : wrap(target.s + overshoot, target.table.L);
+  if (fromS != null && oldTrack && oldTrack !== target.table) {
+    train.link = { table: oldTrack, sHere: target.s, sThere: fromS, side: -1, prev: oldLink || null };
+  }
   train.place();
   const driving = mode === 'drive' && e === activeEntry;
   const ontoMain = !(target.table.__yardFlat || target.table.__yardBody);
@@ -1816,9 +1887,35 @@ function doTransfer(e, target, overshoot, label) {
   if (involved && label) toast(label);
 }
 
+// A train that straddles a switch keeps a note of the track its other end is
+// still on (Train.link). Drop the note once the whole train is through — or, if
+// it has backed all the way out again, put it back on the track it came from.
+function settleLink(e) {
+  const train = e.train, ln = train.link, tb = train.track;
+  const rel = (s) => {
+    let d = s - ln.sHere;
+    if (!tb.open) { const L = tb.L; d = ((d % L) + L * 1.5) % L - L / 2; }
+    return d;
+  };
+  const dF = rel(train.sFront), dR = rel(train.sFront - train.length);
+  const allHere = ln.side < 0 ? dR > 0.5 : dF < -0.5;
+  const allThere = ln.side < 0 ? dF < -0.5 : dR > 0.5;
+  if (allHere) { train.link = null; return; }
+  if (!allThere) return;
+  const older = ln.prev || null;
+  train.track = ln.table;
+  train.sFront = ln.table.open ? clamp(ln.sThere + dF, 0.1, ln.table.L - 0.1) : wrap(ln.sThere + dF, ln.table.L);
+  train.link = older;
+  e._prevS = train.sFront;
+  if (e.controller) {
+    e.controller = new NpcController(train, stopsFor(train.table, train.length), { cruise: (e.def && e.def.cruise) || 13.41, dwell: 20 });
+  }
+}
+
 function checkTransfers() {
   for (const e of trains) {
     const train = e.train;
+    if (train.link) settleLink(e);
     const L = train.table.L;
     const open = !!train.table.open;
     const prev = e._prevS ?? train.sFront;
@@ -1831,7 +1928,7 @@ function checkTransfers() {
         // stop dead if the train reaches the bumper before the handoff.
         const exit = alwaysJoins.find((jn) => jn.table === train.table && jn.s > L - 60);
         if (exit) {
-          doTransfer(e, exit.target, 4, exit.label);
+          doTransfer(e, exit.target, 4, exit.label, train.sFront - 4);
           e._prevS = train.sFront;
           continue;
         } else {
@@ -1840,9 +1937,25 @@ function checkTransfers() {
         }
       }
       if (train.v < 0 && train.sFront - train.length < 3) {
-        const wayOut = reverseExits.some((ex) => ex.table === train.table && ex.s < prev + 1);
-        if (wayOut) train.sFront = Math.min(train.sFront, 1);
-        else { train.sFront = train.length + 3; train.v = 0; train.place(); }
+        const ex = reverseExits.find((x) => x.table === train.table && x.s < prev + 1);
+        if (ex && train.sFront > ex.s) {
+          // The tail has reached the start of this track with the nose still on it
+          // (a train longer than the lead-in). Hand the train to the line it is
+          // backing onto now; its nose stays on these rails until it clears the switch.
+          const ahead = train.sFront - ex.s;
+          const tgt = ex.target.table;
+          train.track = tgt;
+          train.sFront = tgt.open ? ex.target.s + ahead : wrap(ex.target.s + ahead, tgt.L);
+          train.link = { table: ex.table, sHere: ex.target.s, sThere: ex.s, side: 1, prev: null };
+          train.place();
+          if (e.controller) {
+            e.controller = new NpcController(train, stopsFor(train.table, train.length),
+              { cruise: e.def.cruise, dwell: 20 });
+          }
+          if (mode === 'drive' && e === activeEntry) toast('Backing out onto the line!');
+          e._prevS = train.sFront;
+          continue;
+        } else if (!ex) { train.sFront = train.length + 3; train.v = 0; train.place(); }
       }
     }
 
@@ -1857,7 +1970,7 @@ function checkTransfers() {
             if (!target || target.table === train.table) continue;
             const dCross = open ? en.s - prev : wrap(en.s - prev, L);
             if (dCross >= -0.001 && dCross <= moved + 0.001) {
-              doTransfer(e, target, moved - dCross, `Taking the ${j.branchLabel}!`);
+              doTransfer(e, target, moved - dCross, `Taking the ${j.branchLabel}!`, en.s);
               done = true;
               break;
             }
@@ -1869,7 +1982,7 @@ function checkTransfers() {
             if (jn.table !== train.table) continue;
             const dCross = open ? jn.s - prev : wrap(jn.s - prev, L);
             if (dCross >= -0.001 && dCross <= moved + 0.001) {
-              doTransfer(e, jn.target, moved - dCross, jn.label);
+              doTransfer(e, jn.target, moved - dCross, jn.label, jn.s);
               break;
             }
           }
@@ -1896,7 +2009,8 @@ function checkTransfers() {
         }
       }
       // a thrown switch works from either direction, so you can enter a loop and leave it
-      if (!backed) {
+      // (not while the nose is still in the spur the train is backing out of)
+      if (!backed && !(train.link && train.link.side > 0)) {
         const moved = open ? prev - train.sFront : wrap(prev - train.sFront, L);
         if (moved > 0 && moved < 80) {
           for (const j of junctions) {
@@ -9001,7 +9115,8 @@ function frame() {
   if (contextLost) return;
   if (window.__tcnmFreeze && !stepping) return;   // debug: hold the picture still (used for map renders)
   bbFrame++; BB('input');
-  const dt = Math.min(clock.getDelta(), 0.05);
+  // (tests can pin the time step with window.__tcnmDt and skip drawing with window.__tcnmNoRender)
+  const dt = window.__tcnmDt ? (clock.getDelta(), window.__tcnmDt) : Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
 
   // --- game logic (movement, trains, world life) ---------------------------
@@ -9431,7 +9546,7 @@ function frame() {
   BB('military');
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
   BB('crossings');
-  crossingsFx.update(dt, isTrainNearFn);
+  crossingsFx.update(dt, isTrainNearFn, _pw.x, _pw.z);
   BB('scuderia');
   if (nearPlaces(scuderiaFx)) scuderiaFx.update(dt);
   BB('drivein');
@@ -9835,7 +9950,7 @@ function frame() {
       cabRoom.renderViews(renderer, scene, activeEntry.train);
     }
     gfx.update(dt);
-    gfx.render(dt);
+    if (!window.__tcnmNoRender) gfx.render(dt);
     BB('end');
   } catch (err) { reportFrameError(err); }
 }
@@ -9886,7 +10001,7 @@ showHowTo(0);
 
 // debug handle (open the browser console and poke around)
 window.TCNM = {
-  gfx, diag: trackDiag, mapDump, blockerDiag,
+  gfx, diag: trackDiag, mapDump, blockerDiag, overlap: overlapDiag, tableHeart,
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,

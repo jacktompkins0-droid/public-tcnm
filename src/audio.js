@@ -113,3 +113,27 @@ export function treatChime() {
   tone(880, 'sine', t, 0.1, 0.05, 0);
   tone(1320, 'sine', t + 0.09, 0.14, 0.04, 0);
 }
+
+// one strike of a grade-crossing bell. `gain` is 0..1, already scaled for how
+// far away the crossing is. Never wakes the sound system by itself: bells only
+// ring once the player has made some other sound (clicked, honked…).
+export function crossingBell(gain = 1) {
+  if (!ctx || ctx.state !== 'running' || gain <= 0.01) return;
+  const t = ctx.currentTime;
+  const out = ctx.createGain();
+  out.gain.setValueAtTime(0.0001, t);
+  out.gain.exponentialRampToValueAtTime(0.085 * gain, t + 0.005);
+  out.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+  out.connect(ctx.destination);
+  // a struck-bell spectrum: strike tone plus a few inharmonic partials
+  for (const [f, a] of [[1060, 1], [1590, 0.5], [2650, 0.34], [3580, 0.14]]) {
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.value = f;
+    const og = ctx.createGain();
+    og.gain.value = a;
+    o.connect(og); og.connect(out);
+    o.start(t);
+    o.stop(t + 0.42);
+  }
+}

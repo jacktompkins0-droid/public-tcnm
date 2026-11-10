@@ -4,7 +4,7 @@ import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from '
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, TREE_MAT, tintInstances } from './gfx/trees.js';
-import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS } from './route.js';
+import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS } from './route.js';
 
 const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
 
@@ -83,24 +83,91 @@ function tracksNear(x, z, R) {
     if (d2 > R2) continue;
     const t = tracks[ti], i = tgBestI[ti];
     let e = NEAR[n];
-    if (!e) e = NEAR[n] = { t: null, d: 0, y: 0, s: 0, x: 0, z: 0 };
+    if (!e) e = NEAR[n] = { t: null, d: 0, y: 0, s: 0, x: 0, z: 0, bore: null };
     e.t = t; e.d = Math.sqrt(d2); e.y = t.py[i]; e.s = t.cum[i]; e.x = t.px[i]; e.z = t.pz[i];
+    e.bore = t.tunnels ? boreOf(t, e.s) : null;
     n++;
   }
   return n;
 }
 
-// nearest point on ANY track
-function nearestTrack(x, z, maxR) {
+// --- bores: tunnels that follow a track ---------------------------------------------------
+// A track can carry any number of tunnels along its own length (table.tunnels =
+// [{ s0, s1, r, wide }]), any length and any curve. Inside one, the track does
+// not shape the surface at all: the mountain stays whole above it.
+// (The older straight-line TUNNELS in route.js still work as before.)
+export const BORES = [];
+function boreOf(t, s) {
+  const tn = t.tunnels;
+  for (let k = 0; k < tn.length; k++) if (s >= tn[k].s0 && s <= tn[k].s1) return tn[k];
+  return null;
+}
+export function addBore(table, s0, s1, { r = 13, wide = false } = {}) {
+  const b = { table, s0: Math.min(s0, s1), s1: Math.max(s0, s1), r, wide };
+  (table.tunnels || (table.tunnels = [])).push(b);
+  BORES.push(b);
+  addTunnelWalk(table, b.s0 + 18, b.s1 - 18, wide ? 7.2 : 3.4);
+  return b;
+}
+// Find where a track runs deep under natural ground and make those stretches
+// tunnels. cover = rock over the rails needed before it counts (a portal face
+// is about that tall); shorter dips than minLen stay open cuttings.
+//   keepOpen: [{ s, half }] stretches that must stay in daylight (stations)
+export function autoBores(table, { cover = 9.5, minLen = 44, sMin = 0, sMax = Infinity, keepOpen = [], r = 13, wide = false } = {}) {
+  const made = [];
+  const step = 4;
+  const end = Math.min(table.L - 0.5, sMax);
+  let run = null;
+  const flush = () => {
+    if (run && run.s1 - run.s0 >= minLen) made.push(addBore(table, run.s0, run.s1, { r, wide }));
+    run = null;
+  };
+  for (let s = Math.max(0, sMin); s <= end; s += step) {
+    table.posAt(s, _bp); table.tanAt(s, _bt);
+    const il = 1 / (Math.hypot(_bt.x, _bt.z) || 1);
+    const lx = _bt.z * il, lz = -_bt.x * il;
+    const side = wide ? 8 : 4.6;
+    const g = Math.min(heightRaw(_bp.x, _bp.z), heightRaw(_bp.x + lx * side, _bp.z + lz * side), heightRaw(_bp.x - lx * side, _bp.z - lz * side));
+    let ok = g - _bp.y >= cover;
+    if (ok) for (const k of keepOpen) if (Math.abs(s - k.s) < k.half) { ok = false; break; }
+    if (ok) { if (!run) run = { s0: s, s1: s }; else run.s1 = s; } else flush();
+  }
+  flush();
+  return made;
+}
+const _bp = new THREE.Vector3(), _bt = new THREE.Vector3();
+// is this spot inside a bore? (for the camera's see-in cutaway)
+export function boreAt(x, z) {
+  for (const b of BORES) {
+    const n = b.table.nearest(x, z, b.r * 1.6 + 4);
+    if (n && n.s >= b.s0 && n.s <= b.s1) return true;
+  }
+  return false;
+}
+
+// nearest point on any track that is out in the open here (all = true: tunnels too)
+function nearestTrack(x, z, maxR, all = false) {
   const n = tracksNear(x, z, maxR);
   let best = null;
-  for (let k = 0; k < n; k++) if (!best || NEAR[k].d < best.d) best = NEAR[k];
+  for (let k = 0; k < n; k++) if ((all || !NEAR[k].bore) && (!best || NEAR[k].d < best.d)) best = NEAR[k];
   return best ? { d: best.d, y: best.y, s: best.s, x: best.x, z: best.z } : null;
+}
+// every open-air track within R of (x, z), as fresh records { t, d, y, s, x, z }
+// (roads use this to find where they cross the rails)
+export function railsNear(x, z, R) {
+  const n = tracksNear(x, z, R);
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const e = NEAR[k];
+    if (e.bore) continue;
+    out.push({ t: e.t, d: e.d, y: e.y, s: e.s, x: e.x, z: e.z });
+  }
+  return out;
 }
 // for bridge builders: is there a LOWER track right here (so no pier may stand on it)?
 export function lowerTrackAt(x, z, belowY, R = 3.4) {
   const n = tracksNear(x, z, R);
-  for (let k = 0; k < n; k++) if (NEAR[k].y < belowY) return true;
+  for (let k = 0; k < n; k++) if (NEAR[k].y < belowY && !NEAR[k].bore) return true;
   return false;
 }
 
@@ -145,6 +212,21 @@ function waterCarve(h, x, z, r, feather) {
   const d = Math.min(x - r.x0, r.x1 - x, z - r.z0, r.z1 - z);
   if (d < 0) return h; // outside the water rect — untouched
   return Math.min(h, lerp(r.waterY - 0.3, r.floor, smoothstep(0, feather, d)));
+}
+
+// how far (x, z) is from the Durango & Silverton line (its control polyline)
+function dsDistance(x, z) {
+  let best = Infinity;
+  for (let i = 1; i < DS_POINTS.length; i++) {
+    const a = DS_POINTS[i - 1], b = DS_POINTS[i];
+    const dx = b[0] - a[0], dz = b[2] - a[2];
+    const L2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / L2));
+    const ex = x - (a[0] + dx * t), ez = z - (a[2] + dz * t);
+    const d2 = ex * ex + ez * ez;
+    if (d2 < best) best = d2;
+  }
+  return Math.sqrt(best);
 }
 
 export function heightRaw(x, z) {
@@ -242,8 +324,10 @@ export function heightRaw(x, z) {
     if (d < p.r) h = lerp(h, p.y, 1 - smoothstep(p.r * 0.55, p.r, d));
   }
   // the city sits on flat ground
-  const wA = rectBlend(x, z, SITES.austin, 120);
+  const wA = rectBlend(x, z, SITES.austin, SITES.austin.feather || 120);
   if (wA > 0) h = lerp(h, SITES.austin.ground, wA);
+  // Lady Bird Lake along the south edge of downtown
+  h = waterCarve(h, x, z, SITES.ladybird, 30);
   // the bay, the open gulf, and the causeway lagoon — carved so the whole water
   // plane sits over submerged terrain (no land poking through the surface)
   h = waterCarve(h, x, z, SITES.bay, 95);
@@ -365,12 +449,19 @@ export function heightRaw(x, z) {
     // sitting on the rails.
     if (x > -1720 && x < -980 && z > 740 && z < 980) h = 17;
   }
-  // San Juan mountains for the Durango & Silverton. High country, not desert.
+  // San Juan mountains for the Durango & Silverton. High country, not desert —
+  // but only along that railroad. (This used to be one block 11 km wide that
+  // also buried Nevada and northern California under a 90 m plateau, leaving
+  // Reno, Sacramento and San Francisco at the bottom of pits.)
   if (x < -4200 && x > -15200 && z < -700 && z > -4750) {
-    const ridge = 78 + 32 * fbm(x * 0.0021 + 4.2, z * 0.0021, 3);
-    const k = smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x))
-      * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z));
-    if (k > 0) h = lerp(h, ridge, k);
+    const d = dsDistance(x, z);
+    if (d < 1500) {
+      const ridge = 78 + 32 * fbm(x * 0.0021 + 4.2, z * 0.0021, 3);
+      const k = smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x))
+        * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z))
+        * (1 - smoothstep(650, 1500, d));
+      if (k > 0) h = lerp(h, ridge, k);
+    }
   }
   // pads win over that ridge so the Durango town stays flat.
   // Tunnel roofs are applied later, so the sheds still stay under the hill.
@@ -402,9 +493,17 @@ export function heightAt(x, z) {
   let yardHit = null, nb = null;
   for (let k = 0; k < cnt; k++) {
     const e = NEAR[k];
+    if (e.bore) {
+      // a track in its own tunnel leaves the surface alone — just make sure
+      // there is rock over the crown of the bore
+      const kk = 1 - smoothstep(e.bore.r, e.bore.r * 2.2, e.d);
+      if (kk > 0) g = Math.max(g, lerp(g, e.y + 8.6, kk));
+      continue;
+    }
     if (e.t.__yardFlat && e.d < 12 && (!yardHit || e.d < yardHit.d)) yardHit = e;
     if (!nb || e.d < nb.d) nb = e;
   }
+  if (!nb) return g;
   if (yardHit && yardHit.d < 11) return yardHit.y - 1.05;
   if (nb.d > 70) return g;
   const nD = nb.d, nY = nb.y;
@@ -413,7 +512,7 @@ export function heightAt(x, z) {
   let others = 0;
   for (let k = 0; k < cnt; k++) {
     const e = NEAR[k];
-    if (e === nb) continue;
+    if (e === nb || e.bore) continue;
     OTHER_D[others] = e.d; OTHER_Y[others] = e.y; others++;
   }
   // trestle gullies: terrain drops away beneath the rails instead of rising
@@ -466,6 +565,10 @@ export function heightAt(x, z) {
   }
   // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
   if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
+  // Open water stays open: a track that crosses Lady Bird Lake gets a bridge,
+  // never an earth causeway damming the lake.
+  const lk = SITES.ladybird;
+  if (z > lk.z0 && z < lk.z1 && x > lk.x0 && x < lk.x1) out = waterCarve(out, x, z, lk, 30);
   return out;
 }
 
@@ -660,8 +763,10 @@ export function interiorAt(x, z, feetY) {
 
 // solid buildings: oriented boxes the player can't walk through
 export const BLOCKERS = [];
-export function addBlocker(cx, cz, yaw, halfW, halfL, topY) {
-  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY });
+// botY (optional) = where the building's foundations stop. Anything deeper —
+// a subway platform under a tower — can be walked through freely.
+export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
+  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY });
 }
 
 // Four walls of a rectangular room with a doorway gap on the +local-Z face
@@ -688,6 +793,7 @@ export function resolveBlockers(pos, radius = 0.55) {
     const dx = pos.x - b.cx, dz = pos.z - b.cz;
     if (Math.abs(dx) > b.halfW + b.halfL + 3 || Math.abs(dz) > b.halfW + b.halfL + 3) continue;
     if (pos.y > b.topY - 0.3) continue; // above the roof — not blocked
+    if (pos.y < b.botY - 2.2) continue; // well below the foundations — not blocked
     const lx = dx * b.cos - dz * b.sin;
     const lz = dx * b.sin + dz * b.cos;
     const px = b.halfW + radius - Math.abs(lx);
@@ -1095,6 +1201,10 @@ function siteClear(x, z) {
   const n = tracks.length ? nearestTrack(x, z, 30) : null;
   if (n && n.d < 22) return false;
   if (rectBlend(x, z, SITES.austin, 30) > 0.02) return false;
+  {
+    const lk = SITES.ladybird;                      // no trees standing in Lady Bird Lake
+    if (x > lk.x0 - 6 && x < lk.x1 + 6 && z > lk.z0 - 6 && z < lk.z1 + 6) return false;
+  }
   if (rectBlend(x, z, SITES.bay, 30) > 0.02) return false;
   if (rectBlend(x, z, SITES.houston, 30) > 0.02) return false;
   if (rectBlend(x, z, SITES.galvisle, 30) > 0.02) return false;

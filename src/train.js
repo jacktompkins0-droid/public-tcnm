@@ -10,7 +10,8 @@ export class Train {
   // cars: array of stock builder results (index 0 = front)
   constructor(name, track, cars, sFront, opts = {}) {
     this.name = name;
-    this.track = track;
+    this._track = track;
+    this.link = null;            // see pointAt()
     this.cars = cars;
     this.sFront = sFront;
     this.v = 0;                  // signed speed along +s
@@ -39,7 +40,31 @@ export class Train {
   get loco() { return this.cars[0]; }
 
   // which main track this train runs on (alias — most code says "table")
-  get table() { return this.track; }
+  get table() { return this._track; }
+  get track() { return this._track; }
+  // putting a train on another track by hand forgets any switch it was straddling
+  set track(t) { this._track = t; this.link = null; }
+
+  // Where on the railway is the point `s` metres along this train's track?
+  // Usually that is just this.track at s. But a train changes track nose first:
+  // for a while after a switch, the cars behind are still on the track it came
+  // from (and a train backing out of a spur still has its nose in the spur).
+  // `link` remembers that other track until the whole train is clear, so the
+  // tail follows the rails it is really on instead of snapping across:
+  //   { table, sHere, sThere, side, prev }
+  //   sHere / sThere  the switch, measured along this track / along the other one
+  //   side            -1: everything behind sHere is on the other track; +1: everything ahead
+  //   prev            the link that was still open on the other track (a train over two switches)
+  pointAt(s, out) {
+    let table = this._track, link = this.link;
+    while (link) {
+      let d = s - link.sHere;
+      if (!table.open) { const L = table.L; d = ((d % L) + L * 1.5) % L - L / 2; }
+      if (d * link.side <= 0) break;
+      table = link.table; s = link.sThere + d; link = link.prev || null;
+    }
+    return table.posAt(s, out);
+  }
 
   // couple another car onto the rear of this train
   addCar(car) {
@@ -130,8 +155,8 @@ export class Train {
       const car = this.cars[i];
       const center = this.sFront - this.carOffsets[i];
       const bs = car.bogieSpacing / 2;
-      this.track.posAt(center + bs, _a);
-      this.track.posAt(center - bs, _b);
+      this.pointAt(center + bs, _a);
+      this.pointAt(center - bs, _b);
       car.group.position.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2);
       _dir.subVectors(_a, _b).normalize();
       car.group.rotation.order = 'YXZ';

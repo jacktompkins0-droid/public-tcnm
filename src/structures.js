@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CUT_HIDE } from './gfx/settings.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -537,5 +537,156 @@ export function buildTunnels(scene, tables) {
     }
     scene.add(staticMesh(parts));
     if (roofParts.length) { const roof = staticMesh(roofParts); scene.add(roof); CUT_HIDE.push(roof); }
+  }
+}
+
+
+// ---- bores: lined, lit, walk-in tunnels that follow their track ------------------------------
+// One per entry in world.js BORES (made by addBore / autoBores). The lining is a
+// horseshoe arch swept along the rails, so it bends with the line; each end gets
+// a cut-stone portal. Inside it is lit by its own lamps, not by the sun.
+let _boreMats = null;
+function boreMaterials() {
+  if (_boreMats) return _boreMats;
+  // stone-block lining: v runs up the wall and over the arch, u along the tunnel.
+  // One tile = one 24 m lamp bay: brightest beside the lamp, dim between lamps.
+  const W = 512, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const rng = mulberry32(0xb0e5);
+  const rows = 14, cols = 24;
+  for (let r = 0; r < rows; r++) {
+    for (let q = -1; q < cols; q++) {
+      const x = (q + (r % 2 ? 0.5 : 0)) * (W / cols), y = r * (H / rows);
+      const u = ((x + W / cols / 2) / W + 1) % 1;
+      const lamp = 0.5 + 0.5 * Math.cos((u - 0.5) * Math.PI * 2);          // 1 at the lamp (middle of the bay)
+      const up = r / (rows - 1);                                           // 0 floor … 1 other side
+      const side = Math.min(up, 1 - up) * 2;                               // 0 at the walls' feet, 1 at the crown
+      const k = (0.30 + 0.62 * lamp * (1 - 0.45 * side)) * (0.86 + 0.28 * rng());
+      const tint = rng();
+      g.fillStyle = `rgb(${Math.round(128 * k + tint * 8)},${Math.round(117 * k + tint * 5)},${Math.round(102 * k)})`;
+      g.fillRect(x + 1, y + 1, W / cols - 2, H / rows - 2);
+    }
+  }
+  g.globalAlpha = 0.5; g.fillStyle = '#1b1814';
+  for (let r = 0; r <= rows; r++) g.fillRect(0, r * (H / rows) - 1, W, 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  _boreMats = {
+    shell: new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }),
+    floor: new THREE.MeshBasicMaterial({ color: 0x3b3833, side: THREE.DoubleSide }),
+    lamp: new THREE.MeshBasicMaterial({ color: 0xffe9a8 }),
+  };
+  return _boreMats;
+}
+
+// inner outline of the bore, from the left foot up over the arch to the right foot: [across, up]
+function boreOutline(wide) {
+  const hw = wide ? 8.4 : 3.75, spring = wide ? 2.4 : 2.9, rise = wide ? 4.3 : 3.75;
+  const pts = [[-hw, -0.62], [-hw, spring]];
+  const seg = wide ? 14 : 10;
+  for (let i = 1; i < seg; i++) { const a = Math.PI * (i / seg); pts.push([-hw * Math.cos(a), spring + rise * Math.sin(a)]); }
+  pts.push([hw, spring], [hw, -0.62]);
+  return { pts, hw, crown: spring + rise };
+}
+
+export function buildBores(scene) {
+  if (!BORES.length) return;
+  const mats = boreMaterials();
+  const pos = new THREE.Vector3(), tan = new THREE.Vector3();
+  const STONE = 0x8a8072, STONE2 = 0x766d61, CAP = 0x9a9082;
+  for (const b of BORES) {
+    const tb = b.table;
+    const { pts, hw, crown } = boreOutline(b.wide);
+    const K = pts.length;
+    const len = b.s1 - b.s0;
+    const n = Math.max(2, Math.round(len / 4) + 1);
+    const P = new Float32Array(n * K * 3), UV = new Float32Array(n * K * 2);
+    const F = new Float32Array(n * 2 * 3);
+    const lamps = [];
+    let lastInterior = -1e9;
+    for (let i = 0; i < n; i++) {
+      const s = b.s0 + (len * i) / (n - 1);
+      tb.posAt(s, pos); tb.tanAt(s, tan);
+      const il = 1 / (Math.hypot(tan.x, tan.z) || 1);
+      const lx = tan.z * il, lz = -tan.x * il;       // across the track
+      for (let k = 0; k < K; k++) {
+        const o = (i * K + k) * 3;
+        P[o] = pos.x + lx * pts[k][0]; P[o + 1] = pos.y + pts[k][1]; P[o + 2] = pos.z + lz * pts[k][0];
+        UV[(i * K + k) * 2] = (s - b.s0) / 24; UV[(i * K + k) * 2 + 1] = k / (K - 1);
+      }
+      F[i * 6] = pos.x - lx * hw; F[i * 6 + 1] = pos.y - 0.6; F[i * 6 + 2] = pos.z - lz * hw;
+      F[i * 6 + 3] = pos.x + lx * hw; F[i * 6 + 4] = pos.y - 0.6; F[i * 6 + 5] = pos.z + lz * hw;
+      // a lamp in the middle of each 24 m bay, on alternate walls
+      const bay = Math.floor((s - b.s0) / 24), mid = b.s0 + bay * 24 + 12;
+      if (mid < b.s1 - 6 && Math.abs(s - mid) <= len / (n - 1) / 2 + 1e-6) {
+        const sd = bay % 2 ? 1 : -1;
+        lamps.push({ geo: new THREE.BoxGeometry(0.34, 0.26, 0.7), color: 0xffe9a8, x: pos.x + lx * sd * (hw - 0.25), y: pos.y + 3.5, z: pos.z + lz * sd * (hw - 0.25), ry: Math.atan2(tan.x, tan.z) });
+      }
+      if (s - lastInterior >= 28) {
+        addInterior(pos.x, pos.z, Math.atan2(tan.x, tan.z), b.wide ? 7.2 : 4.0, 16, pos.y - 0.55, pos.y + 6.4);
+        lastInterior = s;
+      }
+    }
+    const idx = [], fidx = [];
+    for (let i = 0; i < n - 1; i++) {
+      for (let k = 0; k < K - 1; k++) {
+        const a = i * K + k, c2 = a + K;
+        idx.push(a, c2, a + 1, a + 1, c2, c2 + 1);
+      }
+      const a = i * 2;
+      fidx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+    const shellGeo = new THREE.BufferGeometry();
+    shellGeo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    shellGeo.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
+    shellGeo.setIndex(idx);
+    shellGeo.computeBoundingSphere();
+    const shell = new THREE.Mesh(shellGeo, mats.shell);
+    shell.matrixAutoUpdate = false;
+    scene.add(shell);
+    CUT_HIDE.push(shell);                              // the see-in cutaway lifts the lining off
+    const floorGeo = new THREE.BufferGeometry();
+    floorGeo.setAttribute('position', new THREE.BufferAttribute(F, 3));
+    floorGeo.setIndex(fidx);
+    floorGeo.computeBoundingSphere();
+    const floor = new THREE.Mesh(floorGeo, mats.floor);
+    floor.matrixAutoUpdate = false;
+    scene.add(floor);
+    if (lamps.length) scene.add(new THREE.Mesh(mergeParts(lamps), mats.lamp));
+
+    // cut-stone portals
+    const parts = [];
+    for (const [s, dir] of [[b.s0, -1], [b.s1, 1]]) {
+      tb.posAt(s, pos); tb.tanAt(s, tan);
+      const yaw = Math.atan2(tan.x, tan.z);
+      const il = 1 / (Math.hypot(tan.x, tan.z) || 1);
+      const fx = tan.x * il * dir, fz = tan.z * il * dir;    // pointing out of the mountain
+      const lx = tan.z * il, lz = -tan.x * il;
+      const at = (across, up, out) => ({ x: pos.x + lx * across + fx * out, y: pos.y + up, z: pos.z + lz * across + fz * out });
+      // ring of arch stones following the outline
+      for (let k = 0; k < K - 1; k++) {
+        const a = pts[k], c2 = pts[k + 1];
+        const mx = (a[0] + c2[0]) / 2, my = (a[1] + c2[1]) / 2;
+        const segLen = Math.hypot(c2[0] - a[0], c2[1] - a[1]);
+        const ang = Math.atan2(c2[1] - a[1], c2[0] - a[0]);
+        const nl = Math.hypot(mx, my - 1.2) || 1;
+        const ox = (mx / nl) * 0.45, oy = ((my - 1.2) / nl) * 0.45;       // set the ring outside the opening
+        const p3 = at(mx + ox, my + oy, 0.4);
+        parts.push({ geo: new THREE.BoxGeometry(segLen + 0.12, 0.95, 1.9), color: k % 2 ? STONE : CAP, ...p3, ry: yaw, rz: ang * (dir > 0 ? 1 : 1) });
+      }
+      // head wall above the arch, a coping course, and wing walls stepping down each side
+      const span = hw * 2 + 3.4;
+      parts.push({ geo: new THREE.BoxGeometry(span + 7, 3.2, 1.5), color: STONE2, ...at(0, crown + 2.2, 0.1), ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(span + 8, 0.5, 1.9), color: CAP, ...at(0, crown + 4.05, 0.1), ry: yaw });
+      for (const sd of [-1, 1]) {
+        parts.push({ geo: new THREE.BoxGeometry(3.6, crown + 1.4, 1.5), color: STONE2, ...at(sd * (hw + 2.6), (crown + 1.4) / 2 - 0.7, 0.1), ry: yaw });
+        parts.push({ geo: new THREE.BoxGeometry(5.5, crown - 1.2, 1.3), color: STONE, ...at(sd * (hw + 6.6), (crown - 1.2) / 2 - 0.7, 1.4), ry: yaw + sd * dir * 0.5 });
+        parts.push({ geo: new THREE.BoxGeometry(5.9, 0.4, 1.6), color: CAP, ...at(sd * (hw + 6.6), crown - 1.7, 1.4), ry: yaw + sd * dir * 0.5 });
+      }
+      parts.push({ geo: new THREE.BoxGeometry(1.0, 1.5, 2.1), color: CAP, ...at(0, crown + 0.55, 0.45), ry: yaw });   // keystone
+    }
+    scene.add(staticMesh(parts));
   }
 }

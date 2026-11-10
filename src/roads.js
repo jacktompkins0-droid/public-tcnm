@@ -4,14 +4,13 @@
 import * as THREE from 'three';
 import { wrap, smoothstep, mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
-import { ROADS } from './route.js';
-import { heightAt } from './world.js';
+import { ROADS, AUSTIN_GRID } from './route.js';
+import { heightAt, railsNear } from './world.js';
 import { makeGlowTexture } from './nightlife.js';
+import { groundMaterial, GROUND_TILE } from './gfx/city.js';
 
-const ASPHALT = 0x3c3c42;
+const ASPHALT_TINT = 0x62656b;   // multiplies the shared asphalt texture (gfx/city.js)
 const DASH_YELLOW = 0xe7c63e;
-const LAMP_OFF = 0x140000;
-const LAMP_ON = 0xff2418;
 const ROAD_HALF_W = 3.5;
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -24,7 +23,6 @@ const _t = new THREE.Vector3();
 // shared geometry
 const dashGeo = new THREE.BoxGeometry(1.8, 0.04, 0.3);
 const dashMat = new THREE.MeshLambertMaterial({ color: DASH_YELLOW, flatShading: true });
-const lampGeo = new THREE.BoxGeometry(0.26, 0.28, 0.26);
 
 // soft headlight/taillight glows that fade in after dark (shared across all cars,
 // so one opacity write per frame lights or dims every vehicle on the map)
@@ -81,19 +79,33 @@ function buildRoadSurface(table) {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+  // the same world-space asphalt as the city streets, so the two join without a seam
+  const uv = new Float32Array((n + 1) * 4), col = new Float32Array((n + 1) * 6);
+  const c = new THREE.Color(ASPHALT_TINT);
+  for (let i = 0; i < (n + 1) * 2; i++) {
+    uv[i * 2] = verts[i * 3] / GROUND_TILE.asphalt; uv[i * 2 + 1] = verts[i * 3 + 2] / GROUND_TILE.asphalt;
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: ASPHALT, flatShading: true }));
+  const mesh = new THREE.Mesh(geo, groundMaterial('asphalt'));
   mesh.receiveShadow = true;
   return mesh;
 }
 
+const CITY = {
+  x0: AUSTIN_GRID.avenues[0] - 16, x1: AUSTIN_GRID.avenues[AUSTIN_GRID.avenues.length - 1] + 12,
+  z0: AUSTIN_GRID.streets[0] - 6, z1: AUSTIN_GRID.streets[AUSTIN_GRID.streets.length - 1] + 12,
+};
 // dashed yellow centerline as one InstancedMesh per road
 function buildCenterline(table) {
   const count = Math.max(1, Math.floor(table.L / 9));
   const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   const p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  const hide = new THREE.Vector3(0, 0, 0);
   for (let i = 0; i < count; i++) {
     const s = i * 9;
     table.posAt(s, _p);
@@ -102,7 +114,9 @@ function buildCenterline(table) {
     e.set(0, Math.atan2(_t.x, _t.z) + Math.PI / 2, 0);
     q.setFromEuler(e);
     p.set(_p.x, _p.y + 0.1, _p.z);
-    m.compose(p, q, sc);
+    // inside downtown Austin the city paints its own lines
+    const inTown = _p.x > CITY.x0 && _p.x < CITY.x1 && _p.z > CITY.z0 && _p.z < CITY.z1;
+    m.compose(p, q, inTown ? hide : sc);
     inst.setMatrixAt(i, m);
   }
   inst.receiveShadow = true;
@@ -161,6 +175,7 @@ function makeVehicle(rng) {
   }
   const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
   mesh.castShadow = true;
+  mesh.rotation.order = 'YXZ';   // heading first, then nose up/down on hills and crossing ramps
   // glows near the bumpers (forward = +Z): warm headlights, red taillights
   const head = new THREE.Mesh(glowQuadGeo, headlightMat);
   head.scale.set(2.6, 1.0, 1);
@@ -173,45 +188,90 @@ function makeVehicle(rng) {
   return mesh;
 }
 
-// --- crossings ----------------------------------------------------------------
-// crossbuck flasher post: merged pole + white X + lamp housing, plus two red
-// lamps that each get their OWN material so emissive can blink per-lamp
-function makeCrossingPost() {
-  const group = new THREE.Group();
-  const body = new THREE.Mesh(mergeParts([
-    { geo: B(0.5, 0.3, 0.5), color: 0x4a4a50, y: 0.15 },               // base
-    { geo: B(0.16, 3.6, 0.16), color: 0xc9cdd4, y: 1.95 },             // pole
-    { geo: B(1.55, 0.22, 0.12), color: 0xf2f2f2, y: 3.3, rz: 0.7 },    // crossbuck X
-    { geo: B(1.55, 0.22, 0.12), color: 0xf2f2f2, y: 3.3, rz: -0.7 },
-    { geo: B(1.3, 0.42, 0.18), color: 0x232326, y: 2.45 },             // lamp housing
-  ]), PART_MAT);
-  body.castShadow = true;
-  group.add(body);
-  const matL = new THREE.MeshLambertMaterial({ color: 0x8a1410, emissive: LAMP_OFF, flatShading: true });
-  const matR = new THREE.MeshLambertMaterial({ color: 0x8a1410, emissive: LAMP_OFF, flatShading: true });
-  const lampL = new THREE.Mesh(lampGeo, matL);
-  lampL.position.set(-0.45, 2.45, 0);
-  const lampR = new THREE.Mesh(lampGeo, matR);
-  lampR.position.set(0.45, 2.45, 0);
-  group.add(lampL);
-  group.add(lampR);
-  return { group, matL, matR };
+// --- where a road meets the railway -------------------------------------------------
+// Nobody lists crossings by hand any more. Each road's centre line is walked
+// and every place it passes over a track ON THE LEVEL becomes a crossing with
+// lights, a bell and gates (crossings.js). Rails on a bridge above the road, or
+// in a tunnel below it, are left alone. Tracks close together (a double main,
+// a yard throat) become ONE wide crossing.
+const _ct = new THREE.Vector3();
+function findCrossings(line) {
+  const hits = [];
+  const prev = new Map();   // track -> { off, at, x, z } at the previous step
+  const n = line.length;
+  let at = 0;
+  for (let i = 0; i < n; i++) {
+    const a = line[i], b = line[(i + 1) % n];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (len < 1e-6) continue;
+    const ux = (b[0] - a[0]) / len, uz = (b[1] - a[1]) / len;
+    const steps = Math.max(1, Math.ceil(len / 1.5));
+    const step = len / steps;
+    for (let k = 0; k < steps; k++) {
+      const x = a[0] + ux * step * k, z = a[1] + uz * step * k, here = at + step * k;
+      const near = railsNear(x, z, 7);
+      for (const e of near) {
+        e.t.tanAt(e.s, _ct);
+        const tl = Math.hypot(_ct.x, _ct.z) || 1;
+        const tx = _ct.x / tl, tz = _ct.z / tl;
+        const off = (x - e.x) * tz - (z - e.z) * tx;   // signed distance from that track's centre line
+        const p = prev.get(e.t);
+        if (p && here - p.at < step * 1.6 && p.off * off <= 0 && Math.abs(p.off) + Math.abs(off) > 1e-6) {
+          // not a crossing if the road merely runs alongside
+          if (Math.abs(ux * tx + uz * tz) < 0.94) {
+            const f = Math.abs(p.off) / (Math.abs(p.off) + Math.abs(off));
+            hits.push({ at: p.at + (here - p.at) * f, x: p.x + (x - p.x) * f, z: p.z + (z - p.z) * f, y: e.y, ux, uz });
+          }
+        }
+        prev.set(e.t, { off, at: here, x, z });
+      }
+    }
+    at += len;
+  }
+  // on the level only
+  const level = hits.filter((h) => {
+    const g = heightAt(h.x, h.z);
+    return h.y - g < 2.2 && g - h.y < 1.5;
+  });
+  level.sort((p, q) => p.at - q.at);
+  const groups = [];
+  for (const h of level) {
+    const g = groups[groups.length - 1];
+    if (g && h.at - g.hi <= 24) { g.hi = h.at; g.last = h; g.railY = Math.max(g.railY, h.y); }
+    else groups.push({ lo: h.at, hi: h.at, first: h, last: h, railY: h.y });
+  }
+  return groups.map((g) => ({
+    at: (g.lo + g.hi) / 2,
+    x: (g.first.x + g.last.x) / 2, z: (g.first.z + g.last.z) / 2,
+    ux: g.first.ux, uz: g.first.uz,
+    halfSpan: (g.hi - g.lo) / 2, railY: g.railY,
+  }));
 }
 
-// any car of any train within 65m of (x, z)?
-function anyTrainNear(trains, x, z) {
-  if (!trains) return false;
-  for (const tr of trains) {
-    const cars = tr && tr.cars;
-    if (!cars) continue;
-    for (const car of cars) {
-      const p = car && car.group && car.group.position;
-      if (!p) continue;
-      const dx = p.x - x, dz = p.z - z;
-      if (dx * dx + dz * dz < 65 * 65) return true;
+// add centre-line points at given distances along a closed [x,z] loop, dropping
+// any original point that sits within `clear` of one (so the road's shape
+// through a crossing is set by the points placed for it)
+function withStations(line, stations, clear = 4) {
+  const st = stations.slice().sort((p, q) => p - q);
+  const out = [];
+  const n = line.length;
+  let at = 0, si = 0;
+  for (let i = 0; i < n; i++) {
+    const a = line[i], b = line[(i + 1) % n];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let near = false;
+    for (const d of st) if (Math.abs(d - at) < clear) { near = true; break; }
+    if (!near) out.push(a);
+    while (si < st.length && st[si] < at + len) {
+      if (st[si] >= at) {
+        const f = len > 1e-6 ? (st[si] - at) / len : 0;
+        out.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+      }
+      si++;
     }
+    at += len;
   }
-  return false;
+  return out;
 }
 
 // --- main builder ---------------------------------------------------------------
@@ -225,58 +285,86 @@ export function buildRoads(scene) {
   const crossingSpots = []; // {x, z, roadYaw} — consumed by crossings.js
 
   for (const road of ROADS) {
+    const city = !!road.city;                       // a city street: the city draws its surface
+    const halfRoad = city ? AUSTIN_GRID.roadHalf : ROAD_HALF_W;
+    const lane = halfRoad / 2;                      // traffic keeps to the right-hand lane
+    let dense = densifyXZ(road.points, city ? 10 : 35);
+
+    // where does this road cross the rails?
+    const found = findCrossings(dense).filter((f) =>
+      !crossingSpots.some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 12));
+    const spots = found.map((f) => {
+      const far = f.halfSpan + 15;
+      const yA = heightAt(f.x - f.ux * far, f.z - f.uz * far), yB = heightAt(f.x + f.ux * far, f.z + f.uz * far);
+      return {
+        x: f.x, z: f.z, roadYaw: Math.atan2(f.ux, f.uz), ux: f.ux, uz: f.uz, at: f.at,
+        halfSpan: f.halfSpan, halfRoad, railY: f.railY, roadY: (yA + yB) / 2 + 0.12,
+        city, walk: city ? AUSTIN_GRID.walk : 0, road: road.id, active: false,
+      };
+    });
+    // centre-line points that carry the road up to the rails and down again
+    if (spots.length) {
+      const stations = [];
+      for (const c of spots) for (const d of [-11, -6.5, -2.2, 0, 2.2, 6.5, 11]) stations.push(c.at + (d ? Math.sign(d) * (c.halfSpan + Math.abs(d)) : 0));
+      dense = withStations(dense, stations);
+    }
+
     // rough polyline length -> sample count for the table
     let per = 0;
-    for (let i = 0; i < road.points.length; i++) {
-      const a = road.points[i], b = road.points[(i + 1) % road.points.length];
+    for (let i = 0; i < dense.length; i++) {
+      const a = dense[i], b = dense[(i + 1) % dense.length];
       per += Math.hypot(b[0] - a[0], b[1] - a[1]);
     }
-    const dense = densifyXZ(road.points, 35);
     const pts3 = dense.map(([x, z]) => {
       let y = heightAt(x, z) + 0.12;
-      // hump up to railhead level near this road's crossings (crossing planks)
-      for (const [cx, cz] of road.crossings) {
-        const d = Math.hypot(x - cx, z - cz);
-        if (d < 14) y += 0.7 * (1 - smoothstep(6, 14, d));
+      // climb to railhead level at this road's crossings (rails stay just proud of the surface)
+      for (const c of spots) {
+        const d = Math.hypot(x - c.x, z - c.z);
+        const k = 1 - smoothstep(c.halfSpan + 2.2, c.halfSpan + 10, d);
+        if (k > 0) y += (c.railY - (city ? 0.03 : 0.07) - y) * k;
       }
       return [x, y, z];
     });
     const samples = Math.max(512, Math.min(4096, Math.round(per)));
     const table = new TrackTable(pts3, samples);
 
-    group.add(buildRoadSurface(table));
-    group.add(buildCenterline(table));
-
-    const entry = { table, vehicles: [], crossings: [] };
-    roads.push(entry);
-
-    // crossbuck flashers, one post on each side of the tracks
-    for (const [cx, cz] of road.crossings) {
-      const s = table.closestS(cx, cz);
-      table.tanAt(s, _t);
-      const tl = Math.hypot(_t.x, _t.z) || 1;
-      const tx = _t.x / tl, tz = _t.z / tl;
-      // visuals now come from crossings.js (real masts, lights and gates);
-      // this entry keeps the car-stopping logic + exports the spot
-      const cross = { x: cx, z: cz, s, lampsA: [], lampsB: [], active: false, state: -1 };
-      entry.crossings.push(cross);
-      crossings.push(cross);
-      crossingSpots.push({ x: cx, z: cz, roadYaw: Math.atan2(tx, tz) });
+    if (!city) {
+      group.add(buildRoadSurface(table));
+      group.add(buildCenterline(table));
     }
 
-    // traffic — most of it out on the highway
-    const count = road.id === 'highway' ? 8 : (road.crossings.length ? 3 : 2);
+    const entry = { table, vehicles: [], crossings: [], lane };
+    roads.push(entry);
+
+    for (const c of spots) {
+      c.s = table.closestS(c.x, c.z);
+      entry.crossings.push(c);
+      crossings.push(c);
+      crossingSpots.push(c);
+    }
+
+    // traffic — busiest on the highway and downtown
+    const count = road.id === 'highway' ? 8 : city ? Math.max(4, Math.round(table.L / 190)) : (spots.length ? 3 : 2);
     for (let i = 0; i < count; i++) {
       const mesh = makeVehicle(rng);
       const s = wrap(((i + 0.2 + rng() * 0.6) / count) * table.L, table.L);
       const baseSpeed = road.speed * (0.8 + 0.4 * rng());
-      table.posAt(s, _p);
-      table.posAt(s + 2.5, _p2);
-      mesh.position.copy(_p);
-      mesh.rotation.y = Math.atan2(_p2.x - _p.x, _p2.z - _p.z);
       group.add(mesh);
-      entry.vehicles.push({ mesh, s, v: baseSpeed, baseSpeed });
+      const v = { mesh, s, v: baseSpeed, baseSpeed };
+      entry.vehicles.push(v);
+      placeVehicle(entry, v);
     }
+  }
+
+  // a car sits in the right-hand lane of its road, pointing along it
+  function placeVehicle(road, v) {
+    road.table.posAt(v.s, _p);
+    road.table.posAt(v.s + 2.5, _p2);
+    const dx = _p2.x - _p.x, dz = _p2.z - _p.z;
+    const l = Math.hypot(dx, dz) || 1;
+    v.mesh.position.set(_p.x - (dz / l) * road.lane, _p.y, _p.z + (dx / l) * road.lane);
+    v.mesh.rotation.y = Math.atan2(dx, dz);
+    v.mesh.rotation.x = -Math.atan2(_p2.y - _p.y, l);
   }
 
   let time = 0;
@@ -294,7 +382,6 @@ export function buildRoads(scene) {
 
   function update(dt, trains, nightness = 0, px, pz) {
     time += dt;
-    const phase = Math.floor(time / 0.4) % 2;
     const cull = px != null;
     const r2 = 1700 * 1700;
 
@@ -302,20 +389,8 @@ export function buildRoads(scene) {
     headlightMat.opacity = nightness;
     taillightMat.opacity = nightness * 0.8;
 
-    // crossing lights: blink alternately while a train is near
-    for (const c of crossings) {
-      if (cull) {
-        const dx = c.x - px, dz = c.z - pz;
-        if (dx * dx + dz * dz > r2) continue;
-      }
-      c.active = anyTrainNear(trains, c.x, c.z);
-      const state = c.active ? 1 + phase : 0;
-      if (state !== c.state) {
-        c.state = state;
-        for (const m of c.lampsA) m.emissive.setHex(state === 1 ? LAMP_ON : LAMP_OFF);
-        for (const m of c.lampsB) m.emissive.setHex(state === 2 ? LAMP_ON : LAMP_OFF);
-      }
-    }
+    // (each crossing's `active` flag is set by crossings.js, which works the
+    // lights, bell and gates — traffic below just obeys it)
 
     // traffic — skip highways you can't see
     for (const road of roads) {
@@ -332,21 +407,18 @@ export function buildRoads(scene) {
           if (g < gap) { gap = g; lead = o; }
         }
         if (lead && gap < 12 && lead.v < target) { target = lead.v; rate = 3.0; }
-        // brake for active crossings ahead
+        // stop at the line while a crossing ahead has its gates down
         for (const c of road.crossings) {
           if (!c.active) continue;
           const d = wrap(c.s - v.s, L);
-          if (d >= 4 && d <= 26) { target = 0; rate = 3.4; break; }
+          if (d >= c.halfSpan + 9 && d <= c.halfSpan + 34) { target = 0; rate = 3.4; break; }
         }
         v.v += (target - v.v) * Math.min(1, rate * dt);
         if (target === 0 && v.v < 0.05) v.v = 0;
       }
       for (const v of vs) {
         v.s = wrap(v.s + v.v * dt, L);
-        road.table.posAt(v.s, _p);
-        road.table.posAt(v.s + 2.5, _p2);
-        v.mesh.position.copy(_p);
-        v.mesh.rotation.y = Math.atan2(_p2.x - _p.x, _p2.z - _p.z);
+        placeVehicle(road, v);
       }
     }
   }

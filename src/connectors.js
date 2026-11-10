@@ -8,12 +8,12 @@ import { mergeParts, PART_MAT } from './util.js';
 const LINKS = [
   {
     name: 'Houston Link',
-    from: { route: 'houston2', x: 2480, z: 1248 },
+    from: { route: 'houston2', x: 2480, z: 1223.4 },
     to: { route: 'gulf2', x: 2440, z: 1272 },
     points: [
-      [2480, 1.0, 1248],
-      [2468, 1.8, 1258],
-      [2454, 2.5, 1266],
+      [2480, 2.35, 1223.4],
+      [2471, 2.5, 1240],
+      [2456, 2.8, 1259],
       [2440, 3.0, 1272],
     ],
   },
