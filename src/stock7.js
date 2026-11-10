@@ -2,6 +2,8 @@
 // covered hopper. Jack's first shop-bought train. Built to the same contract as
 // the rest of the fleet (car forward = +Z, origin at railhead level, y up).
 import * as THREE from 'three';
+import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
+import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { taperBoxGeo, roofGeo, wideCabNose } from './shapes.js';
 
@@ -26,35 +28,16 @@ function wheelGeo(r) {
   }
   return wheelGeos.get(r);
 }
-const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d, flatShading: true });
+const wheelMat = WHEEL_MAT;
 
 function bodyMesh(parts) {
-  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  const mesh = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   mesh.castShadow = true;
   return mesh;
 }
 
-function addBogie(group, wheels, z, wheelR = 0.4) {
-  const frame = bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]);
-  group.add(frame);
-  for (const dz of [-0.75, 0.75]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.4, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 // ============================ EVERGREEN EXPRESS =============================

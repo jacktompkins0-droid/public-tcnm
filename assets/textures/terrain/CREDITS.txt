@@ -1,0 +1,2 @@
+Textures from Poly Haven (polyhaven.com), CC0 public domain: sparse_grass, aerial_rocks_02, gravel_floor_02.
+waternormals.jpg from the three.js examples (MIT).

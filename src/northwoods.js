@@ -4,6 +4,7 @@
 // axe stumps and a glowing campfire), the open-sided sawmill with its spinning
 // silver blade, log pond and lumber yard — plus elk statues and beached canoes.
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { taperBoxGeo } from './shapes.js';
@@ -23,7 +24,7 @@ const STEEL = 0xc9ced4;
 const STEEL_DARK = 0x55595e;
 
 // shared materials — created ONCE at module level, never in loops
-const WATER_MAT = new THREE.MeshLambertMaterial({ color: 0x2e8ba0, transparent: true, opacity: 0.85 });
+const WATER_MAT = makeWaterMaterial({ color: 0x1b4e60, opacity: 0.92 });   // cold northern lake
 const GLOW_MAT = new THREE.MeshLambertMaterial({ color: 0xffb347, emissive: 0xd96716, flatShading: true });
 const GLOW_GEO = new THREE.BoxGeometry(0.55, 0.46, 0.55);
 

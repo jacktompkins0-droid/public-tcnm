@@ -7,6 +7,7 @@
 // Phase 4: street grid, NPC yellow cabs, driveable taxis, train spawn pad hooks.
 // Phase 5: Spider-Man film set (midtown lot — green screen, facade, crane, trailer).
 import * as THREE from 'three';
+import { buildTower, buildBlock } from './gfx/city.js';
 import { mergeParts, PART_MAT, mulberry32, lerp, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
 import { addWalkable, addInterior, addBlocker } from './world.js';
@@ -230,28 +231,25 @@ function buildSkyline(root, rng) {
   rings.push({ x: 200, z: -175, w: 18, d: 16, h: 100, glass: true });
   rings.push({ x: 205, z: 115, w: 15, d: 15, h: 78, steps: true });
 
+  const tints = [0xd4e4f0, 0xf2e8d8, 0xe6eaee, 0xa9c2d6, 0xfff4e4, 0xcfdccf];
+  let ti = 0;
   for (const t of rings) {
     // skip / nudge any tower that still lands in a rail or landmark keep-out
     if (hitsRailCorridor(t.x, t.z, t.w / 2 + 6, t.d / 2 + 6)) continue;
-    const c = t.glass ? GLASS : colors[(Math.floor(rng() * colors.length))];
+    const k = rng();
     const x = wx(t.x), z = wz(t.z);
-    parts.push({ geo: B(t.w, t.h, t.d), color: c, x, y: GY + t.h / 2, z });
-    const floors = Math.max(4, Math.floor(t.h / 5));
-    for (let f = 1; f < floors; f++) {
-      const fy = GY + f * (t.h / floors);
-      parts.push({ geo: B(t.w * 0.88, 1.2, 0.15), color: 0x1a2030, x, y: fy, z: z + t.d / 2 + 0.05 });
-      parts.push({ geo: B(t.w * 0.88, 1.2, 0.15), color: 0x1a2030, x, y: fy, z: z - t.d / 2 - 0.05 });
-    }
-    if (t.spire) {
-      parts.push({ geo: CYL(0.35, 0.8, 24, 6), color: STEEL, x, y: GY + t.h + 12, z });
-      parts.push({ geo: B(t.w * 0.55, 8, t.d * 0.55), color: DARK, x, y: GY + t.h + 4, z });
-    } else if (t.steps) {
-      parts.push({ geo: B(t.w * 0.7, 12, t.d * 0.7), color: c, x, y: GY + t.h + 6, z });
-      parts.push({ geo: B(t.w * 0.4, 10, t.d * 0.4), color: STEEL, x, y: GY + t.h + 16, z });
-    } else {
-      parts.push({ geo: B(t.w + 0.4, 0.5, t.d + 0.4), color: DARK, x, y: GY + t.h + 0.25, z });
-    }
-    addBlocker(x, z, 0, t.w / 2 + 0.4, t.d / 2 + 0.4, GY + t.h);
+    const h = t.h * 1.5;                       // Manhattan is tall
+    const tower = buildTower({
+      w: t.w + 3, d: t.d + 3, h,
+      style: t.glass || k < 0.5 ? 'glass' : k < 0.85 ? 'office' : 'brick',
+      tint: tints[ti % tints.length], variant: ti % 3,
+      crown: t.spire ? 'spire' : t.steps ? 'step' : k < 0.3 ? 'step' : k < 0.5 ? 'slab' : 'flat',
+      seed: 3000 + ti,
+    });
+    tower.position.set(x, GY, z);
+    root.add(tower);
+    addBlocker(x, z, 0, t.w / 2 + 3.3, t.d / 2 + 3.3, GY + h);
+    ti++;
   }
 
   root.add(staticMesh(parts));

@@ -14,6 +14,7 @@
 // main.js ticks each frame for the animated bits (the train's own motion is driven
 // by its NpcController, ticked generically with every other train).
 import * as THREE from 'three';
+import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT, clamp, wrap } from './util.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
 import { Train } from './train.js';
@@ -43,11 +44,11 @@ function wheelGeo(r) {
   }
   return wheelGeos.get(r);
 }
-const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d, flatShading: true });
+const wheelMat = WHEEL_MAT;
 const cableMat = new THREE.MeshLambertMaterial({ color: 0x20242a });
 
 function bodyMesh(parts) {
-  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  const m = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   m.castShadow = true;
   return m;
 }

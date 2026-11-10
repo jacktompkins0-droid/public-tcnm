@@ -1,6 +1,9 @@
 // world.js — terrain (3 zones), scenery, sky and clouds, ground queries
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
+import { makeTerrainMaterial } from './gfx/terrain.js';
+import { buildSoftClouds } from './gfx/clouds.js';
+import { pineGeometry, broadleafGeometry, TREE_MAT, tintInstances } from './gfx/trees.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS } from './route.js';
 
 const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
@@ -870,7 +873,7 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
     spots.push([x, z, h, 0.8 + rng() * 0.9, rng() * Math.PI * 2]);
   }
   if (!spots.length || !_pineGeo) return null;
-  const inst = new THREE.InstancedMesh(_pineGeo, PART_MAT, spots.length);
+  const inst = new THREE.InstancedMesh(_pineGeo, TREE_MAT, spots.length);
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   const e = new THREE.Euler();
   for (let i = 0; i < spots.length; i++) {
@@ -883,8 +886,10 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
     inst.setMatrixAt(i, m);
   }
   inst.instanceMatrix.needsUpdate = true;
+  tintInstances(inst, rng);
   inst.computeBoundingSphere();
   inst.castShadow = true;
+  inst.receiveShadow = true;
   inst.matrixAutoUpdate = false;
   stream.group.add(inst);
   return inst;
@@ -934,14 +939,9 @@ function fillQueue(x, z) {
 // async: the home map is built now; the new land waits until you go there
 export async function buildTerrain(onTick) {
   const group = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const mat = makeTerrainMaterial();
   stream = { group, mat, tiles: new Map(), queue: [], focusX: 400, focusZ: 200 };
-  _pineGeo = mergeParts([
-    { geo: new THREE.CylinderGeometry(0.32, 0.45, 2.4, 6), color: 0x5c4028, y: 1.2 },
-    { geo: new THREE.ConeGeometry(2.6, 4.2, 7), color: 0x2c5f33, y: 4.0 },
-    { geo: new THREE.ConeGeometry(1.9, 3.4, 7), color: 0x347039, y: 6.6 },
-    { geo: new THREE.ConeGeometry(1.2, 2.4, 7), color: 0x3d7d40, y: 8.8 },
-  ]);
+  _pineGeo = pineGeometry(41);
   const { ix1, iz1 } = tileCounts();
   const jobs = [];
   for (let iz = 0; iz < iz1; iz++) {
@@ -1035,10 +1035,10 @@ async function scatter(rng, count, accept, onTick) {
   return out;
 }
 
-function makeInstanced(parts, spots, rng, scaleMin, scaleMax) {
+function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MAT) {
   const root = new THREE.Group();
   if (!spots.length) return root;
-  const geo = mergeParts(parts);
+  const geo = parts.isBufferGeometry ? parts : mergeParts(parts);
   const CHUNK = 700;
   const buckets = new Map();
   const q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -1062,11 +1062,13 @@ function makeInstanced(parts, spots, rng, scaleMin, scaleMax) {
   // One mesh for the whole forest is always "on screen", so the GPU drew every
   // tree every frame. Chunks let the camera skip the ones you aren't looking at.
   for (const arr of buckets.values()) {
-    const inst = new THREE.InstancedMesh(geo, PART_MAT, arr.length);
+    const inst = new THREE.InstancedMesh(geo, material, arr.length);
     for (let j = 0; j < arr.length; j++) inst.setMatrixAt(j, mats[arr[j]]);
     inst.instanceMatrix.needsUpdate = true;
+    if (material === TREE_MAT) tintInstances(inst, rng);
     inst.computeBoundingSphere();
     inst.castShadow = true;
+    inst.receiveShadow = true;
     root.add(inst);
   }
   return root;
@@ -1091,7 +1093,7 @@ export async function buildScenery(onTick) {
     if (smoothstep(450, 850, -x) < 0.55) return false;
     return h > 6 && h < 50 && slopeAt(x, z) < 0.85;
   }, onTick);
-  group.add(makeInstanced(pineParts, pines, rng, 0.8, 1.7));
+  group.add(makeInstanced(pineGeometry(7), pines, rng, 0.8, 1.7, TREE_MAT));
 
   const oakParts = [
     { geo: new THREE.CylinderGeometry(0.4, 0.55, 2.2, 6), color: 0x6b4a2c, y: 1.1 },
@@ -1106,7 +1108,7 @@ export async function buildScenery(onTick) {
     if (z > 850 || z < -850) return false;
     return smoothstep(450, 850, x) > 0.6 && slopeAt(x, z) < 0.5;
   }, onTick);
-  group.add(makeInstanced(oakParts, oaks, rng, 0.8, 1.5));
+  group.add(makeInstanced(broadleafGeometry(19, { height: 2.6, spread: 3.3, dark: 0x1f3a19, light: 0x5d8a3a }), oaks, rng, 0.8, 1.5, TREE_MAT));
 
   // lush cottonwoods along the riverbanks — the relaxing part
   if (river) {
@@ -1120,7 +1122,7 @@ export async function buildScenery(onTick) {
       const rn = river.nearest(x, z, 70);
       return !!rn && rn.d > 14 && rn.d < 60 && slopeAt(x, z) < 0.7;
     }, onTick);
-    group.add(makeInstanced(cottonwoodParts, cottonwoods, rng, 0.9, 1.7));
+    group.add(makeInstanced(broadleafGeometry(23, { height: 3.6, spread: 3.8, dark: 0x2a4a1e, light: 0x79a24a }), cottonwoods, rng, 0.9, 1.7, TREE_MAT));
   }
 
   const cactusParts = [
@@ -1191,6 +1193,10 @@ export function buildSky(scene) {
 }
 
 export function buildClouds() {
+  return buildSoftClouds();
+}
+
+export function buildBoxClouds() {
   const group = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
   const rng = mulberry32(777);

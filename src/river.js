@@ -3,6 +3,7 @@
 // The terrain already carves the riverbed and dips the bay floor (world.js);
 // this module only adds water surfaces and the floating/standing things.
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { SITES } from './route.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
@@ -13,10 +14,7 @@ const CYL = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const CONTAINER_COLORS = [0x2d6dbb, 0xc0392b, 0x27845e, 0xd8d8d8, 0xb8742d, 0x53428a];
 
 // one shared water material for river + bay
-const WATER_MAT = new THREE.MeshLambertMaterial({
-  color: 0x3f87b8, transparent: true, opacity: 0.82,
-  flatShading: true, side: THREE.DoubleSide,
-});
+const WATER_MAT = makeWaterMaterial({ color: 0x1d5872, opacity: 0.9, side: THREE.DoubleSide });
 
 function bodyMesh(parts) {
   const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);

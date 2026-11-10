@@ -7,6 +7,9 @@ import { TrackTable, buildTrackMeshes } from './track.js';
 import { SITES } from './route.js';
 import { heightAt, addWalkable, addInterior, addBlocker } from './world.js';
 import { wedgeGeo, taperBoxGeo } from './shapes.js';
+import { buildTower, buildBlock } from './gfx/city.js';
+import { broadleafGeometry, TREE_MAT, tintInstances } from './gfx/trees.js';
+import { makeWaterMaterial } from './gfx/water.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (r, h, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg);
@@ -639,65 +642,111 @@ function buildAustinCity(group) {
     return true;
   }
 
-  // downtown towers (hand-placed, verified against the keep-clear rules)
+  // downtown towers (hand-placed, verified against the keep-clear rules).
+  // A real skyline: mirrored-glass high-rises with podiums, set-backs and
+  // crowns (gfx/city.js) instead of coloured boxes.
   const towers = [
-    [1700, 620, 42, 0xbfc7cf], [1800, 610, 36, 0x7fa8c9], [1660, 580, 28, 0xcfc4a8],
-    [1720, 675, 24, 0x9fb4c4], [1820, 540, 32, 0xd8d2c4], [1600, 560, 20, 0xb4bcc4],
-    [1850, 560, 26, 0x88b0d0], [1760, 490, 18, 0xc4b89c],
+    // x, z, height, style, tint, crown
+    [1700, 620, 128, 'glass', 0xdfeaf2, 'step'],     // the tallest: stepped crown + spire
+    [1800, 610, 104, 'glass', 0xbcd8ee, 'slab'],
+    [1660, 580, 78, 'office', 0xfff4e2, 'flat'],
+    [1720, 675, 66, 'glass', 0xcfe0d8, 'flat'],
+    [1820, 540, 92, 'glass', 0xf2e6d2, 'spire'],     // bronze-tinted glass
+    [1600, 560, 52, 'office', 0xe9eef2, 'flat'],
+    [1850, 560, 74, 'glass', 0xa9cdea, 'flat'],
+    [1760, 490, 46, 'office', 0xf6ead8, 'flat'],
   ];
-  for (const [tx, tz, th, col] of towers) {
-    const w = 13 + (th % 5), d = 12 + (th % 4);
-    parts.push({ geo: B(w, th, d), color: col, x: tx, y: G + th / 2, z: tz });
-    const bands = Math.floor(th / 5);
-    for (let bd = 0; bd < bands; bd++) {
-      parts.push({ geo: B(w + 0.25, 1.1, d + 0.25), color: 0xdfe8ee, x: tx, y: G + 3.4 + bd * 5, z: tz });
-    }
-    parts.push({ geo: B(w * 0.4, 1.6, d * 0.4), color: 0x6e7480, x: tx, y: G + th + 0.8, z: tz });
-    placed.push({ x: tx, z: tz, r: Math.max(w, d) * 0.75 });
-    addBlocker(tx, tz, 0, w / 2 + 0.2, d / 2 + 0.2, G + th);
+  let ti = 0;
+  for (const [tx, tz, th, style, tint, crown] of towers) {
+    const w = 15 + (th % 5), d = 14 + (th % 4);
+    const tower = buildTower({ w, d, h: th, style, tint, crown, variant: ti % 3, seed: 500 + ti });
+    tower.position.set(tx, G, tz);
+    tower.rotation.y = (ti % 2) * Math.PI / 2 * 0;      // towers stay square to the street grid
+    group.add(tower);
+    placed.push({ x: tx, z: tz, r: Math.max(w + 3, d + 3) * 0.75 });
+    addBlocker(tx, tz, 0, w / 2 + 1.7, d / 2 + 1.7, G + th);
+    ti++;
   }
 
-  // surrounding low blocks with roof AC boxes
+  // surrounding mid-rise blocks: brick, stone and glass, with roof clutter
   const rng = mulberry32(90210);
-  const blockCols = [0xcfa86e, 0xb0785a, 0xa8b0b8, 0xc4cdd4, 0x8f9fae, 0xd2c4a4];
+  const blockStyles = [
+    ['brick', 0xffffff], ['brick', 0xe8d2c0], ['office', 0xfff6e8], ['office', 0xdfe6ea],
+    ['glass', 0xd4e4ee], ['brick', 0xd9b8a0],
+  ];
   let made = 0, tries = 0;
-  while (made < 27 && tries < 700) {
+  while (made < 34 && tries < 900) {
     tries++;
     const bx = 1372 + rng() * 756;
     const bz = 396 + rng() * 332;
-    const w = 8 + rng() * 8, d = 8 + rng() * 8;
+    const w = 10 + rng() * 9, d = 10 + rng() * 9;
     const r = Math.max(w, d) * 0.72;
     if (!cityClear(bx, bz, r)) continue;
-    const h = 4 + rng() * 6;
-    const col = blockCols[(rng() * blockCols.length) | 0];
-    parts.push({ geo: B(w, h, d), color: col, x: bx, y: G + h / 2, z: bz });
+    // taller toward the centre of downtown, like a real city
+    const core = 1 - Math.min(1, Math.hypot(bx - 1740, bz - 590) / 330);
+    const h = 3.5 * Math.round(2 + rng() * 3 + core * core * 9);
+    const [style, tint] = blockStyles[(rng() * blockStyles.length) | 0];
+    const blk = buildBlock({ w, d, h, style, tint, variant: made % 3, seed: 900 + made });
+    blk.position.set(bx, G, bz);
+    group.add(blk);
     addBlocker(bx, bz, 0, w / 2 + 0.2, d / 2 + 0.2, G + h);
-    parts.push({ geo: B(w + 0.2, 0.9, d + 0.2), color: 0x46505a, x: bx, y: G + h * 0.55, z: bz });
-    parts.push({ geo: B(2.0, 1.0, 1.6), color: 0x9aa0a6, x: bx + (rng() - 0.5) * w * 0.4, y: G + h + 0.5, z: bz + (rng() - 0.5) * d * 0.4 });
-    if (rng() < 0.5) parts.push({ geo: B(1.2, 0.8, 1.2), color: 0x82888e, x: bx - w * 0.2, y: G + h + 0.4, z: bz + d * 0.2 });
     placed.push({ x: bx, z: bz, r });
     made++;
   }
 
-  // street trees: chunky green blobs on stubby trunks
-  let trees = 0;
+  // street trees: real canopies, gently swaying
+  const treeSpots = [];
   tries = 0;
-  while (trees < 22 && tries < 500) {
+  while (treeSpots.length < 60 && tries < 1200) {
     tries++;
     const tx = 1380 + rng() * 740, tz = 400 + rng() * 324;
     if (!cityClear(tx, tz, 1.5)) continue;
-    parts.push({ geo: CYL(0.28, 2.2, 6), color: 0x6b4a2c, x: tx, y: G + 1.1, z: tz });
-    parts.push({ geo: ROCK(1.9), color: trees % 2 ? 0x4f9140 : 0x60a44b, x: tx, y: G + 3.4, z: tz, sy: 0.85 });
-    trees++;
+    treeSpots.push([tx, tz]);
+  }
+  for (const sp of [[1886, 612], [1912, 588], [1914, 610], [1888, 585], [1903, 618], [1879, 598]]) treeSpots.push(sp);
+  {
+    const inst = new THREE.InstancedMesh(
+      broadleafGeometry(31, { height: 2.4, spread: 2.6, dark: 0x21401c, light: 0x66923f }), TREE_MAT, treeSpots.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    const pv = new THREE.Vector3(), sv = new THREE.Vector3();
+    treeSpots.forEach(([x, z], i) => {
+      e.set(0, rng() * 6.28, 0); q.setFromEuler(e);
+      const sc = 0.75 + rng() * 0.5;
+      pv.set(x, G, z); sv.set(sc, sc, sc);
+      inst.setMatrixAt(i, m4.compose(pv, q, sv));
+    });
+    tintInstances(inst, rng);
+    inst.castShadow = true; inst.receiveShadow = true;
+    inst.computeBoundingSphere();
+    group.add(inst);
   }
 
-  // small park with a pond near (1900, 600)
-  parts.push({ geo: CYL(24, 0.35, 18), color: 0x5da944, x: 1900, y: G + 0.1, z: 600 });
-  parts.push({ geo: CYL(9, 0.3, 14), color: 0x3f7fae, x: 1894, y: G + 0.28, z: 596 });
-  for (const [px, pz] of [[1886, 612], [1912, 588], [1914, 610], [1888, 585]]) {
-    parts.push({ geo: CYL(0.3, 2.4, 6), color: 0x6b4a2c, x: px, y: G + 1.2, z: pz });
-    parts.push({ geo: ROCK(2.2), color: 0x55a04a, x: px, y: G + 3.8, z: pz, sy: 0.85 });
+  // the park: lawn, a reflecting pond, a stone rim
+  parts.push({ geo: CYL(24, 0.35, 18), color: 0x4c7a3a, x: 1900, y: G + 0.1, z: 600 });
+  parts.push({ geo: CYL(9.6, 0.34, 14), color: 0xb8b2a4, x: 1894, y: G + 0.2, z: 596 });
+  {
+    const pond = new THREE.Mesh(new THREE.CircleGeometry(9, 40), makeWaterMaterial({ color: 0x1f5f6e, opacity: 0.92, scale: 3, strength: 0.3 }));
+    pond.rotation.x = -Math.PI / 2;
+    pond.position.set(1894, G + 0.42, 596);
+    pond.userData.noAO = true;
+    group.add(pond);
   }
+
+  // street lamps along the ring road
+  const lampHeads = [];
+  for (const [x0, z0, x1, z1] of edges) {
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.floor(len / 46);
+    const nx = -(z1 - z0) / len, nz = (x1 - x0) / len;
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const lx = x0 + (x1 - x0) * f + nx * 7.5, lz = z0 + (z1 - z0) * f + nz * 7.5;
+      parts.push({ geo: CYL(0.12, 7, 8), color: 0x2a2d31, x: lx, y: G + 3.5, z: lz });
+      parts.push({ geo: B(0.14, 0.14, 1.9), color: 0x2a2d31, x: lx - nx * 0.9, y: G + 6.9, z: lz - nz * 0.9, ry: Math.atan2(nx, nz) });
+      lampHeads.push({ geo: B(0.5, 0.16, 0.9), color: 0xffe2a8, x: lx - nx * 1.7, y: G + 6.8, z: lz - nz * 1.7, ry: Math.atan2(nx, nz) });
+    }
+  }
+  if (lampHeads.length) group.add(glowMesh(lampHeads, LAMP_MAT));
 
   group.add(staticMesh(parts));
 }

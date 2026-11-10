@@ -2,8 +2,10 @@
 // Boarding here starts the Amtrak lounge trip to New York (wired in main.js).
 // The New York Penn boarding spot lives in newyork.js.
 import * as THREE from 'three';
+import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
+import { buildGenesis, buildSuperliner, buildEagleSleeper } from './stock.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -19,7 +21,7 @@ const DARK = 0x2a3038;
 const YELLOW = 0xf2c12e;
 
 function staticMesh(parts) {
-  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  const m = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   m.castShadow = true;
   m.receiveShadow = true;
   return m;
@@ -99,7 +101,23 @@ export function buildAmtrak(scene) {
     parts.push({ geo: B(1.2, 0.35, 3.5), color: AMTRAK_BLUE, x: sx + 8, y: gy + 1.45, z: sz + dz });
   }
 
-  buildParkedConsist(parts, sx - 2, sz, gy + 0.35, 0);
+  // the train waiting at the platform: the real Genesis + Superliner models
+  {
+    const railY = gy + 0.35;
+    const cars = [buildGenesis(), buildSuperliner(), buildEagleSleeper(), buildSuperliner()];
+    let z = sz + 20;
+    for (const car of cars) {
+      z -= car.length / 2;
+      car.group.position.set(sx - 2, railY, z);
+      car.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      root.add(car.group);
+      z -= car.length / 2 + 0.2;
+    }
+    // a short piece of track under it
+    parts.push({ geo: B(3.2, 0.2, 62), color: 0x6b655c, x: sx - 2, y: railY - 0.28, z: sz - 8 });
+    for (const s of [-1, 1]) parts.push({ geo: B(0.1, 0.16, 62), color: 0x5a4a40, x: sx - 2 + s * 0.52, y: railY - 0.08, z: sz - 8 });
+    for (let i = 0; i < 62; i++) parts.push({ geo: B(2.2, 0.12, 0.26), color: 0x3c2f25, x: sx - 2, y: railY - 0.17, z: sz - 38.5 + i });
+  }
 
   root.add(staticMesh(parts));
 

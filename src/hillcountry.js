@@ -5,15 +5,14 @@
 //   [620,1230]→[800,1150]→[880,1020]→[780,960]→[600,900]
 //   [220,1350]→[420,1290]→[620,1230]
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
 
 // --- module-level materials (never created in loops) --------------------------
 // ONE water material: the green Guadalupe at Gruene + the teal Riverwalk channel
-const WATER_MAT = new THREE.MeshLambertMaterial({
-  color: 0x2e9a87, transparent: true, opacity: 0.85, flatShading: true,
-});
+const WATER_MAT = makeWaterMaterial({ color: 0x1f6f63, opacity: 0.9 });   // spring-fed green river
 // warm glow for Gruene Hall string lights
 const GLOW_MAT = new THREE.MeshLambertMaterial({
   color: 0xffd98a, emissive: 0xb97f2a, flatShading: true,

@@ -11,6 +11,7 @@
 //   bending to the bay   [3090,1410]→[3150,1510]
 //   and the return leg   [2304,1360]→[2326,1430]→[2352,1530] (west of the port)
 import * as THREE from 'three';
+import { buildTower, buildBlock } from './gfx/city.js';
 import { mergeParts, PART_MAT, mulberry32, clamp, lerp } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
 import { SITES } from './route.js';
@@ -65,65 +66,21 @@ function buildDowntown(scene, rng) {
     }
   }
 
+  // realistic towers (gfx/city.js): glass curtain walls, stone offices, set-backs, crowns
+  const tints = [0xcfe2f0, 0xe9eef2, 0xf4e8d4, 0x9fb8cc, 0xd6e6dc, 0xfff2de];
+  let ti = 0;
   for (const t of towers) {
-    // local-space build (yaw applied to whole mesh): main shaft centered at origin
-    const tp = [];
-    tp.push({ geo: B(t.w, t.h, t.d), color: t.c, y: t.h / 2 });
-    // window bands: rows of dark emissive-ish strips up each long face
-    const floors = Math.max(4, Math.floor(t.h / 4.2));
-    for (let f = 1; f < floors; f++) {
-      const fy = f * (t.h / floors);
-      tp.push({ geo: B(t.w * 0.86, 1.5, 0.2), color: WINDOW, y: fy, z: t.d / 2 + 0.02 });
-      tp.push({ geo: B(t.w * 0.86, 1.5, 0.2), color: WINDOW, y: fy, z: -t.d / 2 - 0.02 });
-      tp.push({ geo: B(0.2, 1.5, t.d * 0.86), color: WINDOW, x: t.w / 2 + 0.02, y: fy });
-      tp.push({ geo: B(0.2, 1.5, t.d * 0.86), color: WINDOW, x: -t.w / 2 - 0.02, y: fy });
-    }
-    // corner pilasters (slightly lighter) to give the box edges
-    const edge = new THREE.Color(t.c).offsetHSL(0, 0, 0.08).getHex();
-    for (const [ex, ez] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-      tp.push({ geo: B(1.0, t.h, 1.0), color: edge, x: ex * (t.w / 2 - 0.4), y: t.h / 2, z: ez * (t.d / 2 - 0.4) });
-    }
-
-    // roof style: flat cap, stepped setback, or antenna/spire
-    const style = t.seed;
-    let topY = t.h;
-    if (style < 0.4) {
-      // stepped setback: a smaller box stacked on top
-      const sw = t.w * lerp(0.45, 0.7, t.seed * 2);
-      const sd = t.d * lerp(0.45, 0.7, t.seed * 2);
-      const sh = lerp(6, 18, t.seed * 2);
-      tp.push({ geo: B(sw, sh, sd), color: t.c, y: t.h + sh / 2 });
-      tp.push({ geo: B(sw + 0.4, 0.6, sd + 0.4), color: DARK, y: t.h + sh + 0.3 });
-      topY = t.h + sh;
-      // a thin antenna on some setback towers
-      if (t.seed < 0.2) {
-        tp.push({ geo: CYL(0.12, 0.18, lerp(6, 14, t.seed * 5), 6), color: 0x33363b, y: topY + lerp(3, 7, t.seed * 5) });
-        topY += lerp(6, 14, t.seed * 5);
-      }
-    } else if (style < 0.62) {
-      // flat parapet with a rooftop mechanical box + tall mast
-      tp.push({ geo: B(t.w + 0.3, 0.9, t.d + 0.3), color: DARK, y: t.h + 0.45 });
-      tp.push({ geo: B(t.w * 0.4, 2.2, t.d * 0.4), color: 0x6f7278, y: t.h + 1.5 });
-      const mast = lerp(8, 20, (style - 0.4) * 4);
-      tp.push({ geo: CYL(0.1, 0.16, mast, 6), color: 0x33363b, y: t.h + 2.6 + mast / 2 });
-      topY = t.h + 2.6 + mast;
-    } else {
-      // pitched / stepped crown (a couple of shrinking caps + short spire)
-      tp.push({ geo: B(t.w * 0.8, 3, t.d * 0.8), color: t.c, y: t.h + 1.5 });
-      tp.push({ geo: B(t.w * 0.55, 3, t.d * 0.55), color: edge, y: t.h + 4.5 });
-      tp.push({ geo: new THREE.ConeGeometry(Math.min(t.w, t.d) * 0.22, 5, 4), color: DARK, y: t.h + 8.5, ry: Math.PI / 4 });
-      topY = t.h + 11;
-      if (style > 0.85) {
-        tp.push({ geo: CYL(0.08, 0.1, 6, 6), color: 0x33363b, y: topY + 3 });
-        topY += 6;
-      }
-    }
-
-    const mesh = staticMesh(tp);
-    mesh.position.set(t.x, G, t.z);
-    mesh.rotation.y = t.yaw;
-    scene.add(mesh);
-    addBlocker(t.x, t.z, t.yaw, t.w / 2 + 0.3, t.d / 2 + 0.3, G + topY);
+    const glassy = t.c === GLASS || t.c === STEEL || t.h > 70;
+    const crown = t.seed < 0.25 ? 'spire' : t.seed < 0.45 ? 'step' : t.seed < 0.6 ? 'slab' : 'flat';
+    const tower = buildTower({
+      w: t.w, d: t.d, h: t.h * 1.25, style: glassy ? 'glass' : 'office',
+      tint: tints[ti % tints.length], variant: ti % 3, crown, seed: 7000 + ti,
+    });
+    tower.position.set(t.x, G, t.z);
+    tower.rotation.y = t.yaw;
+    scene.add(tower);
+    addBlocker(t.x, t.z, t.yaw, t.w / 2 + 1.8, t.d / 2 + 1.8, G + tower.userData.height);
+    ti++;
   }
 
   // ground plaza slabs tying the core together (one merged mesh, sits on ground)

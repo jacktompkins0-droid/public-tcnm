@@ -1,6 +1,9 @@
 // main.js — TCNM Railway: init, game loop, modes (walk / ride / drive),
 // double-track main + branches + spurs + yards, spawnable trains & cars,
 // autopilot, junctions, teleport, minimap, river/roads/attractions/subway.
+import { initRealism } from './gfx/realism.js';
+import { facadeBox, facadeMaterial } from './gfx/city.js';
+import { GFX, setQuality } from './gfx/settings.js';
 import * as THREE from 'three';
 import {
   ROUTE_POINTS, SHORT_POINTS, HIGH_POINTS, JUNCTIONS, STATIONS, SPURS,
@@ -115,7 +118,8 @@ import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildBulletLounge } from './bulletlounge.js';
 import { buildMining } from './mining.js';
 import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js';
-import { Train, SmokePool, emitSmoke } from './train.js';
+import { Train, emitSmoke } from './train.js';
+import { SmokePool } from './gfx/smoke.js';
 import { NpcController } from './npc.js';
 import { startDurango, buildDsTracks } from './durango.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
@@ -667,6 +671,8 @@ status('Planting forests along the river…'); await breathe();
 scene.add(await buildScenery(breathe));
 const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
+// photoreal sky, image-based lighting, haze, soft shadows and post-processing (gfx/realism.js)
+const gfx = initRealism({ renderer, scene, camera, sun });
 const clouds = buildClouds();
 scene.add(clouds);
 
@@ -1128,6 +1134,7 @@ spyFx.setTargets([
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
 ]);
 const weatherFx = buildWeather(scene, { sun });
+gfx.attachWeather(weatherFx);
 
 // discoverable places: trailheads are always on the teleport list (so the
 // secret lines are easy to reach); towns & secret sites unlock when you visit
@@ -1281,7 +1288,7 @@ initHangarButton(() => openHangarMenu());
 initStoreButton(() => openStore());
 // Photo Mode: hide the HUD and grab a clean PNG of the 3D view for a postcard
 const photoMode = initPhotoMode(() => {
-  renderer.render(scene, camera);
+  gfx.render(0);
   return renderer.domElement.toDataURL('image/png');
 });
 // Clean walk: strip the sidebar + HUD chrome so you can just wander the world
@@ -1439,10 +1446,7 @@ const tableHeart = (() => {
           const group = new THREE.Group();
           group.position.set(p.x, p.y, p.z);
           group.rotation.y = yaw;
-          const body = new THREE.Mesh(
-            new THREE.BoxGeometry(bld, h, d),
-            new THREE.MeshLambertMaterial({ color: walls[n % walls.length], flatShading: true }),
-          );
+          const body = facadeBox(bld, h, d, facadeMaterial(n % 3 === 0 ? 'brick' : 'office', walls[n % walls.length], n % 3));
           body.position.y = h / 2;
           group.add(body);
           const roof = new THREE.Mesh(new THREE.BoxGeometry(bld + 0.4, 0.35, d + 0.4), roofMat);
@@ -1454,7 +1458,7 @@ const tableHeart = (() => {
             slope.rotation.z = 0.45;
             group.add(slope);
           }
-          const floors = Math.max(1, Math.floor((h - 1.6) / 2.2));
+          const floors = 0;   // windows now come from the facade material
           for (let f = 0; f < floors; f++) {
             const wy = 2.1 + f * 2.2;
             for (const wx of [-bld * 0.28, bld * 0.28]) {
@@ -9808,7 +9812,8 @@ function frame() {
     if (mode === 'drive' && driveInRoom && cabRoom && activeEntry) {
       cabRoom.renderViews(renderer, scene, activeEntry.train);
     }
-    renderer.render(scene, camera);
+    gfx.update(dt);
+    gfx.render(dt);
     BB('end');
   } catch (err) { reportFrameError(err); }
 }
@@ -9826,6 +9831,7 @@ window.addEventListener('resize', () => {
 status('Warming up the graphics card…'); await breathe();
 {
   const culled = [];
+  gfx.update(0);   // builds the sky reflections first, so materials compile in their final form
   scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
   renderer.render(scene, camera);
   for (const o of culled) o.frustumCulled = true;
@@ -9842,9 +9848,23 @@ showHowTo(0);
   btn.onclick = () => showHowTo(0);
   (document.getElementById('hud-tools') || document.body).appendChild(btn);
 }
+{
+  // Graphics quality: Ultra → High → Medium (reloads the game to apply)
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  const label = { ultra: 'Ultra', high: 'High', medium: 'Medium' };
+  btn.textContent = '✨ Graphics: ' + label[GFX.quality];
+  btn.className = 'hud-tool';
+  btn.onclick = () => {
+    const next = GFX.levels[(GFX.levels.indexOf(GFX.quality) + 1) % GFX.levels.length];
+    if (confirm('Switch graphics to ' + label[next] + '? The game will reload.')) setQuality(next);
+  };
+  (document.getElementById('hud-tools') || document.body).appendChild(btn);
+}
 
 // debug handle (open the browser console and poke around)
 window.TCNM = {
+  gfx,
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,

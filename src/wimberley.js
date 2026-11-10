@@ -10,15 +10,14 @@
 //   [-212,1874] [-98,1929] [-30,1980] [26,2037] [76,2047] [90,1974] [73,1879]
 // plus lower descent/spiral points: [30,1732] [-41,1612] [-150,1898]
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
 
 // --- module-level materials (never created in loops) --------------------------
 // ONE water material: the clear teal Blue Hole (matches hillcountry's WATER_MAT)
-const WATER_MAT = new THREE.MeshLambertMaterial({
-  color: 0x2fb3c2, transparent: true, opacity: 0.82, flatShading: true,
-});
+const WATER_MAT = makeWaterMaterial({ color: 0x1f8a94, opacity: 0.88, strength: 0.45 });   // Blue Hole spring water
 
 // --- shared helpers (mirrors hillcountry.js) ----------------------------------
 function staticMesh(parts) {

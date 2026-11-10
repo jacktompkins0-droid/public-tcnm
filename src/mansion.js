@@ -10,6 +10,7 @@
 // meshes (PART_MAT) for solids, a couple of shared translucent materials for
 // glass & water, zero per-frame allocations in update().
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
@@ -27,7 +28,7 @@ const DARKWALL = 0x2a2330, WATER = 0x39c0e0;
 
 // shared see-through materials (made once)
 const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xbfe6f4, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-const WATER_MAT = new THREE.MeshLambertMaterial({ color: WATER, emissive: 0x0b3a48, transparent: true, opacity: 0.85 });
+const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, strength: 0.35 });   // pool water
 const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 // where things live in the world (far NW mountains, north of Telluride)

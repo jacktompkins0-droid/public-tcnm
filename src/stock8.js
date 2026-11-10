@@ -2,6 +2,8 @@
 // Low-poly, car forward = +Z, origin at railhead, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
+import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { taperBoxGeo, roofGeo, wedgeGeo } from './shapes.js';
 
@@ -26,34 +28,16 @@ function wheelGeo(r) {
   }
   return wheelGeos.get(r);
 }
-const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d, flatShading: true });
+const wheelMat = WHEEL_MAT;
 
 function bodyMesh(parts) {
-  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  const mesh = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   mesh.castShadow = true;
   return mesh;
 }
 
-function addBogie(group, wheels, z, wheelR = 0.4) {
-  group.add(bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]));
-  for (const dz of [-0.75, 0.75]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.4, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 // --- parametric road diesel (many liveries / silhouettes) ----------------------
@@ -885,6 +869,15 @@ function buildNyAmtrakCar({ body = SILVER, stripe = AMTRAK_BLUE, roof = 0x2a3340
   if (obs) {
     parts.push({ geo: B(2.3, 1.4, 3.5), color: 0x9fd8f0, y: 3.2, z: -L * 0.28 });
   }
+  underbodyParts(parts, { y: 0.6, z0: -L * 0.2, z1: L * 0.2 });
+  for (const s of [-1, 1]) {
+    flutingParts(parts, { s, x: 1.28, y0: 1.95, y1: 2.35, len: L - 0.5, n: 3 });
+    flutingParts(parts, { s, x: 1.28, y0: 3.35, y1: 3.65, len: L - 0.5, n: 2 });
+    for (let i = -3; i <= 3; i++) parts.push({ geo: B(0.07, 0.86, 0.22), color: body, x: s * 1.3, y: 2.85, z: i * (L - 1.4) / 7 });
+  }
+  roofFanParts(parts, 0, 4.12, L * 0.25, 0.45);
+  roofFanParts(parts, 0, 4.12, -L * 0.25, 0.45);
+  for (const e of [-1, 1]) couplerParts(parts, e * (L / 2 - 0.2), e, { y: 0.95, hep: true });
   group.add(bodyMesh(parts));
   addBogie(group, wheels, L * 0.28, 0.38);
   addBogie(group, wheels, -L * 0.28, 0.38);
@@ -909,9 +902,24 @@ function buildNyAcelaLoco() {
     { geo: B(1.6, 0.35, 0.2), color: HEADLIGHT, y: 2.1, z: 7.5 },
     { geo: B(1.8, 0.9, 4), color: BLACK, y: 0.55, z: -1 },
   ];
+  for (const s of [-1, 1]) {
+    louvreParts(parts, { s, x: 1.285, y: 2.9, z: -2.4, w: 3.6, h: 0.6, n: 6 });
+    parts.push({ geo: B(0.03, 1.8, 0.7), color: 0xaeb3ba, x: s * 1.285, y: 2.3, z: 3.6 });
+    grabParts(parts, s * 1.33, 2.3, 3.15, 1.5);
+    grabParts(parts, s * 1.33, 2.3, 4.05, 1.5);
+  }
+  roofFanParts(parts, 0, 3.95, -3.2, 0.5);
+  roofFanParts(parts, 0, 3.95, 0.4, 0.5);
+  // pantograph: base frame, two arms and the collector head
+  parts.push({ geo: B(1.3, 0.1, 1.5), color: 0x2c2f33, y: 3.98, z: -1.4 });
+  parts.push({ geo: B(0.07, 0.07, 1.7), color: 0x8a9098, y: 4.4, z: -1.0, rx: 0.55 });
+  parts.push({ geo: B(0.07, 0.07, 1.7), color: 0x8a9098, y: 5.15, z: -1.0, rx: -0.55 });
+  parts.push({ geo: B(1.7, 0.06, 0.3), color: 0x202226, y: 5.6, z: -1.65 });
+  hornParts(parts, 0, 3.9, 3.4);
+  couplerParts(parts, -7.5, -1, { y: 0.95, hep: true });
   group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.8, 0.42);
-  addBogie(group, wheels, -4.8, 0.42);
+  addBogie(group, wheels, 4.8, 0.44, { heavy: true, wheelbase: 2.0 });
+  addBogie(group, wheels, -4.8, 0.44, { heavy: true, wheelbase: 2.0 });
   return {
     group, wheels, length: 15.5, bogieSpacing: 9.6, topY: 3.8,
     stack: new THREE.Vector3(0, 3.8, -2), smokeType: 'diesel', isLoco: true,

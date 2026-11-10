@@ -244,5 +244,6 @@ export function emitSmoke(pool, train, dt, working) {
   loco.group.localToWorld(_stackWorld);
   _vel.set((Math.random() - 0.5) * 0.6, steam ? 3.2 : 2.2, (Math.random() - 0.5) * 0.6);
   const size = steam ? 0.85 : 0.55;
-  pool.spawn(_stackWorld, _vel, size * (0.8 + Math.random() * 0.5), steam ? 2.4 : 1.7, 1);
+  // white steam for steamers, sooty grey exhaust for diesels
+  pool.spawn(_stackWorld, _vel, size * (0.8 + Math.random() * 0.5), steam ? 2.4 : 1.7, steam ? 1 : 0.3 + Math.random() * 0.12);
 }

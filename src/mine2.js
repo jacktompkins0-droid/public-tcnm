@@ -7,6 +7,7 @@
 // descends on switchback wooden stairs to the cavern. Chunky low-poly,
 // merged geometry, stepped addInterior floors (<=1m steps) everywhere.
 import * as THREE from 'three';
+import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addInterior } from './world.js';
 
@@ -18,7 +19,7 @@ const ROCK = (r) => new THREE.DodecahedronGeometry(r, 0);
 // shared materials — module level only, never created in loops
 const LAMP_MAT = new THREE.MeshLambertMaterial({ color: 0xffc36b, emissive: 0xff9a2e, emissiveIntensity: 0.85, flatShading: true });
 const CRYSTAL_MAT = new THREE.MeshLambertMaterial({ color: 0xd9b8ff, emissive: 0x9a4dff, emissiveIntensity: 0.7, flatShading: true });
-const WATER_MAT = new THREE.MeshLambertMaterial({ color: 0x10283c, emissive: 0x07141f, flatShading: true });
+const WATER_MAT = makeWaterMaterial({ color: 0x0c2131, opacity: 1, flow: 0.3 });   // dark mine pool
 
 const ROCKB = 0x463c33, ROCKC = 0x4a4038, CEILC = 0x37302a, FLOORC = 0x3f372e;
 const TIMBER = 0x6b4a2c, TIMBERD = 0x5b3e24, WOOD = 0x7a5a38, PLANK = 0x8a6a42;

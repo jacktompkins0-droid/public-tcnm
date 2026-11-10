@@ -2,6 +2,8 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
+import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { taperBoxGeo, roofGeo, domeGeo, driverGeo, loftNose, wideCabNose } from './shapes.js';
 
@@ -28,42 +30,21 @@ function wheelGeo(r) {
   }
   return wheelGeos.get(r);
 }
-const wheelMat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d, flatShading: true });
-const rodMat = new THREE.MeshLambertMaterial({ color: 0x8a8a92, flatShading: true });
-const redWheelMat = new THREE.MeshLambertMaterial({ color: 0x9e2b25, flatShading: true });
+const wheelMat = WHEEL_MAT;
+const rodMat = ROD_MAT;
+const redWheelMat = RED_WHEEL_MAT;
 // shared tinted glass for see-through car windows (the one transparent material)
-const glassMat = new THREE.MeshLambertMaterial({ color: 0x223040, transparent: true, opacity: 0.55 });
+const glassMat = GLASS_MAT;
 
 function bodyMesh(parts) {
-  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  const mesh = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   mesh.castShadow = true;
   return mesh;
 }
 
 // standard two-axle freight/passenger bogie at local z position
-function addBogie(group, wheels, z, wheelR = 0.4) {
-  const frame = bodyMesh([
-    { geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z },
-  ]);
-  group.add(frame);
-  for (const dz of [-0.75, 0.75]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.4, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 // =============================== DIESEL ====================================
@@ -322,6 +303,29 @@ export function buildSuperliner() {
   }
   parts.push({ geo: B(0.62, 1.15, 1.3), color: 0x9aa0a8, x: -0.9, y: 3.62, z: 5.75 });  // stair block (one end)
   parts.push({ geo: B(0.6, 0.35, 0.45), color: 0x7a8088, x: -0.9, y: 3.22, z: 4.82 });  // bottom step hint
+  // ---- exterior detail (gfx/trainkit.js): fluted stainless, doors, gear ----
+  for (const s of [-1, 1]) {
+    flutingParts(parts, { s, x: 1.352, y0: 1.02, y1: 1.62, len: 13.4, n: 4 });
+    flutingParts(parts, { s, x: 1.352, y0: 2.42, y1: 2.98, len: 13.4, n: 4 });
+    flutingParts(parts, { s, x: 1.352, y0: 5.36, y1: 5.86, len: 13.4, n: 3 });
+    for (const z of [-2.1, -0.7, 0.7, 2.1]) parts.push({ geo: B(0.07, 0.66, 0.2), color: SILVER, x: s * 1.372, y: 2.0, z }); // lower window posts
+    for (const e of [-1, 1]) {
+      const dz = e * 5.6;
+      parts.push({ geo: B(0.07, 0.75, 0.8), color: SILVER, x: s * 1.372, y: 1.68, z: dz });        // door lower panel
+      parts.push({ geo: B(0.08, 1.7, 0.05), color: 0x8d939c, x: s * 1.372, y: 2.1, z: dz - 0.47 }); // door frame
+      parts.push({ geo: B(0.08, 1.7, 0.05), color: 0x8d939c, x: s * 1.372, y: 2.1, z: dz + 0.47 });
+      grabParts(parts, s * 1.41, 2.0, dz - 0.62, 1.1);
+      grabParts(parts, s * 1.41, 2.0, dz + 0.62, 1.1);
+      parts.push({ geo: B(0.26, 0.05, 0.9), color: 0x8a9098, x: s * 1.42, y: 1.22, z: dz });        // door threshold step
+      parts.push({ geo: B(0.05, 0.12, 0.3), color: 0xf7ecc0, x: s * 1.376, y: 3.02, z: dz });       // door light
+    }
+  }
+  underbodyParts(parts, { y: 0.62, z0: -3.9, z1: -1.6 });
+  roofFanParts(parts, 0, 6.28, 3.2, 0.5);
+  roofFanParts(parts, 0, 6.28, -3.2, 0.5);
+  parts.push({ geo: B(1.0, 0.1, 9.0), color: 0x858b94, y: 6.2 });                                    // roof walkway
+  parts.push({ geo: C(0.025, 0.7, 5), color: 0x2c2f33, x: 0.5, y: 6.5, z: 5.6 });                    // radio whip
+  for (const e of [-1, 1]) couplerParts(parts, e * 6.62, e, { y: 0.95, hep: true });
   group.add(bodyMesh(parts));
   // big tinted upper window bands — see-through from inside (y 3.6..5.3)
   const glass = new THREE.Mesh(mergeParts([
@@ -420,6 +424,29 @@ export function buildEagleSleeper() {
     parts.push({ geo: B(0.4, 0.06, 12.6), color: 0xf7ecc0, x: s * 0.6, y: 5.84 });          // light strips
   }
   parts.push({ geo: B(0.5, 0.05, 11.6), color: 0x9aa0a8, x: -0.98, y: 4.92, rz: 0.16 });    // corridor handrail
+  // ---- exterior detail (gfx/trainkit.js): fluted stainless, doors, gear ----
+  for (const s of [-1, 1]) {
+    flutingParts(parts, { s, x: 1.352, y0: 1.02, y1: 1.62, len: 13.4, n: 4 });
+    flutingParts(parts, { s, x: 1.352, y0: 2.42, y1: 2.98, len: 13.4, n: 4 });
+    flutingParts(parts, { s, x: 1.352, y0: 5.36, y1: 5.86, len: 13.4, n: 3 });
+    for (const z of [-2.1, -0.7, 0.7, 2.1]) parts.push({ geo: B(0.07, 0.66, 0.2), color: SILVER, x: s * 1.372, y: 2.0, z }); // lower window posts
+    for (const e of [-1, 1]) {
+      const dz = e * 5.6;
+      parts.push({ geo: B(0.07, 0.75, 0.8), color: SILVER, x: s * 1.372, y: 1.68, z: dz });        // door lower panel
+      parts.push({ geo: B(0.08, 1.7, 0.05), color: 0x8d939c, x: s * 1.372, y: 2.1, z: dz - 0.47 }); // door frame
+      parts.push({ geo: B(0.08, 1.7, 0.05), color: 0x8d939c, x: s * 1.372, y: 2.1, z: dz + 0.47 });
+      grabParts(parts, s * 1.41, 2.0, dz - 0.62, 1.1);
+      grabParts(parts, s * 1.41, 2.0, dz + 0.62, 1.1);
+      parts.push({ geo: B(0.26, 0.05, 0.9), color: 0x8a9098, x: s * 1.42, y: 1.22, z: dz });        // door threshold step
+      parts.push({ geo: B(0.05, 0.12, 0.3), color: 0xf7ecc0, x: s * 1.376, y: 3.02, z: dz });       // door light
+    }
+  }
+  underbodyParts(parts, { y: 0.62, z0: -3.9, z1: -1.6 });
+  roofFanParts(parts, 0, 6.28, 3.2, 0.5);
+  roofFanParts(parts, 0, 6.28, -3.2, 0.5);
+  parts.push({ geo: B(1.0, 0.1, 9.0), color: 0x858b94, y: 6.2 });                                    // roof walkway
+  parts.push({ geo: C(0.025, 0.7, 5), color: 0x2c2f33, x: 0.5, y: 6.5, z: 5.6 });                    // radio whip
+  for (const e of [-1, 1]) couplerParts(parts, e * 6.62, e, { y: 0.95, hep: true });
   group.add(bodyMesh(parts));
   const glass = new THREE.Mesh(mergeParts([
     { geo: B(0.06, 1.4, 12.2), color: 0xffffff, x: 1.29, y: 4.4 },
@@ -484,9 +511,39 @@ export function buildGenesis() {
       parts.push({ geo: B(0.12, 0.08, 2.4), color: 0x4a4f57, x: s * 1.28, y, z: -5.1 });
     }
   }
+  // ---- exterior detail (gfx/trainkit.js) ----
+  for (const s of [-1, 1]) {
+    louvreParts(parts, { s, x: 1.245, y: 3.7, z: -0.9, w: 4.6, h: 0.75, n: 7 });                   // engine-room air intakes
+    louvreParts(parts, { s, x: 1.3, y: 2.0, z: -3.6, w: 1.6, h: 0.5, n: 4 });                      // equipment blower
+    parts.push({ geo: B(0.03, 1.95, 0.75), color: 0x092a55, x: s * 1.325, y: 2.25, z: 2.45 });     // cab door
+    parts.push({ geo: B(0.04, 0.5, 0.45), color: 0x1d232b, x: s * 1.3, y: 3.35, z: 2.45 });        // door window
+    grabParts(parts, s * 1.39, 2.3, 2.0, 1.7);
+    grabParts(parts, s * 1.39, 2.3, 2.9, 1.7);
+    stepParts(parts, s, 1.26, 1.25, 2.45, 3);
+    parts.push({ geo: B(0.05, 0.2, 0.52), color: 0xf7ecc0, x: s * 1.2, y: 4.22, z: 4.25 });        // lit number board
+    parts.push({ geo: C(0.07, 0.07, 10), color: 0xb3261e, x: s * 1.21, y: 1.0, z: 0.5, rz: Math.PI / 2 });  // fuel filler
+    parts.push({ geo: C(0.19, 1.5, 12), color: 0x2c2f33, x: s * 0.85, y: 0.62, z: -3.2, rx: Math.PI / 2 }); // main air reservoirs
+    parts.push({ geo: B(0.02, 0.46, 0.02), color: 0x101113, x: s * 0.45, y: 4.1, z: 5.29, rx: -0.44, rz: s * 0.5 }); // wipers
+    parts.push({ geo: C(0.09, 0.06, 10), color: 0xfff6cc, x: s * 0.85, y: 1.6, z: 6.52, rx: Math.PI / 2 });  // ditch-light lenses
+  }
+  parts.push({ geo: B(0.06, 0.66, 0.12), color: AMTK_BLUE, y: 4.08, z: 5.24, rx: -0.44 });         // windshield centre post
+  parts.push({ geo: B(1.25, 0.2, 1.0), color: 0x8d939c, y: 4.6, z: 3.3 });                         // cab air-conditioner
+  roofFanParts(parts, 0, 4.72, -3.6, 0.62);
+  roofFanParts(parts, 0, 4.6, -5.4, 0.62);
+  roofFanParts(parts, 0, 4.68, 0.6, 0.5);
+  for (const dx of [-0.24, 0.24]) parts.push({ geo: C(0.15, 0.3, 12), color: 0x1b1c1f, x: dx, y: 4.8, z: -2.0 }); // exhaust stacks
+  hornParts(parts, 0, 4.6, 2.3);
+  parts.push({ geo: C(0.16, 0.08, 12), color: 0xe8eaee, x: -0.55, y: 4.58, z: 2.9 });              // GPS dome
+  parts.push({ geo: C(0.02, 0.6, 5), color: 0x2c2f33, x: 0.55, y: 4.85, z: 2.9 });                 // radio whip
+  parts.push({ geo: B(2.35, 0.42, 0.08), color: 0x26282c, y: 0.5, z: 6.5, rx: 0.45 });             // snow plow blade
+  parts.push({ geo: B(0.95, 0.5, 0.9), color: 0x202226, x: 0.5, y: 0.7, z: 2.3 });                 // battery box
+  parts.push({ geo: B(0.9, 2.0, 0.06), color: 0x092a55, y: 2.3, z: -6.52 });                       // rear door
+  parts.push({ geo: B(0.4, 0.45, 0.07), color: 0x1d232b, y: 3.0, z: -6.53 });
+  couplerParts(parts, 6.5, 1, { y: 0.95 });
+  couplerParts(parts, -6.5, -1, { y: 0.95, hep: true });
   group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.4, 0.45);
-  addBogie(group, wheels, -4.4, 0.45);
+  addBogie(group, wheels, 4.4, 0.47, { heavy: true, wheelbase: 2.0 });
+  addBogie(group, wheels, -4.4, 0.47, { heavy: true, wheelbase: 2.0 });
   return {
     group, wheels, length: 13, bogieSpacing: 8.8, topY: 4.45,
     stack: new THREE.Vector3(0, 4.6, -2.0), smokeType: 'diesel', isLoco: true,
@@ -521,9 +578,34 @@ export function buildCharger() {
   for (const s of [-1, 1]) {
     parts.push({ geo: B(0.08, 0.7, 1.6), color: 0x27303c, x: s * 1.26, y: 2.2, z: -4.6 });
   }
+  // ---- exterior detail (gfx/trainkit.js) ----
+  for (const s of [-1, 1]) {
+    louvreParts(parts, { s, x: 1.262, y: 3.0, z: -1.6, w: 3.4, h: 0.7, n: 6 });
+    louvreParts(parts, { s, x: 1.262, y: 2.2, z: -2.6, w: 1.2, h: 0.5, n: 4 });
+    parts.push({ geo: B(0.03, 1.85, 0.72), color: 0x0a2a55, x: s * 1.262, y: 2.1, z: 2.75 });      // cab door
+    parts.push({ geo: B(0.04, 0.45, 0.42), color: 0x1a242e, x: s * 1.265, y: 2.75, z: 2.75 });
+    grabParts(parts, s * 1.31, 2.1, 2.3, 1.6);
+    grabParts(parts, s * 1.31, 2.1, 3.2, 1.6);
+    stepParts(parts, s, 1.2, 1.15, 2.75, 3);
+    parts.push({ geo: B(0.05, 0.18, 0.46), color: 0xf7ecc0, x: s * 1.1, y: 3.4, z: 3.9 });         // number board
+    parts.push({ geo: C(0.07, 0.07, 10), color: 0xb3261e, x: s * 0.78, y: 0.8, z: 0.2, rz: Math.PI / 2 });
+    parts.push({ geo: C(0.18, 1.3, 12), color: 0x2c2f33, x: s * 0.8, y: 0.58, z: -2.9, rx: Math.PI / 2 });
+    parts.push({ geo: B(0.02, 0.5, 0.02), color: 0x101113, x: s * 0.4, y: 2.85, z: 5.6, rz: s * 0.5 });
+  }
+  parts.push({ geo: B(0.05, 0.72, 0.1), color: NAVY, y: 2.85, z: 5.57 });                          // windshield post
+  parts.push({ geo: B(1.15, 0.16, 0.9), color: 0x8d939c, y: 3.86, z: 2.9 });
+  roofFanParts(parts, 0, 3.86, -1.4, 0.52);
+  roofFanParts(parts, 0, 3.86, -5.0, 0.52);
+  roofFanParts(parts, 0, 3.97, -3.4, 0.45);
+  hornParts(parts, 0, 3.84, 1.7);
+  parts.push({ geo: C(0.14, 0.08, 12), color: 0xe8eaee, x: -0.5, y: 3.82, z: 2.2 });
+  parts.push({ geo: B(2.2, 0.4, 0.08), color: 0x26282c, y: 0.48, z: 6.0, rx: 0.4 });
+  parts.push({ geo: B(0.85, 1.9, 0.06), color: 0x0a2a55, y: 2.15, z: -5.78 });
+  couplerParts(parts, 6.0, 1, { y: 0.92 });
+  couplerParts(parts, -6.2, -1, { y: 0.92, hep: true });
   group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.1, 0.45);
-  addBogie(group, wheels, -4.1, 0.45);
+  addBogie(group, wheels, 4.1, 0.46, { heavy: true, wheelbase: 2.0 });
+  addBogie(group, wheels, -4.1, 0.46, { heavy: true, wheelbase: 2.0 });
   return {
     group, wheels, length: 13, bogieSpacing: 8.2, topY: 3.85,
     stack: new THREE.Vector3(0, 3.9, -3.4), smokeType: 'diesel', isLoco: true,
@@ -568,6 +650,18 @@ export function buildAiroCar() {
       seats.push({ x: s * 0.78, z });
     }
   }
+  // ---- exterior detail (gfx/trainkit.js) ----
+  underbodyParts(parts, { y: 0.47, z0: -2.7, z1: 2.7, w: 2.2 });
+  for (const z of [-3.6, 3.6]) {
+    parts.push({ geo: B(1.7, 0.2, 2.3), color: 0x7d838c, y: 3.9, z });                              // rooftop HVAC
+    roofFanParts(parts, 0, 4.02, z - 0.5, 0.42);
+    roofFanParts(parts, 0, 4.02, z + 0.5, 0.42);
+  }
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.06, 0.28, 12.4), color: NAVY, x: s * 1.24, y: 0.76 });                    // side skirt
+    parts.push({ geo: B(0.05, 0.1, 0.28), color: 0xf7ecc0, x: s * 1.275, y: 3.3, z: 5.9 });         // door-side light
+  }
+  for (const e of [-1, 1]) couplerParts(parts, e * 6.33, e, { y: 0.86, hep: true });
   group.add(bodyMesh(parts));
   const glass = new THREE.Mesh(mergeParts([
     { geo: B(0.05, 1.0, 11.2), color: 0xffffff, x: 1.22, y: 2.55 },

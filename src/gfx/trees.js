@@ -1,0 +1,193 @@
+// gfx/trees.js — natural-looking tree models for the instanced forests.
+// The old trees were 3 stacked cones / 2 dodecahedra. These are still cheap
+// (a few hundred triangles, one draw per forest chunk) but read as real trees:
+//   • lumpy, noise-displaced canopies with smooth normals
+//   • colour that darkens toward the inside/bottom of the crown (fake AO)
+//     and lightens on the sunny top
+//   • tapered trunks with a couple of visible limbs
+// plus TREE_MAT: wind sway + per-tree colour variation (instance colours).
+import * as THREE from 'three';
+import { mergeVertices } from '../../lib/addons/utils/BufferGeometryUtils.js';
+import { mulberry32 } from '../util.js';
+import { GFX_TIME } from './settings.js';
+
+const _c = new THREE.Color();
+const _c2 = new THREE.Color();
+
+// cheap smooth 3D value noise
+function hash(x, y, z) {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  let r = 0;
+  for (let dz = 0; dz < 2; dz++) for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
+    const k = (dx ? u : 1 - u) * (dy ? v : 1 - v) * (dz ? w : 1 - w);
+    r += k * hash(xi + dx, yi + dy, zi + dz);
+  }
+  return r;
+}
+
+// colour every vertex of geo; fn(x, y, z, nx, ny, nz) → THREE.Color
+function paint(geo, fn) {
+  const p = geo.attributes.position, n = geo.attributes.normal;
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const c = fn(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
+}
+
+function blob(r, detail, seed, squash = 0.8, rough = 0.32) {
+  let g = new THREE.IcosahedronGeometry(r, detail);
+  g.deleteAttribute('uv');
+  g.deleteAttribute('normal');
+  g = mergeVertices(g);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const len = Math.hypot(x, y, z) || 1;
+    const n = noise3(x * 0.9 + seed, y * 0.9, z * 0.9) * 0.7 + noise3(x * 2.3, y * 2.3 + seed, z * 2.3) * 0.3;
+    const k = 1 + (n - 0.5) * 2 * rough;
+    p.setXYZ(i, (x / len) * r * k, (y / len) * r * k * squash, (z / len) * r * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function trunk(h, r0, r1, seg = 7) {
+  const g = new THREE.CylinderGeometry(r1, r0, h, seg, 3);
+  g.deleteAttribute('uv');
+  g.translate(0, h / 2, 0);
+  return g;
+}
+
+function merge(geos) {
+  const pos = [], nor = [], col = [];
+  for (const g0 of geos) {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    pos.push(...g.attributes.position.array);
+    nor.push(...g.attributes.normal.array);
+    col.push(...g.attributes.color.array);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+
+const BARK = 0x4a3726;
+
+function barkPaint(g, base = BARK) {
+  return paint(g, (x, y) => _c.set(base).multiplyScalar(0.75 + 0.35 * noise3(x * 3, y * 0.6, 1.7)));
+}
+
+// leaf colour: darker underneath and inside, sun-bleached on top
+function leafPainter(dark, light, cx, cy, cz, r) {
+  return (x, y, z, nx, ny) => {
+    const up = THREE.MathUtils.clamp((y - cy) / r * 0.5 + 0.5, 0, 1);
+    const out = Math.hypot(x - cx, y - cy, z - cz) / r;
+    const n = noise3(x * 1.7, y * 1.7, z * 1.7);
+    const k = THREE.MathUtils.clamp(0.25 + up * 0.5 + ny * 0.15 + (out - 0.8) * 0.4 + (n - 0.5) * 0.35, 0, 1);
+    return _c.set(dark).lerp(_c2.set(light), k);
+  };
+}
+
+// --- conifer (ponderosa / spruce) ---------------------------------------------
+export function pineGeometry(seed = 1) {
+  const rng = mulberry32(seed);
+  const geos = [barkPaint(trunk(3.2, 0.42, 0.22))];
+  const tiers = 7;
+  for (let i = 0; i < tiers; i++) {
+    const f = i / (tiers - 1);
+    const r = THREE.MathUtils.lerp(2.9, 0.7, f) * (0.9 + rng() * 0.2);
+    const h = THREE.MathUtils.lerp(2.6, 1.6, f);
+    const y = 2.2 + i * 1.05;
+    let g = new THREE.ConeGeometry(r, h, 11, 2, false);
+    g.deleteAttribute('uv');
+    g.deleteAttribute('normal');
+    g = mergeVertices(g);
+    const p = g.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const x = p.getX(k), yy = p.getY(k), z = p.getZ(k);
+      const a = Math.atan2(z, x);
+      const rr = Math.hypot(x, z);
+      // ragged drooping branch tips
+      const jag = 1 + (noise3(Math.cos(a) * 2 + i * 3.1, Math.sin(a) * 2, seed) - 0.5) * 0.55;
+      const droop = rr > r * 0.7 ? -0.35 * (rr / r) : 0;
+      p.setXYZ(k, x * jag, yy + droop, z * jag);
+    }
+    g.computeVertexNormals();
+    g.translate(0, y, 0);
+    paint(g, leafPainter(0x14281a, 0x3d6338, 0, 6, 0, 6));
+    geos.push(g);
+  }
+  return merge(geos);
+}
+
+// --- broadleaf (live oak / cottonwood) ----------------------------------------
+export function broadleafGeometry(seed = 1, { height = 3.2, spread = 3.4, dark = 0x22401c, light = 0x6a9441 } = {}) {
+  const rng = mulberry32(seed);
+  const geos = [barkPaint(trunk(height, 0.55, 0.32))];
+  // two limbs leaning out
+  for (let i = 0; i < 2; i++) {
+    const limb = trunk(height * 0.8, 0.26, 0.12, 5);
+    limb.rotateZ((i ? -1 : 1) * (0.55 + rng() * 0.25));
+    limb.rotateY(rng() * Math.PI);
+    limb.translate(0, height * 0.65, 0);
+    geos.push(barkPaint(limb));
+  }
+  const cy = height + spread * 0.55;
+  const clusters = 6 + Math.floor(rng() * 3);
+  for (let i = 0; i < clusters; i++) {
+    const a = (i / clusters) * Math.PI * 2 + rng() * 0.6;
+    const d = i === 0 ? 0 : spread * (0.45 + rng() * 0.4);
+    const r = spread * (i === 0 ? 0.85 : 0.5 + rng() * 0.25);
+    const g = blob(r, 2, seed * 13 + i * 7.3, 0.78, 0.3);
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, y = cy + (rng() - 0.3) * spread * 0.45;
+    g.translate(x, y, z);
+    paint(g, leafPainter(dark, light, 0, cy, 0, spread * 1.6));
+    geos.push(g);
+  }
+  return merge(geos);
+}
+
+// --- shared material: wind + per-instance tint --------------------------------
+export const TREE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
+TREE_MAT.envMapIntensity = 0.55;
+TREE_MAT.onBeforeCompile = (shader) => {
+  shader.uniforms.uTime = GFX_TIME;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+      {
+        vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+        float h = max(transformed.y - 1.8, 0.0);
+        float ph = ip.x * 0.043 + ip.z * 0.061;
+        float sway = sin(uTime * 1.15 + ph) * 0.6 + sin(uTime * 2.6 + ph * 1.7) * 0.25;
+        float flutter = sin(uTime * 7.0 + transformed.x * 2.1 + transformed.z * 1.7 + ph) * 0.025;
+        transformed.x += (sway * h * h * 0.0032) + flutter * h * 0.12;
+        transformed.z += (sway * 0.55 * h * h * 0.0032) + flutter * h * 0.08;
+      }
+      #endif`);
+};
+TREE_MAT.customProgramCacheKey = () => 'tcnm-tree';
+
+// per-tree colour variation: slightly different greens / brightness
+export function tintInstances(inst, rng, hueSpread = 0.05) {
+  const col = new THREE.Color();
+  for (let i = 0; i < inst.count; i++) {
+    const v = 0.8 + rng() * 0.38;
+    col.setRGB(v * (1 + (rng() - 0.5) * hueSpread * 2), v, v * (1 + (rng() - 0.5) * hueSpread * 2));
+    inst.setColorAt(i, col);
+  }
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+}
