@@ -444,7 +444,9 @@ export function buildTunnels(scene, tables) {
     const parts = [];
     let lastInterior = -1e9;
     // walls start a little inside the mouth so you can see down the bore
-    for (let ds = -halfLen + 8; ds <= halfLen - 8; ds += 6) {
+    const deadFar = t.mouth === 'start';
+    const farStop = deadFar ? halfLen - 2 : halfLen - 8;
+    for (let ds = -halfLen + 8; ds <= farStop; ds += 6) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
@@ -469,7 +471,8 @@ export function buildTunnels(scene, tables) {
         lastInterior = ds;
       }
     }
-    for (const ds of [-halfLen - 2, halfLen + 2]) {
+    const portalEnds = deadFar ? [-halfLen - 2] : [-halfLen - 2, halfLen + 2];
+    for (const ds of portalEnds) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
@@ -486,6 +489,15 @@ export function buildTunnels(scene, tables) {
       parts.push({
         geo: new THREE.BoxGeometry(span + 6, 1.8, 2.6), color: 0x5d564c,
         x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw,
+      });
+    }
+    if (deadFar) {
+      table.posAt(sMid + halfLen - 1, _pos);
+      table.tanAt(sMid + halfLen - 1, _tan);
+      const yaw = Math.atan2(_tan.x, _tan.z);
+      parts.push({
+        geo: new THREE.BoxGeometry(span, 7.2, 1.2), color: STONE,
+        x: _pos.x, y: _pos.y + 3.2, z: _pos.z, ry: yaw,
       });
     }
     scene.add(staticMesh(parts));

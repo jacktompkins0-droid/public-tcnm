@@ -638,6 +638,25 @@ export const DS_POINTS = [
   [-13570, 88, -4230],
 ];
 
+// Small 1880s yard just off the side of the Durango end. The loop is in the open.
+// The two shed tracks run into the hill and are tunnels (see TUNNELS).
+export const DS_YARD_LOOP = [
+  [-4357.0, 46, -1107.7],
+  [-4345.1, 46, -1114.0],
+  [-4326.2, 46, -1111.7],
+  [-4305.5, 46, -1101.2],
+  [-4288.5, 46, -1085.4],
+  [-4279.7, 46, -1068.6],
+  [-4281.4, 46, -1055.2],
+  [-4293.4, 46, -1048.9],
+  [-4312.2, 46, -1051.3],
+  [-4332.9, 46, -1061.8],
+  [-4350.0, 46, -1077.5],
+  [-4358.8, 46, -1094.3],
+];
+export const DS_SHED_A = [[-4323.9, 46, -1155.3], [-4215.4, 46, -1311.3]];
+export const DS_SHED_B = [[-4337.0, 46, -1164.5], [-4228.5, 46, -1320.5]];
+
 // tunnel bores: between these segment endpoints the mountain stays OVER the
 // track (no carve) — a tube and portals are built by structures.js
 export const TUNNELS = [
@@ -653,6 +672,8 @@ export const TUNNELS = [
   { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
   { x1: -8500, z1: -2550, x2: -8900, z2: -2467, r: 16 }, // D&S ridge
   { x1: -10433, z1: -2567, x2: -10800, z2: -2700, r: 16 }, // D&S upper bore
+  { x1: -4323.9, z1: -1155.3, x2: -4215.4, z2: -1311.3, r: 12, mouth: 'start' }, // Durango shed, dead-end tunnel
+  { x1: -4337.0, z1: -1164.5, x2: -4228.5, z2: -1320.5, r: 12, mouth: 'start' }, // Durango shed, dead-end tunnel
 ];
 
 // little airports — fly between them to cross the map in style.
@@ -879,6 +900,7 @@ export const FLAT_PADS = [
   { x: 320, z: 1290, r: 140, y: 9 },     // San Antonio
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: -4350, z: -780, r: 100, y: 40 },  // Durango
+  { x: -4292, z: -1040, r: 52, y: 46 },  // Durango yard — open station ground only
   { x: -13400, z: -4100, r: 110, y: 87 }, // Silverton
   { x: -7300, z: -2350, r: 70, y: 61 },
   { x: -9700, z: -2300, r: 70, y: 71 },

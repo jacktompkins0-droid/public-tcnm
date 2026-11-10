@@ -348,9 +348,12 @@ export function heightAt(x, z) {
     // into the bore from outside instead of a hill plugged over the mouth
     const dx = t.x2 - t.x1, dz = t.z2 - t.z1;
     const L = Math.hypot(dx, dz) || 1;
-    const inset = Math.min(26, L * 0.2);
+    const openCut = Math.min(26, L * 0.2);
+    // mouth 'start' or 'end' keeps that end open and roofs the other end shut
+    const inset1 = t.mouth === 'end' ? 0 : openCut;
+    const inset2 = t.mouth === 'start' ? 0 : openCut;
     const ux = dx / L, uz = dz / L;
-    const d2 = segDist2(x, z, t.x1 + ux * inset, t.z1 + uz * inset, t.x2 - ux * inset, t.z2 - uz * inset);
+    const d2 = segDist2(x, z, t.x1 + ux * inset1, t.z1 + uz * inset1, t.x2 - ux * inset2, t.z2 - uz * inset2);
     if (d2 < t.r * t.r * 9) {
       const k = 1 - smoothstep(t.r, t.r * 3, Math.sqrt(d2));
       if (k > tun) tun = k;

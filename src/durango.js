@@ -1,7 +1,7 @@
 // durango.js — Durango & Silverton: one mountain line, steam, diesel, and the night repair train.
 import * as THREE from 'three';
-import { DS_POINTS } from './route.js';
-import { OpenTrack, buildTrackMeshes } from './track.js';
+import { DS_POINTS, DS_YARD_LOOP, DS_SHED_A, DS_SHED_B } from './route.js';
+import { OpenTrack, TrackTable, buildTrackMeshes } from './track.js';
 import { Train } from './train.js';
 import { heightAt, addBlocker, resolveBlockers } from './world.js';
 
@@ -35,15 +35,12 @@ export function buildDsTracks() {
     [tail[0] + tx * 40 + (-tz) * 80, tail[1], tail[2] + tz * 40 + tx * 80],
     [prev[0] + (-tz) * 14, prev[1], prev[2] + tx * 14],
   ], 96, true);
-  const p0 = DS_POINTS[0], p1 = DS_POINTS[1];
-  const yards = [18, 32, 46, 60, 74].map((dist) => {
-    const o = sideOffset(p0[0], p0[2], p1[0], p1[2], dist);
-    return new OpenTrack([
-      [p0[0] + o.x, p0[1], p0[2] + o.z],
-      [p1[0] + o.x, p1[1], p1[2] + o.z],
-    ], 64, true);
-  });
-  return { table, siding, wye, yards };
+  const loop = new TrackTable(DS_YARD_LOOP, 2048);
+  const sheds = [
+    new OpenTrack(DS_SHED_A, 256, true),
+    new OpenTrack(DS_SHED_B, 256, true),
+  ];
+  return { table, siding, wye, loop, sheds };
 }
 
 function box(w, h, d, color, x, y, z) {
@@ -139,13 +136,187 @@ function flatcar(load) {
   return { group, wheels: [], length: 12, bogieSpacing: 8, topY: 2.2, load };
 }
 
+// 1880s Durango yard. Open ground, a loop to turn, and a fence.
+// The sheds are the only part in the hill, and they are tunnels.
+function cozyYard(scene) {
+  const p0 = DS_POINTS[0], p1 = DS_POINTS[1];
+  const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
+  const L = Math.hypot(dx, dz) || 1;
+  const fx = dx / L, fz = dz / L;
+  const sx = -fz, sz = fx;
+  const ox = -fx, oz = -fz;
+  const rail = { x: -4281.4, z: -1055.2 };
+  const y0 = heightAt(rail.x, rail.z);
+  const at = (across, out) => ({
+    x: rail.x + sx * across + ox * out,
+    z: rail.z + sz * across + oz * out,
+  });
+  const yaw = Math.atan2(ox, oz);
+
+  function wood(w, h, d, color, across, out, y, extraYaw) {
+    const p = at(across, out);
+    const m = box(w, h, d, color, 0, 0, 0);
+    const g = new THREE.Group();
+    g.add(m);
+    g.position.set(p.x, y0 + y, p.z);
+    g.rotation.y = yaw + (extraYaw || 0);
+    scene.add(g);
+    return g;
+  }
+  function glow(w, h, d, color, across, out, y) {
+    const p = at(across, out);
+    const m = box(w, h, d, color, 0, 0, 0);
+    m.material.emissive = new THREE.Color(color);
+    m.material.emissiveIntensity = 0.45;
+    const g = new THREE.Group();
+    g.add(m);
+    g.position.set(p.x, y0 + y, p.z);
+    g.rotation.y = yaw;
+    scene.add(g);
+  }
+
+  const WOOD = 0x8d5a3a, CREAM = 0xf4e7cf, ROOF = 0x7a3030, PORCH = 0x6b4630;
+  const wallBlock = (across, out, halfAcross, halfOut) => {
+    const p = at(across, out);
+    addBlocker(p.x, p.z, yaw, halfAcross, halfOut, y0 + 4.4);
+  };
+
+  // platform beside the loop, on the open side of the rails
+  wood(26, 0.28, 3.4, 0xc4a574, 0, 5.2, 0.2);
+  // depot you walk through — door on the porch and door to the platform
+  wood(6, 4.6, 0.35, WOOD, -5, 8.2, 2.4);
+  wood(6, 4.6, 0.35, WOOD, 5, 8.2, 2.4);
+  wallBlock(-5, 8.2, 3, 0.25);
+  wallBlock(5, 8.2, 3, 0.25);
+  wood(0.35, 4.6, 7, WOOD, -7.8, 11.6, 2.4);
+  wood(0.35, 4.6, 7, WOOD, 7.8, 11.6, 2.4);
+  wallBlock(-7.8, 11.6, 0.25, 3.5);
+  wallBlock(7.8, 11.6, 0.25, 3.5);
+  wood(6, 4.6, 0.35, WOOD, -5, 15.2, 2.4);
+  wood(6, 4.6, 0.35, WOOD, 5, 15.2, 2.4);
+  wallBlock(-5, 15.2, 3, 0.25);
+  wallBlock(5, 15.2, 3, 0.25);
+  wood(16.6, 0.35, 8.2, ROOF, 0, 11.6, 5.0);
+  wood(10, 0.18, 2.4, PORCH, 0, 16.6, 3.2);
+  glow(1.4, 1.5, 0.08, 0xffe1a8, -3.2, 15.4, 2.6);
+  glow(1.4, 1.5, 0.08, 0xffe1a8, 3.2, 15.4, 2.6);
+  glow(1.2, 1.3, 0.08, 0xffe1a8, -4, 8.4, 2.5);
+  glow(1.2, 1.3, 0.08, 0xffe1a8, 4, 8.4, 2.5);
+  wood(3.2, 0.12, 0.8, CREAM, 0, 17.2, 3.6);
+  // benches and flowers on the porch
+  wood(1.6, 0.4, 0.45, PORCH, -5.5, 16.4, 0.45);
+  wood(1.6, 0.4, 0.45, PORCH, 5.5, 16.4, 0.45);
+  wood(0.8, 0.35, 0.8, 0x2f6b3a, -6.4, 17.4, 0.25);
+  wood(0.5, 0.35, 0.5, 0xc45a5a, -6.4, 17.4, 0.55);
+  wood(0.8, 0.35, 0.8, 0x2f6b3a, 6.4, 17.4, 0.25);
+  wood(0.5, 0.35, 0.5, 0xf2d06b, 6.4, 17.4, 0.55);
+
+  // museum — left of the depot
+  wood(8, 3.6, 0.3, WOOD, -14, 10, 1.9);
+  wallBlock(-14, 10, 4, 0.22);
+  wood(0.3, 3.6, 6, WOOD, -18, 13, 1.9);
+  wood(0.3, 3.6, 6, WOOD, -10.2, 13, 1.9);
+  wallBlock(-18, 13, 0.22, 3);
+  wallBlock(-10.2, 13, 0.22, 3);
+  wood(3, 3.6, 0.3, WOOD, -16.4, 16, 1.9);
+  wood(3, 3.6, 0.3, WOOD, -11.8, 16, 1.9);
+  wallBlock(-16.4, 16, 1.5, 0.22);
+  wallBlock(-11.8, 16, 1.5, 0.22);
+  wood(8.4, 0.28, 6.6, 0x5c4030, -14, 13, 3.7);
+  glow(1.1, 1.2, 0.08, 0xffe1a8, -15.2, 16.2, 2.1);
+  glow(1.1, 1.2, 0.08, 0xffe1a8, -12.6, 16.2, 2.1);
+  wood(1.4, 0.9, 0.5, 0xdfd2b2, -14, 12.2, 0.7);
+  wood(0.7, 0.5, 0.08, 0xf6c211, -14, 12.5, 1.15);
+
+  // car shop — right of the depot. Quiet 1880s work, not a factory.
+  wood(8, 3.4, 0.3, 0x6e4a32, 14, 10, 1.8);
+  wallBlock(14, 10, 4, 0.22);
+  wood(0.3, 3.4, 6, 0x6e4a32, 10.2, 13, 1.8);
+  wood(0.3, 3.4, 6, 0x6e4a32, 17.8, 13, 1.8);
+  wallBlock(10.2, 13, 0.22, 3);
+  wallBlock(17.8, 13, 0.22, 3);
+  wood(3, 3.4, 0.3, 0x6e4a32, 12, 16, 1.8);
+  wood(3, 3.4, 0.3, 0x6e4a32, 16.2, 16, 1.8);
+  wallBlock(12, 16, 1.5, 0.22);
+  wallBlock(16.2, 16, 1.5, 0.22);
+  wood(8.4, 0.28, 6.6, 0x4a3428, 14, 13, 3.5);
+  glow(0.35, 0.7, 0.35, 0xffc56b, 14, 12.4, 1.5);
+  wood(2.2, 0.7, 0.7, PORCH, 14, 11.4, 0.7);
+  wood(0.9, 0.9, 0.15, 0x222, 15.4, 11.6, 0.9);
+
+  // old cars in the grass, inside the fence, off the live loop
+  const carSpot = [
+    { a: -16, o: 20.2, yaw: 0.15, kind: 'coach' },
+    { a: 16, o: 20.2, yaw: -0.2, kind: 'box' },
+    { a: 20, o: 12, yaw: 0.05, kind: 'caboose' },
+  ];
+  for (const c of carSpot) {
+    const p = at(c.a, c.o);
+    const g = new THREE.Group();
+    const body = c.kind === 'caboose' ? 0x8a3030 : (c.kind === 'box' ? 0x6b4a32 : 0xc4a574);
+    g.add(box(2.4, 2.1, 7.2, body, 0, 1.5, 0));
+    g.add(box(2.5, 0.2, 7.6, ROOF, 0, 2.6, 0));
+    if (c.kind === 'caboose') g.add(box(1.2, 0.7, 1.2, 0x5a2020, 0, 3.1, 0));
+    g.add(box(0.3, 0.3, 0.2, 0x222, 1.05, 0.35, 2.4));
+    g.add(box(0.3, 0.3, 0.2, 0x222, -1.05, 0.35, 2.4));
+    g.add(box(0.3, 0.3, 0.2, 0x222, 1.05, 0.35, -2.4));
+    g.add(box(0.3, 0.3, 0.2, 0x222, -1.05, 0.35, -2.4));
+    g.position.set(p.x, y0, p.z);
+    g.rotation.y = yaw + c.yaw;
+    scene.add(g);
+  }
+
+  people(scene, at(0, 5.2).x, at(0, 5.2).z, yaw);
+
+  // picket fence on the open side. The loop stays outside it.
+  // Doors: the station front, and a gate beside it.
+  function fenceRun(across0, out0, across1, out1, gapA, gapB) {
+    const a = at(across0, out0), b = at(across1, out1);
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const yawW = Math.atan2(b.x - a.x, b.z - a.z);
+    const panels = [];
+    if (gapA == null) panels.push([0, len]);
+    else {
+      if (gapA > 0.4) panels.push([0, gapA]);
+      if (len - gapB > 0.4) panels.push([gapB, len]);
+    }
+    for (const [s0, s1] of panels) {
+      const mid = (s0 + s1) / 2;
+      const cx = a.x + (b.x - a.x) * (mid / len);
+      const cz = a.z + (b.z - a.z) * (mid / len);
+      const half = (s1 - s0) / 2;
+      const railM = box(0.12, 0.9, s1 - s0, CREAM, 0, 0, 0);
+      const g = new THREE.Group();
+      g.add(railM);
+      g.position.set(cx, y0 + 0.7, cz);
+      g.rotation.y = yawW;
+      scene.add(g);
+      addBlocker(cx, cz, yawW, 0.35, half, y0 + 1.6);
+    }
+  }
+  // front, with the station door and a gate beside it
+  fenceRun(-24, 26, -2.2, 26);
+  fenceRun(2.2, 26, 7.2, 26);
+  fenceRun(10.2, 26, 24, 26);
+  // track side, clear of the rails. The nearest rail is 2.8 m away.
+  fenceRun(-24, 2.8, 24, 2.8);
+  fenceRun(-24, 2.8, -24, 26);
+  fenceRun(24, 2.8, 24, 26);
+
+  const museum = at(-14, 13);
+  const shop = at(14, 13);
+  return { museum, shop };
+}
+
 export function startDurango(ctx) {
   const { scene, tracks, trains, makeSteam, makeDiesel, toast, nightness, setMode, player } = ctx;
-  const { table, siding, wye, yards } = tracks;
+  const { table, siding, wye, loop, sheds } = tracks;
   scene.add(buildTrackMeshes(table, { closed: false }));
   scene.add(buildTrackMeshes(siding, { closed: false }));
   scene.add(buildTrackMeshes(wye, { closed: false }));
-  for (const y of yards) scene.add(buildTrackMeshes(y, { closed: false }));
+  scene.add(buildTrackMeshes(loop, { closed: true }));
+  for (const shed of sheds) scene.add(buildTrackMeshes(shed, { closed: false }));
+  const yard = cozyYard(scene);
 
   const sSilver = table.closestS(-13400, -4100);
   const sRock = table.closestS(-7300, -2350);
@@ -185,7 +356,8 @@ export function startDurango(ctx) {
     return entry;
   }
 
-  const steam = spawn('Durango & Silverton', makeSteam(), yards[3], yards[3].L * 0.55, {
+  const sStation = loop.closestS(-4281.4, -1055.2);
+  const steam = spawn('Durango & Silverton', makeSteam(), loop, sStation, {
     id: 'durango', desc: 'Steam to Silverton', color: '#2b2b2e',
   });
   const diesel = spawn('Rio Grande Diesel', makeDiesel(), siding, siding.L * 0.55, {
@@ -196,13 +368,13 @@ export function startDurango(ctx) {
   const dozer = vehicleMesh('dozer');
   const maintCars = makeDiesel();
   const flats = [flatcar(atv), flatcar(crane), flatcar(dozer)];
-  const maint = spawn('Durango Repair', [...maintCars, ...flats], yards[2], yards[2].L * 0.55, {
+  const maint = spawn('Durango Repair', [...maintCars, ...flats], sheds[0], 80, {
     id: 'dsmaint', desc: 'Clears the line at night', color: '#f2c12e',
   });
-  spawn('Yard Steam', makeSteam(), yards[0], yards[0].L * 0.55, {
+  spawn('Yard Steam', makeSteam(), sheds[1], 80, {
     id: 'dsyard1', desc: 'Waiting in the Durango yard', color: '#2b2b2e',
   });
-  spawn('Yard Diesel', makeDiesel(), yards[1], yards[1].L * 0.55, {
+  spawn('Yard Diesel', makeDiesel(), sheds[0], 130, {
     id: 'dsyard2', desc: 'Waiting in the Durango yard', color: '#f6c211',
   });
 
@@ -230,7 +402,12 @@ export function startDurango(ctx) {
 
   function put(entry, track, s, v) {
     entry.train.track = track;
-    entry.train.sFront = Math.max(entry.train.length + 8, Math.min(track.L - 12, s));
+    if (track.open) {
+      entry.train.sFront = Math.max(entry.train.length + 8, Math.min(track.L - 12, s));
+    } else {
+      const len = track.L || 1;
+      entry.train.sFront = ((s % len) + len) % len;
+    }
     entry.train.v = v;
     entry.train.throttleNotch = 0;
     entry.train.place();
@@ -282,8 +459,31 @@ export function startDurango(ctx) {
     tr.update(dt);
     return false;
   }
-  function park(entry, yard) {
-    put(entry, yard, yard.L * 0.55, 0);
+  function moveLoop(entry, target, speed, dt) {
+    const tr = entry.train;
+    const len = tr.track.L;
+    let d = target - tr.sFront;
+    d = ((d % len) + len) % len;
+    if (d < 4) { tr.v = 0; tr.update(dt); return true; }
+    tr.throttleNotch = 0;
+    tr.v = Math.min(speed, Math.max(2.2, d * 0.12));
+    tr.update(dt);
+    return false;
+  }
+  function rollToStation(entry, dt) {
+    const tr = entry.train;
+    if (tr.track !== loop) {
+      tr.track = loop;
+      tr.sFront = (sStation + 28) % loop.L;
+      tr.v = 0;
+      tr.throttleNotch = 0;
+      tr.place();
+      return false;
+    }
+    return moveLoop(entry, sStation, 7, dt);
+  }
+  function parkMaint() {
+    put(maint, sheds[0], 80, 0);
   }
   function mainClear(except) {
     for (const e of [steam, diesel, maint]) {
@@ -295,6 +495,9 @@ export function startDurango(ctx) {
   function where(entry) {
     const tr = entry.train;
     if (tr.track === siding) return 'parked at Silverton';
+    if (tr.track === loop) {
+      return Math.abs(tr.v) < 0.4 ? 'at the Durango station' : 'turning on the yard loop';
+    }
     if (tr.track === table) {
       if (Math.abs(tr.v) < 0.4) return 'stopped on the line';
       return tr.v >= 0 ? 'going up to Silverton' : 'coming down to Durango';
@@ -327,7 +530,7 @@ export function startDurango(ctx) {
       } else if (move(maint, mt.length + 60, MAINT, dt)) {
         mt._back = false;
         wantSummon = false;
-        park(maint, yards[2]);
+        parkMaint();
       }
       return;
     }
@@ -350,7 +553,7 @@ export function startDurango(ctx) {
         if (move(maint, sSilver - 40, MAINT, dt)) mt._back = true;
       } else if (move(maint, mt.length + 60, MAINT, dt)) {
         mt._back = false;
-        park(maint, yards[2]);
+        parkMaint();
         step++;
       }
     } else if (phase === 'steamUp') {
@@ -386,16 +589,18 @@ export function startDurango(ctx) {
         const stop = downs[nextDown];
         if (stop && st.sFront > stop + 8) {
           if (move(steam, stop, CRUISE, dt)) { nextDown++; hold = 25; }
-        } else if (move(steam, st.length + 70, CRUISE, dt)) park(steam, yards[3]);
+        } else if (move(steam, st.length + 70, CRUISE, dt)) st._toYard = true;
+      } else if (st._toYard) {
+        if (rollToStation(steam, dt)) st._toYard = false;
       }
       if (leftSilver >= BUFFER && di.track === siding) {
         put(diesel, table, Math.max(di.length + 40, sSilver - 25), 0);
         face(diesel, -1);
       }
       if (di.track === table) {
-        if (move(diesel, di.length + 70, CRUISE, dt)) park(diesel, yards[4]);
+        if (move(diesel, di.length + 70, CRUISE, dt)) put(diesel, sheds[1], 130, 0);
       }
-      if (st.track === yards[3] && di.track === yards[4]) step++;
+      if (st.track === loop && !st._toYard && di.track === sheds[1]) step++;
     } else if (phase === 'dieselUp') {
       if (!mainClear(diesel)) return;
       if (di.track !== table) { put(diesel, table, di.length + 70, 0); return; }
@@ -477,8 +682,21 @@ export function startDurango(ctx) {
           go: () => { driving = 'atv'; setMode('atv'); player.group.visible = false; },
         };
       }
+      if (Math.hypot(yard.museum.x - x, yard.museum.z - z) < 5) {
+        return {
+          label: 'Press E — look around the museum',
+          go: () => toast('A quiet little museum. Wooden cars, old lamps, and the ride up to Silverton. The porch is a good place to wait.', 7000),
+        };
+      }
+      if (Math.hypot(yard.shop.x - x, yard.shop.z - z) < 5) {
+        return {
+          label: 'Press E — take the shop tour',
+          go: () => toast('The car shop is slow work. They mend wheels and lamps by hand. Walk through, then go out by the station.', 7000),
+        };
+      }
       return null;
     },
+    spots: yard,
     drive(dt, keys, camFwd) {
       const at = gear[0];
       if (!at.loose) { driving = null; return; }

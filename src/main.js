@@ -651,7 +651,7 @@ const eagleYard = [];
 const riverTable = new OpenTrack(RIVER_POINTS);
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
-  dsTracks.siding, dsTracks.wye, ...dsTracks.yards, tableHeritage,
+  dsTracks.siding, dsTracks.wye, dsTracks.loop, ...dsTracks.sheds, tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
@@ -771,7 +771,7 @@ const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || station
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableSilverton, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...connectors.tables, ...eagleYard.map(y => y.table)]);
+buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...dsTracks.sheds, ...connectors.tables, ...eagleYard.map(y => y.table)]);
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
@@ -1507,6 +1507,7 @@ const tableHeart = (() => {
     // the main loop — bright
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.9)', width: 3, role: 'main' },
     { pts: sample(tableSilverton, 0, tableSilverton.L, 40), color: 'rgba(255,140,40,0.95)', width: 2.2 },
+    { pts: sample(dsTracks.loop, 0, dsTracks.loop.L, 10), color: 'rgba(196,120,70,0.95)', width: 1.5 },
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2.4, role: 'main' },
