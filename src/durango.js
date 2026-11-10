@@ -138,7 +138,7 @@ function flatcar(load) {
 
 // 1880s Durango yard. Open ground, a loop to turn, and a fence.
 // The sheds are the only part in the hill, and they are tunnels.
-function cozyYard(scene) {
+function yardFrame() {
   const p0 = DS_POINTS[0], p1 = DS_POINTS[1];
   const dx = p1[0] - p0[0], dz = p1[2] - p0[2];
   const L = Math.hypot(dx, dz) || 1;
@@ -152,6 +152,35 @@ function cozyYard(scene) {
     z: rail.z + sz * across + oz * out,
   });
   const yaw = Math.atan2(ox, oz);
+  return { at, yaw, y0 };
+}
+
+function labelSign(text, w, h, bg) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = bg || '#6b2a22';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.strokeStyle = '#f4e7cf';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 492, 108);
+  ctx.fillStyle = '#f4e7cf';
+  ctx.font = 'bold 64px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 68);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const side = new THREE.MeshLambertMaterial({ color: bg || 0x6b2a22 });
+  const face = new THREE.MeshLambertMaterial({ map: tex });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12), [side, side, side, side, face, face]);
+  mesh.castShadow = true;
+  return mesh;
+}
+
+function cozyYard(scene) {
+  const { at, yaw, y0 } = yardFrame();
 
   function wood(w, h, d, color, across, out, y, extraYaw) {
     const p = at(across, out);
@@ -210,6 +239,24 @@ function cozyYard(scene) {
   wood(0.5, 0.35, 0.5, 0xc45a5a, -6.4, 17.4, 0.55);
   wood(0.8, 0.35, 0.8, 0x2f6b3a, 6.4, 17.4, 0.25);
   wood(0.5, 0.35, 0.5, 0xf2d06b, 6.4, 17.4, 0.55);
+
+  // canopy, sign, and lamps so the depot reads like the real one
+  wood(22, 0.16, 3.5, ROOF, 0, 5.5, 3.4);
+  for (const a of [-10, -3.4, 3.4, 10]) wood(0.22, 3.15, 0.22, PORCH, a, 6.85, 1.55);
+  wood(1.5, 1.1, 0.28, CREAM, 0, 7.85, 2.35);
+  glow(1.15, 0.8, 0.08, 0xffe1a8, 0, 7.68, 2.4);
+  const depotSign = labelSign('DURANGO', 6.4, 1.2, '#6b2a22');
+  const signAt = at(0, 18.3);
+  const signG = new THREE.Group();
+  signG.add(depotSign);
+  signG.position.set(signAt.x, y0 + 4.2, signAt.z);
+  signG.rotation.y = yaw;
+  scene.add(signG);
+  wood(0.72, 0.72, 0.1, CREAM, 0, 15.05, 5.25);
+  for (const a of [-12, 12]) {
+    wood(0.16, 3.1, 0.16, 0x3a3a3e, a, 4.5, 1.55);
+    glow(0.4, 0.18, 0.4, 0xffe1a8, a, 4.5, 3.2);
+  }
 
   // museum — left of the depot
   wood(8, 3.6, 0.3, WOOD, -14, 10, 1.9);
@@ -308,6 +355,314 @@ function cozyYard(scene) {
   return { museum, shop };
 }
 
+// Main Avenue, just outside the station gate. The bus loops the city.
+function buildDurangoTown(scene, frame, ctx) {
+  const { at, yaw } = frame;
+  const { player, setMode, toast } = ctx;
+  const BRICKS = [0x8d4536, 0xa86a45, 0x6d5344, 0x7e3b3b, 0x5e6a72, 0xc4a882];
+
+  function put(w, h, d, color, across, out, lift) {
+    const p = at(across, out);
+    const y = heightAt(p.x, p.z);
+    const g = new THREE.Group();
+    g.add(box(w, h, d, color, 0, h / 2 + (lift || 0), 0));
+    g.position.set(p.x, y, p.z);
+    g.rotation.y = yaw;
+    scene.add(g);
+    return { g, p, y };
+  }
+  function slab(w, d, color, across, out, thick) {
+    const p = at(across, out);
+    const y = heightAt(p.x, p.z);
+    const m = box(w, thick || 0.12, d, color, 0, 0, 0);
+    const g = new THREE.Group();
+    g.add(m);
+    g.position.set(p.x, y + 0.07, p.z);
+    g.rotation.y = yaw;
+    scene.add(g);
+  }
+  function block(across, out, w, d, h) {
+    const p = at(across, out);
+    addBlocker(p.x, p.z, yaw, w / 2, d / 2, heightAt(p.x, p.z) + h);
+  }
+
+  // streets
+  slab(8.6, 152, 0x5c5854, 0, 112);          // Main Avenue
+  slab(6.6, 148, 0x5c5854, 24, 114);         // side street
+  slab(28, 8, 0x5c5854, 12, 186);            // turn by the hotel
+  slab(28, 12, 0x5c5854, 12, 42);            // turn by the station
+  slab(2.4, 152, 0xd9d0c2, -7.5, 112);       // sidewalks
+  slab(2.4, 152, 0xd9d0c2, 7.5, 112);
+  slab(3.2, 10, 0xd9d0c2, 0, 34);            // walk out of the station
+
+  const shopOuts = [70, 86, 102, 118, 134, 150, 166];
+  const names = ['GENERAL STORE', 'CAFE', 'BOOKS', 'BAKERY', 'DRY GOODS', 'MARKET', 'POST'];
+  shopOuts.forEach((out, i) => {
+    for (const side of [-1, 1]) {
+      const across = side * 15;
+      const color = BRICKS[(i + (side > 0 ? 2 : 0)) % BRICKS.length];
+      const h = 6.2 + (i % 3) * 0.45;
+      const b = put(7.2, h, 12.4, color, across, out, 0);
+      b.g.add(box(7.6, 0.35, 12.8, 0x4a3428, 0, h + 0.15, 0));
+      const face = -side;
+      for (const z of [-3.2, 3.2]) {
+        const shopWin = box(0.1, 1.7, 2.4, 0xf6e7b8, face * 3.65, 1.55, z);
+        shopWin.material.emissive = new THREE.Color(0xffe1a8);
+        shopWin.material.emissiveIntensity = 0.28;
+        b.g.add(shopWin);
+        const up = box(0.1, 1.15, 1.5, 0xd7ecf7, face * 3.65, h - 1.35, z);
+        up.material.emissive = new THREE.Color(0xffe1a8);
+        up.material.emissiveIntensity = 0.18;
+        b.g.add(up);
+      }
+      if (i % 2 === 0) {
+        const sign = labelSign(names[i], 3.4, 0.62, '#5c3a28');
+        sign.position.set(face * 3.75, h * 0.62, 0);
+        sign.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
+        b.g.add(sign);
+      }
+      block(across, out, 7.2, 12.4, h);
+    }
+  });
+
+  // hotel at the end of Main, like the big brick hotels downtown
+  {
+    const h = 11;
+    const b = put(16, h, 12, 0x7a3030, 0, 200, 0);
+    b.g.add(box(16.4, 0.4, 12.4, 0x4a2424, 0, h + 0.15, 0));
+    const tower = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.25, 14, 8),
+      new THREE.MeshLambertMaterial({ color: 0x6a2828 }),
+    );
+    tower.position.set(-6, 7, 3);
+    tower.castShadow = true;
+    b.g.add(tower);
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(2.5, 2.2, 8),
+      new THREE.MeshLambertMaterial({ color: 0x3e3a38 }),
+    );
+    cap.position.set(-6, 15, 3);
+    b.g.add(cap);
+    for (const x of [-4.2, 0, 4.2]) {
+      const win = box(1.5, 1.45, 0.1, 0xffe1a8, x, 2.3, 6.08);
+      win.material.emissive = new THREE.Color(0xffe1a8);
+      win.material.emissiveIntensity = 0.3;
+      b.g.add(win);
+      const up = box(1.3, 1.2, 0.1, 0xffe1a8, x, 6.4, 6.08);
+      up.material.emissive = new THREE.Color(0xffe1a8);
+      up.material.emissiveIntensity = 0.22;
+      b.g.add(up);
+    }
+    const sign = labelSign('HOTEL', 4.2, 0.8, '#6b2a22');
+    sign.position.set(0, 8.2, 6.15);
+    b.g.add(sign);
+    block(0, 200, 16, 12, h);
+  }
+
+  // houses on the back streets
+  for (const out of [62, 90, 118, 146, 168]) {
+    const h = 3.5;
+    const b = put(6.2, h, 6.4, out % 3 ? 0xd8c9a8 : 0xc4b49a, -30, out, 0);
+    b.g.add(box(6.8, 0.28, 7, 0x6e3a32, 0, h + 0.3, 0));
+    b.g.add(box(1.1, 1.8, 0.12, 0x5b4632, 0, 0.9, 3.25));
+    block(-30, out, 6.2, 6.4, h);
+  }
+  for (const out of [64, 98, 174]) {
+    const h = 3.4;
+    const b = put(6, h, 6.2, 0xb7c4a4, 40, out, 0);
+    b.g.add(box(6.5, 0.28, 6.8, 0x5c4030, 0, h + 0.25, 0));
+    block(40, out, 6, 6.2, h);
+  }
+
+  // park and a bit of the river
+  slab(14, 20, 0x3e7a45, 36, 140, 0.08);
+  slab(6, 140, 0x3d7ea8, -43, 120, 0.2);
+  slab(8, 3.4, 0x8d6a45, -43, 108, 0.35);
+  for (const [a, o] of [[32, 134], [40, 146], [34, 150], [39, 132]]) {
+    const p = at(a, o);
+    const y = heightAt(p.x, p.z);
+    const tree = new THREE.Mesh(
+      new THREE.ConeGeometry(1.3, 4.4, 6),
+      new THREE.MeshLambertMaterial({ color: 0x1d4a28 }),
+    );
+    tree.position.set(p.x, y + 2.6, p.z);
+    scene.add(tree);
+    addBlocker(p.x, p.z, 0, 0.6, 0.6, y + 3);
+  }
+  const parkSign = labelSign('ANIMAS PARK', 3.6, 0.7, '#2f5a34');
+  const pp = at(31, 140);
+  const pg = new THREE.Group();
+  pg.add(parkSign);
+  pg.position.set(pp.x, heightAt(pp.x, pp.z) + 2.2, pp.z);
+  pg.rotation.y = yaw + Math.PI / 2;
+  scene.add(pg);
+
+  for (const out of [50, 86, 122, 158]) {
+    for (const a of [-6.2, 6.2]) {
+      put(0.16, 3.2, 0.16, 0x3a3a3e, a, out, 0);
+      const p = at(a, out);
+      const lamp = box(0.42, 0.16, 0.42, 0xffe1a8, 0, 0, 0);
+      lamp.material.emissive = new THREE.Color(0xffe1a8);
+      lamp.material.emissiveIntensity = 0.55;
+      const g = new THREE.Group();
+      g.add(lamp);
+      g.position.set(p.x, heightAt(p.x, p.z) + 3.25, p.z);
+      scene.add(g);
+    }
+  }
+
+  people(scene, at(-6, 48).x, at(-6, 48).z, yaw);
+  people(scene, at(6, 100).x, at(6, 100).z, yaw);
+  people(scene, at(-6, 170).x, at(-6, 170).z, yaw + 0.4);
+
+  const LOOP = [
+    [0, 40], [0, 78], [0, 116], [0, 156], [0, 178],
+    [10, 186], [24, 178], [24, 140], [24, 96], [24, 56], [12, 42], [0, 40],
+  ];
+  const world = LOOP.map(([a, o]) => at(a, o));
+  const cum = [0];
+  for (let i = 1; i < world.length; i++) {
+    cum.push(cum[i - 1] + Math.hypot(world[i].x - world[i - 1].x, world[i].z - world[i - 1].z));
+  }
+  const total = cum[cum.length - 1] || 1;
+  const stops = [
+    { name: 'the station', s: cum[0] },
+    { name: 'Main Avenue', s: cum[2] },
+    { name: 'the hotel', s: cum[4] },
+    { name: 'the park', s: cum[7] },
+  ];
+  for (const st of stops) {
+    const i = LOOP.findIndex((_, n) => cum[n] === st.s);
+    const side = st.name === 'the park' ? 5.2 : 6.6;
+    const signAcross = LOOP[i][0] + (st.name === 'Main Avenue' ? -side : side);
+    put(0.12, 2.2, 0.12, 0x333333, signAcross, LOOP[i][1], 0);
+    const sp = at(signAcross, LOOP[i][1]);
+    const sg = new THREE.Group();
+    const sign = labelSign('BUS', 1.3, 0.45, '#8e2424');
+    sg.add(sign);
+    sg.position.set(sp.x, heightAt(sp.x, sp.z) + 2.15, sp.z);
+    sg.rotation.y = yaw;
+    scene.add(sg);
+  }
+
+  const bus = new THREE.Group();
+  bus.add(box(2.35, 1.45, 6.6, 0xf3ead2, 0, 1.55, 0));
+  bus.add(box(2.42, 0.28, 6.65, 0x8e2424, 0, 1.32, 0));
+  bus.add(box(2.2, 0.14, 6.3, 0xf7f1e4, 0, 2.32, 0));
+  for (const z of [-1.8, 0.1, 1.8]) {
+    for (const x of [-1.2, 1.2]) {
+      const w = box(0.08, 0.55, 1.05, 0xc5e4f5, x, 1.85, z);
+      w.material.emissive = new THREE.Color(0x9fd4ee);
+      w.material.emissiveIntensity = 0.22;
+      bus.add(w);
+    }
+  }
+  const cab = box(1.9, 0.7, 0.08, 0xc5e4f5, 0, 1.85, 3.28);
+  cab.material.emissive = new THREE.Color(0x9fd4ee);
+  cab.material.emissiveIntensity = 0.2;
+  bus.add(cab);
+  for (const z of [-2.15, 2.15]) {
+    for (const x of [-1.05, 1.05]) bus.add(box(0.42, 0.42, 0.26, 0x222222, x, 0.36, z));
+  }
+  scene.add(bus);
+
+  let dist = 0;
+  let pause = 6;
+  let armed = false;
+  let holdName = 'the station';
+  let riding = false;
+
+  function gap(a, b) {
+    const d = Math.abs(a - b) % total;
+    return Math.min(d, total - d);
+  }
+  function nearestStop(s) {
+    let best = stops[0], bd = Infinity;
+    for (const st of stops) {
+      const d = gap(s, st.s);
+      if (d < bd) { bd = d; best = st; }
+    }
+    return { stop: best, d: bd };
+  }
+  function place(s) {
+    let d = ((s % total) + total) % total;
+    let i = 0;
+    while (i < world.length - 2 && d > cum[i + 1]) i++;
+    const seg = cum[i + 1] - cum[i] || 1;
+    const t = Math.min(1, (d - cum[i]) / seg);
+    const a = world[i], b = world[i + 1];
+    const x = a.x + (b.x - a.x) * t;
+    const z = a.z + (b.z - a.z) * t;
+    bus.position.set(x, heightAt(x, z), z);
+    bus.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+  }
+  function board() {
+    bus.add(player.group);
+    player.group.position.set(0.42, 1.05, -0.3);
+    player.group.rotation.set(0, 0, 0);
+    player.legL.rotation.x = -1.5;
+    player.legR.rotation.x = -1.5;
+    player.armL.rotation.x = -0.4;
+    player.armR.rotation.x = -0.4;
+    player.group.visible = true;
+    riding = true;
+    setMode('bus');
+    toast('Durango bus. It goes through town and back to the station. Press E at a stop to hop off.');
+  }
+  function hop() {
+    if (!riding) return;
+    if (pause <= 0) {
+      toast('Wait for a stop. The bus stops at the station, Main Avenue, the hotel, and the park.');
+      return;
+    }
+    const side = new THREE.Vector3(5.2, 0, 0.4);
+    bus.localToWorld(side);
+    bus.remove(player.group);
+    scene.add(player.group);
+    player.legL.rotation.x = 0;
+    player.legR.rotation.x = 0;
+    player.armL.rotation.x = 0;
+    player.armR.rotation.x = 0;
+    player.spawn(side.x, side.z);
+    riding = false;
+    setMode('walk');
+    toast(`Hopped off at ${holdName}.`);
+  }
+  place(0);
+  const spawn = at(0, 36);
+
+  return {
+    spawn,
+    update(dt) {
+      if (pause > 0) {
+        pause -= dt;
+        place(dist);
+        return;
+      }
+      dist = (dist + 6.5 * dt) % total;
+      const near = nearestStop(dist);
+      if (near.d < 2.4 && armed) {
+        dist = near.stop.s;
+        pause = 6;
+        holdName = near.stop.name;
+        armed = false;
+      } else if (near.d > 14) armed = true;
+      place(dist);
+    },
+    scan(x, z) {
+      if (riding || pause <= 0) return null;
+      const d = Math.hypot(bus.position.x - x, bus.position.z - z);
+      if (d > 6.4) return null;
+      return { d, label: 'Press E — ride the Durango bus', go: board };
+    },
+    hop,
+    prompt() {
+      if (pause > 0) return `Press E — hop off at ${holdName}`;
+      return 'Riding the Durango bus. Hop off at the next stop.';
+    },
+  };
+}
+
 export function startDurango(ctx) {
   const { scene, tracks, trains, makeSteam, makeDiesel, toast, nightness, setMode, player } = ctx;
   const { table, siding, wye, loop, sheds } = tracks;
@@ -317,6 +672,7 @@ export function startDurango(ctx) {
   scene.add(buildTrackMeshes(loop, { closed: true }));
   for (const shed of sheds) scene.add(buildTrackMeshes(shed, { closed: false }));
   const yard = cozyYard(scene);
+  const town = buildDurangoTown(scene, yardFrame(), { player, setMode, toast });
 
   const sSilver = table.closestS(-13400, -4100);
   const sRock = table.closestS(-7300, -2350);
@@ -624,7 +980,7 @@ export function startDurango(ctx) {
     table,
     stops,
     get driving() { return driving; },
-    update(dt) { tick(dt); },
+    update(dt) { tick(dt); town.update(dt); },
     rows() {
       const phase = plan[step] || 'rest';
       const note = phase === 'rest'
@@ -656,10 +1012,18 @@ export function startDurango(ctx) {
       }
     },
     scan(x, z) {
+      let best = null;
+      const keep = (d, act) => {
+        if (d == null || !act) return;
+        if (!best || d < best.d) best = { d, label: act.label, go: act.go };
+      };
+      const bus = town.scan(x, z);
+      if (bus) keep(bus.d, bus);
       if (Math.abs(maint.train.v) < 0.4) {
         const p = maint.train.loco.group.position;
-        if (Math.hypot(p.x - x, p.z - z) < 14) {
-          return {
+        const d = Math.hypot(p.x - x, p.z - z);
+        if (d < 14) {
+          keep(d, {
             label: 'Press E — unload the repair truck, crane, and bulldozer',
             go: () => {
               for (const g of gear) {
@@ -672,30 +1036,38 @@ export function startDurango(ctx) {
               }
               toast('Unloaded. The 4-wheeler can use the hiking trails. The crane and bulldozer stay off them.');
             },
-          };
+          });
         }
       }
-      const at = gear[0];
-      if (at.loose && Math.hypot(at.mesh.position.x - x, at.mesh.position.z - z) < 4) {
-        return {
-          label: 'Press E — drive the repair truck',
-          go: () => { driving = 'atv'; setMode('atv'); player.group.visible = false; },
-        };
+      const atv = gear[0];
+      if (atv.loose) {
+        const d = Math.hypot(atv.mesh.position.x - x, atv.mesh.position.z - z);
+        if (d < 4) {
+          keep(d, {
+            label: 'Press E — drive the repair truck',
+            go: () => { driving = 'atv'; setMode('atv'); player.group.visible = false; },
+          });
+        }
       }
-      if (Math.hypot(yard.museum.x - x, yard.museum.z - z) < 5) {
-        return {
+      const md = Math.hypot(yard.museum.x - x, yard.museum.z - z);
+      if (md < 5) {
+        keep(md, {
           label: 'Press E — look around the museum',
           go: () => toast('A quiet little museum. Wooden cars, old lamps, and the ride up to Silverton. The porch is a good place to wait.', 7000),
-        };
+        });
       }
-      if (Math.hypot(yard.shop.x - x, yard.shop.z - z) < 5) {
-        return {
+      const sd = Math.hypot(yard.shop.x - x, yard.shop.z - z);
+      if (sd < 5) {
+        keep(sd, {
           label: 'Press E — take the shop tour',
           go: () => toast('The car shop is slow work. They mend wheels and lamps by hand. Walk through, then go out by the station.', 7000),
-        };
+        });
       }
-      return null;
+      return best;
     },
+    townSpawn() { return town.spawn; },
+    hopBus() { town.hop(); },
+    busPrompt() { return town.prompt(); },
     spots: yard,
     drive(dt, keys, camFwd) {
       const at = gear[0];

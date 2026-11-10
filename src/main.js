@@ -5698,6 +5698,7 @@ function setMode(m) {
   if (m === 'car') { rig.mode = 'chase'; }    // street cars drive the camera itself
   if (m === 'operate') { rig.mode = 'chase'; } // the construction operator drives the camera itself
   if (m === 'atv') { rig.mode = 'chase'; rig.wantDist = 9; }
+  if (m === 'bus') { rig.mode = 'chase'; rig.wantDist = 14; }
 }
 
 function startVegasWatch() {
@@ -7221,6 +7222,7 @@ window.addEventListener('keydown', (e) => {
       showTeleportMenu([
         ...friends,
         { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
+        { name: 'Durango Town', state: 'ride the bus through the city' },
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
@@ -7358,6 +7360,8 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE') tryExitRocket();
   } else if (mode === 'atv') {
     if (e.code === 'KeyE' && dsFx) dsFx.hopOff();
+  } else if (mode === 'bus') {
+    if (e.code === 'KeyE' && dsFx) dsFx.hopBus();
   } else if (mode === 'walk') {
     if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyR') enterRoadster();
@@ -7517,6 +7521,14 @@ initTeleportMenu((name) => {
     const fid = mpFriendIdFromMenuName(name);
     if (fid) teleportToMpFriend(fid);
     else toast('Could not find that friend — they may have left.');
+    return;
+  }
+  if (name === 'Durango Town' && dsFx) {
+    hideTeleportMenu();
+    const p = dsFx.townSpawn();
+    warmTerrain(p.x, p.z);
+    player.spawn(p.x, p.z);
+    toast('Durango. Walk out to the bus stop and press E when the bus is there.', 7000);
     return;
   }
   if (name === '🏔 Jack\'s Sky Mansion') {
@@ -8465,7 +8477,10 @@ function scanInteractions() {
 
   if (dsFx) {
     const act = dsFx.scan(_pw.x, _pw.z);
-    if (act && bestD > 8) nearestAction = act;
+    if (act && act.d < bestD) {
+      bestD = act.d;
+      nearestAction = act;
+    }
   }
   setPrompt(nearestAction ? nearestAction.label :
     (!rig.locked && !rig.hasLooked ? 'Walk with WASD — click or drag the screen to look around' : ''));
@@ -9685,6 +9700,10 @@ function frame() {
     else if (ph === 'return' || ph === 'land') setPrompt(`🚀 ${ft} ft — heading home to Cape Texas…`);
     else if (ph === 'pad') setPrompt('🚀 Landed! Press E to hop out');
     else setPrompt('🚀 Rocket ride — E when docked or landed');
+  } else if (mode === 'bus' && dsFx) {
+    setTrainPanel('Durango Bus', null, null, false, false);
+    setLocation('Durango');
+    setPrompt(dsFx.busPrompt());
   } else {
     setTrainPanel(null);
   }

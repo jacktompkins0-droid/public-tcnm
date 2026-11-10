@@ -901,6 +901,7 @@ export const FLAT_PADS = [
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: -4350, z: -780, r: 100, y: 40 },  // Durango
   { x: -4292, z: -1040, r: 52, y: 46 },  // Durango yard — open station ground only
+  { x: -4185, z: -983, r: 180, y: 46 },  // Durango town — flat Main Avenue, clear of the tunnels
   { x: -13400, z: -4100, r: 110, y: 87 }, // Silverton
   { x: -7300, z: -2350, r: 70, y: 61 },
   { x: -9700, z: -2300, r: 70, y: 71 },

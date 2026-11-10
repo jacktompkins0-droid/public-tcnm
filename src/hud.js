@@ -1126,6 +1126,8 @@ export function setHelp(mode) {
     helpEl.innerHTML = `🚀 ROCKET RIDE! Sit back for the trip to the <b>Orbital Lab</b> · <b>E</b> hop out when docked or landed · <b>Mouse</b> look around · <b>Scroll</b> zoom`;
   } else if (mode === 'atv') {
     helpEl.innerHTML = `Repair truck · <b>W/S</b> go · <b>A/D</b> turn · the hiking trails are ok for this truck · <b>E</b> hop off`;
+  } else if (mode === 'bus') {
+    helpEl.innerHTML = `Durango bus · it drives through town and back to the station · <b>E</b> hop off at a stop · <b>Mouse</b> look around`;
   } else {
     helpEl.innerHTML = `<b>W/S</b> throttle · <b>Space</b> brake · <b>X</b> EMERGENCY stop · <b>J</b> junction / turntable · <b>R</b> reverse · <b>H</b> horn · <b>T</b> autopilot · <b>C</b> cab view · <b>E</b> climb down / jump out · ${common}`;
   }

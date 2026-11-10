@@ -70,6 +70,8 @@ const LAYOUTS = {
     ['E', 'KeyE'], ['THROTTLE ▲', 'KeyW', true], ['THROTTLE ▼', 'KeyS', true], ['BRAKE', 'Space', true],
     ['FLAP', 'KeyF'], ['🪂', 'KeyJ'], ['MAP', 'KeyM'],
   ],
+  atv: [['E', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP],
+  bus: [['E hop off', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP],
 };
 
 export function initTouchUI() {

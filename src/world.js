@@ -301,6 +301,12 @@ export function heightRaw(x, z) {
       * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z));
     if (k > 0) h = lerp(h, ridge, k);
   }
+  // pads win over that ridge so the Durango town stays flat.
+  // Tunnel roofs are applied later, so the sheds still stay under the hill.
+  for (const p of FLAT_PADS) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.r) h = lerp(h, p.y, 1 - smoothstep(p.r * 0.55, p.r, d));
+  }
   return h;
 }
 
