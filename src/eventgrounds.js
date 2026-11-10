@@ -261,7 +261,7 @@ export function buildEventGrounds(scene) {
     { geo: B(48, 0.2, 5.5), color: 0x9a9688, x: CX - 40, y: Y + 0.1, z: CZ + 8 },
   ];
   root.add(staticMesh(padParts));
-  addWalkable(CX, CZ, 46, 38, Y + 0.3);
+  addWalkable(CX, CZ, 0, 46, 38, Y + 0.3);   // (cx, cz, yaw, halfW, halfL, topY) — the yaw was missing, which made the ground height NaN here
   // light blockers so you don't walk through stage
   addBlocker(CX, CZ - 10, 0, 7.5, 4.5, Y + 6);
 

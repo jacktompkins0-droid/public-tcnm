@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from '../../lib/addons/utils/BufferGeometryUtils.js';
 import { mulberry32 } from '../util.js';
-import { GFX_TIME } from './settings.js';
+import { GFX_TIME, GFX_CUT } from './settings.js';
 
 const _c = new THREE.Color();
 const _c2 = new THREE.Color();
@@ -164,12 +164,17 @@ export const TREE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, rou
 TREE_MAT.envMapIntensity = 0.55;
 TREE_MAT.onBeforeCompile = (shader) => {
   shader.uniforms.uTime = GFX_TIME;
+  shader.uniforms.uCut = GFX_CUT;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform vec4 uCut;\nvarying vec3 vTreeBase;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\nif (uCut.w > 0.5 && distance(vTreeBase.xz, uCut.xz) < uCut.w) discard;');
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nuniform float uTime;')
+    .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying vec3 vTreeBase;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
       {
         vec3 ip = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
+        vTreeBase = (modelMatrix * vec4(ip, 1.0)).xyz;
         float h = max(transformed.y - 1.8, 0.0);
         float ph = ip.x * 0.043 + ip.z * 0.061;
         float sway = sin(uTime * 1.15 + ph) * 0.6 + sin(uTime * 2.6 + ph * 1.7) * 0.25;

@@ -1,8 +1,9 @@
-// player.js — blocky avatar: walking, jumping, riding trains
+// player.js — the avatar: walking, running, jumping, riding trains (body + animation: gfx/human.js)
 import * as THREE from 'three';
 import { clamp, lerp, mergeParts, PART_MAT } from './util.js';
 import { groundHeightAt, resolveBlockers, containMineTube } from './world.js';
 import { clampPlayableXZ } from './route.js';
+import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 
 const GRAVITY = 22;
 // You can resize yourself in-game (press [ and ] — wired up in main.js). PLAYER_SCALE is
@@ -12,6 +13,8 @@ const GRAVITY = 22;
 export const PLAYER_SCALE = 0.8;            // start at "double the tiny size" (was 0.4)
 export const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
 const WALK = 6, RUN = 20, JUMP = 8.2; // base (full-size) speeds — multiplied by your size at use
+// momentum: speed builds up and bleeds off instead of snapping on and off
+const ACCEL = 60, BRAKE = 90;
 
 function limb(w, h, d, color, pivotX, pivotY, pivotZ) {
   const g = new THREE.Group();
@@ -141,10 +144,13 @@ export class Player {
     this.body = new THREE.Group();           // rotates to face travel direction
     this.group.add(this.body);
 
-    // arms stay skin-coloured and never change
-    this.armL = limb(0.28, 1.0, 0.34, SKIN, -0.64, 2.0, 0);
-    this.armR = limb(0.28, 1.0, 0.34, SKIN, 0.64, 2.0, 0);
-    this.body.add(this.armL, this.armR);
+    // the skeleton (hips, chest, head, arms with elbows, legs with knees and ankles);
+    // _buildLook() dresses it. armL/armR/legL/legR are the shoulder and hip joints —
+    // other code poses them directly (sitting, driving, a golf swing).
+    this.rig = makeRig();
+    this.body.add(this.rig.root);
+    this.armL = this.rig.armL; this.armR = this.rig.armR;
+    this.legL = this.rig.legL; this.legR = this.rig.legR;
 
     // the customizable look: shirt + pants + hat (style & colour); skin/head fixed
     this.look = { ...DEFAULT_LOOK };
@@ -166,7 +172,7 @@ export class Player {
   /** Equip / clear a hand-held item mesh (items.js makeHeldItem). */
   setHeldItem(itemId, meshFactory) {
     if (this.heldMesh) {
-      this.armR.remove(this.heldMesh);
+      this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh);
       this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
       this.heldMesh = null;
     }
@@ -175,53 +181,37 @@ export class Player {
     const m = meshFactory(itemId);
     if (!m) return;
     // sit in the right hand — armR pivot is at shoulder; hand is ~ −1.0 local y
-    m.position.set(0.05, -0.95, 0.15);
+    // in the right hand (the hand hangs off the elbow joint, so it follows the forearm)
+    m.position.set(0.05, -0.45, 0.15);
     m.rotation.set(-0.35, 0.4, 0.15);
-    this.armR.add(m);
+    this.armR.userData.elbow.add(m);
     this.heldMesh = m;
   }
 
-  // (re)build the customizable meshes — torso+head, hat, and legs — from this.look
+  // (re)dress the skeleton — torso, head, hair/hat, arms and legs — from this.look
   _buildLook() {
     const L = this.look;
     const isDress = L.outfit === 'dress';
-    if (this.torsoHead) { this.body.remove(this.torsoHead); this.torsoHead.geometry.dispose(); }
-    // pants look: simple shirt box. dress look: bodice + flared skirt (shirt color = dress color)
-    const bodyParts = isDress
-      ? [
-          { geo: new THREE.BoxGeometry(0.95, 0.85, 0.5), color: L.shirt, y: 1.70 },   // bodice
-          { geo: new THREE.BoxGeometry(1.15, 0.55, 0.62), color: L.shirt, y: 1.15 },  // mid skirt
-          { geo: new THREE.BoxGeometry(1.35, 0.55, 0.72), color: L.shirt, y: 0.72 },  // flared hem
-          { geo: new THREE.BoxGeometry(0.7, 0.66, 0.66), color: SKIN, y: 2.4 },       // head
-        ]
-      : [
-          { geo: new THREE.BoxGeometry(0.95, 1.15, 0.5), color: L.shirt, y: 1.45 },  // shirt
-          { geo: new THREE.BoxGeometry(0.7, 0.66, 0.66), color: SKIN, y: 2.4 },      // head
-        ];
-    this.torsoHead = new THREE.Mesh(mergeParts(bodyParts), PART_MAT);
-    this.torsoHead.castShadow = true;
-    this.body.add(this.torsoHead);
-    // hat (or hair) — its own mesh so styles swap freely
-    if (this.hat) { this.body.remove(this.hat); this.hat.geometry.dispose(); this.hat = null; }
-    const hatParts = (HAT_BUILDERS[L.hatStyle] || HAT_BUILDERS.cap)(L.hatColor);
-    if (hatParts.length) {
-      this.hat = new THREE.Mesh(mergeParts(hatParts), PART_MAT);
-      this.hat.castShadow = true;
-      this.body.add(this.hat);
-    }
-    // legs — full pants, or short shoes peeking under a dress (pants color = shoes)
-    const lr = this.legL ? this.legL.rotation.x : 0, rr = this.legR ? this.legR.rotation.x : 0;
-    if (this.legL) { this.body.remove(this.legL); this.legL.children[0].geometry.dispose(); }
-    if (this.legR) { this.body.remove(this.legR); this.legR.children[0].geometry.dispose(); }
-    if (isDress) {
-      this.legL = limb(0.32, 0.42, 0.36, L.pants, -0.22, 0.42, 0);
-      this.legR = limb(0.32, 0.42, 0.36, L.pants, 0.22, 0.42, 0);
-    } else {
-      this.legL = limb(0.36, 0.9, 0.4, L.pants, -0.26, 0.9, 0);
-      this.legR = limb(0.36, 0.9, 0.4, L.pants, 0.26, 0.9, 0);
-    }
-    this.legL.rotation.x = lr; this.legR.rotation.x = rr;
-    this.body.add(this.legL, this.legR);
+    const hairStyles = ['none', 'longhair', 'shades', 'flowercrown'];
+    const hair = hairStyles.includes(L.hatStyle) ? L.hatColor : 0x3a2a1c;
+    dressRig(this.rig, {
+      shirt: L.shirt, pants: L.pants, skin: SKIN, dress: isDress, hair,
+      shoes: isDress ? L.pants : 0x2b2b30, hatStyle: L.hatStyle, hatColor: L.hatColor,
+    });
+  }
+
+  // Run the body animation for this frame. speed is in world units per second.
+  animate(dt, speed, { onGround = true, vy = 0, vyLand, turn = 0, accel = 0 } = {}) {
+    const sc = this.scale || 1;
+    animateHuman(this.rig, { speed: speed / sc, onGround, vy: vy / Math.sqrt(sc), vyLand, turn, accel: accel / sc, held: !!this.heldMesh }, dt);
+    this._animated = true;
+  }
+
+  // Call once per frame after everything else: on frames where nothing walked
+  // the body (seated, driving, posing) the knees and elbows settle to suit.
+  finishPose(dt) {
+    if (!this._animated) settleHuman(this.rig, dt);
+    this._animated = false;
   }
 
   applyLook(look) {
@@ -247,15 +237,29 @@ export class Player {
     const speed = (run ? RUN : WALK) * this.scale;   // little legs → little steps
     const moving = Math.hypot(dx, dz) > 0.01;
 
+    // momentum: ease toward the wanted velocity (quicker to stop than to start,
+    // and with less grip in the air)
+    const hv = this._hv || (this._hv = new THREE.Vector2());
+    const tx = dx * speed, tz = dz * speed;
+    const ex = tx - hv.x, ez = tz - hv.y, el = Math.hypot(ex, ez);
+    const before = hv.length();
+    const stepV = (moving ? ACCEL : BRAKE) * this.scale * (this.onGround ? 1 : 0.4) * dt;
+    if (el <= stepV) hv.set(tx, tz); else hv.set(hv.x + (ex / el) * stepV, hv.y + (ez / el) * stepV);
+    const accel = dt > 0 ? (hv.length() - before) / dt : 0;
+
     // Allow the New York pocket (and future far destinations) — do NOT clamp
     // to the main WORLD box alone or teleports get yanked to the map edge.
-    const nx = pos.x + dx * speed * dt;
-    const nz = pos.z + dz * speed * dt;
+    const ox = pos.x, oz = pos.z;
+    const nx = pos.x + hv.x * dt;
+    const nz = pos.z + hv.y * dt;
     const play = clampPlayableXZ(nx, nz, 10);
     pos.x = play.x;
     pos.z = play.z;
     resolveBlockers(pos); // buildings are solid
     containMineTube(pos);
+    // what we actually covered (a wall stops the legs as well as the body)
+    const went = dt > 0 ? Math.hypot(pos.x - ox, pos.z - oz) / dt : 0;
+    if (went < hv.length() * 0.5) hv.multiplyScalar(0.8);
 
     const ground = groundHeightAt(pos.x, pos.z, pos.y);
     if (this.onGround && jump) {
@@ -264,12 +268,14 @@ export class Player {
     }
     this.vel.y -= GRAVITY * dt;
     pos.y += this.vel.y * dt;
+    let vyLand;
     if (pos.y <= ground) {
       // A gap beside the tunnel used to report the hillside as the floor and
       // fling you up to the surface. A real step is only about a metre.
       if (this.onGround && ground - pos.y > 2.4) {
         this.vel.y = 0;
       } else {
+        if (!this.onGround) vyLand = this.vel.y / Math.sqrt(this.scale);
         pos.y = ground;
         this.vel.y = 0;
         this.onGround = true;
@@ -278,28 +284,19 @@ export class Player {
       this.onGround = false;
     }
 
-    // face the way we walk, swing the limbs
+    // face the way we walk
+    let turn = 0;
     if (moving) {
       const want = Math.atan2(dx, dz);
       let diff = want - this.facing;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
-      this.facing += diff * Math.min(1, dt * 12);
-      this.walkPhase += dt * (run ? 11 : 8);
-    } else {
-      this.walkPhase = lerp(this.walkPhase, Math.round(this.walkPhase / Math.PI) * Math.PI, dt * 10);
+      const d = diff * Math.min(1, dt * 12);
+      this.facing += d;
+      if (dt > 0) turn = d / dt;
     }
     this.body.rotation.y = this.facing;
-    const sw = moving ? 0.7 : 0.0;
-    const s = Math.sin(this.walkPhase) * sw;
-    this.armL.rotation.x = s;
-    // keep the held item arm a bit steadier (less swing) so the tool is readable
-    this.armR.rotation.x = this.heldMesh ? -s * 0.35 - 0.4 : -s;
-    this.legL.rotation.x = -s; this.legR.rotation.x = s;
-    if (!this.onGround) {
-      this.armL.rotation.x = -2.6;
-      this.armR.rotation.x = this.heldMesh ? -1.2 : -2.6;
-    }
+    this.animate(dt, Math.min(went, hv.length() + 0.5), { onGround: this.onGround, vy: this.vel.y, vyLand, turn, accel });
   }
 
   // every passenger car gets two rows of window seats, built once per car
@@ -360,12 +357,9 @@ export class Player {
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       this.facing += diff * Math.min(1, dt * 12);
-      this.walkPhase += dt * 7;
     }
     this.body.rotation.y = this.facing;
-    const s = Math.sin(this.walkPhase) * (moving ? 0.55 : 0);
-    this.armL.rotation.x = s; this.armR.rotation.x = -s;
-    this.legL.rotation.x = -s; this.legR.rotation.x = s;
+    this.animate(dt, moving ? 2.4 * this.scale : 0);   // an easy walk down the aisle
     return through;
   }
 

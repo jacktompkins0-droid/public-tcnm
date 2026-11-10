@@ -45,5 +45,10 @@ export function setQuality(level) {
 export const GFX_TIME = { value: 0 };
 
 // scene light colours shared with custom shaders (smoke, clouds) — gfx/realism.js keeps them current
-import { Color } from '../../lib/three.module.js';
+import { Color, Vector4 } from '../../lib/three.module.js';
 export const GFX_LIGHT = { sun: { value: new Color(1, 0.95, 0.88) }, amb: { value: new Color(0.45, 0.5, 0.58) } };
+
+// tunnel cutaway: xyz = where you are inside a rail tunnel, w = radius of the see-through hole in the
+// mountain above you (0 = off). camera.js drives it; terrain + trees discard inside it; roofs hide.
+export const GFX_CUT = { value: new Vector4(0, 0, 0, 0) };
+export const CUT_HIDE = [];   // meshes (tunnel ceilings) hidden while the cutaway is open

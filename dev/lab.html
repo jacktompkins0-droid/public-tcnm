@@ -1,0 +1,18 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TCNM model lab</title>
+<!-- A quick look at one model without loading the whole world.
+     dev/lab.html?m=human          the player: walk / jog / sprint strips, jump, landing, seated
+     dev/lab.html?m=human&live=1   the player animated, cycling through speeds
+     dev/lab.html?m=train&k=buildGenesis   any train builder exported from src/stock*.js -->
+<style>html,body{margin:0;height:100%;background:#9fb1c4;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{ "imports": { "three": "../src/gfx/three-shim.js" } }
+</script>
+</head>
+<body>
+<script type="module" src="./lab.js"></script>
+</body>
+</html>

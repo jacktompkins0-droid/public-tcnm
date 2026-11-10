@@ -629,10 +629,18 @@ function buildAustinCity(group) {
     [1430, 663.3, 1750, 640], [1750, 640, 1430, 597.3],
   ];
 
+  // downtown street grid: [x0, z0, x1, z1] — north–south avenues and east–west streets
+  const streets = [
+    [1545, 446, 1545, 704], [1630, 446, 1630, 704], [1940, 446, 1940, 704], [2010, 446, 2010, 704],
+    [1779, 446, 1779, 532],
+    [1436, 465, 2064, 465], [1436, 515, 2064, 515],
+  ];
+
   function cityClear(px, pz, r) {
     for (const e of edges) if (distToSeg(px, pz, e[0], e[1], e[2], e[3]) < 18 + r) return false;     // ring road
     for (const sg of spurSegs) if (distToSeg(px, pz, sg[0], sg[1], sg[2], sg[3]) < 16 + r) return false; // rail spur
     for (const sg of hwySegs) if (distToSeg(px, pz, sg[0], sg[1], sg[2], sg[3]) < 12 + r) return false;  // highway
+    for (const sg of streets) if (distToSeg(px, pz, sg[0], sg[1], sg[2], sg[3]) < 7.5 + r) return false;  // streets + sidewalks
     if (Math.hypot(px - 1700, pz - 520) < 15 + r) return false;  // subway entrance
     if (Math.hypot(px - 1850, pz - 640) < 15 + r) return false;  // subway entrance
     if (Math.hypot(px - 1750, pz - 562) < 25 + r) return false;  // terminal
@@ -732,8 +740,72 @@ function buildAustinCity(group) {
     group.add(pond);
   }
 
-  // street lamps along the ring road
   const lampHeads = [];
+  // ---- the streets themselves: asphalt, kerbs, sidewalks, lane lines, crosswalks ----
+  {
+    const road = [], paint = [];
+    const W = 7.2, SW = 2.4;
+    const isNS = (st) => st[0] === st[2];
+    streets.forEach((st, si) => {
+      const ns = isNS(st);
+      const len = ns ? st[3] - st[1] : st[2] - st[0];
+      const cx = (st[0] + st[2]) / 2, cz = (st[1] + st[3]) / 2;
+      const y = G + (ns ? 0.07 : 0.1);
+      road.push({ geo: ns ? B(W, 0.12, len) : B(len, 0.12, W), color: 0x34373b, x: cx, y, z: cz });
+      // crossings with the other streets: where sidewalks and lane lines stop
+      const cuts = [];
+      for (const o of streets) {
+        if (isNS(o) === ns) continue;
+        const pos = ns ? o[1] : o[0];
+        const at = ns ? st[0] : st[1];
+        const lo = ns ? o[0] : o[1], hi = ns ? o[2] : o[3];
+        if (at >= Math.min(lo, hi) - 1 && at <= Math.max(lo, hi) + 1 && pos > (ns ? st[1] : st[0]) && pos < (ns ? st[3] : st[2])) cuts.push(pos);
+      }
+      cuts.sort((p, q) => p - q);
+      const a0 = ns ? st[1] : st[0], a1 = ns ? st[3] : st[2];
+      const spans = [];
+      let from = a0;
+      for (const c of cuts) { spans.push([from, c - W / 2 - SW]); from = c + W / 2 + SW; }
+      spans.push([from, a1]);
+      for (const [p0, p1] of spans) {
+        if (p1 - p0 < 2) continue;
+        const mid = (p0 + p1) / 2, l = p1 - p0;
+        for (const s of [-1, 1]) {
+          const off = s * (W / 2 + SW / 2);
+          road.push({ geo: ns ? B(SW, 0.3, l) : B(l, 0.3, SW), color: 0xb5b3aa, x: ns ? cx + off : mid, y: G + 0.15, z: ns ? mid : cz + off });      // sidewalk
+          const k = s * (W / 2 + 0.08);
+          road.push({ geo: ns ? B(0.16, 0.34, l) : B(l, 0.34, 0.16), color: 0x8c8a84, x: ns ? cx + k : mid, y: G + 0.17, z: ns ? mid : cz + k });     // kerb
+        }
+        // dashed centre line + crosswalk bars at each end of the block
+        for (let d = p0 + 5; d < p1 - 5; d += 7) {
+          paint.push({ geo: ns ? B(0.16, 0.02, 3) : B(3, 0.02, 0.16), color: 0xe2b93b, x: ns ? cx : d, y: y + 0.07, z: ns ? d : cz });
+        }
+        for (const e of [p0 + 1.2, p1 - 1.2]) {
+          if ((e < a0 + 3) || (e > a1 - 3)) continue;
+          for (let k = -3; k <= 3; k++) {
+            paint.push({ geo: ns ? B(0.5, 0.02, 1.8) : B(1.8, 0.02, 0.5), color: 0xe9e9e4, x: ns ? cx + k * 0.95 : e, y: y + 0.07, z: ns ? e : cz + k * 0.95 });
+          }
+        }
+        // street lamps on alternating sides
+        for (let d = p0 + 8, i = si; d < p1 - 4; d += 34, i++) {
+          const s = i % 2 ? 1 : -1;
+          const off = s * (W / 2 + 0.7);
+          const lx = ns ? cx + off : d, lz = ns ? d : cz + off;
+          parts.push({ geo: CYL(0.11, 6.4, 8), color: 0x2a2d31, x: lx, y: G + 3.4, z: lz });
+          parts.push({ geo: ns ? B(1.8, 0.12, 0.12) : B(0.12, 0.12, 1.8), color: 0x2a2d31, x: ns ? lx - s * 0.85 : lx, y: G + 6.5, z: ns ? lz : lz - s * 0.85 });
+          lampHeads.push({ geo: ns ? B(0.8, 0.14, 0.45) : B(0.45, 0.14, 0.8), color: 0xffe2a8, x: ns ? lx - s * 1.6 : lx, y: G + 6.42, z: ns ? lz : lz - s * 1.6 });
+        }
+      }
+    });
+    const roadMesh = new THREE.Mesh(mergeParts(road), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+    roadMesh.receiveShadow = true;
+    group.add(roadMesh);
+    const paintMesh = new THREE.Mesh(mergeParts(paint), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 }));
+    paintMesh.receiveShadow = true;
+    group.add(paintMesh);
+  }
+
+  // street lamps along the ring road
   for (const [x0, z0, x1, z1] of edges) {
     const len = Math.hypot(x1 - x0, z1 - z0);
     const n = Math.floor(len / 46);

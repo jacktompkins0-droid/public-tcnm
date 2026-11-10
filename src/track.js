@@ -8,6 +8,8 @@ const GRID_CELL = 64;
 // All train motion and terrain carving samples this.
 export class TrackTable {
   constructor(points, samples = 8192) {
+    TrackTable.all.push(this);
+    this.ctrl = points;
     const vecs = points.map(p => new THREE.Vector3(p[0], p[1], p[2]));
     const curve = new THREE.CatmullRomCurve3(vecs, true, 'centripetal', 0.5);
     this.N = samples;
@@ -117,6 +119,8 @@ export class TrackTable {
 // Trains must never run past the ends — main.js enforces bumpers/transfers.
 export class OpenTrack {
   constructor(points, samples = 1024, linear = false) {
+    TrackTable.allOpen.push(this);
+    this.ctrl = points;
     this.open = true;
     this.N = samples;
     this.px = new Float32Array(samples); this.py = new Float32Array(samples); this.pz = new Float32Array(samples);
@@ -383,3 +387,6 @@ export function buildTrackMeshes(track, { closed = true } = {}) {
   group.matrixAutoUpdate = false;
   return group;
 }
+
+TrackTable.all = [];       // every closed-loop table, for diagnostics (gfx/diag.js)
+TrackTable.allOpen = [];   // …and every open (dead-ended) track

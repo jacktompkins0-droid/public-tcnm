@@ -1,10 +1,11 @@
-// people.js — little low-poly people who wait at stations and ride trains.
-// Blocky minifigs (~1.5m, 60% of player scale) idle on platforms, wave at
-// passing trains, and board stopped ones. One merged body mesh + one small
-// pivoting arm mesh per person — both share PART_MAT.
+// people.js — the people who wait at stations and ride trains.
+// They idle on platforms, glance around, wave at passing trains, and walk over
+// to board stopped ones. Each is the same animated skeleton the player uses
+// (gfx/human.js), a little smaller, in a random outfit.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
 import { heightAt } from './world.js';
+import { makeRig, dressRig, animateHuman, CHAR_MAT } from './gfx/human.js';
 
 const MAX_PEOPLE = 24;
 const THINK_RADIUS_SQ = 250 * 250; // beyond this from player: skip think logic
@@ -38,52 +39,32 @@ function shortestAngle(from, to) {
 
 // merged body: legs + torso + left arm + head + cap/hair (front is +z)
 // c.outfit: 'pants' | 'dress' · c.hair: 'cap' | 'long'
-function personGeo(c) {
-  const parts = [];
-  if (c.outfit === 'dress') {
-    // short shoes under a flared dress
-    parts.push({ geo: new THREE.BoxGeometry(0.16, 0.22, 0.18), color: c.pants, x: -0.09, y: 0.11 });
-    parts.push({ geo: new THREE.BoxGeometry(0.16, 0.22, 0.18), color: c.pants, x: 0.09, y: 0.11 });
-    parts.push({ geo: new THREE.BoxGeometry(0.46, 0.40, 0.26), color: c.shirt, y: 0.90 }); // bodice
-    parts.push({ geo: new THREE.BoxGeometry(0.58, 0.38, 0.34), color: c.shirt, y: 0.58 }); // mid skirt
-    parts.push({ geo: new THREE.BoxGeometry(0.68, 0.28, 0.40), color: c.shirt, y: 0.32 }); // hem
-  } else {
-    parts.push({ geo: new THREE.BoxGeometry(0.17, 0.55, 0.20), color: c.pants, x: -0.105, y: 0.275 });
-    parts.push({ geo: new THREE.BoxGeometry(0.17, 0.55, 0.20), color: c.pants, x: 0.105, y: 0.275 });
-    parts.push({ geo: new THREE.BoxGeometry(0.46, 0.55, 0.26), color: c.shirt, y: 0.825 });
-  }
-  parts.push({ geo: new THREE.BoxGeometry(0.12, 0.34, 0.14), color: c.shirt, x: -0.30, y: 0.90 }); // left sleeve
-  parts.push({ geo: new THREE.BoxGeometry(0.11, 0.16, 0.12), color: c.skin, x: -0.30, y: 0.66 });  // left hand
-  parts.push({ geo: new THREE.BoxGeometry(0.30, 0.30, 0.28), color: c.skin, y: 1.27 });            // head
-  if (c.hair === 'long') {
-    // long hair: top + back cascade + side locks
-    parts.push({ geo: new THREE.BoxGeometry(0.34, 0.12, 0.32), color: c.cap, y: 1.46 });
-    parts.push({ geo: new THREE.BoxGeometry(0.34, 0.32, 0.12), color: c.cap, y: 1.28, z: -0.16 });
-    parts.push({ geo: new THREE.BoxGeometry(0.32, 0.38, 0.11), color: c.cap, y: 1.05, z: -0.15 });
-    parts.push({ geo: new THREE.BoxGeometry(0.10, 0.36, 0.16), color: c.cap, x: -0.20, y: 1.12 });
-    parts.push({ geo: new THREE.BoxGeometry(0.10, 0.36, 0.16), color: c.cap, x: 0.20, y: 1.12 });
-  } else {
-    parts.push({ geo: new THREE.BoxGeometry(0.34, 0.09, 0.32), color: c.cap, y: 1.45 });             // cap
-    parts.push({ geo: new THREE.BoxGeometry(0.30, 0.045, 0.18), color: c.cap, y: 1.43, z: 0.23 });   // brim
-  }
-  if (c.prop === 'suitcase') {
-    parts.push({ geo: new THREE.BoxGeometry(0.36, 0.28, 0.12), color: 0x8a5a3b, x: -0.30, y: 0.36 });
-    parts.push({ geo: new THREE.BoxGeometry(0.37, 0.05, 0.13), color: 0xd8c9a8, x: -0.30, y: 0.36 });
-  }
-  return mergeParts(parts);
+// what a rolled outfit looks like on the shared human skeleton (gfx/human.js)
+function lookOf(c) {
+  const dress = c.outfit === 'dress';
+  const long = c.hair === 'long';
+  return {
+    shirt: c.shirt, pants: c.pants, skin: c.skin, dress,
+    shoes: dress ? c.pants : 0x2b2b30,
+    hair: long ? c.cap : c.hairColor,
+    hatStyle: long ? 'longhair' : c.hat, hatColor: c.cap,
+  };
 }
 
-// right arm, modeled hanging down from a shoulder pivot at the origin
-function armGeo(c) {
-  const parts = [
-    { geo: new THREE.BoxGeometry(0.12, 0.34, 0.14), color: c.shirt, y: -0.15 },
-    { geo: new THREE.BoxGeometry(0.11, 0.14, 0.12), color: c.skin, y: -0.37 },
+// things people carry: a suitcase in the left hand, a camera in the right
+function propMesh(prop) {
+  const parts = prop === 'suitcase' ? [
+    { geo: new THREE.BoxGeometry(0.2, 0.46, 0.6), color: 0x8a5a3b, y: -0.83 },
+    { geo: new THREE.BoxGeometry(0.21, 0.08, 0.61), color: 0xd8c9a8, y: -0.83 },
+    { geo: new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI), color: 0x2a2018, y: -0.6, ry: Math.PI / 2 },
+  ] : [
+    { geo: new THREE.BoxGeometry(0.3, 0.2, 0.16), color: 0x2b2b2e, y: -0.5, z: 0.06 },
+    { geo: new THREE.CylinderGeometry(0.07, 0.075, 0.12, 14), color: 0x1c1c1f, y: -0.5, z: 0.2, rx: Math.PI / 2 },
+    { geo: new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), color: 0x9fd8f0, y: -0.5, z: 0.265, rx: Math.PI / 2 },
   ];
-  if (c.prop === 'camera') {
-    parts.push({ geo: new THREE.BoxGeometry(0.20, 0.13, 0.12), color: 0x3b3b3b, y: -0.50 });
-    parts.push({ geo: new THREE.BoxGeometry(0.07, 0.07, 0.05), color: 0x9fd8f0, y: -0.50, z: 0.08 });
-  }
-  return mergeParts(parts);
+  const m = new THREE.Mesh(mergeParts(parts), CHAR_MAT);
+  m.castShadow = true;
+  return m;
 }
 
 function rollColors(rng, prop) {
@@ -95,6 +76,8 @@ function rollColors(rng, prop) {
     pants: pick(rng, dressy ? SHOES : PANTS),
     skin: pick(rng, SKINS),
     cap: pick(rng, longHair ? HAIR : CAPS),
+    hat: pick(rng, ['cap', 'cap', 'none', 'none', 'none', 'cowboy', 'sunhat']),
+    hairColor: pick(rng, HAIR),
     prop,
     outfit: dressy ? 'dress' : 'pants',
     hair: longHair ? 'long' : 'cap',
@@ -138,16 +121,17 @@ export function buildPeople(scene, stations) {
   function makePerson(frame, prop) {
     const c = rollColors(rng, prop);
     const group = new THREE.Group();
-    const body = new THREE.Mesh(personGeo(c), PART_MAT);
-    body.castShadow = true;
-    body.receiveShadow = true;
-    const armPivot = new THREE.Group();
-    armPivot.position.set(0.30, 1.02, 0);
-    const arm = new THREE.Mesh(armGeo(c), PART_MAT);
-    arm.castShadow = true;
-    armPivot.add(arm);
-    group.add(body);
-    group.add(armPivot);
+    // a full skeleton, so station people really walk (and wave) like the player does
+    const rig = makeRig();
+    dressRig(rig, lookOf(c));
+    const size = 0.63 + rng() * 0.08;       // a touch smaller than a default-size player
+    rig.root.scale.setScalar(size);
+    group.add(rig.root);
+    let propM = null;
+    if (prop) {
+      propM = propMesh(prop);
+      (prop === 'suitcase' ? rig.armL : rig.armR).userData.elbow.add(propM);
+    }
 
     const along = -12 + rng() * 24;       // scatter ±12m along the platform
     const lat = -1.1 + rng() * 2.2;       // stay on the 4.2m-wide deck
@@ -160,7 +144,7 @@ export function buildPeople(scene, stations) {
     scene.add(group);
 
     return {
-      group, body, arm, armPivot, frame, prop,
+      group, rig, size, frame, prop, lastX: _a.x, lastZ: _a.z,
       along, lat,
       tx: _a.x, tz: _a.z,          // walk target (world)
       groundY: gy,
@@ -180,15 +164,13 @@ export function buildPeople(scene, stations) {
 
   function respawn(p) {
     const c = rollColors(rng, p.prop); // fresh outfit, same prop
-    p.body.geometry.dispose();
-    p.body.geometry = personGeo(c);
-    p.arm.geometry.dispose();
-    p.arm.geometry = armGeo(c);
+    dressRig(p.rig, lookOf(c));
     p.along = -12 + rng() * 24;
     p.lat = -1.1 + rng() * 2.2;
     localToWorld(p.frame, p.along, p.lat, _a);
     p.groundY = Math.max(heightAt(_a.x, _a.z), p.frame.topY);
     p.group.position.set(_a.x, p.groundY, _a.z);
+    p.lastX = _a.x; p.lastZ = _a.z;
     p.tx = _a.x; p.tz = _a.z;
     p.yaw = p.targetYaw = rng() * Math.PI * 2;
     p.group.rotation.y = p.yaw;
@@ -224,7 +206,7 @@ export function buildPeople(scene, stations) {
       p.targetYaw = rng() * Math.PI * 2;            // look around
       p.thinkT = 2 + rng() * 4;
     } else if (r < 0.75) {
-      p.hopT = 0.0001;                              // tiny hop
+      p.targetYaw = p.yaw + (rng() - 0.5) * 1.2;    // glance up or down the platform
       p.thinkT = 1.5 + rng() * 3;
     } else {
       const dir = rng() < 0.5 ? -1 : 1;             // shuffle 1-2m
@@ -296,27 +278,29 @@ export function buildPeople(scene, stations) {
     const target = onPlat ? Math.max(h, p.frame.topY) : h;
     p.groundY += clamp(target - p.groundY, -4 * dt, 4 * dt);
 
-    // hop / walk bob
-    let yOff = 0;
-    if (p.hopT >= 0) {
-      p.hopT += dt;
-      const t = p.hopT / 0.45;
-      if (t >= 1) { p.hopT = -1; } else { yOff = 4 * 0.3 * t * (1 - t); }
-    } else if (p.moving) {
-      yOff = Math.abs(Math.sin((time + p.phase) * 9)) * 0.045;
-    }
-    g.position.y = p.groundY + yOff;
+    g.position.y = p.groundY;
 
-    // arm: raise to wave (or hold the camera up)
+    // walk cycle from how far they really moved this frame
+    const moved = Math.hypot(g.position.x - p.lastX, g.position.z - p.lastZ);
+    p.lastX = g.position.x; p.lastZ = g.position.z;
+    animateHuman(p.rig, { speed: dt > 0 ? Math.min(6, moved / dt / p.size) : 0, held: p.prop === 'camera' }, dt);
+
+    // arm: raise to wave (or lift the camera to the eye)
     if (p.waveT > 0) p.waveT -= dt;
     const want = p.waveT > 0 ? 1 : 0;
     p.armRaise += clamp(want - p.armRaise, -5 * dt, 5 * dt);
+    const r = p.armRaise, armR = p.rig.armR, elbow = armR.userData.elbow;
     if (p.prop === 'camera') {
-      p.armPivot.rotation.x = -2.1 * p.armRaise; // hold camera up, steady
-      p.armPivot.rotation.z = 0;
-    } else {
-      p.armPivot.rotation.x = 0;
-      p.armPivot.rotation.z = p.armRaise * (-2.8 + Math.sin((time + p.phase) * 11) * 0.35);
+      armR.rotation.x += (-1.35 - armR.rotation.x) * r;
+      elbow.rotation.x += (-1.45 - elbow.rotation.x) * r;
+    } else if (r > 0.001) {
+      armR.rotation.x *= 1 - r;
+      armR.rotation.z += (2.55 + Math.sin((time + p.phase) * 9) * 0.28 - armR.rotation.z) * r;
+      elbow.rotation.x += (-0.35 - elbow.rotation.x) * r;
+    }
+    if (p.prop === 'suitcase') {                 // the loaded arm hangs straight and barely swings
+      p.rig.armL.rotation.x *= 0.25;
+      p.rig.armL.userData.elbow.rotation.x = -0.05;
     }
   }
 

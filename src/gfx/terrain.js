@@ -10,6 +10,7 @@
 //   • detail fades with distance so you never see a repeating pattern
 // Textures: Poly Haven (CC0) — sparse_grass, aerial_rocks_02, gravel_floor_02.
 import * as THREE from 'three';
+import { GFX_CUT } from './settings.js';
 
 const DIR = new URL('../../assets/textures/terrain/', import.meta.url).href;
 
@@ -23,7 +24,7 @@ function tex(name, srgb) {
 
 export function makeTerrainMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
-  mat.envMapIntensity = 0.6;
+  mat.envMapIntensity = 0.42;
   const T = {
     tGrass: { value: tex('sparse_grass_diff_1k.jpg', true) },
     tGrassN: { value: tex('sparse_grass_nor_gl_1k.jpg', false) },
@@ -34,6 +35,7 @@ export function makeTerrainMaterial() {
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, T);
+    shader.uniforms.uCut = GFX_CUT;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTerrPos;\nvarying vec3 vTerrNrm;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -44,6 +46,7 @@ export function makeTerrainMaterial() {
         varying vec3 vTerrPos;
         varying vec3 vTerrNrm;
         uniform sampler2D tGrass, tGrassN, tRock, tRockN, tGravel, tGravelN;
+        uniform vec4 uCut;
         // linear mean colours of each photo, so they act as detail on top of the region colour
         const vec3 GRASS_MEAN = vec3(0.0816, 0.0491, 0.0087);
         const vec3 ROCK_MEAN = vec3(0.1732, 0.1227, 0.0521);
@@ -55,6 +58,7 @@ export function makeTerrainMaterial() {
         vec3 terrNt;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
+          if (uCut.w > 0.5 && vTerrPos.y > uCut.y + 1.5 && distance(vTerrPos.xz, uCut.xz) < uCut.w) discard;   // tunnel cutaway
           vec3 N = normalize(vTerrNrm);
           float slope = 1.0 - clamp(N.y, 0.0, 1.0);
           float dist = length(vTerrPos - cameraPosition);

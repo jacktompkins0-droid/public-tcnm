@@ -1,8 +1,9 @@
 // structures.js — stations, depots, industries, yard tracks, town buildings
 import * as THREE from 'three';
+import { CUT_HIDE } from './gfx/settings.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -381,45 +382,78 @@ export function buildSwitchStand(scene, table, s) {
 // timber trestles: wherever a track crosses a trestle gully, plant a row of
 // bents — cap beam under the deck, four posts down to the gully floor, and
 // waler braces tying tall bents together. One merged mesh per gully.
-export function buildTrestles(scene, tables) {
+// Bridges, built automatically. ANYWHERE a track ends up well above the ground —
+// a declared trestle gully, a causeway over water, or one line crossing over
+// another — it gets deck girders and timber bents, so no track ever floats.
+// Bents never stand on a lower track: the bridge simply spans it.
+export function buildTrestles(scene) {
   const TIMBER = 0x6b4f2e;
   const CAP = 0x55401f;
-  for (const t of TRESTLES) {
-    const parts = [];
-    for (const table of tables) {
-      let sinceBent = 99;
-      for (let s = 0; s < table.L - 1; s += 4.5) {
-        table.posAt(s, _pos);
-        const d = Math.hypot(_pos.x - t.x, _pos.z - t.z);
-        sinceBent += 4.5;
-        if (d > t.r * 0.95) continue;
-        const capY = _pos.y - 0.62;
-        if (capY - heightAt(_pos.x, _pos.z) < 2.0) continue; // too shallow — embankment
-        if (sinceBent < 8.5) continue;
-        sinceBent = 0;
-        table.tanAt(s, _tan);
-        const yaw = Math.atan2(_tan.x, _tan.z);
-        const il = 1 / Math.hypot(_tan.x, _tan.z);
-        const lxn = _tan.z * il, lzn = -_tan.x * il; // lateral across the track
-        const px = _pos.x, pz = _pos.z;
-        // cap beam under the deck
-        parts.push({ geo: new THREE.BoxGeometry(7.2, 0.5, 0.55), color: CAP, x: px, y: capY, z: pz, ry: yaw });
-        let lowest = capY;
-        for (const off of [-2.7, -0.95, 0.95, 2.7]) {
-          const wx = px + lxn * off, wz = pz + lzn * off;
-          const gp = heightAt(wx, wz) - 0.4;
-          const hh = Math.max(1.0, capY - gp);
-          lowest = Math.min(lowest, gp);
-          parts.push({ geo: new THREE.BoxGeometry(0.42, hh, 0.42), color: TIMBER, x: wx, y: gp + hh / 2, z: wz, ry: yaw });
-        }
-        // waler braces every ~3.2m of height on the tall ones
-        for (let wy = capY - 3.2; wy > lowest + 1.2; wy -= 3.2) {
-          parts.push({ geo: new THREE.BoxGeometry(6.6, 0.3, 0.34), color: CAP, x: px, y: wy, z: pz, ry: yaw });
-        }
+  const placed = new Map();           // 6 m cells → deck points already built (route tables share rails)
+  const cellKey = (x, z) => Math.round(x / 6) * 100003 + Math.round(z / 6);
+  const taken = (x, y, z) => {
+    const cx = Math.round(x / 6), cz = Math.round(z / 6);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const arr = placed.get((cx + i) * 100003 + (cz + j));
+      if (!arr) continue;
+      for (let k = 0; k < arr.length; k += 3) {
+        if (Math.abs(arr[k + 1] - y) < 2 && (arr[k] - x) ** 2 + (arr[k + 2] - z) ** 2 < 12.5) return true;
       }
     }
-    if (parts.length) scene.add(staticMesh(parts));
+    return false;
+  };
+  let parts = [];
+  const flush = () => { if (parts.length) { scene.add(staticMesh(parts)); parts = []; } };
+  for (const table of carvingTracks()) {
+    if (table.__yardFlat) continue;
+    let sinceBent = 99;
+    for (let s = 0; s < table.L - 1; s += 4.5) {
+      table.posAt(s, _pos);
+      sinceBent += 4.5;
+      const capY = _pos.y - 0.62;
+      if (capY - heightAt(_pos.x, _pos.z) < 2.0) continue; // on the ground or a low embankment
+      const px = _pos.x, pz = _pos.z;
+      if (taken(px, _pos.y, pz)) continue;
+      const k = cellKey(px, pz);
+      let arr = placed.get(k);
+      if (!arr) placed.set(k, arr = []);
+      arr.push(px, _pos.y, pz);
+      table.tanAt(s, _tan);
+      const yaw = Math.atan2(_tan.x, _tan.z);
+      const il = 1 / Math.hypot(_tan.x, _tan.z);
+      const lxn = _tan.z * il, lzn = -_tan.x * il; // lateral across the track
+      // deck: two girders under the rails, a walkway plank and guard timbers
+      for (const off of [-0.75, 0.75]) {
+        parts.push({ geo: new THREE.BoxGeometry(0.34, 0.62, 4.75), color: CAP, x: px + lxn * off, y: capY + 0.02, z: pz + lzn * off, ry: yaw });
+      }
+      for (const off of [-1.75, 1.75]) {
+        parts.push({ geo: new THREE.BoxGeometry(0.2, 0.2, 4.75), color: TIMBER, x: px + lxn * off, y: capY + 0.42, z: pz + lzn * off, ry: yaw });
+      }
+      if (sinceBent < 8.5) continue;
+      sinceBent = 0;
+      // a bent: cap beam + four posts down to the ground (never onto a lower track)
+      let posts = 0, lowest = capY;
+      const bent = [];
+      for (const off of [-2.7, -0.95, 0.95, 2.7]) {
+        const wx = px + lxn * off, wz = pz + lzn * off;
+        if (lowerTrackAt(wx, wz, capY - 2.5)) continue;
+        const gp = heightAt(wx, wz) - 0.4;
+        const hh = Math.max(1.0, capY - gp);
+        lowest = Math.min(lowest, gp);
+        bent.push({ geo: new THREE.BoxGeometry(0.42, hh, 0.42), color: TIMBER, x: wx, y: gp + hh / 2, z: wz, ry: yaw });
+        posts++;
+      }
+      if (posts < 4) continue;                 // over another track: span it, no pier here
+      parts.push({ geo: new THREE.BoxGeometry(7.2, 0.5, 0.55), color: CAP, x: px, y: capY - 0.5, z: pz, ry: yaw });
+      for (const b of bent) parts.push(b);
+      // waler braces every ~3.2m of height on the tall ones
+      for (let wy = capY - 3.4; wy > lowest + 1.2; wy -= 3.2) {
+        parts.push({ geo: new THREE.BoxGeometry(6.6, 0.3, 0.34), color: CAP, x: px, y: wy, z: pz, ry: yaw });
+      }
+    }
+    if (parts.length > 3000) flush();
   }
+  flush();
 }
 
 // mountain tunnels: a dark tube with stone portals where a track bores through.
@@ -442,6 +476,7 @@ export function buildTunnels(scene, tables) {
     addTunnelWalk(table, sMid - halfLen, sMid + halfLen, wide ? 7.2 : 3.4);
     const span = wide ? 19 : 9.6;
     const parts = [];
+    const roofParts = [];   // ceilings: hidden by the tunnel cutaway so you can see in from above
     let lastInterior = -1e9;
     // walls start a little inside the mouth so you can see down the bore
     const deadFar = t.mouth === 'start';
@@ -459,7 +494,7 @@ export function buildTunnels(scene, tables) {
           x: _pos.x + lxn * off, y: _pos.y + 3.0, z: _pos.z + lzn * off, ry: yaw,
         });
       }
-      parts.push({ geo: new THREE.BoxGeometry(span, 0.7, 6.4), color: 0x6a6258, x: _pos.x, y: _pos.y + 6.7, z: _pos.z, ry: yaw });
+      roofParts.push({ geo: new THREE.BoxGeometry(span, 0.7, 6.4), color: 0x6a6258, x: _pos.x, y: _pos.y + 6.7, z: _pos.z, ry: yaw });
       if (Math.round(ds / 6) % 2 === 0) {
         parts.push({
           geo: new THREE.BoxGeometry(0.7, 0.45, 0.35), color: 0xfff1b0,
@@ -501,5 +536,6 @@ export function buildTunnels(scene, tables) {
       });
     }
     scene.add(staticMesh(parts));
+    if (roofParts.length) { const roof = staticMesh(roofParts); scene.add(roof); CUT_HIDE.push(roof); }
   }
 }

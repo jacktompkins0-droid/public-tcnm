@@ -155,8 +155,8 @@ export function buildSpyHq(scene) {
     island.push({ geo: CONE(2.4, 2.2, 7), color: 0x2e6b3a, x: tx, y: baseY + 6.2, z: tz });
   }
   group.add(staticMesh(island));
-  addWalkable(CX, CZ, 70, 60, baseY + 0.4);
-  addWalkable(CX, CZ + 70, 5, 16, baseY + 0.7); // dock
+  addWalkable(CX, CZ, 0, 70, 60, baseY + 0.4);
+  addWalkable(CX, CZ + 70, 0, 5, 16, baseY + 0.7); // dock
 
   // --- HQ bunker ---
   const HQX = CX + 8, HQZ = CZ - 5;

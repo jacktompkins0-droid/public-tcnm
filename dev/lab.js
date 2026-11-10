@@ -1,0 +1,121 @@
+// dev/lab.js — model lab (see lab.html). Not part of the game.
+import * as THREE from 'three';
+import { makeRig, dressRig, animateHuman, settleHuman } from '../src/gfx/human.js';
+
+const Q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fb1c4);
+scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b6257, 1.5));
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
+sun.position.set(-6, 14, 10); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 16, bottom: -16, near: 1, far: 60 });
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 60), new THREE.MeshStandardMaterial({ color: 0x8d9484, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const LOOKS = [
+  { shirt: 0x2563c9, pants: 0x35415c, skin: 0xf0c49a, hatStyle: 'cap', hatColor: 0xb33927 },
+  { shirt: 0xd9483b, pants: 0x2b2b30, skin: 0xa9744f, hatStyle: 'none', hatColor: 0x1a1a1e, hair: 0x1a1a1e },
+  { shirt: 0xff6fb5, pants: 0xf5f5f5, skin: 0xe0b184, dress: true, hatStyle: 'longhair', hatColor: 0x6b3a1e, hair: 0x6b3a1e },
+  { shirt: 0x3f7a35, pants: 0x5b4632, skin: 0xf0c8a0, hatStyle: 'cowboy', hatColor: 0x8a5a3b },
+];
+function person(look, x, z = 0, yaw = Math.PI / 2) {
+  const rig = makeRig();
+  dressRig(rig, { shoes: 0x2b2b30, ...look });
+  const g = new THREE.Group();
+  g.add(rig.root); g.position.set(x, 0, z); g.rotation.y = yaw;
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  scene.add(g);
+  return { rig, g };
+}
+function pose(rig, speed, phase, extra = {}) {
+  const A = rig.anim;
+  A.v = speed; A.amp = speed > 1.6 ? 1 : Math.max(0, (speed - 0.15) / 1.45); A.phase = phase; A.t = 3;
+  A.air = extra.air || 0; A.crouch = extra.crouch || 0;
+  animateHuman(rig, { speed, onGround: !extra.air, vy: extra.vy || 0, held: extra.held }, 0);
+}
+
+let cam;
+const m = Q.get('m') || 'human';
+if (m === 'human') {
+  if (Q.get('live')) {
+    const P = LOOKS.map((l, i) => person(l, (i - 1.5) * 3, 0, Number(Q.get('yaw') ?? 0.6)));
+    cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200);
+    cam.position.set(0, 2.2, 13); cam.lookAt(0, 1.4, 0);
+    let last = performance.now(), T = 0;
+    const speeds = [0, 2.6, 6, 20];
+    renderer.setAnimationLoop(() => {
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+      P.forEach((p, i) => animateHuman(p.rig, { speed: speeds[(Math.floor(T / 4) + i) % 4], onGround: true }, dt));
+      renderer.render(scene, cam);
+    });
+  } else {
+    // strips: each row is one stride, left to right, seen from the side
+    const rows = [[2.6, 'walk'], [6, 'jog'], [20, 'sprint']];
+    const N = 8, DX = 2.5;
+    const only = Q.get('row');
+    rows.forEach(([v], r) => {
+      if (only != null && +only !== r + 1) return;
+      for (let i = 0; i < N; i++) {
+        const p = person(LOOKS[r === 2 ? 1 : 0], (i - N / 2 + 0.5) * DX, -r * 9);
+        pose(p.rig, v, i / N);
+      }
+    });
+    // extras (front row): idle, idle front view, jump rising, falling, landing dip, seated, dress jog, holding
+    const ex = [
+      (p) => pose(p.rig, 0, 0),
+      (p) => { p.g.rotation.y = 0; pose(p.rig, 0, 0); },
+      (p) => pose(p.rig, 6, 0.1, { air: 1, vy: 7 }),
+      (p) => pose(p.rig, 6, 0.1, { air: 1, vy: -8 }),
+      (p) => pose(p.rig, 0, 0, { crouch: 0.6 }),
+      (p) => { p.rig.legL.rotation.x = p.rig.legR.rotation.x = -1.5; p.rig.armL.rotation.x = p.rig.armR.rotation.x = -0.35; for (let i = 0; i < 40; i++) settleHuman(p.rig, 0.05); p.g.position.y = -0.55; },
+      (p) => pose(p.rig, 6, 0.3),
+      (p) => { p.g.rotation.y = 0.5; pose(p.rig, 6, 0.55); },
+    ];
+    if (only == null || +only === 0) ex.forEach((fn, i) => { const p = person(LOOKS[i === 6 ? 2 : i === 7 ? 3 : i % 2], (i - N / 2 + 0.5) * DX, 9); fn(p); });
+    const row = only;
+    const H = row != null ? 2.1 : 7.4, cz = row != null ? [9, 0, -9, -18][+row] : -4.5;
+    const asp = innerWidth / innerHeight;
+    cam = new THREE.OrthographicCamera(-H * asp, H * asp, H, -H, 0.1, 200);
+    if (row != null) { cam.position.set(0, 1.5, cz + 30); cam.lookAt(0, 1.5, cz); }
+    else { cam.position.set(0, 16, 26); cam.lookAt(0, 0.4, -4.5); }
+    renderer.render(scene, cam);
+  }
+} else if (m === 'train') {
+  const mods = await Promise.all(['stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  const names = (Q.get('k') || 'buildGenesis').split(',');
+  let x = 0;
+  const built = [];
+  for (const name of names) {
+    const fn = mods.map((md) => md[name]).find(Boolean);
+    if (!fn) { console.warn('no builder', name); continue; }
+    const car = fn();
+    const g = car.group || car;
+    const len = car.length || 16;
+    g.position.set(0, 0, -(x + len / 2)); x += len + (Number(Q.get('gap')) || 0);
+    scene.add(g); built.push(car);
+  }
+  window.LAB = { built, scene };
+  const view = Q.get('view') || 'three';
+  const asp = innerWidth / innerHeight;
+  const mid = -x / 2;
+  if (view === 'side') {
+    const H = Math.max(3.2, x / asp / 2 + 0.6);
+    cam = new THREE.OrthographicCamera(-H * asp, H * asp, H * 1.25, -H * 0.75, 0.1, 400);
+    cam.position.set(80, 2, mid); cam.lookAt(0, 2, mid);
+  } else {
+    cam = new THREE.PerspectiveCamera(28, asp, 0.1, 600);
+    const d = Math.max(16, x * 0.85);
+    cam.position.set(d * 0.55, d * 0.26 + 2.5, 6 + d * 0.35); cam.lookAt(0, 1.8, mid * 0.75);
+  }
+  sun.position.set(20, 30, 14);
+  renderer.render(scene, cam);
+}
+window.__labReady = true;

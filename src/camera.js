@@ -2,6 +2,19 @@
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
 import { heightAt, groundHeightAt, interiorAt } from './world.js';
+import { TUNNELS } from './route.js';
+import { GFX_CUT, CUT_HIDE } from './gfx/settings.js';
+
+// are we inside one of the mountain rail tunnels?
+function inRailTunnel(x, z) {
+  for (const t of TUNNELS) {
+    const dx = t.x2 - t.x1, dz = t.z2 - t.z1;
+    const L2 = dx * dx + dz * dz || 1;
+    const k = clamp(((x - t.x1) * dx + (z - t.z1) * dz) / L2, 0, 1);
+    if (Math.hypot(x - (t.x1 + dx * k), z - (t.z1 + dz * k)) < t.r * 1.6 + 4) return true;
+  }
+  return false;
+}
 
 const _target = new THREE.Vector3();
 const _desired = new THREE.Vector3();
@@ -21,6 +34,22 @@ export class CameraRig {
     this.dragging = false;
     this.lookIdle = 99;     // seconds since the player last steered the camera
     this.hasLooked = false; // has the mouse ever steered the camera?
+
+    // --- cinematic cameras (press V): drone orbit → trackside → low hero shot → off ---
+    this.cine = 'off';
+    this._cineT = 0;
+    this._prevFocus = new THREE.Vector3();
+    this._vel = new THREE.Vector3();
+    this._spot = new THREE.Vector3();
+    this._spotOk = false;
+    this._baseFov = camera.fov;
+    window.addEventListener('keydown', (e) => {
+      if (e.code !== 'KeyV' || e.repeat) return;
+      const t = e.target && e.target.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA') return;
+      const order = ['off', 'orbit', 'trackside', 'hero'];
+      this.setCine(order[(order.indexOf(this.cine) + 1) % order.length]);
+    });
 
     canvas.addEventListener('click', () => {
       if (!this.locked) {
@@ -87,6 +116,81 @@ export class CameraRig {
     canvas.addEventListener('touchcancel', endTouch);
   }
 
+  setCine(mode) {
+    this.cine = mode;
+    this._spotOk = false;
+    this._cineT = 0;
+    if (mode === 'off') { this.camera.fov = this._baseFov; this.camera.updateProjectionMatrix(); }
+    // film-style letterbox bars + a small label
+    let bars = document.getElementById('cine-bars');
+    if (!bars) {
+      bars = document.createElement('div');
+      bars.id = 'cine-bars';
+      bars.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:4;transition:opacity .4s;opacity:0';
+      bars.innerHTML = '<div style="position:absolute;left:0;right:0;top:0;height:9vh;background:#000"></div>'
+        + '<div style="position:absolute;left:0;right:0;bottom:0;height:9vh;background:#000"></div>'
+        + '<div id="cine-label" style="position:absolute;right:18px;bottom:calc(9vh + 12px);color:#fff;'
+        + 'font:700 13px system-ui,sans-serif;letter-spacing:2px;text-shadow:0 1px 4px #000;opacity:.85"></div>';
+      document.body.appendChild(bars);
+    }
+    bars.style.opacity = mode === 'off' ? '0' : '1';
+    const names = { orbit: 'DRONE CAM', trackside: 'TRACKSIDE CAM', hero: 'HERO CAM', off: '' };
+    document.getElementById('cine-label').textContent = names[mode] ? names[mode] + ' · V to change' : '';
+  }
+
+  // returns true when a cinematic camera took over this frame
+  _cinematic(dt, focus) {
+    if (this.cine === 'off') return false;
+    const cam = this.camera;
+    this._cineT += dt;
+    if (dt > 0) {
+      _look.copy(focus).sub(this._prevFocus).divideScalar(Math.max(dt, 1e-3));
+      if (_look.lengthSq() < 250000) this._vel.lerp(_look, Math.min(1, dt * 4));   // ignore teleports
+    }
+    this._prevFocus.copy(focus);
+    const speed = Math.hypot(this._vel.x, this._vel.z);
+    _target.copy(focus); _target.y += 2.0;
+    let fov = 50;
+    if (this.cine === 'orbit') {
+      const a = this._cineT * 0.16 + this.yaw;
+      const r = 24 + Math.min(18, speed * 0.8);
+      _desired.set(_target.x + Math.sin(a) * r, _target.y + 9 + Math.sin(this._cineT * 0.21) * 3, _target.z + Math.cos(a) * r);
+      this.smoothPos.lerp(_desired, Math.min(1, dt * 2.5));
+      fov = 46;
+    } else if (this.cine === 'trackside') {
+      // a fixed camera beside the path ahead; pans and zooms as you go by, then leapfrogs
+      const d = this._spotOk ? this._spot.distanceTo(_target) : 1e9;
+      const passed = this._spotOk && speed > 1
+        && ((_target.x - this._spot.x) * this._vel.x + (_target.z - this._spot.z) * this._vel.z) > 0 && d > 45;
+      if (!this._spotOk || d > 150 || passed) {
+        const dx = speed > 1 ? this._vel.x / speed : -Math.sin(this.yaw);
+        const dz = speed > 1 ? this._vel.z / speed : -Math.cos(this.yaw);
+        const ahead = speed > 1 ? Math.min(95, 30 + speed * 3.5) : 16;
+        const side = (Math.floor(this._cineT * 7) % 2 ? 1 : -1) * (9 + (this._cineT * 3.7) % 6);
+        this._spot.set(_target.x + dx * ahead - dz * side, 0, _target.z + dz * ahead + dx * side);
+        this._spot.y = Math.max(groundHeightAt(this._spot.x, this._spot.z) + 1.5, _target.y - 1.5);
+        this._spotOk = true;
+        this.smoothPos.copy(this._spot);
+      }
+      const dist = this._spot.distanceTo(_target);
+      fov = clamp(2 * Math.atan(11 / Math.max(8, dist)) * 180 / Math.PI, 14, 58);   // long lens when far away
+    } else {
+      // hero: low and close behind, wide lens
+      const dx = speed > 1 ? this._vel.x / speed : -Math.sin(this.yaw);
+      const dz = speed > 1 ? this._vel.z / speed : -Math.cos(this.yaw);
+      _desired.set(_target.x - dx * 7.5 - dz * 2.6, 0, _target.z - dz * 7.5 + dx * 2.6);
+      _desired.y = Math.max(groundHeightAt(_desired.x, _desired.z) + 0.7, _target.y - 1.5);
+      this.smoothPos.lerp(_desired, Math.min(1, dt * 3));
+      fov = 72;
+    }
+    const gy = groundHeightAt(this.smoothPos.x, this.smoothPos.z) + 0.5;
+    if (this.smoothPos.y < gy) this.smoothPos.y = gy;
+    cam.position.copy(this.smoothPos);
+    cam.lookAt(_target);
+    if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
+    return true;
+  }
+
   // forward direction on the ground plane (for player movement)
   moveBasis(out) {
     out.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
@@ -123,12 +227,31 @@ export class CameraRig {
       return;
     }
 
+    if (this._cinematic(dt, focus)) return;
+
     _target.copy(focus);
     _target.y += this.mode === 'chase' ? 3.2 : 2.2;
+    // on foot and close in: an over-the-shoulder view (the character sits left of centre)
+    if (this.mode === 'walk' && this.dist < 12) {
+      const k = clamp((12 - this.dist) / 6, 0, 1) * 0.6;
+      _target.x += Math.cos(this.yaw) * k;
+      _target.z -= Math.sin(this.yaw) * k;
+    }
 
-    const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const surf = heightAt(_target.x, _target.z);
-    const underground = _target.y < surf - 3;
+    let underground = _target.y < surf - 3;
+    // Tunnel cutaway: inside a mountain rail tunnel the hill above you turns
+    // see-through and the camera lifts out over it, so you look down INTO the bore.
+    const bore = underground && inRailTunnel(_target.x, _target.z);
+    const cut = GFX_CUT.value;
+    cut.w = lerp(cut.w, bore ? 38 : 0, Math.min(1, dt * 5));
+    if (cut.w < 0.6 && !bore) cut.w = 0;
+    if (bore) cut.set(_target.x, _target.y - 2.2, _target.z, cut.w);
+    const open = cut.w > 1;
+    for (const m of CUT_HIDE) m.visible = !open;
+    if (bore) underground = false;
+    const pitch = bore ? Math.max(this.pitch, 0.8) : this.pitch;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
     // Underground the orbit has to stay inside the tube. A long camera
     // punches through the ceiling and you end up looking at the hill.
     const orbit = underground ? Math.min(this.dist, 5.8) : this.dist;

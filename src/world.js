@@ -24,16 +24,84 @@ let river = null; // OpenTrack along the river, carves its bed
 export function initWorld(trackTables, riverTable) {
   tracks = Array.isArray(trackTables) ? trackTables : [trackTables];
   river = riverTable || null;
+  buildTrackGrid();
+}
+export function carvingTracks() { return tracks; }
+
+// --- one spatial index for every track ------------------------------------------
+// Terrain is built from hundreds of thousands of height probes, and each probe
+// used to ask every track "are you near here?" one at a time. All tracks now
+// share one grid, so a probe looks at a few cells once and gets EVERY track
+// within range (which also lets the terrain keep all of them clear, not just
+// the nearest one).
+const TG_CELL = 32;
+let TG = new Map();
+let tgBestD2 = new Float64Array(0), tgBestI = new Int32Array(0);
+const tgTouched = [];
+const NEAR = [];            // reused result records: { t, d, y, s, x, z }
+function tgKey(gx, gz) { return (gx + 16384) * 32768 + (gz + 16384); }
+function buildTrackGrid() {
+  TG = new Map();
+  for (let ti = 0; ti < tracks.length; ti++) {
+    const t = tracks[ti];
+    const step = Math.max(1, Math.floor(2.5 / Math.max(0.05, t.L / t.N)));
+    for (let i = 0; i < t.N; i += step) {
+      const k = tgKey(Math.floor(t.px[i] / TG_CELL), Math.floor(t.pz[i] / TG_CELL));
+      let arr = TG.get(k);
+      if (!arr) TG.set(k, arr = []);
+      arr.push(ti, i);
+    }
+  }
+  tgBestD2 = new Float64Array(tracks.length).fill(Infinity);
+  tgBestI = new Int32Array(tracks.length);
+}
+// every track within R of (x, z): fills NEAR[0..n) with each one's closest sample, returns n
+function tracksNear(x, z, R) {
+  const gx0 = Math.floor((x - R) / TG_CELL), gx1 = Math.floor((x + R) / TG_CELL);
+  const gz0 = Math.floor((z - R) / TG_CELL), gz1 = Math.floor((z + R) / TG_CELL);
+  tgTouched.length = 0;
+  for (let gx = gx0; gx <= gx1; gx++) {
+    for (let gz = gz0; gz <= gz1; gz++) {
+      const arr = TG.get(tgKey(gx, gz));
+      if (!arr) continue;
+      for (let j = 0; j < arr.length; j += 2) {
+        const ti = arr[j], i = arr[j + 1], t = tracks[ti];
+        const dx = t.px[i] - x, dz = t.pz[i] - z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < tgBestD2[ti]) {
+          if (tgBestD2[ti] === Infinity) tgTouched.push(ti);
+          tgBestD2[ti] = d2; tgBestI[ti] = i;
+        }
+      }
+    }
+  }
+  let n = 0;
+  const R2 = R * R;
+  for (let k = 0; k < tgTouched.length; k++) {
+    const ti = tgTouched[k], d2 = tgBestD2[ti];
+    tgBestD2[ti] = Infinity;
+    if (d2 > R2) continue;
+    const t = tracks[ti], i = tgBestI[ti];
+    let e = NEAR[n];
+    if (!e) e = NEAR[n] = { t: null, d: 0, y: 0, s: 0, x: 0, z: 0 };
+    e.t = t; e.d = Math.sqrt(d2); e.y = t.py[i]; e.s = t.cum[i]; e.x = t.px[i]; e.z = t.pz[i];
+    n++;
+  }
+  return n;
 }
 
-// nearest point on ANY main track
+// nearest point on ANY track
 function nearestTrack(x, z, maxR) {
+  const n = tracksNear(x, z, maxR);
   let best = null;
-  for (const t of tracks) {
-    const n = t.nearest(x, z, maxR);
-    if (n && (!best || n.d < best.d)) best = n;
-  }
-  return best;
+  for (let k = 0; k < n; k++) if (!best || NEAR[k].d < best.d) best = NEAR[k];
+  return best ? { d: best.d, y: best.y, s: best.s, x: best.x, z: best.z } : null;
+}
+// for bridge builders: is there a LOWER track right here (so no pier may stand on it)?
+export function lowerTrackAt(x, z, belowY, R = 3.4) {
+  const n = tracksNear(x, z, R);
+  for (let k = 0; k < n; k++) if (NEAR[k].y < belowY) return true;
+  return false;
 }
 
 // Move a point off the rails. Used so buildings, houses, and props never sit
@@ -313,6 +381,8 @@ export function heightRaw(x, z) {
   return h;
 }
 
+const OTHER_D = new Float64Array(96), OTHER_Y = new Float64Array(96);
+
 // final terrain height: river bed carved first, rail corridor carved last (wins)
 export function heightAt(x, z) {
   let g = heightRaw(x, z);
@@ -325,17 +395,27 @@ export function heightAt(x, z) {
     }
   }
   if (!tracks.length) return g;
+  const cnt = tracksNear(x, z, 72);
+  if (!cnt) return g;
   // yard tracks are level. Keep a flat bed under them so the main line's
   // grade and the canyon ridge cannot push dirt up onto the rails.
-  let yardHit = null;
-  for (const t of tracks) {
-    if (!t.__yardFlat) continue;
-    const yn = t.nearest(x, z, 12);
-    if (yn && (!yardHit || yn.d < yardHit.d)) yardHit = yn;
+  let yardHit = null, nb = null;
+  for (let k = 0; k < cnt; k++) {
+    const e = NEAR[k];
+    if (e.t.__yardFlat && e.d < 12 && (!yardHit || e.d < yardHit.d)) yardHit = e;
+    if (!nb || e.d < nb.d) nb = e;
   }
   if (yardHit && yardHit.d < 11) return yardHit.y - 1.05;
-  const n = nearestTrack(x, z, 70);
-  if (!n) return g;
+  if (nb.d > 70) return g;
+  const nD = nb.d, nY = nb.y;
+  // remember the OTHER tracks nearby: after the nearest one shapes the ground,
+  // none of them may be left buried (see the end of this function)
+  let others = 0;
+  for (let k = 0; k < cnt; k++) {
+    const e = NEAR[k];
+    if (e === nb) continue;
+    OTHER_D[others] = e.d; OTHER_Y[others] = e.y; others++;
+  }
   // trestle gullies: terrain drops away beneath the rails instead of rising
   // to meet them — the track crosses on timber bents built by structures.js
   let tz = 0, tDepth = 0, tFloor = null;
@@ -348,7 +428,7 @@ export function heightAt(x, z) {
   }
   // zones where two tracks cross at different heights set an absolute gully
   // floor — digging relative to the NEAREST track would bury the lower one
-  if (tz > 0) g = Math.min(g, lerp(g, tFloor !== null ? tFloor : (n.y - tDepth), tz));
+  if (tz > 0) g = Math.min(g, lerp(g, tFloor !== null ? tFloor : (nY - tDepth), tz));
   // tunnel bores: the mountain stays OVER the track — no carve, and the
   // terrain is forced to roof over the rails (the tube is built separately)
   let tun = 0;
@@ -368,12 +448,22 @@ export function heightAt(x, z) {
       if (k > tun) tun = k;
     }
   }
-  if (tun > 0) g = Math.max(g, lerp(g, n.y + 9, tun));
-  const sub = n.y - 0.7; // subgrade sits below the railhead
+  if (tun > 0) g = Math.max(g, lerp(g, nY + 9, tun));
+  const sub = nY - 0.7; // subgrade sits below the railhead
   // flat shelf out past two terrain quads (the grid is ~9 m). A shorter shelf
   // let a high mountain vertex slant its triangle across the rails.
-  const w = (1 - smoothstep(22, 72, n.d)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
+  const w = (1 - smoothstep(22, 72, nD)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
   let out = lerp(g, sub, w);
+  // No track may be buried. Where another track (a lower line passing under a
+  // bridge, a branch beside a climbing main…) is close by, the ground is held
+  // down to ITS roadbed for a clear strip, then allowed to rise as a steep
+  // cutting. Real tunnels (TUNNELS) are the only place a hill may cover rails.
+  if (others && tun < 1) {
+    for (let k = 0; k < others; k++) {
+      const lim = OTHER_Y[k] - 0.7 + Math.max(0, OTHER_D[k] - 16) * 3;
+      if (out > lim) out = lerp(lim, out, tun);
+    }
+  }
   // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
   if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
   return out;
@@ -382,6 +472,12 @@ export function heightAt(x, z) {
 // walkable platforms etc. registered by structures.js (oriented boxes)
 export const WALKABLES = [];
 export function addWalkable(cx, cz, yaw, halfW, halfL, topY) {
+  // a bad call (missing argument) used to poison the ground height with NaN and
+  // sink whoever stood there — refuse anything that is not a real number
+  if (![cx, cz, yaw, halfW, halfL, topY].every(Number.isFinite)) {
+    console.warn('addWalkable: ignored bad platform', cx, cz, yaw, halfW, halfL, topY);
+    return;
+  }
   WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY });
 }
 

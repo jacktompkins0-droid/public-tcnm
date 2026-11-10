@@ -84,7 +84,7 @@ export function buildHadleyPark(scene) {
     { geo: CYL(28, 0.18, 28), color: MINT, x: CX, y: Y + 0.16, z: CZ },
     { geo: CYL(16, 0.16, 24), color: GOLD, x: CX, y: Y + 0.17, z: CZ },
   ]));
-  addWalkable(CX, CZ, 72, 62, Y + 0.25);
+  addWalkable(CX, CZ, 0, 72, 62, Y + 0.25);
 
   // --- entrance arch (south side, faces the approach) ---
   {

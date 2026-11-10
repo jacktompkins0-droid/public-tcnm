@@ -4,6 +4,7 @@
 import { initRealism } from './gfx/realism.js';
 import { facadeBox, facadeMaterial } from './gfx/city.js';
 import { GFX, setQuality } from './gfx/settings.js';
+import { trackDiag, mapDump, blockerDiag } from './gfx/diag.js';
 import * as THREE from 'three';
 import {
   ROUTE_POINTS, SHORT_POINTS, HIGH_POINTS, JUNCTIONS, STATIONS, SPURS,
@@ -653,6 +654,17 @@ const eagleYard = [];
 
 // --- the world --------------------------------------------------------------------
 const riverTable = new OpenTrack(RIVER_POINTS);
+// names for the diagnostics (TCNM.diag) and the dispatcher's boards
+for (const [k, t] of Object.entries(tablesByRoute)) t.name = k;
+tableEB.name = 'main-eb'; tableHeritage.name = 'heritage';
+dsTracks.siding.name = 'ds-siding'; dsTracks.wye.name = 'ds-wye'; dsTracks.loop.name = 'ds-yard-loop';
+dsTracks.sheds.forEach((t, i) => { t.name = 'ds-shed-' + (i + 1); });
+aspenBranch.table.name = 'aspen-branch';
+connectors.tables.forEach((t, i) => { t.name = 'connector-' + (i + 1); });
+spurs.forEach((sp, i) => { sp.table.name = 'spur-' + (sp.id || sp.name || i + 1); });
+yards.forEach((y, i) => { y.table.name = 'yard-' + (y.name || i + 1); });
+eagleYard.forEach((y) => { y.table.name = 'eagle-yard-' + y.name; });
+sidings.forEach((sd, i) => { sd.table.name = 'siding-' + (i + 1); });
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
   dsTracks.siding, dsTracks.wye, dsTracks.loop, ...dsTracks.sheds, tableHeritage,
@@ -5437,11 +5449,17 @@ function updateRemoteAvatars(dt) {
   for (const entry of remoteAvatars.values()) {
     const t = entry.target;
     const g = entry.player.group;
+    const px = g.position.x, pz = g.position.z;
     g.position.x += (t.x - g.position.x) * k;
     g.position.y += (t.y - g.position.y) * k;
     g.position.z += (t.z - g.position.z) * k;
     entry.player.facing = t.yaw;
     entry.player.body.rotation.y = t.yaw;
+    // friends walk and run with the same body animation as you do
+    if (entry.mode === 'walk' && dt > 0) {
+      entry.player.animate(dt, Math.hypot(g.position.x - px, g.position.z - pz) / dt, { onGround: Math.abs(t.y - g.position.y) < 0.6 });
+    }
+    entry.player.finishPose(dt);
     if (entry.carMesh) {
       const c = entry.carMesh;
       c.position.x += (t.x - c.position.x) * k;
@@ -8981,6 +8999,7 @@ function frame() {
   // warnings — skip the whole frame. The rAF call above keeps the loop alive so
   // we pick right back up the instant the context returns (no page reload).
   if (contextLost) return;
+  if (window.__tcnmFreeze && !stepping) return;   // debug: hold the picture still (used for map renders)
   bbFrame++; BB('input');
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
@@ -9455,6 +9474,9 @@ function frame() {
 
   } catch (err) { reportFrameError(err); }
 
+  // settle the body on frames where nothing walked it (seated, driving, posing)
+  player.finishPose(dt);
+
   // --- camera, HUD, map ----------------------------------------------------
   // Kept in its OWN guard, outside the logic block above, so a glitchy subsystem
   // can never stop the camera from following you or freeze the view.
@@ -9864,7 +9886,7 @@ showHowTo(0);
 
 // debug handle (open the browser console and poke around)
 window.TCNM = {
-  gfx,
+  gfx, diag: trackDiag, mapDump, blockerDiag,
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,

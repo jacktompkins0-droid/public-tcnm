@@ -4,6 +4,7 @@
 // this module only adds water surfaces and the floating/standing things.
 import * as THREE from 'three';
 import { makeWaterMaterial } from './gfx/water.js';
+import { buildGantryCrane } from './gfx/crane.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { SITES } from './route.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
@@ -236,38 +237,16 @@ export function buildHarbor(scene) {
     }
   }
 
-  // ---- harbor crane: tower + jib reaching west over the berth ----
-  const CX = 1859, CZ = -512;
-  dockParts.push(
-    { geo: B(3.4, 0.8, 3.4), color: 0x2f3438, x: CX, y: 1.7, z: CZ },            // pedestal
-    { geo: B(2.0, 9.4, 2.0), color: 0xe8a33d, x: CX, y: 6.8, z: CZ },            // tower
-    { geo: B(2.2, 0.28, 2.2), color: 0x3a3a3e, x: CX, y: 4.6, z: CZ },           // brace bands
-    { geo: B(2.2, 0.28, 2.2), color: 0x3a3a3e, x: CX, y: 7.8, z: CZ },
-    { geo: B(2.7, 1.9, 2.5), color: 0xd7dade, x: CX - 0.4, y: 12.45, z: CZ },    // cab
-    { geo: B(1.9, 0.8, 2.54), color: 0x9fd8f0, x: CX - 0.8, y: 12.65, z: CZ },   // cab glass
-    { geo: B(14, 0.85, 1.05), color: 0xe8a33d, x: CX - 8, y: 11.9, z: CZ },      // jib
-    { geo: B(4.6, 0.7, 1.0), color: 0xe8a33d, x: CX + 2.2, y: 11.9, z: CZ },     // counter-jib
-    { geo: B(1.3, 2.0, 1.7), color: 0x2f3438, x: CX + 4.0, y: 11.0, z: CZ },     // counterweight
-    { geo: B(0.7, 2.0, 0.7), color: 0xe8a33d, x: CX, y: 14.4, z: CZ },           // apex post
-    { geo: B(13.9, 0.14, 0.14), color: 0x3a3a3e, x: CX - 6.8, y: 13.8, z: CZ, rz: 0.217 },  // tie bar
-    { geo: B(5.1, 0.14, 0.14), color: 0x3a3a3e, x: CX + 2.0, y: 13.75, z: CZ, rz: -0.66 }, // counter tie
-  );
+  // ---- harbor crane: a ship-to-shore container gantry (gfx/crane.js) ----
+  const CX = 1855, CZ = -500;
+  const gantry = buildGantryCrane();
+  gantry.group.position.set(CX, 1.3, CZ);
+  group.add(gantry.group);
 
   const dockMesh = bodyMesh(dockParts);
   dockMesh.receiveShadow = true;
   group.add(dockMesh);
   addWalkable(1855, -490, 0, 7, 35, 1.3);
-
-  // hanging hook on its own pivot at the jib tip so it can sway
-  const hook = new THREE.Group();
-  hook.position.set(CX - 13.6, 11.5, CZ);
-  hook.add(bodyMesh([
-    { geo: B(0.07, 6.2, 0.07), color: 0x26262a, y: -3.1 },     // cable
-    { geo: B(0.6, 0.75, 0.4), color: 0xb8312a, y: -6.55 },     // block
-    { geo: B(0.12, 0.5, 0.3), color: 0x33363b, y: -7.15 },     // hook shank
-    { geo: B(0.12, 0.14, 0.45), color: 0x33363b, y: -7.42, z: 0.1 },
-  ]));
-  group.add(hook);
 
   // ---- lighthouse on the bay's east shore (just outside the carved water rect,
   // which now reaches the old 2150 spot — the bay is dredged so nothing pokes
@@ -351,8 +330,7 @@ export function buildHarbor(scene) {
       sail.rotation.x = Math.sin(time * 0.42 + 0.7) * 0.03;
 
       // crane hook sways, lighthouse lamp glows
-      hook.rotation.x = Math.sin(time * 0.6) * 0.05;
-      hook.rotation.z = Math.sin(time * 0.47 + 1.3) * 0.05;
+      gantry.update(time);
       lampMat.emissiveIntensity = 0.75 + 0.25 * Math.sin(time * 2.2);
     },
   };

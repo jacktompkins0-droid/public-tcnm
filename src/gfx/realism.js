@@ -259,7 +259,7 @@ export function initRealism({ renderer, scene, camera, sun }) {
 
     sunDirection(t, sunDir);
     su.sunPosition.value.copy(sunDir).multiplyScalar(450000);
-    su.nightAmt.value = (1 - day) * 0.9;
+    su.nightAmt.value = smooth01(0.45, 0.0, day) * 0.9;   // golden hour stays golden; blue only after dusk
     su.turbidity.value = 1.6 + raining * 8;
     su.rayleigh.value = 3.2;
     sky.position.copy(camera.position);
@@ -305,7 +305,7 @@ export function initRealism({ renderer, scene, camera, sun }) {
     // haze colour: the measured horizon, nudged toward night / dusk / rain tones
     fog.color.copy(horizon);
     const glow = 1 - Math.abs(2 * day - 1);
-    fog.color.lerp(nightFog, (1 - day) * 0.85).lerp(duskFog, glow * 0.15).lerp(rainFog, raining * 0.5);
+    fog.color.lerp(nightFog, (1 - day) * 0.85).lerp(duskFog, glow * 0.3).lerp(rainFog, raining * 0.5);
     fog.density = 0.00034 * (1 + raining * 1.6) * (day < 0.5 ? 1.25 : 1);
     if (scene.background && scene.background.isColor) scene.background.copy(fog.color);
     tintClouds(sun.color, day, raining);
@@ -320,9 +320,40 @@ export function initRealism({ renderer, scene, camera, sun }) {
     composer.render(dt);
   }
 
+  // debug: a straight-down map picture of the real scene (TCNM.gfx.topDown(x, z, halfSize))
+  function topDown(cx, cz, half = 300, height = 900) {
+    window.__tcnmFreeze = true;
+    const aspect = window.innerWidth / window.innerHeight;
+    const cam = new THREE.OrthographicCamera(-half * aspect, half * aspect, half, -half, 1, height + 800);
+    cam.position.set(cx, height, cz);
+    cam.up.set(0, 0, -1);
+    cam.lookAt(cx, 0, cz);
+    cam.updateMatrixWorld();
+    const f = scene.fog; scene.fog = null;
+    sky.visible = false;
+    renderer.setRenderTarget(null);
+    renderer.render(scene, cam);
+    sky.visible = true;
+    scene.fog = f;
+  }
+
+  // debug: a plain (no post-processing) perspective frame from any viewpoint —
+  // quick to render, used for checking models and geometry in tests
+  function snap(px, py, pz, tx, ty, tz, fov = 45) {
+    window.__tcnmFreeze = true;
+    const cam = new THREE.PerspectiveCamera(fov, window.innerWidth / window.innerHeight, 0.3, 6000);
+    cam.position.set(px, py, pz);
+    cam.lookAt(tx, ty, tz);
+    cam.updateMatrixWorld();
+    renderer.setRenderTarget(null);
+    renderer.render(scene, cam);
+  }
+
   return {
     update,
     render,
+    topDown,
+    snap,
     sky,
     composer,
     sunDirection: sunDir,
