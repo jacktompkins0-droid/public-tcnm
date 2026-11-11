@@ -1,0 +1,153 @@
+# How to build things for TCNM Railway at this quality
+
+Read this before adding or changing anything in the game. It is written for any AI or person who
+works on the code after the realism overhaul. `docs/OVERHAUL.md` is the running log of what was built,
+what was tested and what is still wrong; read the end of it too.
+
+The goal the owner set: **"more GTA feel, not Roblox."** Things should have real shapes, real sizes,
+real colours and small details, and they should not glitch.
+
+## The seven rules
+
+1. **Real size, in metres.** One unit is one metre. A coach is about 2.9 m wide and 3.9 m tall, a door
+   2 m, a storey 3.5 m, a road lane 3.5 m, standard gauge 1.435 m. Look the real thing up before
+   building it. Wrong size is the first thing that makes a model look like a toy.
+2. **Use the shared builders. Do not stack boxes.** Every kind of thing has a good builder already
+   (listed below). A new train, building or person should be the existing builder with new options
+   and paint. If no builder fits, write a new shared one in `src/gfx/` and use it everywhere.
+3. **Shape first, then paint, then small parts.** Curved things are curved (lofted or swept shapes,
+   16 or more sides on anything round). Paint is laid on in bands or as a drawn side picture. Then add
+   the small parts that make it read as real: handrails, steps, couplers, lights, vents, door lines.
+4. **The game's own designs only.** Real shapes and real types are fine (an end-cab switcher, a 4-6-4
+   steam engine, a grand prix car). Do **not** copy a real company's or team's paint scheme, logo or
+   name lettering, a film's or show's vehicle, or a known character. Teams, drivers and railroads in
+   the game are made up. Numbers only on engines.
+5. **Nothing floats, sinks or overlaps.** Put things on the ground with the height functions below,
+   level the ground under buildings, keep buildings off the rails, and give anything solid a blocker.
+6. **Keep it fast.** Merge static parts into one mesh, share materials, instance repeated things, and
+   let far things be culled. Count triangles (a four-car train is about 60,000).
+7. **Look at it before saying it is done.** Render it, open the picture, fix what looks wrong, and write
+   down honestly what was and was not tested. Never report something as working that was only written.
+
+## Trains
+
+All in `src/`. A car builder returns
+`{ group, wheels, length, bogieSpacing, topY }` and, where it applies, `seat`, `interior`, `isLoco`,
+`cabPos`, `stack`, `smokeType`, `rods`. Front is +z, rail top is y = 0.
+
+| What | Builder | File |
+|---|---|---|
+| Hood diesel, any size (4 or 6 axles, standard / wide / end cab) | `buildRoadDiesel(o)` | `roaddiesel.js` |
+| Centre-cab switcher | `buildCenterCab(o)` | `centercab.js` |
+| Streamlined cab unit in any two colours | `buildFUnitIn({ body, accent, number })` | `superchief.js` |
+| Streamlined coach, dome, observation | `buildCoachIn(o)`, `buildChiefObservation()` | `superchief.js` |
+| Steam engine and tender, any wheel layout, plain or streamlined | `buildSteamer(o)`, `buildSteamTender(o)`, `buildSteamIn`, `buildTenderIn` | `steamer.js` |
+| High-speed nose car, middle car, tail, electric engine | `buildSpeedLead`, `buildSpeedCar`, `buildSpeedTail`, `buildSpeedElectric` | `gfx/speedtrain.js` |
+| Wooden coach, open-air car | `buildWoodCoach(o)`, `buildOpenAirCar(o)` | `woodcoach.js` |
+| Box car, gondola, hoppers, tank, log, flat, well car, caboose | `buildBoxcar` … | `freightcars.js` |
+| Real trucks with profiled wheels | `addRealBogie(group, wheels, z, r, opts)` | `gfx/trainkit.js` |
+| Small parts: couplers, underbody, grab irons, steps, louvres, fans, horns | `couplerParts`, `underbodyParts`, `grabParts`, `stepParts`, `louvreParts`, `roofFanParts`, `hornParts` | `gfx/trainkit.js` |
+| A side wall painted as a picture (windows, stripes, numbers, dirt) | `addPaintedSides(group, spec, halfWidth)` | `coachkit.js` |
+
+To add a train: pick the builder for its type, choose colours, add it to `ROSTER` in `src/main.js`
+(or the `T` table in `src/stock8.js`) as `{ id, name, desc, color, make: () => [engine, cars…], opts, cruise }`.
+The old way (a list of `B(w, h, d)` boxes merged with `bodyMesh`) is what the overhaul removed. Do
+not add more of it.
+
+## Race cars
+
+`src/gfx/f1car.js`: `buildF1Car({ base, accent, style, number, wheels, helmet })`. One model for COTA,
+Vegas, show cars and the carrier train. `loft()` in that file makes a smooth body through
+cross-sections and paints each small panel one flat colour, so two colours meet on a clean line.
+Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
+lock-ups, crashes) is a pure module tested with node.
+
+## People
+
+`src/gfx/human.js`: `makeRig()`, `dressRig(rig, look)`, `animateHuman(rig, state, dt)`. Never build a
+person from boxes. Crowds use the merged crowd parts, not one rig each.
+
+## Cities and towns
+
+- **Modern city** (`src/gfx/city.js`): `buildTower({ w, d, h, style: 'glass' | 'stone' | 'brick', tint, crown, seed })`
+  and `buildBlock({ w, d, h, style, tint, seed })`. Facades are drawn so every window is the same real
+  size on any building (3.2 m bay, 3.5 m storey) and they light up at night (`setCityNight`). Ground
+  surfaces come from `groundMaterial('asphalt' | 'paving' | 'gravel' | 'lawn')`. Those materials are tinted by
+  vertex colour and tiled in world space: give the geometry a `color` attribute and `uv = x, z / GROUND_TILE[kind]`,
+  or it draws black (`patch()` in `src/houstoncity.js` does both). After placing
+  buildings call `batchCityStatics(scene)` so a whole district draws as a few meshes.
+- **Old-west towns, depots, mines** (`src/gfx/oldwest.js`): make a `Site`, then call `store`,
+  `brickBlock`, `cabin`, `church`, `depot`, `platform`, `engineHouse`, `waterTank`, `freightHouse`,
+  `headframe`, `stampMill`, `fence`, `ground`, `lampPost` and so on. See `src/dstowns.js` for a full
+  town laid out this way.
+- **Fan zones and wayside stations:** `src/fanzone.js` (`buildFanZone` on any paved rectangle), `src/houstoncity.js`
+  (a whole downtown: grid, lots, streetcar loop with stations) and `src/lamy.js` (a depot and a parked car beside a
+  line, placed from the track's own position and direction) are the newest worked examples.
+- **How to lay a city out** (see `src/austin.js`, `src/cota.js`):
+  1. Work in the place's own measure, not raw x and z. For a town on a railroad use distance along
+     the track and distance to the side (for example `rail.place.silverton.town(x, z)`); for COTA use
+     `at(a, n)` in `src/cotalayout.js`. Then nothing ends up across the rails when the line bends.
+  2. Streets first (real widths, kerbs, crossings), then blocks, then buildings facing the street.
+  3. Vary height, style, tint and set-back with a seeded random (`mulberry32(seed)`), never `Math.random()`.
+  4. Add the street life: lamps, trees, signs, parked cars, people, awnings.
+  5. Level the ground under it (next section), then add a blocker and a walkable roof for each
+     building: `addBlocker(...)`, `addWalkable(...)`, and `addInterior(...)` for walk-in rooms.
+  6. Check that nothing overlaps: keep a list of footprints and test new things against it
+     (`checkClear()` in `src/cota.js` is the pattern), and keep clear of rails with `railsNear(x, z, R)`.
+
+## Terrain
+
+All in `src/world.js`.
+
+- The ground is drawn on a fixed 9.13 m grid in 720 m tiles. Height is built in layers:
+  `heightRaw` (hills) then `heightLand` (carved for tracks, rivers, flat pads) then `dsCarve`
+  (the Durango & Silverton canyon, cliffs, mine).
+- **Ask the right function.** `heightAt(x, z)` is the true height. `meshHeightAt(x, z)` is the height
+  exactly as the ground is drawn (use this to stand a model on the ground so it neither floats nor
+  sinks). `groundHeightAt(x, z, feetY)` is what a walking person stands on (ground, decks, floors).
+- **To change the land, add a shaping rule, not a mesh on top.** Tracks carve their own bed from
+  their height tables. Flat pads for stations and towns are listed in `src/route.js`. A place can pass
+  its own leveller into `initWorld` (COTA does with `flatAt`). Roads are height tables flagged
+  `table.__road = true`, which cut a narrow shelf (`src/mtnroad.js`).
+- **Tunnels:** `addBore` / `autoBores` for the tube, `addTerrainHole` for the opening in the drawn
+  ground, and `mouthWorks` in `src/structures.js` for the stone portal and cutting walls. A tunnel
+  mouth without the hole and the portal will show ground spilling over the rails.
+- **Rivers and water** follow a table too (`src/dsriver.js`, `src/river.js`); bridges and trestles
+  are built automatically where track is high above the ground (`src/structures.js`).
+- Blend every edit into the land around it with `smoothstep` over 30 m or more. Hard steps look fake.
+
+## Speed
+
+- Static parts: build a list of `{ geo, color, x, y, z, … }` and merge once with `mergeParts`.
+- Repeated things (wheels, crowd, trees, lamps): `THREE.InstancedMesh`.
+- Share materials from `src/gfx/materials.js`. Do not create a new material per object.
+- Far things are hidden by `src/gfx/cull.js`. Trains are never culled (`__noCull`).
+- Cache drawn textures by a key made from their options, as the builders do.
+
+## Game rules worth knowing
+
+- Trains that stand still for two minutes restart or leave the line (`updateStalled` in `src/main.js`).
+- Keys are listed on the loading screen (`index.html`, table `K`). Add new keys there.
+- Things the player can earn use `unlockZones` (walk to a spot) or the badge list in `src/badges.js`.
+
+## How to check your work
+
+1. `node --check` every file you changed.
+2. **Model lab:** serve the folder and open `dev/lab.html?m=train&k=buildMyEngine,buildMyCar` (any
+   builder names), or `?m=f1&t=<team>&v=front|rear|side|top`. Look at the picture. Compare it with a
+   photo of the real type of thing.
+3. **In the game:** load it and check there are no errors in the console. `window.TCNM` has test
+   hooks: `TCNM.step()` runs one frame, `__tcnmDt` sets the time step, `__tcnmNoRender` skips drawing
+   (call `TCNM.scene.updateMatrixWorld(true)` before each step when using it), `TCNM.ROSTER` is every
+   train (build each one to prove none breaks), `TCNM.cotaFx.checkClear()` lists overlapping buildings.
+4. Pure logic (the race, the railroad dispatcher) is tested with node, with no browser.
+5. Write the result at the end of `docs/OVERHAUL.md`: what was built, what was tested, what was not,
+   and what is known to be wrong.
+
+## Do not
+
+- Do not touch the live site or the `main` branch without the owner. Work goes on `realism-overhaul`.
+- Do not add real logos, real company or team names on vehicles, or copies of real paint schemes.
+- Do not put passwords, keys or personal details in the code.
+- Do not use `Math.random()` for layout (the world must be the same every time it loads).
+- Do not leave a thing half-wired. If it is in the code but untested, say so in `docs/OVERHAUL.md`.

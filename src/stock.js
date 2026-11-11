@@ -216,7 +216,7 @@ export { buildWarbonnet, buildStreamliner, buildChiefObservation } from './super
 
 // =============================== MODERN FREIGHT ============================
 // big orange wide-cab freight diesel (a 2000s "pumpkin")
-export { buildClass33, buildHeavyDiesel, buildDsDiesel } from './roaddiesel.js';   // South African Class 33-400; today's heavy six-axle engine
+export { buildClass33, buildHeavyDiesel, buildDsDiesel, buildScuderiaSwitcher } from './roaddiesel.js';   // South African Class 33-400; today's heavy six-axle engine
 export function buildPumpkin() {
   // the orange stack-train engine: a modern wide-cab six-axle road diesel
   return buildRoadDiesel({ length: 14, bogieSpacing: 9.2, color: 0xf07818, accent: TCNM_YELLOW, cab: 'wide', axles: 6, number: '7520' });

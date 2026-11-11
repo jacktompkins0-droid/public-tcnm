@@ -1,3 +1,5 @@
+// Before adding to this game, read AGENTS.md at the top of the repository: how to build trains, cities,
+// terrain and people at this quality, and how to test them.
 // main.js — TCNM Railway: init, game loop, modes (walk / ride / drive),
 // double-track main + branches + spurs + yards, spawnable trains & cars,
 // autopilot, junctions, teleport, minimap, river/roads/attractions/subway.
@@ -49,7 +51,7 @@ import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
+import { initWorld, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
 import { updateCulling, cullStats } from './gfx/cull.js';
 import { createAutoSpawner } from './spawner.js';
@@ -61,7 +63,7 @@ import {
   buildSuperliner, buildEagleSleeper, buildGenesis, buildCharger, buildAiroCar, buildBoxcar, buildGondola,
   buildTankCar, buildLogCar, buildCaboose,
   buildWarbonnet, buildStreamliner, buildChiefObservation, buildJupiter, buildJupiterTender,
-  buildOldCoach, buildPumpkin, buildWellCar, buildGoose, buildClass33, buildHeavyDiesel, buildDsDiesel, buildDurangoSwitcher, buildSpeeder, buildFlatCar,
+  buildOldCoach, buildPumpkin, buildWellCar, buildGoose, buildClass33, buildHeavyDiesel, buildDsDiesel, buildScuderiaSwitcher, buildDurangoSwitcher, buildSpeeder, buildFlatCar,
 } from './stock.js';
 import {
   buildK36, buildK36Tender, buildK28, buildK28Tender, buildK37, buildK37Tender, buildDSCoach, buildDSOpenAir, buildTexasSpecialLoco, buildTexasSpecialCoach,
@@ -73,7 +75,7 @@ import {
   buildShay, buildLogDisconnect, buildSnowExpress, buildSkiCoach,
   buildGulfBreeze, buildCanopyCar, buildBluebonnet, buildBluebonnetTender,
   buildRDC, buildReefer, buildStockCar, buildChipHopper, buildObservation,
-  buildBullet, buildBulletCar, buildHiTechLoco, buildHiTechCar,
+  buildBullet, buildBulletCar, buildBulletTail, buildHiTechLoco, buildHiTechCar, buildHiTechTail,
 } from './stock3.js';
 import { buildRiverAndBay, buildHarbor } from './river.js';
 import { buildPassengerShips } from './ships.js';
@@ -81,6 +83,8 @@ import { buildSpyHq } from './spyhq.js';
 import { buildRoads } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
+import { createBadges } from './badges.js';
+import { planMtnRoad, buildMtnRoad } from './mtnroad.js';
 import { buildHadleyPark } from './hadleypark.js';
 import { buildSignals } from './signals.js';
 import { buildTurntable, buildRoundhouse } from './turntable.js';
@@ -121,6 +125,11 @@ import { buildAmtrak } from './amtrak.js';
 import { buildAmtrakLounge } from './amtraklounge.js';
 import { buildSleeperBerth } from './sleeperberth.js';
 import { attachCabInterior, CAB_EYE } from './cabinterior.js';
+import { buildTaxi, inTaxiArea } from './taxi.js';
+import { createTaxiMap } from './taximap.js';
+import { buildLamy } from './lamy.js';
+import { buildFanZone } from './fanzone.js';
+import { TEAMS as COTA_TEAMS } from './cotarace.js';
 import { buildBulletLounge } from './bulletlounge.js';
 import { buildMining } from './mining.js';
 import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js';
@@ -180,7 +189,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -527,6 +536,7 @@ function pickSidingSites() {
   for (const sp of SPURS) avoid.push({ x: sp.junction[0], z: sp.junction[1], r: 70 }, { x: sp.joinPoint[0], z: sp.joinPoint[1], r: 70 });
   avoid.push({ x: TT_LEAD.junction[0], z: TT_LEAD.junction[1], r: 70 });
   for (const t of TRESTLES) avoid.push({ x: t.x, z: t.z, r: t.r + 12 });
+  avoid.push({ x: 450, z: -257, r: 260 });                              // Lamy has its own siding (below)
   for (const t of TUNNELS) avoid.push({ x: t.x1, z: t.z1, r: t.r * 2 + 20 }, { x: t.x2, z: t.z2, r: t.r * 2 + 20 });
   // downtown Austin: buildings stand right beside the rails there — no room for a siding
   for (const [lo, hi] of AUSTIN_GRID.rail) {
@@ -566,8 +576,17 @@ function nearestStationName(x, z) {
   }
   return best;
 }
-const sidings = pickSidingSites().map((sEntry, i) => {
-  const off = SIDING_OFFSET, len = SIDING_LEN;
+// Lamy, New Mexico (lamy.js): a longer siding past the depot platform, for the Amtrak-type trains only.
+// It leaves the main east of the depot and rejoins west of it; the platform stands beside it.
+const LAMY_AT = [450, -257];
+const lamySite = (() => {
+  const a = tableWB.closestS(660, -244), b = tableWB.closestS(300, -267);
+  const s0 = wrap(b - a, tableWB.L) < 600 ? a : b;                     // whichever end the westbound train meets first
+  return { s: s0, len: 360, name: 'Lamy Siding', lamy: true };
+})();
+const sidings = [...pickSidingSites(), lamySite].map((site, i) => {
+  const sEntry = site.s ?? site;
+  const off = SIDING_OFFSET, len = site.len ?? SIDING_LEN;
   const pts = [];
   // lead-in sampled on the main so the turnout leaves it dead straight
   const fixed = [sharedRun(tableWB, sEntry, 60, pts)];
@@ -596,7 +615,7 @@ const sidings = pickSidingSites().map((sEntry, i) => {
   const mid = new THREE.Vector3();
   leftOffset(tableWB, sEntry + len * 0.5, off, mid);
   const sd = {
-    id: 'siding' + i, name: nearestStationName(mid.x, mid.z) + ' Siding',
+    id: 'siding' + i, name: site.name || nearestStationName(mid.x, mid.z) + ' Siding', lamy: !!site.lamy,
     table, sEntryMain: sEntry, sEntrySiding, sExitSiding, parkS,
     joinSiding: sExitSiding, joinMainS: wrap(sEntry + len, tableWB.L),
     fit: len - 2 * SIDING_EASE - 12,   // longest train (m) that parks clear of the main here
@@ -776,6 +795,14 @@ const dsRiver = buildDsRiver(dsRail);
 dsRiver.table = new OpenTrack(dsRiver.pts.filter((_, i) => i % 6 === 0 || i === dsRiver.pts.length - 1), Math.round(dsRiver.pts.length * 6 / 4), false,
   { polyline: { x: dsRiver.pts.map((q) => q[0]), y: dsRiver.pts.map((q) => q[1]), z: dsRiver.pts.map((q) => q[2]) } });
 TrackTable.allOpen.pop();                                           // (a river is not a railway)
+// the High Line: a line along the track where the ledge is, so the ground can be cut into a cliff beside it
+const dsCliff = (() => {
+  const H = dsRail.highLine, pts = [];
+  for (let s = H.s0; s <= H.s1; s += 6) pts.push(dsRail.at(s));
+  const table = new OpenTrack(pts, Math.round((H.s1 - H.s0) / 2), false, { polyline: { x: pts.map((q) => q[0]), y: pts.map((q) => q[1]), z: pts.map((q) => q[2]) } });
+  TrackTable.allOpen.pop();
+  return { table, k: (s) => H.k(H.s0 + s) };
+})();
 // names for the diagnostics (TCNM.diag) and the dispatcher's boards
 for (const [k, t] of Object.entries(tablesByRoute)) t.name = k;
 tableEB.name = 'main-eb'; tableHeritage.name = 'heritage';
@@ -787,7 +814,12 @@ spurs.forEach((sp, i) => { sp.table.name = 'spur-' + (sp.id || sp.name || i + 1)
 yards.forEach((y, i) => { y.table.name = 'yard-' + (y.name || i + 1); });
 eagleYard.forEach((y) => { y.table.name = 'eagle-yard-' + y.name; });
 sidings.forEach((sd, i) => { sd.table.name = 'siding-' + (i + 1); });
-initWorld([tableWB, tableEB, tableShort, tableHigh,
+// the mountain road from Eagle Pass Summit to Durango: beside the main line, then round below the D&S loop to the depot
+const mtnRoadPlan = planMtnRoad(tableWB, [tableEB, tableShort, tableHigh, tableSummit, tableTelluride, tableUtahMain, ...Object.values(dsLay)], {
+  from: [-1880, 140], leave: [-4343, -862],
+  via: [[-4400, -960, 43.2], [-4440, -1085, 45.3], [-4560, -1128, 45.25], [-4690, -1165, 45.3]],
+});
+initWorld([mtnRoadPlan.table, tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
   ...Object.values(dsLay).filter((t) => t !== tableSilverton), tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
@@ -795,7 +827,7 @@ initWorld([tableWB, tableEB, tableShort, tableHigh,
   ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
   ...specialYards.flatMap(y => y.tables),
-  ...sidings.map(s => s.table), tableHeart], riverTable, { dsRiver, dsMine: (() => { const q = dsRail.place.silverton.town(-80, 200); return { x: q[0], z: q[1], top: dsRail.place.silverton.y + 44, slope: 0.78, r: 60 }; })() });
+  ...sidings.map(s => s.table), tableHeart], riverTable, { dsRiver, dsCliff, dsMine: (() => { const q = dsRail.place.silverton.town(-80, 200); return { x: q[0], z: q[1], top: dsRail.place.silverton.y + 44, slope: 0.78, r: 60 }; })() });
 
 status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
@@ -902,6 +934,48 @@ status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
 status('Paving Circuit of the Americas…'); await breathe();
 const cotaFx = buildCota(scene);
+// 🏁 near the circuit: a timing board on the screen, and the big moments as messages
+const cotaBoardEl = (() => {
+  const st = document.createElement('style');
+  st.textContent = `#cota-board { position: fixed; right: 12px; top: 110px; z-index: 30; width: 250px; font-family: "Segoe UI", Verdana, sans-serif; color: #fff; background: rgba(11,15,23,0.86); border: 1px solid #2c3a55; border-radius: 10px; overflow: hidden; display: none; font-size: 12.5px; pointer-events: none; }
+    #cota-board .h { background: #c8102e; padding: 6px 10px; font-weight: 800; display: flex; justify-content: space-between; }
+    #cota-board .r { display: flex; align-items: center; gap: 6px; padding: 2px 8px; }
+    #cota-board .r:nth-child(odd) { background: rgba(255,255,255,0.04); }
+    #cota-board .p { width: 18px; text-align: right; color: #9fb0cc; }
+    #cota-board .c { width: 4px; height: 13px; border-radius: 2px; }
+    #cota-board .n { width: 38px; font-weight: 800; }
+    #cota-board .g { flex: 1; text-align: right; }
+    #cota-board .t { width: 15px; height: 15px; border-radius: 50%; color: #111; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    #cota-board .e { padding: 6px 10px; background: #1b2a6b; font-size: 12px; line-height: 1.35; }
+    #cota-board .lights { display: flex; gap: 6px; justify-content: center; padding: 6px; background: #000; }
+    #cota-board .lights i { width: 16px; height: 16px; border-radius: 50%; background: #2a0606; }
+    #cota-board .lights i.on { background: #ff2a1a; box-shadow: 0 0 8px #ff2a1a; }`;
+  document.head.appendChild(st);
+  const el = document.createElement('div'); el.id = 'cota-board'; document.body.appendChild(el);
+  return el;
+})();
+let cotaBoardT = 0;
+function cotaBoard(show) {
+  if (!show) { if (cotaBoardEl.style.display !== 'none') cotaBoardEl.style.display = 'none'; return; }
+  cotaBoardEl.style.display = 'block';
+  if ((cotaBoardT -= 1 / 60) > 0) return;
+  cotaBoardT = 0.25;
+  const R = cotaFx.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
+  const head = R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
+  const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
+  let html = `<div class="h"><span>🏁 COTA GRAND PRIX</span><span>${head}</span></div>`;
+  if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
+  html += R.order().slice(0, 20).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
+  const ev = R.events.slice(-2).map((e) => e.text).join('<br>');
+  if (ev) html += `<div class="e">${ev}</div>`;
+  cotaBoardEl.innerHTML = html;
+}
+cotaFx.onEvent((text, kind) => {
+  player.worldPos(_v1);
+  if (Math.hypot(_v1.x - cotaFx.center.x, _v1.z - cotaFx.center.z) > 1900) return;
+  if (kind === 'start') toast("🚦 IT'S LIGHTS OUT AND AWAY WE GO!", 5000);
+  else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
+});
 let cotaRail = null;
 {
   const sJ = tableUtahMain.closestS(7900, -750);
@@ -1000,6 +1074,7 @@ status('Raising the Chapel at Wimberley…'); await breathe();
 const wimberleyFx = buildWimberley(scene);
 status('Building Houston and Galveston…'); await breathe();
 const houstonFx = buildHouston(scene);
+houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
 const aspenFx = buildAspen(scene);
 status('Stringing the cable to Jack\'s Aspen Lodge…'); await breathe();
@@ -1011,6 +1086,12 @@ const golfFx = buildGolf(scene);
 status('Waxing the karts at New Braunfels Speedway…'); await breathe();
 const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Motors…'); await breathe();
+const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
+const taxiFx = buildTaxi(scene, { heightAt, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
+const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
+// the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
+const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
+roadsFx.tables.push(mtnRoadFx.table);          // you can drive it like any other road
 const carsFx = buildCars(scene, roadsFx.tables);
 // Phase 4: New York street grid + yellow cabs join the driveable car system
 carsFx.registerRoads(newYorkFx.roadTables || []);
@@ -1305,7 +1386,7 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
+  ...houstonFx.places, ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
   ...museumFx.places,
@@ -2196,6 +2277,11 @@ class SidingController {
     this.phase = 'pullin';
     this.waitT = 0;
     this.stopS = clamp(siding.parkS, 6, train.track.L - 4);
+    if (siding.lamy) {                                 // a station call: stop with the middle of the train at the middle of the platform
+      const p = lamyFx.places[0], mid = train.track.closestS(p.x, p.z);
+      this.stopS = clamp(mid + train.length / 2, 6, this.stopS);
+      this.dwell = 22;
+    }
   }
   clearToGo() {
     const L = tableWB.L;
@@ -2206,6 +2292,7 @@ class SidingController {
       if (t === this.train || t.track !== tableWB) continue;
       if (t.v > 0.3 && wrap(this.siding.joinMainS - t.sFront, L) < clear) return false;
     }
+    if (this.dwell && this.waitT < this.dwell) return false;            // station time
     if (this.waitT > 90) return true; // hard cap — never stuck forever even if signals stay red
     // 2) and hold until the block signal protecting our re-entry shows green (respects the 45s hold)
     const m = nextSignalAhead(tableWB, this.siding.joinMainS, 460);
@@ -2259,6 +2346,7 @@ function yieldJunctionAhead(train, maxDist) {
   for (const j of junctions) {
     if (j.kind !== 'siding' && j.kind !== 'branch') continue;
     if (j.kind === 'siding' && train.length > j.siding.fit) continue; // too long to clear the main here
+    if (j.kind === 'siding' && j.siding.lamy) continue;                // the Lamy siding is for the passenger trains that call there
     for (const en of j.entries) {
       if (en.table !== train.track) continue;
       const d = wrap(en.s - train.sFront, train.track.L);
@@ -2284,7 +2372,9 @@ function announceYield(e, chaser, pick) {
   else if (nearPlayer(pick.j.x, pick.j.z)) toast(`🚦 ${localName} pulls aside for the ${chaserName}.`);
 }
 
+let lamyJ = null;
 function updateYielding(dt) {
+  if (!lamyJ) lamyJ = junctions.find((j) => j.kind === 'siding' && j.siding.lamy) || null;
   for (const e of trains) {
     const train = e.train;
     // finish or abandon a throw already in progress
@@ -2302,6 +2392,16 @@ function updateYielding(dt) {
     }
     if (e._yieldCooldown > 0) e._yieldCooldown -= dt;
 
+    // Lamy: a train that calls there takes the siding to the platform (if it fits and the siding is empty)
+    if (lamyJ && !e._yieldJ && !e.yardOrder && train.track === tableWB && e.controller instanceof NpcController && stopsAtLamy(e.def) && train.length <= lamyJ.siding.fit) {
+      const en = lamyJ.entries.find((q) => q.table === tableWB), d = en ? wrap(en.s - train.sFront, tableWB.L) : Infinity;
+      const busy = byTable.get(lamyJ.siding.table);
+      if (d > 18 && d < 150 && !(busy && busy.length) && !trains.some((o) => o !== e && o._yieldJ === lamyJ)) {
+        setJunction(lamyJ, 'branch', true); e._yieldJ = lamyJ; e._yieldT = 0;
+        if (nearPlayer(lamyJ.x, lamyJ.z, 260)) toast(`🚉 ${e.def.name} is pulling into Lamy.`);
+        continue;
+      }
+    }
     // only a cruising autopilot train on the main may decide to yield
     if (!(e.controller instanceof NpcController) || e.yardOrder) continue;
     if (train.track !== tableWB || e._yieldJ || e._yieldCooldown > 0) continue;
@@ -2388,7 +2488,7 @@ const ROSTER = [
   },
   {
     id: 'bullet', name: 'Lone Star Bullet', desc: '🚄 Express service — board for a station-to-station ride!', color: '#1f5fd6',
-    make: () => [buildBullet(), buildBulletCar(), buildBulletCar(), buildBulletCar()],
+    make: () => [buildBullet(), buildBulletCar(), buildBulletCar(), buildBulletTail()],
     opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32, mainOnly: true, bulletExpress: true,
   },
   {
@@ -2400,6 +2500,11 @@ const ROSTER = [
     id: 'grandprix', name: 'Grand Prix Express', desc: 'Race cars to the track!', color: '#d42a2a',
     make: () => [buildF1Loco(), buildF1Carrier(0), buildF1Carrier(1), buildF1Carrier(2)],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 24 }, cruise: 20,
+  },
+  {
+    id: 'scuderia', name: 'Scuderia Switcher', desc: 'The red and white team engine — earn it at the COTA fan zone', color: '#b8121c', locked: true,
+    make: () => [buildScuderiaSwitcher(), buildF1Carrier(0), buildF1Carrier(1), buildBoxcar(0xb8121c), buildCaboose(0xb8121c)],
+    opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 20 }, cruise: 16,
   },
   {
     id: 'crusher', name: 'Texas Crusher', desc: 'Monster trucks to the arena!', color: '#e8431f',
@@ -2585,7 +2690,7 @@ const ROSTER = [
   {
     id: 'quantum', name: 'Quantum Express', desc: '🚀 Futures #1 — neon high-tech set', color: '#a855f7',
     locked: true, eventId: 'future',
-    make: () => [buildHiTechLoco(), buildHiTechCar(), buildHiTechCar(), buildHiTechCar(), buildHiTechCar()],
+    make: () => [buildHiTechLoco(), buildHiTechCar(), buildHiTechCar(), buildHiTechCar(), buildHiTechTail()],
     opts: { maxAccel: 1.15, maxBrake: 2.3, maxSpeed: 30 }, cruise: 26,
   },
   {
@@ -3979,10 +4084,22 @@ function stopsFor(table, len) {
 // The station stops an autopilot gets on `table`. A train from the automatic spawner
 // may carry a plan (e.autoPlan) that keeps only some stations: when trains leave a
 // few seconds apart, a line where every train stops everywhere cannot carry them.
+// Lamy, New Mexico is a stop for the long-distance passenger trains only (the Amtrak-type ones):
+// the Charger and Genesis trains, the Superliners, the Texas Eagle. Everything else runs through.
+const LAMY_TRAINS = /amtrak|texas eagle|superliner|charger|genesis|airo/i;
+const stopsAtLamy = (def) => !!def && (LAMY_TRAINS.test(def.name || '') || ['charger', 'eagle', 'longsuper', 'e-genesis', 'e-charger'].includes(def.id));
+function withLamy(stops, table, len, def) {
+  if (!stopsAtLamy(def) || stops.some((st) => st.name === 'Lamy')) return stops;
+  const p = lamyFx.places[0], s = table.closestS(p.x, p.z);
+  table.posAt(s, _stopProbe);
+  if (Math.hypot(_stopProbe.x - p.x, _stopProbe.z - p.z) > 26) return stops;
+  return [...stops, { name: 'Lamy', s: s + len / 2 }].sort((a, b) => a.s - b.s);
+}
 function stopsForEntry(e, table, len) {
   let stops = (table.__stops && table.__stops.length >= 2)
     ? table.__stops.map((st) => ({ name: st.name, s: st.s + len / 2 }))
     : stopsFor(table, len);
+  stops = withLamy(stops, table, len, e && e.def);
   if (e && e.yardOrder && e.yardOrder.type === 'rest') return [];          // going to rest: straight to the yard
   const plan = e && e.autoPlan;
   if (plan && plan.keep < 1) {
@@ -4033,6 +4150,7 @@ function placeConsist(name, cars, def, table, sFront) {
   const entry = { train, def, controller: null };
   trains.push(entry);
   if (IS_MP) mpShareLocalTrain(entry, true);
+  if (badgesFx) badgesFx.count('spawned');
   return entry;
 }
 
@@ -4341,6 +4459,65 @@ function yardSummary() {
     for (const t of y.tracks) free += Math.max(0, yardStopS(t) - t.lo);
     return { key: y.key, name: y.name, kind: y.kind, resting, free: Math.round(free), tracks: y.tracks.length };
   });
+}
+
+// --- no train blocks the line ------------------------------------------------------------
+// A train that has stood still for two minutes is first given a fresh driver and told to go; if it is
+// still standing a little later it takes itself off the line: a train you spawned goes back to the
+// roundhouse, one of the railroad's own trains is set down again on a clear stretch of its line.
+// Left alone: the train you are on or standing beside, trains kept in a yard, a train that has a
+// siding or spur to itself, friends' trains, and the Durango & Silverton's own trains (that railroad
+// has its own dispatcher).
+const STALL_AFTER = 120, STALL_GRACE = 25, STALL_NEAR = 70;
+const _stallP = new THREE.Vector3();
+const serviceTables = new Set();          // lines that trains run on; any other track is a siding, a spur or a yard
+let stalledGone = 0, stalledMoved = 0;
+function stallParkedOk(e) {
+  const t = e.train.table;
+  if (!t) return false;
+  if (t.__yardFlat || t.__yardBody || yardTrackOf(t)) return true;
+  if (t.__siding || !serviceTables.has(t)) { const arr = byTable.get(t); return !arr || arr.length <= 1; }
+  return false;
+}
+// set a train down again on a clear stretch of the line it is on
+function stallRelocate(e) {
+  const tr = e.train, t = tr.table, len = tr.length + 12;
+  for (let k = 1; k < 16; k++) {
+    let sNew = tr.sFront + (t.L * k) / 16;
+    if (t.open) { sNew = len + ((sNew - len) % Math.max(1, t.L - len - 20)); if (!(sNew > len && sNew < t.L - 10)) continue; }
+    else sNew = wrap(sNew, t.L);
+    if (!clearanceOk(t, sNew, len + 60)) continue;
+    tr.sFront = sNew; tr.v = 0; tr.link = null; tr.place();
+    return true;
+  }
+  return false;
+}
+function updateStalled(dt) {
+  player.worldPos(_stallP);
+  for (let i = trains.length - 1; i >= 0; i--) {
+    const e = trains[i], tr = e.train;
+    if (e.controller && Math.abs(tr.v) > 2 && tr.table) serviceTables.add(tr.table);
+    if (e === activeEntry || e.mpRemote || e.dsAi) { e.stillFor = 0; e.nudged = false; continue; }
+    if (Math.abs(tr.v) > 0.25) { e.stillFor = 0; e.nudged = false; continue; }
+    const c0 = tr.cars[0] && tr.cars[0].group.position;
+    if (c0 && Math.hypot(c0.x - _stallP.x, c0.z - _stallP.z) < STALL_NEAR + tr.length) continue;   // you are right there: the clock waits
+    e.stillFor = (e.stillFor || 0) + dt;
+    if (e.stillFor < STALL_AFTER) continue;
+    if (stallParkedOk(e)) { e.stillFor = STALL_AFTER; e.nudged = false; continue; }
+    if (e.permanent && !e.controller) { e.stillFor = STALL_AFTER; continue; }      // a display train: it has no driver and is not ours to move
+    if (!e.nudged) {                                   // first: get going again
+      e.nudged = true; e.stillFor = STALL_AFTER - STALL_GRACE;
+      if (!e.permanent) {
+        if (e.resting) e.resting = null;
+        if (!(e.yardOrder && e.yardOrder.type === 'rest')) clearYardOrder(e);
+        e.controller = autopilotFor(e, tr, tr.track);
+      }
+      continue;
+    }
+    e.stillFor = 0; e.nudged = false;
+    if (e.permanent) { if (stallRelocate(e)) stalledMoved++; }
+    else { stalledGone++; removeTrain(e, { silent: true }); }
+  }
 }
 
 let yardClock = 0, yardWakeGap = 0;
@@ -5283,8 +5460,8 @@ for (const ln of arkansasFx.lines) {
 
 // --- more ambient NPC trains: self-driving services all over the network -------
 // stops for a loop: real stations on this table, or two generic loop points
-function npcStops(table, len) {
-  const ss = stopsFor(table, len);
+function npcStops(table, len, def) {
+  const ss = withLamy(stopsFor(table, len), table, len, def);
   if (ss.length >= 2) return ss;
   return [{ name: 'Loop A', s: len / 2 + 5 }, { name: 'Loop B', s: table.L * 0.5 }];
 }
@@ -5318,7 +5495,7 @@ NPC_TRAINS.forEach((spec, i) => {
   const sFront = wrap(spec.table.L * spec.startFrac, spec.table.L);
   const train = new Train(spec.name, spec.table, cars, sFront, { maxSpeed: spec.maxSpeed });
   train.addToScene(scene);
-  const controller = new NpcController(train, npcStops(spec.table, train.length), { cruise: spec.cruise, dwell: 10 + (i % 3) * 5 });
+  const controller = new NpcController(train, npcStops(spec.table, train.length, spec), { cruise: spec.cruise, dwell: 10 + (i % 3) * 5 });
   trains.push({
     train, controller, permanent: true,
     def: { id: 'npc-' + i, name: spec.name, desc: 'Scheduled service', color: spec.color, cruise: spec.cruise },
@@ -6159,11 +6336,11 @@ player.applyLook(look);
 let charPosing = false;   // true while the Character Creator is open (you spin in place)
 
 // --- your size: restore the size you last chose ([ / ] keys change it live) ----
-const savedScale = parseFloat(localStorage.getItem('tcnm_scale'));
+const savedScale = parseFloat(localStorage.getItem('tcnm_scale2'));
 if (savedScale > 0) player.setScale(savedScale);
 function resizePlayer(factor) {
   const s = player.setScale(player.scale * factor);
-  try { localStorage.setItem('tcnm_scale', s); } catch (e) { /* full / blocked */ }
+  try { localStorage.setItem('tcnm_scale2', s); } catch (e) { /* full / blocked */ }
   const tag = s >= MAX_SCALE - 1e-3 ? ' (biggest!)' : s <= MIN_SCALE + 1e-3 ? ' (tiniest!)' : '';
   toast(`${factor > 1 ? '🔼 Bigger' : '🔽 Smaller'} — you're now ${Math.round(s * 100)}% size${tag}`);
 }
@@ -6188,6 +6365,31 @@ function openCharacterMenu() {
     () => { charPosing = false; rig.wantDist = 8; });
 }
 initCharacterMenu();
+// 👕 the shirt from the Lights Out Shop at COTA: black, with the words printed on the front
+let _shirtDecal = null;
+function setLightsOutShirt(on) {
+  const chest = player.rig && player.rig.chest;
+  if (!chest) return;
+  if (_shirtDecal) { chest.remove(_shirtDecal); _shirtDecal = null; }
+  if (on) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+    const g = c.getContext('2d');
+    g.fillStyle = '#15161a'; g.fillRect(0, 0, 512, 320);
+    g.fillStyle = '#e8322b'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(96 + k * 80, 52, 26, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = 'bold 58px "Segoe UI", Verdana, sans-serif';
+    g.fillText("IT'S LIGHTS OUT", 256, 158); g.fillText('AND AWAY WE GO', 256, 232);
+    g.fillStyle = '#e8322b'; g.fillRect(96, 262, 320, 10);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    // on the front of the chest, just proud of the shirt
+    const box = new THREE.Box3();
+    for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
+    const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
+    _shirtDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false }));
+    _shirtDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+    chest.add(_shirtDecal);
+  }
+}
+if (look.lightsOut) setLightsOutShirt(true);
 setCharacterUnlocks([...accessoriesUnlocked]);
 initCharacterButton(openCharacterMenu);
 // holdable items bar (pickaxe, ores, …)
@@ -6387,6 +6589,8 @@ function exitVegasWatch() {
 
 // --- Six Flags rides: hop onto a moving gondola / horse / coaster car ---------
 let fairRide = null;   // { ride, mount } while you're aboard a ride
+let badgesFx = null;   // badges.js, made on the first frame
+const _bw = new THREE.Vector3();
 
 function boardRide(ride) {
   // climb onto whichever seat is nearest you right now (so the Ferris wheel
@@ -6430,6 +6634,29 @@ function exitRide() {
   fairRide = null;
   setMode('walk');
   toast(`${ride.emoji} Hope you had fun on the ${ride.name}!`, 3500);
+}
+
+// 🚕 Z: the taxi's pin map. On foot downtown: drop the pin where it should pick you up. In the taxi:
+// drop the pin where you want to go.
+const taxiMap = createTaxiMap({
+  snap: (x, z) => taxiFx.snap(x, z),
+  getPlayer: () => { player.worldPos(_v2); return { x: _v2.x, z: _v2.z }; },
+  getTaxi: () => taxiFx.pos,
+});
+function taxiDropoff() {
+  taxiMap.show('dropoff', null, (p) => { if (taxiFx.goTo(p.x, p.z)) toast('🚕 On our way. Press Z to change the pin, E to get out.', 4500); });
+}
+function taxiKey() {
+  if (taxiMap.isOpen()) { taxiMap.close(); return; }
+  if (fairRide && fairRide.ride === taxiFx.ride) { taxiDropoff(); return; }
+  if (mode !== 'walk') { toast('🚕 Hop off first, then press Z downtown in Austin for a driverless taxi.'); return; }
+  player.worldPos(_v1);
+  if (!inTaxiArea(_v1.x, _v1.z)) { toast('🚕 Driverless taxis only run in downtown Austin. Go there and press Z.', 4500); return; }
+  if (taxiFx.state === 'coming' || taxiFx.state === 'waiting') { toast('🚕 Your taxi is already on its way. Look for the white car with the teal band.', 4500); return; }
+  taxiMap.show('pickup', { x: _v1.x, z: _v1.z }, (p) => {
+    const r = taxiFx.call(p.x, p.z);
+    toast(r === 'ok' ? '🚕 A driverless taxi is on its way to your pin.' : '🚕 The taxi could not come just now. Try again in a moment.', 4500);
+  });
 }
 
 // --- 🛏 Texas Eagle sleeper berth: climb in aboard the train and you teleport
@@ -6622,7 +6849,7 @@ function enterBerth(car) {
   // a parked train (you spawned it but aren't driving) gets put on autopilot.
   let autopilot = false;
   if (!entry.controller) {
-    entry.controller = new NpcController(train, npcStops(train.table, train.length),
+    entry.controller = new NpcController(train, npcStops(train.table, train.length, entry.def),
       { cruise: (entry.def && entry.def.cruise) || 18, dwell: 16 });
     autopilot = true;
   }
@@ -7839,6 +8066,7 @@ const autoSpawner = createAutoSpawner({
 let sTapAt = 0;
 let dTapAt = 0;
 window.addEventListener('keydown', (e) => {
+  if (taxiMap.isOpen()) { if (e.code === 'Escape' || e.code === 'KeyZ') taxiMap.close(); else if (e.code === 'Enter' || e.code === 'NumpadEnter') taxiMap.confirm(); e.preventDefault(); return; }
   // Room chat / any text field: don't drive the train while typing
   const typing = isChatFocused()
     || (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable));
@@ -7894,6 +8122,10 @@ window.addEventListener('keydown', (e) => {
   // 🚦 automatic train spawner. (While you fly a plane yourself, N is anti-stall.)
   if (e.code === 'KeyN' && !(mode === 'fly' && flight && flight.manual)) { autoSpawner.toggle(); return; }
   if (e.code === 'KeyU') { hideUi.toggle(); return; }         // 👁 Hide / show UI
+  if (e.code === 'KeyI' && badgesFx) { badgesFx.toggle(); return; }   // 🏅 your badges
+  if (e.code === 'KeyZ') { taxiKey(); return; }                       // 🚕 driverless taxi (downtown Austin)
+  if (e.code === 'KeyO') { trainCheck(); return; }                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
+  if (e.code === 'Escape' && badgesFx && badgesFx.isOpen()) { badgesFx.close(); return; }
   if (e.code === 'KeyK') { summonBirthdayTrain(); return; }   // 🎂 Birthday Train
   if (e.code === 'KeyL') { toggleDsRadio(); return; }         // 📻 the Durango & Silverton's radio
   if (e.code === 'KeyY') { boardAmerica250(); return; }       // 🇺🇸 Liberty Bullet (it was on L)
@@ -7988,6 +8220,7 @@ window.addEventListener('keydown', (e) => {
       else if (activeEntry.def && activeEntry.def.isAmerica250) patrioticHorn();
       else if (train.loco.isSteam) steamWhistle();
       else dieselHorn();
+      if (badgesFx) badgesFx.count('horn');
     }
     if (e.code === 'KeyT') toggleAutopilot();
     if (e.code === 'KeyJ') {
@@ -8545,6 +8778,26 @@ function scanInteractions() {
       nearestAction = { label: '🏎 Press E — watch the Las Vegas Grand Prix', go: startVegasWatch };
     }
   }
+  if (Math.hypot(cotaFx.shop.x - _pw.x, cotaFx.shop.z - _pw.z) < 6 && 6 < bestD + 6) {
+    bestD = Math.min(bestD, Math.hypot(cotaFx.shop.x - _pw.x, cotaFx.shop.z - _pw.z));
+    nearestAction = look.lightsOut
+      ? { label: '👕 Press E — take off the Lights Out shirt', go: () => { look.lightsOut = false; setLightsOutShirt(false); player.applyLook({ shirt: look.shirtBefore ?? DEFAULT_LOOK.shirt }); look.shirt = look.shirtBefore ?? DEFAULT_LOOK.shirt; saveLook(); toast('👕 Back in your own shirt.'); } }
+      : { label: '👕 Press E — get the "It\'s lights out and away we go" shirt', go: () => { look.shirtBefore = look.shirt; look.shirt = 0x15161a; look.lightsOut = true; player.applyLook(look); setLightsOutShirt(true); saveLook(); toast("👕 Here's your shirt: IT'S LIGHTS OUT AND AWAY WE GO!", 5000); if (badgesFx) badgesFx.earn('shirt'); } };
+  }
+  { const d = mtnRoadFx.near(_pw.x, _pw.z);
+    if (d != null && d < 7 && d < bestD) { bestD = d; nearestAction = { label: `🚌 Press E — take the electric bus to ${mtnRoadFx.next}`, go: () => { boardRide(mtnRoadFx.ride); mtnRoadFx.leaveSoon(5); } }; } }
+  for (const sh of [{ ...houstonFx.city.shop, team: 'T Racing' }, { ...austinFanFx.shop, team: 'Scuderia' }]) {      // team shops: race helmet and suit
+    const d = Math.hypot(sh.x - _pw.x, sh.z - _pw.z);
+    if (d < 6 && d < bestD) {
+      bestD = d;
+      nearestAction = look.tKit === sh.team
+        ? { label: `🏁 Press E — change out of the ${sh.team} helmet and suit`, go: () => { const b = look.kitBefore || {}; Object.assign(look, { shirt: b.shirt ?? DEFAULT_LOOK.shirt, pants: b.pants ?? DEFAULT_LOOK.pants, hatStyle: b.hatStyle ?? DEFAULT_LOOK.hatStyle, hatColor: b.hatColor ?? DEFAULT_LOOK.hatColor, tKit: false }); player.applyLook(look); saveLook(); toast('🏁 Back in your own clothes.'); } }
+        : { label: `🏁 Press E — get the ${sh.team} helmet and race suit`, go: () => { if (!look.tKit) look.kitBefore = { shirt: look.shirt, pants: look.pants, hatStyle: look.hatStyle, hatColor: look.hatColor }; Object.assign(look, { shirt: sh.suit, pants: sh.suit, hatStyle: 'racing', hatColor: sh.trim, tKit: sh.team }); player.applyLook(look); saveLook(); toast(`🏁 You are in the ${sh.team} helmet and race suit!`, 5000); } };
+    }
+  }
+  { const dd = Math.hypot(lamyFx.door.x - _pw.x, lamyFx.door.z - _pw.z); if (dd < 7 && dd < bestD) { bestD = dd; nearestAction = { label: '🛏 Press E — sleep in the Lamy rail car', go: () => { boardRide(lamyFx.ride); toast('🛏 Good night from Lamy, New Mexico. Press E to get up.', 5000); } }; } }
+  { const w = houstonFx.city.standing; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 10 && d < bestD) { bestD = d; nearestAction = { label: `🚋 Press E — ride the red tram (next stop: ${w.next})`, go: () => { boardRide(houstonFx.city.ride); toast('🚋 The tram goes round downtown Houston. Press E to get off.', 5000); } }; } } }
+  { const w = taxiFx.waitingAt; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 7 && d < bestD) { bestD = d; nearestAction = { label: '🚕 Press E — get in the driverless taxi', go: () => { boardRide(taxiFx.ride); taxiDropoff(); } }; } } }
   for (const d of cotaFx.drivers) {
     const dist = Math.hypot(d.x - _pw.x, d.z - _pw.z);
     if (dist < 5.5 && dist < bestD) {
@@ -9221,7 +9474,7 @@ function checkUnlocks(dt) {
       toast(`🌟 You discovered ${spot.name}! It's in your teleport menu now (G).`);
     }
   }
-  for (const zone of [...attractionsFx.unlockZones, ...(legoFx.unlockZones || []), ...(hadleyFx.unlockZones || [])]) {
+  for (const zone of [...attractionsFx.unlockZones, ...(legoFx.unlockZones || []), ...(hadleyFx.unlockZones || []), ...(cotaFx.unlockZones || [])]) {
     if (unlocked.has(zone.defId)) continue;
     if (Math.hypot(zone.x - _pw.x, zone.z - _pw.z) < zone.r) {
       unlocked.add(zone.defId);
@@ -9532,6 +9785,37 @@ const BB = (m) => { try { localStorage.tcnm_bb = m + '|' + bbFrame; } catch (err
 // console, and stash a short history in localStorage for a post-mortem.
 let _frameErrCount = 0;
 const _seenFrameErr = new Set();
+// 🔎 O: a plain-words check of whether the trains near you are really being drawn, and if not, why.
+function trainCheck() {
+  player.worldPos(_pw);
+  let trainsNear = 0, cars = 0, parts = 0, drawn = 0, far = 0, loose = 0, nearest = Infinity, ds = 0, dsDrawn = 0;
+  for (const e of trains) {
+    const isDs = !!(e.def && String(e.def.id).startsWith('ds-'));
+    const p = e.train.cars[0] && e.train.cars[0].group.position;
+    if (!p) continue;
+    const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
+    if (d > 1200) continue;
+    trainsNear++; nearest = Math.min(nearest, d);
+    for (const c of e.train.cars) {
+      cars++;
+      let root = c.group; while (root.parent) root = root.parent;
+      if (root !== scene) loose++;
+      c.group.traverse((o) => {
+        if (!o.isMesh) return;
+        parts++; if (isDs) ds++;
+        if (o.visible) { drawn++; if (isDs) dsDrawn++; } else if (o.__far) far++;
+      });
+    }
+  }
+  const miss = parts - drawn;
+  let why = 'everything near you is being drawn';
+  if (!trainsNear) why = 'there are no trains within 1200 m of you';
+  else if (miss) why = `${miss} part${miss === 1 ? '' : 's'} not drawn` + (far ? ` (${far} switched off for distance)` : '') + (loose ? ` (${loose} car(s) not in the world)` : '');
+  const line = `🔎 ${trainsNear} train(s) near (closest ${Math.round(nearest)} m) · ${cars} cars · ${drawn}/${parts} parts drawn · Durango & Silverton ${dsDrawn}/${ds} · ${why}`;
+  toast(line, 12000);
+  console.log('TCNM train check:', line, { gfx: GFX.quality, dsClock: dsFx ? Math.round(dsFx.ops.now) : null, totalTrains: trains.length });
+}
+
 function reportFrameError(err) {
   _frameErrCount++;
   let where = '?';
@@ -9852,6 +10136,25 @@ function frame() {
 
   BB('trains');
   if (dsFx) dsFx.update(dt);
+  mtnRoadFx.update(dt);
+  taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride));
+  // badges: tell them what is going on
+  {
+    if (!badgesFx) {
+      const sil = dsRail.place.silverton.town(0, -60);
+      badgesFx = createBadges({ places: {
+        silverton: { x: sil[0], z: sil[1] }, cota: { x: cotaFx.center.x, z: cotaFx.center.z, r: 1300 },
+        waterfall: dsRiver.pool ? { x: dsRiver.pool.x, z: dsRiver.pool.z } : null, nyc: { x0: 12100, x1: 13150, z0: -7700, z1: -6800 },
+      } });
+    }
+    player.worldPos(_bw);
+    const riding = (mode === 'ride' || mode === 'inside') && player.riding ? entryOfCar(player.riding) : mode === 'drive' ? activeEntry : null;
+    badgesFx.tick(dt, {
+      mode, x: _bw.x, z: _bw.z, night: weatherFx.state.nightness, trainId: riding ? ((riding.def && riding.def.id) || 'train') : null,
+      mineRide: !!(fairRide && dsFx && dsFx.mine && fairRide.ride === dsFx.mine.ride), discovered: discovered.size,
+      busRide: !!(fairRide && fairRide.ride === mtnRoadFx.ride),
+    });
+  }
   // trains: player-driven, autopilot, and driverless runaways
   byTable.clear();
   for (const e of trains) {
@@ -9862,6 +10165,7 @@ function frame() {
   traffic.refresh(trains, dt);
   updateYards(dt);
   updateYielding(dt);
+  updateStalled(dt);
   for (const e of trains) {
     const train = e.train;
     // Friend trains: pose comes from the network — don't double-simulate physics
@@ -10085,7 +10389,11 @@ function frame() {
   roadsFx.update(dt, trains.map(e => e.train), weatherFx.state.nightness, _pw.x, _pw.z);
   BB('attractions');
   if (nearPlaces(attractionsFx)) attractionsFx.update(dt);
-  if (nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800)) cotaFx.update(dt);
+  {
+    const nearCota = nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800);
+    cotaFx.update(dt, nearCota);
+    cotaBoard(nearSpot(cotaFx.center.x, cotaFx.center.z, 1900 * 1900));
+  }
   BB('hadley');
   if (nearPlaces(hadleyFx)) hadleyFx.update(dt);
   BB('subway');
@@ -10152,7 +10460,7 @@ function frame() {
   if (nearPlaces(beachFx)) beachFx.update(dt);
   BB('hill');
   if (nearPlaces(hillFx)) hillFx.update(dt);
-  if (nearPlaces(houstonFx)) houstonFx.update(dt);
+  if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   if (nearPlaces(galvestonFx)) galvestonFx.update(dt);
   if (nearPlaces(aspenFx)) aspenFx.update(dt);
   if (mode === 'golf' || nearPlaces(golfFx)) golfFx.update(dt);
@@ -10723,9 +11031,9 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; },
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath,
-  attractionsFx, boardRide, exitRide, getFairRide: () => fairRide,
+  attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
-  get activeEntry() { return activeEntry; },
+  get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,
   get mode() { return mode; },
   wildlifeFx, headlight, nightFx, photoMode, enterDrive,
   setHeadlightMax: (v) => { headlightMax = v; },

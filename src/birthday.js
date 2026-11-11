@@ -8,6 +8,8 @@
 // confetti emitters) are tagged onto group.userData and ticked by the
 // buildBirthdayFx() controller from main.js's frame loop.
 import * as THREE from 'three';
+import { buildRoadDiesel } from './roaddiesel.js';
+import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 
@@ -58,26 +60,8 @@ function bodyMesh(parts) {
   mesh.castShadow = true;
   return mesh;
 }
-function addBogie(group, wheels, z, wheelR = 0.4) {
-  group.add(bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]));
-  for (const dz of [-0.75, 0.75]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.4, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 // a single low-poly balloon (egg-shaped head + string) merged to one mesh, hung
@@ -152,33 +136,13 @@ function bannerTexture() {
 // a cheerful streamliner: pink body, sky-blue hood, sunshine stripe, polka dots
 // painted on, a party-hat cone on the cab roof, and balloons tied to the rear.
 export function buildBirthdayLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.5, 0.4, 12), color: PINK, y: 1.05 },                 // frame deck
-    { geo: B(2.56, 0.2, 12.02), color: SUN, y: 0.82 },              // sunshine sill
-    { geo: B(2.0, 1.9, 7.6), color: SKY, y: 2.2, z: -1.4 },         // long hood
-    { geo: B(2.04, 0.36, 7.62), color: PINK, y: 2.05, z: -1.4 },    // hood band
-    { geo: roofGeo(2.04, 0.25, 7.4), color: PURPLE, y: 3.15, z: -1.4 }, // hood roof
-    { geo: B(2.5, 2.35, 1.7), color: PINK, y: 2.42, z: 3.2 },       // cab
-    { geo: B(2.0, 0.55, 0.08), color: 0x1a242e, y: 2.98, z: 4.02 },
-    { geo: B(1.2, 0.42, 0.06), color: 0x1a242e, y: 2.9, z: 2.38 },
-    { geo: roofGeo(2.56, 0.25, 1.9), color: PURPLE, y: 3.6, z: 3.2 }, // cab roof
-    { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: SUN, y: 1.88, z: 4.9 }, // nose
-    { geo: B(0.8, 0.34, 0.2), color: 0xfff6cc, y: 1.7, z: 5.62 },   // headlight
-    { geo: B(1.7, 0.85, 3.2), color: 0x6a4a8a, y: 0.55 },           // fuel tank
-    { geo: C(0.07, 0.32, 6), color: WHITE, y: 3.92, z: 2.6, rx: 1.2 }, // horn
-  ];
-  // polka dots down both sides of the hood
-  for (const s of [-1, 1]) {
+  // a real road switcher under the party paint: pink body, sunshine stripe, purple roof
+  const car = buildRoadDiesel({ length: 12, bogieSpacing: 8, color: PINK, accent: SUN, roof: PURPLE, beam: SKY, number: '1' });
+  const group = car.group;
+  const parts = [];
+  for (const s of [-1, 1]) {                       // polka dots down both sides of the hood
     let k = 0;
-    for (const z of [-4.4, -3.2, -2.0, -0.8, 0.4]) {
-      parts.push({ geo: C(0.34, 0.04, 10), color: PARTY[k % PARTY.length], x: s * 1.02, y: 2.5, z, rz: Math.PI / 2 });
-      k++;
-    }
-    // yellow grab rails
-    parts.push({ geo: B(0.05, 0.05, 7.6), color: SUN, x: s * 1.18, y: 1.95, z: -1.4 });
-    parts.push({ geo: B(0.06, 0.48, 0.95), color: 0x1a242e, x: s * 1.27, y: 2.98, z: 3.2 });
+    for (const z of [-4.5, -3.4, -2.3, -1.2, -0.1, 1.0]) parts.push({ geo: C(0.24, 0.03, 14), color: PARTY[k++ % PARTY.length], x: s * 0.95, y: 2.86, z, rz: Math.PI / 2 });
   }
   group.add(bodyMesh(parts));
   // a big striped party hat on the cab roof
@@ -187,21 +151,16 @@ export function buildBirthdayLoco() {
     { geo: C(0.18, 0.12, 10), color: SUN, y: 0.32 },
     { geo: C(0.18, 0.12, 10), color: SKY, y: 0.62 },
     { geo: sphereGeo, color: SUN, y: 1.55, sx: 0.28, sy: 0.28, sz: 0.28 },
-  ]), PART_MAT).translateX(0).translateY(4.0).translateZ(3.2));
-  addBogie(group, wheels, 4.0, 0.42);
-  addBogie(group, wheels, -4.0, 0.42);
-
+  ]), PART_MAT).translateY(3.9).translateZ(car.cabPos.z - 0.3));
   const balloons = [];
-  addBalloon(group, balloons, -0.9, 3.4, -5.3, SKY);
-  addBalloon(group, balloons, 0.9, 3.4, -5.3, PINK);
+  addBalloon(group, balloons, -0.9, 3.5, -5.0, SKY);
+  addBalloon(group, balloons, 0.9, 3.5, -5.0, PINK);
   group.userData.balloons = balloons;
   group.userData.confettiSource = { y: 4.2, halfX: 1.0, halfZ: 3.0 };
-
-  return {
-    group, wheels, length: 12, bogieSpacing: 8, topY: 4.0, isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.3, 3.2),
-    seat: { x: 1.15, y: 1.25, z: 3.0 },
-  };
+  delete car.stack; delete car.smokeType;          // confetti, not smoke
+  car.topY = 4.0;
+  car.seat = { x: 1.15, y: 1.25, z: 3.0 };
+  return car;
 }
 
 // ============================ GIANT CAKE FLATCAR ===========================

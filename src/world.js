@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
+import { flatAt as cotaFlatAt } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS } from './route.js';
@@ -27,6 +28,7 @@ export function initWorld(trackTables, riverTable, extra = {}) {
   river = riverTable || null;
   dsr = extra.dsRiver || null;
   dsMine = extra.dsMine || null;
+  dsCliff = extra.dsCliff || null;
   buildTrackGrid();
   buildDsClear();
 }
@@ -35,6 +37,9 @@ export function initWorld(trackTables, riverTable, extra = {}) {
 let dsr = null;
 // the Silverton mine (dstowns.js): { x, z, top, slope, r }, a fan of waste rock leaning on the mountain behind the town
 let dsMine = null;
+// the High Line (dsrail.js): { table along the line there, k(s) 0..1 } — a rock wall above the track on the left, a sheer drop on the right
+let dsCliff = null;
+const _ct = { x: 0, z: 0 };
 function dsCarve(h, x, z) {
   if (!dsr || !(x < DSB.x1 && x > DSB.x0 && z < DSB.z1 && z > DSB.z0)) return h;
   let out = h;
@@ -53,12 +58,25 @@ function dsCarve(h, x, z) {
     const d = Math.hypot(x - p.x, z - p.z);
     if (d < p.r + 22) out = Math.min(out, lerp(out, p.y - 2.8, 1 - smoothstep(p.r - 2, p.r + 20, d)));
   }
-  if (out < h) {                                    // never into a railway's own shelf
-    const n = nearestTrack(x, z, 26);
-    if (n && n.d < 24) out = lerp(h, out, smoothstep(17, 24, n.d));
+  // the High Line: which side of the line, and how much of a cliff
+  let cK = 0, cSide = 0, cY = 0, cD = 0;
+  if (dsCliff) {
+    const c = dsCliff.table.nearest(x, z, 48);
+    if (c) {
+      cK = dsCliff.k(c.s);
+      if (cK > 0) { dsCliff.table.tanAt(c.s, _cv); cSide = Math.sign(_cv.x * (z - c.z) - _cv.z * (x - c.x)); cY = c.y; cD = c.d; }
+    }
   }
+  if (out < h) {                                    // never into a railway's own shelf (under the High Line the drop starts at the ballast)
+    const n = nearestTrack(x, z, 26);
+    const g0 = cSide > 0 ? lerp(17, 3.4, cK) : 17, g1 = cSide > 0 ? lerp(24, 7.5, cK) : 24;
+    if (n && n.d < g1) out = lerp(h, out, smoothstep(g0, g1, n.d));
+  }
+  // …and on the other side a wall of rock goes straight up from the track
+  if (cK > 0 && cSide < 0) out = Math.max(out, cY - 0.7 + cK * 30 * smoothstep(4.2, 15, cD) * (0.85 + 0.3 * fbm(x * 0.05, z * 0.05, 2)));
   return out;
 }
+const _cv = new THREE.Vector3();
 function dsWet(x, z, pad) {                         // in (or within `pad` of) the river, its pool or its lake?
   if (!dsr) return false;
   const rn = dsr.table.nearest(x, z, 24);
@@ -243,7 +261,7 @@ export function railsNear(x, z, R) {
   const out = [];
   for (let k = 0; k < n; k++) {
     const e = NEAR[k];
-    if (e.bore) continue;
+    if (e.bore || e.t.__road) continue;
     out.push({ t: e.t, d: e.d, y: e.y, s: e.s, x: e.x, z: e.z });
   }
   return out;
@@ -517,6 +535,8 @@ export function heightRaw(x, z) {
       h = lerp(h, hy - 0.5, k);
     }
   }
+  // …and level ground along the main straight for the paddock, the grandstand and the fan zone
+  { const f = cotaFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // Eagle Pass canyon. The yard sits on the floor. A ridge stands between
   // it and the main line, and the leads bore through that ridge.
   if (x > -1850 && x < -950 && z > 250 && z < 1200) {
@@ -596,6 +616,7 @@ export function heightRaw(x, z) {
 }
 
 const OTHER_D = new Float64Array(96), OTHER_Y = new Float64Array(96);
+export const TUNNEL_INSET = 3;                 // how far in from a TUNNELS end its portal stands
 
 // final terrain height: river bed carved first, rail corridor carved last (wins);
 // then the Durango & Silverton's river, which keeps clear of every railway's shelf by itself
@@ -659,24 +680,25 @@ function heightLand(x, z) {
   for (const t of TUNNELS) {
     // leave the last stretch of each end as an open cut, so you can see
     // into the bore from outside instead of a hill plugged over the mouth
+    // the roof stops square at each portal (TUNNEL_INSET in from the ends): no dome of earth spills out over the
+    // rails in front of the mouth. structures.js builds the portal, the cutting walls, and a hole in the drawn ground there.
     const dx = t.x2 - t.x1, dz = t.z2 - t.z1;
     const L = Math.hypot(dx, dz) || 1;
-    const openCut = Math.min(26, L * 0.2);
-    // mouth 'start' or 'end' keeps that end open and roofs the other end shut
-    const inset1 = t.mouth === 'end' ? 0 : openCut;
-    const inset2 = t.mouth === 'start' ? 0 : openCut;
-    const ux = dx / L, uz = dz / L;
-    const d2 = segDist2(x, z, t.x1 + ux * inset1, t.z1 + uz * inset1, t.x2 - ux * inset2, t.z2 - uz * inset2);
-    if (d2 < t.r * t.r * 9) {
-      const k = 1 - smoothstep(t.r, t.r * 3, Math.sqrt(d2));
+    const ux = dx / L, uz = dz / L, ex = x - t.x1, ez = z - t.z1;
+    const along = ex * ux + ez * uz;
+    if (along < TUNNEL_INSET || along > L - TUNNEL_INSET) continue;
+    const lat = Math.abs(ex * uz - ez * ux);
+    if (lat < t.r * 3) {
+      const k = 1 - smoothstep(t.r, t.r * 3, lat);
       if (k > tun) tun = k;
     }
   }
   if (tun > 0) g = Math.max(g, lerp(g, nY + 9, tun));
-  const sub = nY - 0.7; // subgrade sits below the railhead
+  const road = !!nb.t.__road;                    // a road (mtnroad.js): graded like a railway, but a narrower shelf
+  const sub = nY - (road ? 0.14 : 0.7); // subgrade sits below the railhead
   // flat shelf out past two terrain quads (the grid is ~9 m). A shorter shelf
   // let a high mountain vertex slant its triangle across the rails.
-  const w = (1 - smoothstep(22, 72, nD)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
+  const w = (1 - smoothstep(road ? 8 : 22, road ? 34 : 72, nD)) * (1 - tun) * (g > sub ? 1 : (1 - tz));
   let out = lerp(g, sub, w);
   // No track may be buried. Where another track (a lower line passing under a
   // bridge, a branch beside a climbing main…) is close by, the ground is held

@@ -10,7 +10,7 @@ const GRAVITY = 22;
 // just the STARTING size; the world is always full-size, so a smaller you makes it feel
 // giant. 1.0 ≈ a normal-height grown-up. Movement scales with your size (a tiny you takes
 // little steps); jump uses sqrt() so it always clears the same fraction of your body.
-export const PLAYER_SCALE = 0.8;            // start at "double the tiny size" (was 0.4)
+export const PLAYER_SCALE = 0.66;           // real-life size: about 1.8 m tall next to a 4 m train (the rig is 2.75 tall at scale 1)
 export const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
 const WALK = 6, RUN = 20, JUMP = 8.2; // base (full-size) speeds — multiplied by your size at use
 // momentum: speed builds up and bleeds off instead of snapping on and off
@@ -56,6 +56,13 @@ export const HAT_BUILDERS = {
     { geo: new THREE.SphereGeometry(0.52, 14, 12), color: c, y: 2.42 },     // helmet
     { geo: BX(0.58, 0.34, 0.12), color: 0x1c2a3c, y: 2.42, z: 0.42 },       // dark visor
     { geo: BX(0.66, 0.2, 0.66), color: 0xc9cdd4, y: 2.06 },                 // neck ring
+  ],
+  racing: (c) => [                                                      // a full-face race helmet
+    { geo: new THREE.SphereGeometry(0.54, 18, 14), color: c, y: 2.44 },
+    { geo: BX(0.62, 0.24, 0.16), color: 0x12161c, y: 2.5, z: 0.42 },        // dark visor
+    { geo: BX(0.5, 0.2, 0.2), color: c, y: 2.2, z: 0.4 },                   // chin bar
+    { geo: BX(0.16, 0.1, 0.92), color: 0xf2f2f2, y: 2.95 },                 // stripe over the top
+    { geo: BX(0.9, 0.08, 0.16), color: 0xf2f2f2, y: 2.72, z: 0.3 },         // band above the visor
   ],
   tophat: (c) => [
     { geo: BX(1.0, 0.08, 1.0), color: c, y: 2.66 },                   // brim

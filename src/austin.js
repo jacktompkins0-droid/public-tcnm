@@ -562,13 +562,10 @@ function buildPlazas(B, trees) {
   streetLamp(B, 1652, 392, 0, 1); streetLamp(B, 1652, 414, 0, -1);
 
   // Republic Square: lawn, crossing paths, a round pond
-  B.box('lawn', 46, 0.2, 38, 1710, G + 0.1, 638, { color: C.lawn });
-  B.box('paving', 60, 0.22, 2.6, 1710, G + 0.1, 638, { yaw: 0.69, color: C.plaza });
-  B.box('paving', 60, 0.22, 2.6, 1710, G + 0.1, 638, { yaw: -0.69, color: C.plaza });
-  B.geo('paving', DRUM, 1710, G + 0.13, 638, { color: C.plaza, sx: 8.6, sy: 0.26, sz: 8.6 });
-  B.geo('matte', DRUM, 1710, G + 0.25, 638, { color: 0xb8b2a4, sx: 6.2, sy: 0.5, sz: 6.2 });
+  // (the square is the Scuderia fan zone now: a paved plaza; fanzone.js stands the show car, shop and gates on it)
+  B.box('paving', 46, 0.2, 38, 1710, G + 0.1, 638, { color: 0xa9a59c });
   const rng = mulberry32(606);
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 0; i++) {
     const a = rng() * Math.PI * 2, r = 12 + rng() * 9;
     const tx = 1710 + Math.cos(a) * r * 1.05, tz = 638 + Math.sin(a) * r * 0.82;
     if (Math.abs(Math.abs(tx - 1710) - Math.abs(tz - 638) * 1.2) < 2.5) continue;      // keep the paths open
@@ -693,11 +690,6 @@ export function buildAustin(group) {
     lake.position.set((lk.x0 + lk.x1) / 2, lk.waterY, (lk.z0 + lk.z1) / 2);
     lake.userData.noAO = true;
     group.add(lake);
-    const pond = new THREE.Mesh(new THREE.CircleGeometry(5.8, 40), makeWaterMaterial({ color: 0x1f5f6e, opacity: 0.92, scale: 3, strength: 0.3 }));
-    pond.rotation.x = -Math.PI / 2;
-    pond.position.set(1710, G + 0.52, 638);
-    pond.userData.noAO = true;
-    group.add(pond);
   }
 
   return stats;

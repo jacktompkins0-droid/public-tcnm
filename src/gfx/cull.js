@@ -61,6 +61,11 @@ function scan(scene) {
 }
 
 // call once a frame with the camera's world position
+// a whole train (or anything else) is drawn again at once: clears the "too far" flag on every mesh under it
+export function showNow(root) {
+  root.traverse((o) => { if (o.isMesh && o.__far) o.__far = false; });
+}
+
 export function updateCulling(scene, cam, dt) {
   scanClock -= dt;
   if (scanClock <= 0) { scanClock = 2.5; scan(scene); }
@@ -71,6 +76,9 @@ export function updateCulling(scene, cam, dt) {
     cursor = cursor % n;
     const o = LIST[cursor++];
     if (!o.parent) { o.__far = false; continue; }                 // taken out of the world
+    // something lifted out of the scene (a train being made up again) keeps a stale place in the world:
+    // leave it drawn rather than judging it by where it used to be
+    if (o.__noCull) { if (o.__far) o.__far = false; continue; }
     const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere;
     if (!bs) continue;
     _sphere.copy(bs).applyMatrix4(o.matrixWorld);

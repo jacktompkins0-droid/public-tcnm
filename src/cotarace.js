@@ -1,0 +1,349 @@
+// cotarace.js — a real race at the Circuit of the Americas. Pure: no drawing, so it can be run and tested
+// on its own (node). cota.js draws what it says.
+//
+// Twenty cars of ten made-up teams race for LAPS laps. Nothing is scripted:
+//   - every car drives to a speed it works out from the bends ahead (how hard it can corner, how hard it can
+//     brake), scaled by its driver's pace and by its tyres, which wear out lap by lap and work worse as they do;
+//   - each car has a pit plan (which tyres, which lap to stop); a car on worn-out tyres or with a broken wing
+//     comes in early; under a virtual safety car a car close to its stop comes in then (a cheap stop);
+//   - into a bend a driver can lock the brakes. Then the car cannot slow down as it should, and what happens
+//     depends on how much too fast it is when it gets to the bend: it scrubs through, runs wide over the kerbs
+//     and loses time, spins, or goes off into the barrier and is out. A car that locks up right behind another
+//     can run into it;
+//   - a car only passes on the straights, going round the outside of the car ahead; otherwise it waits behind.
+//
+// createRace(track, opts) -> race; race.step(dt) moves it on. track = { L, at(s) -> { x, y, z, tx, tz } }.
+// race.cars[i] = { name, code, team, colors, x, y, z, yaw, state, pos, tyre, wear, ... }
+
+const VTOP = 91, ALAT = 31, BRAKE = 40, ACC = 13.5, PIT_V = 22, LANE_V = 3.2;
+const STEP = 2;                                   // metres between samples of the circuit
+export const TEAMS = [
+  // c: base colour and accent; style: which of the three paint layouts (gfx/f1car.js); helmet: the drivers' helmets
+  { name: 'Rosso Veloce', c: [0xb8121c, 0xf2f2f2], style: 0, helmet: 0xf5d000 },
+  { name: 'Argento GP', c: [0xb9bfc7, 0x00a19b], style: 1, helmet: 0x101214 },
+  { name: 'Aurora Racing', c: [0x16224f, 0xe63b2e], style: 2, helmet: 0xf5d000 },
+  { name: 'Arancia Motorsport', c: [0xff7a00, 0x1a1a1c], style: 1, helmet: 0x29a8e0 },
+  { name: 'Verde Corse', c: [0x0b5e45, 0xc9d400], style: 0, helmet: 0xf2f2f2 },
+  { name: 'Lone Star Racing', c: [0xf2f2f2, 0xbf0a30], style: 2, helmet: 0x16224f },
+  { name: 'Hill Country GP', c: [0x5a2f8f, 0xf0f0f0], style: 1, helmet: 0xff7a00 },
+  { name: 'Comet Racing', c: [0x161616, 0xffd400], style: 0, helmet: 0xffd400 },
+  { name: 'Bluebonnet Racing', c: [0x2a5bd7, 0xf2f2f2], style: 2, helmet: 0xe63b2e },
+  { name: 'T Racing', c: [0xc4c9cf, 0xd4141e], style: 2, helmet: 0xd4141e },   // Houston's team: silver and red
+];
+export const DRIVERS = [
+  ['Tomás Rivera', 'RIV'], ['Lena Vogel', 'VOG'], ['Kai Lindqvist', 'LIN'], ['Ruby Castell', 'CAS'], ['Mateo Cruz', 'CRU'],
+  ['Felix Brandt', 'BRA'], ['Aya Mori', 'MOR'], ['Noah Whitfield', 'WHI'], ['Jules Fontaine', 'FON'], ['Sam Okafor', 'OKA'],
+  ['Jake Holloway', 'HOL'], ['Diego Salas', 'SAL'], ['Hana Ito', 'ITO'], ['Oliver Graves', 'GRA'], ['Leo Marchetti', 'MAR'],
+  ['Zoe Hartmann', 'HAR'], ['Caleb Dunn', 'DUN'], ['Ivan Sokol', 'SOK'], ['Rafael Ortiz', 'ORT'], ['Finn Gallagher', 'GAL'],
+];
+const TYRES = {
+  S: { name: 'soft', grip: 1.0, wear: 0.24, col: '#e8322b' },
+  M: { name: 'medium', grip: 0.988, wear: 0.16, col: '#f2c12e' },
+  H: { name: 'hard', grip: 0.975, wear: 0.105, col: '#e9e9e9' },
+};
+export { TYRES };
+// pit plans: tyres for each stint and the lap at the end of which each stint ends (for a race of 6 laps)
+const PLANS = [
+  { tyres: ['S', 'H'], stops: [2] }, { tyres: ['M', 'H'], stops: [3] }, { tyres: ['S', 'M'], stops: [2] },
+  { tyres: ['H', 'S'], stops: [4] }, { tyres: ['S', 'S', 'M'], stops: [2, 4] }, { tyres: ['M', 'S'], stops: [4] },
+];
+
+function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+export function createRace(track, opts = {}) {
+  const L = track.L, N = Math.round(L / STEP), ds = L / N;
+  const LAPS = opts.laps ?? 6;
+  const pit = opts.pit;              // { in0, in1, out0, out1, lane, lim0, lim1, box(teamIndex) -> s }  (s along the circuit)
+  // ---- the circuit, sampled: where it is, which way it goes, how sharply it bends ----
+  const X = new Float64Array(N), Y = new Float64Array(N), Z = new Float64Array(N), TX = new Float64Array(N), TZ = new Float64Array(N), K = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const p = track.at(i * ds); X[i] = p.x; Y[i] = p.y; Z[i] = p.z; const l = Math.hypot(p.tx, p.tz) || 1; TX[i] = p.tx / l; TZ[i] = p.tz / l; }
+  const W = Math.round(8 / ds);
+  for (let i = 0; i < N; i++) {
+    const a = (i - W + N) % N, b = (i + W) % N;
+    const cr = TX[a] * TZ[b] - TZ[a] * TX[b], dt = TX[a] * TX[b] + TZ[a] * TZ[b];
+    K[i] = Math.atan2(cr, dt) / (2 * W * ds);                     // signed: + bends one way, - the other
+  }
+  // the fastest a car can go at each point: corner speed, then braking back from every slow bend, then accelerating out
+  const V = new Float64Array(N);
+  for (let i = 0; i < N; i++) V[i] = Math.min(VTOP, Math.sqrt(ALAT / Math.max(Math.abs(K[i]), 1e-6)));
+  for (let pass = 0; pass < 2; pass++) for (let k = 2 * N - 1; k >= 0; k--) { const i = k % N, j = (i + 1) % N; V[i] = Math.min(V[i], Math.sqrt(V[j] * V[j] + 2 * BRAKE * ds)); }
+  for (let pass = 0; pass < 2; pass++) for (let k = 0; k < 2 * N; k++) { const i = k % N, j = (i + 1) % N; const a = ACC * Math.max(0.15, 1 - V[i] / VTOP) + 1.5; V[j] = Math.min(V[j], Math.sqrt(V[i] * V[i] + 2 * a * ds)); }
+  // the bends: runs where the corner speed is below top speed; numbered from the start line. Each has a braking zone.
+  const corners = [];
+  {
+    let i0 = -1;
+    for (let k = 0; k <= N; k++) {
+      const i = k % N, slow = Math.sqrt(ALAT / Math.max(Math.abs(K[i]), 1e-6)) < VTOP * 0.82;
+      if (slow && i0 < 0) i0 = k;
+      if ((!slow || k === N) && i0 >= 0) {
+        if (k - i0 > 3) {
+          let apex = i0, vmin = 1e9;
+          for (let m = i0; m < k; m++) { const v = Math.sqrt(ALAT / Math.max(Math.abs(K[m % N]), 1e-6)); if (v < vmin) { vmin = v; apex = m % N; } }
+          let b = apex;                                                 // back up the straight to where braking starts
+          for (let m = 0; m < 400 / ds; m++) { const q = (apex - m + N) % N, r = (q - 1 + N) % N; if (V[r] <= V[q] + 0.01) { b = q; break; } b = r; }
+          if (V[b] - vmin > 10) corners.push({ n: 0, i0: i0 % N, apex, brake: b, vmin, dir: Math.sign(K[apex]) });
+        }
+        i0 = -1;
+      }
+    }
+    corners.forEach((c, k) => { c.n = k + 1; });
+  }
+  const sOf = (i) => i * ds;
+  const idx = (s) => { s = ((s % L) + L) % L; return Math.min(N - 1, Math.floor(s / ds)); };
+  const cornerAt = (s) => { const i = idx(s); for (const c of corners) { const inZone = c.brake <= c.apex ? i >= c.brake && i <= c.apex : i >= c.brake || i <= c.apex; if (inZone) return c; } return null; };
+
+  // ---- the cars ----
+  let rng = mulberry(opts.seed ?? 7);
+  const cars = DRIVERS.map(([name, code], i) => ({
+    name, code, teamIndex: Math.floor(i / 2), team: TEAMS[Math.floor(i / 2)].name, colors: TEAMS[Math.floor(i / 2)].c, num: [16, 55, 44, 63, 1, 11, 4, 81, 14, 18, 23, 2, 10, 31, 27, 20, 77, 24, 22, 3][i],
+    x: 0, y: 0, z: 0, yaw: 0, steer: 0, wheel: 0,
+  }));
+  const R = { cars, corners, laps: LAPS, L, events: [], state: 'grid', timer: 0, lights: 0, flag: 'green', vsc: 0, clock: 0, lap: 0, podium: null, raceNo: 0, profile: V, curvature: K };
+  const say = (text, kind = 'info') => { R.events.push({ t: R.clock, text, kind }); if (R.events.length > 40) R.events.shift(); if (opts.onEvent) opts.onEvent(text, kind); };
+  const turnName = (c) => (c ? 'Turn ' + c.n : 'the straight');
+  const leaderTimes = new Map();                                     // the leader's clock at every 100 m of the race
+
+  function reset() {
+    rng = mulberry((opts.seed ?? 7) + R.raceNo * 1013);
+    R.raceNo++;
+    // the grid: a shuffle of qualifying pace
+    const order = cars.map((c, i) => i);
+    for (const c of cars) { c.pace = 0.972 + rng() * 0.028; c.aggr = 0.6 + rng() * 0.8; }
+    order.sort((a, b) => cars[b].pace - cars[a].pace + (rng() - 0.5) * 0.006);
+    order.forEach((ci, slot) => {
+      const c = cars[ci], plan = PLANS[Math.floor(rng() * PLANS.length)];
+      Object.assign(c, {
+        dist: -(14 + slot * 8.5), lane: slot % 2 ? 3 : -3, wantLane: slot % 2 ? 3 : -3, v: 0, state: 'grid', grid: slot + 1,
+        plan, stint: 0, tyre: plan.tyres[0], wear: 0, damage: 0, lock: null, spin: 0, spinYaw: 0, wide: 0, wideDir: 0,
+        inPit: false, boxT: 0, boxOff: 0, mate: ci % 2, stops: 0, contactT: 0, gapM: 0, out: false, outT: 0, finished: false, finishT: 0, lapsDone: 0, smoke: 0, pos: slot + 1, gap: 0, lastCorner: null, passing: null, crashYaw: 0,
+      });
+    });
+    R.state = 'grid'; R.timer = opts.gridWait ?? 20; R.lights = 0; R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null;
+    leaderTimes.clear();
+    place();
+  }
+
+  // ---- where a car is, from how far round it has gone and how far it is off the middle of the track ----
+  // (in a tight bend there is no room side by side: the lanes close up, and cars go through in single file)
+  function lateralFor(c) { return c.lane * squeeze(c.dist) + (c.inPit ? pitLane(c.dist) + c.boxOff : 0); }
+  function squeeze(dist) { const r = 1 / Math.max(Math.abs(K[idx(dist)]), 1e-4); return Math.max(0.12, Math.min(1, (r - 6) / 34)); }
+  function pitLane(dist) {
+    if (!pit) return 0;
+    const s = ((dist % L) + L) % L, d = (a, b) => ((b - a) % L + L) % L;   // how far from a on to b
+    const k = (a, b) => { const t = d(a, s) / d(a, b); return t <= 1 ? t * t * (3 - 2 * t) : 1; };
+    if (d(pit.in0, s) <= d(pit.in0, pit.in1)) return pit.lane * k(pit.in0, pit.in1);
+    if (d(pit.out0, s) <= d(pit.out0, pit.out1)) return pit.lane * (1 - k(pit.out0, pit.out1));
+    if (d(pit.in1, s) <= d(pit.in1, pit.out0)) return pit.lane;
+    return 0;
+  }
+  function place() {
+    for (const c of cars) {
+      const s = ((c.dist % L) + L) % L, f = s / ds, i = Math.floor(f) % N, j = (i + 1) % N, t = f - Math.floor(f);
+      const x = X[i] + (X[j] - X[i]) * t, z = Z[i] + (Z[j] - Z[i]) * t, tx = TX[i] + (TX[j] - TX[i]) * t, tz = TZ[i] + (TZ[j] - TZ[i]) * t;
+      const lat = lateralFor(c);
+      c.x = x + tz * lat; c.z = z - tx * lat; c.y = Y[i] + (Y[j] - Y[i]) * t;
+      c.yaw = Math.atan2(tx, tz) + c.steer * 0.5 + c.spinYaw + c.crashYaw;
+    }
+  }
+
+  function startRace() { R.state = 'race'; R.clock0 = R.clock; for (const c of cars) { c.state = 'run'; c.wantLane = 0; } say("It's lights out and away we go!", 'start'); }
+  function finishOrder() { return cars.filter((c) => !c.out).sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : b.dist - a.dist)); }
+
+  function stepCar(c, dt, ahead) {
+    const s = ((c.dist % L) + L) % L, i = idx(s);
+    if (c.out) { c.v = Math.max(0, c.v - 25 * dt); c.dist += c.v * dt; c.lane += (c.wantLane - c.lane) * Math.min(1, dt * 1.6); c.crashYaw += c.v * dt * 0.02 * c.wideDir; return; }
+    // tyres: worse as they wear, much worse past 70 %
+    const T = TYRES[c.tyre], gripLoss = c.wear * 0.05 + Math.max(0, c.wear - 0.7) * 0.45;
+    let k = c.pace * T.grip * (1 - gripLoss) * (1 - c.damage * 0.03);
+    if (R.vsc > 0) k = Math.min(k, 0.6);
+    let target = V[i] * k;
+    // the pit lane: slow to the limit, stop at the team's box
+    if (c.inPit && pit) {
+      const inLim = ((s - pit.lim0 + L) % L) < ((pit.lim1 - pit.lim0 + L) % L);
+      if (inLim) target = Math.min(target, PIT_V);
+      const box = pit.box(c.teamIndex, c.mate), toBox = ((box - s + L) % L);
+      const wantOff = c.boxT > 0 || (c.boxT === 0 && toBox < 45) ? pit.boxSide : 0;
+      c.boxOff += Math.max(-3 * dt, Math.min(3 * dt, wantOff - c.boxOff));
+      if (c.boxT === 0 && toBox < 60 && toBox < L / 2) target = Math.min(target, Math.max(0, Math.sqrt(2 * 9 * Math.max(0, toBox - 0.3))));
+      if (c.boxT === 0 && toBox < 0.6) { c.v = 0; c.boxT = 2.3 + rng() * 1.2 + (rng() < 0.08 ? 3.5 : 0) + (c.damage ? 5 : 0); c.dist += toBox; }
+      if (c.boxT > 0) {
+        c.boxT -= dt;
+        if (c.boxT <= 0) {
+          c.boxT = -1; c.stint++; c.stops++; c.tyre = c.plan.tyres[Math.min(c.stint, c.plan.tyres.length - 1)] || 'H';
+          if (c.stint >= c.plan.tyres.length) c.tyre = c.wear > 0 ? 'H' : c.tyre;
+          c.wear = 0; c.damage = 0;
+          say(`${c.code} is out of the pits on ${TYRES[c.tyre].name} tyres.`);
+        } else return;
+      }
+    }
+    // a spin: round and round, slowing to a stop, then off again
+    if (c.spin > 0) {
+      c.spin -= dt; c.v = Math.max(0, c.v - 14 * dt); c.spinYaw += dt * 5.2 * c.wideDir; c.dist += c.v * dt;
+      if (c.spin <= 0) { c.spinYaw = 0; c.wantLane = 0; }
+      return;
+    }
+    // braking into a bend with the wheels locked: it cannot slow down as it should
+    const cn = cornerAt(s);
+    if (cn && c.lastCorner !== cn) {
+      c.lastCorner = cn;
+      const battle = ahead && ahead.gapM < 25 ? 1.8 : 1;
+      const p = 0.0045 * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (R.vsc > 0 ? 0 : 1);
+      if (R.state === 'race' && !c.inPit && !c.finished && rng() < p) {
+        const r = rng() * (1 + c.wear * 0.6);
+        c.lock = { cn, what: r < 0.48 ? 'save' : r < 0.76 ? 'wide' : r < 0.91 ? 'spin' : 'crash' };
+        c.smoke = 1.4; c.wear = Math.min(1, c.wear + 0.04); say(`${c.code} locks up into ${turnName(cn)}!`, 'lock');
+      }
+    }
+    let brake = BRAKE;
+    if (c.lock) {
+      const cn2 = c.lock.cn;
+      if (c.lock.what !== 'save') { brake *= 0.8; target = Math.max(target, c.v * 0.97); }      // it will not slow as it should
+      if (i === cn2.apex || (cn2.apex - i + N) % N > N / 2) {           // got to the bend
+        const what = c.lock.what;
+        c.lock = null; c.wideDir = -cn2.dir || 1;
+        if (what === 'save') say(`${c.code} gets it stopped. Just.`);
+        else if (what === 'wide') { c.wide = 3.5; c.v *= 0.78; say(`${c.code} runs wide at ${turnName(cn2)} and loses time.`, 'wide'); }
+        else if (what === 'spin') { c.spin = 2.6; c.wantLane = c.wideDir * 14; c.wear = Math.min(1, c.wear + 0.08); say(`${c.code} spins at ${turnName(cn2)}!`, 'spin'); }
+        else { crash(c, cn2); return; }
+      }
+    }
+    if (c.wide > 0) { c.wide -= dt; c.wantLane = c.wideDir * (c.wide > 1.5 ? 21 : 0); target = Math.min(target, c.v); }
+    // a pass under way: done once clear ahead, given up if it goes nowhere
+    if (c.passing) {
+      const p = c.passing;
+      if (p.out || p.gone || p.dist - c.dist > 60) { c.passing = null; c.wantLane = 0; }
+      else if (c.dist - p.dist > 10) { c.passing = null; c.wantLane = 0; if (!p.inPit) say(`${c.code} passes ${p.code}${p.dist < c.dist - L / 2 ? ' (a lap down)' : ''}!`, 'pass'); }
+    }
+    // traffic: wait behind the car ahead, or go round it on a straight
+    if (ahead && !(ahead.boxT > 0) && R.state !== 'grid' && R.state !== 'lights') {
+      const side = Math.abs(lateralFor(c) - lateralFor(ahead)) < 3.2;
+      const straight = V[(i + Math.round(220 / ds)) % N] > VTOP * 0.9 && V[i] > VTOP * 0.8;
+      if (c.passing !== ahead && ahead.gapM < 45 && straight && target > ahead.v + 1.5 && R.vsc <= 0 && !ahead.out) {
+        c.passing = ahead; c.wantLane = ahead.lane > 0 ? -5.5 : 5.5;
+      }
+      // the fastest it can go and still stop behind the car ahead if that one stops braking as hard as it can
+      if (side && ahead.gapM > 0) { const room = ahead.gapM - 9 - c.v * (dt + 0.06); target = Math.min(target, room > 0 ? Math.sqrt(ahead.v * ahead.v + 2 * BRAKE * 0.75 * room) : ahead.v * Math.max(0, 1 + room / 4)); }
+      if (side && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4) contact(c, ahead);
+    }
+    // side by side into a tight bend: the one a little behind gives way and tucks in behind
+    if (R.state === 'race' || R.state === 'finish') {
+      let tight = 1;
+      for (let m = 0; m <= 80; m += 10) tight = Math.min(tight, squeeze(c.dist + m));
+      if (tight < 0.7) {
+        const sc = ((c.dist % L) + L) % L, lc = lateralFor(c);
+        for (const a of cars) {
+          if (a === c || a.out || a.gone || a.inPit || c.inPit) continue;
+          const g = ((((a.dist % L) + L) % L) - sc + L * 1.5) % L - L / 2;
+          if (g > 0.05 && g < 11 && Math.abs(lateralFor(a) - lc) >= 3.2) { target = Math.min(target, Math.max(0, a.v - 3 - (11 - g) * 0.4)); if (c.passing === a) { c.passing = null; c.wantLane = 0; } }
+        }
+      }
+    }
+    // drive: speed toward the target
+    if (R.state === 'grid' || R.state === 'lights') target = 0;
+    const acc = ACC * Math.max(0.15, 1 - c.v / VTOP) + 1.5;
+    if (c.v < target) c.v = Math.min(target, c.v + acc * dt); else c.v = Math.max(target, c.v - brake * dt);
+    c.v = Math.max(0, c.v);
+    const before = c.lane;
+    if (Math.abs(c.wantLane - c.lane) > 0.05 && !c.out) {
+      const dir = Math.sign(c.wantLane - c.lane), next = lateralFor(c) + dir * 3.2, sc = ((c.dist % L) + L) % L;
+      let clear = true;
+      for (const a of cars) {
+        if (a === c || a.out || a.gone || a.inPit !== c.inPit) continue;
+        const g = ((((a.dist % L) + L) % L) - sc + L * 1.5) % L - L / 2;           // + ahead, - behind
+        if (g > -9 && g < 9 && Math.abs(lateralFor(a) - next) < 3.0) { clear = false; break; }
+      }
+      if (clear || c.spin > 0) c.lane += Math.max(-LANE_V * dt, Math.min(LANE_V * dt, c.wantLane - c.lane));
+    }
+    c.steer = c.v > 1 ? Math.atan2(c.lane - before, c.v * dt) : 0;
+    c.dist += c.v * dt;
+    c.wheel += c.v * dt / 0.33;
+    if (R.state === 'race' && !c.inPit) c.wear = Math.min(1, c.wear + T.wear / L * c.v * dt * (c.lock ? 3 : 1));
+    if (c.smoke > 0) c.smoke -= dt;
+  }
+  function contact(c, a) {
+    if (c.contactT > R.clock) return;
+    c.contactT = a.contactT = R.clock + 4;
+    c.damage = 1; c.v = Math.min(c.v, a.v * 0.9);
+    say(`Contact! ${c.code} runs into the back of ${a.code}.`, 'contact');
+    if (rng() < 0.45) { a.spin = 2.4; a.wideDir = rng() < 0.5 ? 1 : -1; a.wantLane = a.wideDir * 12; say(`${a.code} is spun round.`, 'spin'); }
+    if (rng() < 0.18) crash(c, cornerAt(((c.dist % L) + L) % L));
+  }
+  function crash(c, cn) {
+    c.out = true; c.outT = R.clock; c.lock = null; c.spin = 0; c.wantLane = c.wideDir * (26 + rng() * 5); c.crashYaw = (rng() - 0.5) * 1.6; c.smoke = 3;
+    say(`${c.code} crashes at ${turnName(cn)}! Out of the race.`, 'crash');
+    if (R.state === 'race') { R.vsc = 45; R.flag = 'vsc'; say('Virtual safety car: everyone slow down.', 'vsc'); }
+  }
+
+  R.step = function (dt) {
+    dt = Math.min(dt, 0.1);
+    R.clock += dt;
+    if (R.state === 'grid') { R.timer -= dt; if (R.timer <= 0) { R.state = 'lights'; R.timer = 0; R.lights = 0; } }
+    else if (R.state === 'lights') {
+      R.timer += dt;
+      R.lights = Math.min(5, Math.floor(R.timer));
+      if (R.timer > 5 + (R.holdT ?? (R.holdT = 0.4 + rng() * 2.4))) { R.lights = 0; R.holdT = null; startRace(); }
+    } else if (R.state === 'done') { R.timer -= dt; if (R.timer <= 0) reset(); }
+    if (R.vsc > 0) { R.vsc -= dt; if (R.vsc <= 0) { R.flag = 'green'; say('Green flag: racing again.', 'green'); for (const c of cars) if (c.out) c.gone = true; } }
+    // who is ahead of whom (by distance round), for traffic
+    // (by place on the track, not by distance raced, so a car a lap down is in the way too)
+    const live = cars.filter((c) => !c.gone).sort((a, b) => b.dist - a.dist);
+    for (const c of live) {
+      let ahead = null, best = 70;
+      const sc = ((c.dist % L) + L) % L, lc = lateralFor(c);
+      for (const a of live) {
+        if (a === c || a.out) continue;
+        const g = ((((a.dist % L) + L) % L) - sc + L) % L;
+        if (g <= 0 || g >= best) continue;
+        if (Math.abs(lateralFor(a) - lc) < 3.4) { ahead = a; best = g; }
+      }
+      if (ahead) ahead.gapM = best;
+      stepCar(c, dt, ahead);
+    }
+    // laps, pit stops, the finish
+    if (R.state === 'race' || R.state === 'finish') {
+      const ord = cars.filter((c) => !c.out).sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : a.finished ? -1 : b.finished ? 1 : b.dist - a.dist));
+      const lead = ord[0];
+      if (lead) { const cp = Math.floor(lead.dist / 100); if (!leaderTimes.has(cp)) leaderTimes.set(cp, R.clock); }
+      for (const c of cars) {
+        const lapsDone = Math.max(0, Math.floor(c.dist / L));
+        if (lapsDone > c.lapsDone) {
+          c.lapsDone = lapsDone;
+          if (c === lead) R.lap = Math.min(LAPS, lapsDone + 1);
+          if (!c.finished && (lapsDone >= LAPS || R.state === 'finish') && !c.out) {
+            c.finished = true; c.finishT = R.clock;
+            if (R.state === 'race') { R.state = 'finish'; R.flag = 'chequered'; R.winner = c; say(`${c.name} wins the race for ${c.team}!`, 'win'); }
+          }
+        }
+        // the pit plan: come in at the end of the planned lap (or sooner: worn out, damaged, or a cheap stop under the safety car)
+        if (pit && !c.out && !c.finished && R.state === 'race' && !c.inPit) {
+          const s = ((c.dist % L) + L) % L, nearIn = ((pit.in0 - s + L) % L) < c.v * 0.12 + 1;
+          const planned = c.plan.stops[c.stint], dueLap = planned != null && c.lapsDone + 1 >= planned;
+          const early = c.wear > 0.86 || c.damage > 0 || (R.vsc > 0 && planned != null && c.lapsDone + 3 >= planned);
+          if (nearIn && (dueLap || early) && c.lapsDone < LAPS - 1) { c.inPit = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; if (early && !dueLap && R.vsc > 0) say(`${c.code} dives into the pits under the safety car.`, 'pit'); else say(`${c.code} comes into the pits.`, 'pit'); }
+        }
+        if (c.inPit) { const s = ((c.dist % L) + L) % L; if (((s - pit.out1 + L) % L) < 40 && c.boxT !== 0) { c.inPit = false; c.boxT = 0; } }
+      }
+      // positions and gaps
+      ord.forEach((c, k) => { c.pos = k + 1; const t = leaderTimes.get(Math.floor(c.dist / 100)); c.gap = k === 0 ? 0 : t != null ? Math.max(0, R.clock - t) : null; });
+      let p = ord.length;
+      for (const c of cars) if (c.out) c.pos = ++p;
+      if (R.state === 'finish' && (cars.every((c) => c.out || c.finished) || R.clock - R.winner.finishT > 150)) {
+        // everyone still running has crossed the line (back-markers a lap down too)
+        const fin = finishOrder();
+        R.podium = fin.slice(0, 3).map((c) => ({ name: c.name, code: c.code, team: c.team, colors: c.colors }));
+        R.state = 'done'; R.timer = opts.cooldown ?? 75;
+        say(`Podium: ${R.podium.map((q, k) => `${k + 1}. ${q.name}`).join(', ')}.`, 'podium');
+      }
+      // cars that have finished slow down and cruise round
+      for (const c of cars) if (c.finished) c.pace = Math.min(c.pace, 0.55);
+    }
+    if (R.state === 'done') for (const c of cars) if (!c.out) c.pace = 0.5;
+    place();
+  };
+  R.reset = reset;
+  R.order = () => cars.filter((c) => !c.gone).sort((a, b) => a.pos - b.pos);
+  R.turnName = turnName;
+  R.cornerAt = cornerAt;
+  reset();
+  return R;
+}

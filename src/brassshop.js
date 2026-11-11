@@ -3,6 +3,10 @@
 // earned from freight jobs. Stock is EMD F units, an MP15DC, and the
 // February 1961 Tenshodo / United catalog.
 import * as THREE from 'three';
+import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
+import { buildRoadDiesel } from './roaddiesel.js';
+import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
+import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
@@ -34,26 +38,9 @@ function bodyMesh(parts) {
   return mesh;
 }
 
-function addBogie(group, wheels, z, wheelR = 0.42, span = 0.85) {
-  group.add(bodyMesh([{ geo: B(1.7, 0.32, span * 2 + 0.5), color: BLACK, y: wheelR + 0.22, z }]));
-  for (const dz of [-span, span]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.42, span, opts) {
+  if (span) opts = { ...(opts || {}), wheelbase: span * 2 };
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 function pack(group, wheels, length, bogieSpacing, cabZ, smoke, topY) {
@@ -68,62 +55,14 @@ function pack(group, wheels, length, bogieSpacing, cabZ, smoke, topY) {
 
 // Bulldog-nose F unit. body = flanks, nose = cab + nose, stripe = band.
 export function buildFUnit(p = {}) {
-  const body = p.body ?? SILVER;
-  const nose = p.nose ?? 0xc8102e;
-  const stripe = p.stripe ?? 0xf2c12e;
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.6, 0.45, 12.4), color: DARK, y: 0.95 },
-    { geo: B(2.55, 2.7, 8.6), color: body, y: 2.55, z: -1.5 },
-    { geo: new THREE.SphereGeometry(1.22, 12, 8), color: nose, y: 2.45, z: 4.85, sx: 1.08, sy: 0.95, sz: 1.55 },
-    { geo: B(2.2, 0.72, 1.35), color: nose, y: 1.52, z: 5.35 },
-    { geo: B(1.7, 0.28, 0.55), color: 0x1d232b, y: 3.42, z: 6.05, rx: -0.5 },
-    { geo: B(0.5, 0.24, 0.12), color: 0xfff6cc, y: 2.15, z: 6.45 },
-    { geo: B(2.35, 0.14, 0.7), color: nose, y: 3.95, z: 2.35 },
-    { geo: B(2.62, 0.28, 8.6), color: stripe, y: 1.55, z: -1.5 },
-    { geo: roofGeo(2.5, 0.22, 8.2), color: nose, y: 4.0, z: -1.6 },
-    { geo: B(0.08, 0.55, 0.9), color: 0x1d232b, x: 1.3, y: 3.15, z: 3.4 },
-    { geo: B(0.08, 0.55, 0.9), color: 0x1d232b, x: -1.3, y: 3.15, z: 3.4 },
-    { geo: B(1.5, 0.7, 2.4), color: BLACK, y: 0.55, z: 0.2 },
-  ];
-  for (const z of [-2.2, -4.0]) parts.push({ geo: C(0.38, 0.16, 10), color: DARK, y: 4.15, z });
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.6);
-  addBogie(group, wheels, -3.8);
-  const car = pack(group, wheels, 13, 7.4, 3.3, -2, 4.1);
-  car.smokeType = 'diesel';
-  return car;
+  // a real streamlined cab unit (the game's own), painted in the colours asked for
+  return buildFUnitIn({ body: p.body ?? SILVER, accent: p.nose ?? 0xc8102e, number: p.number || '21' });
 }
 
 // MP15DC — short end-cab switcher.
 export function buildMP15(p = {}) {
-  const body = p.body ?? 0x1a1a1e;
-  const accent = p.accent ?? 0xf2c12e;
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.45, 0.4, 9.2), color: body, y: 1.0 },
-    { geo: B(2.5, 0.16, 9.3), color: accent, y: 0.82 },
-    { geo: B(2.05, 1.7, 5.4), color: body, y: 2.05, z: -1.15 },
-    { geo: roofGeo(2.05, 0.2, 5.2), color: DARK, y: 2.95, z: -1.15 },
-    { geo: B(2.45, 2.15, 1.7), color: body, y: 2.25, z: 2.7 },
-    { geo: B(2.5, 0.55, 1.15), color: 0x9fd8f0, y: 2.7, z: 2.7 },
-    { geo: roofGeo(2.5, 0.22, 1.9), color: DARK, y: 3.4, z: 2.7 },
-    { geo: B(1.7, 0.7, 1.1), color: accent, y: 1.7, z: 4.35 },
-    { geo: B(0.55, 0.28, 0.16), color: 0xfff6cc, y: 1.7, z: 4.85 },
-    { geo: C(0.18, 0.45, 8), color: BLACK, y: 3.3, z: 0.4 },
-    { geo: B(1.4, 0.7, 2.2), color: BLACK, y: 0.5 },
-  ];
-  for (const s of [-1, 1]) {
-    parts.push({ geo: B(0.05, 0.05, 5.2), color: accent, x: s * 1.15, y: 1.85, z: -1.1 });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.5, 0.4, 0.7);
-  addBogie(group, wheels, -2.6, 0.4, 0.7);
-  const car = pack(group, wheels, 10, 5.1, 2.7, 0.4, 3.3);
-  car.smokeType = 'diesel';
-  return car;
+  // short four-axle end-cab switcher on the game's road-diesel body
+  return buildRoadDiesel({ length: 10.4, bogieSpacing: 6.4, color: p.body ?? 0x1a1a1e, accent: p.accent ?? 0xf2c12e, style: 'ge', number: p.number || '15' });
 }
 
 function hoodUnit(p, long) {
@@ -169,16 +108,7 @@ export function buildTender(color = BLACK) {
 }
 
 export function buildCoachSimple(color = 0x8a3a22) {
-  const group = new THREE.Group();
-  const wheels = [];
-  group.add(bodyMesh([
-    { geo: B(2.6, 2.3, 11), color, y: 2.2 },
-    { geo: B(2.64, 0.55, 8.5), color: 0x9fd8f0, y: 2.5 },
-    { geo: roofGeo(2.6, 0.28, 11.2), color: DARK, y: 3.45 },
-  ]));
-  addBogie(group, wheels, 3.4);
-  addBogie(group, wheels, -3.4);
-  return { group, wheels, length: 12, bogieSpacing: 6.8, topY: 3.6 };
+  return buildCoachIn({ body: color, roof: 0x3a3d42 });
 }
 
 // Steam. kind: 'steam' | 'tank' | 'shay' | 'mallet'
@@ -428,29 +358,7 @@ function buildOvenLoco() {
 
 // Tall covered hopper — the flour-car shape. Peaked roof, hatches, dump bays.
 export function buildFlourHopper(i = 0) {
-  const body = i % 2 ? 0xf7f1e4 : 0xe7d3a4;
-  const rib = 0xc45a32;
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.35, 0.3, 8.2), color: BLACK, y: 0.95 },
-    { geo: B(2.5, 2.15, 7.5), color: body, y: 2.35 },
-    { geo: B(2.55, 0.28, 7.52), color: rib, y: 1.55 },
-    { geo: roofGeo(2.52, 0.5, 7.6), color: 0xd8c49a, y: 3.5 },
-    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: 2.1 },
-    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: 0 },
-    { geo: C(0.32, 0.16, 10), color: rib, y: 3.95, z: -2.1 },
-    { geo: taperBoxGeo(2.0, 1.55, 1.25, 1.05, 0.55), color: 0xb08968, y: 1.0, z: 1.55 },
-    { geo: taperBoxGeo(2.0, 1.55, 1.25, 1.05, 0.55), color: 0xb08968, y: 1.0, z: -1.55 },
-  ];
-  for (let k = -3; k <= 3; k++) {
-    parts.push({ geo: B(0.1, 2.05, 0.14), color: rib, x: 1.28, y: 2.35, z: k * 1.05 });
-    parts.push({ geo: B(0.1, 2.05, 0.14), color: rib, x: -1.28, y: 2.35, z: k * 1.05 });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.6, 0.36, 0.7);
-  addBogie(group, wheels, -2.6, 0.36, 0.7);
-  return { group, wheels, length: 8.6, bogieSpacing: 5.2, topY: 4.0 };
+  return realCoveredHopper(0xf1ead9, String(5101 + i * 7), 8.6);   // a real covered hopper, flour white
 }
 
 export function buildBakeryBigBoy() {

@@ -3,6 +3,9 @@
 // conventions as stock2.js: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { buildRoadDiesel } from './roaddiesel.js';
+import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
+import { buildF1Car } from './gfx/f1car.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -92,47 +95,7 @@ export function buildJetFlat(i = 0) {
 // 'Grand Prix Express' racing-livery diesel: white with a big red sweep,
 // checkered-flag band, low nose and a rear roof spoiler on struts
 export function buildF1Loco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const RED = 0xd61f2c;
-  const parts = [
-    { geo: B(2.7, 0.5, 12), color: DARK, y: 1.0 },                              // frame
-    { geo: B(2.6, 2.6, 10.0), color: WHITE, y: 2.6, z: -0.5 },                  // carbody
-    { geo: B(2.66, 0.75, 10.0), color: RED, y: 1.85, z: -0.5 },                 // red skirt sweep
-    { geo: B(2.7, 0.42, 5.6), color: RED, y: 2.6, z: -2.6, rx: 0.14 },          // rising red sweep
-    { geo: taperBoxGeo(2.6, 2.0, 2.2, 1.0, 1.3, 0.4), color: WHITE, y: 1.95, z: 5.0 }, // low racing nose
-    { geo: B(2.3, 0.45, 0.9), color: RED, y: 1.7, z: 5.55 },                    // red nose tip band
-    { geo: B(2.1, 0.7, 0.16), color: DARKGLASS, y: 3.5, z: 4.42, rx: -0.5 },    // raked windshield
-    { geo: B(2.66, 0.5, 1.6), color: DARKGLASS, y: 3.4, z: 3.4 },               // cab side windows
-    { geo: B(0.4, 0.3, 0.12), color: HEADLIGHT, x: 0.7, y: 2.15, z: 6.0 },      // headlights
-    { geo: B(0.4, 0.3, 0.12), color: HEADLIGHT, x: -0.7, y: 2.15, z: 6.0 },
-    { geo: roofGeo(2.6, 0.3, 9.8), color: 0xd8dade, y: 3.9, z: -0.5 },          // rounded roof
-    { geo: C(0.18, 0.4, 8), color: BLACK, y: 4.05, z: -1.6 },                   // exhaust stack
-    // rear SPOILER WING on struts, like a race car tail
-    { geo: B(0.12, 0.6, 0.12), color: BLACK, x: 0.85, y: 4.2, z: -5.0 },
-    { geo: B(0.12, 0.6, 0.12), color: BLACK, x: -0.85, y: 4.2, z: -5.0 },
-    { geo: B(3.0, 0.12, 1.0), color: RED, y: 4.56, z: -5.0 },                   // wing plank
-    { geo: B(0.12, 0.45, 1.2), color: WHITE, x: 1.46, y: 4.45, z: -5.0 },       // endplates
-    { geo: B(0.12, 0.45, 1.2), color: WHITE, x: -1.46, y: 4.45, z: -5.0 },
-    { geo: B(1.8, 0.9, 2.8), color: BLACK, y: 0.6 },                            // fuel tank
-  ];
-  // checkered-flag hint band: alternating tiny black/white boxes down each flank
-  for (let k = 0; k < 12; k++) {
-    parts.push({ geo: B(2.68, 0.28, 0.5), color: k % 2 === 0 ? BLACK : WHITE, y: 3.3, z: -5.0 + k * 0.85 });
-  }
-  // side-pod vents along the lower flanks
-  for (const zd of [-3.8, -2.6, -1.4]) {
-    parts.push({ geo: B(0.1, 0.6, 0.8), color: 0x33373d, x: 1.32, y: 2.4, z: zd });
-    parts.push({ geo: B(0.1, 0.6, 0.8), color: 0x33373d, x: -1.32, y: 2.4, z: zd });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.2, 0.45);
-  addBogie(group, wheels, -4.2, 0.45);
-  return {
-    group, wheels, length: 12, bogieSpacing: 8.4, topY: 4.7,
-    stack: new THREE.Vector3(0, 4.3, -1.6), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.5, 3.4),
-  };
+  return buildFUnitIn({ body: 0xf2f2f2, accent: 0xc8102e, number: '16' });   // streamlined cab unit, white with the racing-red band
 }
 
 // open flatcar carrying TWO little F1 race cars, chocked and railed in
@@ -150,25 +113,15 @@ export function buildF1Carrier(i = 0) {
     { geo: B(2.6, 0.35, 0.1), color: ROOF, y: 1.56, z: 5.15 },
     { geo: B(2.6, 0.35, 0.1), color: ROOF, y: 1.56, z: -5.15 },
   ];
-  // two F1 cars on deck, body colors rotating with i
+  // two grand prix cars on deck (gfx/f1car.js, a little under full size so two fit), chocked fore and aft
+  const PAINT = [[0xb8121c, 0xf2f2f2, 0], [0x2a5bd7, 0xf2f2f2, 2], [0xb9bfc7, 0x00a19b, 1], [0xff7a00, 0x1a1a1c, 1], [0x0b5e45, 0xc9d400, 0]];
   let carIdx = 0;
-  for (const z0 of [2.6, -2.6]) {
-    const cc = F1_COLORS[mod(i + carIdx, F1_COLORS.length)];
-    parts.push({ geo: B(0.56, 0.28, 2.0), color: cc, y: deckTop + 0.34, z: z0 - 0.1 });   // monocoque
-    parts.push({ geo: B(0.9, 0.26, 1.0), color: cc, y: deckTop + 0.33, z: z0 - 0.3 });    // side pods
-    parts.push({ geo: taperBoxGeo(0.5, 1.1, 0.16, 0.5, 0.4), color: cc, y: deckTop + 0.62, z: z0 - 0.7 }); // engine cover
-    parts.push({ geo: taperBoxGeo(0.46, 0.3, 0.14, 0.18, 1.2), color: cc, y: deckTop + 0.42, z: z0 + 1.0, rx: Math.PI / 2 }); // long nose cone
-    parts.push({ geo: B(1.1, 0.06, 0.36), color: 0x26262a, y: deckTop + 0.16, z: z0 + 1.65 }); // front wing
-    parts.push({ geo: B(0.06, 0.3, 0.06), color: 0x26262a, y: deckTop + 0.66, z: z0 - 1.2 }); // wing strut
-    parts.push({ geo: B(0.95, 0.07, 0.34), color: 0x26262a, y: deckTop + 0.85, z: z0 - 1.25 }); // rear wing
-    parts.push({ geo: domeGeo(0.12, 8), color: WHITE, y: deckTop + 0.6, z: z0 + 0.15 });  // driver helmet dot
-    // exposed fat black wheels + chocks fore and aft
-    for (const side of [-1, 1]) {
-      parts.push({ geo: C(0.24, 0.2, 10), color: 0x141416, x: side * 0.52, y: deckTop + 0.24, z: z0 + 0.75, rz: Math.PI / 2 });
-      parts.push({ geo: C(0.26, 0.24, 10), color: 0x141416, x: side * 0.52, y: deckTop + 0.26, z: z0 - 0.85, rz: Math.PI / 2 });
-      parts.push({ geo: B(0.18, 0.12, 0.14), color: DARK, x: side * 0.52, y: deckTop + 0.06, z: z0 + 1.05 });
-      parts.push({ geo: B(0.18, 0.12, 0.14), color: DARK, x: side * 0.52, y: deckTop + 0.06, z: z0 - 1.15 });
-    }
+  for (const z0 of [2.55, -2.55]) {
+    const [base, accent, style] = PAINT[mod(i + carIdx, PAINT.length)];
+    const car = buildF1Car({ base, accent, style, wheels: 0xf2c12e });
+    car.scale.setScalar(0.86); car.position.set(0, deckTop, z0 - 0.2);
+    group.add(car);
+    for (const side of [-1, 1]) for (const dz of [1.95, 1.05, -1.25, -2.15]) parts.push({ geo: B(0.2, 0.12, 0.14), color: DARK, x: side * 0.7, y: deckTop + 0.06, z: z0 - 0.2 + dz });
     carIdx++;
   }
   group.add(bodyMesh(parts));
@@ -424,42 +377,12 @@ export function buildMonsterFlat(i = 0) {
 // 'Texas Crusher' road switcher: bold red with orange flames, twin stacks, a
 // monster-truck nudge bar up front, and its name blazed down each hood side
 export function buildCrusherLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
   const RED = 0xe8431f, ACCENT = 0xffb422;
-  const parts = [
-    { geo: B(2.5, 0.4, 12), color: DARK, y: 1.05 },                  // frame deck
-    { geo: B(2.56, 0.18, 12.02), color: ACCENT, y: 0.82 },           // accent sill stripe
-    { geo: B(2.0, 1.9, 7.6), color: RED, y: 2.2, z: -1.4 },          // long hood
-    { geo: roofGeo(2.04, 0.25, 7.4), color: BLACK, y: 3.15, z: -1.4 },// rounded hood top
-    { geo: B(2.5, 2.35, 1.7), color: RED, y: 2.42, z: 3.2 },         // cab
-    { geo: B(2.54, 0.7, 1.2), color: GLASS, y: 2.9, z: 3.2 },        // cab windows
-    { geo: roofGeo(2.56, 0.25, 1.9), color: BLACK, y: 3.6, z: 3.2 }, // curved cab roof
-    { geo: taperBoxGeo(2.0, 1.5, 1.7, 1.2, 1.25), color: ACCENT, y: 1.88, z: 4.9 }, // tapered nose
-    { geo: B(0.7, 0.3, 0.2), color: HEADLIGHT, y: 1.7, z: 5.6 },     // headlight
-    { geo: B(1.7, 0.85, 3.2), color: BLACK, y: 0.55 },              // fuel tank
-    // twin exhaust stacks (aggressive)
-    { geo: C(0.13, 0.6, 8), color: BLACK, y: 3.5, z: 0.6 },
-    { geo: C(0.13, 0.6, 8), color: BLACK, y: 3.5, z: 1.1 },
-    // BIG monster-truck nudge bar across the nose
-    { geo: B(2.7, 0.45, 0.3), color: ACCENT, y: 1.5, z: 5.85 },
-  ];
-  for (const s of [-1, 1]) {
-    parts.push({ geo: B(0.2, 1.1, 0.22), color: ACCENT, x: s * 1.0, y: 1.5, z: 5.7 }); // nudge-bar uprights
-    // accent handrails with stanchions + corner step boxes
-    parts.push({ geo: B(0.05, 0.05, 7.6), color: ACCENT, x: s * 1.18, y: 1.95, z: -1.4 });
-    for (const z of [-4.6, -2.8, -1.0, 0.8]) parts.push({ geo: B(0.05, 0.7, 0.05), color: ACCENT, x: s * 1.18, y: 1.6, z });
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARK, x: s * 1.05, y: 0.62, z: 4.25 });
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARK, x: s * 1.05, y: 0.62, z: -5.65 });
-  }
-  group.add(bodyMesh(parts));
-  // name blazed down both hood sides, flames and all
-  group.add(nameDecal('TEXAS CRUSHER', { w: 6.4, h: 1.35, x: 1.02, y: 2.2, z: -1.4, accent: ACCENT }));
-  addBogie(group, wheels, 4.0, 0.42);
-  addBogie(group, wheels, -4.0, 0.42);
-  return {
-    group, wheels, length: 12, bogieSpacing: 8, topY: 3.7,
-    stack: new THREE.Vector3(0, 3.7, 0.85), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.3, 3.2),
-  };
+  const car = buildRoadDiesel({ length: 12, bogieSpacing: 8, color: RED, accent: ACCENT, roof: 0x17181b, stripe: false, number: '88' });
+  const half = 6;
+  const parts = [{ geo: B(2.7, 0.3, 0.2), color: ACCENT, y: 1.55, z: half + 0.3 }];       // the big nudge bar across the nose
+  for (const s of [-1, 1]) parts.push({ geo: B(0.16, 0.9, 0.2), color: ACCENT, x: s * 1.0, y: 1.3, z: half + 0.2 });
+  car.group.add(bodyMesh(parts));
+  car.group.add(nameDecal('TEXAS CRUSHER', { w: 5.6, h: 1.2, x: 0.96, y: 2.35, z: -1.9, accent: ACCENT }));   // the name down both hood sides, flames and all
+  return car;
 }

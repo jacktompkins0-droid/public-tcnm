@@ -194,7 +194,8 @@ export function buildRoadDiesel(o = {}) {
   const roofC = o.roof ?? mix(color, 0x1a1c20, 0.35);
   const modern = o.style === 'modern';                   // today's heavy six-axle engine: flared radiator at the back, long trucks
   const zN = half - 0.78, zR = -half + 0.78;             // front of the nose, back of the long hood
-  const zCF = zN - 1.62, zCR = zCF - 2.0;                // front and back walls of the cab
+  const endCab = o.cab === 'end';                         // a yard switcher: the cab at the very end, no short hood
+  const zCF = zN - (endCab ? 0.02 : 1.62), zCR = zCF - 2.0;                // front and back walls of the cab
   const scheme = { color, accent, number, stripe, whisker, four, top: o.top };
   const group = new THREE.Group();
   const wheels = [];
@@ -292,7 +293,7 @@ export function buildRoadDiesel(o = {}) {
       parts.push({ geo: B(0.3, 0.4, 0.05), color: GLASS, x: s * 1.05, y: 2.9, z: zCF + 0.025 });
     }
     if (!whisker) parts.push({ geo: C(0.2, 0.03, 16), color: 0x15171a, x: 0.5, y: 2.1, z: zN + 0.03, rx: Math.PI / 2 });   // hand-brake wheel
-    for (const s of [-1, 1]) parts.push({ geo: B(0.24, 0.05, 0.3), color: STEEL, x: s * 0.5, y: Y_NOSETOP + 0.01, z: zN - 0.4 });   // sand hatches
+    if (!endCab) for (const s of [-1, 1]) parts.push({ geo: B(0.24, 0.05, 0.3), color: STEEL, x: s * 0.5, y: Y_NOSETOP + 0.01, z: zN - 0.4 });   // sand hatches
   }
   if (four) {
     // silver and the four lines carried round the back of the hood, the cab's end walls and the short hood
@@ -474,4 +475,10 @@ export const buildHeavyDiesel = (number = '2620') => buildRoadDiesel({
 export const buildDsDiesel = (number = '101') => buildRoadDiesel({
   length: 14, bogieSpacing: 8.8, axles: 6, cab: 'standard', style: 'ge', stripe: 'four',
   color: 0xf2a41c, accent: 0xc6cad0, roof: 0xb9bdc3, rail: 0x1b1c1f, sill: 0x1b1c1f, number,
+});
+
+// The Scuderia's own yard engine: a four-axle end-cab switcher in the team's racing red and white,
+// number 16 like the red car. The game's own paint; no railroad name on it.
+export const buildScuderiaSwitcher = (number = '16') => buildRoadDiesel({
+  length: 11, bogieSpacing: 6.8, cab: 'end', style: 'ge', color: 0xb8121c, accent: 0xf2f2f2, roof: 0xf2f2f2, rail: 0xf2f2f2, sill: 0xf2f2f2, beam: 0xb8121c, number,
 });

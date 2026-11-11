@@ -89,7 +89,7 @@ if (m === 'human') {
     renderer.render(scene, cam);
   }
 } else if (m === 'train') {
-  const mods = await Promise.all(['stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  const mods = await Promise.all(['stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
   const names = (Q.get('k') || 'buildGenesis').split(',');
   let x = 0;
   const built = [];
@@ -146,6 +146,22 @@ if (m === 'human') {
     cam.position.set(d * 0.55, d * 0.26 + 2.5, 6 + d * 0.35); cam.lookAt(0, 1.8, mid * 0.75);
   }
   sun.position.set(20, 30, 14);
+  renderer.render(scene, cam);
+}
+if (m === 'f1') {
+  // the grand prix car in its three paint layouts (v=front|rear|side|top chooses the view; t=<team index> shows one team)
+  const { buildF1Car } = await import('../src/gfx/f1car.js');
+  const { TEAMS } = await import('../src/cotarace.js');
+  const pick = Q.get('t') != null ? [Number(Q.get('t'))] : [0, 1, 2];
+  pick.forEach((t, i) => { const car = buildF1Car({ base: TEAMS[t].c[0], accent: TEAMS[t].c[1], style: TEAMS[t].style ?? t % 3, helmet: TEAMS[t].helmet, number: [16, 44, 4, 81, 14, 27, 31, 77, 10, 23][t], wheels: true }); car.position.set((i - (pick.length - 1) / 2) * 3.2, 0, 0); scene.add(car); });
+  const v = Q.get('v') || 'front', asp = innerWidth / innerHeight;
+  cam = new THREE.PerspectiveCamera(26, asp, 0.1, 200);
+  const k = pick.length > 1 ? 1 : 0.62;
+  if (v === 'rear') { cam.position.set(-7 * k, 3.4 * k, -12 * k); cam.lookAt(0, 0.4, 0); }
+  else if (v === 'side') { cam.position.set(15 * k, 1.6, 0.2); cam.lookAt(0, 0.45, 0.2); }
+  else if (v === 'top') { cam.position.set(0.01, 17 * k, 0); cam.lookAt(0, 0, 0); }
+  else { cam.position.set(7.5 * k, 3.2 * k, 12 * k); cam.lookAt(0, 0.4, 0); }
+  sun.position.set(12, 22, 16);
   renderer.render(scene, cam);
 }
 window.__labReady = true;

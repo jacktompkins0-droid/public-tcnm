@@ -60,6 +60,9 @@ function turningLoop(S, ux, uz, end, rail, yL) {
   return { C, S, T1, T2, round, out: leg(T1, 150), inn: leg(T2, 250) };
 }
 
+// the High Line: between Rockwood and Cascade the line climbs onto a ledge cut into a cliff, the river far below
+const smH = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const HIGH_LINE = { s0: 4000, s1: 5450, k: (s) => smH(4000, 4420, s) * (1 - smH(5150, 5450, s)) };
 export function buildDsRail() {
   const ruler = new OpenTrack(DS_POINTS, 8192);     // the surveyed line: a ruler, laid in pieces below
   TrackTable.allOpen.pop();
@@ -283,6 +286,7 @@ export function buildDsRail() {
   const sOf = (name) => (haltById[name] ? haltById[name].s : stationOf[name]);
 
   const R = {
+    cliffK: HIGH_LINE.k, highLine: HIGH_LINE,
     HALTS, PASS_HALF, sA, sOutD, sInD, SWITCH_BACK, xT1, X_IN, X_OUT, yard, lay, place, ruler, at, dirAt, leadAt, silAt,
     sil: { A_S1, A_S2, A_THROAT, A_CURVE, A_FEND, STREET, TAIL, WYE_R, aTail, curveLen: CURVE_TURN * CURVE_R, LADDER: 25, LADDER_CURVE: LAD.b },
     platS: { in: SWITCH_BACK + PLAT_IN, out: SWITCH_BACK + PLAT_OUT, mid: SWITCH_BACK + DS_PLATFORM },

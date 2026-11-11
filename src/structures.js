@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CUT_HIDE } from './gfx/settings.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES } from './world.js';
+import { heightAt, meshHeightAt, addTerrainHole, TUNNEL_INSET, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -405,7 +405,7 @@ export function buildTrestles(scene) {
   let parts = [];
   const flush = () => { if (parts.length) { scene.add(staticMesh(parts)); parts = []; } };
   for (const table of carvingTracks()) {
-    if (table.__yardFlat) continue;
+    if (table.__yardFlat || table.__road) continue;
     let sinceBent = 99;
     for (let s = 0; s < table.L - 1; s += 4.5) {
       table.posAt(s, _pos);
@@ -456,6 +456,51 @@ export function buildTrestles(scene) {
   flush();
 }
 
+
+// ---- the works at a tunnel mouth -------------------------------------------------------------------
+// The land is a 9 m grid of flat triangles, so where it climbs from the cutting up over the tunnel it would lie across
+// the rails in front of the portal. Here: a hole in the drawn ground over the way in, walls of cut stone up each side
+// of the cutting to meet the hillside, and a head wall over the portal carried up to the ground above it.
+//   table, s: the portal; out: +1 if the open air is toward larger s, -1 if toward smaller; hw: half the opening;
+//   crown: height of the top of the opening over the rails. Adds boxes to parts.
+const MOUTH_LEN = 13;
+function mouthWorks(table, s, out, hw, crown, parts) {
+  const P = new THREE.Vector3(), T = new THREE.Vector3();
+  table.posAt(s, P); table.tanAt(s, T);
+  const il = 1 / (Math.hypot(T.x, T.z) || 1), tx = T.x * il, tz = T.z * il, lx = tz, lz = -tx, rail = P.y, yaw = Math.atan2(tx, tz);
+  const STONE = 0x857c70, CAP = 0x9a9082;
+  let top = rail + crown + 1;
+  // the cutting walls, in 2 m pieces outward from the portal, each as high as the ground behind it
+  for (let k = 0; k < MOUTH_LEN; k += 2) {
+    const sk = s + out * (k + 1);
+    table.posAt(sk, P); table.tanAt(sk, T);
+    const jl = 1 / (Math.hypot(T.x, T.z) || 1), ax = T.z * jl, az = -T.x * jl, y0 = P.y;
+    for (const sd of [-1, 1]) {
+      let g = y0 + 0.6;
+      for (const o of [hw + 0.6, hw + 2.2, hw + 4.2]) g = Math.max(g, meshHeightAt(P.x + ax * sd * o, P.z + az * sd * o) + 0.35);
+      g = Math.min(g, y0 + crown + 14);
+      if (g < y0 + 0.9) continue;
+      const h = g - (y0 - 0.9);
+      parts.push({ geo: new THREE.BoxGeometry(1.0, h, 2.08), color: k % 4 ? STONE : 0x7b7266, x: P.x + ax * sd * (hw + 0.5), y: y0 - 0.9 + h / 2, z: P.z + az * sd * (hw + 0.5), ry: Math.atan2(T.x, T.z) });
+      parts.push({ geo: new THREE.BoxGeometry(1.3, 0.3, 2.1), color: CAP, x: P.x + ax * sd * (hw + 0.5), y: g + 0.15, z: P.z + az * sd * (hw + 0.5), ry: Math.atan2(T.x, T.z) });
+      if (k === 0) top = Math.max(top, g);
+    }
+  }
+  // the head wall over the portal, up to the ground above it
+  table.posAt(s, P);
+  let g = rail + crown + 1;
+  for (let o = -hw - 4; o <= hw + 4; o += 2) g = Math.max(g, meshHeightAt(P.x + lx * o, P.z + lz * o) + 0.6, meshHeightAt(P.x + lx * o + tx * out * 2, P.z + lz * o + tz * out * 2) + 0.6);
+  g = Math.min(g, rail + crown + 16);
+  top = Math.max(top, g);
+  const hb = g - (rail + crown - 0.2);
+  parts.push({ geo: new THREE.BoxGeometry(hw * 2 + 9, hb, 1.6), color: STONE, x: P.x + tx * out * 0.6, y: rail + crown - 0.2 + hb / 2, z: P.z + tz * out * 0.6, ry: yaw });
+  parts.push({ geo: new THREE.BoxGeometry(hw * 2 + 10, 0.45, 2.0), color: CAP, x: P.x + tx * out * 0.6, y: g + 0.2, z: P.z + tz * out * 0.6, ry: yaw });
+  // the ground is not drawn over the way in
+  const sm = s + out * (MOUTH_LEN / 2 - 0.3);
+  table.posAt(sm, P);
+  addTerrainHole(P.x, (rail - 0.45 + top + 0.5) / 2, P.z, yaw, hw - 0.05, (top + 0.5 - (rail - 0.45)) / 2, MOUTH_LEN / 2 + 0.6);
+}
+
 // mountain tunnels: a dark tube with stone portals where a track bores through.
 // Terrain roofs over the rails (world.js); this builds the visible shell and
 // registers walk-through interior zones so the player can hike the bore.
@@ -480,8 +525,8 @@ export function buildTunnels(scene, tables) {
     let lastInterior = -1e9;
     // walls start a little inside the mouth so you can see down the bore
     const deadFar = t.mouth === 'start';
-    const farStop = deadFar ? halfLen - 2 : halfLen - 8;
-    for (let ds = -halfLen + 8; ds <= farStop; ds += 6) {
+    const farStop = deadFar ? halfLen - 2 : halfLen - TUNNEL_INSET - 3;
+    for (let ds = -halfLen + TUNNEL_INSET + 3; ds <= farStop; ds += 6) {
       const s = sMid + ds;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
@@ -506,25 +551,18 @@ export function buildTunnels(scene, tables) {
         lastInterior = ds;
       }
     }
-    const portalEnds = deadFar ? [-halfLen - 2] : [-halfLen - 2, halfLen + 2];
+    // the portals: a stone frame round the opening, then the cutting walls, head wall and hole (mouthWorks)
+    const portalEnds = deadFar ? [-halfLen + TUNNEL_INSET] : [-halfLen + TUNNEL_INSET, halfLen - TUNNEL_INSET];
     for (const ds of portalEnds) {
-      const s = sMid + ds;
+      const s = sMid + ds, out = ds < 0 ? -1 : 1;
       table.posAt(s, _pos);
       table.tanAt(s, _tan);
       const yaw = Math.atan2(_tan.x, _tan.z);
       const il = 1 / (Math.hypot(_tan.x, _tan.z) || 1);
       const lxn = _tan.z * il, lzn = -_tan.x * il;
-      const pier = side + 1.3;
-      for (const off of [-pier, pier]) {
-        parts.push({
-          geo: new THREE.BoxGeometry(2.2, 9.4, 2.4), color: STONE,
-          x: _pos.x + lxn * off, y: _pos.y + 4.4, z: _pos.z + lzn * off, ry: yaw,
-        });
-      }
-      parts.push({
-        geo: new THREE.BoxGeometry(span + 6, 1.8, 2.6), color: 0x5d564c,
-        x: _pos.x, y: _pos.y + 8.6, z: _pos.z, ry: yaw,
-      });
+      for (const off of [-(side + 0.4), side + 0.4]) parts.push({ geo: new THREE.BoxGeometry(1.6, 7.0, 1.8), color: 0x9a9082, x: _pos.x + lxn * off, y: _pos.y + 3.2, z: _pos.z + lzn * off, ry: yaw });
+      parts.push({ geo: new THREE.BoxGeometry(span + 2.4, 1.2, 1.8), color: 0x9a9082, x: _pos.x, y: _pos.y + 7.3, z: _pos.z, ry: yaw });
+      mouthWorks(table, s, out, side + 0.9, 7.6, parts);
     }
     if (deadFar) {
       table.posAt(sMid + halfLen - 1, _pos);
@@ -686,6 +724,7 @@ export function buildBores(scene) {
         parts.push({ geo: new THREE.BoxGeometry(5.9, 0.4, 1.6), color: CAP, ...at(sd * (hw + 6.6), crown - 1.7, 1.4), ry: yaw + sd * dir * 0.5 });
       }
       parts.push({ geo: new THREE.BoxGeometry(1.0, 1.5, 2.1), color: CAP, ...at(0, crown + 0.55, 0.45), ry: yaw });   // keystone
+      mouthWorks(tb, s + dir * 1.2, dir, hw + 1.2, crown + 4.3, parts);
     }
     scene.add(staticMesh(parts));
   }

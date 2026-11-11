@@ -9,7 +9,8 @@ import { taperBoxGeo, roofGeo, wedgeGeo } from './shapes.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { buildFUnitIn, buildCoachIn } from './superchief.js';
 import { buildSteamIn, buildTenderIn } from './steamer.js';
-import { buildBoxcar, buildCoveredHopper, buildTankCar, buildFlatCar, buildCaboose, buildGondola } from './freightcars.js';
+import { buildBoxcar, buildCoveredHopper, buildTankCar, buildFlatCar, buildCaboose, buildGondola, buildLogCar, buildWellCar, buildOpenHopper } from './freightcars.js';
+import { buildSpeedLead, buildSpeedCar, buildSpeedTail, buildSpeedElectric } from './gfx/speedtrain.js';
 
 const BLACK = 0x232326;
 const DARK = 0x3a3a3e;
@@ -116,6 +117,48 @@ function buildThemeDomeCar({ body = SILVER, dome = GLASS } = {}) {
 // 35 THEMATED CONSIST BUILDERS
 // =============================================================================
 const T = {
+  // ---- new trains on the smooth high-speed body and the real engine bodies ----
+  comet: {
+    id: 'comet', name: 'Midnight Comet', desc: '🚄 Fast night train: navy with a gold line', color: '#14213d', mainOnly: true,
+    make: () => { const p = { body: 0x14213d, stripe: 0xf2c12e, skirt: 0x0c1322, roof: 0x0e1626 }; return [buildSpeedLead(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedTail(p)]; },
+    opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
+  },
+  sunsetflyer: {
+    id: 'sunsetflyer', name: 'Sunset Flyer', desc: '🚄 Fast train in sunset orange with a plum line', color: '#f2742b', mainOnly: true,
+    make: () => { const p = { body: 0xf2742b, stripe: 0x5a2a6e, skirt: 0x3a2440, roof: 0xd9601c }; return [buildSpeedLead(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedTail(p)]; },
+    opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 36 }, cruise: 30,
+  },
+  silverarrow: {
+    id: 'silverarrow', name: 'Silver Arrow', desc: '🚄 Long-nosed silver flyer with a red line', color: '#c9ced4', mainOnly: true,
+    make: () => { const p = { body: 0xd5dae0, stripe: 0xc8102e, skirt: 0x2a2f36, roof: 0x9aa1a9, nose: { len: 7.6, drop: 0.93, pw: 1.35 } }; return [buildSpeedLead(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedCar(p), buildSpeedTail(p)]; },
+    opts: { maxAccel: 1.15, maxBrake: 2.3, maxSpeed: 40 }, cruise: 34,
+  },
+  hillelectric: {
+    id: 'hillelectric', name: 'Hill Country Electric', desc: 'Green electric engine under the wire, three coaches', color: '#1f6b45',
+    make: () => [buildSpeedElectric({ body: 0x1f6b45, stripe: 0xf0e6c8, skirt: 0x1b1d21, roof: 0x2c3a31 }),
+      buildCoachIn({ body: 0x1f6b45, stripe: 0xf0e6c8, roof: 0x2c3a31 }), buildCoachIn({ body: 0x1f6b45, stripe: 0xf0e6c8, roof: 0x2c3a31, dome: true }), buildCoachIn({ body: 0x1f6b45, stripe: 0xf0e6c8, roof: 0x2c3a31 })],
+    opts: { maxAccel: 0.95, maxBrake: 2.0, maxSpeed: 28 }, cruise: 23,
+  },
+  redriver: {
+    id: 'redriver', name: 'Red River Heavy Freight', desc: 'Two big six-axle engines and a long mixed freight', color: '#a81e22',
+    make: () => {
+      const eng = (n) => buildRoadDiesel({ length: 15.4, bogieSpacing: 10.4, axles: 6, wheelbase: 3.7, cab: 'wide', style: 'modern', stripe: false, color: 0xa81e22, accent: 0xe6e8ea, sill: 0xe6e8ea, roof: 0x5c6167, top: { color: 0x5c6167, y: 3.02 }, rail: 0xe6e8ea, number: n });
+      return [eng('7101'), eng('7102'), buildWellCar(0), buildWellCar(1), buildCoveredHopper(0xb9b29b, '51120'), buildTankCar(), buildBoxcar(0x7a3b2e), buildOpenHopper(0x26262b, '71566'), buildGondola(), buildCaboose(0xa81e22)];
+    },
+    opts: { maxAccel: 0.5, maxBrake: 1.4, maxSpeed: 20 }, cruise: 16,
+  },
+  pineywoods: {
+    id: 'pineywoods', name: 'Piney Woods Log Train', desc: 'Forest-green six-axle engine with loaded log cars', color: '#24583a',
+    make: () => [buildRoadDiesel({ length: 14, bogieSpacing: 8.8, axles: 6, cab: 'standard', style: 'ge', stripe: 'whisker', color: 0x24583a, accent: 0xf2c417, rail: 0xf2c417, sill: 0x24583a, number: '208' }),
+      buildLogCar(), buildLogCar(), buildLogCar(), buildLogCar(), buildCaboose(0x24583a)],
+    opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 18 }, cruise: 14,
+  },
+  cherrylimited: {
+    id: 'cherrylimited', name: 'Cherry Limited', desc: 'Steam: a black engine with a cherry-red cab and three matching coaches', color: '#9e1b20',
+    make: () => [buildSteamIn({ boiler: 0x1b1c1f, cab: 0x9e1b20, number: '27' }), buildTenderIn({ body: 0x9e1b20, accent: 0xe6c84c, number: '27' }),
+      buildCoachIn({ body: 0x9e1b20, stripe: 0xe6c84c, roof: 0x26282c }), buildCoachIn({ body: 0x9e1b20, stripe: 0xe6c84c, roof: 0x26282c }), buildCoachIn({ body: 0x9e1b20, stripe: 0xe6c84c, roof: 0x26282c, dome: true })],
+    opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 24 }, cruise: 20,
+  },
   midnight: {
     id: 'midnight', name: 'Midnight Blue Streamliner', desc: 'Deep navy night flyer', color: '#1e3a8a',
     make: () => [
@@ -866,6 +909,7 @@ function mapRoster(t, extra = {}) {
     make: t.make,
     opts: t.opts,
     cruise: t.cruise,
+    ...(t.mainOnly ? { mainOnly: true } : {}),
     ...extra,
   };
 }

@@ -15,6 +15,7 @@ import { buildTower, buildBlock } from './gfx/city.js';
 import { mergeParts, PART_MAT, mulberry32, clamp, lerp } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
 import { SITES } from './route.js';
+import { buildHoustonDowntown } from './houstoncity.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -489,13 +490,14 @@ export function buildHouston(scene) {
   const group = new THREE.Group();
   scene.add(group);
 
-  buildDowntown(group, rng);
+  const city = buildHoustonDowntown(group);          // streets, towers on their lots, the red tram, the T Racing fan zone (houstoncity.js)
   buildUnionStation(group);
   const port = buildPort(group, rng);
 
   let time = 0;
-  function update(dt) {
+  function update(dt, aboard) {
     time += dt;
+    city.update(dt, aboard);
 
     // flare flames flicker — emissive pulse + a little vertical scale jitter
     const flick = 0.7 + 0.3 * Math.sin(time * 11) + 0.18 * Math.sin(time * 27 + 1.3);
@@ -524,7 +526,9 @@ export function buildHouston(scene) {
       { name: 'Houston', x: 2660, z: 1400, kind: 'town' },
       { name: 'Union Station', x: 2330, z: 1352, kind: 'town' },
       { name: 'Port of Houston', x: 3300, z: 1300, kind: 'secret' },
+      ...city.places,
     ],
+    city,
     update,
   };
 }

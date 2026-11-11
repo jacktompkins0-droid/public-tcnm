@@ -10,6 +10,7 @@
 // lights, fireworks mortars) are tagged onto group.userData and ticked by the
 // buildAmerica250Fx() controller from main.js's frame loop.
 import * as THREE from 'three';
+import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { roofGeo, taperBoxGeo, domeGeo } from './shapes.js';
 import { buildHudson, buildHudsonTender, buildHudsonCoach } from './stock5.js';
@@ -44,26 +45,8 @@ function bodyMesh(parts) {
   mesh.castShadow = true;
   return mesh;
 }
-function addBogie(group, wheels, z, wheelR = 0.4) {
-  group.add(bodyMesh([{ geo: B(1.7, 0.35, 2.2), color: BLACK, y: wheelR + 0.25, z }]));
-  for (const dz of [-0.75, 0.75]) {
-    const axle = new THREE.Mesh(wheelGeo(Math.max(0.08, wheelR * 0.22)), wheelMat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.x = 3.5;
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo(wheelR), wheelMat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(wheelGeo(wheelR * 1.16), wheelMat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.4, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 // ----------------------------------------------------------------------------
@@ -235,19 +218,13 @@ function addSidePanel(group, tex, y, z, w, h, xOff) {
 export function buildLibertyHudson() {
   const c = buildHudson({ body: RED, trim: NAVY, stripe: WHITE });
   const g = c.group;
-  // gold pinstripes bracketing the white speed stripe, wrapping the nose
-  g.add(bodyMesh([
-    { geo: B(2.17, 0.05, 8.6), color: GOLD, y: 2.0, z: 0.6 },
-    { geo: B(2.17, 0.05, 8.6), color: GOLD, y: 1.71, z: 0.6 },
-    { geo: B(1.71, 0.05, 1.3), color: GOLD, y: 2.0, z: 5.15 },
-  ]));
   // white stars marching along each flank of the casing
   for (const s of [-1, 1]) for (const z of [2.4, 0.6, -1.2]) addStar(g, s, 1.07, 2.5, z, 0.42);
   // the glowing "250" headboard on the nose
   const hb = new THREE.Mesh(B(1.5, 1.05, 0.12), new THREE.MeshBasicMaterial({ map: headboardTexture() }));
-  hb.position.set(0, 2.6, 5.96);
+  hb.position.set(0, 4.42, 4.2);   // carried on top of the casing, like a parade sign
   g.add(hb);
-  g.add(bodyMesh([{ geo: B(1.66, 1.2, 0.08), color: GOLD, y: 2.6, z: 5.9 }]));  // gold frame behind
+  g.add(bodyMesh([{ geo: B(1.66, 1.2, 0.08), color: GOLD, y: 4.42, z: 4.14 }]));  // gold frame behind
   // flags flying from the cab-roof corners
   const flags = [];
   addFlag(g, flags, 0.75, 3.7, -3.9, 0.9);

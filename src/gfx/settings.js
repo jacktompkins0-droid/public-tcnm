@@ -57,7 +57,7 @@ export const CUT_HIDE = [];   // meshes (tunnel ceilings) hidden while the cutaw
 // not drawn, so a hillside never plugs a portal. world.js keeps them current.
 //   a: xyz = the middle of the box, w = half its length along (0 = unused)
 //   b: x, y = cos and sin of the way it points, z = half its width, w = half its height
-export const HOLE_N = 6;
+export const HOLE_N = 10;
 export const GFX_HOLES = {
   a: { value: Array.from({ length: HOLE_N }, () => new Vector4(0, 0, 0, 0)) },
   b: { value: Array.from({ length: HOLE_N }, () => new Vector4(1, 0, 0, 0)) },

@@ -1,6 +1,9 @@
 // vegas.js — Las Vegas strip, a watch-only Grand Prix, and the Neon Limited
 import * as THREE from 'three';
+import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
+import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
+import { buildF1Car } from './gfx/f1car.js';
 import { addBlocker, addWalkable } from './world.js';
 import { addNightLamp } from './nightlife.js';
 
@@ -21,104 +24,29 @@ function bodyMesh(parts) {
   return mesh;
 }
 
-function addBogie(group, wheels, z, wheelR = 0.42) {
-  group.add(bodyMesh([
-    { geo: B(1.7, 0.32, 2.1), color: BLACK, y: wheelR + 0.22, z },
-  ]));
-  const geo = new THREE.CylinderGeometry(wheelR, wheelR, 0.26, 10);
-  geo.rotateZ(Math.PI / 2);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x1a1a1d });
-  for (const dz of [-0.72, 0.72]) {
-    const axle = new THREE.Mesh(geo, mat);
-    axle.position.set(0, wheelR, z + dz);
-    axle.scale.set(3.5, 0.22, 0.22);
-    group.add(axle);
-    wheels.push({ mesh: axle, r: wheelR });
-    for (const side of [-1, 1]) {
-      const w = new THREE.Mesh(geo, mat);
-      w.position.set(side * 0.45, wheelR, z + dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: wheelR });
-      const flange = new THREE.Mesh(geo, mat);
-      flange.position.set(side * 0.30, wheelR, z + dz);
-      flange.scale.set(0.38, 1.16, 1.16);
-      group.add(flange);
-      wheels.push({ mesh: flange, r: wheelR });
-    }
-  }
+function addBogie(group, wheels, z, wheelR = 0.42, opts) {
+  addRealBogie(group, wheels, z, wheelR, opts);   // gfx/trainkit.js: real truck + profiled wheelsets
 }
 
 export function buildVegasLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.6, 0.42, 12.6), color: BLACK, y: 1.0 },
-    { geo: B(2.64, 0.16, 12.62), color: GOLD, y: 0.78 },
-    { geo: B(2.45, 2.15, 7.8), color: 0x1c1c22, y: 2.3, z: -1.3 },
-    { geo: B(2.5, 0.2, 7.8), color: GOLD, y: 2.05, z: -1.3 },
-    { geo: B(2.5, 0.12, 7.8), color: PINK, y: 2.55, z: -1.3 },
-    { geo: B(2.35, 2.05, 2.15), color: 0x101014, y: 2.45, z: 3.35 },
-    { geo: B(2.05, 0.62, 0.12), color: PINK, y: 3.15, z: 4.4 },
-    { geo: B(1.5, 0.22, 0.14), color: 0xfff6cc, y: 1.65, z: 6.2 },
-    { geo: B(1.7, 1.15, 1.5), color: GOLD, y: 1.85, z: 5.35 },
-    { geo: B(1.15, 0.28, 1.4), color: GOLD, y: 3.62, z: -2.6 },
-    { geo: Cyl(0.16, 0.55), color: PINK, y: 3.85, z: 0.2 },
-    { geo: B(1.5, 0.7, 2.6), color: BLACK, y: 0.55, z: -0.4 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.2);
-  addBogie(group, wheels, -4.2);
-  return {
-    group, wheels, length: 13, bogieSpacing: 8.4, topY: 4.1,
-    stack: new THREE.Vector3(0, 4.05, 0.2), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.3, 3.2),
-  };
+  // a real streamlined cab unit in show-night black with a gold band, and two pink light strips
+  const car = buildFUnitIn({ body: 0x16161b, accent: GOLD, number: '777' });
+  const parts = [];
+  for (const s of [-1, 1]) parts.push({ geo: B(0.03, 0.07, 8.6), color: PINK, x: s * 1.375, y: 2.3, z: -1.6 });
+  car.group.add(bodyMesh(parts));
+  return car;
 }
 
 export function buildVegasCoach() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.7, 0.4, 13.4), color: BLACK, y: 1.0 },
-    { geo: B(2.74, 0.14, 13.42), color: GOLD, y: 0.8 },
-    { geo: B(2.55, 2.5, 12.6), color: 0x1a1a20, y: 2.55 },
-    { geo: B(2.6, 0.16, 12.6), color: GOLD, y: 2.15 },
-    { geo: B(2.6, 0.55, 12.2), color: PINK, y: 3.15 },
-    { geo: B(2.4, 0.2, 12.4), color: 0x2a2a32, y: 3.9 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.6);
-  addBogie(group, wheels, -4.6);
-  return {
-    group, wheels, length: 14, bogieSpacing: 9.2, topY: 4.2,
-    seat: { x: 0.9, y: 1.3, z: 2 },
-  };
+  return buildCoachIn({ body: 0x1a1a20, stripe: PINK, roof: 0x2a2a32 });   // a real streamlined coach, black with the pink band
 }
 
-function makeF1(color) {
-  const group = new THREE.Group();
-  const parts = [
-    { geo: B(1.15, 0.22, 3.5), color, y: 0.42 },
-    { geo: B(0.55, 0.28, 0.9), color: 0x1a1a1e, y: 0.68, z: -0.15 },
-    { geo: B(0.7, 0.1, 1.15), color, y: 0.52, z: 1.45 },
-    { geo: B(1.35, 0.05, 0.28), color: 0x222226, y: 0.4, z: 1.95 },
-    { geo: B(0.55, 0.08, 0.45), color: 0x222226, y: 0.78, z: -1.55 },
-    { geo: B(1.45, 0.05, 0.22), color, y: 0.98, z: -1.55 },
-    { geo: B(0.28, 0.16, 0.08), color: 0xf7f7f7, y: 0.62, z: 0.35 },
-  ];
-  group.add(bodyMesh(parts));
-  const geo = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8);
-  geo.rotateZ(Math.PI / 2);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x161618 });
-  const wheels = [];
-  for (const [x, z] of [[0.72, 1.05], [-0.72, 1.05], [0.78, -1.15], [-0.78, -1.15]]) {
-    const w = new THREE.Mesh(geo, mat);
-    w.position.set(x, 0.3, z);
-    group.add(w);
-    wheels.push(w);
-  }
-  group.userData.wheels = wheels;
-  return group;
+// the same grand prix car as everywhere else (gfx/f1car.js), in ten of the game's own paint jobs
+const VEGAS_PAINT = [[0xb8121c, 0xf2f2f2, 0], [0x16224f, 0xe63b2e, 2], [0xff7a00, 0x1a1a1c, 1], [0x2a5bd7, 0xf2f2f2, 2], [0xb9bfc7, 0x00a19b, 1],
+  [0x0b5e45, 0xc9d400, 0], [0x161616, 0xffd400, 0], [0xe0409a, 0x1a1a1c, 1], [0xf2f2f2, 0xbf0a30, 2], [0x5a2f8f, 0xf0f0f0, 1]];
+function makeF1(i) {
+  const [base, accent, style] = VEGAS_PAINT[i % VEGAS_PAINT.length];
+  return buildF1Car({ base, accent, style, number: [16, 1, 4, 23, 44, 14, 27, 10, 31, 77][i % 10], wheels: [0xe8322b, 0xf2c12e, 0xffffff][i % 3] });
 }
 
 function ribbonGeo(curve, halfW, y) {
@@ -268,7 +196,7 @@ export function buildVegas(scene) {
     0x1d7a3a, 0xf2c12e, 0xff4fd8, 0xf4f4f4, 0x102050,
   ];
   const cars = colors.map((color, i) => {
-    const mesh = makeF1(color);
+    const mesh = makeF1(i);
     group.add(mesh);
     return {
       mesh,

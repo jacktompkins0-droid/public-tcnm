@@ -1,10 +1,10 @@
-// scuderia.js — SCUDERIA MOTORS: a Ferrari-style supercar works on the Texas
+// scuderia.js — SCUDERIA MOTORS: an Italian-style supercar works (the game's own make) on the Texas
 // grass at [1180, 520]. Sits ~150m+ south of the Raceway Spur end and 25-46m
 // north of the highway [1300,580]->[950,540] (clear of the 14m rail / 20m road
 // minimums; every piece stays at z <= 540 near this stretch). A rosso-corsa
 // factory hall with a white roof band and glass entrance, an all-glass showroom
 // wing with four display supercars (one yellow), a tall yellow shield pylon
-// with a black prancing-horse silhouette and 'SCUDERIA MOTORS' lettering, and
+// with the works' own mark (three black chevrons) and 'SCUDERIA MOTORS' lettering, and
 // a dark test strip with checkered curbs where one red supercar shuttles up
 // and down all day. Chunky merged vertex-color geometry — one mesh per object.
 import * as THREE from 'three';
@@ -275,7 +275,7 @@ function buildStrip(scene) {
 
 // =============================================================================
 // THE SHIELD PYLON — tall concrete column, yellow shield with a tricolore top,
-// a rearing-horse silhouette built from a few black boxes (poking through both
+// the works' own mark, three black chevrons (poking through both
 // faces), and the lettered 'SCUDERIA MOTORS' board lower down.
 // =============================================================================
 function buildPylon(scene) {
@@ -293,21 +293,9 @@ function buildPylon(scene) {
     { geo: new THREE.BoxGeometry(1.0, 0.4, 0.42), color: WHITE, y: 13.65 },
     { geo: new THREE.BoxGeometry(1.0, 0.4, 0.42), color: FLAG_RED, x: 1.0, y: 13.65 },
   ];
-  // prancing-horse hint: rearing silhouette from a few black boxes
-  // [x, y, w, h, rz] — body, neck, head, ear, two pawing forelegs, hind legs, tail
-  const horse = [
-    [0.15, 11.55, 1.45, 0.5, -0.5],
-    [-0.62, 12.35, 0.42, 1.05, 0.32],
-    [-1.0, 12.92, 0.6, 0.26, 0.35],
-    [-0.74, 13.12, 0.12, 0.3, 0],
-    [-0.95, 11.6, 0.16, 0.78, 1.0],
-    [-0.58, 11.2, 0.16, 0.78, 1.25],
-    [0.55, 10.7, 0.2, 1.0, -0.12],
-    [0.85, 10.72, 0.18, 0.95, -0.45],
-    [1.05, 11.7, 0.22, 0.95, -0.55],
-  ];
-  for (const [hx, hy, w, h, rz] of horse) {
-    parts.push({ geo: new THREE.BoxGeometry(w, h, 0.46), color: BLACK, x: hx, y: hy, rz });
+  // the works' own mark: three black chevrons, one above another, pointing up
+  for (let k = 0; k < 3; k++) for (const sd of [-1, 1]) {
+    parts.push({ geo: new THREE.BoxGeometry(1.25, 0.32, 0.46), color: BLACK, x: sd * 0.46, y: 10.85 + k * 0.85, rz: -sd * 0.6 });
   }
   const mesh = staticMesh(parts);
   mesh.position.set(px, g, pz);

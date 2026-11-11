@@ -2,6 +2,12 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { buildSpeedLead, buildSpeedCar, buildSpeedElectric } from './gfx/speedtrain.js';
+import { buildRoadDiesel } from './roaddiesel.js';
+import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
+import { buildCenterCab } from './centercab.js';
+import { buildSteamIn, buildTenderIn, buildSteamer, buildSteamTender } from './steamer.js';
+import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -105,201 +111,33 @@ function addSmallWheels(group, wheels, z, r = 0.3) {
 // =============================== BUMBLEBEE ==================================
 // Rio Grande "Bumblebee" F-unit: yellow, silver roof band, black stripes
 export function buildBumblebee() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const YELLOW = 0xf6c211;
-  const parts = [
-    { geo: B(2.7, 0.5, 13), color: DARK, y: 1.0 },
-    { geo: B(2.7, 3.0, 11.4), color: YELLOW, y: 2.75, z: -0.7 },           // carbody
-    { geo: B(2.76, 0.45, 11.4), color: SILVER, y: 3.85, z: -0.7 },         // silver roof band
-    { geo: B(2.76, 0.18, 11.4), color: BLACK, y: 3.55, z: -0.7 },          // black trim stripes
-    { geo: B(2.76, 0.18, 11.4), color: BLACK, y: 1.95, z: -0.7 },
-    { geo: B(2.76, 0.5, 11.4), color: BLACK, y: 1.55, z: -0.7 },           // black sill band
-    // bulldog nose: vertical lower lip + backward-sloping brow
-    { geo: taperBoxGeo(2.7, 1.5, 2.35, 1.35, 1.8, 0.05), color: YELLOW, y: 2.0, z: 5.7 },
-    { geo: taperBoxGeo(2.35, 1.35, 1.9, 0.6, 1.3, -0.45), color: YELLOW, y: 3.55, z: 5.7 },
-    { geo: B(1.95, 0.65, 0.18), color: DARKGLASS, y: 3.75, z: 5.92, rx: -0.57 }, // inset windshield
-    { geo: B(0.55, 0.55, 0.1), color: BLACK, y: 3.4, z: 6.05, rx: -0.57 },  // headlight bezel
-    { geo: B(0.42, 0.42, 0.14), color: HEADLIGHT, y: 3.4, z: 6.12, rx: -0.57 }, // headlight
-    { geo: B(2.2, 0.22, 0.16), color: BLACK, y: 2.0, z: 6.4 },              // black nose stripe
-    { geo: roofGeo(2.7, 0.35, 10.0), color: SILVER, y: 4.25, z: -1.4 },     // rounded silver roof
-    { geo: roofGeo(2.6, 0.42, 1.9), color: SILVER, y: 4.25, z: 4.55 },      // bulldog cab cap
-    // roof fans: ring + dark inset disc
-    { geo: C(0.5, 0.18, 12), color: DARK, y: 4.66, z: -2.4 },
-    { geo: C(0.36, 0.2, 12), color: 0x16181c, y: 4.7, z: -2.4 },
-    { geo: C(0.5, 0.18, 12), color: DARK, y: 4.66, z: -4.2 },
-    { geo: C(0.36, 0.2, 12), color: 0x16181c, y: 4.7, z: -4.2 },
-    { geo: C(0.2, 0.4, 8), color: BLACK, y: 4.65, z: -3.2 },                // exhaust stack
-    // horn cluster + cab step boxes
-    { geo: C(0.06, 0.4, 6), color: SILVER, x: 0.12, y: 4.68, z: 2.9, rx: 1.35 },
-    { geo: C(0.06, 0.4, 6), color: SILVER, x: -0.12, y: 4.68, z: 2.9, rx: 1.35 },
-    { geo: B(0.55, 0.5, 0.55), color: DARK, x: 1.18, y: 0.85, z: 4.5 },
-    { geo: B(0.55, 0.5, 0.55), color: DARK, x: -1.18, y: 0.85, z: 4.5 },
-    { geo: B(1.8, 0.95, 3.0), color: BLACK, y: 0.58, z: 0.6 },              // fuel tank
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.3, 0.45);
-  addBogie(group, wheels, -4.3, 0.45);
-  return {
-    group, wheels, length: 13, bogieSpacing: 8.6, topY: 4.5,
-    stack: new THREE.Vector3(0, 4.6, -3.2), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.8, 5.2),
-  };
+  return buildFUnitIn({ body: 0xe9b91c, accent: 0x17181b, number: '88' });   // streamlined cab unit, yellow with the black band
 }
 
 // =============================== RPO ========================================
 // dark green Railway Post Office car with white mail band & sliding doors
 export function buildRPOCar() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const GREEN = 0x254d33;
-  const parts = [
-    { geo: B(2.4, 0.3, 11), color: BLACK, y: 1.0 },
-    { geo: B(2.6, 2.4, 10.6), color: GREEN, y: 2.4 },             // body
-    { geo: B(2.66, 0.55, 10.62), color: 0xe8e8e0, y: 2.95 },      // white mail band
-    { geo: roofGeo(2.7, 0.36, 10.8), color: ROOF, y: 3.6 },       // curved roof
-    { geo: B(2.3, 0.25, 0.7), color: BLACK, y: 1.15, z: 5.1 },    // end platforms
-    { geo: B(2.3, 0.25, 0.7), color: BLACK, y: 1.15, z: -5.1 },
-  ];
-  // recessed sliding mail doors: dark pocket, paneled door, top rail
-  for (const zd of [2.2, -2.2]) {
-    parts.push({ geo: B(2.68, 1.7, 1.5), color: 0x14291b, y: 2.2, z: zd });   // door pocket
-    parts.push({ geo: B(2.72, 1.5, 1.05), color: 0x1d3d28, y: 2.15, z: zd }); // door panel
-    parts.push({ geo: B(2.76, 0.32, 0.45), color: GLASS, y: 2.7, z: zd });    // door window
-    parts.push({ geo: B(2.8, 0.12, 1.56), color: DARK, y: 3.12, z: zd });     // door rail
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.8, 0.38);
-  addBogie(group, wheels, -3.8, 0.38);
-  return { group, wheels, length: 11, bogieSpacing: 7.6, topY: 3.85, seat: { x: 1.1, y: 1.25, z: 2.2 } };
+  return buildCoachIn({ body: 0x1f4a33, stripe: 0xf1f3f5, roof: 0x26282c });   // dark green mail car with the white band
 }
 
 // =============================== MINE TRAIN =================================
 // tiny black & rusty mine diesel switcher
 export function buildOreLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.2, 0.4, 7), color: 0x2c2c30, y: 1.0 },              // exposed frame
-    { geo: B(2.2, 0.5, 0.35), color: RUST, y: 1.0, z: 3.35 },      // rusty buffer beams
-    { geo: B(2.2, 0.5, 0.35), color: RUST, y: 1.0, z: -3.35 },
-    { geo: B(1.7, 1.2, 3.2), color: BLACK, y: 1.9, z: 1.5 },       // little hood
-    { geo: B(1.74, 0.3, 3.22), color: RUST, y: 1.55, z: 1.5 },     // rust streak
-    { geo: roofGeo(1.72, 0.26, 3.2, 8), color: RUST, y: 2.5, z: 1.5 }, // rounded rusty hood top
-    { geo: B(1.2, 0.6, 0.14), color: 0x202024, y: 1.7, z: 3.12 },  // radiator grille
-    { geo: B(2.2, 1.5, 1.8), color: 0x2a2a2e, y: 2.05, z: -1.6 },  // low cab
-    { geo: B(2.24, 0.45, 1.2), color: GLASS, y: 2.4, z: -1.6 },    // windows
-    { geo: roofGeo(2.5, 0.3, 2.0, 8), color: RUST, y: 2.8, z: -1.6 }, // rusty curved cab roof
-    { geo: C(0.12, 0.7, 6), color: BLACK, y: 2.95, z: 2.3 },       // exhaust stack
-    { geo: C(0.2, 0.1, 6), color: BLACK, y: 3.28, z: 2.3 },        // stack cap
-    { geo: B(0.42, 0.26, 0.16), color: HEADLIGHT, y: 2.2, z: 3.14 }, // headlight
-    { geo: B(0.12, 0.9, 0.12), color: DARK, x: 1.0, y: 1.65, z: 3.4 },  // grab irons
-    { geo: B(0.12, 0.9, 0.12), color: DARK, x: -1.0, y: 1.65, z: 3.4 },
-  ];
-  // skinny handrails hugging the hood
-  for (const side of [-1, 1]) {
-    parts.push({ geo: B(0.05, 0.05, 2.9), color: 0x1c1c1e, x: side * 0.92, y: 2.25, z: 1.5 });
-    for (const zs of [0.4, 1.5, 2.6]) {
-      parts.push({ geo: B(0.05, 0.45, 0.05), color: 0x1c1c1e, x: side * 0.92, y: 2.0, z: zs });
-    }
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.0, 0.35);
-  addBogie(group, wheels, -2.0, 0.35);
-  return {
-    group, wheels, length: 7, bogieSpacing: 4, topY: 3.0,
-    stack: new THREE.Vector3(0, 3.3, 2.3), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 2.8, -1.6),
-  };
+  // the mine's little centre-cab switcher, rust red with black
+  return buildCenterCab({ length: 8.2, color: 0x7a3b22, accent: 0x17181b, number: '3' });
 }
 
 // small ore hopper: gold ore on even cars, gray rock otherwise
 export function buildOreHopper(i = 0) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const loadColor = i % 2 === 0 ? 0xffd23f : 0x8d8d92; // glittering gold / gray rock
-  const parts = [
-    { geo: B(2.3, 0.3, 6), color: BLACK, y: 1.0 },
-    { geo: taperBoxGeo(2.0, 4.4, 2.6, 5.2, 1.6), color: RUST, y: 2.15 },      // flared hopper tub
-    { geo: B(2.3, 1.1, 1.5), color: RUST, y: 1.5, z: 2.35, rx: -0.5 },        // angled end sheets
-    { geo: B(2.3, 1.1, 1.5), color: RUST, y: 1.5, z: -2.35, rx: 0.5 },
-    { geo: taperBoxGeo(0.9, 0.7, 1.8, 1.3, 0.7), color: RUST, y: 1.0, z: 1.0 },  // discharge chutes
-    { geo: taperBoxGeo(0.9, 0.7, 1.8, 1.3, 0.7), color: RUST, y: 1.0, z: -1.0 },
-    { geo: B(2.7, 0.16, 5.3), color: 0x6e3a20, y: 2.96 },                     // top rim
-    { geo: B(0.14, 1.6, 5.0), color: 0x6e3a20, x: 1.21, y: 2.15, rz: -0.18 }, // leaning side ribs
-    { geo: B(0.14, 1.6, 5.0), color: 0x6e3a20, x: -1.21, y: 2.15, rz: 0.18 },
-    { geo: taperBoxGeo(1.8, 4.0, 0.8, 2.0, 0.7), color: loadColor, y: 2.95 }, // heaped ore load
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 1.9, 0.34);
-  addBogie(group, wheels, -1.9, 0.34);
-  return { group, wheels, length: 6, bogieSpacing: 3.8, topY: 3.35 };
+  return realOpenHopper(0x7a3b22, String(310 + i), 6.4, i % 2 === 0 ? 0xffd23f : 0x8d8d92);   // gold ore on even cars, grey rock on the others
 }
 
 // =============================== ELECTRIC ===================================
 // Tesla-style electric loco: pearl aero body, one wraparound glass canopy,
 // LED light bars, flush door grooves, aero wheel covers, low folded pantograph
 export function buildElectricLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const PEARL = 0xf7f6f2;
-  const SEAM = 0xe2e1dc;    // slightly darker pearl for flush door grooves
-  const REDLINE = 0xd61f2c;
-  const CANOPY = 0x15181d;  // continuous black glass
-  const SKIRT = 0x1b1c1f;
-  const PANTO = 0x26282c;
-  const parts = [
-    { geo: B(2.3, 0.5, 11.8), color: DARK, y: 1.05 },                        // underframe
-    { geo: B(2.66, 0.6, 11.4), color: SKIRT, y: 1.45 },                      // black lower aero skirt
-    { geo: taperBoxGeo(2.6, 9.0, 2.25, 9.0, 2.1), color: PEARL, y: 2.65 },   // smooth shoulder-tapered hull
-    // body-colored aero noses (no grille), drooping smoothly to each tip
-    { geo: taperBoxGeo(2.6, 2.1, 1.9, 1.1, 1.5, 0.35), color: PEARL, y: 2.65, z: 5.25, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(2.6, 2.1, 1.9, 1.1, 1.5, -0.35), color: PEARL, y: 2.65, z: -5.25, rx: -Math.PI / 2 },
-    // one continuous glass canopy: side band + roof glass + raked windshields
-    { geo: B(2.4, 0.6, 9.0), color: CANOPY, y: 3.3 },                        // dark band, nose to tail
-    { geo: B(1.9, 0.08, 9.0), color: CANOPY, y: 3.73 },                      // glass roof panel
-    { geo: B(2.0, 1.0, 0.12), color: CANOPY, y: 3.49, z: 4.98, rx: -1.055 }, // windshield slopes
-    { geo: B(2.0, 1.0, 0.12), color: CANOPY, y: 3.49, z: -4.98, rx: 1.055 },
-    { geo: B(2.64, 0.09, 10.9), color: REDLINE, y: 1.84 },                   // red accent line above the skirt
-    // slim LED headlights + thin red tail-light bar across the rear
-    { geo: B(0.62, 0.08, 0.12), color: HEADLIGHT, x: 0.45, y: 2.6, z: 5.96 },
-    { geo: B(0.62, 0.08, 0.12), color: HEADLIGHT, x: -0.45, y: 2.6, z: 5.96 },
-    { geo: B(1.7, 0.08, 0.12), color: 0xff2433, y: 2.6, z: -5.96 },
-    // tiny red T-badge hint: a little triangle of boxes laid on the nose slope
-    { geo: B(0.34, 0.05, 0.1), color: REDLINE, y: 3.17, z: 5.5, rx: 0.515 },
-    { geo: B(0.2, 0.05, 0.1), color: REDLINE, y: 3.1, z: 5.63, rx: 0.515 },
-    { geo: B(0.09, 0.05, 0.18), color: REDLINE, y: 3.01, z: 5.78, rx: 0.515 },
-    // low-profile folded pantograph hugging the glass roof
-    { geo: B(1.1, 0.07, 1.1), color: PANTO, y: 3.81, z: -2.1 },              // base plank
-    { geo: C(0.05, 0.12, 6), color: PANTO, x: 0.34, y: 3.9, z: -2.5 },       // insulators
-    { geo: C(0.05, 0.12, 6), color: PANTO, x: -0.34, y: 3.9, z: -2.5 },
-    { geo: C(0.032, 1.0, 6), color: PANTO, x: 0.3, y: 4.03, z: -2.05, rx: 1.44 },   // folded lower arms
-    { geo: C(0.032, 1.0, 6), color: PANTO, x: -0.3, y: 4.03, z: -2.05, rx: 1.44 },
-    { geo: C(0.028, 0.96, 6), color: PANTO, x: 0.3, y: 4.16, z: -2.03, rx: -1.47 }, // folded upper arms
-    { geo: C(0.028, 0.96, 6), color: PANTO, x: -0.3, y: 4.16, z: -2.03, rx: -1.47 },
-    { geo: C(0.03, 0.68, 6), color: PANTO, y: 4.1, z: -1.55, rz: Math.PI / 2 },     // knee tube
-    { geo: B(1.5, 0.05, 0.2), color: PANTO, y: 4.23, z: -2.5 },              // contact shoe
-  ];
-  // flush door-line grooves + aero bogie fairings with flat disc wheel covers
-  for (const side of [-1, 1]) {
-    for (const zg of [-3.3, -1.15, 1.15, 3.3]) {
-      parts.push({ geo: B(0.05, 1.05, 0.07), color: SEAM, x: side * 1.225, y: 2.42, z: zg, rz: side * 0.083 });
-    }
-    for (const bz of [4.2, -4.2]) {
-      parts.push({ geo: B(0.07, 0.55, 2.8), color: SKIRT, x: side * 1.3, y: 0.95, z: bz });
-      for (const dz of [-0.75, 0.75]) {
-        parts.push({ geo: C(0.45, 0.06, 12), color: SKIRT, x: side * 1.35, y: 0.55, z: bz + dz, rz: Math.PI / 2 });
-      }
-    }
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.2, 0.42);
-  addBogie(group, wheels, -4.2, 0.42);
-  return {
-    group, wheels, length: 12, bogieSpacing: 8.4, topY: 4.7,
-    smokeType: 'diesel', isLoco: true, // no stack: electrics never smoke
-    cabPos: new THREE.Vector3(0, 3.3, 5.0),
-  };
+  // the electric engine: pearl white, a red line, dark glass, a pantograph on the roof
+  return buildSpeedElectric({ body: 0xf1f1ee, stripe: 0xc8102e, skirt: 0x23262b, roof: 0xd9dbd8 });
 }
 
 // open two-deck autorack loaded with 4 little Tesla-ish cars
@@ -356,58 +194,14 @@ export function buildAutorack(i = 0) {
 // =============================== CARNIVAL ===================================
 // carnival steam tractor: cherry red, gold bands, striped awning over the cab
 export function buildCarnivalLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const rods = [];
-  const CHERRY = 0xc4151c;
-  const parts = [
-    { geo: B(2.2, 0.35, 8.6), color: 0x2c2c30, y: 0.95 },                          // frame
-    { geo: C(0.85, 4.6, 12), color: CHERRY, y: 2.0, z: 1.2, rx: Math.PI / 2 },     // boiler
-    // gold bands all down the barrel — maximum circus
-    { geo: C(0.87, 0.12, 12), color: GOLD, y: 2.0, z: -0.4, rx: Math.PI / 2 },
-    { geo: C(0.87, 0.12, 12), color: GOLD, y: 2.0, z: 1.0, rx: Math.PI / 2 },
-    { geo: C(0.87, 0.12, 12), color: GOLD, y: 2.0, z: 2.4, rx: Math.PI / 2 },
-    { geo: C(0.88, 0.9, 12), color: BLACK, y: 2.0, z: 3.9, rx: Math.PI / 2 },      // smokebox
-    { geo: C(0.92, 0.1, 12), color: GOLD, y: 2.0, z: 4.3, rx: Math.PI / 2 },       // gold smokebox ring
-    { geo: C(0.22, 1.4, 8), color: BLACK, y: 3.5, z: 3.9 },                        // tall stack
-    { geo: C(0.32, 0.22, 8), color: GOLD, y: 4.25, z: 3.9 },                       // gold stack cap
-    { geo: C(0.4, 0.35, 10), color: GOLD, y: 2.95, z: 0.8 },                       // brass dome drum
-    { geo: domeGeo(0.4, 10), color: GOLD, y: 3.12, z: 0.8 },                       // brass dome cap
-    { geo: B(0.12, 0.4, 0.12), color: BRASS, y: 3.0, z: 1.6 },                     // tiny whistle
-    { geo: B(2.3, 1.4, 2.0), color: CHERRY, y: 1.9, z: -2.6 },                     // open cab base
-    { geo: B(0.7, 0.6, 0.44), color: GOLD, y: 2.35, z: 4.2 },                      // fancy headlamp
-    { geo: B(0.4, 0.35, 0.1), color: HEADLIGHT, y: 2.35, z: 4.45 },                // lens
-    // awning poles
-    { geo: B(0.1, 1.7, 0.1), color: GOLD, x: 1.05, y: 3.4, z: -1.7 },
-    { geo: B(0.1, 1.7, 0.1), color: GOLD, x: -1.05, y: 3.4, z: -1.7 },
-    { geo: B(0.1, 1.7, 0.1), color: GOLD, x: 1.05, y: 3.4, z: -3.5 },
-    { geo: B(0.1, 1.7, 0.1), color: GOLD, x: -1.05, y: 3.4, z: -3.5 },
-  ];
-  // striped awning canopy (alternating red / cream strips)
-  for (let k = 0; k < 5; k++) {
-    const x = -1.04 + 0.52 * k;
-    parts.push({ geo: B(0.52, 0.14, 2.6), color: k % 2 === 0 ? CHERRY : CREAM, x, y: 4.3, z: -2.6 });
-  }
-  // scalloped fringe dangling from every awning edge
-  for (let k = 0; k < 9; k++) {
-    const fc = k % 2 === 0 ? CREAM : CHERRY;
-    const x = -1.16 + 0.29 * k;
-    parts.push({ geo: B(0.28, 0.12, 0.1), color: fc, x, y: 4.18, z: -1.34 });
-    parts.push({ geo: B(0.28, 0.12, 0.1), color: fc, x, y: 4.18, z: -3.86 });
-    const z = -1.42 - 0.295 * k;
-    parts.push({ geo: B(0.1, 0.12, 0.28), color: fc, x: 1.34, y: 4.18, z });
-    parts.push({ geo: B(0.1, 0.12, 0.28), color: fc, x: -1.34, y: 4.18, z });
-  }
-  group.add(bodyMesh(parts));
-  // two big spoked drivers per side with a rod, small wheels up front
-  addDriverSet(group, wheels, rods, -2.25, 0.66, [-0.75, 0.75], 2.1);
-  addSmallWheels(group, wheels, 2.4, 0.3);
-  addSmallWheels(group, wheels, 3.6, 0.3);
-  return {
-    group, wheels, rods, length: 9, bogieSpacing: 5.5, topY: 4.4,
-    stack: new THREE.Vector3(0, 4.5, 3.9), smokeType: 'steam', isLoco: true, isSteam: true,
-    cabPos: new THREE.Vector3(0, 3.0, -2.6),
-  };
+  // an old-time 4-4-0 with a balloon stack, in circus red and gold
+  return buildSteamer({
+    length: 10, bogieSpacing: 6, rB: 0.78, yB: 2.38, zSmoke: 3.75, zCab: -2.7, cabLen: 1.9, fireLen: 1.5,
+    drivers: { r: 0.78, zs: [-1.9, -0.15], main: 1, zCyl: 2.75, rc: 0.3 },
+    lead: { r: 0.36, zs: [2.3, 3.2] },
+    stack: 'balloon', domes: [{ z: 1.3, r: 0.34, h: 0.5, brass: true }, { z: -1.2, r: 0.38, h: 0.55, brass: true }], bellZ: 0.1,
+    headlight: 'box', pilot: 'cow', colors: { boiler: 0xc8102e, cab: 0xe0a81c, wheels: 'red', smokebox: 0x1b1c1f }, number: '9',
+  });
 }
 
 // carnival cars: 0 = striped circus boxcar, 1 = carousel flat, 2 = animal cage
@@ -677,65 +471,11 @@ const COCOA = 0x6b3a22;
 const chipGeo = new THREE.SphereGeometry(0.11, 6, 5);
 
 export function buildCookieLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const rods = [];
-  const parts = [
-    { geo: B(2.4, 0.35, 11.5), color: COCOA, y: 1.0 },
-    { geo: C(0.98, 7.0, 12), color: COOKIE, y: 2.1, z: 1.2, rx: Math.PI / 2 },
-    { geo: C(1.02, 0.12, 12), color: ICING, y: 2.1, z: -0.6, rx: Math.PI / 2 },
-    { geo: C(1.02, 0.12, 12), color: ICING, y: 2.1, z: 2.2, rx: Math.PI / 2 },
-    { geo: C(1.02, 1.3, 12), color: COCOA, y: 2.1, z: 5.0, rx: Math.PI / 2 },
-    { geo: C(0.32, 1.05, 8), color: COCOA, y: 3.55, z: 5.0 },
-    { geo: C(0.42, 0.2, 8), color: CHIP, y: 4.1, z: 5.0 },
-    { geo: C(0.48, 0.5, 10), color: COCOA, y: 3.28, z: 2.3 },
-    { geo: domeGeo(0.48, 10), color: COCOA, y: 3.52, z: 2.3 },
-    { geo: C(0.4, 0.42, 10), color: COOKIE, y: 3.2, z: 0.5 },
-    { geo: domeGeo(0.4, 10), color: COOKIE, y: 3.4, z: 0.5 },
-    { geo: B(2.6, 2.3, 2.3), color: COCOA, y: 2.6, z: -3.0 },
-    { geo: B(1.7, 0.5, 0.08), color: DARKGLASS, y: 3.15, z: -1.86 },
-    { geo: B(1.4, 0.42, 0.06), color: DARKGLASS, y: 3.05, z: -4.14 },
-    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: 1.36, y: 3.05, z: -3.0 },
-    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: -1.36, y: 3.05, z: -3.0 },
-    { geo: roofGeo(2.9, 0.45, 2.7), color: CHIP, y: 3.75, z: -3.0 },
-    { geo: B(0.62, 0.62, 0.35), color: COCOA, y: 3.0, z: 5.62 },
-    { geo: B(0.4, 0.4, 0.1), color: HEADLIGHT, y: 3.0, z: 5.82 },
-    { geo: taperBoxGeo(2.4, 0.7, 1.1, 0.5, 0.95), color: COCOA, y: 0.62, z: 5.38, rx: 0.85 },
-    { geo: B(0.85, 0.28, 6.2), color: ICING, y: 1.42, x: 1.15, z: 0.6 },
-    { geo: B(0.85, 0.28, 6.2), color: ICING, y: 1.42, x: -1.15, z: 0.6 },
-    { geo: C(0.38, 1.25, 10), color: CHIP, x: 0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
-    { geo: C(0.38, 1.25, 10), color: CHIP, x: -0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
-  ];
-  const chips = [[0.7, 2.7, 3.4], [-0.55, 2.85, 1.5], [0.4, 2.95, -0.4], [-0.75, 2.55, 2.8], [0.15, 3.0, 0.9]];
-  for (const [x, y, z] of chips) parts.push({ geo: chipGeo, color: CHIP, x, y, z });
-  group.add(bodyMesh(parts));
-  addDriverSet(group, wheels, rods, 0.6, 0.62, [-1.8, -0.6, 0.6, 1.8], 4.1);
-  addSmallWheels(group, wheels, 4.8, 0.3);
-  addSmallWheels(group, wheels, -4.6, 0.3);
-  return {
-    group, wheels, rods, length: 12, bogieSpacing: 7.5, topY: 4.2,
-    stack: new THREE.Vector3(0, 4.3, 5.0), smokeType: 'steam', isLoco: true, isSteam: true,
-    cabPos: new THREE.Vector3(0, 3.4, -3.0),
-  };
+  return buildSteamIn({ boiler: 0xd9a05b, cab: 0x5a3018, number: '12' });   // a real steam engine in cookie-dough tan and chocolate
 }
 
 export function buildCookieTender() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 6.6), color: COCOA, y: 1.0 },
-    { geo: B(2.5, 1.9, 6.4), color: COOKIE, y: 2.1 },
-    { geo: B(2.54, 0.16, 6.42), color: ICING, y: 2.55 },
-    { geo: taperBoxGeo(2.2, 3.4, 1.3, 2.1, 0.5), color: COCOA, y: 3.45, z: 0.7 },
-    { geo: B(2.2, 0.18, 2.4), color: ICING, y: 3.2, z: -1.8 },
-  ];
-  for (const [x, z] of [[0.6, 0.4], [-0.5, 1.1], [0.2, 1.5], [-0.3, 0.2]]) {
-    parts.push({ geo: chipGeo, color: CHIP, x, y: 3.85, z });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.0, 0.36);
-  addBogie(group, wheels, -2.0, 0.36);
-  return { group, wheels, length: 7.2, bogieSpacing: 4.0, topY: 3.9 };
+  return buildTenderIn({ body: 0x5a3018, accent: 0xf3e2c4, number: '12' });
 }
 
 export function buildCookieCar() {

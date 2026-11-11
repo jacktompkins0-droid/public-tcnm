@@ -3,6 +3,8 @@
 The Texas, Colorado & New Mexico railroad game — a three.js browser game.
 Live: https://tcnm-railway.vercel.app/
 
+**Building anything new? Read [`AGENTS.md`](AGENTS.md) first.** It says how trains, cities, terrain and people are made at the overhaul's quality, and how to check the work.
+
 ## Run locally
 Any static web server works (the game uses ES modules, so it can't open from a file):
 

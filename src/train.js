@@ -1,5 +1,6 @@
 // train.js — train consists that follow the track, simple physics, smoke
 import * as THREE from 'three';
+import { showNow } from './gfx/cull.js';
 import { clamp, wrap } from './util.js';
 
 const COUPLER_GAP = 1.0;
@@ -202,7 +203,14 @@ export class Train {
   }
 
   addToScene(scene) {
-    for (const car of this.cars) scene.add(car.group);
+    for (const car of this.cars) {
+      scene.add(car.group);
+      // A train is big, it moves, and it is the point of the game: it is never dropped for being far away,
+      // and a car that has just been put into a different train is drawn again at once (it may have been
+      // standing a long way off a moment ago, and its place in the world is worked out only when it is drawn).
+      car.group.traverse((o) => { if (o.isMesh) { o.__noCull = true; o.userData.noCull = true; } });
+      showNow(car.group);
+    }
   }
 
   // world position of the rear of the train (for following-train gaps)

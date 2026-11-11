@@ -1,6 +1,8 @@
 // stock5.js — the NB Bullet: a streamlined Dreyfuss-Hudson 4-6-4 and its train.
 // Convention: car forward = +Z, origin at railhead level, y up.
 import * as THREE from 'three';
+import { buildCoachIn } from './superchief.js';
+import { buildSteamer, buildSteamTender } from './steamer.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -42,119 +44,31 @@ function addBogie(group, wheels, z, wheelR = 0.4, opts) {
 // Optional `pal` recolors the shroud/trim/stripe so the same chassis can wear a
 // different livery (e.g. the America-250 Liberty Bullet); defaults = NB Bullet.
 export function buildHudson(pal = {}) {
+  // a streamlined 4-6-4 express engine: smooth casing and skirts over a real steam engine's running gear.
+  // Gunmetal with silver lines unless a train brings its own colours.
   const body = pal.body || GUN, trim = pal.trim || GUNDARK, stripe = pal.stripe || SILVER;
-  const group = new THREE.Group();
-  const wheels = [];
-  const rods = [];
-  const parts = [
-    { geo: B(2.5, 0.35, 12.4), color: BLACK, y: 1.0 },                            // frame
-    // the smooth shroud: a long round casing instead of a bare boiler
-    { geo: C(1.05, 8.6, 14), color: body, y: 2.3, z: 0.6, rx: Math.PI / 2 },      // casing
-    { geo: domeGeo(1.05, 14), color: body, y: 2.3, z: 4.9, rx: Math.PI / 2 },     // bullet nose
-    // the signature vertical center fin running over the nose
-    { geo: B(0.16, 0.85, 3.4), color: trim, y: 3.35, z: 4.0 },
-    { geo: B(0.16, 0.6, 1.2), color: trim, y: 2.9, z: 5.45, rx: 0.7 },            // fin curls down the nose
-    // silver speed stripe low along the casing, wrapping the nose
-    { geo: B(2.16, 0.18, 8.6), color: stripe, y: 1.85, z: 0.6 },
-    { geo: B(1.7, 0.18, 1.3), color: stripe, y: 1.85, z: 5.15 },
-    // skirts hiding the running gear
-    { geo: B(0.14, 1.0, 9.6), color: trim, x: 1.24, y: 1.25, z: 0.4 },
-    { geo: B(0.14, 1.0, 9.6), color: trim, x: -1.24, y: 1.25, z: 0.4 },
-    // recessed headlight in the nose
-    { geo: B(0.5, 0.5, 0.2), color: 0xfff6cc, y: 2.6, z: 5.78 },
-    // low streamlined cab flowing out of the casing
-    { geo: taperBoxGeo(2.6, 2.4, 2.4, 2.2, 1.9), color: body, y: 2.7, z: -4.4 },
-    { geo: B(2.62, 0.5, 1.15), color: 0x1d232b, y: 3.1, z: -4.3 },               // cab glass
-    { geo: roofGeo(2.5, 0.35, 2.5), color: trim, y: 3.62, z: -4.4 },              // cab roof
-    // flush twin stacks barely poking through the casing
-    { geo: B(0.9, 0.22, 1.6), color: BLACK, y: 3.42, z: 3.2 },
-    { geo: B(2.3, 0.45, 1.0), color: trim, y: 0.62, z: 5.6, rx: 0.6 },            // skirted pilot
-  ];
-  group.add(bodyMesh(parts));
-  // 4-6-4: three big drivers per side behind the skirts + side rods
-  for (const side of [-1, 1]) {
-    for (const dz of [-1.4, 0, 1.4]) {
-      const w = new THREE.Mesh(driverGeo(0.72), wheelMat);
-      w.position.set(side * 0.48, 0.72, dz - 0.6);
-      group.add(w);
-      wheels.push({ mesh: w, r: 0.72 });
-      const flange = new THREE.Mesh(wheelGeo(0.82), wheelMat);
-      flange.position.set(side * 0.30, 0.72, dz - 0.6);
-      flange.scale.x = 0.4;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: 0.72 });
-    }
-    const rod = new THREE.Mesh(B(0.1, 0.14, 3.4), rodMat);
-    rod.position.set(side * 0.70, 0.72, -0.6);
-    rod.castShadow = true;
-    group.add(rod);
-    rods.push({ mesh: rod, baseY: 0.72, baseZ: -0.6, phase: side > 0 ? 0 : Math.PI / 2, crank: 0.34 });
-  }
-  for (const side of [-1, 1]) {
-    for (const dz of [3.6, 4.7]) {
-      const w = new THREE.Mesh(wheelGeo(0.32), wheelMat);
-      w.position.set(side * 0.45, 0.32, dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: 0.32 });
-      const flange = new THREE.Mesh(wheelGeo(0.37), wheelMat);
-      flange.position.set(side * 0.30, 0.32, dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: 0.32 });
-    }
-    for (const dz of [-3.6, -4.7]) {
-      const w = new THREE.Mesh(wheelGeo(0.34), wheelMat);
-      w.position.set(side * 0.45, 0.34, dz);
-      group.add(w);
-      wheels.push({ mesh: w, r: 0.34 });
-      const flange = new THREE.Mesh(wheelGeo(0.39), wheelMat);
-      flange.position.set(side * 0.30, 0.34, dz);
-      flange.scale.x = 0.38;
-      group.add(flange);
-      wheels.push({ mesh: flange, r: 0.34 });
-    }
-  }
-  return {
-    group, wheels, rods, length: 13, bogieSpacing: 8, topY: 3.7,
-    stack: new THREE.Vector3(0, 3.7, 3.2), smokeType: 'steam', isLoco: true, isSteam: true,
-    cabPos: new THREE.Vector3(0, 3.3, -4.4),
-  };
+  const bands = [[trim, 0, 2.0], [stripe, 2.0, 2.07], [body, 2.07, 3.4], [stripe, 3.4, 3.46], [trim, 3.46, 9]];
+  return buildSteamer({
+    length: 14.5, bogieSpacing: 9.2, rB: 1.0, yB: 2.6, zSmoke: 5.35, zCab: -5.0, cabLen: 2.1, fireLen: 2.3, smokeLen: 1.6,
+    drivers: { r: 0.78, zs: [-2.0, -0.35, 1.3], main: 1, style: 'boxpok' },
+    lead: { r: 0.36, zs: [3.9, 4.8] }, trail: { r: 0.4, zs: [-3.75, -4.6] }, tyres: true,
+    stack: 'twin', stackH: 0.5, domes: [], casing: { w: 0.66, h: 0.3 },
+    pilot: 'apron', pilotPaint: { face: body, deck: trim, bands: [[trim, 0.3, 0.42], [stripe, 0.74, 0.8]] },
+    colors: { boiler: trim, cab: body, smokebox: trim, roof: trim, trim: 0xb9bec5, band: 0x1f2226 },
+    shroud: { color: body, bands, noseLen: 1.0, browY: 3.44, nose: { color: body, bands: [[stripe, 2.0, 2.07], [stripe, 3.4, 3.46], [trim, 3.46, 9]] } },
+    skirt: { top: trim, bands: [[trim, 1.45, 2.0], [stripe, 2.0, 2.07], [body, 2.07, 2.3]] },
+    number: pal.number || '9', numberColor: '#f1f1f1', numberY: 2.52, frontOverhang: 1.3,
+  });
 }
 
 export function buildHudsonTender(pal = {}) {
   const body = pal.body || GUN, trim = pal.trim || GUNDARK, stripe = pal.stripe || SILVER;
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 7.6), color: BLACK, y: 1.0 },
-    { geo: taperBoxGeo(2.6, 7.4, 2.45, 7.4, 2.3), color: body, y: 2.3 },          // smooth tender shell
-    { geo: B(2.62, 0.18, 7.42), color: stripe, y: 1.85 },                         // stripe continues
-    { geo: roofGeo(2.45, 0.3, 7.2), color: trim, y: 3.45 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.4, 0.38);
-  addBogie(group, wheels, -2.4, 0.38);
-  return { group, wheels, length: 8, bogieSpacing: 4.8, topY: 3.75 };
+  return buildSteamTender({ length: 8.5, bogieSpacing: 5.2, color: body, top: trim, bands: [[trim, 1.17, 2.0], [stripe, 2.0, 2.07], [stripe, 3.4, 3.46]], load: 'coal', number: pal.number || '9', numberColor: '#f1f1f1', height: 3.5, axles: 3 });
 }
 
 // matching two-tone gray coach with the silver speed stripe
 export function buildHudsonCoach(pal = {}) {
-  const body = pal.body || GUN, trim = pal.trim || GUNDARK, stripe = pal.stripe || SILVER;
-  const band = pal.band || 0x27303c;
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 12), color: BLACK, y: 1.0 },
-    { geo: B(2.6, 2.4, 11.6), color: body, y: 2.4 },
-    { geo: B(2.66, 0.7, 10.6), color: band, y: 2.85 },           // window band
-    { geo: B(2.66, 0.18, 11.62), color: stripe, y: 1.85 },       // speed stripe
-    { geo: B(2.66, 0.3, 11.62), color: trim, y: 1.45 },          // skirt
-    { geo: roofGeo(2.45, 0.4, 11.9), color: trim, y: 3.6 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.2, 0.38);
-  addBogie(group, wheels, -4.2, 0.38);
-  return { group, wheels, length: 12, bogieSpacing: 8.4, topY: 4.0, seat: { x: 1.15, y: 1.25, z: 5.4 } };
+  return buildCoachIn({ body: pal.body || GUN, stripe: pal.stripe || SILVER, roof: pal.trim || GUNDARK });
 }
 
 // ========================== H-E-B GROCERY EXPRESS ===========================

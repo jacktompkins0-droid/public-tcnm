@@ -15,6 +15,7 @@ export function buildDsRiver(rail) {
   const off = (s) => {
     let o = 50 + 8 * Math.sin(s * 0.0113) + 5 * Math.sin(s * 0.0041 + 1.3);
     for (const h of rail.HALTS) o += 8 * smooth(230, 120, Math.abs(s - h.s));
+    if (rail.cliffK) o -= 22 * rail.cliffK(s);                  // under the High Line the river runs close below the cliff
     return o + (POOL_OUT - o) * smooth(S_HEAD - 90, S_HEAD, s);
   };
   // the water falls with the track, and never runs uphill
