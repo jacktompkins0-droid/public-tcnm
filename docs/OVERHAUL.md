@@ -456,3 +456,10 @@ Updated at each tested milestone.
 - Tested in the rig: pickup pin dropped two blocks away, taxi arrived in 33 s; got in; drop-off pin; taxi
   stopped 2 m from the pin after 64 s; got out. The map picture was saved from its own canvas.
 - Not tested: clicking with a real mouse while the game holds the pointer, and touch screens.
+
+## 11 November (night): the second steam train every day
+
+- On the Durango & Silverton the third passenger train (the second steam train, behind the diesel) used to run every other day. `thirdOn` in `src/dsops.js` is now always on, so it runs every day, five minutes behind the diesel.
+- The yard-office button that asks for it tomorrow is still there. It does not change the daily run.
+- Checked: `node --check src/dsops.js`. Not re-run: the multi-day headless railroad test (that script is not in this folder). The every-day path was already one of the old test ways, through `host.third`.
+

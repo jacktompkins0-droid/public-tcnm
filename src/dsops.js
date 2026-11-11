@@ -11,8 +11,8 @@
 //   routines generator functions: each `yield` waits for the next moment of time
 //
 // The railroad's day:
-//   morning   the steam train leaves; the diesel train 5 minutes behind it; every other day a second
-//             steam train 5 minutes behind that. Each turns on the wye at Silverton and comes home.
+//   morning   the steam train leaves; the diesel train 5 minutes behind it; the second
+//             steam train 5 minutes behind that, every day. Each turns on the wye at Silverton and comes home.
 //   evening   the trains are taken apart in the Durango yard and put on their tracks. The moment the last
 //             one has pulled in, the night freight leaves: it sets a car of supplies out at one halt, picks
 //             the empty up at another, and at Silverton its loads are swapped for last night's empties.
@@ -769,7 +769,7 @@ export function createDsOps(host) {
   // ---------------------------------------------------------------- the plan
   let phase = 'morning', dayNo = 0, nightNo = 0, askSpecial = false, askThird = false;
   const nightIdle = () => svc.freight.stored && !svc.freight.go && !svc.special.active && !svc.special.go && !yardJobs.length && !yardBusy;
-  const thirdOn = (n) => !!(host.third ? host.third(n) : n % 2 === 0);
+  const thirdOn = (n) => (host.third ? !!host.third(n) : true);
   function* day() {
     dayNo++;
     const todays = thirdOn(dayNo) || askThird ? [svc.steam, svc.diesel, svc.third] : [svc.steam, svc.diesel];
