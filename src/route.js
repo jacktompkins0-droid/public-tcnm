@@ -112,10 +112,6 @@ export const STATIONS = [
   { name: 'New Braunfels', state: 'TX', anchor: [800, 1150], depotColor: 0x8ab06a, route: 'south' },
   { name: 'Telluride', state: 'CO', anchor: [-3550, -1210], depotColor: 0x9e3a3a, route: 'main' },
   { name: 'Durango', state: 'CO', anchor: [-4350, -780], depotColor: 0xc45a32, route: 'main' },
-  { name: 'Silverton', state: 'CO', anchor: [-13400, -4100], depotColor: 0x8a3a2a, route: 'silverton' },
-  { name: 'Rockwood', state: 'CO', anchor: [-7300, -2350], depotColor: 0x8a5a3a, route: 'silverton' },
-  { name: 'Cascade', state: 'CO', anchor: [-9700, -2300], depotColor: 0x3a6a8a, route: 'silverton' },
-  { name: 'Needleton', state: 'CO', anchor: [-11800, -3200], depotColor: 0x4a6a3a, route: 'silverton' },
   { name: 'Moose Hollow', state: 'CO', anchor: [40, -1560], depotColor: 0x4a6b38, route: 'northstar' },
   { name: 'Pecos Junction', state: 'NM', anchor: [-1950, 1050], depotColor: 0xb05c38, route: 'pecos' },
   { name: 'Rattlesnake Flats', state: 'NM', anchor: [-2400, 1650], depotColor: 0xc98e5a, route: 'pecos' },
@@ -679,33 +675,24 @@ export const SPACEPORT_POINTS = [
 
 // Durango & Silverton: one mountain line, about as long as Bandera to Eagle Pass.
 // Northwest from Durango. One track. Silverton is the end, then they turn back.
+// The line winds like a river in the two stretches where no other railway is near (between the
+// bridge under the Heartland line and Rockwood, and from the upper tunnel to Silverton); the
+// tightest curve is about 140 m. Where other lines pass under it the old points are kept exactly.
 export const DS_POINTS = [
-  [-4380, 44, -980],
-  [-4790, 47, -1265],
-  [-5200, 50, -1550],
-  [-5533, 52, -1700],
-  [-5867, 54, -1850],
-  [-6200, 56, -2000],
-  [-6567, 57.7, -2117],
-  [-6933, 59.3, -2233],
-  [-7300, 61, -2350],
-  [-7700, 62.7, -2417],
-  [-8100, 64.3, -2483],
-  [-8500, 66, -2550],
-  [-8900, 67.7, -2467],
-  [-9300, 69.3, -2383],
-  [-9700, 71, -2300],
-  [-10067, 72.7, -2433],
-  [-10433, 74.3, -2567],
-  [-10800, 76, -2700],
-  [-11133, 77.3, -2867],
-  [-11467, 78.7, -3033],
-  [-11800, 80, -3200],
-  [-12250, 82, -3400],
-  [-12700, 84, -3600],
-  [-13050, 85.5, -3850],
-  [-13400, 87, -4100],
-  [-13570, 88, -4230],
+  [-4380, 44, -980], [-4790, 47, -1265], [-5200, 50, -1550], [-5533, 52, -1700], [-5867, 54, -1850], [-5918, 54.3, -1885],
+  [-5960, 54.7, -1938], [-5993, 55, -2009], [-6027, 55.3, -2083], [-6070, 55.7, -2142], [-6125, 56, -2181], [-6190, 56.3, -2201],
+  [-6258, 56.5, -2199], [-6330, 56.8, -2176], [-6404, 57.1, -2141], [-6474, 57.3, -2117], [-6538, 57.6, -2112], [-6596, 57.8, -2127],
+  [-6647, 58.1, -2161], [-6694, 58.3, -2215], [-6735, 58.6, -2284], [-6778, 58.8, -2349], [-6826, 59.1, -2396], [-6879, 59.3, -2423],
+  [-6937, 59.6, -2431], [-7002, 59.9, -2422], [-7075, 60.1, -2395], [-7150, 60.4, -2363], [-7220, 60.7, -2346], [-7300, 61, -2350],
+  [-7700, 62.7, -2417], [-8100, 64.3, -2483], [-8500, 66, -2550], [-8900, 67.7, -2467], [-9300, 69.3, -2383], [-9700, 71, -2300],
+  [-10067, 72.7, -2433], [-10433, 74.3, -2567], [-10800, 76, -2700], [-10851, 76.2, -2734], [-10892, 76.4, -2788], [-10921, 76.6, -2859],
+  [-10945, 76.8, -2939], [-10978, 77.1, -3010], [-11022, 77.3, -3060], [-11076, 77.5, -3093], [-11134, 77.7, -3107], [-11204, 77.9, -3103],
+  [-11281, 78.2, -3082], [-11362, 78.4, -3055], [-11435, 78.6, -3044], [-11498, 78.8, -3052], [-11552, 79, -3078], [-11597, 79.2, -3121],
+  [-11633, 79.4, -3183], [-11661, 79.6, -3260], [-11692, 79.9, -3340], [-11732, 80.1, -3400], [-11782, 80.3, -3442], [-11839, 80.6, -3465],
+  [-11903, 80.8, -3470], [-11976, 81.1, -3455], [-12055, 81.3, -3425], [-12130, 81.5, -3399], [-12200, 81.8, -3392], [-12260, 82, -3405],
+  [-12313, 82.3, -3434], [-12359, 82.5, -3481], [-12396, 82.8, -3547], [-12428, 83, -3624], [-12461, 83.3, -3694], [-12499, 83.5, -3743],
+  [-12542, 83.8, -3774], [-12590, 84, -3789], [-12648, 84.2, -3789], [-12720, 84.4, -3777], [-12803, 84.6, -3761], [-12878, 84.8, -3759],
+  [-12941, 85.1, -3776], [-13050, 85.5, -3850], [-13400, 87, -4100], [-13570, 88, -4230],
 ];
 
 // Small 1880s yard just off the side of the Durango end. The loop is in the open.
@@ -741,8 +728,6 @@ export const TUNNELS = [
   { x1: -3200, z1: -2415, x2: -3400, z2: -2425, r: 16 }, // Utah pass
   { x1: -8500, z1: -2550, x2: -8900, z2: -2467, r: 16 }, // D&S ridge
   { x1: -10433, z1: -2567, x2: -10800, z2: -2700, r: 16 }, // D&S upper bore
-  { x1: -4323.9, z1: -1155.3, x2: -4215.4, z2: -1311.3, r: 12, mouth: 'start' }, // Durango shed, dead-end tunnel
-  { x1: -4337.0, z1: -1164.5, x2: -4228.5, z2: -1320.5, r: 12, mouth: 'start' }, // Durango shed, dead-end tunnel
 ];
 
 // little airports — fly between them to cross the map in style.
@@ -979,11 +964,74 @@ export const FLAT_PADS = [
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: -4350, z: -780, r: 100, y: 40 },  // Durango
   { x: -4292, z: -1040, r: 52, y: 46 },  // Durango yard — open station ground only
+  { x: -4326, z: -1086, r: 125, y: 45.8 }, // the turning loop round the Durango depot…
+  { x: -4425, z: -1100, r: 100, y: 45.8 }, // …and the two legs out to its switch
+  { x: -4510, z: -1122, r: 90, y: 45.8 },
+  { x: -4590, z: -1142, r: 80, y: 45.8 },
+  { x: -4655, z: -1168, r: 60, y: 46 },
+  { x: -4716, z: -1196, r: 105, y: 46.4 }, // the Durango depot, on the single line above the loop…
+  { x: -4745, z: -1206, r: 110, y: 46.6 }, // …and the town running up the line from it
+  { x: -4800, z: -1244, r: 115, y: 47.1 },
+  { x: -4857, z: -1284, r: 115, y: 47.6 },
+  { x: -4905, z: -1317, r: 90, y: 48.0 },
   { x: -4185, z: -983, r: 180, y: 46 },  // Durango town — flat Main Avenue, clear of the tunnels
-  { x: -13400, z: -4100, r: 110, y: 87 }, // Silverton
-  { x: -7300, z: -2350, r: 70, y: 61 },
-  { x: -9700, z: -2300, r: 70, y: 71 },
-  { x: -11800, z: -3200, r: 70, y: 80 },
+  // the Durango & Silverton's yard, halts and Silverton (laid out by dsrail.js)
+  { x: -4496, z: -1160, r: 52, y: 45.8 }, // Durango engine house tracks
+  { x: -4436, z: -1158, r: 52, y: 45.8 },
+  { x: -4376, z: -1156, r: 52, y: 45.8 },
+  { x: -4547, z: -1134, r: 50, y: 45.8 }, // Durango yard tracks inside the loop
+  { x: -4487, z: -1132, r: 50, y: 45.8 },
+  { x: -4427, z: -1130, r: 50, y: 45.8 },
+  { x: -4367, z: -1128, r: 50, y: 45.8 },
+  { x: -7379, z: -2361, r: 58, y: 61.3 }, // Rockwood: passing track and siding
+  { x: -7443, z: -2372, r: 58, y: 61.6 },
+  { x: -7512, z: -2384, r: 58, y: 61.9 },
+  { x: -7576, z: -2395, r: 58, y: 62.2 },
+  { x: -9911, z: -2365, r: 58, y: 72.0 }, // Cascade: passing track and siding
+  { x: -9970, z: -2392, r: 58, y: 72.3 },
+  { x: -10034, z: -2420, r: 58, y: 72.6 },
+  { x: -10095, z: -2443, r: 58, y: 72.8 },
+  { x: -11625, z: -3166, r: 58, y: 79.3 }, // Needleton: passing track and siding
+  { x: -11649, z: -3226, r: 58, y: 79.5 },
+  { x: -11672, z: -3292, r: 58, y: 79.7 },
+  { x: -11698, z: -3351, r: 58, y: 79.9 },
+  { x: -13021, z: -3829, r: 72, y: 85.5 }, // Silverton: the wye, the freight tracks
+  { x: -13086, z: -3875, r: 72, y: 88.0 },
+  { x: -13152, z: -3921, r: 72, y: 88.0 },
+  { x: -13217, z: -3967, r: 72, y: 88.0 },
+  { x: -13283, z: -4012, r: 72, y: 88.0 },
+  { x: -13341, z: -4053, r: 72, y: 88.0 },
+  { x: -13146, z: -4008, r: 60, y: 88.0 }, // the tail of the wye
+  { x: -13106, z: -4066, r: 60, y: 88.0 },
+  { x: -13069, z: -4119, r: 60, y: 88.0 },
+  { x: -13631, z: -3985, r: 105, y: 88.0 }, // Silverton town, the street tracks
+  { x: -13570, z: -4011, r: 105, y: 88.0 },
+  { x: -13510, z: -4036, r: 105, y: 88.0 },
+  { x: -13449, z: -4062, r: 105, y: 88.0 },
+  { x: -13385, z: -4071, r: 105, y: 88.0 },
+  { x: -13331, z: -4046, r: 105, y: 88.0 },
+  { x: -13447, z: -3938, r: 100, y: 88.0 }, // Silverton: the town
+  { x: -13475, z: -4002, r: 100, y: 88.0 },
+  { x: -13502, z: -4067, r: 100, y: 88.0 },
+  { x: -13530, z: -4131, r: 100, y: 88.0 },
+  { x: -13507, z: -3913, r: 100, y: 88.0 },
+  { x: -13535, z: -3977, r: 100, y: 88.0 },
+  { x: -13562, z: -4041, r: 100, y: 88.0 },
+  { x: -13590, z: -4106, r: 100, y: 88.0 },
+  { x: -13567, z: -3887, r: 100, y: 88.0 },
+  { x: -13594, z: -3951, r: 100, y: 88.0 },
+  { x: -13622, z: -4016, r: 100, y: 88.0 },
+  { x: -13649, z: -4080, r: 100, y: 88.0 },
+  { x: -13627, z: -3861, r: 100, y: 88.0 },
+  { x: -13654, z: -3926, r: 100, y: 88.0 },
+  { x: -13682, z: -3990, r: 100, y: 88.0 },
+  { x: -13709, z: -4055, r: 100, y: 88.0 },
+  { x: -13687, z: -3836, r: 100, y: 88.0 },
+  { x: -13714, z: -3900, r: 100, y: 88.0 },
+  { x: -13742, z: -3965, r: 100, y: 88.0 },
+  { x: -13769, z: -4029, r: 100, y: 88.0 },
+  { x: -4904, z: -1359, r: 17, y: 47.9 }, // durango: the track cars' turntable
+  { x: -13092, z: -3867, r: 17, y: 87.1 }, // silverton: the track cars' turntable
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
   { x: -4680, z: -1980, r: 160, y: 56 }, // Telluride Mesa Strip — south of town, off the mine
@@ -1084,7 +1132,6 @@ export const TRESTLES = [
   { x: -3960, z: 1182, r: 95, depth: 22, floor: -6 }, // the Grand Canyon — Arizona's high bridge
   { x: -8100, z: -2483, r: 50, depth: 12 },  // D&S small falls bridge
   { x: -9700, z: -2300, r: 70, depth: 18 },  // Cascade — the big waterfall gorge
-  { x: -11133, z: -2867, r: 46, depth: 10 }, // D&S second small falls
   { x: -405, z: 1610, r: 55, depth: 16 },   // Wimberley — the Cypress Creek viaduct
   { x: -150, z: 1898, r: 62, depth: 8, floor: 33 }, // Wimberley — the spiral crossover (two heights)
 ];

@@ -74,16 +74,18 @@ function surfaceFromColor(mat) {
 }
 
 // adds the per-pixel rules to any Standard/Physical material with vertex colours
-export function tcnmAutoSurface(mat, { paintRough = 0.55, key = 'tcnm-auto-surface', lamps = 0 } = {}) {
+// selfLit: every colour also glows a little with its own colour (the inside of a lit car)
+export function tcnmAutoSurface(mat, { paintRough = 0.55, key = 'tcnm-auto-surface', lamps = 0, selfLit = 0 } = {}) {
   mat.userData.tcnmPaint = mat.userData.tcnmPaint ?? 1;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.tcnmPaint = { value: mat.userData.tcnmPaint };
     shader.uniforms.tcnmPaintRough = { value: paintRough };
     shader.uniforms.tcnmLampPower = { value: lamps };
+    shader.uniforms.tcnmSelfLit = { value: selfLit };
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float tcnmPaint;\nuniform float tcnmPaintRough;\nuniform float tcnmLampPower;\nvoid main() {')
+      .replace('void main() {', 'uniform float tcnmPaint;\nuniform float tcnmPaintRough;\nuniform float tcnmLampPower;\nuniform float tcnmSelfLit;\nvoid main() {')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + AUTO_SURFACE_GLSL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * tcnmLamp * tcnmLampPower;\n#endif')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * ( tcnmLamp * tcnmLampPower + tcnmSelfLit );\n#endif')
       .replace('#include <lights_physical_fragment>',
         '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tcnmPaintMask;\n#endif');
   };

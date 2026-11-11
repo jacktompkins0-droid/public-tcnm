@@ -1,46 +1,23 @@
 // durango.js — Durango & Silverton: one mountain line, steam, diesel, and the night repair train.
 import * as THREE from 'three';
-import { DS_POINTS, DS_YARD_LOOP, DS_SHED_A, DS_SHED_B } from './route.js';
-import { OpenTrack, TrackTable, buildTrackMeshes } from './track.js';
+import { DS_POINTS } from './route.js';
+import { buildTrackMeshes, RAIL_HALF } from './track.js';
 import { Train } from './train.js';
-import { heightAt, addBlocker, resolveBlockers } from './world.js';
+import { createDsOps } from './dsops.js';
+import { createSpeeders, TURNTABLE_R, STALL_FROM, STALL_TO } from './dsspeeders.js';
+import { buildDsTowns } from './dstowns.js';
+import * as K from './gfx/oldwest.js';
+import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { makeWaterMaterial } from './gfx/water.js';
+import { heightAt, meshHeightAt, addBlocker, resolveBlockers, addInterior, addTerrainHole } from './world.js';
+import { buildDsMineRide } from './dsmine.js';
 
-const CRUISE = 9;
-const MAINT = 18;
-const DWELL = 300;
-const BUFFER = 300;
+const CRUISE = 11.5;
 
 function sideOffset(ax, az, bx, bz, dist) {
   const dx = bx - ax, dz = bz - az;
   const L = Math.hypot(dx, dz) || 1;
   return { x: (-dz / L) * dist, z: (dx / L) * dist };
-}
-
-export function buildDsTracks() {
-  const table = new OpenTrack(DS_POINTS, 4096);
-  const n = DS_POINTS.length;
-  const a = DS_POINTS[n - 3], b = DS_POINTS[n - 2];
-  const off = sideOffset(a[0], a[2], b[0], b[2], 9);
-  const siding = new OpenTrack([
-    [a[0] + off.x, a[1], a[2] + off.z],
-    [b[0] + off.x, b[1], b[2] + off.z],
-  ], 128, true);
-  const tail = DS_POINTS[n - 1];
-  const prev = DS_POINTS[n - 2];
-  const dx = tail[0] - prev[0], dz = tail[2] - prev[2];
-  const L = Math.hypot(dx, dz) || 1;
-  const tx = dx / L, tz = dz / L;
-  const wye = new OpenTrack([
-    [tail[0], tail[1], tail[2]],
-    [tail[0] + tx * 40 + (-tz) * 80, tail[1], tail[2] + tz * 40 + tx * 80],
-    [prev[0] + (-tz) * 14, prev[1], prev[2] + tx * 14],
-  ], 96, true);
-  const loop = new TrackTable(DS_YARD_LOOP, 2048);
-  const sheds = [
-    new OpenTrack(DS_SHED_A, 256, true),
-    new OpenTrack(DS_SHED_B, 256, true),
-  ];
-  return { table, siding, wye, loop, sheds };
 }
 
 function box(w, h, d, color, x, y, z) {
@@ -155,6 +132,15 @@ function yardFrame() {
   return { at, yaw, y0 };
 }
 
+// a place to build in: `out` is one way along the ground, `across` is at right angles to it
+function frameAt(origin, ox, oz) {
+  const sx = oz, sz = -ox;
+  return {
+    at: (across, out) => ({ x: origin.x + sx * across + ox * out, z: origin.z + sz * across + oz * out }),
+    yaw: Math.atan2(ox, oz), y0: heightAt(origin.x, origin.z),
+  };
+}
+
 function labelSign(text, w, h, bg) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -179,8 +165,10 @@ function labelSign(text, w, h, bg) {
   return mesh;
 }
 
-function cozyYard(scene) {
-  const { at, yaw, y0 } = yardFrame();
+// what: { depot: 'NAME' } builds a depot with its platform, canopy and fence; { yard: true } the museum,
+// car shop and old cars that stand by the yard.
+function cozyYard(scene, frame, what = { depot: 'DURANGO', yard: true }) {
+  const { at, yaw, y0 } = frame;
 
   function wood(w, h, d, color, across, out, y, extraYaw) {
     const p = at(across, out);
@@ -210,8 +198,9 @@ function cozyYard(scene) {
     addBlocker(p.x, p.z, yaw, halfAcross, halfOut, y0 + 4.4);
   };
 
-  // platform beside the loop, on the open side of the rails
-  wood(26, 0.28, 3.4, 0xc4a574, 0, 5.2, 0.2);
+  if (what.depot) {
+  // platform beside the track, long enough for the whole train
+  wood(76, 0.28, 3.4, 0xc4a574, 0, 4.4, 0.2);
   // depot you walk through — door on the porch and door to the platform
   wood(6, 4.6, 0.35, WOOD, -5, 8.2, 2.4);
   wood(6, 4.6, 0.35, WOOD, 5, 8.2, 2.4);
@@ -245,7 +234,7 @@ function cozyYard(scene) {
   for (const a of [-10, -3.4, 3.4, 10]) wood(0.22, 3.15, 0.22, PORCH, a, 6.85, 1.55);
   wood(1.5, 1.1, 0.28, CREAM, 0, 7.85, 2.35);
   glow(1.15, 0.8, 0.08, 0xffe1a8, 0, 7.68, 2.4);
-  const depotSign = labelSign('DURANGO', 6.4, 1.2, '#6b2a22');
+  const depotSign = labelSign(what.depot, 6.4, 1.2, '#6b2a22');
   const signAt = at(0, 18.3);
   const signG = new THREE.Group();
   signG.add(depotSign);
@@ -258,6 +247,9 @@ function cozyYard(scene) {
     glow(0.4, 0.18, 0.4, 0xffe1a8, a, 4.5, 3.2);
   }
 
+  people(scene, at(0, 4.6).x, at(0, 4.6).z, yaw);
+  }
+  if (what.yard) {
   // museum — left of the depot
   wood(8, 3.6, 0.3, WOOD, -14, 10, 1.9);
   wallBlock(-14, 10, 4, 0.22);
@@ -313,7 +305,7 @@ function cozyYard(scene) {
     scene.add(g);
   }
 
-  people(scene, at(0, 5.2).x, at(0, 5.2).z, yaw);
+  }
 
   // picket fence on the open side. The loop stays outside it.
   // Doors: the station front, and a gate beside it.
@@ -341,14 +333,14 @@ function cozyYard(scene) {
       addBlocker(cx, cz, yawW, 0.35, half, y0 + 1.6);
     }
   }
-  // front, with the station door and a gate beside it
-  fenceRun(-24, 26, -2.2, 26);
-  fenceRun(2.2, 26, 7.2, 26);
-  fenceRun(10.2, 26, 24, 26);
-  // track side, clear of the rails. The nearest rail is 2.8 m away.
-  fenceRun(-24, 2.8, 24, 2.8);
-  fenceRun(-24, 2.8, -24, 26);
-  fenceRun(24, 2.8, 24, 26);
+  if (what.depot) {
+    // front, with the station door and a gate beside it; the track side is open so you can reach the train
+    fenceRun(-24, 26, -2.2, 26);
+    fenceRun(2.2, 26, 7.2, 26);
+    fenceRun(10.2, 26, 24, 26);
+    fenceRun(-24, 7.2, -24, 26);
+    fenceRun(24, 7.2, 24, 26);
+  }
 
   const museum = at(-14, 13);
   const shop = at(14, 13);
@@ -387,97 +379,47 @@ function buildDurangoTown(scene, frame, ctx) {
   }
 
   // streets
-  slab(8.6, 152, 0x5c5854, 0, 112);          // Main Avenue
-  slab(6.6, 148, 0x5c5854, 24, 114);         // side street
-  slab(28, 8, 0x5c5854, 12, 186);            // turn by the hotel
-  slab(28, 12, 0x5c5854, 12, 42);            // turn by the station
-  slab(2.4, 152, 0xd9d0c2, -7.5, 112);       // sidewalks
-  slab(2.4, 152, 0xd9d0c2, 7.5, 112);
-  slab(3.2, 10, 0xd9d0c2, 0, 34);            // walk out of the station
+  slab(12.8, 152, 0x8f7f69, 0, 112);         // Main Avenue: packed earth
+  slab(6.6, 148, 0x8f7f69, 24, 114);         // side street
+  slab(28, 8, 0x8f7f69, 12, 186);            // turn by the hotel
+  slab(28, 12, 0x8f7f69, 12, 42);            // turn by the station
+  slab(2.4, 152, 0xb5a488, -7.5, 112);       // plank sidewalks
+  slab(2.4, 152, 0xb5a488, 7.5, 112);
+  slab(3.2, 10, 0xb5a488, 0, 34);            // walk out of the station
 
-  const shopOuts = [70, 86, 102, 118, 134, 150, 166];
-  const names = ['GENERAL STORE', 'CAFE', 'BOOKS', 'BAKERY', 'DRY GOODS', 'MARKET', 'POST'];
-  shopOuts.forEach((out, i) => {
+  // ---- the buildings: brick blocks and false-front stores along Main Avenue, the big brick hotel at its end, houses
+  // on the back streets. All from the old-west kit (gfx/oldwest.js), gathered into one Site. ----
+  const TS = new K.Site();
+  const TF = (across, out, face) => {                // a frame at a spot in the town, its front turned toward +across (1) or -across (-1), or up the avenue (0)
+    const p = at(across, out);
+    return K.Site.frame(p.x, heightAt(p.x, p.z) + 0.06, p.z, yaw + (face === 0 ? Math.PI : face > 0 ? Math.PI / 2 : -Math.PI / 2));
+  };
+  const footing = (F, w, d) => TS.box(F, 0, -0.75, 0, w + 0.14, 1.5, d + 0.14, 0xffffff, 0, 'stone');
+  const names = [['GENERAL STORE', 'HARDWARE'], ['CAFE', 'DRUGS'], ['BOOKS', 'CLOTHING'], ['BAKERY', 'BANK'], ['DRY GOODS', 'NEWSPAPER'], ['MARKET', 'BARBER'], ['POST OFFICE', 'SALOON']];
+  const bricks = [0xa4543e, 0x94503e, 0xad5e44, 0x8d4a3a, 0x9a4e3c, 0xa35540];
+  [70, 86, 102, 118, 134, 150, 166].forEach((out, i) => {
     for (const side of [-1, 1]) {
-      const across = side * 15;
-      const color = BRICKS[(i + (side > 0 ? 2 : 0)) % BRICKS.length];
-      const h = 6.2 + (i % 3) * 0.45;
-      const b = put(7.2, h, 12.4, color, across, out, 0);
-      b.g.add(box(7.6, 0.35, 12.8, 0x4a3428, 0, h + 0.15, 0));
-      const face = -side;
-      for (const z of [-3.2, 3.2]) {
-        const shopWin = box(0.1, 1.7, 2.4, 0xf6e7b8, face * 3.65, 1.55, z);
-        shopWin.material.emissive = new THREE.Color(0xffe1a8);
-        shopWin.material.emissiveIntensity = 0.28;
-        b.g.add(shopWin);
-        const up = box(0.1, 1.15, 1.5, 0xd7ecf7, face * 3.65, h - 1.35, z);
-        up.material.emissive = new THREE.Color(0xffe1a8);
-        up.material.emissiveIntensity = 0.18;
-        b.g.add(up);
-      }
-      if (i % 2 === 0) {
-        const sign = labelSign(names[i], 3.4, 0.62, '#5c3a28');
-        sign.position.set(face * 3.75, h * 0.62, 0);
-        sign.rotation.y = face > 0 ? Math.PI / 2 : -Math.PI / 2;
-        b.g.add(sign);
-      }
-      block(across, out, 7.2, 12.4, h);
+      const w = 12.6, d = 9, k = i * 2 + (side > 0 ? 1 : 0);
+      const F = TF(side * (11.2 + d / 2), out, -side);
+      footing(F, w, d);
+      if (k % 3 === 2) K.store(TS, F, { w, d, floors: 2, sign: names[i][side > 0 ? 1 : 0], pal: K.PALETTES[k % K.PALETTES.length], seed: 60 + k, balcony: k % 2 === 0, top: k % 4 === 2 ? 'step' : 'flat' });
+      else K.brickBlock(TS, F, { w, d, floors: 2 + (k % 5 === 0 ? 1 : 0), sign: names[i][side > 0 ? 1 : 0], seed: 60 + k, pal: { body: bricks[k % bricks.length], trim: 0xddd3c0, accent: [0x2f3a33, 0x34404e, 0x4a2a22][k % 3] } });
     }
   });
-
-  // hotel at the end of Main, like the big brick hotels downtown
-  {
-    const h = 11;
-    const b = put(16, h, 12, 0x7a3030, 0, 200, 0);
-    b.g.add(box(16.4, 0.4, 12.4, 0x4a2424, 0, h + 0.15, 0));
-    const tower = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.1, 2.25, 14, 8),
-      new THREE.MeshLambertMaterial({ color: 0x6a2828 }),
-    );
-    tower.position.set(-6, 7, 3);
-    tower.castShadow = true;
-    b.g.add(tower);
-    const cap = new THREE.Mesh(
-      new THREE.ConeGeometry(2.5, 2.2, 8),
-      new THREE.MeshLambertMaterial({ color: 0x3e3a38 }),
-    );
-    cap.position.set(-6, 15, 3);
-    b.g.add(cap);
-    for (const x of [-4.2, 0, 4.2]) {
-      const win = box(1.5, 1.45, 0.1, 0xffe1a8, x, 2.3, 6.08);
-      win.material.emissive = new THREE.Color(0xffe1a8);
-      win.material.emissiveIntensity = 0.3;
-      b.g.add(win);
-      const up = box(1.3, 1.2, 0.1, 0xffe1a8, x, 6.4, 6.08);
-      up.material.emissive = new THREE.Color(0xffe1a8);
-      up.material.emissiveIntensity = 0.22;
-      b.g.add(up);
-    }
-    const sign = labelSign('HOTEL', 4.2, 0.8, '#6b2a22');
-    sign.position.set(0, 8.2, 6.15);
-    b.g.add(sign);
-    block(0, 200, 16, 12, h);
-  }
-
+  // the big hotel at the head of the avenue: red brick, white trim, three floors
+  { const F = TF(0, 200 + 2, 0); footing(F, 18, 13); K.brickBlock(TS, F, { w: 18, d: 13, floors: 3, sign: 'HOTEL', shop: 'DINING ROOM · PARLOR', seed: 99, pal: { body: 0x9c3b30, trim: 0xf0ebe0, accent: 0x2f3a33 } }); }
   // houses on the back streets
-  for (const out of [62, 90, 118, 146, 168]) {
-    const h = 3.5;
-    const b = put(6.2, h, 6.4, out % 3 ? 0xd8c9a8 : 0xc4b49a, -30, out, 0);
-    b.g.add(box(6.8, 0.28, 7, 0x6e3a32, 0, h + 0.3, 0));
-    b.g.add(box(1.1, 1.8, 0.12, 0x5b4632, 0, 0.9, 3.25));
-    block(-30, out, 6.2, 6.4, h);
-  }
-  for (const out of [64, 98, 174]) {
-    const h = 3.4;
-    const b = put(6, h, 6.2, 0xb7c4a4, 40, out, 0);
-    b.g.add(box(6.5, 0.28, 6.8, 0x5c4030, 0, h + 0.25, 0));
-    block(40, out, 6, 6.2, h);
-  }
+  [62, 90, 118, 146, 168].forEach((out, i) => { const F = TF(-30, out, 1); footing(F, 5.6, 7); K.cabin(TS, F, { w: 5.6, d: 7, kind: 'clap', pal: K.PALETTES[(i + 1) % K.PALETTES.length], seed: 70 + i, porch: true, h: 2.8 }); });
+  [64, 98, 174].forEach((out, i) => { const F = TF(40, out, -1); footing(F, 5.4, 6.6); K.cabin(TS, F, { w: 5.4, d: 6.6, kind: i % 2 ? 'batten' : 'clap', pal: K.PALETTES[(i + 4) % K.PALETTES.length], seed: 80 + i, porch: i !== 1, h: 2.8 }); });
+  // street lamps, hitching rails, a wagon or two
+  for (const out of [50, 86, 122, 158]) for (const a of [-6.4, 6.4]) { const p = at(a, out); K.lampPost(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, 0), 0, 0); }
+  for (const [a, o] of [[-9.4, 74], [9.4, 106], [-9.4, 138], [9.4, 162]]) { const p = at(a, o); K.hitchRail(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, yaw), 0, 0, 3.4); }
+  for (const [a, o, kind] of [[2.6, 92, 'flat'], [-2.4, 148, 'ore']]) { const p = at(a, o); K.wagon(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, yaw), kind); }
+  TS.build(scene, addBlocker);
+  ctx.sites.push(TS);
 
-  // park and a bit of the river
+  // park
   slab(14, 20, 0x3e7a45, 36, 140, 0.08);
-  slab(6, 140, 0x3d7ea8, -43, 120, 0.2);
-  slab(8, 3.4, 0x8d6a45, -43, 108, 0.35);
   for (const [a, o] of [[32, 134], [40, 146], [34, 150], [39, 132]]) {
     const p = at(a, o);
     const y = heightAt(p.x, p.z);
@@ -497,23 +439,11 @@ function buildDurangoTown(scene, frame, ctx) {
   pg.rotation.y = yaw + Math.PI / 2;
   scene.add(pg);
 
-  for (const out of [50, 86, 122, 158]) {
-    for (const a of [-6.2, 6.2]) {
-      put(0.16, 3.2, 0.16, 0x3a3a3e, a, out, 0);
-      const p = at(a, out);
-      const lamp = box(0.42, 0.16, 0.42, 0xffe1a8, 0, 0, 0);
-      lamp.material.emissive = new THREE.Color(0xffe1a8);
-      lamp.material.emissiveIntensity = 0.55;
-      const g = new THREE.Group();
-      g.add(lamp);
-      g.position.set(p.x, heightAt(p.x, p.z) + 3.25, p.z);
-      scene.add(g);
-    }
+  // people on the avenue (drawn with the rest of the railroad's people)
+  for (const [a, o, turn, pose] of [[-7.6, 48, 1.5, 'stand'], [-7.2, 49.2, -1.2, 'talk'], [7.6, 100, -1.6, 'stand'], [7.4, 118, -1.5, 'hips'], [-7.5, 134, 1.6, 'stand'], [-7.7, 170, 1.4, 'stand'], [-7.1, 171, -1.8, 'talk'], [7.6, 152, -1.4, 'stand'], [1.5, 194, 3.1, 'stand']]) {
+    const p = at(a, o);
+    ctx.folk.push({ x: p.x, z: p.z, yaw: yaw + turn, pose });
   }
-
-  people(scene, at(-6, 48).x, at(-6, 48).z, yaw);
-  people(scene, at(6, 100).x, at(6, 100).z, yaw);
-  people(scene, at(-6, 170).x, at(-6, 170).z, yaw + 0.4);
 
   const LOOP = [
     [0, 40], [0, 78], [0, 116], [0, 156], [0, 178],
@@ -663,353 +593,400 @@ function buildDurangoTown(scene, frame, ctx) {
   };
 }
 
-export function startDurango(ctx) {
-  const { scene, tracks, trains, makeSteam, makeDiesel, toast, nightness, setMode, player } = ctx;
-  const { table, siding, wye, loop, sheds } = tracks;
-  scene.add(buildTrackMeshes(table, { closed: false }));
-  scene.add(buildTrackMeshes(siding, { closed: false }));
-  scene.add(buildTrackMeshes(wye, { closed: false }));
-  scene.add(buildTrackMeshes(loop, { closed: true }));
-  for (const shed of sheds) scene.add(buildTrackMeshes(shed, { closed: false }));
-  const yard = cozyYard(scene);
-  const town = buildDurangoTown(scene, yardFrame(), { player, setMode, toast });
+// The river beside the line (dsriver.js says where; world.js has cut its bed): the water itself, the pool and
+// the lake, the great waterfall with its spray, the stream that feeds it, and boulders along the banks.
+function buildDsRiverFx(scene, rv) {
+  const water = makeWaterMaterial({ color: 0x2b6a70, opacity: 0.88, side: THREE.DoubleSide, scale: 2.4, strength: 0.85, flow: 2.6 });
+  const ribbon = (pts, halfW, dy = 0) => {
+    const n = pts.length, pos = new Float32Array(n * 6), nor = new Float32Array(n * 6), idx = [];
+    for (let i = 0; i < n; i++) {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+      let rx = b[2] - a[2], rz = -(b[0] - a[0]);
+      const l = Math.hypot(rx, rz) || 1; rx /= l; rz /= l;
+      const p = pts[i], o = i * 6;
+      pos[o] = p[0] - rx * halfW; pos[o + 1] = p[1] + dy; pos[o + 2] = p[2] - rz * halfW;
+      pos[o + 3] = p[0] + rx * halfW; pos[o + 4] = p[1] + dy; pos[o + 5] = p[2] + rz * halfW;
+      nor[o + 1] = nor[o + 4] = 1;
+      if (i < n - 1) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setIndex(idx);
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, water);
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  };
+  const disc = (p, r) => {
+    const g = new THREE.CircleGeometry(r, 40);
+    g.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(g, water);
+    m.position.set(p.x, p.y, p.z);
+    m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  };
+  // the river is drawn in stretches, so only the ones near you are on screen
+  for (let i = 0; i < rv.pts.length - 1; i += 60) ribbon(rv.pts.slice(i, i + 61), rv.halfW + 0.8);
+  disc(rv.pool, rv.pool.r + 2.5);
+  disc(rv.lake, rv.lake.r + 2.5);
+  ribbon(rv.upper, 4.2);
+  const tarn = rv.upper[rv.upper.length - 1];
+  disc({ x: tarn[0], y: tarn[1], z: tarn[2] }, 9);
 
-  const sSilver = table.closestS(-13400, -4100);
-  const sRock = table.closestS(-7300, -2350);
-  const sCasc = table.closestS(-9700, -2300);
-  const sNeed = table.closestS(-11800, -3200);
-  const stops = [
-    { name: 'Durango', s: 80 },
-    { name: 'Rockwood', s: sRock },
-    { name: 'Cascade', s: sCasc },
-    { name: 'Needleton', s: sNeed },
-    { name: 'Silverton', s: sSilver },
-  ];
-
-  falls(scene, -8100, -2520, 16, false);
-  falls(scene, -9680, -2260, 34, true);
-  falls(scene, -11120, -2900, 14, false);
-
-  const pRock = new THREE.Vector3();
-  const pNeed = new THREE.Vector3();
-  table.posAt(sRock, pRock);
-  table.posAt(sNeed, pNeed);
-  people(scene, pRock.x + 8, pRock.z, 0.4);
-  people(scene, pNeed.x + 8, pNeed.z, 1.2);
-  const trailA = trailPath(pRock.x, pRock.z, 0.8);
-  const trailB = trailPath(pNeed.x, pNeed.z, 2.1);
-  const trails = [trail(scene, trailA), trail(scene, trailB)];
-
-  function spawn(name, cars, track, s, def) {
-    const train = new Train(name, track, cars, s, { maxSpeed: 16 });
-    train.addToScene(scene);
-    const entry = {
-      train, controller: null, permanent: true,
-      def: { id: def.id, name, desc: def.desc, color: def.color, cruise: CRUISE },
-      dsAi: true,
-    };
-    trains.push(entry);
-    return entry;
+  // --- the fall: two sheets of streaked white water sliding down a curve from the lip to the pool ---
+  const F = rv.falls;
+  const streaks = (seed, dens) => {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 512;
+    const g = c.getContext('2d'), rng = mulberry32(seed);
+    g.clearRect(0, 0, 128, 512);
+    for (let k = 0; k < dens; k++) {
+      const x = rng() * 128, w = 1.5 + rng() * 7, y = rng() * 512, len = 60 + rng() * 260, a = 0.25 + rng() * 0.6;
+      const gr = g.createLinearGradient(0, y, 0, y + len);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.3, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      for (const yy of [y, y - 512]) g.fillRect(x, yy, w, len);       // wraps top to bottom
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  const sheet = (tex, width, lift, opacity) => {
+    const g = new THREE.PlaneGeometry(width, 1, 8, 28), pos = g.attributes.position;
+    const sx = -F.nz, sz = F.nx;                                      // across the fall
+    const run = Math.hypot(F.top[0] - F.foot[0], F.top[2] - F.foot[2]);
+    for (let i = 0; i < pos.count; i++) {
+      const u = pos.getX(i), t = 0.5 - pos.getY(i);                   // t: 0 at the lip, 1 at the pool
+      const out = run * Math.sqrt(t) + lift * Math.sin(Math.PI * t), bulge = 0.6 * Math.cos(u / width * Math.PI);
+      pos.setXYZ(i, F.top[0] - F.nx * (out + bulge) + sx * u * (1 + 0.25 * t), F.top[1] - F.h * t, F.top[2] - F.nz * (out + bulge) + sz * u * (1 + 0.25 * t));
+    }
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, emissive: 0x9fb4c0, emissiveIntensity: 0.18 }));
+    m.renderOrder = 3;
+    scene.add(m);
+    return m;
+  };
+  const texA = streaks(11, 150), texB = streaks(29, 70);
+  texA.repeat.set(2, 1.6); texB.repeat.set(1, 1.1);
+  // behind the streaks, the body of the water: pale and solid enough to hide the rock
+  const body = sheet(texA, F.w * 0.86, 0, 0.5);
+  body.material = new THREE.MeshLambertMaterial({ color: 0xdfeaf0, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide });
+  body.renderOrder = 2;
+  sheet(texA, F.w, 0.4, 0.95);
+  sheet(texB, F.w * 1.1, 1.1, 0.8);
+  // spray where it lands: soft white puffs that swell and drift, and a ring of foam on the pool
+  const puffTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  const puffs = [];
+  for (let i = 0; i < 9; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, opacity: 0.4, depthWrite: false, color: 0xf4f8fb }));
+    sp.userData = { ph: i * 0.7, r: 3 + (i % 3) * 3.5, a: i * 2.4 };
+    scene.add(sp); puffs.push(sp);
   }
+  const foam = new THREE.Mesh(new THREE.RingGeometry(2, 11, 28), new THREE.MeshBasicMaterial({ map: puffTex, transparent: true, opacity: 0.5, depthWrite: false, color: 0xf2f6f8 }));
+  foam.rotation.x = -Math.PI / 2;
+  foam.position.set(F.foot[0], F.foot[1] + 0.06, F.foot[2]);
+  foam.renderOrder = 2;
+  scene.add(foam);
+  // boulders: in the pool's edge, along both banks, and at the lip
+  {
+    const rng = mulberry32(77), spots = [];
+    for (let i = 0; i < 26; i++) { const a = rng() * Math.PI * 2, r = rv.pool.r + 1 + rng() * 5; spots.push([rv.pool.x + Math.cos(a) * r, rv.pool.z + Math.sin(a) * r, 0.8 + rng() * 1.8]); }
+    for (let i = 8; i < rv.pts.length - 4; i += 5 + Math.floor(rng() * 7)) {
+      const a = rv.pts[i - 1], b = rv.pts[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, sgn = rng() < 0.5 ? -1 : 1, off = (rv.halfW + rng() * 4 - 1.5) * sgn;
+      spots.push([rv.pts[i][0] + (b[2] - a[2]) / l * off, rv.pts[i][2] - (b[0] - a[0]) / l * off, 0.5 + rng() * 1.3]);
+    }
+    const geo = new THREE.DodecahedronGeometry(1, 0);
+    const inst = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0x8a857b, roughness: 0.95, flatShading: true }), spots.length);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    spots.forEach(([x, z, r], i) => { e.set(rng() * 3, rng() * 3, rng() * 3); q.setFromEuler(e); v.set(x, heightAt(x, z) + r * 0.25, z); sc.set(r * (0.8 + rng() * 0.5), r * (0.55 + rng() * 0.3), r * (0.8 + rng() * 0.5)); m4.compose(v, q, sc); inst.setMatrixAt(i, m4); });
+    inst.castShadow = true; inst.receiveShadow = true;
+    inst.computeBoundingSphere();
+    inst.frustumCulled = false;
+    scene.add(inst);
+  }
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      texA.offset.y = (t * 0.55) % 1; texB.offset.y = (t * 0.8) % 1;
+      for (const sp of puffs) {
+        const u = sp.userData, k = (t * 0.22 + u.ph) % 1;
+        sp.position.set(F.foot[0] + Math.cos(u.a + t * 0.1) * u.r * (0.5 + k), F.foot[1] + 1.5 + k * 13, F.foot[2] + Math.sin(u.a + t * 0.1) * u.r * (0.5 + k));
+        const s = 9 + k * 16; sp.scale.set(s, s, 1);
+        sp.material.opacity = 0.42 * (1 - k) * Math.min(1, k * 6);
+      }
+      const f = 1 + 0.08 * Math.sin(t * 2.1); foam.scale.set(f, f, 1);
+    },
+  };
+}
 
-  const sStation = loop.closestS(-4281.4, -1055.2);
-  const steam = spawn('Durango & Silverton', makeSteam(), loop, sStation, {
-    id: 'durango', desc: 'Steam to Silverton', color: '#2b2b2e',
-  });
-  const diesel = spawn('Rio Grande Diesel', makeDiesel(), siding, siding.L * 0.55, {
-    id: 'dsdiesel', desc: 'Yellow and silver', color: '#f6c211',
-  });
-  const atv = vehicleMesh('atv');
-  const crane = vehicleMesh('crane');
-  const dozer = vehicleMesh('dozer');
-  const maintCars = makeDiesel();
+// The track cars' place at each end of the line: a very small turntable (pushed round by hand) at the end
+// of their spur, and a fan of stub tracks for the cars to stand on. Returns the deck, which turns.
+function speederDepot(scene, T) {
+  const C = T.C, y = C[1], parts = [];
+  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const IRON = 0x5a4a3e, TIE = 0x4b3a2c, GRAVEL = 0x8d867a, CONC = 0x9d998e;
+  // a gravel apron under it all, a little out from the line
+  parts.push({ geo: new THREE.CylinderGeometry(STALL_TO + 1.4, STALL_TO + 2.0, 0.12, 30), color: GRAVEL, x: C[0] + T.ox * 2.4, y: y - 0.3, z: C[2] + T.oz * 2.4 });
+  // the pit: a dark floor and a concrete rim
+  parts.push({ geo: new THREE.CylinderGeometry(TURNTABLE_R + 0.05, TURNTABLE_R + 0.05, 0.05, 28), color: 0x37332f, x: C[0], y: y - 0.36, z: C[2] });
+  parts.push({ geo: new THREE.RingGeometry(TURNTABLE_R + 0.04, TURNTABLE_R + 0.34, 32), color: CONC, x: C[0], y: y - 0.16, z: C[2], rx: -Math.PI / 2 });
+  // the stubs: two rails on seven ties, and a timber stop at the end
+  const len = STALL_TO - STALL_FROM, mid = (STALL_FROM + STALL_TO) / 2;
+  for (const st of T.stalls) {
+    const cx = C[0] + st.dx * mid, cz = C[2] + st.dz * mid, px = st.dz, pz = -st.dx;
+    for (const sgn of [-1, 1]) parts.push({ geo: B(0.066, 0.15, len), color: IRON, x: cx + px * RAIL_HALF * sgn, y: y - 0.075, z: cz + pz * RAIL_HALF * sgn, ry: st.yaw });
+    for (let k = 0; k < 7; k++) { const r = STALL_FROM + 0.3 + k * (len - 0.6) / 6; parts.push({ geo: B(1.5, 0.14, 0.2), color: TIE, x: C[0] + st.dx * r, y: y - 0.21, z: C[2] + st.dz * r, ry: st.yaw }); }
+    parts.push({ geo: B(1.3, 0.32, 0.22), color: 0x6b5236, x: C[0] + st.dx * (STALL_TO + 0.1), y: y + 0.0, z: C[2] + st.dz * (STALL_TO + 0.1), ry: st.yaw });
+  }
+  const fixed = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  fixed.receiveShadow = true;
+  scene.add(fixed);
+  // the deck: planks between two rails on a centre pivot, with a push bar at each end
+  const dp = [];
+  dp.push({ geo: B(1.7, 0.1, TURNTABLE_R * 2 - 0.12), color: 0x6e563c, y: -0.2 });
+  for (const sgn of [-1, 1]) dp.push({ geo: B(0.066, 0.15, TURNTABLE_R * 2 - 0.08), color: IRON, x: RAIL_HALF * sgn, y: -0.075 });
+  for (const sgn of [-1, 1]) dp.push({ geo: B(0.2, 0.16, TURNTABLE_R * 2 - 0.12), color: 0x4a443f, x: 0.86 * sgn, y: -0.2 });
+  dp.push({ geo: new THREE.CylinderGeometry(0.3, 0.36, 0.2, 12), color: 0x3d3a37, y: -0.32 });
+  for (const sgn of [-1, 1]) dp.push({ geo: new THREE.CylinderGeometry(0.035, 0.035, 1.5, 8), color: 0x2f2c29, x: 1.5, y: 0.5, z: (TURNTABLE_R - 0.3) * sgn, rz: Math.PI / 2 - 0.5 * 1 });
+  const deck = new THREE.Mesh(mergeParts(dp), PART_MAT);
+  deck.position.set(C[0], y, C[2]);
+  deck.rotation.y = T.deck;
+  deck.castShadow = true;
+  scene.add(deck);
+  return deck;
+}
+
+export function startDurango(ctx) {
+  const { scene, rail, lay, trains, make, toast, nightness, skyMode, toDawn, dayCycle, setMode, player, river } = ctx;
+  for (const t of Object.values(lay)) scene.add(buildTrackMeshes(t, { closed: false }));
+  // The old yard buildings stay beside the loop. Durango's depot stands at the platform on the single line,
+  // on the side away from the loop, and the town runs up the line from it. Silverton's stands in the street.
+  const yard = cozyYard(scene, yardFrame(), { yard: true });
+  const D = rail.place.durango, S = rail.place.silverton;
+  const depots = {};
+  {
+    let ox = D.up.z, oz = -D.up.x;                                      // at right angles to the line…
+    if (ox * (D.centre.x - D.sw.x) + oz * (D.centre.z - D.sw.z) > 0) { ox = -ox; oz = -oz; }   // …on the side away from the loop
+    depots.durango = { f: frameAt(D.plat, ox, oz), ox, oz, plat: D.plat, up: D.up };
+    const o = { x: S.streetFrom.x + S.street.x * 105, z: S.streetFrom.z + S.street.z * 105 };   // beside street track 1, on its left
+    depots.silverton = { f: frameAt(o, -S.streetRight.x, -S.streetRight.z), ox: -S.streetRight.x, oz: -S.streetRight.z, plat: o, up: { x: -S.street.x, z: -S.street.z } };
+  }
+  // the depots, the engine shed, the halts and all of Silverton are built from the old-west kit (dstowns.js)
+  const townFrame = (() => {
+    const d = depots.durango;
+    // Main Avenue runs up the line; the track is 23 m to its west, the depot at its foot
+    const o = { x: d.plat.x + d.ox * 23 - d.up.x * 12, z: d.plat.z + d.oz * 23 - d.up.z * 12 };
+    return frameAt(o, d.up.x, d.up.z);
+  })();
+  const townSites = [], townFolk = [];
+  const town = buildDurangoTown(scene, townFrame, { player, setMode, toast, sites: townSites, folk: townFolk });
+  // the depots, the engine shed, the halts and all of Silverton are built from the same kit (dstowns.js)
+  const towns = buildDsTowns(scene, rail, { heightAt, meshHeightAt, addBlocker, folk: townFolk });
+  for (const ts of townSites) towns.sites.push(ts);
+  // the old mine at Silverton, and the little train you ride round it
+  const mine = buildDsMineRide(scene, rail, { heightAt, meshHeightAt, addBlocker, addInterior, addTerrainHole });
+
+  const riverFx = river ? buildDsRiverFx(scene, river) : null;
+  // a few people and a hiking trail at two of the halts, on the side away from the passing track
+  const beside = (id, ahead, left) => { const h = rail.place[id], q = rail.at(h.s + ahead), d = rail.dirAt(h.s + ahead); return { x: q[0] + d.z * left, z: q[2] - d.x * left }; };
+  const pRock = beside('rockwood', 40, 9), pNeed = beside('needleton', 40, 9);
+  const trails = [trail(scene, trailPath(pRock.x, pRock.z, 0.8)), trail(scene, trailPath(pNeed.x, pNeed.z, 2.1))];
+
+  // the repair gear rides on three flat cars behind a second little switcher, kept on yard track 5
+  const atv = vehicleMesh('atv'), crane = vehicleMesh('crane'), dozer = vehicleMesh('dozer');
   const flats = [flatcar(atv), flatcar(crane), flatcar(dozer)];
-  const maint = spawn('Durango Repair', [...maintCars, ...flats], sheds[0], 80, {
-    id: 'dsmaint', desc: 'Clears the line at night', color: '#f2c12e',
-  });
-  spawn('Yard Steam', makeSteam(), sheds[1], 80, {
-    id: 'dsyard1', desc: 'Waiting in the Durango yard', color: '#2b2b2e',
-  });
-  spawn('Yard Diesel', makeDiesel(), sheds[0], 130, {
-    id: 'dsyard2', desc: 'Waiting in the Durango yard', color: '#f6c211',
-  });
-
   const gear = [
     { id: 'atv', mesh: atv, home: flats[0], loose: false, yaw: 0 },
     { id: 'crane', mesh: crane, home: flats[1], loose: false, yaw: 0 },
     { id: 'dozer', mesh: dozer, home: flats[2], loose: false, yaw: 0 },
   ];
 
-  let step = 0;
-  let timer = 0;
-  let hold = 0;
-  let nextUp = 0;
-  let nextDown = 0;
-  let leftSilver = 0;
-  let summonS = 0;
-  let wantSummon = false;
+  // --- the railroad itself: every train, the switchers, the dispatcher (dsops.js) ---
+  const ops = createDsOps({
+    rail, cruise: CRUISE,
+    sky: () => ({ night: nightness(), mode: skyMode ? skyMode() : 'auto', toDawn: toDawn ? toDawn() : null, cycle: dayCycle }),
+    spawn(name, cars, track, s, blocks) {
+      const train = new Train(name, track, cars, s, { maxSpeed: 16 });
+      train.addToScene(scene);
+      const entry = {
+        train, controller: null, permanent: true, dsAi: true, dsStill: blocks.every((b) => b.kind === 'car' || b.kind === 'rake' || b.kind === 'display'),
+        def: { id: 'ds-' + blocks[0].id, name, desc: 'Durango & Silverton', color: '#f2c12e', cruise: CRUISE },
+      };
+      trains.push(entry);
+      return entry;
+    },
+    unspawn(entry) { const i = trains.indexOf(entry); if (i >= 0) trains.splice(i, 1); },
+    make: { ...make, repair: () => [...make.switcher('7'), ...flats] },
+    warn: (t) => console.warn('[Durango & Silverton]', t),
+  });
+  const maintEntry = () => (ops.blocks.RPR ? ops.blocks.RPR.unit.entry : null);
+  // the one-man track cars that run a minute ahead of and behind every train (dsspeeders.js)
+  const speeders = make.speeder ? createSpeeders({ rail, ops, make: (kind, i) => { const car = make.speeder(kind, i); scene.add(car.group); return car; } }) : null;
+  const decks = speeders ? { durango: speederDepot(scene, speeders.term.durango), silverton: speederDepot(scene, speeders.term.silverton) } : {};
+  const _sl = new THREE.Vector3();
+  function runSpeeders(dt) {
+    if (!speeders) return;
+    speeders.tick(dt);
+    for (const k in decks) decks[k].rotation.y = speeders.term[k].deck;
+    for (const sp of speeders.list) {                                 // their wheels turn as far as they have rolled
+      const p = sp.car.group.position;
+      if (!sp._last) { sp._last = p.clone(); continue; }
+      const d = Math.hypot(p.x - sp._last.x, p.z - sp._last.z);
+      sp._last.copy(p);
+      if (d > 1e-4 && d < 3) for (const w of sp.car.wheels) w.mesh.rotation.x += d / (w.r || 0.2);
+    }
+  }
+
   let driving = null;
   let trailToast = 0;
-  const plan = [
-    'maintClear', 'steamUp', 'steamDwell', 'steamWye', 'runDown',
-    'dieselUp', 'maintClear', 'steamUp', 'steamDwell', 'steamWye', 'runDown',
-    'rest',
-  ];
+  const Name = (place) => (place === 'durango' ? 'Durango' : 'Silverton');
+  const mins = (sec) => (sec < 45 ? 'under a minute' : Math.round(sec / 60) + ' min');
+  const far = (m) => (m < 950 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1) + ' km');
+  const services = () => Object.values(ops.svc).filter((t) => t.engine && ops.blocks[t.engine] && ops.blocks[t.engine].unit && (t.active || t.madeUp || t.go || t.ready || t.id === 'steam' || t.id === 'diesel' || t.id === 'freight'));
+  const nose = (t) => ops.blocks[t.engine].cars[0].group.position;
+  const lineFor = (t) => { const go = ops.leavesIn(t); return t.where + (go != null ? (go > 0 ? ', leaves in ' + mins(go) : ', leaving') : ''); };
 
-  function put(entry, track, s, v) {
-    entry.train.track = track;
-    if (track.open) {
-      entry.train.sFront = Math.max(entry.train.length + 8, Math.min(track.L - 12, s));
-    } else {
-      const len = track.L || 1;
-      entry.train.sFront = ((s % len) + len) % len;
-    }
-    entry.train.v = v;
-    entry.train.throttleNotch = 0;
-    entry.train.place();
+  // --- boards that say where the trains are, with an arrow that points at the nearest one ---
+  const boards = [];
+  function makeBoard(x, z, yaw, home) {
+    const y = heightAt(x, z);
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024; canvas.height = 448;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const face = new THREE.MeshBasicMaterial({ map: tex });
+    const wood = new THREE.MeshLambertMaterial({ color: 0x4a3024 });
+    const g = new THREE.Group();
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.0, 0.14), [wood, wood, wood, wood, face, face]);
+    panel.position.y = 2.6;
+    panel.castShadow = true;
+    g.add(panel);
+    for (const sx of [-2.1, 2.1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.7, 0.16), wood); post.position.set(sx, 1.85, 0); post.castShadow = true; g.add(post); }
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.12, 0.6), new THREE.MeshLambertMaterial({ color: 0x7a3030 }));
+    roof.position.y = 3.72;
+    g.add(roof);
+    const arrow = new THREE.Group();
+    const yel = new THREE.MeshLambertMaterial({ color: 0xf2c417, emissive: 0x3a2c00 });
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 1.5), yel);
+    shaft.position.z = 0.1;
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.7, 4), yel);
+    head.rotation.x = Math.PI / 2; head.position.z = 1.15;
+    arrow.add(shaft, head);
+    arrow.position.y = 4.35;
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8), wood);
+    mast.position.y = 4.05;
+    g.add(arrow, mast);
+    g.position.set(x, y, z);
+    g.rotation.y = yaw;
+    scene.add(g);
+    addBlocker(x, z, yaw, 2.3, 0.25, y + 3.8);
+    const b = { x, z, y, g, arrow, canvas, tex, home, last: '' };
+    boards.push(b);
+    return b;
   }
-  function leadsUp(train) {
-    return train.cars.findIndex((c) => c.isLoco) === 0 && !train.flipped;
+  function drawBoard(b) {
+    const rows = services().slice(0, 4).map((t) => [t.name.toUpperCase() + (t.engineName ? '  (' + t.engineName + ')' : ''), lineFor(t).toUpperCase() + '  ·  ' + far(Math.hypot(nose(t).x - b.x, nose(t).z - b.z))]);
+    const key = rows.map((r) => r.join('|')).join('|');
+    if (key === b.last) return;
+    b.last = key;
+    const c = b.canvas.getContext('2d');
+    c.fillStyle = '#2b1b14'; c.fillRect(0, 0, 1024, 448);
+    c.strokeStyle = '#f4e7cf'; c.lineWidth = 8; c.strokeRect(10, 10, 1004, 428);
+    c.fillStyle = '#f2c417'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = 'bold 54px Georgia, serif';
+    c.fillText('WHERE ARE THE TRAINS?', 512, 58);
+    c.fillStyle = '#f4e7cf'; c.fillRect(40, 96, 944, 4);
+    const step = rows.length > 3 ? 84 : rows.length > 2 ? 112 : 150, big = rows.length > 3 ? 32 : 40, small = rows.length > 3 ? 25 : 30;
+    rows.forEach(([name, text], i) => {
+      const y0 = (rows.length > 3 ? 126 : 136) + i * step;
+      c.textAlign = 'left';
+      c.fillStyle = '#f2c417'; c.font = `bold ${big}px Georgia, serif`;
+      c.fillText(name, 44, y0, 936);
+      c.fillStyle = '#f4e7cf'; c.font = `bold ${small}px "Helvetica Neue", Arial, sans-serif`;
+      c.fillText(text, 44, y0 + (rows.length > 3 ? 36 : 48), 936);
+    });
+    b.tex.needsUpdate = true;
   }
-  function turnAround(train) {
-    train.cars.reverse();
-    train.carOffsets = [];
-    let off = 0;
-    let total = 0;
-    for (const c of train.cars) {
-      train.carOffsets.push(off + c.length / 2);
-      off += c.length + 1;
-      total += c.length + 1;
-    }
-    train.length = total - 1;
-    train.flipped = !train.flipped;
-    if (!train._locoBound) {
-      Object.defineProperty(train, 'loco', {
-        configurable: true,
-        get() { return this.cars.find((c) => c.isLoco) || this.cars[0]; },
-      });
-      train._locoBound = true;
-    }
-    train.place();
+  for (const [place, d] of Object.entries(depots)) {
+    const gate = d.f.at(5.6, 27.6), plat = d.f.at(-15, 5.0);
+    makeBoard(gate.x, gate.z, d.f.yaw, Name(place));                      // outside the depot gate, facing the street
+    makeBoard(plat.x, plat.z, d.f.yaw + Math.PI / 2, Name(place));        // on the platform
   }
-  function face(entry, dir) {
-    const up = leadsUp(entry.train);
-    if (dir > 0 && !up) turnAround(entry.train);
-    if (dir < 0 && up) turnAround(entry.train);
-  }
-  function move(entry, target, speed, dt) {
-    const tr = entry.train;
-    const d = target - tr.sFront;
-    if (Math.abs(d) < 3) { tr.v = 0; tr.update(dt); return true; }
-    const dir = Math.sign(d);
-    face(entry, dir);
-    let gap = 1e9;
-    for (const e of trains) {
-      if (e === entry || e.train.track !== tr.track) continue;
-      const g = dir > 0 ? e.train.sRear - tr.sFront : tr.sRear - e.train.sFront;
-      if (g > 0 && g < gap) gap = g;
-    }
-    if (gap < 48) { tr.v = 0; tr.update(dt); return false; }
-    tr.throttleNotch = 0;
-    tr.v = dir * Math.min(speed, Math.max(2, Math.abs(d) * 0.12));
-    tr.update(dt);
-    return false;
-  }
-  function moveLoop(entry, target, speed, dt) {
-    const tr = entry.train;
-    const len = tr.track.L;
-    let d = target - tr.sFront;
-    d = ((d % len) + len) % len;
-    if (d < 4) { tr.v = 0; tr.update(dt); return true; }
-    tr.throttleNotch = 0;
-    tr.v = Math.min(speed, Math.max(2.2, d * 0.12));
-    tr.update(dt);
-    return false;
-  }
-  function rollToStation(entry, dt) {
-    const tr = entry.train;
-    if (tr.track !== loop) {
-      tr.track = loop;
-      tr.sFront = (sStation + 28) % loop.L;
-      tr.v = 0;
-      tr.throttleNotch = 0;
-      tr.place();
-      return false;
-    }
-    return moveLoop(entry, sStation, 7, dt);
-  }
-  function parkMaint() {
-    put(maint, sheds[0], 80, 0);
-  }
-  function mainClear(except) {
-    for (const e of [steam, diesel, maint]) {
-      if (e === except) continue;
-      if (e.train.track === table) return false;
-    }
-    return true;
-  }
-  function where(entry) {
-    const tr = entry.train;
-    if (tr.track === siding) return 'parked at Silverton';
-    if (tr.track === loop) {
-      return Math.abs(tr.v) < 0.4 ? 'at the Durango station' : 'turning on the yard loop';
-    }
-    if (tr.track === table) {
-      if (Math.abs(tr.v) < 0.4) return 'stopped on the line';
-      return tr.v >= 0 ? 'going up to Silverton' : 'coming down to Durango';
-    }
-    return 'in the Durango yard';
-  }
-
-  function tick(dt) {
-    const phase = plan[step] || 'rest';
-    const st = steam.train;
-    const di = diesel.train;
-    const mt = maint.train;
-    if (phase === 'rest' && wantSummon) {
-      // one extra clear after the day's trips, then sit again
-      if (mt.track !== table) {
-        if (!mainClear(maint)) return;
-        put(maint, table, mt.length + 60, 0);
-        return;
+  let boardT = 0, arrowT = 0;
+  const _pp = new THREE.Vector3();
+  function updateBoards(dt) {
+    boardT -= dt; arrowT -= dt;
+    if (arrowT > 0) return;
+    arrowT = 0.25;
+    player.worldPos(_pp);
+    const text = boardT <= 0;
+    if (text) boardT = 1.5;
+    for (const b of boards) {
+      if (Math.hypot(_pp.x - b.x, _pp.z - b.z) > 700) continue;
+      let best = null, bd = 1e9;
+      for (const t of services()) {
+        const q = nose(t), d = Math.hypot(q.x - b.x, q.z - b.z);
+        if (d > 60 && d < bd) { bd = d; best = q; }
       }
-      if (summonS > 80 && Math.abs(mt.sFront - summonS) > 30) {
-        move(maint, summonS, MAINT, dt);
-        return;
-      }
-      if (summonS > 80) {
-        summonS = 0;
-        toast('Repair train is here. Tree trimming, not for real. Press E to unload.');
-      }
-      if (!mt._back) {
-        if (move(maint, sSilver - 40, MAINT, dt)) mt._back = true;
-      } else if (move(maint, mt.length + 60, MAINT, dt)) {
-        mt._back = false;
-        wantSummon = false;
-        parkMaint();
-      }
-      return;
-    }
-    if (phase === 'maintClear') {
-      if (mt.track !== table) {
-        if (!mainClear(maint)) return;
-        put(maint, table, mt.length + 60, 0);
-        return;
-      }
-      if (wantSummon && summonS > 80 && Math.abs(mt.sFront - summonS) > 30) {
-        move(maint, summonS, MAINT, dt);
-        return;
-      }
-      if (wantSummon && summonS > 80) {
-        summonS = 0;
-        wantSummon = false;
-        toast('Repair train is here. Tree trimming, not for real. Press E to unload.');
-      }
-      if (!mt._back) {
-        if (move(maint, sSilver - 40, MAINT, dt)) mt._back = true;
-      } else if (move(maint, mt.length + 60, MAINT, dt)) {
-        mt._back = false;
-        parkMaint();
-        step++;
-      }
-    } else if (phase === 'steamUp') {
-      if (hold > 0) { st.v = 0; st.update(dt); hold -= dt; return; }
-      if (!mainClear(steam)) return;
-      if (st.track !== table) { put(steam, table, st.length + 80, 0); return; }
-      const ups = [sRock, sCasc, sNeed, sSilver];
-      const target = ups[Math.min(nextUp, ups.length - 1)];
-      if (move(steam, target, CRUISE, dt)) {
-        if (nextUp >= ups.length - 1) { nextUp = 0; step++; timer = DWELL; }
-        else { nextUp++; hold = 25; }
-      }
-    } else if (phase === 'steamDwell') {
-      st.v = 0; st.update(dt);
-      timer -= dt;
-      if (timer <= 0) step++;
-    } else if (phase === 'steamWye') {
-      if (st.sFront < table.L - 50) move(steam, table.L - 40, 5, dt);
-      else {
-        st.v = 0;
-        face(steam, -1);
-        leftSilver = 0;
-        nextDown = 0;
-        hold = 0;
-        step++;
-        toast('Steam is turned on the wye. It backs down to Durango.');
-      }
-    } else if (phase === 'runDown') {
-      leftSilver += dt;
-      if (hold > 0 && st.track === table) { st.v = 0; st.update(dt); hold -= dt; return; }
-      const downs = [sNeed, sCasc, sRock];
-      if (st.track === table) {
-        const stop = downs[nextDown];
-        if (stop && st.sFront > stop + 8) {
-          if (move(steam, stop, CRUISE, dt)) { nextDown++; hold = 25; }
-        } else if (move(steam, st.length + 70, CRUISE, dt)) st._toYard = true;
-      } else if (st._toYard) {
-        if (rollToStation(steam, dt)) st._toYard = false;
-      }
-      if (leftSilver >= BUFFER && di.track === siding) {
-        put(diesel, table, Math.max(di.length + 40, sSilver - 25), 0);
-        face(diesel, -1);
-      }
-      if (di.track === table) {
-        if (move(diesel, di.length + 70, CRUISE, dt)) put(diesel, sheds[1], 130, 0);
-      }
-      if (st.track === loop && !st._toYard && di.track === sheds[1]) step++;
-    } else if (phase === 'dieselUp') {
-      if (!mainClear(diesel)) return;
-      if (di.track !== table) { put(diesel, table, di.length + 70, 0); return; }
-      if (move(diesel, sSilver - 16, CRUISE, dt)) {
-        put(diesel, siding, siding.L * 0.55, 0);
-        step++;
-      }
+      b.arrow.visible = !!best;
+      if (best) b.arrow.rotation.y = Math.atan2(best.x - b.x, best.z - b.z) - b.g.rotation.y;
+      if (text) drawBoard(b);
     }
   }
+  for (const b of boards) drawBoard(b);
 
   function onTrail(x, z, id) {
     for (const pts of trails) {
-      for (const p of pts) {
-        if (Math.hypot(p[0] - x, p[1] - z) < 3.2) return id === 'atv';
+      for (const q of pts) {
+        if (Math.hypot(q[0] - x, q[1] - z) < 3.2) return id === 'atv';
       }
     }
     return true;
   }
 
   return {
-    table,
-    stops,
+    table: lay.main,
+    ops,
     get driving() { return driving; },
-    update(dt) { tick(dt); town.update(dt); },
+    update(dt) { const step = Math.min(dt, 0.1); ops.tick(step); runSpeeders(step); updateBoards(dt); town.update(dt); if (riverFx) riverFx.update(dt); towns.setNight(nightness()); mine.update(step); },
+    mine,
+    towns,
+    speeders,
+    // for tests: where each train is in its day
+    state() { const o = { now: Math.round(ops.now), phase: ops.phase, yard: ops.yardBusy, units: ops.units.size }; for (const t of services()) o[t.id] = t.where; return o; },
+    // for tests: run the railroad fast. `sky(seconds)` moves the game's clock on with it, so day and night keep step
+    skip(sec, sky) { for (let i = 0; i < sec * 4; i++) { if (sky && i % 8 === 0) sky(2); ops.tick(0.25); if (speeders) speeders.tick(0.25); } },
+    // everything the yard office board shows: the trains, the yardmaster's work, what stands on which track, the radio
     rows() {
-      const phase = plan[step] || 'rest';
-      const note = phase === 'rest'
-        ? 'Both trains are done for today. Two trips each. Tap D to close.'
-        : 'They take turns so they never meet head-on. Tap D to close.';
+      const inv = ops.inventory(), stood = (k) => (inv[k] || []).join(', ');
+      const dTrack = (k) => ({ name: k[0] === 'k' ? 'Yard track ' + k.slice(1) : k === 'e4' ? 'Switcher track' : 'Engine house stall ' + k.slice(1), has: stood('d-' + k) });
+      const clock = (t) => { const m = Math.max(0, Math.round((ops.now - t) / 60)); return m < 1 ? 'just now' : m + ' min ago'; };
       return {
-        phase,
-        steam: where(steam),
-        diesel: where(diesel),
-        note,
+        phase: ops.phase, day: ops.dayNo, night: ops.nightNo,
+        trains: services().map((t) => ({ name: t.name + (t.engineName ? ' (' + t.engineName + ')' : ''), text: lineFor(t) })),
+        yardNow: ops.yardBusy, yardNext: ops.yardJobs.map((j) => j.text),
+        durango: [...['k1', 'k2', 'k3', 'k4', 'k5'].map(dTrack), ...['e1', 'e2', 'e3', 'e4'].map(dTrack), { name: 'Yard lead and loop', has: stood('d-loop') }],
+        halts: rail.HALTS.map((h) => ({ name: h.name + ' siding', has: stood(h.id + '-spur') })),
+        silverton: [{ name: 'Freight track 1', has: stood('s-f1') }, { name: 'Freight track 2', has: stood('s-f2') }, { name: 'Extra siding', has: stood('s-f3') }],
+        radio: ops.radio.slice(-7).reverse().map((l) => ({ who: l.who, text: l.text, when: clock(l.t) })),
+        notes: ops.notes.slice(-5).reverse().map((l) => ({ text: l.text, when: clock(l.t) })),
+        asked: ops.asked(),
       };
     },
+    ask(what) { return ops.ask(what); },
     summon() {
-      if (nightness() < 0.45) {
-        toast('The repair train only comes at night. It is for tree trimming, not for real.');
-        return;
-      }
-      const pos = new THREE.Vector3();
-      player.worldPos(pos);
-      summonS = table.closestS(pos.x, pos.z);
-      wantSummon = true;
-      const phase = plan[step] || 'rest';
-      if (phase === 'rest') {
-        toast('Repair train is coming. Tree trimming, not for real.');
-      } else if (phase === 'maintClear') {
-        toast('Repair train is already out. It will stop by you.');
-      } else {
-        toast('The line has a train on it. The repair train comes after the diesel and before the steam.');
-      }
+      toast('The repair train is kept on track 5 of the Durango yard. Walk over to it to unload the truck, crane and bulldozer.');
     },
     scan(x, z) {
       let best = null;
@@ -1019,9 +996,18 @@ export function startDurango(ctx) {
       };
       const bus = town.scan(x, z);
       if (bus) keep(bus.d, bus);
-      if (Math.abs(maint.train.v) < 0.4) {
-        const p = maint.train.loco.group.position;
-        const d = Math.hypot(p.x - x, p.z - z);
+      { const d = mine.near(x, z); if (d != null && d < 4.5 && ctx.boardRide) keep(d, { label: '⛏ Press E — ride the little train through the old mine', go: () => { ctx.boardRide(mine.ride); mine.depart(4); } }); }
+      for (const b of boards) {
+        const d = Math.hypot(b.x - x, b.z - z);
+        if (d < 7) keep(d + 3, {
+          label: 'Press E — where are the trains?',
+          go: () => toast(services().map((t) => t.name + ': ' + lineFor(t)).join('.  ') + '.', 9000),
+        });
+      }
+      const me = maintEntry();
+      if (me && Math.abs(me.train.v) < 0.4) {
+        const q = me.train.loco.group.position;
+        const d = Math.hypot(q.x - x, q.z - z);
         if (d < 14) {
           keep(d, {
             label: 'Press E — unload the repair truck, crane, and bulldozer',
@@ -1030,8 +1016,7 @@ export function startDurango(ctx) {
                 if (g.loose) continue;
                 g.home.group.remove(g.mesh);
                 scene.add(g.mesh);
-                const lp = maint.train.loco.group.position;
-                g.mesh.position.set(lp.x + 8 + gear.indexOf(g) * 4, heightAt(lp.x, lp.z), lp.z + 6);
+                g.mesh.position.set(q.x + 8 + gear.indexOf(g) * 4, heightAt(q.x, q.z), q.z + 6);
                 g.loose = true;
               }
               toast('Unloaded. The 4-wheeler can use the hiking trails. The crane and bulldozer stay off them.');
@@ -1039,9 +1024,9 @@ export function startDurango(ctx) {
           });
         }
       }
-      const atv = gear[0];
-      if (atv.loose) {
-        const d = Math.hypot(atv.mesh.position.x - x, atv.mesh.position.z - z);
+      const at0 = gear[0];
+      if (at0.loose) {
+        const d = Math.hypot(at0.mesh.position.x - x, at0.mesh.position.z - z);
         if (d < 4) {
           keep(d, {
             label: 'Press E — drive the repair truck',
@@ -1069,7 +1054,7 @@ export function startDurango(ctx) {
     hopBus() { town.hop(); },
     busPrompt() { return town.prompt(); },
     spots: yard,
-    drive(dt, keys, camFwd) {
+    drive(dt, keys) {
       const at = gear[0];
       if (!at.loose) { driving = null; return; }
       let turn = 0, gas = 0;
@@ -1107,9 +1092,9 @@ export function startDurango(ctx) {
     blockIfNeeded(id, x, z, back) {
       if (!onTrail(x, z, id)) {
         back();
-        const now = performance.now();
-        if (now - trailToast > 4000) {
-          trailToast = now;
+        const t = performance.now();
+        if (t - trailToast > 4000) {
+          trailToast = t;
           toast('That trail is for walking, or the Durango repair truck.');
         }
       }

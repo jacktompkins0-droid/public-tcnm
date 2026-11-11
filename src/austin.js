@@ -13,7 +13,7 @@ import { mulberry32, clamp } from './util.js';
 import { SITES, AUSTIN_GRID, AIRPORTS } from './route.js';
 import { addBlocker, railsNear } from './world.js';
 import { CityBatch, SIGN_COUNT } from './gfx/city.js';
-import { broadleafGeometry, TREE_MAT, tintInstances } from './gfx/trees.js';
+import { broadleafGeometry, broadleafGeometryLow, treeField } from './gfx/trees.js';
 import { makeWaterMaterial } from './gfx/water.js';
 import { addNightLamp } from './nightlife.js';
 
@@ -664,7 +664,7 @@ export function buildAustin(group) {
         continue;
       }
       const h = heightFor(cx, cz, lot, rng, { edge: cell.edge, old: lot.old });
-      if (cell.north) B.box('matte', w, 3, d, cx, G - 1.4, cz, { color: 0x8c8a84 });       // footing, where the ground falls away
+      if (cell.edge) B.box('matte', w, 3, d, cx, G - 1.4, cz, { color: 0x8c8a84 });        // footing, where the ground falls away
       const top = addBuilding(B, lot, h, rng, n++, lot.old ? 'old' : '');
       stats.built++;
       if (h >= 50) stats.towers++;
@@ -678,21 +678,10 @@ export function buildAustin(group) {
   trafficSignals(B, L);
   group.add(B.build());
 
-  // trees: one instanced mesh for the whole city
+  // trees: instanced by neighbourhood; full models only near the camera
   {
-    const inst = new THREE.InstancedMesh(
-      broadleafGeometry(31, { height: 2.6, spread: 2.5, dark: 0x21401c, light: 0x66923f }), TREE_MAT, trees.length);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-    const pv = new THREE.Vector3(), sv = new THREE.Vector3();
-    trees.forEach(([x, z, sc], i) => {
-      e.set(0, rng() * 6.28, 0); q.setFromEuler(e);
-      pv.set(x, G + 0.15, z); sv.set(sc, sc * (0.9 + rng() * 0.25), sc);
-      inst.setMatrixAt(i, m4.compose(pv, q, sv));
-    });
-    tintInstances(inst, rng);
-    inst.castShadow = true; inst.receiveShadow = true;
-    inst.computeBoundingSphere();
-    group.add(inst);
+    const o = { height: 2.6, spread: 2.5, dark: 0x21401c, light: 0x66923f };
+    group.add(treeField(trees.map(([x, z, sc]) => [x, G + 0.15, z, sc]), broadleafGeometry(31, o), broadleafGeometryLow(31, o), { chunk: 160, rng }));
   }
 
   // Lady Bird Lake, and the pond in the park

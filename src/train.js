@@ -174,6 +174,20 @@ export class Train {
       for (const w of car.wheels) w.mesh.rotation.x += (this.v * (dt || 0)) / w.r;
       if (car.rods) {
         for (const rod of car.rods) {
+          if (rod.sync) {
+            // new engines (steamer.js): the rod follows the crank pin that is really on the wheel,
+            // and a main rod runs from that pin to a crosshead sliding in its guides
+            const a = this.driverAngle * 0.62 / rod.r + rod.phase;
+            const py = rod.baseY - Math.sin(a) * rod.crank, pz = rod.baseZ + Math.cos(a) * rod.crank;
+            if (rod.main) {
+              const m = rod.main, dz = Math.sqrt(Math.max(0.01, m.len * m.len - (py - m.y) * (py - m.y)));
+              rod.mesh.position.y = (py + m.y) / 2;
+              rod.mesh.position.z = pz + dz / 2;
+              rod.mesh.rotation.x = Math.atan2(py - m.y, dz);
+              m.cross.position.z = pz + dz;
+            } else { rod.mesh.position.y = py; rod.mesh.position.z = pz; }
+            continue;
+          }
           const a = this.driverAngle + rod.phase;
           rod.mesh.position.y = rod.baseY + Math.sin(a) * rod.crank;
           rod.mesh.position.z = rod.baseZ + Math.cos(a) * rod.crank;

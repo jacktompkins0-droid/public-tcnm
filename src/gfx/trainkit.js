@@ -60,17 +60,19 @@ function wheelsetGeo(r) {
   return g;
 }
 
-// A two-axle truck at local z. `wheels` gets {mesh, r} entries the Train spins.
+// A truck at local z: two axles, or three with opts.axles = 3 (big road diesels).
+// `wheels` gets {mesh, r} entries the Train spins.
 export function addRealBogie(group, wheels, z, wheelR = 0.4, opts = {}) {
   const heavy = !!opts.heavy;                 // locomotive truck: motors + sand pipes
   const half = opts.wheelbase ? opts.wheelbase / 2 : 0.75;
+  const axleZ = opts.axles === 3 ? [-half, 0, half] : [-half, half];
   const y0 = wheelR;
   const parts = [];
   for (const s of [-1, 1]) {
     // side frame: a deep centre section with raised ends over the axle boxes
     parts.push({ geo: B(0.13, 0.26, half * 2 + 0.7), color: IRON, x: s * 0.76, y: y0 + 0.2, z });
     parts.push({ geo: B(0.15, 0.2, 0.9), color: IRON2, x: s * 0.77, y: y0 + 0.02, z });
-    for (const dz of [-half, half]) {
+    for (const dz of axleZ) {
       parts.push({ geo: B(0.2, 0.3, 0.34), color: IRON2, x: s * 0.78, y: y0, z: z + dz });                       // axle box
       parts.push({ geo: C(0.105, 0.07, 12), color: STEELC, x: s * 0.895, y: y0, z: z + dz, rz: Math.PI / 2 });   // bearing cap
       parts.push({ geo: C(0.065, 0.2, 8), color: RUBBER, x: s * 0.78, y: y0 + 0.25, z: z + dz - 0.11 });         // primary coil springs
@@ -92,11 +94,31 @@ export function addRealBogie(group, wheels, z, wheelR = 0.4, opts = {}) {
         parts.push({ geo: C(0.03, 0.5, 6), color: STEELC, x: s * 0.62, y: y0 - 0.02, z: z + dz * 1.5, rx: dz > 0 ? -0.5 : 0.5 }); // sand pipe
       }
     }
+    // the working parts you can see on a locomotive truck from track side
+    for (const s of [-1, 1]) {
+      for (const dz of axleZ) {
+        for (const k of [-0.23, 0.23]) parts.push({ geo: B(0.17, 0.36, 0.07), color: IRON, x: s * 0.78, y: y0 + 0.03, z: z + dz + k });          // pedestal legs round the axle box
+        for (const k of [-1, 1]) {
+          parts.push({ geo: B(0.1, 0.26, 0.07), color: 0x3a2f2a, x: s * 0.715, y: y0 + 0.02, z: z + dz + k * (wheelR + 0.05) });                  // brake shoe on the tread
+          parts.push({ geo: B(0.05, 0.3, 0.05), color: IRON2, x: s * 0.715, y: y0 + 0.26, z: z + dz + k * (wheelR + 0.07) });                     // its hanger
+        }
+        for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; parts.push({ geo: B(0.035, 0.035, 0.035), color: 0x34383e, x: s * 0.93, y: y0 + Math.sin(a) * 0.06, z: z + dz + Math.cos(a) * 0.06 }); }   // cap bolts
+      }
+      for (const e of [-1, 1]) {
+        parts.push({ geo: C(0.05, 0.56, 8), color: 0xb89a2a, x: s * 0.89, y: y0 + 0.3, z: z + e * half * 0.5, rx: e * 0.38 });                    // damper
+        parts.push({ geo: C(0.1, 0.32, 10), color: IRON2, x: s * 0.9, y: y0 + 0.4, z: z + e * (half + 0.14), rx: Math.PI / 2 });                  // brake cylinder on the end of the frame
+        parts.push({ geo: C(0.03, 0.2, 6), color: STEELC, x: s * 0.9, y: y0 + 0.4, z: z + e * (half - 0.1), rx: Math.PI / 2 });                   // its piston rod
+        parts.push({ geo: B(0.05, 0.4, 0.05), color: STEELC, x: s * 0.9, y: y0 + 0.22, z: z + e * (half + 0.32), rx: e * 0.2 });                  // the brake lever
+        parts.push({ geo: B(0.06, 0.12, 0.2), color: IRON2, x: s * 0.84, y: y0 + 0.42, z: z + e * (half + 0.34) });                               // frame end lug
+      }
+      parts.push({ geo: B(0.05, 0.06, half * 2 + 0.5), color: 0x34383e, x: s * 0.86, y: y0 + 0.36, z });                                          // a rib along the top of the frame
+    }
+    parts.push({ geo: C(0.035, 0.46, 6), color: RUBBER, x: 0.99, y: y0 + 0.16, z: z + (axleZ[0] || 0), rx: 0.3, rz: 0.5 });                       // speed-sensor cable on one axle end
   }
   const frame = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   frame.castShadow = true;
   group.add(frame);
-  for (const dz of [-half, half]) {
+  for (const dz of axleZ) {
     const ws = new THREE.Mesh(wheelsetGeo(wheelR), WHEEL_STEEL);
     ws.position.set(0, wheelR, z + dz);
     ws.castShadow = true;

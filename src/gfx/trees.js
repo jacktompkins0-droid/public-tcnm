@@ -150,7 +150,7 @@ export function broadleafGeometry(seed = 1, { height = 3.2, spread = 3.4, dark =
     const a = (i / clusters) * Math.PI * 2 + rng() * 0.6;
     const d = i === 0 ? 0 : spread * (0.45 + rng() * 0.4);
     const r = spread * (i === 0 ? 0.85 : 0.5 + rng() * 0.25);
-    const g = blob(r, 2, seed * 13 + i * 7.3, 0.78, 0.3);
+    const g = blob(r, i === 0 ? 2 : 1, seed * 13 + i * 7.3, 0.78, 0.3);
     const x = Math.cos(a) * d, z = Math.sin(a) * d, y = cy + (rng() - 0.3) * spread * 0.45;
     g.translate(x, y, z);
     paint(g, leafPainter(dark, light, 0, cy, 0, spread * 1.6));
@@ -195,4 +195,120 @@ export function tintInstances(inst, rng, hueSpread = 0.05) {
     inst.setColorAt(i, col);
   }
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+}
+
+// --- level of detail ---------------------------------------------------------------
+// A forest drawn in full is millions of triangles, nearly all of them on trees
+// too far off to tell from a green blob. So every stand of trees keeps two
+// models: the full one for close by, and a few dozen triangles for the distance
+// (same outline, same colours, no shadow). updateTreeLod() swaps them as the
+// camera moves.
+function trunkLow(h, r0, r1) {
+  const g = new THREE.CylinderGeometry(r1, r0, h, 5, 1, true);
+  g.deleteAttribute('uv');
+  g.translate(0, h / 2, 0);
+  return g;
+}
+
+export function pineGeometryLow(seed = 1) {
+  const rng = mulberry32(seed);
+  const geos = [barkPaint(trunkLow(3.2, 0.42, 0.22))];
+  for (let i = 0; i < 3; i++) {
+    const f = i / 2;
+    const r = THREE.MathUtils.lerp(3.0, 1.15, f) * (0.95 + rng() * 0.1);
+    const h = THREE.MathUtils.lerp(4.2, 3.0, f);
+    const g = new THREE.ConeGeometry(r, h, 7, 1, true);
+    g.deleteAttribute('uv');
+    g.translate(0, 3.5 + i * 2.55, 0);
+    paint(g, leafPainter(0x14281a, 0x3d6338, 0, 6, 0, 6));
+    geos.push(g);
+  }
+  return merge(geos);
+}
+
+export function broadleafGeometryLow(seed = 1, { height = 3.2, spread = 3.4, dark = 0x22401c, light = 0x6a9441 } = {}) {
+  const rng = mulberry32(seed);
+  const geos = [barkPaint(trunkLow(height * 1.15, 0.55, 0.3))];
+  const cy = height + spread * 0.55;
+  for (let i = 0; i < 3; i++) {
+    const a = i * 2.3 + rng() * 0.8;
+    const d = i === 0 ? 0 : spread * 0.62;
+    const r = spread * (i === 0 ? 1.0 : 0.72);
+    const g = blob(r, 0, seed * 13 + i * 7.3, 0.8, 0.22);
+    g.translate(Math.cos(a) * d, cy + (i === 0 ? 0.1 : -0.25) * spread, Math.sin(a) * d);
+    paint(g, leafPainter(dark, light, 0, cy, 0, spread * 1.6));
+    geos.push(g);
+  }
+  return merge(geos);
+}
+
+const FIELDS = [];
+// inst: an InstancedMesh of trees placed in world space. It starts on the far
+// model; the first updateTreeLod() promotes whatever is close.
+export function registerTreeLod(inst, hi, lo) {
+  inst.geometry = hi;
+  inst.computeBoundingSphere();
+  const bs = inst.boundingSphere;
+  inst.geometry = lo;
+  inst.castShadow = false;
+  const f = { inst, hi, lo, x: bs.center.x, z: bs.center.z, r: bs.radius, near: false };
+  FIELDS.push(f);
+  return f;
+}
+export function unregisterTreeLod(inst) {
+  const i = FIELDS.findIndex((f) => f.inst === inst);
+  if (i >= 0) FIELDS.splice(i, 1);
+}
+let lodCursor = 0;
+export function updateTreeLod(x, z) {
+  const n = FIELDS.length;
+  if (!n) return;
+  const slice = Math.min(n, 260);
+  for (let k = 0; k < slice; k++) {
+    lodCursor = lodCursor % n;
+    const f = FIELDS[lodCursor++];
+    const d = Math.hypot(f.x - x, f.z - z) - f.r;
+    const near = f.near ? d < 290 : d < 240;
+    if (near !== f.near) {
+      f.near = near;
+      f.inst.geometry = near ? f.hi : f.lo;
+      f.inst.castShadow = near;
+    }
+  }
+}
+export function treeLodStats() {
+  let near = 0, trees = 0, nearTrees = 0;
+  for (const f of FIELDS) { trees += f.inst.count; if (f.near) { near++; nearTrees += f.inst.count; } }
+  return { stands: FIELDS.length, near, trees, nearTrees };
+}
+
+// A stand of trees as chunked instanced meshes with level of detail.
+//   spots: [[x, y, z, scale], …] in world space
+export function treeField(spots, hi, lo, { chunk = 300, rng = Math.random } = {}) {
+  const root = new THREE.Group();
+  const buckets = new Map();
+  for (const sp of spots) {
+    const key = Math.floor(sp[0] / chunk) * 100003 + Math.floor(sp[2] / chunk);
+    let arr = buckets.get(key);
+    if (!arr) buckets.set(key, arr = []);
+    arr.push(sp);
+  }
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const pv = new THREE.Vector3(), sv = new THREE.Vector3();
+  for (const arr of buckets.values()) {
+    const inst = new THREE.InstancedMesh(lo, TREE_MAT, arr.length);
+    arr.forEach(([x, y, z, sc], i) => {
+      e.set(0, rng() * 6.28, 0); q.setFromEuler(e);
+      pv.set(x, y, z); sv.set(sc, sc * (0.9 + rng() * 0.25), sc);
+      inst.setMatrixAt(i, m4.compose(pv, q, sv));
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    tintInstances(inst, rng);
+    inst.receiveShadow = true;
+    inst.matrixAutoUpdate = false;
+    registerTreeLod(inst, hi, lo);
+    root.add(inst);
+  }
+  root.matrixAutoUpdate = false;
+  return root;
 }

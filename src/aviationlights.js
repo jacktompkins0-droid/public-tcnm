@@ -82,7 +82,9 @@ function glowGeo(lights) {
 // =============================================================================
 let _t = 0;
 let _navStagger = 0;                 // spreads plane beacons out of phase
+let _navWasOn = null;
 const _navMats = [];                 // steady nav-light materials, opacity = night
+const _navMeshes = [];               // …and their meshes, not drawn at all by day
 const _blinkers = [];                // { mat, period, on, phase, gated }
 
 const NAV_RED = 0xff2b22;            // port wingtip
@@ -137,7 +139,9 @@ export function attachPlaneLights(group) {
     { x: 0, y: yT, z: minZ + 0.1, r: r * 0.9, color: NAV_WHITE }, // white tail
   ]), navMat);
   nav.renderOrder = 3;
-  nav.frustumCulled = false;
+  nav.userData.cullNear = 2400;       // lights show a long way off, but not across the whole map
+  nav.visible = _navWasOn === true;   // (updateAviationLights switches them all on at dusk)
+  _navMeshes.push(nav);
   group.add(nav);
 
   // red anti-collision beacon on the upper fuselage — blinks day and night
@@ -145,9 +149,9 @@ export function attachPlaneLights(group) {
   const beacon = new THREE.Mesh(
     glowGeo([{ x: 0, y: crownY, z: -0.5, r: r * 0.95, color: BEACON_RED }]), beaconMat);
   beacon.renderOrder = 3;
-  beacon.frustumCulled = false;
+  beacon.userData.cullNear = 2400;
   group.add(beacon);
-  _blinkers.push({ mat: beaconMat, period: 1.05, on: 0.12, phase: (_navStagger++ * 0.37) % 1, gated: false });
+  _blinkers.push({ mat: beaconMat, mesh: beacon, period: 1.05, on: 0.12, phase: (_navStagger++ * 0.37) % 1, gated: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -196,9 +200,9 @@ export function addTowerBeacon(scene, x, y, z, opt = {}) {
     const mesh = new THREE.Mesh(glowGeo([{ x: 0, y: 0, z: 0, r, color }]), mat);
     mesh.position.set(x, y, z);
     mesh.renderOrder = 3;
-    mesh.frustumCulled = false;
+    mesh.userData.cullNear = 3200;
     scene.add(mesh);
-    _blinkers.push({ mat, period, on: 0.06, phase, gated: false });
+    _blinkers.push({ mat, mesh, period, on: 0.06, phase, gated: false });
   }
 }
 
@@ -211,6 +215,13 @@ export function updateAviationLights(dt, nightness) {
   // steady nav lights follow the day/night clock
   const navOp = night * (0.9 + 0.1 * Math.sin(_t * 2.1));
   for (let i = 0; i < _navMats.length; i++) _navMats[i].opacity = navOp;
+  // (an unlit light is not drawn — there are hundreds of aircraft, and each of
+  // these used to cost a draw call every frame even at noon)
+  const navOn = navOp > 0.02;
+  if (navOn !== _navWasOn) {
+    _navWasOn = navOn;
+    for (let i = 0; i < _navMeshes.length; i++) _navMeshes[i].visible = navOn;
+  }
   // beacons blink on their own phase, day or night
   for (let i = 0; i < _blinkers.length; i++) {
     const b = _blinkers[i];
@@ -218,5 +229,6 @@ export function updateAviationLights(dt, nightness) {
     let o = ph < b.on ? 1 : 0;
     if (b.gated) o *= night;
     b.mat.opacity = o;
+    if (b.mesh) b.mesh.visible = o > 0;
   }
 }

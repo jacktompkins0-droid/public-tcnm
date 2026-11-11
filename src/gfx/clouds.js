@@ -46,37 +46,72 @@ function puffTexture(seed) {
 
 const RANGE = 3400;
 let cloudGroup = null;
-const topMats = [];
-const baseMats = [];
+const cloudMats = [];
+
+// One material per puff texture. The quads are turned to face the camera in the
+// vertex shader, so a whole cloud is ONE mesh and one draw call (it used to be
+// a dozen separate sprites — about six hundred draw calls for the sky).
+function cloudMaterial(tex) {
+  const m = new THREE.MeshBasicMaterial({
+    map: tex, color: 0xffffff, transparent: true, depthWrite: false, fog: true, opacity: 0.9, vertexColors: true,
+  });
+  m.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aOff;')
+      .replace('#include <project_vertex>', `
+        vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );
+        mvPosition.xy += aOff;
+        gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => 'tcnm-cloud';
+  return m;
+}
 
 export function buildSoftClouds() {
   const group = new THREE.Group();
   const rng = mulberry32(777);
-  const texes = [puffTexture(11), puffTexture(29), puffTexture(53)];
-  for (const t of texes) {
-    topMats.push(new THREE.SpriteMaterial({ map: t, color: 0xffffff, transparent: true, depthWrite: false, fog: true, opacity: 0.92 }));
-    baseMats.push(new THREE.SpriteMaterial({ map: t, color: 0xb9c3cf, transparent: true, depthWrite: false, fog: true, opacity: 0.85 }));
-  }
+  for (const seed of [11, 29, 53]) cloudMats.push(cloudMaterial(puffTexture(seed)));
   const COUNT = 46;
   for (let i = 0; i < COUNT; i++) {
     const cloud = new THREE.Group();
     const w = 90 + rng() * 140;            // footprint of the whole cloud
-    const puffs = 9 + Math.floor(rng() * 9);
-    for (let p = 0; p < puffs; p++) {
+    const n = 9 + Math.floor(rng() * 9);
+    const puffs = [];
+    for (let p = 0; p < n; p++) {
       const u = rng() * 2 - 1, v = rng() * 2 - 1;
       const x = u * w * 0.5;
       const z = v * w * 0.32;
       const edge = 1 - Math.min(1, Math.hypot(u, v));
       const y = rng() * 14 + edge * 22;
       const s = (38 + rng() * 46) * (0.6 + edge * 0.7);
-      const low = y < 10;
-      const mats = low ? baseMats : topMats;
-      const sp = new THREE.Sprite(mats[Math.floor(rng() * mats.length)]);
-      sp.position.set(x, y, z);
-      sp.scale.set(s * 1.25, s, 1);
-      sp.userData.noAO = true;
-      cloud.add(sp);
+      rng();                                // (keeps the cloud field the same as before)
+      puffs.push({ x, y, z, sx: s * 1.25, sy: s, low: y < 10 });
     }
+    puffs.sort((a, b) => a.y - b.y);        // shaded bases first, bright tops over them
+    const pos = [], off = [], uv = [], col = [], idx = [];
+    let reach = 0;
+    puffs.forEach((q, k) => {
+      const c = q.low ? [0.62, 0.66, 0.72] : [1, 1, 1];
+      for (const [cx, cy] of [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]]) {
+        pos.push(q.x, q.y, q.z);
+        off.push(cx * q.sx, cy * q.sy);
+        uv.push(cx + 0.5, cy + 0.5);
+        col.push(c[0], c[1], c[2]);
+      }
+      idx.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+      reach = Math.max(reach, Math.hypot(q.x, q.y, q.z) + Math.hypot(q.sx, q.sy) / 2);
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('aOff', new THREE.Float32BufferAttribute(off, 2));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), reach);
+    const mesh = new THREE.Mesh(geo, cloudMats[Math.floor(rng() * cloudMats.length)]);
+    mesh.userData.noAO = true;
+    mesh.userData.noCull = true;
+    cloud.add(mesh);
     // scattered in a box around the origin; followClouds() wraps them around the camera
     cloud.position.set((rng() * 2 - 1) * RANGE, 230 + rng() * 120, (rng() * 2 - 1) * RANGE);
     cloud.userData.speed = 3 + rng() * 3;
@@ -102,11 +137,8 @@ const _c = new THREE.Color();
 export function tintClouds(sunColor, day, raining) {
   _c.copy(sunColor).lerp(new THREE.Color(0xffffff), 0.35);
   const lit = 0.25 + 0.75 * day;
-  for (const m of topMats) {
-    m.color.copy(_c).multiplyScalar(lit * (1 - raining * 0.35));
-    m.opacity = 0.92;
-  }
-  for (const m of baseMats) {
-    m.color.setRGB(0.62, 0.66, 0.72).multiply(_c).multiplyScalar(lit * (1 - raining * 0.45));
+  for (const m of cloudMats) {
+    m.color.copy(_c).multiplyScalar(lit * (1 - raining * 0.38));
+    m.opacity = 0.9;
   }
 }

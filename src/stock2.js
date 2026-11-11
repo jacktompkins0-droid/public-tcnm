@@ -87,296 +87,20 @@ function addSmallWheels(group, wheels, z, r = 0.3) {
 
 // =============================== K-36 ======================================
 // Durango & Silverton style K-36 2-8-2: all-black narrow gauge mikado
-export function buildK36() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const rods = [];
-  const parts = [
-    { geo: B(2.4, 0.35, 11.5), color: BLACK, y: 1.0 },                          // frame
-    { geo: C(0.98, 7.0, 12), color: BLACK, y: 2.1, z: 1.2, rx: Math.PI / 2 },   // boiler
-    // boiler bands: thin proud hoops so the barrel reads riveted
-    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: -1.0, rx: Math.PI / 2 },
-    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: 1.6, rx: Math.PI / 2 },
-    { geo: C(1.0, 0.1, 12), color: BRASS, y: 2.1, z: 3.4, rx: Math.PI / 2 },
-    { geo: C(1.02, 1.3, 12), color: 0x3c3c40, y: 2.1, z: 5.0, rx: Math.PI / 2 }, // smokebox
-    { geo: C(0.94, 0.14, 12), color: 0x2a2a2e, y: 2.1, z: 5.66, rx: Math.PI / 2 }, // proud smokebox face
-    { geo: B(0.34, 0.42, 0.1), color: BRASS, y: 2.1, z: 5.74 },                 // number plate
-    { geo: C(0.3, 1.0, 8), color: BLACK, y: 3.5, z: 5.0 },                      // stack
-    { geo: C(0.4, 0.22, 8), color: BLACK, y: 4.0, z: 5.0 },                     // flared stack cap
-    // domes: drum + hemisphere cap instead of bare cans
-    { geo: C(0.5, 0.45, 10), color: BLACK, y: 3.27, z: 2.4 },                   // steam dome
-    { geo: domeGeo(0.5, 10), color: BLACK, y: 3.49, z: 2.4 },
-    { geo: C(0.44, 0.4, 10), color: BLACK, y: 3.22, z: 0.6 },                   // sand dome
-    { geo: domeGeo(0.44, 10), color: BLACK, y: 3.42, z: 0.6 },
-    { geo: B(2.6, 2.3, 2.3), color: BLACK, y: 2.6, z: -3.0 },                   // cab
-    { geo: B(1.7, 0.5, 0.08), color: DARKGLASS, y: 3.15, z: -1.86 },
-    { geo: B(1.4, 0.42, 0.06), color: DARKGLASS, y: 3.05, z: -4.14 },
-    { geo: B(0.08, 0.62, 1.15), color: 0xe8e8e0, x: 1.32, y: 3.05, z: -3.0 },
-    { geo: B(0.08, 0.62, 1.15), color: 0xe8e8e0, x: -1.32, y: 3.05, z: -3.0 },
-    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: 1.36, y: 3.05, z: -3.0 },
-    { geo: B(0.06, 0.46, 1.0), color: DARKGLASS, x: -1.36, y: 3.05, z: -3.0 },
-    { geo: roofGeo(2.9, 0.45, 2.7), color: BLACK, y: 3.75, z: -3.0 },           // rounded cab roof
-    { geo: B(0.65, 0.65, 0.4), color: 0x2a2a2e, y: 3.0, z: 5.6 },               // big square headlight box
-    { geo: B(0.46, 0.46, 0.12), color: HEADLIGHT, y: 3.0, z: 5.82 },            // lens
-    { geo: taperBoxGeo(2.4, 0.7, 1.1, 0.5, 0.95), color: BLACK, y: 0.62, z: 5.38, rx: 0.85 }, // cowcatcher
-    { geo: B(0.16, 0.55, 0.16), color: BRASS, y: 3.35, z: 1.6 },                // whistle
-    { geo: B(0.9, 0.4, 6.4), color: 0x2c2c30, y: 1.45, x: 1.15, z: 0.6 },       // running board
-    { geo: B(0.9, 0.4, 6.4), color: 0x2c2c30, y: 1.45, x: -1.15, z: 0.6 },
-    // handrails along the boiler — a thin silver line per side
-    { geo: C(0.035, 5.4, 6), color: 0x8a8a92, x: 1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
-    { geo: C(0.035, 5.4, 6), color: 0x8a8a92, x: -1.02, y: 2.95, z: 1.4, rx: Math.PI / 2 },
-    // steam cylinders ahead of the front drivers
-    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: 0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
-    { geo: C(0.38, 1.3, 10), color: 0x2c2c30, x: -0.62, y: 1.15, z: 3.2, rx: Math.PI / 2 },
-  ];
-  group.add(bodyMesh(parts));
-  // 2-8-2: four big spoked drivers per side with rods, pilot + trailing wheels
-  addDriverSet(group, wheels, rods, 0.6, 0.62, [-1.8, -0.6, 0.6, 1.8], 4.1);
-  addSmallWheels(group, wheels, 4.8, 0.3);
-  addSmallWheels(group, wheels, -4.6, 0.3);
-  return {
-    group, wheels, rods, length: 12, bogieSpacing: 7.5, topY: 3.6,
-    stack: new THREE.Vector3(0, 4.2, 5.0), smokeType: 'steam', isLoco: true, isSteam: true,
-    cabPos: new THREE.Vector3(0, 3.4, -3.0),
-  };
-}
 
-export function buildK36Tender() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 6.6), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 2.0, 6.4), color: BLACK, y: 2.15 },
-    { geo: B(2.54, 0.18, 6.42), color: GOLD, y: 2.55 },                          // gold stripe
-    { geo: taperBoxGeo(2.5, 6.4, 2.78, 6.56, 0.45), color: BLACK, y: 3.37 },     // flared top lip
-    { geo: taperBoxGeo(2.2, 3.6, 1.4, 2.2, 0.55), color: 0x1c1c1e, y: 3.5, z: 0.8 },  // coal heap
-    { geo: taperBoxGeo(1.3, 2.0, 0.5, 0.8, 0.35), color: 0x141416, y: 3.85, z: 0.8 }, // coal peak
-    { geo: B(2.3, 0.2, 2.6), color: BLACK, y: 3.25, z: -1.9 },                   // water deck
-    // rear ladder for the brave
-    { geo: B(0.06, 1.2, 0.06), color: 0x8a8a92, x: 0.3, y: 2.4, z: -3.24 },
-    { geo: B(0.06, 1.2, 0.06), color: 0x8a8a92, x: -0.3, y: 2.4, z: -3.24 },
-    { geo: B(0.66, 0.06, 0.06), color: 0x8a8a92, y: 2.1, z: -3.24 },
-    { geo: B(0.66, 0.06, 0.06), color: 0x8a8a92, y: 2.5, z: -3.24 },
-    { geo: B(0.66, 0.06, 0.06), color: 0x8a8a92, y: 2.9, z: -3.24 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.1, 0.36);
-  addBogie(group, wheels, -2.1, 0.36);
-  return { group, wheels, length: 7, bogieSpacing: 4.2, topY: 3.25 };
-}
 
 // Durango & Silverton open-air tourist coach: bright orange, open windows
-export function buildDSCoach() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const ORANGE = 0xf57f17;
-  const parts = [
-    { geo: B(2.4, 0.3, 11), color: BLACK, y: 1.0 },
-    { geo: B(2.6, 2.2, 9.8), color: ORANGE, y: 2.3 },             // body
-    { geo: B(2.66, 1.0, 9.0), color: 0x2a2218, y: 2.6 },          // open window band (dark)
-    { geo: roofGeo(2.85, 0.26, 10.4), color: 0x5b3a28, y: 3.4 },  // curved brown roof
-    { geo: B(1.6, 0.26, 10.6), color: 0x3a2c1c, y: 3.7 },         // clerestory window strip
-    { geo: roofGeo(1.9, 0.2, 10.8, 8), color: 0x6e4a30, y: 3.82 },// clerestory cap
-    { geo: B(2.3, 0.25, 0.8), color: BLACK, y: 1.15, z: 5.1 },    // end platforms
-    { geo: B(2.3, 0.25, 0.8), color: BLACK, y: 1.15, z: -5.1 },
-  ];
-  // window posts (orange gaps in the open band)
-  for (let i = -3; i <= 3; i++) {
-    parts.push({ geo: B(2.68, 1.02, 0.26), color: ORANGE, y: 2.6, z: i * 1.2 + 0.6 });
-  }
-  // little end railings so nobody falls off the platforms
-  for (const ze of [5.42, -5.42]) {
-    parts.push({ geo: B(2.14, 0.08, 0.08), color: 0x5b3a28, y: 1.85, z: ze });
-    parts.push({ geo: B(0.07, 0.55, 0.07), color: 0x5b3a28, x: 1.0, y: 1.55, z: ze });
-    parts.push({ geo: B(0.07, 0.55, 0.07), color: 0x5b3a28, x: -1.0, y: 1.55, z: ze });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.8, 0.36);
-  addBogie(group, wheels, -3.8, 0.36);
-  return { group, wheels, length: 11, bogieSpacing: 7.6, topY: 3.85, seat: { x: 1.1, y: 1.25, z: 5.1 } };
-}
 
 // Open-air car for the back of the Durango train. Benches, no roof.
-export function buildDSOpenAir() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const ORANGE = 0xf57f17;
-  const parts = [
-    { geo: B(2.4, 0.3, 11), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 0.7, 10.2), color: ORANGE, y: 1.45 },
-    { geo: B(2.2, 0.35, 8.6), color: 0x6b4a2e, y: 1.85 },
-    { geo: B(0.12, 0.7, 10.2), color: ORANGE, x: 1.2, y: 1.9 },
-    { geo: B(0.12, 0.7, 10.2), color: ORANGE, x: -1.2, y: 1.9 },
-  ];
-  for (let i = -3; i <= 3; i++) {
-    parts.push({ geo: B(2.0, 0.28, 0.7), color: 0xc4a574, y: 2.05, z: i * 1.25 });
-    parts.push({ geo: B(2.0, 0.45, 0.12), color: 0x8a6238, y: 2.3, z: i * 1.25 - 0.28 });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.8, 0.36);
-  addBogie(group, wheels, -3.8, 0.36);
-  return { group, wheels, length: 11, bogieSpacing: 7.6, topY: 2.6, seat: { x: 0.4, y: 1.35, z: -4.2 } };
-}
 
 // =============================== TEXAS SPECIAL ==============================
 // "Texas Special" streamlined F-unit: bright red with stainless flanks
-export function buildTexasSpecialLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const RED = 0xce1126;
-  const parts = [
-    { geo: B(2.7, 0.5, 13), color: DARK, y: 1.0 },
-    { geo: B(2.7, 3.0, 11.4), color: RED, y: 2.75, z: -0.7 },               // carbody
-    { geo: B(2.76, 0.7, 11.4), color: SILVER, y: 1.7, z: -0.7 },            // stainless lower flank band
-    { geo: B(2.76, 0.18, 11.4), color: 0xb8bcc4, y: 2.12, z: -0.7 },        // fluting pinstripe
-    // bulldog nose: vertical lower lip + backward-sloping brow
-    { geo: taperBoxGeo(2.7, 1.5, 2.35, 1.35, 1.8, 0.05), color: RED, y: 2.0, z: 5.7 },
-    { geo: taperBoxGeo(2.35, 1.35, 1.9, 0.6, 1.3, -0.45), color: RED, y: 3.55, z: 5.7 },
-    { geo: B(1.95, 0.65, 0.18), color: DARKGLASS, y: 3.75, z: 5.92, rx: -0.57 }, // inset windshield
-    { geo: B(0.55, 0.55, 0.1), color: SILVER, y: 3.4, z: 6.05, rx: -0.57 },  // headlight bezel
-    { geo: B(0.42, 0.42, 0.14), color: HEADLIGHT, y: 3.4, z: 6.12, rx: -0.57 }, // headlight
-    { geo: B(1.5, 0.5, 0.18), color: 0xf2c12e, y: 2.55, z: 6.38 },           // yellow nose trim wings
-    { geo: B(2.2, 0.2, 0.16), color: 0xf2c12e, y: 1.45, z: 6.4 },            // yellow nose band
-    { geo: roofGeo(2.7, 0.35, 10.0), color: SILVER, y: 4.25, z: -1.4 },      // rounded silver roof
-    { geo: roofGeo(2.6, 0.42, 1.9), color: SILVER, y: 4.25, z: 4.55 },       // bulldog cab cap
-    // roof fans: silver ring + dark inset blade disc
-    { geo: C(0.5, 0.18, 12), color: DARK, y: 4.66, z: -2.4 },
-    { geo: C(0.36, 0.2, 12), color: 0x16181c, y: 4.7, z: -2.4 },
-    { geo: C(0.5, 0.18, 12), color: DARK, y: 4.66, z: -4.2 },
-    { geo: C(0.36, 0.2, 12), color: 0x16181c, y: 4.7, z: -4.2 },
-    { geo: C(0.2, 0.4, 8), color: BLACK, y: 4.65, z: -3.2 },                 // exhaust stack
-    // horn cluster + cab step boxes
-    { geo: C(0.06, 0.4, 6), color: SILVER, x: 0.12, y: 4.68, z: 2.9, rx: 1.35 },
-    { geo: C(0.06, 0.4, 6), color: SILVER, x: -0.12, y: 4.68, z: 2.9, rx: 1.35 },
-    { geo: B(0.55, 0.5, 0.55), color: DARK, x: 1.18, y: 0.85, z: 4.5 },
-    { geo: B(0.55, 0.5, 0.55), color: DARK, x: -1.18, y: 0.85, z: 4.5 },
-    { geo: B(1.8, 0.95, 3.0), color: BLACK, y: 0.58, z: 0.6 },               // fuel tank
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.3, 0.45);
-  addBogie(group, wheels, -4.3, 0.45);
-  return {
-    group, wheels, length: 13, bogieSpacing: 8.6, topY: 4.5,
-    stack: new THREE.Vector3(0, 4.6, -3.2), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.8, 5.2),
-  };
-}
 
 // matching red & silver streamliner coach with red letterboard
-export function buildTexasSpecialCoach() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const RED = 0xce1126;
-  const parts = [
-    { geo: B(2.4, 0.3, 12), color: BLACK, y: 1.0 },
-    // body split into belt + letterboard so the window band sits recessed
-    { geo: B(2.6, 1.12, 11.6), color: SILVER, y: 1.76 },
-    { geo: B(2.6, 0.56, 11.6), color: SILVER, y: 3.32 },
-    { geo: B(2.5, 0.74, 10.6), color: 0x27303c, y: 2.68 },      // inset window band
-    { geo: B(2.6, 0.78, 0.5), color: SILVER, y: 2.68, z: 5.55 },// solid car ends
-    { geo: B(2.6, 0.78, 0.5), color: SILVER, y: 2.68, z: -5.55 },
-    { geo: B(2.66, 0.42, 11.62), color: RED, y: 3.35 },         // red letterboard stripe
-    { geo: B(2.66, 0.35, 11.62), color: 0xb8bcc4, y: 1.55 },    // fluting
-    { geo: B(2.66, 0.32, 11.62), color: RED, y: 1.2 },          // red skirt stripe
-    { geo: roofGeo(2.6, 0.42, 11.9), color: 0x9aa0a8, y: 3.6 }, // rounded roof
-    // underbody gubbins between the bogies
-    { geo: B(1.7, 0.6, 1.5), color: 0x2a2a2e, y: 0.7, z: 1.6 },              // battery box
-    { geo: C(0.28, 2.6, 8), color: ROOF, y: 0.62, z: -1.8, rx: Math.PI / 2 },// air tank
-  ];
-  // silver window posts framing the recessed band
-  for (let i = -3; i <= 3; i++) {
-    parts.push({ geo: B(2.56, 0.78, 0.3), color: SILVER, y: 2.68, z: i * 1.5 });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 4.2, 0.38);
-  addBogie(group, wheels, -4.2, 0.38);
-  return { group, wheels, length: 12, bogieSpacing: 8.4, topY: 3.95, seat: { x: 1.15, y: 1.25, z: 5.4 } };
-}
 
 // =============================== BIG BOY ====================================
 // giant articulated 4-8-8-4: two driver sets, elephant ears, twin domes
-export function buildBigBoy() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const rods = [];
-  const parts = [
-    { geo: B(2.6, 0.4, 18.5), color: BLACK, y: 1.0 },                              // frame
-    { geo: C(1.12, 12.5, 12), color: BLACK, y: 2.35, z: 1.5, rx: Math.PI / 2 },    // huge boiler
-    // boiler bands marching down the barrel
-    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: -2.8, rx: Math.PI / 2 },
-    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: 1.6, rx: Math.PI / 2 },
-    { geo: C(1.14, 0.1, 12), color: BRASS, y: 2.35, z: 5.4, rx: Math.PI / 2 },
-    { geo: C(1.16, 1.6, 12), color: 0x3c3c40, y: 2.35, z: 8.0, rx: Math.PI / 2 },  // smokebox
-    { geo: C(1.06, 0.14, 12), color: 0x2a2a2e, y: 2.35, z: 8.85, rx: Math.PI / 2 },// proud smokebox face
-    { geo: B(0.4, 0.4, 0.1), color: BRASS, y: 2.35, z: 8.95 },                     // number plate
-    { geo: C(0.32, 0.9, 8), color: BLACK, y: 3.95, z: 7.6 },                       // twin stacks
-    { geo: C(0.32, 0.9, 8), color: BLACK, y: 3.95, z: 8.5 },
-    { geo: C(0.4, 0.16, 8), color: BLACK, y: 4.42, z: 7.6 },                       // flared caps
-    { geo: C(0.4, 0.16, 8), color: BLACK, y: 4.42, z: 8.5 },
-    // twin domes: drum + hemisphere
-    { geo: C(0.55, 0.45, 10), color: BLACK, y: 3.62, z: 3.4 },
-    { geo: domeGeo(0.55, 10), color: BLACK, y: 3.84, z: 3.4 },
-    { geo: C(0.5, 0.4, 10), color: BLACK, y: 3.58, z: -0.2 },
-    { geo: domeGeo(0.5, 10), color: BLACK, y: 3.78, z: -0.2 },
-    { geo: B(2.8, 2.4, 2.5), color: BLACK, y: 2.8, z: -8.0 },                      // cab
-    { geo: B(2.1, 0.55, 0.08), color: DARKGLASS, y: 3.4, z: -6.76 },
-    { geo: B(1.6, 0.46, 0.06), color: DARKGLASS, y: 3.25, z: -9.24 },
-    { geo: B(0.07, 0.52, 1.25), color: DARKGLASS, x: 1.42, y: 3.35, z: -8.0 },
-    { geo: B(0.07, 0.52, 1.25), color: DARKGLASS, x: -1.42, y: 3.35, z: -8.0 },
-    { geo: roofGeo(3.0, 0.42, 2.8), color: BLACK, y: 4.0, z: -8.0 },               // rounded cab roof
-    // elephant-ear smoke deflectors beside the smokebox
-    { geo: B(0.12, 2.0, 1.7), color: 0x3c3c40, x: 1.6, y: 3.3, z: 8.0 },
-    { geo: B(0.12, 2.0, 1.7), color: 0x3c3c40, x: -1.6, y: 3.3, z: 8.0 },
-    { geo: B(0.65, 0.65, 0.4), color: 0x2a2a2e, y: 3.2, z: 9.0 },                  // headlight box
-    { geo: B(0.46, 0.46, 0.12), color: HEADLIGHT, y: 3.2, z: 9.22 },               // lens
-    { geo: taperBoxGeo(2.6, 0.8, 1.2, 0.55, 1.05), color: BLACK, y: 0.66, z: 8.78, rx: 0.85 }, // cowcatcher
-    { geo: B(0.9, 0.4, 12.0), color: 0x2c2c30, y: 1.6, x: 1.3, z: 0.5 },           // running boards
-    { geo: B(0.9, 0.4, 12.0), color: 0x2c2c30, y: 1.6, x: -1.3, z: 0.5 },
-    { geo: B(0.16, 0.55, 0.16), color: BRASS, y: 3.7, z: 1.6 },                    // whistle
-    // long handrails down each flank
-    { geo: C(0.035, 9.0, 6), color: 0x8a8a92, x: 1.18, y: 3.05, z: 2.5, rx: Math.PI / 2 },
-    { geo: C(0.035, 9.0, 6), color: 0x8a8a92, x: -1.18, y: 3.05, z: 2.5, rx: Math.PI / 2 },
-    // TWO pairs of steam cylinders — one per articulated engine
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 0.70, y: 1.2, z: 6.3, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -0.70, y: 1.2, z: 6.3, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: 0.70, y: 1.2, z: 0.2, rx: Math.PI / 2 },
-    { geo: C(0.46, 1.6, 10), color: 0x2c2c30, x: -0.70, y: 1.2, z: 0.2, rx: Math.PI / 2 },
-  ];
-  group.add(bodyMesh(parts));
-  // TWO articulated engines: front + rear spoked driver sets, each with side rods
-  addDriverSet(group, wheels, rods, 4.0, 0.6, [-1.65, -0.55, 0.55, 1.65], 4.0);
-  addDriverSet(group, wheels, rods, -2.2, 0.6, [-1.65, -0.55, 0.55, 1.65], 4.0);
-  addSmallWheels(group, wheels, 7.4, 0.34);
-  addSmallWheels(group, wheels, -5.6, 0.34);
-  addSmallWheels(group, wheels, -8.8, 0.34);
-  return {
-    group, wheels, rods, length: 19, bogieSpacing: 13, topY: 4.4,
-    stack: new THREE.Vector3(0, 4.6, 7.8), smokeType: 'steam', isLoco: true, isSteam: true,
-    cabPos: new THREE.Vector3(0, 3.7, -8.0),
-  };
-}
 
-export function buildBigBoyTender() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.6, 0.35, 9.6), color: BLACK, y: 1.0 },
-    { geo: B(2.7, 2.4, 9.4), color: BLACK, y: 2.35 },
-    { geo: B(2.74, 0.16, 9.42), color: 0xe8e8e0, y: 2.7 },                          // white pinstripe
-    { geo: taperBoxGeo(2.7, 4.6, 3.0, 4.9, 0.45), color: BLACK, y: 3.78, z: 2.3 },  // flared coal bunker
-    { geo: taperBoxGeo(2.3, 3.8, 1.1, 2.0, 0.65), color: 0x1c1c1e, y: 4.06, z: 2.3 }, // coal heap
-    { geo: taperBoxGeo(1.2, 2.0, 0.5, 0.8, 0.4), color: 0x141416, y: 4.45, z: 2.3 }, // coal peak
-    { geo: B(2.5, 0.45, 4.0), color: BLACK, y: 3.7, z: -2.6 },                      // water tank deck
-    { geo: C(0.35, 0.15, 8), color: BLACK, y: 3.98, z: -3.4 },                      // water hatch
-    // centipede skirts hiding a hundred imaginary wheels
-    { geo: B(0.16, 0.62, 8.6), color: 0x1c1c1e, x: 1.37, y: 1.05 },
-    { geo: B(0.16, 0.62, 8.6), color: 0x1c1c1e, x: -1.37, y: 1.05 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.2, 0.4);
-  addBogie(group, wheels, -3.2, 0.4);
-  return { group, wheels, length: 10, bogieSpacing: 6.4, topY: 4.1 };
-}
 
 // =============================== BUMBLEBEE ==================================
 // Rio Grande "Bumblebee" F-unit: yellow, silver roof band, black stripes
@@ -1034,3 +758,12 @@ export function buildCookieCar() {
   addBogie(group, wheels, -3.4, 0.38);
   return { group, wheels, length: 11, bogieSpacing: 6.8, topY: 4.2 };
 }
+
+// The steam engines and tenders are built in steamer.js.
+export { buildBigBoy, buildBigBoyTender, buildK36, buildK36Tender, buildK28, buildK28Tender, buildK37, buildK37Tender } from './steamer.js';
+
+// These streamliners share the Super Chief's builders (superchief.js).
+export { buildTexasSpecialLoco, buildTexasSpecialCoach } from './superchief.js';
+
+// The old wooden coaches and the open-air car are built in woodcoach.js.
+export { buildDSCoach, buildDSOpenAir } from './woodcoach.js';

@@ -168,6 +168,7 @@ export function facadeMaterial(style, tint = 0xffffff, variant = 0, vertexTint =
 }
 
 export const ROOF_MAT = new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.92, metalness: 0.05 });
+const TANK_MAT = new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9 });
 export const TRIM_MAT = new THREE.MeshStandardMaterial({ color: 0xb9bdc2, roughness: 0.45, metalness: 0.7 });
 const BEACON_MAT = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff2010, emissiveIntensity: 0 });
 
@@ -197,12 +198,14 @@ export function facadeBox(w, h, d, mat, roofMat = ROOF_MAT) {
   const m = new THREE.Mesh(g, [mat, mat, roofMat, roofMat, mat, mat]);
   m.castShadow = true;
   m.receiveShadow = true;
+  m.userData.cityStatic = true;       // may be folded into a neighbourhood mesh (batchCityStatics)
   return m;
 }
 
 function plain(w, h, d, mat) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   m.castShadow = true; m.receiveShadow = true;
+  m.userData.cityStatic = true;
   return m;
 }
 
@@ -269,7 +272,7 @@ export function buildTower({ w, d, h, style = 'glass', tint = 0xffffff, variant 
   if (crown === 'spire' || crown === 'step') {
     const sh = h * 0.2;
     const s = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.45, sh, 8), TRIM_MAT);
-    s.position.set(tx, y + sh / 2, tz); s.castShadow = true; grp.add(s);
+    s.position.set(tx, y + sh / 2, tz); s.castShadow = true; s.userData.cityStatic = true; grp.add(s);
     y += sh;
   }
   if (h > 40) {
@@ -296,8 +299,8 @@ export function buildBlock({ w, d, h, style = 'brick', tint = 0xffffff, variant 
     u.position.set((rng() - 0.5) * w * 0.6, h + 0.55, (rng() - 0.5) * d * 0.6); grp.add(u);
   }
   if (rng() < 0.35) {                                       // rooftop water tank
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 14), new THREE.MeshStandardMaterial({ color: 0x6a4a32, roughness: 0.9 }));
-    t.position.set(w * 0.22, h + 2.6, -d * 0.2); t.castShadow = true; grp.add(t);
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 14), TANK_MAT);
+    t.position.set(w * 0.22, h + 2.6, -d * 0.2); t.castShadow = true; t.userData.cityStatic = true; grp.add(t);
   }
   return grp;
 }
@@ -540,3 +543,67 @@ CityBatch.GLASS = new THREE.MeshStandardMaterial({ vertexColors: true, roughness
 CityBatch.GLOW = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, emissive: 0xffe2a8, emissiveIntensity: 0 });
 CityBatch.GLOW.userData.nightGain = 1.6;
 NIGHT_MATS.push(CityBatch.GLOW);
+
+// --- folding the older cities into a few meshes ------------------------------------
+// Houston, New York and Santa Barbara were put up one building at a time, each
+// a dozen separate meshes: thousands of draw calls for skylines that never move.
+// Called once when the world is finished, this merges every such building part
+// that shares a material into one mesh per neighbourhood. Parts stay under the
+// same top-level group they were built in, so a whole city can still be shown
+// or hidden as before.
+export function batchCityStatics(scene, cell = 400) {
+  scene.updateMatrixWorld(true);
+  const buckets = new Map();
+  const done = [];
+  const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _n = new THREE.Matrix3(), _inv = new THREE.Matrix4();
+  scene.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.userData.cityStatic) return;
+    const g = o.geometry;
+    if (!g || !g.attributes.position || !g.attributes.normal) return;
+    let root = o;
+    while (root.parent && root.parent !== scene) root = root.parent;
+    if (root === o || !root.parent) return;
+    _inv.copy(root.matrixWorld).invert();
+    _m.multiplyMatrices(_inv, o.matrixWorld);            // into the root group's own space
+    _n.getNormalMatrix(_m);
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    _v.copy(g.boundingSphere.center).applyMatrix4(_m);
+    const ck = Math.floor(_v.x / cell) + ':' + Math.floor(_v.z / cell);
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, index = g.index;
+    const total = index ? index.count : pos.count;
+    const groups = (Array.isArray(o.material) && g.groups.length) ? g.groups : [{ start: 0, count: total, materialIndex: 0 }];
+    for (const grp of groups) {
+      const mat = mats[grp.materialIndex];
+      if (!mat) continue;
+      const key = root.id + '|' + mat.uuid + '|' + ck + '|' + (o.castShadow ? 1 : 0);
+      let b = buckets.get(key);
+      if (!b) buckets.set(key, b = { root, mat, cast: o.castShadow, recv: o.receiveShadow, pos: [], nor: [], uv: [] });
+      const end = Math.min(total, grp.start + grp.count);
+      for (let k = grp.start; k < end; k++) {
+        const i = index ? index.getX(k) : k;
+        _v.fromBufferAttribute(pos, i).applyMatrix4(_m);
+        b.pos.push(_v.x, _v.y, _v.z);
+        _v.fromBufferAttribute(nor, i).applyMatrix3(_n).normalize();
+        b.nor.push(_v.x, _v.y, _v.z);
+        if (uv) b.uv.push(uv.getX(i), uv.getY(i)); else b.uv.push(0, 0);
+      }
+    }
+    done.push(o);
+  });
+  for (const o of done) { o.parent.remove(o); o.geometry.dispose(); }
+  let made = 0;
+  for (const b of buckets.values()) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+    geo.computeBoundingSphere();
+    const m = new THREE.Mesh(geo, b.mat);
+    m.name = 'city:batched';
+    m.castShadow = b.cast; m.receiveShadow = b.recv;
+    b.root.add(m);
+    made++;
+  }
+  return { folded: done.length, into: made };
+}

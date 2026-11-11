@@ -104,6 +104,7 @@ export const PART_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flat
  */
 export function recolorGroup(root, bodyHex, accentHex = null) {
   if (!root || bodyHex == null) return;
+  if (root.userData && root.userData.noRecolor) return;   // painted-picture models keep their real paint
   const body = new THREE.Color().setHex((bodyHex >>> 0) & 0xffffff);
   const accent = accentHex != null
     ? new THREE.Color().setHex((accentHex >>> 0) & 0xffffff)

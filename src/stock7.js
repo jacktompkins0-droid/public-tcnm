@@ -2,6 +2,7 @@
 // covered hopper. Jack's first shop-bought train. Built to the same contract as
 // the rest of the fleet (car forward = +Z, origin at railhead level, y up).
 import * as THREE from 'three';
+import { buildRoadDiesel } from './roaddiesel.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -74,53 +75,7 @@ function pineMat() {
 }
 
 export function buildGreenLoco() {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.5, 0.4, 13), color: GREEN, y: 1.05 },                       // frame deck
-    { geo: B(2.56, 0.2, 13.02), color: GOLD, y: 0.84 },                    // gold sill stripe
-    { geo: B(2.0, 1.95, 8.6), color: GREEN, y: 2.25, z: -1.8 },            // long hood
-    { geo: roofGeo(2.04, 0.25, 8.4), color: DARKROOF, y: 3.25, z: -1.8 },
-    { geo: B(2.2, 0.7, 1.7), color: GREEN, y: 3.3, z: -0.9 },              // dynamic-brake blister
-    { geo: taperBoxGeo(2.0, 1.8, 2.5, 1.8, 1.0), color: GREENDARK, y: 3.1, z: -4.7 }, // flared radiators
-    { geo: B(2.5, 2.4, 1.8), color: GREEN, y: 2.45, z: 3.0 },              // cab
-    { geo: B(0.95, 0.62, 0.08), color: GLASS, x: -0.58, y: 3.05, z: 3.9 },
-    { geo: B(0.95, 0.62, 0.08), color: GLASS, x: 0.58, y: 3.05, z: 3.9 },
-    { geo: B(0.12, 0.7, 0.1), color: GREEN, y: 3.05, z: 3.94 },
-    { geo: roofGeo(2.56, 0.25, 2.0), color: DARKROOF, y: 3.7, z: 3.0 },    // cab roof
-    ...wideCabNose(GREEN, 3.75, WHITE),
-    { geo: B(1.7, 0.85, 3.6), color: BLACK, y: 0.55 },                     // fuel tank
-    { geo: C(0.42, 0.2, 12), color: DARKROOF, y: 3.52, z: -3.4 },          // fan rings
-    { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.54, z: -3.4 },
-    { geo: C(0.42, 0.2, 12), color: DARKROOF, y: 3.52, z: -2.2 },
-    { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.54, z: -2.2 },
-    { geo: C(0.22, 0.5, 8), color: BLACK, y: 3.55, z: 0.6 },               // exhaust stack
-    { geo: C(0.07, 0.32, 6), color: SILVER, y: 4.0, z: 2.4, rx: 1.2 },     // horn
-  ];
-  // gold handrails + corner steps, both sides
-  for (const s of [-1, 1]) {
-    parts.push({ geo: B(0.05, 0.05, 8.6), color: GOLD, x: s * 1.18, y: 2.0, z: -1.8 });
-    for (const z of [-5.6, -3.7, -1.8, 0.1, 2.0]) {
-      parts.push({ geo: B(0.05, 0.72, 0.05), color: GOLD, x: s * 1.18, y: 1.64, z });
-    }
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARKROOF, x: s * 1.05, y: 0.62, z: 4.7 });
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARKROOF, x: s * 1.05, y: 0.62, z: -6.15 });
-  }
-  group.add(bodyMesh(parts));
-  // pine emblem on each side of the long hood
-  for (const s of [-1, 1]) {
-    const emblem = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), pineMat());
-    emblem.position.set(s * 1.02, 2.45, -1.8);
-    emblem.rotation.y = s * Math.PI / 2;
-    group.add(emblem);
-  }
-  addBogie(group, wheels, 4.4, 0.45);
-  addBogie(group, wheels, -4.4, 0.45);
-  return {
-    group, wheels, length: 13, bogieSpacing: 8.8, topY: 3.7,
-    stack: new THREE.Vector3(0, 3.75, 0.6), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.35, 3.0),
-  };
+  return buildRoadDiesel({ length: 13, bogieSpacing: 8.8, color: GREEN, accent: GOLD, axles: 6, number: '4410' });
 }
 
 // green covered hopper with roof hatches and three bottom chutes

@@ -10,7 +10,7 @@
 //   • detail fades with distance so you never see a repeating pattern
 // Textures: Poly Haven (CC0) — sparse_grass, aerial_rocks_02, gravel_floor_02.
 import * as THREE from 'three';
-import { GFX_CUT } from './settings.js';
+import { GFX_CUT, GFX_HOLES, HOLE_N } from './settings.js';
 
 const DIR = new URL('../../assets/textures/terrain/', import.meta.url).href;
 
@@ -36,6 +36,8 @@ export function makeTerrainMaterial() {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, T);
     shader.uniforms.uCut = GFX_CUT;
+    shader.uniforms.uHoleA = GFX_HOLES.a;
+    shader.uniforms.uHoleB = GFX_HOLES.b;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vTerrPos;\nvarying vec3 vTerrNrm;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -47,6 +49,8 @@ export function makeTerrainMaterial() {
         varying vec3 vTerrNrm;
         uniform sampler2D tGrass, tGrassN, tRock, tRockN, tGravel, tGravelN;
         uniform vec4 uCut;
+        uniform vec4 uHoleA[${HOLE_N}];
+        uniform vec4 uHoleB[${HOLE_N}];
         // linear mean colours of each photo, so they act as detail on top of the region colour
         const vec3 GRASS_MEAN = vec3(0.0816, 0.0491, 0.0087);
         const vec3 ROCK_MEAN = vec3(0.1732, 0.1227, 0.0521);
@@ -59,6 +63,14 @@ export function makeTerrainMaterial() {
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           if (uCut.w > 0.5 && vTerrPos.y > uCut.y + 1.5 && distance(vTerrPos.xz, uCut.xz) < uCut.w) discard;   // tunnel cutaway
+          for (int i = 0; i < ${HOLE_N}; i++) {                                                               // the mouths of tunnels
+            vec4 ha = uHoleA[i];
+            if (ha.w > 0.0) {
+              vec4 hb = uHoleB[i];
+              vec3 hd = vTerrPos - ha.xyz;
+              if (abs(hd.y) < hb.w && abs(hd.x * hb.y + hd.z * hb.x) < ha.w && abs(hd.x * hb.x - hd.z * hb.y) < hb.z) discard;
+            }
+          }
           vec3 N = normalize(vTerrNrm);
           float slope = 1.0 - clamp(N.y, 0.0, 1.0);
           float dist = length(vTerrPos - cameraPosition);
@@ -102,6 +114,6 @@ export function makeTerrainMaterial() {
           normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
         }`);
   };
-  mat.customProgramCacheKey = () => 'tcnm-terrain';
+  mat.customProgramCacheKey = () => 'tcnm-terrain-h' + HOLE_N;
   return mat;
 }

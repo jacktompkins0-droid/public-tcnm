@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { wrap, UP } from './util.js';
 import { buildAlignment, resample, declareRoutes, addPin, addPinZone } from './align.js';
+import { groundMaterial } from './gfx/city.js';
 export { buildAlignment, fitProfile } from './align.js';
 
 const GRID_CELL = 64;
@@ -347,10 +348,13 @@ export class OpenTrack {
   }
 
   closestSIn(x, z, sLo, sHi) {
+    // the samples run in order along the track, so find where the window starts and stop where it ends
+    const cum = this.cum;
+    let lo = 0, hi = this.N;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < sLo) lo = mid + 1; else hi = mid; }
     let best = Infinity, bi = -1;
-    for (let i = 0; i < this.N; i++) {
-      const c = this.cum[i];
-      if (c < sLo || c > sHi) continue;
+    for (let i = lo; i < this.N; i++) {
+      if (cum[i] > sHi) break;
       const dx = this.px[i] - x, dz = this.pz[i] - z;
       const d2 = dx * dx + dz * dz;
       if (d2 < best) { best = d2; bi = i; }
@@ -398,92 +402,283 @@ export class OffsetTrack {
   tanAt(s, out) { return this.table.tanAt(this.s0 + s, out); }
 }
 
-// --- mesh builders ----------------------------------------------------------
+// --- drawing track ----------------------------------------------------------------
+// Track is drawn in 150 m pieces, each built only when the camera gets near and
+// thrown away when it has left:
+//   far    ballast bed only (what you can actually see of a railway a mile off)
+//   nearer + rails (steel on top, rust down the sides, a proper flared foot)
+//   close  + cross-ties, bedded into the ballast, at real spacing
+// The old way drew every tie and rail of every line, every frame, wherever you
+// were — millions of triangles nobody could see.
+export const RAIL_HALF = 0.45;        // half the gauge: this is a three-foot narrow gauge railroad
+const CHUNK_LEN = 300;                // bed + rails are built in pieces this long…
+const TIE_LEN = 100;                  // …and ties in shorter ones (they are only drawn close by)
+const SEG = 2.5;                      // metres between cross-sections on a curve (far fewer on straights)
+const TIE_STEP = 0.62;
+const TIES_ON = 360, TIES_OFF = 430;
+const NEAR_ON = 1250, NEAR_OFF = 1500;   // detailed bed + rails
+const FAR_LEN = 2400, FAR_SEG = 8, FAR_HIDE = 6200;
+// the far-off stand-in for the bed: one flat band, a hair lower and narrower than
+// the real thing so the detailed bed hides it close up
+const FAR_BED = [[-1.55, -0.26], [0, -0.26], [0, -0.26], [1.55, -0.26]];
+// ballast shoulder (lateral, height from the railhead)
+const BED = [[-2.05, -0.68], [-1.3, -0.2], [1.3, -0.2], [2.05, -0.68]];
+// rail cross-section, clockwise from the top-left of the head
+const RAIL = [[-0.033, 0], [0.033, 0], [0.033, -0.046], [0.068, -0.15], [-0.068, -0.15], [-0.033, -0.046]];
+const RAIL_FACES = [[0, 1], [1, 2], [2, 3], [4, 5], [5, 0]];   // (the underside is never seen)
+
 const _pos = new THREE.Vector3();
 const _tan = new THREE.Vector3();
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
 
-// horizontal right vector (perpendicular to tangent)
-function rightOf(tan, out) {
-  out.set(tan.z, 0, -tan.x);
-  const l = out.length() || 1;
-  return out.multiplyScalar(1 / l);
+let BED_MAT = null;
+const RAIL_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.72, roughness: 0.36 });
+const TIE_MAT = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0, roughness: 0.93 });
+const tieGeo = new THREE.BoxGeometry(1.9, 0.17, 0.24);
+
+const CHUNKS = [];                    // every piece of every track, built or not
+
+function hash1(x, z) {
+  const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;
+  return v - Math.floor(v);
 }
 
-// Extruded rectangle strip following the track: top face + both sides.
-function buildRibbon(track, step, lateral, halfW, yTop, depth, color, closed) {
-  const n = Math.max(2, Math.round(track.L / step));
-  const rings = n + 1;
-  const verts = new Float32Array(rings * 4 * 3);
-  const right = new THREE.Vector3();
+// cross-sections along one piece: [{ x, y, z, rx, rz }] (rx, rz = unit vector to the left of travel).
+// Sampled every `seg` metres, then thinned: a straight, evenly graded stretch
+// needs a cross-section only every 40 m, a curve needs them all.
+function rings(ch, seg = SEG) {
+  const track = ch.track;
+  const n = Math.max(1, Math.round((ch.s1 - ch.s0) / seg));
+  const step = (ch.s1 - ch.s0) / n;
+  const all = new Array(n + 1);
+  const end = ch.closed ? Infinity : track.L - 0.01;
   for (let i = 0; i <= n; i++) {
-    const s = (i / n) * track.L;
-    track.posAt(closed ? s : Math.min(s, track.L - 0.01), _pos);
-    track.tanAt(s, _tan);
-    rightOf(_tan, right);
-    const cx = _pos.x + right.x * lateral, cz = _pos.z + right.z * lateral;
-    const yT = _pos.y + yTop, yB = yT - depth;
-    const o = i * 12;
-    // TL, TR, BL, BR
-    verts[o] = cx - right.x * halfW; verts[o + 1] = yT; verts[o + 2] = cz - right.z * halfW;
-    verts[o + 3] = cx + right.x * halfW; verts[o + 4] = yT; verts[o + 5] = cz + right.z * halfW;
-    verts[o + 6] = cx - right.x * halfW; verts[o + 7] = yB; verts[o + 8] = cz - right.z * halfW;
-    verts[o + 9] = cx + right.x * halfW; verts[o + 10] = yB; verts[o + 11] = cz + right.z * halfW;
-  }
-  const idx = [];
-  for (let i = 0; i < n; i++) {
-    const a = i * 4, b = (i + 1) * 4;
-    // wound so the top faces UP and the sides face OUTWARD (FrontSide culling)
-    idx.push(a, b, a + 1, b, b + 1, a + 1);             // top
-    idx.push(a + 2, b + 2, a, b + 2, b, a);             // left side
-    idx.push(a + 1, b + 1, a + 3, b + 1, b + 3, a + 3); // right side
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color, flatShading: true }));
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-const tieGeo = new THREE.BoxGeometry(1.9, 0.13, 0.45);
-const tieMat = new THREE.MeshLambertMaterial({ color: 0x6e4a2f, flatShading: true });
-
-function buildTies(track, closed) {
-  const step = 1.3;
-  const count = Math.floor(track.L / step);
-  if (!(count > 0)) return new THREE.Group();
-  const inst = new THREE.InstancedMesh(tieGeo, tieMat, count);
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler(0, 0, 0, 'YXZ');
-  const sc = new THREE.Vector3(1, 1, 1);
-  const p = new THREE.Vector3();
-  for (let i = 0; i < count; i++) {
-    const s = i * step;
+    const s = Math.min(end, ch.s0 + step * i);
     track.posAt(s, _pos);
     track.tanAt(s, _tan);
-    e.y = Math.atan2(_tan.x, _tan.z);
-    e.x = -Math.asin(Math.max(-1, Math.min(1, _tan.y)));
-    q.setFromEuler(e);
-    p.set(_pos.x, _pos.y - 0.19, _pos.z);
-    m.compose(p, q, sc);
-    inst.setMatrixAt(i, m);
+    const l = Math.hypot(_tan.x, _tan.z) || 1;
+    all[i] = { x: _pos.x, y: _pos.y, z: _pos.z, rx: _tan.z / l, rz: -_tan.x / l, g: _tan.y };
   }
+  const out = [all[0]];
+  let last = all[0], run = 0;
+  for (let i = 1; i < n; i++) {
+    const r = all[i];
+    run += step;
+    const turn = 1 - (r.rx * last.rx + r.rz * last.rz);          // 1 - cos(change of heading)
+    if (turn > 7e-5 || Math.abs(r.g - last.g) > 0.0018 || run >= 40) { out.push(r); last = r; run = 0; }
+  }
+  out.push(all[n]);
+  return out;
+}
+
+function stripGeometry(R, strips, withUv) {
+  // strips: [{ a: [lat, y], b: [lat, y], ca, cb }] — each a flat band between two profile points
+  const nv = R.length * strips.length * 2;
+  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+  const uv = withUv ? new Float32Array(nv * 2) : null;
+  const idx = [];
+  let v = 0;
+  for (let k = 0; k < strips.length; k++) {
+    const st = strips[k];
+    // flat normal of the band (in the cross-section plane): turn (b - a) a quarter round
+    const dl = st.b[0] - st.a[0], dy = st.b[1] - st.a[1];
+    const dn = Math.hypot(dl, dy) || 1;
+    const nl = dy / dn, ny = -dl / dn;
+    const base = v;
+    for (let i = 0; i < R.length; i++) {
+      const r = R[i];
+      const shade = withUv ? 0.9 + 0.2 * hash1(Math.round(r.x / 3), Math.round(r.z / 3) + k) : 1;
+      for (const [p, c] of [[st.a, st.ca], [st.b, st.cb]]) {
+        pos[v * 3] = r.x + r.rx * p[0]; pos[v * 3 + 1] = r.y + p[1]; pos[v * 3 + 2] = r.z + r.rz * p[0];
+        nor[v * 3] = r.rx * nl; nor[v * 3 + 1] = ny; nor[v * 3 + 2] = r.rz * nl;
+        col[v * 3] = c.r * shade; col[v * 3 + 1] = c.g * shade; col[v * 3 + 2] = c.b * shade;
+        if (uv) { uv[v * 2] = pos[v * 3] / 5; uv[v * 2 + 1] = pos[v * 3 + 2] / 5; }
+        v++;
+      }
+    }
+    for (let i = 0; i < R.length - 1; i++) {
+      const a = base + i * 2, b = a + 2;
+      // (rx, rz) is the LEFT of travel and profiles run left to right, so this winding faces outward
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function buildBed(ch, R, profile = BED, topOnly = false) {
+  if (!BED_MAT) BED_MAT = groundMaterial('gravel');
+  const top = _c1.set(0xb0a595).clone(), side = _c2.set(0x9a8f80).clone();
+  // profile points are given left-to-right in travel terms; lateral here is "to the left", so flip
+  const P = profile.map(([l, y]) => [-l, y]);
+  const strips = topOnly ? [{ a: P[0], b: P[3], ca: side, cb: side }] : [
+    { a: P[0], b: P[1], ca: side, cb: top },
+    { a: P[1], b: P[2], ca: top, cb: top },
+    { a: P[2], b: P[3], ca: top, cb: side },
+  ];
+  const m = new THREE.Mesh(stripGeometry(R, strips, true), BED_MAT);
+  m.receiveShadow = true;
+  m.matrixAutoUpdate = false;
+  return m;
+}
+
+function buildRails(ch, R) {
+  const steel = new THREE.Color(0xc3c8cf), rust = new THREE.Color(0x70503a), dark = new THREE.Color(0x46332a);
+  const strips = [];
+  for (const side of [-1, 1]) {
+    const P = RAIL.map(([l, y]) => [-(side * RAIL_HALF + l), y]);
+    for (const [i, j] of RAIL_FACES) {
+      const topFace = i === 0 && j === 1;
+      strips.push({
+        a: P[i], b: P[j],
+        ca: topFace ? steel : (RAIL[i][1] > -0.1 ? rust : dark),
+        cb: topFace ? steel : (RAIL[j][1] > -0.1 ? rust : dark),
+      });
+    }
+  }
+  const m = new THREE.Mesh(stripGeometry(R, strips, false), RAIL_MAT);
+  m.receiveShadow = true;
+  m.matrixAutoUpdate = false;
+  return m;
+}
+
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _p3 = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
+function buildTies(ch) {
+  const track = ch.track;
+  const first = Math.ceil(ch.s0 / TIE_STEP), last = Math.ceil(ch.s1 / TIE_STEP) - 1;
+  const count = last - first + 1;
+  if (count <= 0) return null;
+  const inst = new THREE.InstancedMesh(tieGeo, TIE_MAT, count);
+  const end = ch.closed ? Infinity : track.L - 0.01;
+  for (let k = 0; k < count; k++) {
+    const s = Math.min(end, (first + k) * TIE_STEP);
+    track.posAt(s, _pos);
+    track.tanAt(s, _tan);
+    _e.y = Math.atan2(_tan.x, _tan.z);
+    _e.x = -Math.asin(Math.max(-1, Math.min(1, _tan.y)));
+    _q.setFromEuler(_e);
+    _p3.set(_pos.x, _pos.y - 0.185, _pos.z);
+    inst.setMatrixAt(k, _m4.compose(_p3, _q, _one));
+    // creosoted timber, no two ties quite alike
+    const h = hash1(first + k, 7.3);
+    _c1.setRGB(0.085 + h * 0.06, 0.06 + h * 0.04, 0.042 + h * 0.03);
+    inst.setColorAt(k, _c1);
+  }
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingSphere();
   inst.receiveShadow = true;
+  inst.matrixAutoUpdate = false;
   return inst;
 }
 
-// builds full track for a TrackTable (closed) or OffsetTrack (open)
+// builds full track for a TrackTable (closed) or an OffsetTrack / OpenTrack (open).
+// Returns a Group straight away: the plain far-off bed is there at once, and the
+// detailed pieces appear as the camera approaches.
+const FARS = [];
 export function buildTrackMeshes(track, { closed = true } = {}) {
   const group = new THREE.Group();
-  if (!(track.L > 2)) return group;
-  group.add(buildRibbon(track, 2.6, 0, 1.75, -0.26, 0.45, 0x9b8a72, closed)); // ballast
-  group.add(buildTies(track, closed));
-  group.add(buildRibbon(track, 2.0, -0.45, 0.09, 0, 0.16, 0x8a8a92, closed)); // left rail
-  group.add(buildRibbon(track, 2.0, 0.45, 0.09, 0, 0.16, 0x8a8a92, closed)); // right rail
+  group.name = 'track';
   group.matrixAutoUpdate = false;
+  if (!(track.L > 2)) return group;
+  const mid = (s0, s1) => track.posAt(Math.min(track.L - 0.01, (s0 + s1) / 2), _pos);
+  const nf = Math.max(1, Math.round(track.L / FAR_LEN));
+  for (let i = 0; i < nf; i++) {
+    const piece = { track, s0: (i / nf) * track.L, s1: ((i + 1) / nf) * track.L, closed };
+    const mesh = buildBed(piece, rings(piece, FAR_SEG), FAR_BED, true);
+    group.add(mesh);
+    mid(piece.s0, piece.s1);
+    FARS.push({ group, mesh, lx: _pos.x, ly: _pos.y, lz: _pos.z, x: NaN, z: NaN });
+  }
+  const n = Math.max(1, Math.round(track.L / CHUNK_LEN));
+  for (let i = 0; i < n; i++) {
+    const s0 = (i / n) * track.L, s1 = ((i + 1) / n) * track.L;
+    mid(s0, s1);
+    CHUNKS.push({
+      group, track, s0, s1, closed,
+      lx: _pos.x, ly: _pos.y, lz: _pos.z,      // centre, in the group's own space
+      x: NaN, z: NaN,                          // …and in the world (worked out on first use)
+      bed: null, rails: null,
+    });
+  }
+  const nt = Math.max(1, Math.round(track.L / TIE_LEN));
+  for (let i = 0; i < nt; i++) {
+    const s0 = (i / nt) * track.L, s1 = ((i + 1) / nt) * track.L;
+    mid(s0, s1);
+    TIE_PIECES.push({ group, track, s0, s1, closed, lx: _pos.x, ly: _pos.y, lz: _pos.z, x: NaN, z: NaN, ties: null });
+  }
   return group;
+}
+const TIE_PIECES = [];
+
+function worldCentre(o) {
+  o.group.updateWorldMatrix(true, false);
+  _p3.set(o.lx, o.ly, o.lz).applyMatrix4(o.group.matrixWorld);
+  o.x = _p3.x; o.z = _p3.z;
+}
+
+// Call every frame with the camera position: builds, shows, hides and frees
+// track pieces by distance. It looks at a slice of the railway each call and
+// builds at most a few pieces at a time, so it cannot cause a hitch.
+let lodCursor = 0, farCursor = 0;
+export function updateTrackLod(x, z, budget = 6) {
+  // far-off bed: just switched off beyond the haze
+  for (let k = Math.min(FARS.length, 120); k > 0; k--) {
+    farCursor = farCursor % FARS.length;
+    const f = FARS[farCursor++];
+    if (Number.isNaN(f.x)) worldCentre(f);
+    const vis = Math.hypot(f.x - x, f.z - z) < FAR_HIDE;
+    if (f.mesh.visible !== vis) f.mesh.visible = vis;
+  }
+  const n = CHUNKS.length;
+  if (!n) return;
+  for (let k = Math.min(n, 900); k > 0; k--) {
+    lodCursor = lodCursor % n;
+    const ch = CHUNKS[lodCursor++];
+    if (Number.isNaN(ch.x)) worldCentre(ch);
+    const d = Math.hypot(ch.x - x, ch.z - z);
+    if (!ch.bed && d < NEAR_ON) {
+      if (budget <= 0) { lodCursor--; return; }
+      const R = rings(ch);
+      ch.bed = buildBed(ch, R);
+      ch.rails = buildRails(ch, R);
+      ch.group.add(ch.bed, ch.rails);
+      budget--;
+    } else if (ch.bed && d > NEAR_OFF) {
+      ch.group.remove(ch.bed, ch.rails);
+      ch.bed.geometry.dispose(); ch.rails.geometry.dispose();
+      ch.bed = ch.rails = null;
+    }
+  }
+  const nt = TIE_PIECES.length;
+  for (let k = Math.min(nt, 1200); k > 0; k--) {
+    tieCursor = tieCursor % nt;
+    const tp = TIE_PIECES[tieCursor++];
+    if (Number.isNaN(tp.x)) worldCentre(tp);
+    const d = Math.hypot(tp.x - x, tp.z - z);
+    if (!tp.ties && d < TIES_ON) {
+      if (budget <= 0) { tieCursor--; return; }
+      tp.ties = buildTies(tp);
+      if (tp.ties) tp.group.add(tp.ties);
+      budget--;
+    } else if (tp.ties && d > TIES_OFF) {
+      tp.group.remove(tp.ties); tp.ties.dispose(); tp.ties = null;
+    }
+  }
+}
+let tieCursor = 0;
+// (for tests) how much track is currently drawn
+export function trackLodStats() {
+  let bed = 0, rails = 0, ties = 0;
+  for (const ch of CHUNKS) { if (ch.bed) bed++; if (ch.rails) rails++; }
+  for (const tp of TIE_PIECES) if (tp.ties) ties++;
+  return { pieces: CHUNKS.length, far: FARS.length, tiePieces: TIE_PIECES.length, bed, rails, ties };
 }
 
 TrackTable.all = [];       // every closed-loop table, for diagnostics (gfx/diag.js)

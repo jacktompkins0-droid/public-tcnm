@@ -151,6 +151,63 @@
     color: #fff; font-family: "Segoe UI", Verdana, sans-serif; z-index: 10;
   }
   #loading .big { font-size: 34px; font-weight: 800; color: #f2c12e; letter-spacing: 2px; }
+  /* the loading screen has three things to look at while the game gets ready: train pictures, the keys, the map key */
+  #loading [hidden] { display: none !important; }
+  #load-tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  #load-tabs button {
+    font: inherit; font-size: 13px; font-weight: 700; color: #b9c4d8; background: #1b2f52; border: 1px solid #33496f;
+    border-radius: 999px; padding: 7px 14px; cursor: pointer;
+  }
+  #load-tabs button.on { background: #f2c12e; border-color: #fff3c4; color: #1a2540; }
+  #gallery {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 12px 14px 12px; width: min(600px, 92vw); box-sizing: border-box;
+  }
+  #gal-frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #9fb1c4; }
+  #gal-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #gal-frame button {
+    position: absolute; border: 0; cursor: pointer; font: inherit; font-weight: 800; color: #fff;
+    background: rgba(17,32,58,0.62); border-radius: 999px; width: 44px; height: 44px; font-size: 18px;
+  }
+  #gal-frame button:hover { background: rgba(17,32,58,0.85); }
+  #gal-prev { left: 10px; top: 50%; transform: translateY(-50%); }
+  #gal-next { right: 10px; top: 50%; transform: translateY(-50%); }
+  #gal-frame #gal-star { right: 10px; top: 10px; font-size: 22px; color: #dfe6f2; }
+  #gal-frame #gal-star.on { color: #f2c12e; background: rgba(17,32,58,0.85); }
+  #gal-cap { margin-top: 9px; min-height: 40px; font-size: 13.5px; line-height: 1.4; }
+  #gal-cap b { color: #f6e3a1; font-size: 15px; display: block; }
+  #gal-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 12px; color: #9fb0cc; }
+  /* the key manual: press any key, see what it does */
+  #loading { overflow-y: auto; padding: 12px 0; box-sizing: border-box; }
+  #key-help {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 14px; padding: 12px 18px 14px; width: min(600px, 92vw); box-sizing: border-box;
+  }
+  #key-help h3 { margin: 0 0 9px; font-size: 14px; color: #f2c12e; letter-spacing: 1px; text-align: center; }
+  #key-board { display: flex; flex-direction: column; gap: 5px; align-items: center; user-select: none; }
+  #key-board .kr { display: flex; gap: 5px; }
+  #key-board .kc {
+    min-width: 30px; height: 30px; padding: 0 6px; box-sizing: border-box; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    background: #1b2f52; border: 1px solid #33496f; color: #7f93b5; cursor: pointer;
+  }
+  #key-board .kc.use { border-color: #b8952a; color: #f6e3a1; background: #24395f; }
+  #key-board .kc.on { background: #f2c12e; border-color: #fff3c4; color: #1a2540; }
+  #key-board .kc.on:not(.use) { background: #8fa0bd; border-color: #c9d3e6; color: #1a2540; }
+  #key-out {
+    margin-top: 11px; min-height: 86px; display: flex; gap: 14px; align-items: flex-start;
+    background: rgba(0,0,0,0.22); border-radius: 10px; padding: 10px 12px; box-sizing: border-box;
+  }
+  #key-out .cap {
+    flex: none; min-width: 46px; height: 46px; padding: 0 9px; box-sizing: border-box; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800;
+    background: #f2c12e; color: #1a2540;
+  }
+  #key-out .cap.none { background: #3a4a68; color: #b9c4d8; }
+  #key-out .txt { font-size: 13.5px; line-height: 1.45; }
+  #key-out .txt b { color: #f6e3a1; }
+  #key-out .txt .no { color: #b9c4d8; }
+  @media (max-width: 620px) { #key-board .kc { min-width: 24px; height: 26px; padding: 0 3px; font-size: 11px; } #key-board .kr { gap: 3px; } }
   #map-key {
     margin-top: 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
     border-radius: 14px; padding: 14px 20px; max-width: 560px;
@@ -345,7 +402,27 @@
 <div id="loading">
   <div class="big">TCNM RAILWAY</div>
   <div id="loading-status">Choose how to play…</div>
-  <div id="map-key">
+  <div id="load-tabs">
+    <button type="button" data-tab="gallery" class="on">🚂 Train pictures</button>
+    <button type="button" data-tab="keys">⌨ What the keys do</button>
+    <button type="button" data-tab="map">🗺 Map key</button>
+  </div>
+  <div id="gallery">
+    <div id="gal-frame">
+      <img id="gal-img" alt="">
+      <button type="button" id="gal-prev" aria-label="Picture before">◀</button>
+      <button type="button" id="gal-next" aria-label="Next picture">▶</button>
+      <button type="button" id="gal-star" aria-label="Mark this one as cool">☆</button>
+    </div>
+    <div id="gal-cap"><b id="gal-name"></b><span id="gal-text"></span></div>
+    <div id="gal-foot"><span id="gal-count"></span><span>← → flip through · ★ marks the cool ones</span></div>
+  </div>
+  <div id="key-help" hidden>
+    <h3>⌨ PRESS ANY KEY — see what it does in the game</h3>
+    <div id="key-board"></div>
+    <div id="key-out"><div class="cap none">?</div><div class="txt"><span class="no">Gold keys do something. Press one, or click it, while the game gets ready.</span></div></div>
+  </div>
+  <div id="map-key" hidden>
     <h3>🗺 MAP KEY — press M in the game</h3>
     <div class="grid">
       <div class="row"><span class="k-line"></span> Main Line (bright)</div>
@@ -365,6 +442,159 @@
 <canvas id="game"></canvas>
 <div id="hud"></div>
 <div id="mp-nametags" hidden></div>
+<script>
+  // The loading screen's three panels, and the train picture gallery. Pictures are of the game's own trains
+  // (assets/gallery). The star marks the ones you think are cool; it is remembered on this computer.
+  (function () {
+    var PICS = [
+      ['ds481', 'Durango & Silverton No. 481', 'The big steam engine that takes the yellow coaches up to Silverton.'],
+      ['ds473', 'Durango & Silverton No. 473', 'The smaller steam engine, here with an open-air car.'],
+      ['dsdiesel', 'Durango & Silverton diesel 101', 'Runs five minutes behind the steam train every morning.'],
+      ['switcher', 'Durango yard switcher', 'Puts the coaches away in the yard and fetches them again.'],
+      ['speeder', 'Track car', 'A one-man car that runs a minute ahead of every Durango & Silverton train.'],
+      ['daylight', 'California Daylight', 'Streamlined steam in red, orange and black.'],
+      ['bigboy', 'Big Boy', 'The giant: two sets of driving wheels under one boiler.'],
+      ['jupiter', 'Jupiter', 'An 1860s engine with a balloon stack and a lot of brass.'],
+      ['heritage', 'Heritage steam train', 'A green steam engine with a wooden coach.'],
+      ['charger', 'Charger', 'The newest passenger engine, with one of the new coaches.'],
+      ['genesis', 'Genesis and Superliners', 'A long-distance train: sleeper and glass-topped lounge car.'],
+      ['superchief', 'Super Chief', 'Red and silver, with shining fluted coaches.'],
+      ['texasspecial', 'Texas Special', 'Red with a silver band.'],
+      ['freight', 'TCNM Freight', 'Blue road engine with a boxcar, a tank car and a caboose.'],
+      ['longhaul', 'Long Haul Stack Train', 'Six-axle engine and containers stacked two high.'],
+      ['class33', 'South African Class 33-400', 'A red goods engine from far away.']
+    ];
+    var tabs = { gallery: document.getElementById('gallery'), keys: document.getElementById('key-help'), map: document.getElementById('map-key') };
+    var bar = document.getElementById('load-tabs');
+    if (!bar || !tabs.gallery) return;
+    var api = window.__loadTabs = { active: 'gallery', show: show, flip: flip };
+    function show(name) {
+      if (!tabs[name] || api.active === name) return;
+      api.active = name;
+      for (var k in tabs) if (tabs[k]) tabs[k].hidden = k !== name;
+      var bs = bar.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-tab') === name);
+    }
+    bar.addEventListener('click', function (e) { var t = e.target && e.target.getAttribute && e.target.getAttribute('data-tab'); if (t) show(t); });
+    var img = document.getElementById('gal-img'), nameEl = document.getElementById('gal-name'), textEl = document.getElementById('gal-text');
+    var countEl = document.getElementById('gal-count'), star = document.getElementById('gal-star');
+    var cool = {}, at = 0;
+    try { (JSON.parse(localStorage.getItem('tcnm_cool_trains') || '[]') || []).forEach(function (f) { cool[f] = true; }); } catch (e) {}
+    function src(i) { return 'assets/gallery/' + PICS[i][0] + '.jpg'; }
+    function draw() {
+      var p = PICS[at], n = 0;
+      for (var k in cool) if (cool[k]) n++;
+      img.src = src(at); img.alt = p[1];
+      nameEl.textContent = p[1]; textEl.textContent = p[2];
+      countEl.textContent = (at + 1) + ' of ' + PICS.length + (n ? ' · ' + n + ' marked cool' : '');
+      star.textContent = cool[p[0]] ? '★' : '☆'; star.classList.toggle('on', !!cool[p[0]]);
+      new Image().src = src((at + 1) % PICS.length);               // have the next one ready
+    }
+    function flip(d) { at = (at + d + PICS.length) % PICS.length; draw(); }
+    document.getElementById('gal-prev').onclick = function () { flip(-1); };
+    document.getElementById('gal-next').onclick = function () { flip(1); };
+    star.onclick = function () {
+      var f = PICS[at][0]; cool[f] = !cool[f];
+      try { localStorage.setItem('tcnm_cool_trains', JSON.stringify(Object.keys(cool).filter(function (k) { return cool[k]; }))); } catch (e) {}
+      draw();
+    };
+    draw();
+  })();
+</script>
+<script>
+  // The key manual on the loading screen. Press any key (or click one in the picture) and it says what that
+  // key does in the game, or that it does nothing. It is gone with the loading screen once the game starts.
+  (function () {
+    var W = 'Walking', T = 'Driving a train', R = 'Riding a train', F = 'Flying a plane';
+    var K = {
+      KeyW: ['W', [[W, 'go forward'], [T, 'more power, one notch at a time']]],
+      KeyS: ['S', [[W, 'go backward. A quick tap opens the board of arriving trains'], [T, 'less power']]],
+      KeyA: ['A', [[W, 'go left']]],
+      KeyD: ['D', [[W, 'go right. A quick tap opens the Durango & Silverton yard office board']]],
+      ArrowUp: ['↑', [[W, 'go forward'], [T, 'more power']]],
+      ArrowDown: ['↓', [[W, 'go backward'], [T, 'less power']]],
+      ArrowLeft: ['←', [[W, 'go left']]],
+      ArrowRight: ['→', [[W, 'go right']]],
+      Space: ['Space', [[W, 'jump'], [T, 'brake (hold it down)'], [F, 'brake on the ground']]],
+      ShiftLeft: ['Shift', [[W, 'run'], ['With M', 'open the Big Map']]],
+      KeyE: ['E', [['Everywhere', 'the "do it" key: get on or off a train, start a ride, hop off, leave a plane. The game says "Press E" when there is something to do']]],
+      KeyF: ['F', [[W + ' or riding', 'flashlight on or off'], ['In a sleeper car', 'get into the bed'], [F, 'flaps (hard mode)']]],
+      KeyR: ['R', [[W, 'hop in your roadster'], [T, 'change direction, forward or backward (stop first)']]],
+      KeyH: ['H', [[T, 'horn or steam whistle'], [W, 'tells you where the Durango repair train is']]],
+      KeyT: ['T', [['On a train', 'autopilot on or off']]],
+      KeyJ: ['J', [[T, 'throw the switch ahead, or spin the turntable'], [F, 'jump out with a parachute']]],
+      KeyX: ['X', [[T, 'emergency brake']]],
+      KeyC: ['C', [[T, 'step inside or outside the engine'], [R, 'sit down or stand up'], ['At the Vegas race', 'change camera']]],
+      KeyV: ['V', [['Everywhere', 'movie cameras: drone, trackside, low shot, then back to normal']]],
+      KeyM: ['M', [['Everywhere', 'map on or off. Shift + M opens the Big Map']]],
+      KeyP: ['P', [['Everywhere', 'air map on or off']]],
+      KeyB: ['B', [['Everywhere', 'photo mode']]],
+      KeyN: ['N', [['Everywhere', 'the train spawner and yard control panel'], [F, 'anti-stall on or off']]],
+      KeyU: ['U', [['Everywhere', 'hide or show the buttons on the screen']]],
+      KeyK: ['K', [['Everywhere', 'call the Birthday Train']]],
+      KeyL: ['L', [['Everywhere', 'the Durango & Silverton railroad radio']]],
+      KeyY: ['Y', [['Everywhere', 'board the Liberty Bullet, when it is running']]],
+      KeyG: ['G', [[W, 'the go-to menu: jump to a place, or to a friend in multiplayer']]],
+      BracketLeft: ['[', [['Everywhere', 'make your character smaller']]],
+      BracketRight: [']', [['Everywhere', 'make your character bigger']]],
+      Minus: ['-', [['Everywhere', 'make your character smaller']]],
+      Equal: ['=', [['Everywhere', 'make your character bigger']]],
+      Digit0: ['0', [[W, 'put away what you are holding']]],
+      Escape: ['Esc', [['Everywhere', 'close the menu that is open']]],
+      Enter: ['Enter', [['Multiplayer', 'open the chat']]]
+    };
+    K.ShiftRight = K.ShiftLeft;
+    for (var n = 1; n <= 9; n++) K['Digit' + n] = [String(n), [[W, 'hold the thing in backpack slot ' + n]]];
+    var ROWS = [
+      ['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+      ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
+      ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Enter'],
+      ['ShiftLeft', 'KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'ArrowUp'],
+      ['Space', 'ArrowLeft', 'ArrowDown', 'ArrowRight']
+    ];
+    var board = document.getElementById('key-board'), out = document.getElementById('key-out');
+    if (!board || !out) return;
+    var caps = {}, lit = null;
+    function label(code) {
+      if (K[code]) return K[code][0];
+      if (code.indexOf('Key') === 0) return code.slice(3);
+      return code;
+    }
+    ROWS.forEach(function (row) {
+      var r = document.createElement('div'); r.className = 'kr';
+      row.forEach(function (code) {
+        var c = document.createElement('div');
+        c.className = 'kc' + (K[code] ? ' use' : '');
+        c.textContent = label(code);
+        if (code === 'Space') c.style.minWidth = '150px';
+        c.onclick = function () { show(code, label(code)); };
+        caps[code] = c; r.appendChild(c);
+      });
+      board.appendChild(r);
+    });
+    function esc(t) { return String(t).replace(/[&<>]/g, function (m) { return m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;'; }); }
+    function show(code, shown) {
+      var k = K[code], html;
+      if (lit) lit.classList.remove('on');
+      lit = caps[code === 'ShiftRight' ? 'ShiftLeft' : code] || null;
+      if (lit) lit.classList.add('on');
+      if (k) html = k[1].map(function (l) { return '<div><b>' + esc(l[0]) + ':</b> ' + esc(l[1]) + '.</div>'; }).join('');
+      else html = '<span class="no">This key does nothing in the game.</span>';
+      out.innerHTML = '<div class="cap' + (k ? '' : ' none') + '">' + esc(k ? k[0] : shown) + '</div><div class="txt">' + html + '</div>';
+    }
+    function onKey(e) {
+      if (!document.getElementById('key-help')) { window.removeEventListener('keydown', onKey, true); return; }
+      var t = e.target && e.target.tagName;
+      if (t === 'INPUT' || t === 'TEXTAREA' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var tabs = window.__loadTabs;
+      if (tabs && tabs.active === 'gallery' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { tabs.flip(e.code === 'ArrowRight' ? 1 : -1); return; }
+      if (tabs) tabs.show('keys');
+      var shown = e.key && e.key.length === 1 ? e.key.toUpperCase() : (e.key || e.code);
+      show(e.code, shown);
+    }
+    window.addEventListener('keydown', onKey, true);
+  })();
+</script>
 <script type="module" src="./src/boot.js"></script>
 <script>
   // offline + auto-update: register the service worker (so the game installs to

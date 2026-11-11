@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
+import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
 import { buildSoftClouds } from './gfx/clouds.js';
-import { pineGeometry, broadleafGeometry, TREE_MAT, tintInstances } from './gfx/trees.js';
+import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS } from './route.js';
 
 const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
@@ -21,10 +22,93 @@ function segDist2(px, pz, x1, z1, x2, z2) {
 let tracks = []; // TrackTables (all tracks that carve the terrain), set in initWorld
 let river = null; // OpenTrack along the river, carves its bed
 
-export function initWorld(trackTables, riverTable) {
+export function initWorld(trackTables, riverTable, extra = {}) {
   tracks = Array.isArray(trackTables) ? trackTables : [trackTables];
   river = riverTable || null;
+  dsr = extra.dsRiver || null;
+  dsMine = extra.dsMine || null;
   buildTrackGrid();
+  buildDsClear();
+}
+// the Durango & Silverton's river (dsriver.js): { table, halfW, pool, cliff, lake }. The ground is cut down to
+// its bed, a cliff stands behind the pool its waterfall drops into, and nothing is planted in it.
+let dsr = null;
+// the Silverton mine (dstowns.js): { x, z, top, slope, r }, a fan of waste rock leaning on the mountain behind the town
+let dsMine = null;
+function dsCarve(h, x, z) {
+  if (!dsr || !(x < DSB.x1 && x > DSB.x0 && z < DSB.z1 && z > DSB.z0)) return h;
+  let out = h;
+  const rn = dsr.table.nearest(x, z, 64);
+  if (rn) {
+    // between the track and the river the ground is an open bench at track level, so the river is in view from the train
+    const sep = dsr.offs[Math.max(0, Math.min(dsr.offs.length - 1, Math.round(rn.s / dsr.step)))];
+    if (rn.d < sep) {
+      const n = nearestTrack(x, z, 70);
+      if (n && n.d + rn.d < sep + 6) out = Math.min(out, rn.y + dsr.drop - 0.8);
+    }
+    const w = 1 - smoothstep(dsr.halfW + 1, dsr.halfW + 14, rn.d);
+    if (w > 0) out = Math.min(out, lerp(out, rn.y - 2.6, w));
+  }
+  for (const p of [dsr.pool, dsr.lake]) {
+    const d = Math.hypot(x - p.x, z - p.z);
+    if (d < p.r + 22) out = Math.min(out, lerp(out, p.y - 2.8, 1 - smoothstep(p.r - 2, p.r + 20, d)));
+  }
+  if (out < h) {                                    // never into a railway's own shelf
+    const n = nearestTrack(x, z, 26);
+    if (n && n.d < 24) out = lerp(h, out, smoothstep(17, 24, n.d));
+  }
+  return out;
+}
+function dsWet(x, z, pad) {                         // in (or within `pad` of) the river, its pool or its lake?
+  if (!dsr) return false;
+  const rn = dsr.table.nearest(x, z, 24);
+  if (rn && rn.d < dsr.halfW + pad) return true;
+  for (const p of [dsr.pool, dsr.lake]) if (Math.hypot(x - p.x, z - p.z) < p.r + pad) return true;
+  return false;
+}
+
+// --- the San Juan mountains along the Durango & Silverton --------------------------
+// The high peaks stand back from that railroad on both sides, and stay low wherever one of the
+// other railways comes through (so those keep their own valleys instead of slots in a wall).
+// dsClear: a coarse grid of how far each spot is from any OTHER railway.
+const DSB = { x0: -15200, x1: -4200, z0: -4750, z1: -700, cell: 80 };
+let dsClear = null;
+function buildDsClear() {
+  const nx = Math.ceil((DSB.x1 - DSB.x0) / DSB.cell) + 1, nz = Math.ceil((DSB.z1 - DSB.z0) / DSB.cell) + 1;
+  const g = new Float32Array(nx * nz).fill(1e6);
+  const R = 560, rc = Math.ceil(R / DSB.cell);
+  let any = false;
+  for (const t of tracks) {
+    if (!t || !t.px || t.name === 'silverton' || (t.name || '').startsWith('ds-')) continue;
+    const step = Math.max(1, Math.floor(30 / Math.max(0.05, t.L / t.N)));
+    for (let i = 0; i < t.N; i += step) {
+      const x = t.px[i], z = t.pz[i];
+      if (x < DSB.x0 - R || x > DSB.x1 + R || z < DSB.z0 - R || z > DSB.z1 + R) continue;
+      any = true;
+      const cx = Math.round((x - DSB.x0) / DSB.cell), cz = Math.round((z - DSB.z0) / DSB.cell);
+      for (let dz = -rc; dz <= rc; dz++) for (let dx = -rc; dx <= rc; dx++) {
+        const ix = cx + dx, iz = cz + dz;
+        if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+        const d = Math.hypot(DSB.x0 + ix * DSB.cell - x, DSB.z0 + iz * DSB.cell - z), k = iz * nx + ix;
+        if (d < g[k]) g[k] = d;
+      }
+    }
+  }
+  dsClear = any ? { g, nx, nz } : null;
+}
+function dsClearAt(x, z) {
+  if (!dsClear) return 1e6;
+  const { g, nx, nz } = dsClear;
+  const fx = Math.max(0, Math.min(nx - 1.001, (x - DSB.x0) / DSB.cell)), fz = Math.max(0, Math.min(nz - 1.001, (z - DSB.z0) / DSB.cell));
+  const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = iz * nx + ix;
+  return (g[k] * (1 - tx) + g[k + 1] * tx) * (1 - tz) + (g[k + nx] * (1 - tx) + g[k + nx + 1] * tx) * tz;
+}
+// how much a spot belongs to the Durango & Silverton's mountains (0 outside them, 1 beside the line)
+export function dsBand(x, z) {
+  if (!(x < DSB.x1 && x > DSB.x0 && z < DSB.z1 && z > DSB.z0)) return 0;
+  const d = dsDistance(x, z);
+  if (d >= 1500) return 0;
+  return smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x)) * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z)) * (1 - smoothstep(650, 1500, d));
 }
 export function carvingTracks() { return tracks; }
 
@@ -460,7 +544,33 @@ export function heightRaw(x, z) {
       const k = smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x))
         * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z))
         * (1 - smoothstep(650, 1500, d));
-      if (k > 0) h = lerp(h, ridge, k);
+      if (k > 0) {
+        h = lerp(h, ridge, k);
+        // the peaks: climbing away from the line on both sides, sharp-ridged, kept low near other railways
+        const far = smoothstep(150, 780, d);
+        if (far > 0) {
+          const clear = smoothstep(130, 500, dsClearAt(x, z));
+          if (clear > 0) {
+            const n = 1 - Math.abs(2 * fbm(x * 0.0017 + 7.7, z * 0.0017 + 3.1, 4) - 1);
+            const big = fbm(x * 0.00055 + 1.3, z * 0.00055 + 9.4, 2);
+            h += k * far * clear * (36 + 250 * n * n * (0.45 + 0.85 * big));
+          }
+        }
+      }
+      // the cliff the great waterfall comes over: a horseshoe of rock round the back of its pool
+      if (dsr) {
+        const c = dsr.cliff, dx = x - c.x, dz = z - c.z, r = Math.hypot(dx, dz);
+        if (r < 300) {
+          const a = smoothstep(-0.32, 0.3, r > 1 ? (dx * c.nx + dz * c.nz) / r : 1) * (1 - smoothstep(150, 300, r));
+          if (a > 0) {
+            let top = c.y + c.h * (0.92 + 0.2 * fbm(x * 0.03, z * 0.03 + 5, 2));
+            // (a shallow channel across the top for the stream that feeds the fall)
+            if (dx * c.nx + dz * c.nz > 20) top += (c.y + c.h - 1.9 - top) * (1 - smoothstep(4.5, 11, Math.abs(dz * c.nx - dx * c.nz)));
+            const target = c.y - 2 + (top - c.y + 2) * smoothstep(27, 44, r);
+            if (target > h) h = lerp(h, target, a);
+          }
+        }
+      }
     }
   }
   // pads win over that ridge so the Durango town stays flat.
@@ -469,13 +579,28 @@ export function heightRaw(x, z) {
     const d = Math.hypot(x - p.x, z - p.z);
     if (d < p.r) h = lerp(h, p.y, 1 - smoothstep(p.r * 0.55, p.r, d));
   }
+  // the Silverton mine's fan of waste rock, heaped against the mountain behind the town: the stamp mill steps down it
+  if (dsMine) {
+    const d = Math.hypot(x - dsMine.x, z - dsMine.z);
+    if (d < dsMine.r) { const c = dsMine.top - dsMine.slope * Math.sqrt(d * d + 4); if (c > h) h = c; }
+  }
+  // …except under downtown Austin's street grid, which has to stay dead level:
+  // the car-factory pad beside it (0.4 m higher) was lifting the west streets,
+  // and the airfield pad (0.4 m lower) the east ones.
+  if (x > 1500 && x < 2140 && z > SITES.austin.z0 && z < 750) {
+    const w = rectBlend(x, z, SITES.austin, SITES.austin.feather || 120)
+      * smoothstep(1500, 1512, x) * (1 - smoothstep(2125, 2140, x)) * (1 - smoothstep(742, 750, z));
+    if (w > 0) h = lerp(h, SITES.austin.ground, w);
+  }
   return h;
 }
 
 const OTHER_D = new Float64Array(96), OTHER_Y = new Float64Array(96);
 
-// final terrain height: river bed carved first, rail corridor carved last (wins)
-export function heightAt(x, z) {
+// final terrain height: river bed carved first, rail corridor carved last (wins);
+// then the Durango & Silverton's river, which keeps clear of every railway's shelf by itself
+export function heightAt(x, z) { return dsr ? dsCarve(heightLand(x, z), x, z) : heightLand(x, z); }
+function heightLand(x, z) {
   let g = heightRaw(x, z);
   if (river) {
     const rn = river.nearest(x, z, 40);
@@ -807,6 +932,46 @@ export function resolveBlockers(pos, radius = 0.55) {
   }
 }
 
+// How far along the straight line from a to b can a camera go before a building
+// is in the way? 1 = the whole line is clear, otherwise the fraction of the way
+// to the first wall. (Lines that pass over a roof are clear.)
+export function clearFraction(ax, ay, az, bx, by, bz) {
+  let best = 1;
+  const minX = Math.min(ax, bx), maxX = Math.max(ax, bx), minZ = Math.min(az, bz), maxZ = Math.max(az, bz);
+  for (let i = 0; i < BLOCKERS.length; i++) {
+    const b = BLOCKERS[i];
+    const reach = b.halfW + b.halfL;
+    if (b.cx < minX - reach || b.cx > maxX + reach || b.cz < minZ - reach || b.cz > maxZ + reach) continue;
+    // the line in the box's own frame
+    const ex = ax - b.cx, ez = az - b.cz, fx = bx - b.cx, fz = bz - b.cz;
+    const x0 = ex * b.cos - ez * b.sin, z0 = ex * b.sin + ez * b.cos;
+    const dx = (fx * b.cos - fz * b.sin) - x0, dz = (fx * b.sin + fz * b.cos) - z0;
+    let t0 = 0, t1 = best, miss = false;
+    if (Math.abs(dx) < 1e-9) { if (Math.abs(x0) > b.halfW) miss = true; }
+    else {
+      let ta = (-b.halfW - x0) / dx, tb = (b.halfW - x0) / dx;
+      if (ta > tb) { const q = ta; ta = tb; tb = q; }
+      if (ta > t0) t0 = ta;
+      if (tb < t1) t1 = tb;
+    }
+    if (!miss) {
+      if (Math.abs(dz) < 1e-9) { if (Math.abs(z0) > b.halfL) miss = true; }
+      else {
+        let ta = (-b.halfL - z0) / dz, tb = (b.halfL - z0) / dz;
+        if (ta > tb) { const q = ta; ta = tb; tb = q; }
+        if (ta > t0) t0 = ta;
+        if (tb < t1) t1 = tb;
+      }
+    }
+    if (miss || t0 > t1 || t0 <= 0) continue;        // misses, or we are standing inside its footprint
+    const y = ay + (by - ay) * t0;
+    if (y > b.topY + 0.2) continue;                  // goes over the roof
+    if (b.botY !== undefined && y < b.botY - 1) continue;
+    best = t0;
+  }
+  return best;
+}
+
 // what the player stands on. Pass feetY when you have it so a tunnel under a
 // hill does not suck you through the ground, and stairs pick the step you are on.
 export function groundHeightAt(x, z, feetY) {
@@ -993,8 +1158,27 @@ function zoneColor(x, z, h, out) {
     const rn = river.nearest(x, z, 30);
     if (rn && rn.d < 12) out.lerp(_ca.set(0x9c8a62), (1 - smoothstep(4, 12, rn.d)) * 0.7);
   }
+  // Summer in the San Juans, along the Durango & Silverton: meadow and forest floor low down, bare
+  // rock above the trees, snow only on the peaks. (Cliffs are turned to rock afterwards, by their steepness.)
+  const kb = dsBand(x, z);
+  if (kb > 0) {
+    const n = fbm(x * 0.013 + 5, z * 0.013, 2), n2 = fbm(x * 0.05, z * 0.05 + 9, 2);
+    _ca.set(0x64913f).lerp(_cb.set(0x3d6a33), n);
+    const rockK = smoothstep(DS_TREELINE - 25, DS_TREELINE + 25, h + 34 * (n2 - 0.5));
+    if (rockK > 0) _ca.lerp(_cb.set(0x8a8478), rockK);
+    const snowK = smoothstep(262, 296, h + 44 * (n2 - 0.5));
+    if (snowK > 0) _ca.lerp(_cb.set(0xf1f4f7), snowK);
+    out.lerp(_ca, Math.min(1, kb * 1.6));
+    if (dsr) {                                      // wet gravel and rock along the river, round the pool and the lake
+      const rn = dsr.table.nearest(x, z, 26);
+      let wet = rn ? 1 - smoothstep(dsr.halfW + 1, dsr.halfW + 13, rn.d) : 0;
+      for (const p of [dsr.pool, dsr.lake]) wet = Math.max(wet, 1 - smoothstep(p.r, p.r + 14, Math.hypot(x - p.x, z - p.z)));
+      if (wet > 0) out.lerp(_ca.set(0x8d8573).lerp(_cb.set(0x6f6a5e), fbm(x * 0.08, z * 0.08, 2)), wet * 0.9);
+    }
+  }
   return out;
 }
+const DS_TREELINE = 205;
 
 // --- terrain mesh -----------------------------------------------------------
 // The map is big. Tiles inside the old map are built at startup. Tiles out in
@@ -1005,7 +1189,7 @@ const UNLOAD_R2 = 3600 * 3600;
 const HOME = { minX: -4200, maxX: 4200, minZ: -2200, maxZ: 3200 };
 const STEP = 9.13;
 let stream = null;
-let _pineGeo = null;
+let _pineGeo = null, _pineGeoLow = null;
 
 function tileKey(ix, iz) { return ix + '_' + iz; }
 
@@ -1020,6 +1204,75 @@ function overlapsHome(ix, iz) {
   const x0 = WORLD.minX + ix * TILE;
   const z0 = WORLD.minZ + iz * TILE;
   return x0 < HOME.maxX && x0 + TILE > HOME.minX && z0 < HOME.maxZ && z0 + TILE > HOME.minZ;
+}
+
+// --- the ground exactly as it is drawn -------------------------------------------------------
+// The terrain mesh is a fixed grid (about 9 m). Between grid points the drawn ground is a flat triangle,
+// not heightAt(). Whatever must meet the drawn ground exactly (the walls of a tunnel mouth, a rock ledge
+// carrying a track along a cliff) asks here. Heights at the grid points are remembered.
+const _gridH = new Map();
+export function meshHeightAt(x, z) {
+  const tx = Math.floor((x - WORLD.minX) / TILE), tz = Math.floor((z - WORLD.minZ) / TILE);
+  const x0 = WORLD.minX + tx * TILE, z0 = WORLD.minZ + tz * TILE;
+  const x1 = Math.min(WORLD.maxX, x0 + TILE), z1 = Math.min(WORLD.maxZ, z0 + TILE);
+  if (tx < 0 || tz < 0 || x1 <= x0 || z1 <= z0) return heightAt(x, z);
+  const sx = Math.max(1, Math.round((x1 - x0) / STEP)), sz = Math.max(1, Math.round((z1 - z0) / STEP));
+  const dx = (x1 - x0) / sx, dz = (z1 - z0) / sz;
+  const i = Math.min(sx - 1, Math.floor((x - x0) / dx)), j = Math.min(sz - 1, Math.floor((z - z0) / dz));
+  const u = (x - (x0 + i * dx)) / dx, v = (z - (z0 + j * dz)) / dz;
+  const base = (tx * 256 + tz) * 16384;
+  const H = (a, b) => {
+    const key = base + a * 128 + b;
+    let h = _gridH.get(key);
+    if (h === undefined) { h = heightAt(x0 + a * dx, z0 + b * dz); _gridH.set(key, h); }
+    return h;
+  };
+  // each square is two triangles, split from its (x0, z1) corner to its (x1, z0) corner
+  if (u + v <= 1) { const ha = H(i, j); return ha + u * (H(i + 1, j) - ha) + v * (H(i, j + 1) - ha); }
+  const hc = H(i + 1, j + 1);
+  return hc + (1 - u) * (H(i, j + 1) - hc) + (1 - v) * (H(i + 1, j) - hc);
+}
+// the highest and lowest the drawn ground gets within r of a spot (r up to a few metres)
+export function meshRangeAt(x, z, r, out = { lo: 0, hi: 0 }) {
+  let lo = Infinity, hi = -Infinity;
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const h = meshHeightAt(x + a * r, z + b * r); if (h < lo) lo = h; if (h > hi) hi = h; }
+  out.lo = lo; out.hi = hi;
+  return out;
+}
+
+// --- holes in the drawn ground -----------------------------------------------------------------
+// A tunnel mouth cannot be cut into a 9 m grid: the hillside would lie across the rails for a few metres
+// either side of the portal. So each mouth has a box in which the ground is simply not drawn (the portal's
+// own walls and floor are built to fill what that leaves open). Only the nearest few are live at a time.
+export const TERRAIN_HOLES = [];
+export function addTerrainHole(x, y, z, yaw, halfW, halfH, halfL) {
+  const h = { x, y, z, c: Math.cos(yaw), s: Math.sin(yaw), halfW, halfH, halfL, d2: 0 };
+  TERRAIN_HOLES.push(h);
+  return h;
+}
+const _nearHoles = [];
+function nearHoles(x, z) {
+  _nearHoles.length = 0;
+  for (const h of TERRAIN_HOLES) {
+    h.d2 = (h.x - x) * (h.x - x) + (h.z - z) * (h.z - z);
+    if (h.d2 > 1400 * 1400) continue;
+    let k = _nearHoles.length;
+    if (k < HOLE_N) _nearHoles.push(h); else if (h.d2 < _nearHoles[k - 1].d2) _nearHoles[k - 1] = h; else continue;
+    for (k = _nearHoles.length - 1; k > 0 && _nearHoles[k].d2 < _nearHoles[k - 1].d2; k--) { const t = _nearHoles[k]; _nearHoles[k] = _nearHoles[k - 1]; _nearHoles[k - 1] = t; }
+  }
+  const A = GFX_HOLES.a.value, B = GFX_HOLES.b.value;
+  for (let i = 0; i < HOLE_N; i++) {
+    const h = _nearHoles[i];
+    if (h) { A[i].set(h.x, h.y, h.z, h.halfL); B[i].set(h.c, h.s, h.halfW, h.halfH); } else A[i].w = 0;
+  }
+}
+// is this spot of ground inside one of the holes? (nothing is planted there)
+export function inTerrainHole(x, z, pad = 0) {
+  for (const h of TERRAIN_HOLES) {
+    const dx = x - h.x, dz = z - h.z;
+    if (Math.abs(dx * h.s + dz * h.c) < h.halfL + pad && Math.abs(dx * h.c - dz * h.s) < h.halfW + pad) return true;
+  }
+  return false;
 }
 
 function makeTile(ix, iz, core) {
@@ -1047,8 +1300,33 @@ function makeTile(ix, iz, core) {
     const v = 0.93 + 0.14 * fbm(x * 0.11 + 31, z * 0.11, 1);
     colors[i * 3] = _out.r * v; colors[i * 3 + 1] = _out.g * v; colors[i * 3 + 2] = _out.b * v;
   }
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
+  if (x0 < DSB.x1 && x1 > DSB.x0 && z0 < DSB.z1 && z1 > DSB.z0) {
+    // in the Durango & Silverton's mountains, steep ground is bare rock
+    const nor = geo.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      const ny = nor.getY(i);
+      if (ny > 0.82) continue;
+      const x = cx + pos.getX(i), z = cz + pos.getZ(i), kb = dsBand(x, z);
+      if (kb <= 0) continue;
+      const w = (1 - smoothstep(0.6, 0.82, ny)) * Math.min(1, kb * 1.6), v = 0.82 + 0.3 * fbm(x * 0.09, z * 0.09 + 3, 2);
+      _ca.set(0x8f877a).lerp(_cb.set(0x6b6258), fbm(x * 0.021, z * 0.021 + 7, 2));
+      colors[i * 3] += (_ca.r * v - colors[i * 3]) * w; colors[i * 3 + 1] += (_ca.g * v - colors[i * 3 + 1]) * w; colors[i * 3 + 2] += (_ca.b * v - colors[i * 3 + 2]) * w;
+    }
+    // the Silverton mine's fan is waste rock and tailings, not grass
+    if (dsMine && x0 < dsMine.x + dsMine.r && x1 > dsMine.x - dsMine.r && z0 < dsMine.z + dsMine.r && z1 > dsMine.z - dsMine.r) {
+      for (let i = 0; i < pos.count; i++) {
+        const x = cx + pos.getX(i), z = cz + pos.getZ(i), d = Math.hypot(x - dsMine.x, z - dsMine.z);
+        if (d > dsMine.r) continue;
+        const cone = dsMine.top - dsMine.slope * Math.sqrt(d * d + 4), w = 1 - smoothstep(0.1, 1.2, Math.abs(pos.getY(i) - cone));
+        if (w <= 0) continue;
+        const v = 0.8 + 0.34 * fbm(x * 0.13, z * 0.13 + 9, 2);
+        _ca.set(0xa39a86).lerp(_cb.set(0x8f8266), fbm(x * 0.05 + 3, z * 0.05, 2));
+        colors[i * 3] += (_ca.r * v - colors[i * 3]) * w; colors[i * 3 + 1] += (_ca.g * v - colors[i * 3 + 1]) * w; colors[i * 3 + 2] += (_ca.b * v - colors[i * 3 + 2]) * w;
+      }
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, stream.mat);
   mesh.position.set(cx, 0, cz);
@@ -1074,6 +1352,20 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
     if (h < 6 || h > 70 || slopeAt(x, z) > 0.8) continue;
     spots.push([x, z, h, 0.8 + rng() * 0.9, rng() * Math.PI * 2]);
   }
+  if (x0 < DSB.x1 && x1 > DSB.x0 && z0 < DSB.z1 && z1 > DSB.z0) {
+    // the Durango & Silverton's mountains are forest: thick near the line where it is seen, thinner far up
+    for (let n = 0; n < 520; n++) {
+      const x = x0 + rng() * (x1 - x0), z = z0 + rng() * (z1 - z0), roll = rng(), sc = 0.9 + rng() * 1.1, yaw = rng() * Math.PI * 2;
+      if (dsBand(x, z) <= 0.05) continue;
+      const d = dsDistance(x, z);
+      if (roll > (d < 320 ? 1 : d < 800 ? 0.5 : 0.24)) continue;
+      if (fbm(x * 0.006 + 2.2, z * 0.006, 2) < 0.36) continue;       // meadows between the stands
+      if (!siteClear(x, z)) continue;
+      const h = heightAt(x, z);
+      if (h > DS_TREELINE - 12 || slopeAt(x, z) > 1.25) continue;
+      spots.push([x, z, h, sc, yaw]);
+    }
+  }
   if (!spots.length || !_pineGeo) return null;
   const inst = new THREE.InstancedMesh(_pineGeo, TREE_MAT, spots.length);
   const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
@@ -1093,6 +1385,7 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
   inst.castShadow = true;
   inst.receiveShadow = true;
   inst.matrixAutoUpdate = false;
+  if (_pineGeoLow) registerTreeLod(inst, _pineGeo, _pineGeoLow);
   stream.group.add(inst);
   return inst;
 }
@@ -1100,7 +1393,7 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
 function dropTile(key, tile) {
   stream.group.remove(tile.mesh);
   tile.mesh.geometry.dispose();
-  if (tile.trees) stream.group.remove(tile.trees);
+  if (tile.trees) { unregisterTreeLod(tile.trees); stream.group.remove(tile.trees); tile.trees.dispose(); }
   stream.tiles.delete(key);
 }
 
@@ -1144,6 +1437,7 @@ export async function buildTerrain(onTick) {
   const mat = makeTerrainMaterial();
   stream = { group, mat, tiles: new Map(), queue: [], focusX: 400, focusZ: 200 };
   _pineGeo = pineGeometry(41);
+  _pineGeoLow = pineGeometryLow(41);
   const { ix1, iz1 } = tileCounts();
   const jobs = [];
   for (let iz = 0; iz < iz1; iz++) {
@@ -1158,6 +1452,7 @@ export async function buildTerrain(onTick) {
 
 // Call each frame with the camera. Builds one new tile, drops far ones.
 export function updateTerrainStream(x, z) {
+  if (TERRAIN_HOLES.length) nearHoles(x, z);
   if (!stream) return;
   const jump = (x - stream.focusX) * (x - stream.focusX) + (z - stream.focusZ) * (z - stream.focusZ);
   stream.focusX = x;
@@ -1224,6 +1519,7 @@ function siteClear(x, z) {
     const rn = river.nearest(x, z, 20);
     if (rn && rn.d < 13) return false;
   }
+  if (dsr && x < DSB.x1 && x > DSB.x0 && dsWet(x, z, 6)) return false;
   return true;
 }
 
@@ -1241,11 +1537,13 @@ async function scatter(rng, count, accept, onTick) {
   return out;
 }
 
-function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MAT) {
+// lowGeo (trees): the simple far-off model. With it, the stand is cut into
+// smaller pieces and each piece shows the full tree only when you are close.
+function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MAT, lowGeo = null) {
   const root = new THREE.Group();
   if (!spots.length) return root;
   const geo = parts.isBufferGeometry ? parts : mergeParts(parts);
-  const CHUNK = 700;
+  const CHUNK = lowGeo ? 400 : 700;
   const buckets = new Map();
   const q = new THREE.Quaternion(), e = new THREE.Euler();
   const pos = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1275,6 +1573,7 @@ function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MA
     inst.computeBoundingSphere();
     inst.castShadow = true;
     inst.receiveShadow = true;
+    if (lowGeo) registerTreeLod(inst, geo, lowGeo);
     root.add(inst);
   }
   return root;
@@ -1299,7 +1598,7 @@ export async function buildScenery(onTick) {
     if (smoothstep(450, 850, -x) < 0.55) return false;
     return h > 6 && h < 50 && slopeAt(x, z) < 0.85;
   }, onTick);
-  group.add(makeInstanced(pineGeometry(7), pines, rng, 0.8, 1.7, TREE_MAT));
+  group.add(makeInstanced(pineGeometry(7), pines, rng, 0.8, 1.7, TREE_MAT, pineGeometryLow(7)));
 
   const oakParts = [
     { geo: new THREE.CylinderGeometry(0.4, 0.55, 2.2, 6), color: 0x6b4a2c, y: 1.1 },
@@ -1314,7 +1613,10 @@ export async function buildScenery(onTick) {
     if (z > 850 || z < -850) return false;
     return smoothstep(450, 850, x) > 0.6 && slopeAt(x, z) < 0.5;
   }, onTick);
-  group.add(makeInstanced(broadleafGeometry(19, { height: 2.6, spread: 3.3, dark: 0x1f3a19, light: 0x5d8a3a }), oaks, rng, 0.8, 1.5, TREE_MAT));
+  {
+    const o = { height: 2.6, spread: 3.3, dark: 0x1f3a19, light: 0x5d8a3a };
+    group.add(makeInstanced(broadleafGeometry(19, o), oaks, rng, 0.8, 1.5, TREE_MAT, broadleafGeometryLow(19, o)));
+  }
 
   // lush cottonwoods along the riverbanks — the relaxing part
   if (river) {
@@ -1328,7 +1630,8 @@ export async function buildScenery(onTick) {
       const rn = river.nearest(x, z, 70);
       return !!rn && rn.d > 14 && rn.d < 60 && slopeAt(x, z) < 0.7;
     }, onTick);
-    group.add(makeInstanced(broadleafGeometry(23, { height: 3.6, spread: 3.8, dark: 0x2a4a1e, light: 0x79a24a }), cottonwoods, rng, 0.9, 1.7, TREE_MAT));
+    const o = { height: 3.6, spread: 3.8, dark: 0x2a4a1e, light: 0x79a24a };
+    group.add(makeInstanced(broadleafGeometry(23, o), cottonwoods, rng, 0.9, 1.7, TREE_MAT, broadleafGeometryLow(23, o)));
   }
 
   const cactusParts = [

@@ -93,10 +93,24 @@ if (m === 'human') {
   const names = (Q.get('k') || 'buildGenesis').split(',');
   let x = 0;
   const built = [];
-  for (const name of names) {
+  // r=<id> builds a whole train from the themed-train list in stock8.js (r=? lists the ids in the console)
+  if (Q.get('r')) {
+    const s8 = await import('../src/stock8.js');
+    const all = [...(s8.NEW_TRAIN_ROSTER || []), ...(s8.NY_SPECIAL_ROSTER || [])];
+    const def = all.find((d) => d.id === Q.get('r'));
+    if (!def) console.warn('ids: ' + all.map((d) => d.id).join(' '));
+    else for (const car of def.make()) {
+      const g = car.group || car, len = car.length || 16;
+      g.position.set(0, 0, -(x + len / 2)); x += len + 1;
+      scene.add(g); built.push(car);
+    }
+    names.length = 0;
+  }
+  for (const spec of names) {
+    const [name, arg] = spec.split(':');             // "buildSuperliner:sleeper" passes 'sleeper' to the builder
     const fn = mods.map((md) => md[name]).find(Boolean);
     if (!fn) { console.warn('no builder', name); continue; }
-    const car = fn();
+    const car = arg != null ? fn(arg) : fn();
     const g = car.group || car;
     const len = car.length || 16;
     g.position.set(0, 0, -(x + len / 2)); x += len + (Number(Q.get('gap')) || 0);
@@ -110,6 +124,22 @@ if (m === 'human') {
     const H = Math.max(3.2, x / asp / 2 + 0.6);
     cam = new THREE.OrthographicCamera(-H * asp, H * asp, H * 1.25, -H * 0.75, 0.1, 400);
     cam.position.set(80, 2, mid); cam.lookAt(0, 2, mid);
+  } else if (view === 'front') {                     // nearly head on, a little to one side
+    cam = new THREE.PerspectiveCamera(18, asp, 0.1, 600);
+    cam.position.set(4.5, 3.0, 26); cam.lookAt(0, 2.1, 0);
+  } else if (view === 'inside') {                    // standing in the aisle of the first car, at eye height
+    const it = built[0] && built[0].interior;
+    cam = new THREE.PerspectiveCamera(72, asp, 0.05, 600);
+    const z0 = -built[0].length / 2;
+    cam.position.set(Number(Q.get('ix')) || 0, (it ? it.floorY + (it.eye || 1.5) : 3), z0 + (Number(Q.get('iz')) || -4.5));
+    cam.lookAt((Number(Q.get('lx')) || 0), cam.position.y - 0.25, z0 + 6);
+  } else if (view === 'nose') {                      // close on the front of the first one, from track side
+    cam = new THREE.PerspectiveCamera(30, asp, 0.1, 600);
+    cam.position.set(Number(Q.get('cx')) || 5.6, Number(Q.get('cy')) || 2.5, Number(Q.get('cz')) || 8.5); cam.lookAt(0, 2.2, -3);
+  } else if (view === 'rear') {                      // from behind and above
+    cam = new THREE.PerspectiveCamera(28, asp, 0.1, 600);
+    const d = Math.max(16, x * 0.85);
+    cam.position.set(-d * 0.6, d * 0.3 + 2.5, -x - 5 - d * 0.3); cam.lookAt(0, 1.8, mid * 1.1);
   } else {
     cam = new THREE.PerspectiveCamera(28, asp, 0.1, 600);
     const d = Math.max(16, x * 0.85);

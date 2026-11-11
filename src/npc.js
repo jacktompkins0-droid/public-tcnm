@@ -1,5 +1,6 @@
 // npc.js — automatic trains: cruise the loop, stop at stations, keep spacing
 import { clamp, wrap } from './util.js';
+import { followCap } from './traffic.js';
 
 const ACCEL = 0.45;
 
@@ -40,17 +41,7 @@ export class NpcController {
     // we rejoin a line that has stops. Indexing this.stops[...] below would
     // otherwise throw every frame.
     if (!this.stops.length) {
-      let target = this.cruise;
-      for (const other of allTrains) {
-        if (other === train || other.track !== train.track) continue;
-        const gap = train.track.open
-          ? other.sRear - train.sFront
-          : wrap(other.sRear - train.sFront, L);
-        if (gap >= 0 && gap < 220) {
-          target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
-          if (gap < 32) target = 0;
-        }
-      }
+      const target = Math.min(this.cruise, this.capAhead(allTrains));
       const a = clamp((target - train.v) * 0.6, -1.1, ACCEL);
       train.v = clamp(train.v + a * dt, 0, this.cruise);
       train.update(dt);
@@ -82,15 +73,7 @@ export class NpcController {
         if (d > 30 && d < bestD) { bestD = d; bestI = i; }
       }
       if (bestI < 0) {
-        let target = this.cruise;
-        for (const other of allTrains) {
-          if (other === train || other.track !== train.track) continue;
-          const gap = other.sRear - train.sFront;
-          if (gap >= 0 && gap < 220) {
-            target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
-            if (gap < 32) target = 0;
-          }
-        }
+        const target = Math.min(this.cruise, this.capAhead(allTrains));
         const a = clamp((target - train.v) * 0.6, -1.1, ACCEL);
         train.v = clamp(train.v + a * dt, 0, this.cruise);
         train.update(dt);
@@ -109,6 +92,9 @@ export class NpcController {
     const arrived = !leaving && (open
       ? dist < 1.4 && dist > -6
       : (dist < 1.4 || dist > L - 40));
+    // A train with one stop on a loop is pulling away from the very stop it is aiming
+    // for: that stop is a whole lap ahead, not zero metres (it used to sit there forever).
+    if (leaving && !open && dist < 80) dist += L;
     if (arrived) {
       train.sFront = stopS;
       train.v = 0;
@@ -118,26 +104,37 @@ export class NpcController {
       return;
     }
 
-    // braking curve into the station
-    let target = Math.min(this.cruise, Math.sqrt(2 * ACCEL * Math.max(0, dist - 2)));
+    // braking curve into the station; creep the last metre so a train that had to
+    // stop short behind another one still reaches the mark
+    let target = Math.min(this.cruise, Math.max(0.6, Math.sqrt(2 * ACCEL * Math.max(0, dist - 2))));
 
     // keep distance from any train ahead (including the player's)
-    for (const other of allTrains) {
-      if (other === train || other.track !== train.track) continue;
-      const gap = open
-        ? other.sRear - train.sFront
-        : wrap(other.sRear - train.sFront, L);
-      if (gap >= 0 && gap < 220) {
-        target = Math.min(target, Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)) , Math.abs(other.v) + Math.sqrt(2 * ACCEL * Math.max(0, gap - 30)));
-        if (gap < 32) target = 0;
-      }
-    }
+    target = Math.min(target, this.capAhead(allTrains));
 
     const a = clamp((target - train.v) * 0.6, -1.1, ACCEL);
     train.v = clamp(train.v + a * dt, 0, this.cruise);
     train.update(dt);
   }
 
+  // The fastest this train may go because of what is ahead of it. main.js plugs in
+  // NpcController.lookAhead (traffic.js), which sees through switches and joins;
+  // without it (test pages) only trains on the same table count.
+  capAhead(allTrains) {
+    const train = this.train;
+    if (NpcController.lookAhead) return followCap(NpcController.lookAhead(train));
+    const L = train.track.L, open = !!train.track.open;
+    let gap = Infinity, v = 0;
+    for (const other of allTrains || []) {
+      if (other === train || other.track !== train.track) continue;
+      let lead = other.sFront - train.sFront;
+      if (open) { if (lead < 0) continue; } else lead = wrap(lead, L);
+      if (lead - other.length < gap) { gap = lead - other.length; v = other.v; }
+    }
+    return followCap({ gap, v, auto: false, hold: Infinity });
+  }
+
   // true if stopped at a station (safe to board)
   get isBoardable() { return this.state === 'dwell' || Math.abs(this.train.v) < 0.5; }
 }
+
+NpcController.lookAhead = null;

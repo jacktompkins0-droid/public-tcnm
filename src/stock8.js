@@ -6,6 +6,10 @@ import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, 
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { taperBoxGeo, roofGeo, wedgeGeo } from './shapes.js';
+import { buildRoadDiesel } from './roaddiesel.js';
+import { buildFUnitIn, buildCoachIn } from './superchief.js';
+import { buildSteamIn, buildTenderIn } from './steamer.js';
+import { buildBoxcar, buildCoveredHopper, buildTankCar, buildFlatCar, buildCaboose, buildGondola } from './freightcars.js';
 
 const BLACK = 0x232326;
 const DARK = 0x3a3a3e;
@@ -50,161 +54,27 @@ function buildThemeLoco({
   style = 'sd',
   name = 'loco',
 } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const str = stripe != null ? stripe : accent;
-  const parts = [];
-
-  if (style === 'switcher') {
-    // short center-cab switcher
-    parts.push(
-      { geo: B(2.4, 0.35, 8.5), color: body, y: 1.0 },
-      { geo: B(2.46, 0.16, 8.52), color: str, y: 0.8 },
-      { geo: B(2.3, 2.3, 2.4), color: body, y: 2.35, z: 0 },
-      { geo: B(2.34, 0.7, 1.8), color: GLASS, y: 2.85, z: 0 },
-      { geo: roofGeo(2.4, 0.22, 2.5), color: roof, y: 3.55, z: 0 },
-      { geo: B(2.0, 1.5, 2.4), color: body, y: 1.95, z: 2.8 },
-      { geo: B(2.0, 1.5, 2.4), color: body, y: 1.95, z: -2.8 },
-      { geo: B(0.6, 0.28, 0.18), color: HEADLIGHT, y: 1.55, z: 4.15 },
-      { geo: B(0.6, 0.28, 0.18), color: HEADLIGHT, y: 1.55, z: -4.15 },
-      { geo: B(1.6, 0.7, 2.8), color: BLACK, y: 0.5 },
-    );
-    group.add(bodyMesh(parts));
-    addBogie(group, wheels, 2.6, 0.4);
-    addBogie(group, wheels, -2.6, 0.4);
-    return {
-      group, wheels, length: 9, bogieSpacing: 5.2, topY: 3.6,
-      stack: new THREE.Vector3(0, 3.5, 0), smokeType: 'diesel', isLoco: true,
-      cabPos: new THREE.Vector3(0, 3.1, 0),
-      _theme: name,
-    };
-  }
-
-  if (style === 'streamliner') {
-    // bullet-ish passenger loco
-    parts.push(
-      { geo: B(2.6, 0.4, 14), color: body, y: 1.1 },
-      { geo: B(2.66, 0.18, 14.02), color: str, y: 0.88 },
-      { geo: B(2.5, 2.2, 10), color: body, y: 2.4, z: -0.5 },
-      { geo: roofGeo(2.54, 0.3, 10), color: roof, y: 3.55, z: -0.5 },
-      { geo: wedgeGeo(2.5, 2.2, 2.2), color: body, y: 2.4, z: 5.9 },
-      { geo: B(2.2, 0.8, 0.15), color: GLASS, y: 2.9, z: 6.7, rx: -0.25 },
-      { geo: B(1.8, 0.35, 0.2), color: HEADLIGHT, y: 2.0, z: 7.0 },
-      { geo: B(2.54, 0.55, 9.5), color: str, y: 1.55, z: -0.5 }, // belt stripe
-      { geo: B(1.8, 0.9, 4), color: BLACK, y: 0.55, z: -1 },
-    );
-    group.add(bodyMesh(parts));
-    addBogie(group, wheels, 4.5, 0.42);
-    addBogie(group, wheels, -4.5, 0.42);
-    return {
-      group, wheels, length: 14.5, bogieSpacing: 9, topY: 3.7,
-      stack: new THREE.Vector3(0, 3.7, -2), smokeType: 'diesel', isLoco: true,
-      cabPos: new THREE.Vector3(0, 3.2, 5.2),
-      _theme: name,
-    };
-  }
-
-  if (style === 'boxcab') {
-    // electric boxcab
-    parts.push(
-      { geo: B(2.5, 0.4, 11), color: body, y: 1.05 },
-      { geo: B(2.5, 2.6, 10.2), color: body, y: 2.5 },
-      { geo: roofGeo(2.54, 0.28, 10.2), color: roof, y: 3.85 },
-      { geo: B(2.54, 0.9, 2.2), color: GLASS, y: 2.9, z: 3.6 },
-      { geo: B(2.54, 0.9, 2.2), color: GLASS, y: 2.9, z: -3.6 },
-      { geo: B(2.56, 0.25, 10.3), color: str, y: 1.75 },
-      { geo: B(0.8, 0.35, 0.2), color: HEADLIGHT, y: 2.0, z: 5.2 },
-      { geo: B(0.8, 0.35, 0.2), color: HEADLIGHT, y: 2.0, z: -5.2 },
-      { geo: C(0.15, 1.4, 8), color: SILVER, y: 4.4, z: 0 }, // pantograph stub
-      { geo: B(1.4, 0.15, 2.5), color: DARK, y: 5.0 },
-      { geo: B(1.7, 0.8, 3), color: BLACK, y: 0.55 },
-    );
-    group.add(bodyMesh(parts));
-    addBogie(group, wheels, 3.6, 0.4);
-    addBogie(group, wheels, -3.6, 0.4);
-    return {
-      group, wheels, length: 11.5, bogieSpacing: 7.2, topY: 5.1,
-      stack: new THREE.Vector3(0, 4.2, 0), smokeType: 'diesel', isLoco: true,
-      cabPos: new THREE.Vector3(0, 3.3, 3.6),
-      _theme: name,
-    };
-  }
-
-  // default SD road diesel
-  const L = style === 'cowcalf' ? 10 : 13;
-  parts.push(
-    { geo: B(2.5, 0.4, L), color: body, y: 1.05 },
-    { geo: B(2.56, 0.18, L + 0.02), color: str, y: 0.84 },
-    { geo: B(2.0, 1.95, L * 0.65), color: body, y: 2.25, z: -L * 0.12 },
-    { geo: roofGeo(2.04, 0.25, L * 0.64), color: roof, y: 3.25, z: -L * 0.12 },
-    { geo: B(2.5, 2.4, 1.8), color: body, y: 2.45, z: L * 0.28 },
-    { geo: B(2.54, 0.7, 1.3), color: GLASS, y: 2.95, z: L * 0.28 },
-    { geo: roofGeo(2.56, 0.25, 2.0), color: roof, y: 3.7, z: L * 0.28 },
-    { geo: taperBoxGeo(2.0, 1.6, 1.7, 1.3, 1.3), color: accent, y: 1.9, z: L * 0.42 },
-    { geo: B(0.7, 0.3, 0.2), color: HEADLIGHT, y: 1.55, z: L * 0.48 },
-    { geo: B(1.7, 0.85, 3.2), color: BLACK, y: 0.55 },
-    { geo: C(0.42, 0.2, 12), color: DARK, y: 3.45, z: -L * 0.22 },
-    { geo: C(0.3, 0.24, 10), color: 0x202024, y: 3.47, z: -L * 0.22 },
-    { geo: C(0.22, 0.5, 8), color: BLACK, y: 3.5, z: L * 0.05 },
-  );
-  // second accent stripe along hood
-  parts.push({ geo: B(2.04, 0.35, L * 0.62), color: str, y: 2.0, z: -L * 0.12 });
-  for (const s of [-1, 1]) {
-    parts.push({ geo: B(0.05, 0.05, L * 0.62), color: accent, x: s * 1.18, y: 1.95, z: -L * 0.12 });
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARK, x: s * 1.05, y: 0.62, z: L * 0.38 });
-    parts.push({ geo: B(0.55, 0.4, 0.5), color: DARK, x: s * 1.05, y: 0.62, z: -L * 0.42 });
-  }
-  group.add(bodyMesh(parts));
-  const bog = L * 0.32;
-  addBogie(group, wheels, bog, 0.44);
-  addBogie(group, wheels, -bog, 0.44);
-  return {
-    group, wheels, length: L, bogieSpacing: bog * 2, topY: 3.7,
-    stack: new THREE.Vector3(0, 3.7, L * 0.05), smokeType: 'diesel', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.3, L * 0.28),
-    _theme: name,
-  };
+  // every themed engine is one of the real shapes in the train's own colours
+  const number = String(100 + (themeSeq++ * 53) % 880);
+  let car;
+  if (style === 'streamliner') car = buildFUnitIn({ body, accent: stripe != null ? stripe : accent, number });
+  else if (style === 'switcher' || style === 'cowcalf') car = buildRoadDiesel({ length: 10.4, bogieSpacing: 6.4, color: body, accent, number });
+  else if (style === 'boxcab') car = buildRoadDiesel({ length: 12, bogieSpacing: 8, color: body, accent, cab: 'wide', number });
+  else car = buildRoadDiesel({ length: 12.6, bogieSpacing: 8.4, color: body, accent, number });
+  car._theme = name;
+  return car;
 }
+let themeSeq = 0;
 
 // steam-ish tourist loco (short boiler, fun colors)
 function buildThemeSteam({ body = 0x2e5d3e, cab = 0xc9a23f, boiler = BLACK, name = 'steam' } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.2, 0.35, 11), color: BLACK, y: 0.95 },
-    { geo: C(0.95, 6.5, 14), color: boiler, y: 2.1, z: -0.8, rx: Math.PI / 2 },
-    { geo: B(2.4, 2.4, 2.2), color: cab, y: 2.5, z: 3.6 },
-    { geo: B(2.44, 0.8, 1.5), color: GLASS, y: 3.1, z: 3.6 },
-    { geo: roofGeo(2.5, 0.3, 2.4), color: ROOF, y: 3.8, z: 3.6 },
-    { geo: C(0.35, 1.2, 10), color: BLACK, y: 3.5, z: -2.8 }, // stack
-    { geo: C(0.55, 0.35, 10), color: body, y: 4.05, z: -2.8 },
-    { geo: B(0.5, 0.35, 0.2), color: HEADLIGHT, y: 2.4, z: -4.5 },
-    { geo: B(1.6, 1.0, 1.8), color: body, y: 1.6, z: -3.8 }, // pilot deck
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.2, 0.45);
-  addBogie(group, wheels, -2.8, 0.5);
-  return {
-    group, wheels, length: 12, bogieSpacing: 6, topY: 4.1,
-    stack: new THREE.Vector3(0, 4.2, -2.8), smokeType: 'steam', isLoco: true,
-    cabPos: new THREE.Vector3(0, 3.4, 3.6),
-    _theme: name,
-  };
+  const car = buildSteamIn({ boiler, cab });
+  car._theme = name;
+  return car;
 }
 
 function buildThemeTender({ body = 0x3a3a3e, accent = GOLD } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.3, 0.35, 7), color: BLACK, y: 0.95 },
-    { geo: B(2.4, 2.0, 6.4), color: body, y: 2.15 },
-    { geo: B(2.2, 0.9, 2.4), color: DARK, y: 2.6, z: 1.5 }, // water
-    { geo: B(2.44, 0.2, 6.5), color: accent, y: 1.2 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.2, 0.36);
-  addBogie(group, wheels, -2.2, 0.36);
-  return { group, wheels, length: 7.5, bogieSpacing: 4.4, topY: 3.2 };
+  return buildTenderIn({ body, accent });
 }
 
 // passenger coach with body/window/roof colors
@@ -215,142 +85,31 @@ function buildThemeCoach({
   stripe = null,
   length = 12,
 } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const L = length;
-  const parts = [
-    { geo: B(2.5, 0.35, L), color: BLACK, y: 1.0 },
-    { geo: B(2.55, 2.2, L - 0.4), color: body, y: 2.3 },
-    { geo: B(2.6, 0.7, L - 1.0), color: window, y: 2.65 },
-    { geo: roofGeo(2.58, 0.28, L - 0.3), color: roof, y: 3.5 },
-  ];
-  if (stripe != null) parts.push({ geo: B(2.58, 0.28, L - 0.5), color: stripe, y: 1.55 });
-  // doors
-  for (const z of [L * 0.28, -L * 0.28]) {
-    parts.push({ geo: B(2.62, 1.6, 0.9), color: DARK, y: 2.1, z });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, L * 0.28, 0.36);
-  addBogie(group, wheels, -L * 0.28, 0.36);
-  return {
-    group, wheels, length: L, bogieSpacing: L * 0.56, topY: 3.6,
-    seat: { x: 0.9, y: 1.5, z: 0 },
-  };
+  return buildCoachIn({ body, stripe, roof });
 }
 
 function buildThemeBox({ body = 0x7a3b2e, roof = ROOF, door = DARK } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 9), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 2.4, 8.4), color: body, y: 2.35 },
-    { geo: B(2.54, 0.25, 8.5), color: roof, y: 3.6 },
-    { geo: B(0.15, 2.1, 2.4), color: door, x: 1.28, y: 2.3 },
-    { geo: B(0.15, 2.1, 2.4), color: door, x: -1.28, y: 2.3 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.8, 0.36);
-  addBogie(group, wheels, -2.8, 0.36);
-  return { group, wheels, length: 9.5, bogieSpacing: 5.6, topY: 3.7 };
+  return buildBoxcar(body);
 }
 
 function buildThemeHopper({ body = 0x5a6a7a, accent = GOLD } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 8), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 2.0, 7.4), color: body, y: 2.45 },
-    { geo: roofGeo(2.5, 0.28, 7.4), color: accent, y: 3.45 },
-  ];
-  for (const z of [-2.2, 0, 2.2]) {
-    parts.push({ geo: B(0.9, 0.16, 1.2), color: SILVER, y: 3.66, z });
-    parts.push({ geo: taperBoxGeo(1.6, 1.5, 0.6, 0.6, 0.75), color: DARK, y: 1.45, z, rx: Math.PI });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.7, 0.36);
-  addBogie(group, wheels, -2.7, 0.36);
-  return { group, wheels, length: 8.5, bogieSpacing: 5.4, topY: 3.7 };
+  return buildCoveredHopper(body);
 }
 
 function buildThemeTank({ body = 0xb8bcc4, ends = DARK } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.2, 0.3, 9), color: BLACK, y: 1.0 },
-    { geo: C(1.15, 7.5, 14), color: body, y: 2.35, rx: Math.PI / 2 },
-    { geo: C(1.18, 0.35, 12), color: ends, y: 2.35, z: 3.6, rx: Math.PI / 2 },
-    { geo: C(1.18, 0.35, 12), color: ends, y: 2.35, z: -3.6, rx: Math.PI / 2 },
-    { geo: C(0.35, 0.5, 10), color: SILVER, y: 3.6 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.9, 0.36);
-  addBogie(group, wheels, -2.9, 0.36);
-  return { group, wheels, length: 9.5, bogieSpacing: 5.8, topY: 3.7 };
+  return buildTankCar(body);
 }
 
 function buildThemeFlat({ deck = 0x6b4f2e, load = null, loadColor = 0x888888 } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.5, 0.35, 10), color: BLACK, y: 1.0 },
-    { geo: B(2.55, 0.25, 9.6), color: deck, y: 1.25 },
-  ];
-  if (load === 'crates') {
-    for (const z of [-2.5, 0, 2.5]) {
-      parts.push({ geo: B(1.8, 1.4, 2.0), color: loadColor, y: 2.1, z });
-    }
-  } else if (load === 'logs') {
-    for (let i = 0; i < 5; i++) {
-      parts.push({ geo: C(0.35, 8.5, 8), color: 0x6e5236, y: 1.7 + (i % 2) * 0.4, z: 0, rx: Math.PI / 2, x: -0.6 + i * 0.3 });
-    }
-  } else if (load === 'containers') {
-    parts.push({ geo: B(2.3, 2.2, 4.2), color: loadColor, y: 2.4, z: 2 });
-    parts.push({ geo: B(2.3, 2.2, 4.2), color: 0x1f5fd6, y: 2.4, z: -2 });
-  } else if (load === 'cars') {
-    for (const z of [-2.2, 2.2]) {
-      parts.push({ geo: B(1.6, 0.7, 3.2), color: loadColor, y: 1.9, z });
-      parts.push({ geo: B(1.4, 0.5, 1.4), color: 0x1a2030, y: 2.4, z });
-    }
-  } else if (load === 'dome') {
-    parts.push({ geo: C(1.3, 2.5, 12), color: loadColor, y: 2.6 });
-  }
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.2, 0.36);
-  addBogie(group, wheels, -3.2, 0.36);
-  return { group, wheels, length: 10.5, bogieSpacing: 6.4, topY: load ? 3.8 : 1.5 };
+  return buildFlatCar({ deck, load, loadColor });
 }
 
 function buildThemeCaboose({ body = 0xb5261e, roof = ROOF, cupola = 0x8f1d16 } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 7), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 2.1, 6.4), color: body, y: 2.25 },
-    { geo: B(2.0, 1.2, 2.0), color: cupola, y: 3.7 },
-    { geo: B(2.04, 0.55, 1.5), color: GLASS, y: 3.95 },
-    { geo: roofGeo(2.54, 0.25, 6.5), color: roof, y: 3.35 },
-    { geo: B(0.5, 0.25, 0.15), color: HEADLIGHT, y: 2.0, z: 3.3 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.0, 0.34);
-  addBogie(group, wheels, -2.0, 0.34);
-  return { group, wheels, length: 7.5, bogieSpacing: 4, topY: 4.3, seat: { x: 0.7, y: 1.5, z: 0 } };
+  return buildCaboose(body);
 }
 
 function buildThemeDomeCar({ body = SILVER, dome = GLASS } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.5, 0.35, 12), color: BLACK, y: 1.0 },
-    { geo: B(2.55, 2.0, 11.4), color: body, y: 2.2 },
-    { geo: B(2.2, 1.3, 5), color: dome, y: 3.5 },
-    { geo: roofGeo(2.3, 0.35, 5.2), color: 0x7ec8e8, y: 4.25 },
-    { geo: B(2.58, 0.6, 10), color: 0x1a2030, y: 2.5 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 3.6, 0.36);
-  addBogie(group, wheels, -3.6, 0.36);
-  return { group, wheels, length: 12.5, bogieSpacing: 7.2, topY: 4.4, seat: { x: 0.8, y: 1.5, z: 0 } };
+  return buildCoachIn({ body, dome: true });
 }
 
 // =============================================================================
@@ -776,20 +535,7 @@ const T = {
 
 // gondola helper used by a few themes
 function buildThemeGond({ c = 0x5a5a60 } = {}) {
-  const group = new THREE.Group();
-  const wheels = [];
-  const parts = [
-    { geo: B(2.4, 0.3, 9), color: BLACK, y: 1.0 },
-    { geo: B(2.5, 1.4, 8.5), color: c, y: 1.9 },
-    { geo: B(2.5, 0.2, 0.25), color: DARK, y: 2.65, z: 4.1 },
-    { geo: B(2.5, 0.2, 0.25), color: DARK, y: 2.65, z: -4.1 },
-    { geo: B(0.2, 1.2, 8.5), color: DARK, x: 1.15, y: 1.9 },
-    { geo: B(0.2, 1.2, 8.5), color: DARK, x: -1.15, y: 1.9 },
-  ];
-  group.add(bodyMesh(parts));
-  addBogie(group, wheels, 2.9, 0.36);
-  addBogie(group, wheels, -2.9, 0.36);
-  return { group, wheels, length: 9.5, bogieSpacing: 5.8, topY: 2.8 };
+  return buildGondola(c);
 }
 
 // =============================================================================

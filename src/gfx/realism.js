@@ -322,7 +322,46 @@ export function initRealism({ renderer, scene, camera, sun }) {
     GFX_LIGHT.amb.value.copy(fog.color).lerp(tmpC.setRGB(1, 1, 1), 0.25).multiplyScalar(0.55 + 0.25 * day);
   }
 
+  // ---- keeping it smooth ---------------------------------------------------------
+  // The game times its own frames. When they run slow it first draws the
+  // picture at a lower resolution (the biggest saving there is, and hard to
+  // see on a moving picture), and if that is not enough it switches the
+  // ambient-occlusion pass off. When there is speed to spare it turns them
+  // back up — never past what the chosen quality level allows.
+  const maxRatio = renderer.getPixelRatio();
+  const RATIO_MIN = Math.min(0.6, maxRatio);
+  let ratio = maxRatio, lastStamp = 0, acc = 0, frames = 0, slowRuns = 0, fastRuns = 0;
+  function applyRatio() {
+    renderer.setPixelRatio(ratio);
+    resize();
+  }
+  function govern() {
+    const now = performance.now();
+    const real = (now - lastStamp) / 1000;
+    lastStamp = now;
+    if (!(real > 0) || real > 0.25) return;        // a pause (hidden tab, a loading stall) is not a slow frame
+    acc += real; frames++;
+    if (acc < 1.5) return;
+    const ft = acc / frames;
+    acc = 0; frames = 0;
+    if (ft > 1 / 40) {                             // under 40 frames a second: give something up
+      fastRuns = 0; slowRuns++;
+      if (ratio > RATIO_MIN + 0.01) {
+        ratio = Math.max(RATIO_MIN, ratio * (ft > 1 / 25 ? 0.75 : 0.87));
+        applyRatio();
+      } else if (gtao && gtao.enabled && slowRuns > 2) gtao.enabled = false;
+    } else if (ft < 1 / 57) {                      // a steady 60: there may be room to give it back
+      slowRuns = 0;
+      if (++fastRuns >= 4) {
+        fastRuns = 0;
+        if (gtao && !gtao.enabled) gtao.enabled = true;
+        else if (ratio < maxRatio - 0.01) { ratio = Math.min(maxRatio, ratio * 1.1); applyRatio(); }
+      }
+    } else { slowRuns = 0; fastRuns = 0; }
+  }
+
   function render(dt) {
+    govern();
     composer.render(dt);
   }
 
@@ -360,6 +399,7 @@ export function initRealism({ renderer, scene, camera, sun }) {
     render,
     topDown,
     snap,
+    perf: () => ({ resolution: +ratio.toFixed(2), ofMax: +maxRatio.toFixed(2), occlusion: gtao ? gtao.enabled : false }),
     sky,
     composer,
     sunDirection: sunDir,

@@ -19,12 +19,15 @@ const RAIN_FALL = 14;       // m/s
 const SHOWER_LEN = 35;      // seconds
 const SHOWER_GAP_MIN = 200, SHOWER_GAP_MAX = 400;
 
-const CYCLE = 1200;         // 20-minute day/night cycle
+export const CYCLE = 7680;  // a 128-minute day: 64 minutes of daylight, then 64 of night. Long enough for the Durango &
+                            // Silverton's day trains to go up and be home by dark, and for its night freight (and now
+                            // and then a night special) to do the same before morning.
+const DAWN_T = 0.014, DUSK_T = 0.5137;   // the moments night turns to day and day to night (where nightness crosses 0.55)
 const FADE_RATE = 0.5;      // snow/rain opacity fade: 1/2s
 
-// dusk transition centred at t=0.7375, dawn at t=0.0375, each ~90s wide
+// dawn over the first 3% of the cycle, dusk from 49.5% to 53%: day and night are the same length
 function dayness(t) {
-  return smoothstep(0.0, 0.075, t) * (1 - smoothstep(0.7, 0.775, t));
+  return smoothstep(0.0, 0.03, t) * (1 - smoothstep(0.495, 0.53, t));
 }
 
 function mod(a, m) { return ((a % m) + m) % m; }
@@ -149,7 +152,7 @@ export function buildWeather(scene, { sun }) {
   scene.add(moon);
 
   // --- sky mode: 'auto' follows the 20-min clock; the rest pin the hour ---
-  const MODE_T = { day: 0.4, sunset: 0.7375, night: 0.875 };
+  const MODE_T = { day: 0.27, sunset: 0.5125, night: 0.78 };
   let skyMode = 'auto';
   try {
     const sv = localStorage.getItem('tcnm_sky');
@@ -163,12 +166,13 @@ export function buildWeather(scene, { sun }) {
   const _yAxis = new THREE.Vector3(0, 1, 0);
 
   // --- runtime state ---
-  let clock = CYCLE * 0.25;                           // start mid-morning, full daylight
+  let clock = CYCLE * 0.035;                          // start early in the morning, full daylight
   let t = mod(clock / CYCLE, 1);
   let snowFade = 0, rainFade = 0;
   let showerActive = false, showerLeft = 0;
   let rainTimer = SHOWER_GAP_MIN + Math.random() * (SHOWER_GAP_MAX - SHOWER_GAP_MIN);
   let dayNow = 1;                                     // latest dayness; nightlife.js reads 1 - this
+  let summerAt = null;                                // (x, z) -> how much it is summer there: no snowfall
 
   function moveField(f, count, halfXZ, sizeXZ, y0, ySpan, dt, px, py, pz, swayX) {
     const pos = f.pos, vel = f.vel;
@@ -200,7 +204,7 @@ export function buildWeather(scene, { sun }) {
     const px = playerPos.x, py = playerPos.y, pz = playerPos.z;
 
     // ----- snow (Colorado mountains only) -----
-    const snowTarget = px < SNOW_X ? 1 : 0;
+    const snowTarget = px < SNOW_X && !(summerAt && summerAt(px, pz) > 0.15) ? 1 : 0;   // (it is summer along the Durango & Silverton)
     snowFade = clamp(snowFade + Math.sign(snowTarget - snowFade) * FADE_RATE * dt, 0, 1);
     if (snowTarget === 1 && snowFade > 0.999) snowFade = 1;
     snowMat.opacity = snowFade * 0.9;
@@ -279,6 +283,9 @@ export function buildWeather(scene, { sun }) {
     get skyMode() { return skyMode; },
     get dayness() { return dayness(t); },   // 1 = full daylight … 0 = deep night
     get nightness() { return clamp(1 - dayNow, 0, 1); },  // 0 = day … 1 = full dark
+    // seconds until the next morning (null while the sky is held at one hour), and until the next evening
+    get toDawn() { return skyMode === 'auto' ? mod(1 + DAWN_T - t, 1) * CYCLE : null; },
+    get toDusk() { return skyMode === 'auto' ? mod(1 + DUSK_T - t, 1) * CYCLE : null; },
     get snowing() { return snowFade > 0.05; },
     get raining() { return rainFade > 0.05; },
   };
@@ -293,5 +300,11 @@ export function buildWeather(scene, { sun }) {
     return setSky(order[(order.indexOf(skyMode) + 1) % order.length]);
   }
 
-  return { update, state, setSky, cycleSky };
+  // move the clock on (tests use this to run the railroad's day and night fast)
+  function advance(sec) {
+    clock += sec;
+    t = skyMode === 'auto' ? mod(clock / CYCLE, 1) : MODE_T[skyMode];
+    dayNow = dayness(t);
+  }
+  return { update, state, setSky, cycleSky, advance, setSummer(fn) { summerAt = fn; } };
 }

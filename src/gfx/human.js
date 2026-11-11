@@ -305,8 +305,8 @@ export function disposeRig(rig) {
 const GAIT = [
   { v: 0.0, duty: 0.64, Af: 0.30, Ab: 0.26, lift: 0.00, kHS: 0.06, kLoad: 0.10, kTO: 0.36, kSw: 0.55, tS: 0.20, tO: 0.45, arm: 0.22, e0: 0.18, e1: 0.14, lean: 0.00, yp: 0.05, yc: 0.05, sway: 0.030, roll: 0.30 },
   { v: 2.6, duty: 0.62, Af: 0.44, Ab: 0.40, lift: 0.02, kHS: 0.06, kLoad: 0.14, kTO: 0.42, kSw: 0.62, tS: 0.28, tO: 0.60, arm: 0.42, e0: 0.22, e1: 0.22, lean: 0.03, yp: 0.08, yc: 0.07, sway: 0.035, roll: 0.30 },
-  { v: 6.0, duty: 0.40, Af: 0.62, Ab: 0.52, lift: 0.18, kHS: 0.34, kLoad: 0.26, kTO: 0.30, kSw: 1.45, tS: -0.05, tO: 0.80, arm: 0.50, e0: 1.30, e1: 0.42, lean: 0.11, yp: 0.10, yc: 0.13, sway: 0.020, roll: 0.20 },
-  { v: 20.0, duty: 0.27, Af: 0.95, Ab: 0.78, lift: 0.35, kHS: 0.42, kLoad: 0.30, kTO: 0.25, kSw: 2.00, tS: -0.25, tO: 1.00, arm: 0.95, e0: 1.45, e1: 0.40, lean: 0.27, yp: 0.14, yc: 0.20, sway: 0.012, roll: 0.15 },
+  { v: 6.0, duty: 0.40, Af: 0.58, Ab: 0.52, lift: 0.30, kHS: 0.22, kLoad: 0.24, kTO: 0.30, kSw: 1.45, tS: -0.05, tO: 0.80, arm: 0.50, e0: 1.30, e1: 0.42, lean: 0.11, yp: 0.10, yc: 0.13, sway: 0.020, roll: 0.20 },
+  { v: 20.0, duty: 0.27, Af: 0.66, Ab: 0.62, lift: 0.74, kHS: 0.26, kLoad: 0.22, kTO: 0.25, kSw: 2.00, tS: -0.25, tO: 1.00, arm: 0.95, e0: 1.45, e1: 0.40, lean: 0.27, yp: 0.14, yc: 0.20, sway: 0.012, roll: 0.15 },
 ];
 const _G = {};
 const c01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -320,21 +320,37 @@ function gaitAt(v) {
   return _G;
 }
 
+// Every joint curve below is smooth right round the cycle (no corner where the
+// foot lands or leaves the ground). The first version had corners at both, and
+// the knee in particular snapped from nearly straight to folded in three
+// frames at every push-off — the stride looked like it was being switched.
+const herm = (a, b, ma, mb, u) => {
+  const u2 = u * u, u3 = u2 * u;
+  return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * ma + (-2 * u3 + 3 * u2) * b + (u3 - u2) * mb;
+};
+const bump = (x) => { const q = Math.sin(Math.PI * c01(x)); return q * q; };   // 0 → 1 → 0, flat at both ends
+const PRE = 0.72;         // the knee starts to unlock this far through the stance, ahead of push-off
+
 // one leg at cycle position p (0 = the foot lands). o.h hip, o.k knee, o.t sole pitch (+ = toes down)
 function legPose(p, G, o) {
   const d = G.duty;
+  // knee: gives a little as the weight comes on, straightens through mid-stance,
+  // then one long smooth fold that begins before push-off, peaks a quarter of
+  // the way through the swing and is straight again as the foot comes down
+  const p0 = PRE * d;
+  const peak = G.kSw + 0.5 * (G.kTO + G.kHS);
+  o.k = G.kHS + G.kLoad * bump(1.5 * p / d) + (p > p0 ? (peak - G.kHS) * bump((p - p0) / (1 - p0)) : 0);
   if (p < d) {                                   // stance: the foot is planted and the body rides over it
     const s = p / d;
-    o.h = -G.Af + (G.Af + G.Ab) * s;
-    o.k = G.kHS + (G.kTO - G.kHS) * s * s + G.kLoad * Math.sin(Math.PI * Math.min(1, s * 1.6)) * (1 - s);
+    o.h = -G.Af + (G.Af + G.Ab) * s;             // (a steady sweep, so the planted foot does not slide)
     o.t = -G.tS * (1 - sstep(0, 0.2, s)) + G.tO * sstep(0.6, 1, s);
-  } else {                                       // swing: fold the leg and bring it through
+  } else {                                       // swing: bring the leg through
     const u = (p - d) / (1 - d);
-    const e = u * u * u * (u * (6 * u - 15) + 10);
-    const fold = Math.sin(Math.PI * Math.pow(u, 0.8));
-    o.h = G.Ab - (G.Af + G.Ab) * e - G.lift * Math.sin(Math.PI * u);
-    o.k = G.kTO + (G.kHS - G.kTO) * u + G.kSw * fold;
-    o.t = G.tO + (-G.tS - G.tO) * sstep(0.1, 0.9, u) + 0.2 * fold;
+    // the thigh carries on back for a moment after push-off, swings through, and is
+    // already moving back again as the foot lands — the speed it has in the stance
+    const m = (G.Af + G.Ab) * (1 - d) / d;
+    o.h = herm(G.Ab, -G.Af, m, m, u) - G.lift * bump(u);
+    o.t = G.tO + (-G.tS - G.tO) * sstep(0.1, 0.9, u) + 0.2 * bump(u);
   }
 }
 
@@ -346,7 +362,7 @@ function legReach(o) {
   return -(ay + Math.min(-FOOT_DROP * c - HEEL_Z * s, -FOOT_DROP * c - TOE_Z * s));
 }
 
-const _L = { h: 0, k: 0, t: 0 }, _R = { h: 0, k: 0, t: 0 };
+const _L = { h: 0, k: 0, t: 0 }, _R = { h: 0, k: 0, t: 0 }, _T = { h: 0, k: 0, t: 0 };
 
 function setLeg(leg, o) {
   leg.rotation.x = o.h;
@@ -386,10 +402,13 @@ export function animateHuman(rig, inp, dt) {
   const amp = A.amp, air = A.air, cr = A.crouch;
   const pL = A.phase, pR = (A.phase + 0.5) % 1;
   legPose(pL, G, _L); legPose(pR, G, _R);
-  // fade the stride in and out (standing still = legs straight)
-  for (const o of [_L, _R]) { o.h *= amp; o.k = mix(0.03, o.k, amp); o.t *= amp; }
+  // fade the stride in and out (standing still = legs straight), and the
   // landing dip: knees and hips fold together
-  if (cr > 0.001) for (const o of [_L, _R]) { o.h -= 0.5 * cr; o.k += 1.05 * cr; }
+  const fit = (o) => {
+    o.h *= amp; o.k = mix(0.03, o.k, amp); o.t *= amp;
+    if (cr > 0.001) { o.h -= 0.5 * cr; o.k += 1.05 * cr; }
+  };
+  fit(_L); fit(_R);
   // in the air: one knee drives up while rising, legs reach down while falling
   if (air > 0.001) {
     const rise = c01(0.5 + vy / 9);
@@ -398,13 +417,24 @@ export function animateHuman(rig, inp, dt) {
   }
   setLeg(rig.legL, _L); setLeg(rig.legR, _R);
 
-  // the body rides at whatever height keeps the lower foot on the ground
-  const stand = Math.max(legReach(_L), legReach(_R));
-  let y = stand - HIP_Y;
-  if (G.duty < 0.5 && amp > 0.3) {                 // running: a little hang time between steps
-    const f = (((A.phase % 0.5) - G.duty) / (0.5 - G.duty));
-    if (f > 0 && f < 1) y += 0.07 * Math.sin(Math.PI * f) * amp * c01((0.5 - G.duty) * 5);
+  // The body rides at whatever height keeps the SUPPORTING foot on the ground.
+  // (It used to follow whichever foot was lowest. When running, both feet are
+  // off the ground between strides, and holding the lower one down pulled the
+  // whole body into a deep lunge twice a stride.) In the gap between strides it
+  // floats from the height it left the ground at to the height it will land at.
+  let reach = -Infinity;
+  if (pL < G.duty) reach = legReach(_L);
+  if (pR < G.duty) reach = Math.max(reach, legReach(_R));
+  if (reach === -Infinity) {
+    const f = c01(((A.phase % 0.5) - G.duty) / (0.5 - G.duty));
+    legPose(G.duty - 1e-4, G, _T); fit(_T); const off = legReach(_T);
+    legPose(0, G, _T); fit(_T); const on = legReach(_T);
+    reach = mix(off, on, f * f * (3 - 2 * f)) + 0.09 * Math.sin(Math.PI * f) * amp;
   }
+  // …eased, so the change of supporting foot is a soft bob and not a bump
+  if (A.reach === undefined || dt <= 0) A.reach = reach;
+  else A.reach += (reach - A.reach) * k(24);
+  const y = A.reach - HIP_Y;
   rig.root.position.y = mix(y, 0, air);
 
   const cl = Math.cos(2 * Math.PI * pL), sl = Math.sin(2 * Math.PI * pL);
@@ -427,7 +457,8 @@ export function animateHuman(rig, inp, dt) {
 
   // arms swing against the legs; elbows fold as the pace picks up
   const arm = (a, c, side, isHeld) => {
-    const fwd = Math.max(0, c), back = Math.max(0, -c);
+    // (soft-clipped: the elbow eases between its forward and back bends)
+    const fwd = 0.5 * (c + Math.sqrt(c * c + 0.03)), back = 0.5 * (-c + Math.sqrt(c * c + 0.03));
     let sh = (-G.arm * c + 0.05) * amp;
     let el = -mix(0.14, G.e0 + G.e1 * fwd - 0.25 * G.e0 * back, amp);
     let out = side * (0.075 + 0.02 * breath * idle + 0.1 * amp * c01((A.v - 3) / 6));

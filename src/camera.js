@@ -1,7 +1,7 @@
 // camera.js — pointer-lock orbit camera with walk / chase / cab modes
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
-import { heightAt, groundHeightAt, interiorAt, boreAt } from './world.js';
+import { heightAt, groundHeightAt, interiorAt, boreAt, clearFraction } from './world.js';
 import { TUNNELS } from './route.js';
 import { GFX_CUT, CUT_HIDE } from './gfx/settings.js';
 
@@ -231,6 +231,13 @@ export class CameraRig {
     if (this._cinematic(dt, focus)) return;
 
     _target.copy(focus);
+    if (this.mode === 'walk') {
+      // The view rides on a soft spring vertically: kerbs, steps and bumpy ground
+      // move the walker, not the whole picture. (A teleport or a big drop snaps.)
+      if (this._fy === undefined || dt <= 0 || Math.abs(focus.y - this._fy) > 2.5) this._fy = focus.y;
+      else this._fy += (focus.y - this._fy) * Math.min(1, dt * 9);
+      _target.y = this._fy;
+    } else this._fy = undefined;
     _target.y += this.mode === 'chase' ? 3.2 : 2.2;
     // on foot and close in: an over-the-shoulder view (the character sits left of centre)
     if (this.mode === 'walk' && this.dist < 12) {
@@ -262,6 +269,18 @@ export class CameraRig {
       _target.z + Math.cos(this.yaw) * cp * orbit,
     );
     if (!underground) {
+      // Buildings are solid to the camera too: when a wall comes between the
+      // camera and what it is following, it slides in along its line of sight
+      // (quickly), and drifts back out (gently) once the way is clear.
+      const f = clearFraction(_target.x, _target.y, _target.z, _desired.x, _desired.y, _desired.z);
+      if (this._clip === undefined) this._clip = 1;
+      this._clip += (f - this._clip) * Math.min(1, dt * (f < this._clip ? 20 : 2.5));
+      if (this._clip < 0.995) {
+        const k = Math.max(0.08, this._clip - 0.45 / Math.max(orbit, 1));
+        _desired.x = lerp(_target.x, _desired.x, k);
+        _desired.y = lerp(_target.y, _desired.y, k);
+        _desired.z = lerp(_target.z, _desired.z, k);
+      }
       const gy = groundHeightAt(_desired.x, _desired.z) + 0.6;
       if (_desired.y < gy) _desired.y = gy;
     } else {

@@ -18,3 +18,16 @@ export const GLASS_MAT = new THREE.MeshPhysicalMaterial({
   clearcoat: 1, clearcoatRoughness: 0.05,
 });
 GLASS_MAT.envMapIntensity = 1.6;
+
+// The inside of a lit passenger car: seats, floor, ceiling and walls glow softly with
+// their own colour, so a car is not a black cave by day and is lit up at night.
+export const INTERIOR_MAT = THREE.tcnmAutoSurface(new THREE.MeshStandardMaterial({
+  vertexColors: true, roughness: 0.85, metalness: 0,
+}), { paintRough: 0.8, key: 'tcnm-interior', lamps: 3, selfLit: 0.42 });
+INTERIOR_MAT.envMapIntensity = 0.35;
+// lighter glass for cars you look out of from the inside
+export const COACH_GLASS = new THREE.MeshPhysicalMaterial({
+  color: 0x2c3c4c, metalness: 0.1, roughness: 0.05, transparent: true, opacity: 0.34,
+  clearcoat: 1, clearcoatRoughness: 0.05,
+});
+COACH_GLASS.envMapIntensity = 1.5;

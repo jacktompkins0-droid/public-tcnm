@@ -15,6 +15,7 @@ export const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
 const WALK = 6, RUN = 20, JUMP = 8.2; // base (full-size) speeds — multiplied by your size at use
 // momentum: speed builds up and bleeds off instead of snapping on and off
 const ACCEL = 60, BRAKE = 90;
+const STEP_DOWN = 0.8;   // the tallest drop you just walk down (anything more is a fall)
 
 function limb(w, h, d, color, pivotX, pivotY, pivotZ) {
   const g = new THREE.Group();
@@ -266,22 +267,38 @@ export class Player {
       this.vel.y = JUMP * Math.sqrt(this.scale);
       this.onGround = false;
     }
-    this.vel.y -= GRAVITY * dt;
-    pos.y += this.vel.y * dt;
     let vyLand;
-    if (pos.y <= ground) {
-      // A gap beside the tunnel used to report the hillside as the floor and
-      // fling you up to the surface. A real step is only about a metre.
-      if (this.onGround && ground - pos.y > 2.4) {
-        this.vel.y = 0;
+    if (this.onGround) {
+      // Feet stay on the ground. Walking used to let go of it for a frame or two
+      // every time the ground fell away (any downhill, any kerb): a little drop,
+      // a "falling" pose, a landing — over and over, which is what made walking
+      // judder. Now a slope is followed exactly, and a sudden change (a kerb, a
+      // step, a platform edge) is taken over a few frames instead of in one.
+      const gap = ground - pos.y;                              // + = the ground is higher than our feet
+      const slope = Math.hypot(pos.x - ox, pos.z - oz) * 1.5 + 0.03;   // what plain sloping ground accounts for
+      this.vel.y = 0;
+      if (gap > 2.4) {
+        // A gap beside a tunnel can report the hillside as the floor; a real
+        // step is never this tall, so stay where we are.
+      } else if (gap < -STEP_DOWN * this.scale) {
+        this.onGround = false;                                 // walked off a real drop: fall
+      } else if (Math.abs(gap) <= slope) {
+        pos.y = ground;
       } else {
-        if (!this.onGround) vyLand = this.vel.y / Math.sqrt(this.scale);
+        const k = Math.min(1, dt * (gap > 0 ? 15 : 12));       // onto a step briskly, off one a touch softer
+        pos.y += gap * k;
+        if (Math.abs(ground - pos.y) < 0.012) pos.y = ground;
+      }
+    }
+    if (!this.onGround) {
+      this.vel.y -= GRAVITY * dt;
+      pos.y += this.vel.y * dt;
+      if (pos.y <= ground) {
+        vyLand = this.vel.y / Math.sqrt(this.scale);
         pos.y = ground;
         this.vel.y = 0;
         this.onGround = true;
       }
-    } else if (pos.y - ground > 0.05) {
-      this.onGround = false;
     }
 
     // face the way we walk
@@ -378,7 +395,8 @@ export class Player {
     const it = this.riding && this.riding.interior;
     if (!it || !it.seats) return;
     if (this.insideSeated) {
-      this.group.position.set(this.insideSeated.x > 0 ? it.halfW - 0.6 : -it.halfW + 0.6, it.floorY, this.insideSeated.z);
+      const ax = Math.max(0, it.halfW - 0.6);          // back into the aisle beside the seat
+      this.group.position.set(this.insideSeated.x > 0 ? ax : -ax, it.floorY, this.insideSeated.z);
       this.insideSeated = null;
       this.legL.rotation.x = 0; this.legR.rotation.x = 0;
       return;

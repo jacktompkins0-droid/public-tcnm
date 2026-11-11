@@ -2,7 +2,7 @@
 // double-track main + branches + spurs + yards, spawnable trains & cars,
 // autopilot, junctions, teleport, minimap, river/roads/attractions/subway.
 import { initRealism } from './gfx/realism.js';
-import { facadeBox, facadeMaterial } from './gfx/city.js';
+import { facadeBox, facadeMaterial, batchCityStatics } from './gfx/city.js';
 import { GFX, setQuality } from './gfx/settings.js';
 import { trackDiag, mapDump, blockerDiag, overlapDiag } from './gfx/diag.js';
 import * as THREE from 'three';
@@ -47,19 +47,24 @@ import { buildFarm } from './farm.js';
 import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './farmstock.js';
 import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
-import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile } from './track.js';
+import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder } from './world.js';
+import { initWorld, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
+import { updateTreeLod, treeLodStats } from './gfx/trees.js';
+import { updateCulling, cullStats } from './gfx/cull.js';
+import { createAutoSpawner } from './spawner.js';
+import { createTraffic, followCap, tailOnTable } from './traffic.js';
+import { layoutAustinYard, layoutHoustonYard, buildYardScenery } from './yards.js';
 import { buildStations, buildYardAndIndustries, buildSpawnPads, buildSwitchStand, buildTrestles, buildTunnels, buildBores } from './structures.js';
 import {
   buildDiesel, buildSteamLoco, buildTender, buildCoach,
   buildSuperliner, buildEagleSleeper, buildGenesis, buildCharger, buildAiroCar, buildBoxcar, buildGondola,
   buildTankCar, buildLogCar, buildCaboose,
   buildWarbonnet, buildStreamliner, buildChiefObservation, buildJupiter, buildJupiterTender,
-  buildOldCoach, buildPumpkin, buildWellCar, buildGoose,
+  buildOldCoach, buildPumpkin, buildWellCar, buildGoose, buildClass33, buildHeavyDiesel, buildDsDiesel, buildDurangoSwitcher, buildSpeeder, buildFlatCar,
 } from './stock.js';
 import {
-  buildK36, buildK36Tender, buildDSCoach, buildDSOpenAir, buildTexasSpecialLoco, buildTexasSpecialCoach,
+  buildK36, buildK36Tender, buildK28, buildK28Tender, buildK37, buildK37Tender, buildDSCoach, buildDSOpenAir, buildTexasSpecialLoco, buildTexasSpecialCoach,
   buildBigBoy, buildBigBoyTender, buildBumblebee, buildRPOCar, buildOreLoco, buildOreHopper,
   buildElectricLoco, buildAutorack, buildCarnivalLoco, buildCarnivalCar, buildSubwayCar, buildPlow,
   buildMineSubwayConsist, buildShadowMetroConsist, buildCookieLoco, buildCookieTender, buildCookieCar,
@@ -83,7 +88,7 @@ import { buildMuseum } from './museum.js';
 import { buildTowns } from './towns.js';
 import { buildPeople } from './people.js';
 import { buildJobs } from './jobs.js';
-import { buildWeather } from './weather.js';
+import { buildWeather, CYCLE as DAY_CYCLE } from './weather.js';
 import { buildNightLife } from './nightlife.js';
 import { updateAviationLights } from './aviationlights.js';
 import { buildTrailheads } from './trailheads.js';
@@ -122,7 +127,9 @@ import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js'
 import { Train, emitSmoke } from './train.js';
 import { SmokePool } from './gfx/smoke.js';
 import { NpcController } from './npc.js';
-import { startDurango, buildDsTracks } from './durango.js';
+import { startDurango } from './durango.js';
+import { buildDsRail, layDsTracks } from './dsrail.js';
+import { buildDsRiver } from './dsriver.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
@@ -287,8 +294,9 @@ const tableSummit = rail(SUMMIT_POINTS);                               // Snowri
 const tableCoast = rail(COAST_POINTS);                                 // Gulf Coast balloon loop
 const tableSouth = rail(SOUTH_POINTS);                                 // Hill Country grand loop
 const tableTelluride = rail(TELLURIDE_POINTS);                         // Telluride Extension loop
-const dsTracks = buildDsTracks();
-const tableSilverton = dsTracks.table;                                 // Durango & Silverton, one way up
+const dsRail = buildDsRail();                                         // every rail of the Durango & Silverton, as points
+const dsLay = layDsTracks(dsRail);                                    // …and as tracks to draw
+const tableSilverton = dsLay.main;                                 // Durango & Silverton, one way up
 const tableHeritage = rail(HERITAGE_POINTS, 30, 2048);                 // Telluride Heritage Railroad
 const tableNorthstar = rail(NORTHSTAR_POINTS);                         // North Star Loop
 const tablePecos = rail(PECOS_POINTS, 90);                             // Pecos Valley Railway (standalone)
@@ -763,12 +771,17 @@ const tableHeart = (() => {
 
 // --- the world --------------------------------------------------------------------
 const riverTable = new OpenTrack(RIVER_POINTS);
+// the Durango & Silverton's river: from the great waterfall above Cascade down to the lake above Durango
+const dsRiver = buildDsRiver(dsRail);
+dsRiver.table = new OpenTrack(dsRiver.pts.filter((_, i) => i % 6 === 0 || i === dsRiver.pts.length - 1), Math.round(dsRiver.pts.length * 6 / 4), false,
+  { polyline: { x: dsRiver.pts.map((q) => q[0]), y: dsRiver.pts.map((q) => q[1]), z: dsRiver.pts.map((q) => q[2]) } });
+TrackTable.allOpen.pop();                                           // (a river is not a railway)
 // names for the diagnostics (TCNM.diag) and the dispatcher's boards
 for (const [k, t] of Object.entries(tablesByRoute)) t.name = k;
 tableEB.name = 'main-eb'; tableHeritage.name = 'heritage';
-dsTracks.siding.name = 'ds-siding'; dsTracks.wye.name = 'ds-wye'; dsTracks.loop.name = 'ds-yard-loop';
-dsTracks.sheds.forEach((t, i) => { t.name = 'ds-shed-' + (i + 1); });
 aspenBranch.table.name = 'aspen-branch';
+// the two special yards (yards.js): passenger trains near Austin, freight near Houston
+const specialYards = [layoutAustinYard(tableWB), layoutHoustonYard(tableHouston2)];
 connectors.tables.forEach((t, i) => { t.name = 'connector-' + (i + 1); });
 spurs.forEach((sp, i) => { sp.table.name = 'spur-' + (sp.id || sp.name || i + 1); });
 yards.forEach((y, i) => { y.table.name = 'yard-' + (y.name || i + 1); });
@@ -776,12 +789,13 @@ eagleYard.forEach((y) => { y.table.name = 'eagle-yard-' + y.name; });
 sidings.forEach((sd, i) => { sd.table.name = 'siding-' + (i + 1); });
 initWorld([tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
-  dsTracks.siding, dsTracks.wye, dsTracks.loop, ...dsTracks.sheds, tableHeritage,
+  ...Object.values(dsLay).filter((t) => t !== tableSilverton), tableHeritage,
   tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
-  ...sidings.map(s => s.table), tableHeart], riverTable);
+  ...specialYards.flatMap(y => y.tables),
+  ...sidings.map(s => s.table), tableHeart], riverTable, { dsRiver, dsMine: (() => { const q = dsRail.place.silverton.town(-80, 200); return { x: q[0], z: q[1], top: dsRail.place.silverton.y + 44, slope: 0.78, r: 60 }; })() });
 
 status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
@@ -862,6 +876,11 @@ for (const sp of spurs) {
 for (const y of yards) {
   scene.add(buildTrackMeshes(new OffsetTrack(y.table, 0, y.joinS, 0), { closed: false }));
 }
+// special yards: each track drawn only where it is its own rails
+for (const y of specialYards) {
+  for (const t of y.tracks) scene.add(buildTrackMeshes(new OffsetTrack(t.table, t.drawFrom, t.drawTo, 0), { closed: false }));
+}
+const yardSceneryFx = specialYards.map((y) => buildYardScenery(scene, y));
 // passing sidings: render only the unique turnout-to-turnout stretch
 for (const sd of sidings) {
   scene.add(buildTrackMeshes(new OffsetTrack(sd.table, sd.sEntrySiding, sd.sExitSiding, 0), { closed: false }));
@@ -916,7 +935,7 @@ const banderaSt = stations.find((s) => s.name === 'Bandera Junction') || station
 const brassShop = buildBrassShop(scene, banderaSt.table || tableWB, banderaSt);
 buildTrestles(scene, [tableWB, tableEB, tableWoods, tableSummit, tableCoast, tableSouth,
   tableTelluride, tableSilverton, tableNorthstar, tableGulf2, tableHouston2, tableArizona, tableWimberley, ...spurs.map(sp => sp.table)]);
-buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...dsTracks.sheds, ...connectors.tables, ...eagleYard.map(y => y.table)]);
+buildTunnels(scene, [tableWB, tableHigh, tableSummit, tableUtahMain, aspenBranch.table, tableTelluride, tableSilverton, ...connectors.tables, ...eagleYard.map(y => y.table)]);
 buildBores(scene);   // lined walk-in tunnels that follow their track (world.js autoBores)
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
@@ -1274,6 +1293,7 @@ spyFx.setTargets([
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
 ]);
 const weatherFx = buildWeather(scene, { sun });
+weatherFx.setSummer(dsBand);
 gfx.attachWeather(weatherFx);
 
 // discoverable places: trailheads are always on the teleport list (so the
@@ -1363,7 +1383,7 @@ const pads = buildSpawnPads(scene, stations);
     );
     const gem = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.7, 0),
-      new THREE.MeshLambertMaterial({ color: gems[i], emissive: gems[i], emissiveIntensity: 0.4, flatShading: true }),
+      new THREE.MeshLambertMaterial({ color: gems[i % gems.length], emissive: gems[i % gems.length], emissiveIntensity: 0.4, flatShading: true }),
     );
     gem.position.y = 2.6;
     group.add(disc, inner, gem);
@@ -1586,7 +1606,7 @@ const hideUi = initHideUi();
     // the main loop — bright
     { pts: sample(tableWB, 0, tableWB.L, 25), color: 'rgba(255,255,255,0.9)', width: 3, role: 'main' },
     { pts: sample(tableSilverton, 0, tableSilverton.L, 40), color: 'rgba(255,140,40,0.95)', width: 2.2 },
-    { pts: sample(dsTracks.loop, 0, dsTracks.loop.L, 10), color: 'rgba(196,120,70,0.95)', width: 1.5 },
+    ...Object.values(dsLay).filter((t) => t !== tableSilverton).map((t) => ({ pts: sample(t, 0, t.L, 10), color: 'rgba(255,140,40,0.95)', width: 1.6 })),
     { pts: sample(tableUtahMain, 0, tableUtahMain.L, 40), color: 'rgba(255,214,120,0.8)', width: 2 },
     { pts: sample(tablePacific, 0, tablePacific.L, 80), color: 'rgba(255,79,216,0.85)', width: 2 },
     { pts: sample(tableHeart, 0, tableHeart.L, 60), color: 'rgba(255,196,70,0.95)', width: 2.4, role: 'main' },
@@ -1609,6 +1629,11 @@ const hideUi = initHideUi();
       pts: sample(y.table, 0, y.table.L, 24),
       color: 'rgba(242,193,46,0.9)', width: 1.6,
     })),
+    // the two special yards (passenger near Austin, freight near Houston)
+    ...specialYards.flatMap((y) => y.tracks.map((t) => ({
+      pts: sample(t.table, t.drawFrom, t.drawTo, 14),
+      color: y.kind === 'passenger' ? 'rgba(125,190,255,0.95)' : 'rgba(255,170,90,0.95)', width: 1.3,
+    }))),
     // the Austin subway — dashed blue, deep underground
     { pts: sample(subwayFx.table, 0, subwayFx.table.L, 20), color: 'rgba(110,200,255,0.55)', width: 1.5, dash: [2, 3] },
     ...arkansasFx.lines.map((ln) => ({
@@ -1710,6 +1735,15 @@ for (const sd of sidings) {
 for (const y of yards) {
   alwaysJoins.push({ table: y.table, s: y.joinS, target: { table: y.home, s: y.homeJoinS }, label: 'Out of the yard — onto the line!' });
 }
+// special yards: every track comes back onto its home line at the far end. (Trains
+// are sent IN one at a time by their own orders — see e.yardRoute — so there is no
+// switch here for a passing train to take by accident.)
+for (const y of specialYards) {
+  for (const t of y.tracks) {
+    alwaysJoins.push({ table: t.table, s: t.joinS, target: { table: y.home, s: y.homeOut }, label: `Out of the ${y.name}!` });
+    reverseExits.push({ table: t.table, s: t.sEntry, target: { table: y.home, s: y.homeIn } });
+  }
+}
 for (const y of eagleYard) {
   const stand = buildSwitchStand(scene, tableWB, y.sWest);
   tableWB.posAt(y.sWest, _v1);
@@ -1802,30 +1836,8 @@ for (const y of eagleYard) {
   });
 }
 
-// Durango & Silverton leaves the main line at Durango. The switch stays on the
-// main unless you throw it. Backing down the start of the branch returns you.
-{
-  const sMain = tableWB.closestS(-4350, -780);
-  const sOn = Math.min(36, tableSilverton.L * 0.01);
-  const stand = buildSwitchStand(scene, tableWB, sMain);
-  tableWB.posAt(sMain, _v1);
-  tableSilverton.posAt(sOn, _v2);
-  junctions.push({
-    name: 'Durango Junction', branchLabel: 'Durango & Silverton',
-    x: _v1.x, z: _v1.z, state: 'main', stand,
-    entries: [{ table: tableWB, s: sMain, branch: { table: tableSilverton, s: sOn }, straight: null }],
-  });
-  reverseExits.push({
-    table: tableSilverton, s: Math.max(12, sOn - 4),
-    target: { table: tableWB, s: sMain },
-  });
-  const dsLink = new OpenTrack([
-    [_v1.x, _v1.y, _v1.z],
-    [_v2.x, _v2.y, _v2.z],
-  ], 24, true);
-  scene.add(buildTrackMeshes(dsLink, { closed: false }));
-}
-
+// The Durango & Silverton is its own railway now: no switch from the main line. Its trains
+// turn on the loop round the Durango depot (durango.js).
 connectors.wire(junctions, alwaysJoins, reverseExits, buildSwitchStand);
 connectors.wireHeart(
   arkansasFx.lines.find((ln) => ln.id === 'colorado').table,
@@ -1876,11 +1888,7 @@ function doTransfer(e, target, overshoot, label, fromS) {
     train.throttleNotch = 0;
   } else if (e.controller || (fromYard && ontoMain && !driving)) {
     const sd = target.table.__siding;
-    e.controller = sd
-      ? new SidingController(train, sd)
-      : new NpcController(train, (target.table.__stops && target.table.__stops.length >= 2)
-        ? target.table.__stops.map((st) => ({ name: st.name, s: st.s + train.length / 2 }))
-        : stopsFor(train.table, train.length), { cruise: (e.def && e.def.cruise) || 13.41, dwell: 20 });
+    e.controller = sd ? new SidingController(train, sd) : autopilotFor(e, train, target.table);
   }
   const involved = (mode === 'drive' && e === activeEntry) ||
     (player.riding && train.cars.includes(player.riding));
@@ -1907,9 +1915,7 @@ function settleLink(e) {
   train.sFront = ln.table.open ? clamp(ln.sThere + dF, 0.1, ln.table.L - 0.1) : wrap(ln.sThere + dF, ln.table.L);
   train.link = older;
   e._prevS = train.sFront;
-  if (e.controller) {
-    e.controller = new NpcController(train, stopsFor(train.table, train.length), { cruise: (e.def && e.def.cruise) || 13.41, dwell: 20 });
-  }
+  if (e.controller) e.controller = autopilotFor(e, train, train.table);
 }
 
 function checkTransfers() {
@@ -1963,10 +1969,22 @@ function checkTransfers() {
       const moved = open ? train.sFront - prev : wrap(train.sFront - prev, L);
       if (moved > 0 && moved < 80) {
         let done = false;
-        for (const j of junctions) {
+        // a train ordered into a special yard takes its own switch (nobody else does)
+        const yr = e.yardRoute;
+        if (yr && yr.table === train.table) {
+          const dCross = open ? yr.s - prev : wrap(yr.s - prev, L);
+          if (dCross >= -0.001 && dCross <= moved + 0.001) {
+            doTransfer(e, yr.target, moved - dCross, `Into the ${yr.yard.name}`, yr.s);
+            enterYard(e);
+            done = true;
+          }
+        }
+        if (!done) for (const j of junctions) {
           for (const en of j.entries) {
             if (en.table !== train.table) continue;
-            const target = j.state === 'branch' ? en.branch : en.straight;
+            // (a train with an order may have its own idea about this switch)
+            const state = (e.routeJ && e.routeJ.get(j)) || e.routeDefault || j.state;
+            const target = state === 'branch' ? en.branch : en.straight;
             if (!target || target.table === train.table) continue;
             const dCross = open ? en.s - prev : wrap(en.s - prev, L);
             if (dCross >= -0.001 && dCross <= moved + 0.001) {
@@ -2042,7 +2060,8 @@ function clearYardExits() {
     const body = train.track && train.track.__yardBody;
     if (!body) continue;
     if (Math.abs(train.v) > 0.4) continue;
-    if (e.controller instanceof YardShuttle) continue;
+    if (e.controller instanceof YardShuttle || e.controller instanceof YardDeparture
+      || e.controller instanceof YardArrival || e.controller instanceof YardLeave) continue;   // moving in or out by itself
     if (mode === 'drive' && e === activeEntry && train.throttleNotch > 0) continue;
     const rear = train.sFront - train.length;
     if (rear >= body.lo - 1 && train.sFront <= body.hi + 1) continue;
@@ -2136,15 +2155,31 @@ class YardShuttle {
     this.train = train;
     this.cruise = 7;
   }
-  update(dt, allTrains) {
+  update(dt) {
     const train = this.train;
-    let target = this.cruise;
-    for (const other of allTrains || []) {
-      if (other === train || other.track !== train.track) continue;
-      const gap = other.sRear - train.sFront;
-      if (gap >= 0 && gap < 70) target = 0;
-    }
+    const target = Math.min(this.cruise, followCap(traffic.lookAhead(train), 14));
     const a = clamp((target - train.v) * 0.6, -1.2, 0.45);
+    train.v = clamp(train.v + a * dt, 0, this.cruise);
+    train.update(dt);
+  }
+  get nextStop() { return { name: 'the main line' }; }
+  get isBoardable() { return Math.abs(this.train.v) < 0.5; }
+}
+
+// A train the automatic spawner (N) puts in a station yard drives itself out with
+// this. traffic.js keeps it off the tail of anything ahead in the yard and holds it
+// short of the yard switch until the main line is clear there. Once its nose is on
+// the main, doTransfer swaps this for an NpcController that calls at every station.
+class YardDeparture {
+  constructor(train, yard) {
+    this.train = train;
+    this.yard = yard;
+    this.cruise = 9;
+  }
+  update(dt) {
+    const train = this.train;
+    const target = Math.min(this.cruise, followCap(traffic.lookAhead(train), 12));
+    const a = clamp((target - train.v) * 0.8, -1.4, 0.9);
     train.v = clamp(train.v + a * dt, 0, this.cruise);
     train.update(dt);
   }
@@ -2185,7 +2220,10 @@ class SidingController {
         train.sFront = Math.min(this.stopS, Lt - 0.3); train.v = 0;
         this.phase = 'wait'; this.waitT = 0; train.update(0.0001); return;
       }
-      const target = Math.min(this.cruise, Math.sqrt(2 * this.ACCEL * Math.max(0, dist - 1.0)));
+      let target = Math.min(this.cruise, Math.sqrt(2 * this.ACCEL * Math.max(0, dist - 1.0)));
+      // another train already in this siding: stop behind it, do not drive into it
+      const near = traffic.nearestAhead(train.track, train.sFront, train, true);
+      if (near.gap < 60) target = Math.min(target, near.gap < 9 ? 0 : Math.sqrt(1.4 * (near.gap - 8)));
       const a = clamp((target - train.v) * 0.7, -1.6, this.ACCEL);
       train.v = clamp(train.v + a * dt, 0, this.cruise);
       train.update(dt);
@@ -2194,7 +2232,9 @@ class SidingController {
       if (this.waitT > 3.5 && this.clearToGo()) this.phase = 'pullout';
       train.update(0.0001);
     } else { // pullout — roll forward; checkTransfers rejoins us to the main
-      const a = clamp((this.cruise - train.v) * 0.6, -1.1, this.ACCEL);
+      // (traffic.js stops us short of the switch while a train is on, or coming up to, the merge)
+      const target = Math.min(this.cruise, followCap(traffic.lookAhead(train), 12));
+      const a = clamp((target - train.v) * 0.6, -1.4, this.ACCEL);
       train.v = clamp(train.v + a * dt, 0, this.cruise);
       train.update(dt);
       if (train.track.open && train.sFront > Lt - 4) train.v = 0; // safety: never run off the end
@@ -2263,7 +2303,7 @@ function updateYielding(dt) {
     if (e._yieldCooldown > 0) e._yieldCooldown -= dt;
 
     // only a cruising autopilot train on the main may decide to yield
-    if (!(e.controller instanceof NpcController)) continue;
+    if (!(e.controller instanceof NpcController) || e.yardOrder) continue;
     if (train.track !== tableWB || e._yieldJ || e._yieldCooldown > 0) continue;
     if (e.controller.state === 'dwell' || train.v < 3) continue;
 
@@ -2276,6 +2316,16 @@ function updateYielding(dt) {
     const pick = yieldJunctionAhead(train, YIELD.maxJunctionAhead);
     if (!pick) continue;
     if (pick.dist > nextStopDistance(e) - 25) continue;     // don't aim past our next station stop
+    // Pulling over only helps if the road ahead of us is open: in a queue the train
+    // behind could not get past anyway. (Without this, a busy line threw every switch
+    // it met and stuffed five trains into one siding.)
+    if (traffic.nearestAhead(tableWB, train.sFront, train, true).gap < pick.dist + 260) continue;
+    // one train per siding, and nobody else already heading for this switch
+    if (pick.kind === 'siding') {
+      const inSiding = byTable.get(pick.j.siding.table);
+      if (inSiding && inSiding.length) continue;
+    }
+    if (trains.some((o) => o !== e && o._yieldJ === pick.j)) continue;
 
     setJunction(pick.j, 'branch', true);
     e._yieldJ = pick.j; e._yieldT = 0; e._yieldCooldown = YIELD.cooldown;
@@ -2396,15 +2446,18 @@ const ROSTER = [
   },
   {
     id: 'runner', name: 'Desert Runner', desc: 'Amtrak-style Superliner', color: '#9fd8f0',
-    make: () => [buildGenesis(), buildSuperliner(), buildSuperliner(), buildSuperliner()],
+    make: () => [buildGenesis(), buildSuperliner('sleeper'), buildSuperliner('lounge'), buildSuperliner('coach')],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 21,
   },
   {
     id: 'longsuper', name: 'Extra Long Superliner', desc: '2 engines and 10 Superliner cars', color: '#0a3161',
     make: () => [
+      // made up the way the real long-distance trains are: sleepers at the front,
+      // then the diner and the lounge, then the coaches
       buildGenesis(), buildGenesis(),
-      buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(),
-      buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(), buildSuperliner(),
+      buildSuperliner('sleeper'), buildSuperliner('sleeper'), buildSuperliner('sleeper'),
+      buildSuperliner('diner'), buildSuperliner('lounge'),
+      buildSuperliner('coach'), buildSuperliner('coach'), buildSuperliner('coach'), buildSuperliner('coach'), buildSuperliner('coach'),
     ],
     opts: { maxAccel: 0.7, maxBrake: 1.5, maxSpeed: 23 }, cruise: 20,
   },
@@ -2415,7 +2468,7 @@ const ROSTER = [
   },
   {
     id: 'eagle', name: 'Texas Eagle', desc: 'Amtrak sleeper — climb into a berth & nap!', color: '#12326b',
-    make: () => [buildGenesis(), buildEagleSleeper(), buildEagleSleeper(), buildSuperliner()],
+    make: () => [buildGenesis(), buildEagleSleeper(), buildSuperliner('diner'), buildSuperliner('lounge'), buildSuperliner('coach')],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 20,
   },
   {
@@ -2437,6 +2490,16 @@ const ROSTER = [
     id: 'jupiter', name: 'Jupiter', desc: 'Golden Spike engine from 1869', color: '#d4af37',
     make: () => [buildJupiter(), buildJupiterTender(), buildOldCoach(), buildOldCoach()],
     opts: { maxAccel: 0.4, maxBrake: 1.1, maxSpeed: 12 }, cruise: 10,
+  },
+  {
+    id: 'sar33', name: 'South African Class 33-400', desc: 'Two Gulf Red diesels with yellow whiskers on a goods train', color: '#8e1b20',
+    make: () => [buildClass33('33-401'), buildClass33('33-487'), buildBoxcar(0x6b3a2a), buildGondola(0x5a4636), buildTankCar(0x2a2c30), buildGondola(0x5a4636), buildBoxcar(0x7a4a32), buildCaboose(0x8e1b20)],
+    opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 20 }, cruise: 16,
+  },
+  {
+    id: 'longstack', name: 'Long Haul Stack Train', desc: 'Two new 12-wheel engines and twenty double-stack container cars', color: '#f2b417',
+    make: () => [buildHeavyDiesel('2620'), buildHeavyDiesel('2707'), ...Array.from({ length: 20 }, (_, i) => buildWellCar((i * 3 + 1) % 10))],
+    opts: { maxAccel: 0.45, maxBrake: 1.4, maxSpeed: 21 }, cruise: 17,
   },
   {
     id: 'pumpkin', name: 'Orange Stack Train', desc: 'Modern freight hauling containers', color: '#f07818',
@@ -2958,6 +3021,8 @@ const ENGINES = [
   { id: 'e-daylight', name: 'Daylight GS-4', desc: 'Orange streamliner steam + tender', color: '#f37021', make: () => [buildDaylightLoco(), buildDaylightTender()] },
   { id: 'e-bumblebee', name: 'Bumblebee F-unit', desc: 'Rio Grande yellow', color: '#f5c518', make: () => [buildBumblebee()] },
   { id: 'e-pumpkin', name: 'Orange Wide-Cab', desc: 'Modern freight power', color: '#f07818', make: () => [buildPumpkin()] },
+  { id: 'e-sar33', name: 'SA Class 33-400', desc: 'South African Gulf Red diesel', color: '#8e1b20', make: () => [buildClass33()] },
+  { id: 'e-heavy', name: 'New 12-Wheel Diesel', desc: 'Yellow and grey heavy hauler', color: '#f2b417', make: () => [buildHeavyDiesel()] },
   { id: 'e-electric', name: 'Electric Loco', desc: 'Sleek & futuristic', color: '#e82127', make: () => [buildElectricLoco()] },
   { id: 'e-ore', name: 'Mine Switcher', desc: 'Tiny but mighty', color: '#7a5c3a', make: () => [buildOreLoco()] },
   { id: 'e-carnival', name: 'Carnival Engine', desc: 'Cherry red showman', color: '#ff6fb5', make: () => [buildCarnivalLoco()] },
@@ -2992,7 +3057,10 @@ const CARS = [
   { id: 'c-customcoach', name: 'My Custom Coach', color: '#3de0ff',
     make: () => buildCoach(paintNum(loadTrainPaint().coach, 0x1e5631)) },
   { id: 'c-hitech', name: 'Nova Maglev Car', color: '#3de0ff', make: () => buildHiTechCar() },
-  { id: 'c-superliner', name: 'Superliner', color: '#c9cdd4', make: () => buildSuperliner() },
+  { id: 'c-superliner', name: 'Superliner Coach', color: '#c9cdd4', make: () => buildSuperliner('coach') },
+  { id: 'c-superliner-sleeper', name: 'Superliner Sleeper', color: '#12336b', make: () => buildSuperliner('sleeper') },
+  { id: 'c-superliner-diner', name: 'Superliner Diner', color: '#c8102e', make: () => buildSuperliner('diner') },
+  { id: 'c-superliner-lounge', name: 'Sightseer Lounge', color: '#8fd3f4', make: () => buildSuperliner('lounge') },
   { id: 'c-airo', name: 'Airo Car', color: '#041e42', make: () => buildAiroCar() },
   { id: 'c-streamliner', name: 'Streamliner Coach', color: '#b8bcc4', make: () => buildStreamliner() },
   { id: 'c-obs', name: 'Super Chief Tail Car', color: '#c9cdd4', make: () => buildChiefObservation() },
@@ -3908,6 +3976,31 @@ function stopsFor(table, len) {
   return stops;
 }
 
+// The station stops an autopilot gets on `table`. A train from the automatic spawner
+// may carry a plan (e.autoPlan) that keeps only some stations: when trains leave a
+// few seconds apart, a line where every train stops everywhere cannot carry them.
+function stopsForEntry(e, table, len) {
+  let stops = (table.__stops && table.__stops.length >= 2)
+    ? table.__stops.map((st) => ({ name: st.name, s: st.s + len / 2 }))
+    : stopsFor(table, len);
+  if (e && e.yardOrder && e.yardOrder.type === 'rest') return [];          // going to rest: straight to the yard
+  const plan = e && e.autoPlan;
+  if (plan && plan.keep < 1) {
+    stops = stops.filter((st) => {
+      let h = plan.seed | 0;
+      for (let i = 0; i < st.name.length; i++) h = (Math.imul(h, 31) + st.name.charCodeAt(i)) | 0;
+      return ((h >>> 0) % 1000) / 1000 < plan.keep;
+    });
+  }
+  return stops;
+}
+function autopilotFor(e, train, table) {
+  const plan = e && e.autoPlan;
+  let cruise = (e.def && e.def.cruise) || 13.41;
+  if (e.yardOrder && e.yardOrder.type === 'rest') cruise = Math.max(cruise, Math.min(train.maxSpeed || 18, 22));
+  return new NpcController(train, stopsForEntry(e, table, train.length), { cruise, dwell: plan ? plan.dwell : 20 });
+}
+
 function clearanceOk(table, sFront, len) {
   const margin = 10;
   const rear = sFront - len;
@@ -3943,6 +4036,18 @@ function placeConsist(name, cars, def, table, sFront) {
   return entry;
 }
 
+// build a consist and tag every car with a rebuild recipe so the save system can restore it
+function makeTaggedCars(def) {
+  const cars = def.make();
+  const recipeGroup = ROSTER.find(r => r.id === def.id) ? 'roster'
+    : (ENGINES.find(en => en.id === def.id) ? 'engine' : null);
+  cars.forEach((c, i) => {
+    if (def.id && def.id.startsWith('car:')) c.recipe = { kind: 'car', id: def.id.slice(4) };
+    else if (recipeGroup) c.recipe = { kind: 'consist', group: recipeGroup, id: def.id, i };
+  });
+  return cars;
+}
+
 function spawnConsist(def, dir, station, pad) {
   if (trains.filter(e => !e.permanent).length >= MAX_TRAINS) {
     toast('Too many trains! Remove one first.');
@@ -3952,14 +4057,7 @@ function spawnConsist(def, dir, station, pad) {
     toast('🚄 Bullet trains only depart from main-line stations!');
     return;
   }
-  const cars = def.make();
-  // tag every car with a rebuild recipe so the save system can restore it
-  const recipeGroup = ROSTER.find(r => r.id === def.id) ? 'roster'
-    : (ENGINES.find(en => en.id === def.id) ? 'engine' : null);
-  cars.forEach((c, i) => {
-    if (def.id && def.id.startsWith('car:')) c.recipe = { kind: 'car', id: def.id.slice(4) };
-    else if (recipeGroup) c.recipe = { kind: 'consist', group: recipeGroup, id: def.id, i };
-  });
+  const cars = makeTaggedCars(def);
   const len = consistLength(cars);
 
   if (pad && pad.eagleYard) {
@@ -4012,6 +4110,422 @@ function spawnConsist(def, dir, station, pad) {
     }
   }
   toast('The track is busy here — move a train first!');
+}
+
+// --- special yards: trains going in to rest and coming out again ----------------------
+// (yards.js lays the tracks out.) A train gets an order:
+//   rest  it carries on running until it next comes to its yard, takes its own switch
+//         in, rolls to the far end of a free track and shuts down
+//   wake  when nothing is parked in front of it, it rolls out and takes up its run
+// Passenger trains use the Austin yard, everything else the Houston yard.
+const yardMoves = new Set();          // entries on their way in or out
+let yardExitSeq = 0;
+const PASSENGER_YARD = specialYards[0], FREIGHT_YARD = specialYards[1];
+// the Houston yard is on the Houston Line: a train on the main has to take that line first
+FREIGHT_YARD.via = { table: tableWB, junction: junctions.find((j) => j.name === 'Houston Junction') || null };
+function yardTrackOf(table) {
+  for (const y of specialYards) for (const t of y.tracks) if (t.table === table) return t;
+  return null;
+}
+// passenger: most of the cars behind the engine are for people to ride in (they have
+// a seat or a walk-in inside). One caboose does not make a freight train a passenger train.
+function carsKind(cars) {
+  const pax = (c) => !!(c.seat || c.interior);
+  const behind = cars.filter((c) => !c.isLoco);
+  if (!behind.length) return cars.some(pax) ? 'passenger' : 'freight';      // a railcar on its own
+  return behind.filter(pax).length * 2 > behind.length ? 'passenger' : 'freight';
+}
+const consistKind = (train) => carsKind(train.cars);
+const yardForTrain = (train) => (consistKind(train) === 'passenger' ? PASSENGER_YARD : FREIGHT_YARD);
+// where the next train on this track would stop: the far end, or behind whatever is there
+function yardStopS(t) {
+  let stop = t.hi - 1;
+  for (const e of trains) {
+    if (e.train.track !== t.table) continue;
+    const c = e.controller;
+    if (c instanceof YardLeave) continue;                       // on its way out: its place is free
+    const front = c instanceof YardArrival ? c.stopS : e.train.sFront;
+    stop = Math.min(stop, front - e.train.length - 8);
+  }
+  return stop - (t.reserved || 0);
+}
+function yardTrackBlocked(t) {       // something parked on it that is not leaving
+  for (const e of trains) if (e.train.track === t.table && !(e.controller instanceof YardLeave)) return true;
+  return (t.reserved || 0) > 0;
+}
+// the snuggest track the train fits on, so the long tracks stay free for long trains
+function pickYardTrack(yard, len, needClearExit) {
+  let best = null, bestRoom = Infinity;
+  for (const t of yard.tracks) {
+    if (needClearExit && yardTrackBlocked(t)) continue;
+    const room = yardStopS(t) - t.lo;
+    if (room >= len + 1 && room < bestRoom) { bestRoom = room; best = t; }
+  }
+  return best;
+}
+function yardRoomFor(yard, len) { return !!pickYardTrack(yard, len, false); }
+
+// the nose has just gone through the yard switch (checkTransfers)
+function enterYard(e) {
+  const yr = e.yardRoute;
+  yr.track.reserved = Math.max(0, (yr.track.reserved || 0) - yr.hold);
+  e.yardRoute = null;
+  e.train._hop = null;
+  e.controller = new YardArrival(e, yr.yard, yr.track, yr.stopS);
+  yardMoves.add(e);
+}
+function dropYardRoute(e) {
+  const yr = e.yardRoute;
+  if (!yr) return;
+  yr.track.reserved = Math.max(0, (yr.track.reserved || 0) - yr.hold);
+  e.yardRoute = null;
+  e.train._hop = null;
+}
+function clearYardOrder(e) {
+  dropYardRoute(e);
+  e.yardOrder = null;
+  if (e.routeJ) { e.routeJ = null; e.train._routeJ = null; }
+  e.routeDefault = null; e.train._routeDefault = null;
+}
+function parkInYard(e, yard) {
+  e.train.v = 0;
+  e.train.throttleNotch = 0;
+  e.controller = null;
+  e.resting = yard.key;
+  yardMoves.delete(e);
+  const wake = e.yardOrder && e.yardOrder.wakeAfter;
+  clearYardOrder(e);
+  if (wake) e.yardOrder = { type: 'wake' };
+  const involved = player.riding && e.train.cars.includes(player.riding);
+  if (involved) toast(`💤 ${e.def.name} is resting in the ${yard.name}.`);
+}
+
+// Rolls a train from the yard switch to its place on its track.
+class YardArrival {
+  constructor(entry, yard, track, stopS) {
+    this.entry = entry; this.train = entry.train; this.yard = yard; this.track = track;
+    this.stopS = stopS; this.cruise = 7;
+  }
+  update(dt) {
+    const tr = this.train, t = this.track;
+    const toStop = this.stopS - tr.sFront;
+    let target = Math.min(this.cruise, toStop <= 0.3 ? 0 : Math.sqrt(Math.max(0, toStop - 0.2)) + 0.25);
+    // a train ahead on my own track
+    const a = traffic.nearestAhead(tr.track, tr.sFront, tr, true);
+    if (a.gap < 90) target = Math.min(target, a.gap <= 7 ? 0 : Math.sqrt(1.4 * (a.gap - 7)));
+    // a train bound for another track whose tail is still on rails we share
+    for (const o of yardMoves) {
+      const c = o.controller;
+      if (o === this.entry || !(c instanceof YardArrival) || c.yard !== this.yard || c.track === t) continue;
+      const tail = o.train.sFront - o.train.length;
+      if (o.train.sFront > tr.sFront && tail < t.partIn[c.track.i] + 4) {
+        const gap = tail - tr.sFront;
+        target = Math.min(target, gap <= 8 ? 0 : Math.sqrt(1.4 * (gap - 8)));
+      }
+    }
+    const acc = clamp((target - tr.v) * 0.8, -1.4, 0.6);
+    tr.v = clamp(tr.v + acc * dt, 0, this.cruise);
+    tr.update(dt);
+    if (toStop <= 0.45 && tr.v < 0.08) parkInYard(this.entry, this.yard);
+  }
+  get nextStop() { return { name: this.yard.name }; }
+  get isBoardable() { return Math.abs(this.train.v) < 0.5; }
+}
+
+// Rolls a train from its place in the yard out onto the home line. The far throat
+// is shared by every track, so trains go through it in the order they were woken.
+class YardLeave {
+  constructor(entry, yard, track) {
+    this.entry = entry; this.train = entry.train; this.yard = yard; this.track = track;
+    this.cruise = 9;
+    entry.yardExit = { yard, track, order: ++yardExitSeq };
+  }
+  update(dt) {
+    const tr = this.train, t = this.track, me = this.entry.yardExit;
+    let target = Math.min(this.cruise, followCap(traffic.lookAhead(tr), 10));
+    if (tr.track === t.table) {
+      const dEnd = t.table.L - tr.sFront;                        // the tracks share this measure past the fan
+      for (const o of yardMoves) {
+        const x = o.yardExit;
+        if (o === this.entry || !x || x.yard !== this.yard || x.order > me.order || x.track === t) continue;
+        let tailEnd;                                             // its tail, measured from the end of its own track
+        if (o.train.track === x.track.table) tailEnd = x.track.table.L - (o.train.sFront - o.train.length);
+        else {
+          const ts = tailOnTable(o.train, x.track.table);
+          if (ts === Infinity) continue;                         // right out of the yard
+          tailEnd = ts === -Infinity ? 0 : x.track.table.L - ts;
+        }
+        const share = t.partOut[x.track.i];                      // this close to the end, its rails are my rails
+        if (tailEnd > share + 2) {
+          // it was woken first and is not through yet: wait where the two tracks meet
+          const room = dEnd - (share + 6);
+          target = Math.min(target, room <= 0.4 ? 0 : Math.sqrt(1.4 * room));
+        } else {
+          const gap = dEnd - tailEnd;                            // it is ahead of me on the shared rails
+          if (gap > 0) target = Math.min(target, gap <= 9 ? 0 : Math.sqrt(1.4 * (gap - 9)));
+        }
+      }
+    }
+    const acc = clamp((target - tr.v) * 0.8, -1.4, 0.8);
+    tr.v = clamp(tr.v + acc * dt, 0, this.cruise);
+    tr.update(dt);
+  }
+  get nextStop() { return { name: 'the main line' }; }
+  get isBoardable() { return Math.abs(this.train.v) < 0.5; }
+}
+
+// --- orders --------------------------------------------------------------------------
+// f = { kind: 'any' | 'passenger' | 'freight' | 'id:<roster id>', minCars }
+function yardMatches(e, f) {
+  if (e.permanent || e.mpRemote || e.dsAi || !e.def) return false;
+  const tr = e.train;
+  if (tr.cars.filter((c) => !c.isLoco).length < (f.minCars || 0)) return false;
+  if (!f.kind || f.kind === 'any') return true;
+  if (f.kind === 'passenger' || f.kind === 'freight') return consistKind(tr) === f.kind;
+  if (f.kind.startsWith('id:')) return e.def.id === f.kind.slice(3);
+  return false;
+}
+function yardCounts(f) {
+  const c = { running: 0, heading: 0, resting: 0 };
+  for (const e of trains) {
+    if (!yardMatches(e, f)) continue;
+    if (e.resting) c.resting++;
+    else if ((e.yardOrder && e.yardOrder.type === 'rest') || e.controller instanceof YardArrival) c.heading++;
+    else if (e.controller) c.running++;
+  }
+  return c;
+}
+function yardRest(f) {
+  let n = 0;
+  for (const e of trains) {
+    if (!yardMatches(e, f) || e.resting || !e.controller) continue;
+    if (e.controller instanceof YardArrival) { if (e.yardOrder) e.yardOrder.wakeAfter = false; continue; }
+    if (e.yardOrder && e.yardOrder.type === 'rest') continue;
+    e.yardOrder = { type: 'rest', yard: yardForTrain(e.train) };
+    // Straight home: at every switch it keeps to the line it is on (the Heart Line switch
+    // is thrown for the long way west by default, which would add 27 km to the trip),
+    // except the switch for the line its yard is on (set in updateYards).
+    e.routeDefault = 'main'; e.train._routeDefault = 'main';
+    if (e.controller instanceof NpcController) e.controller = autopilotFor(e, e.train, e.train.track);   // non-stop from here
+    n++;
+  }
+  return n;
+}
+function yardWake(f) {
+  let n = 0;
+  for (const e of trains) {
+    if (!yardMatches(e, f)) continue;
+    if (e.resting) { if (!e.yardOrder) { e.yardOrder = { type: 'wake' }; n++; } }
+    else if (e.controller instanceof YardArrival) { e.yardOrder = { type: 'rest', wakeAfter: true }; n++; }   // let it park, then come straight out
+    else if (e.yardOrder && e.yardOrder.type === 'rest') {                                               // never mind: keep running
+      clearYardOrder(e);
+      if (e.controller instanceof NpcController) e.controller = autopilotFor(e, e.train, e.train.track);
+      n++;
+    }
+  }
+  return n;
+}
+function yardKindsPresent() {
+  const seen = new Map();
+  for (const e of trains) {
+    if (e.permanent || e.mpRemote || e.dsAi || !e.def || !e.def.id) continue;
+    if (!seen.has(e.def.id)) seen.set(e.def.id, e.def.name);
+  }
+  return [...seen.entries()].map(([id, name]) => ({ id: 'id:' + id, name })).sort((a, b) => a.name.localeCompare(b.name));
+}
+function yardSummary() {
+  return specialYards.map((y) => {
+    let resting = 0;
+    for (const e of trains) if (e.resting === y.key) resting++;
+    let free = 0;
+    for (const t of y.tracks) free += Math.max(0, yardStopS(t) - t.lo);
+    return { key: y.key, name: y.name, kind: y.kind, resting, free: Math.round(free), tracks: y.tracks.length };
+  });
+}
+
+let yardClock = 0, yardWakeGap = 0;
+function updateYards(dt) {
+  yardWakeGap -= dt;
+  yardClock -= dt;
+  if (yardClock > 0) return;
+  yardClock = 0.25;
+  // trains that are out of the yard completely drop off the list
+  for (const e of yardMoves) {
+    if (!trains.includes(e)) { yardMoves.delete(e); continue; }
+    const x = e.yardExit;
+    if (x && e.train.track !== x.track.table && tailOnTable(e.train, x.track.table) === Infinity) {
+      e.yardExit = null;
+      yardMoves.delete(e);
+    }
+  }
+  for (const e of trains) {
+    const o = e.yardOrder;
+    if (!o) continue;
+    const train = e.train;
+    if (o.type === 'rest' && !e.yardRoute && e.controller instanceof NpcController) {
+      const y = o.yard;
+      if (!y) continue;
+      if (train.track === y.home) {
+        const d = y.home.open ? y.homeIn - train.sFront : wrap(y.homeIn - train.sFront, y.home.L);
+        if (d > 45 && d < 420) {
+          const t = pickYardTrack(y, train.length, false);
+          if (t) {
+            const stopS = yardStopS(t), hold = train.length + 8;
+            t.reserved = (t.reserved || 0) + hold;
+            e.yardRoute = { table: y.home, s: y.homeIn, target: { table: t.table, s: t.sEntry }, yard: y, track: t, stopS, hold };
+            train._hop = e.yardRoute;
+          } else if (!o.told) {
+            o.told = true;
+            toast(`The ${y.name} has no track long enough free for ${e.def.name}. It keeps running.`, 5000);
+          }
+        }
+      } else if (y.via && y.via.junction && train.track === y.via.table) {
+        if (!e.routeJ) e.routeJ = new Map();
+        e.routeJ.set(y.via.junction, 'branch');                 // take the line the yard is on
+        train._routeJ = e.routeJ;
+      }
+    } else if (o.type === 'wake' && e.resting && yardWakeGap <= 0) {
+      const t = yardTrackOf(train.track);
+      if (!t) { e.resting = null; e.yardOrder = null; continue; }
+      // only when nothing ahead of it on its track is staying put
+      let blocked = false;
+      for (const q of trains) {
+        if (q === e || q.train.track !== t.table) continue;
+        if (q.train.sFront > train.sFront && !(q.controller instanceof YardLeave)) { blocked = true; break; }
+      }
+      if (blocked) continue;
+      e.resting = null;
+      e.yardOrder = null;
+      e.controller = new YardLeave(e, t.yard, t);
+      yardMoves.add(e);
+      yardWakeGap = 4;                                         // a few seconds between departures
+    }
+  }
+}
+
+// --- the automatic train spawner (N) ------------------------------------------------
+// spawner.js owns the panel and the timer; this is the part that puts a train on
+// the yard track. A train is built once and then waits (autoPending) until the
+// track where it will stand is empty, so a busy yard never stacks trains up.
+const AUTO_YARDS = [
+  { key: 'auto', label: 'Passenger: Austin yard · Freight: Houston yard' },
+  { key: 'austin-passenger', label: 'Passenger yard' },
+  { key: 'houston-freight', label: 'Freight yard' },
+  { key: 'Austin', label: 'Austin station' },
+  { key: 'Bandera Junction', label: 'Bandera station' },
+];
+let autoPending = null;            // { def, cars, len, yard } built, waiting for room
+function autoStandingRoom(yard, len) {
+  const body = yard.table.__yardBody;
+  const frontMax = yard.joinS - 28;                 // stay clear of the main at the far switch
+  let rear = body.lo + 4;
+  if (rear + len > frontMax) rear = frontMax - len; // a long train reaches back toward the near switch
+  if (rear < 26) return null;                       // too long to stand clear of both switches
+  return { rear, front: rear + len };
+}
+function autoYardClear(yard, rear, front) {
+  for (const e of trains) {
+    const t = e.train;
+    if (t.track === yard.table) {
+      if (t.sFront > rear - 10 && t.sRear < front + 10) return false;
+    } else if (t.link && tailOnTable(t, yard.table) < front + 10) return false;
+  }
+  return true;
+}
+function autoSpawnPool() {
+  return visibleRoster(null).filter((d) => !d.__autoTooLong);
+}
+// How much of the timetable a spawned train keeps, from the gap between trains.
+// A stop costs the trains behind about 45 s, so: under ~10 s apart nobody stops,
+// at 30 s about every second station, from about a minute up every station.
+function autoPlanFor(gap) {
+  const keep = clamp((gap - 9) / 44, 0, 1);
+  return { keep: keep > 0.97 ? 1 : keep, seed: (Math.random() * 0x7fffffff) | 0, dwell: Math.round(clamp(gap * 0.5, 8, 20)) };
+}
+// A spawned train for a special yard appears at the far end of an empty track and is
+// woken at once, so it leaves through the yard's throat like any other train there.
+function autoSpawnSpecial(yardKey, wanted, opts) {
+  if (trains.filter((e) => !e.permanent).length >= MAX_TRAINS) { autoPending = null; return { ok: false, why: 'full' }; }
+  if (autoPending && (autoPending.yardKey !== yardKey || (wanted && autoPending.def !== wanted))) autoPending = null;
+  const longest = (y) => Math.max(...y.tracks.map((t) => t.length));
+  for (let tries = 0; !autoPending && tries < 8; tries++) {
+    const pool = autoSpawnPool();
+    const def = wanted || pool[Math.floor(Math.random() * pool.length)];
+    if (!def) return { ok: false, why: 'none' };
+    const cars = makeTaggedCars(def);
+    const len = consistLength(cars);
+    const kind = carsKind(cars);
+    const yard = yardKey === 'auto' ? (kind === 'passenger' ? PASSENGER_YARD : FREIGHT_YARD) : specialYards.find((y) => y.key === yardKey);
+    if (!yard) return { ok: false, why: 'none' };
+    if (len + 2 > longest(yard)) {                  // no track in that yard is long enough
+      if (wanted) return { ok: false, why: 'none' };
+      continue;
+    }
+    autoPending = { def, cars, len, yard, yardKey };
+  }
+  if (!autoPending) return { ok: false, why: 'none' };
+  const { def, cars, len, yard } = autoPending;
+  const t = pickYardTrack(yard, len, true);
+  if (!t) return { ok: false, why: 'busy' };
+  const front = yardStopS(t);
+  for (const e of trains) {                          // nothing may be rolling through the spot either
+    if (e.train.track === t.table && e.train.sFront > front - len - 10 && e.train.sFront - e.train.length < front + 10) return { ok: false, why: 'busy' };
+  }
+  autoPending = null;
+  const entry = placeConsist(def.name, cars, def, t.table, front);
+  entry.auto = true;
+  entry.distant = true;
+  if (opts.gap != null) entry.autoPlan = autoPlanFor(opts.gap);
+  entry.resting = yard.key;
+  entry.yardOrder = { type: 'wake' };
+  return { ok: true, name: def.name };
+}
+function autoSpawnTrain(yardKey, wanted, opts = {}) {
+  if (yardKey === 'auto' || specialYards.some((y) => y.key === yardKey)) return autoSpawnSpecial(yardKey, wanted, opts);
+  const yard = yardByStation[yardKey];
+  if (!yard) return { ok: false, why: 'none' };
+  if (trains.filter((e) => !e.permanent).length >= MAX_TRAINS) { autoPending = null; return { ok: false, why: 'full' }; }
+  if (autoPending && (autoPending.yardKey || autoPending.yard !== yard || (wanted && autoPending.def !== wanted))) autoPending = null;
+  for (let tries = 0; !autoPending && tries < 8; tries++) {
+    const pool = autoSpawnPool();
+    const def = wanted || pool[Math.floor(Math.random() * pool.length)];
+    if (!def || def.__autoTooLong) return { ok: false, why: 'none' };
+    const cars = makeTaggedCars(def);
+    const len = consistLength(cars);
+    if (!autoStandingRoom(yard, len)) {
+      def.__autoTooLong = true;                     // never fits a station yard: leave it out of the mix
+      if (wanted) return { ok: false, why: 'none' };
+      continue;
+    }
+    autoPending = { def, cars, len, yard };
+  }
+  if (!autoPending) return { ok: false, why: 'none' };
+  const { def, cars, len } = autoPending;
+  const spot = autoStandingRoom(yard, len);
+  if (!autoYardClear(yard, spot.rear, spot.front)) return { ok: false, why: 'busy' };
+  autoPending = null;
+  const entry = placeConsist(def.name, cars, def, yard.table, spot.front);
+  entry.controller = new YardDeparture(entry.train, yard);
+  entry.auto = true;                                // so "Remove spawned trains" can find it
+  if (opts.gap != null) entry.autoPlan = autoPlanFor(opts.gap);
+  entry.distant = true;                             // far away: hidden and stepped a few times a second
+  return { ok: true, name: def.name };
+}
+function autoSpawnedCount() {
+  let n = 0;
+  for (const e of trains) if (e.auto) n++;
+  return n;
+}
+function removeAutoSpawned() {
+  autoPending = null;
+  let n = 0;
+  for (const e of trains.slice()) {
+    if (!e.auto) continue;
+    if (e === activeEntry || (player.riding && e.train.cars.includes(player.riding))) continue;   // not the one you are on
+    removeTrain(e, { silent: true });
+    n++;
+  }
+  return n;
 }
 
 // 🎂 the Birthday Train — summoned with a keypress, driven by you. Same shape as
@@ -4073,7 +4587,7 @@ function summonBirthdayTrain() {
 // 🇺🇸 warp aboard the America-250 Liberty Bullet wherever it is on the loop —
 // you ride along in the open parade car (E to hop off, C for the roof).
 function boardAmerica250() {
-  if (mode !== 'walk') { toast('🇺🇸 Hop off first, then press L for the Liberty Bullet!'); return; }
+  if (mode !== 'walk') { toast('🇺🇸 Hop off first, then press Y for the Liberty Bullet!'); return; }
   const entry = trains.find(e => e.def && e.def.isAmerica250);
   if (!entry) {
     toast(isAmerica250Season()
@@ -4184,6 +4698,8 @@ function uncoupleLast() {
 
 function removeTrain(entry, { silent = false } = {}) {
   if (!entry || entry.permanent) return;
+  dropYardRoute(entry);
+  yardMoves.delete(entry);
   if (IS_MP && entry.mpLocalId && !entry.mpRemote) {
     try { removeNetTrain(entry.mpLocalId); } catch (e) { /* ignore */ }
   }
@@ -5359,12 +5875,32 @@ scene.add(player.group);
 
 dsFx = startDurango({
   scene,
-  tracks: dsTracks,
+  boardRide: (ride) => boardRide(ride),
+  rail: dsRail,
+  lay: dsLay,
   trains,
-  makeSteam: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach(), buildDSOpenAir()],
-  makeDiesel: () => [buildBumblebee(), buildDSCoach(), buildDSCoach()],
+  make: {
+    steam: (n) => (n === '473' ? [buildK28(n), buildK28Tender(n)] : n === '493' ? [buildK37(n), buildK37Tender(n)] : [buildK36(n), buildK36Tender(n)]),
+    diesel: (n) => [buildDsDiesel(n)],
+    switcher: (n) => [buildDurangoSwitcher(n)],
+    coaches: (n, open) => Array.from({ length: n }, (_, i) => (open && i === n - 1 ? buildDSOpenAir() : buildDSCoach())),
+    // the night freight's cars: a boxcar of supplies for a halt, or three mixed cars for Silverton
+    freightCars: (kind, n, seed = 0) => (kind === 'supplies'
+      ? Array.from({ length: n }, (_, i) => buildBoxcar([0x7a3b2e, 0x6b3526, 0x84402f, 0x70382a][(seed + i) % 4]))
+      : seed % 2 === 0
+        ? [buildGondola(0x4a3328), buildTankCar(0x1b1d21), buildFlatCar({ load: 'crates' })]
+        : [buildBoxcar(0x7d3f30), buildFlatCar({ load: 'dome', loadColor: 0x8e9499 }), buildGondola(0x2b2d31)]),
+    // the one-man track cars: a yellow patrol car, or a red fire-patrol car towing a water trailer
+    speeder: (kind, i) => buildSpeeder({ kind, number: String(i + 1) }),
+    // kept on Silverton's extra siding: a spare engine with a coach, a boxcar, a gondola and a caboose
+    spare: () => [buildK36('486'), buildK36Tender('486'), buildDSCoach(), buildBoxcar(0x6b3526), buildGondola(0x4a3328), buildCaboose(0xa8322a)],
+  },
   toast,
   nightness: () => weatherFx.state.nightness,
+  skyMode: () => weatherFx.state.skyMode,
+  toDawn: () => weatherFx.state.toDawn,
+  dayCycle: DAY_CYCLE,
+  river: dsRiver,
   setMode,
   player,
 });
@@ -5865,7 +6401,7 @@ function boardRide(ride) {
   mount.add(player.group);
   player.group.position.set(ride.seat.x, ride.seat.y, ride.seat.z);
   player.group.rotation.set(0, 0, 0);
-  player.group.visible = true;
+  player.group.visible = !ride.eye;                                 // (a ride you look out of from your seat: you are the camera)
   if (ride.pose === 'lie') {
     player.group.rotation.x = -Math.PI / 2;                        // lying down (in bed)
     player.legL.rotation.x = 0; player.legR.rotation.x = 0;
@@ -5906,6 +6442,9 @@ let inBerth = null;   // { entry, car, autopilot } while you're asleep
 let driveInRoom = false; // first person inside the engine
 let cabRoom = null;
 let cabBase = null;
+// Inside a real-size car (interior.eye is set) the view is first person: the camera
+// rides at eye height where you stand and your own body is not drawn.
+let insideFP = false, insideBase = null, insideCar = null;
 
 // --- 🚄 Lone Star Bullet Express: board → lounge → pick station → ~20s trip ---
 const bulletLoungeFx = buildBulletLounge(scene);
@@ -7281,6 +7820,22 @@ function toggleAutopilot() {
   }
 }
 
+const byTable = new Map();   // table -> trains on it, rebuilt every frame
+// what is ahead of each train on its route, through switches and joins (traffic.js)
+const traffic = createTraffic({ junctions, alwaysJoins, byTable });
+NpcController.lookAhead = traffic.lookAhead;
+
+const autoSpawner = createAutoSpawner({
+  yards: AUTO_YARDS,
+  roster: autoSpawnPool,
+  trySpawn: autoSpawnTrain,
+  removeAll: removeAutoSpawned,
+  countOut: autoSpawnedCount,
+  roomLeft: () => MAX_TRAINS - trains.filter((e) => !e.permanent).length,
+  toast,
+  yard: { kinds: yardKindsPresent, counts: yardCounts, rest: yardRest, wake: yardWake, summary: yardSummary },
+});
+
 let sTapAt = 0;
 let dTapAt = 0;
 window.addEventListener('keydown', (e) => {
@@ -7336,9 +7891,12 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.code === 'KeyP') { setAirMapVisible(!airMapVisible()); return; }
   if (e.code === 'KeyB') { photoMode.toggle(); return; }
+  // 🚦 automatic train spawner. (While you fly a plane yourself, N is anti-stall.)
+  if (e.code === 'KeyN' && !(mode === 'fly' && flight && flight.manual)) { autoSpawner.toggle(); return; }
   if (e.code === 'KeyU') { hideUi.toggle(); return; }         // 👁 Hide / show UI
   if (e.code === 'KeyK') { summonBirthdayTrain(); return; }   // 🎂 Birthday Train
-  if (e.code === 'KeyL') { boardAmerica250(); return; }       // 🇺🇸 Liberty Bullet
+  if (e.code === 'KeyL') { toggleDsRadio(); return; }         // 📻 the Durango & Silverton's radio
+  if (e.code === 'KeyY') { boardAmerica250(); return; }       // 🇺🇸 Liberty Bullet (it was on L)
   // resize yourself any time: ] / = grow, [ / - shrink (saved to localStorage)
   if (e.code === 'BracketRight' || e.code === 'Equal') { resizePlayer(1.15); return; }
   if (e.code === 'BracketLeft' || e.code === 'Minus') { resizePlayer(1 / 1.15); return; }
@@ -7350,6 +7908,7 @@ window.addEventListener('keydown', (e) => {
     if (spawnMenuOpen()) hideSpawnMenu();
     if (teleportMenuOpen()) hideTeleportMenu();
     if (storeMenuOpen()) hideStoreMenu();
+    if (autoSpawner.isOpen()) autoSpawner.close();
     return;
   }
   if (e.code === 'KeyG') {
@@ -7380,6 +7939,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'Los Angeles', state: 'CA' },
         { name: 'Sacramento', state: 'CA' },
         { name: 'Reno', state: 'NV' },
+        ...specialYards.map((y) => ({ name: y.name, state: y.kind === 'passenger' ? '🚆 passenger trains rest and start here' : '📦 freight trains rest and start here' })),
         { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
         { name: 'Cookie Factory', state: '🍪 warm cookies, near the fairgrounds' },
         { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
@@ -7466,7 +8026,15 @@ window.addEventListener('keydown', (e) => {
     }
   } else if (mode === 'inside') {
     if (e.code === 'KeyT') toggleAutopilot();
-    if (e.code === 'KeyC') player.toggleInteriorSeat();
+    if (e.code === 'KeyC') {
+      player.toggleInteriorSeat();
+      const st = player.insideSeated;
+      if (st && st.bed && player.riding && player.riding.interior.eye) {
+        // lying down: turn to look out of the window beside the bed
+        rig.yaw = player.riding.group.rotation.y + (st.x > 0 ? -Math.PI / 2 : Math.PI / 2);
+        rig.pitch = -0.05;
+      }
+    }
     if (e.code === 'KeyF') {
       if (nearBerth(player.riding)) enterBerth(player.riding);
       else toast('🛏 Find the made-up berth at the head end of a sleeper car, then press F.', 3500);
@@ -7861,6 +8429,22 @@ initTeleportMenu((name) => {
     player.spawn(vegasFx.gate.x, vegasFx.gate.z);
     toast('🏎 Las Vegas Grand Prix. Press E to watch the cars race.', 7000);
     return;
+  }
+  {
+    const y = specialYards.find((yy) => yy.name === name);
+    if (y) {
+      hideTeleportMenu();
+      // beside the office, looking down the tracks
+      const edge = y.tracks.reduce((a, t) => (t.off > a.off ? t : a), y.tracks[0]);
+      edge.table.posAt(edge.lo + 30, _v1);
+      edge.table.tanAt(edge.lo + 30, _v2);
+      const lx = _v2.z, lz = -_v2.x, ll = Math.hypot(lx, lz) || 1;
+      const px = _v1.x + (lx / ll) * 7, pz = _v1.z + (lz / ll) * 7;
+      warmTerrain(px, pz);
+      player.spawn(px, pz);
+      toast(`${y.name}. Press N for train control: send trains here to rest, or wake them up.`, 7000);
+      return;
+    }
   }
   if (name === 'Bakery Shop') {
     hideTeleportMenu();
@@ -8703,7 +9287,6 @@ const moveDir = new THREE.Vector3();
 const camFwd = new THREE.Vector3();
 const focus = new THREE.Vector3();
 const sunOffset = new THREE.Vector3(-180, 300, 120);
-const byTable = new Map();
 
 // half-width (m) used for the climb-on-a-train collision boxes — a touch generous
 // so the roof feels solid underfoot and you don't slip off the edge too easily.
@@ -8750,6 +9333,8 @@ function tableKeyOf(table) {
   if (sp) return { t: 'spur', k: sp.id };
   const y = yards.find(yy => yy.table === table);
   if (y) return { t: 'yard', k: y.stationName };
+  const st = yardTrackOf(table);
+  if (st) return { t: 'syard', k: st.yard.key + '/' + st.i };
   return null;
 }
 function tableFromKey(key) {
@@ -8761,6 +9346,11 @@ function tableFromKey(key) {
   }
   if (key.t === 'spur') { const sp = spurs.find(s => s.id === key.k); return sp ? sp.table : null; }
   if (key.t === 'yard') { const y = yards.find(yy => yy.stationName === key.k); return y ? y.table : null; }
+  if (key.t === 'syard') {
+    const [yk, ti] = String(key.k).split('/');
+    const y = specialYards.find((yy) => yy.key === yk);
+    return y && y.tracks[+ti] ? y.tracks[+ti].table : null;
+  }
   return null;
 }
 
@@ -8784,6 +9374,8 @@ function saveGame() {
           def: { id: e.def.id, name: e.def.name, color: e.def.color, mainOnly: !!e.def.mainOnly },
           cars: e.train.cars.map(c => c.recipe || null),
           auto: !!e.controller,
+          sp: e.auto ? (e.autoPlan ? [e.autoPlan.keep, e.autoPlan.seed, e.autoPlan.dwell] : 1) : undefined,   // made by the automatic spawner (N)
+          rest: e.resting || undefined,          // parked in a special yard
         };
       }).filter(Boolean),
     };
@@ -8791,7 +9383,9 @@ function saveGame() {
   } catch (err) { /* storage full or mid-teardown — just skip this save */ }
 }
 
-function buildCarFromRecipe(r) {
+// pool (optional): consists already built for this train, so a six-car train is
+// built once instead of once per car.
+function buildCarFromRecipe(r, pool) {
   if (!r) return null;
   if (r.kind === 'car') {
     const def = CARS.find(c => c.id === r.id);
@@ -8803,8 +9397,14 @@ function buildCarFromRecipe(r) {
   if (r.kind === 'consist') {
     const def = (r.group === 'roster' ? ROSTER : ENGINES).find(d => d.id === r.id);
     if (!def) return null;
-    const pick = def.make()[r.i] || null;   // unused siblings just get garbage-collected
-    if (pick) pick.recipe = { kind: 'consist', group: r.group, id: r.id, i: r.i };
+    const key = r.group + ':' + r.id;
+    let made = pool ? pool.get(key) : null;
+    if (!made || !made[r.i]) {              // first car of this consist, or that car was already taken
+      made = def.make();                    // unused siblings just get garbage-collected
+      if (pool) pool.set(key, made);
+    }
+    const pick = made[r.i] || null;
+    if (pick) { made[r.i] = null; pick.recipe = { kind: 'consist', group: r.group, id: r.id, i: r.i }; }
     return pick;
   }
   return null;
@@ -8836,7 +9436,8 @@ function loadGame() {
     if (trains.filter(e => !e.permanent).length >= MAX_TRAINS) break;
     const table = tableFromKey(ts.tk);
     if (!table) continue;
-    const cars = (ts.cars || []).map(buildCarFromRecipe).filter(Boolean);
+    const pool = new Map();
+    const cars = (ts.cars || []).map((r) => buildCarFromRecipe(r, pool)).filter(Boolean);
     if (!cars.length) continue;
     const len = consistLength(cars);
     const sFront = table.open
@@ -8857,10 +9458,17 @@ function loadGame() {
         mainOnly: !!(ts.def && ts.def.mainOnly),
       },
     };
-    if (ts.auto) {
+    if (ts.sp) {                             // one of the automatic spawner's trains
+      entry.auto = true;
+      entry.distant = true;
+      if (Array.isArray(ts.sp)) entry.autoPlan = { keep: +ts.sp[0] || 0, seed: ts.sp[1] | 0, dwell: +ts.sp[2] || 12 };
+      const y = yards.find((yy) => yy.table === table);
+      if (ts.auto) entry.controller = y ? new YardDeparture(train, y) : autopilotFor(entry, train, table);
+    } else if (ts.auto) {
       const stops = stopsFor(table, train.length);
       if (stops.length) entry.controller = new NpcController(train, stops, { cruise: 13.41 /* 30 mph */, dwell: 20 });
     }
+    if (ts.rest && yardTrackOf(table)) { entry.resting = ts.rest; entry.controller = null; }
     trains.push(entry);
     restored++;
   }
@@ -9000,7 +9608,7 @@ function nextStopLine(train) {
   const dist = bd >= 1609 ? `${(bd / 1609).toFixed(1)} mi` : `${Math.round(bd)} m`;
   const spd = Math.max(2, Math.abs(train.v) || 12);
   const mins = Math.max(1, Math.round(bd / spd / 60));
-  const when = formatGameTime(weatherFx.state.timeOfDay + (bd / spd) / 1200);
+  const when = formatGameTime(weatherFx.state.timeOfDay + (bd / spd) / DAY_CYCLE);
   return `Next: ${best} · ${dist} · ${when} · in ${mins} min`;
 }
 
@@ -9020,7 +9628,7 @@ function arrivalStops(entry) {
   const now = weatherFx.state.timeOfDay;
   return ranked.map((st, i) => {
     const tSec = st.d / spd + dwellLeft + i * dwell;
-    const when = formatGameTime(now + tSec / 1200);
+    const when = formatGameTime(now + tSec / DAY_CYCLE);
     const eta = tSec < 45 ? 'now' : (tSec < 90 ? 'in 1 min' : `in ${Math.round(tSec / 60)} min`);
     return { name: st.name, when, eta };
   });
@@ -9064,7 +9672,7 @@ function lookupStations(query) {
       const tSec = Math.max(0, d) / spd;
       trainsHere.push({
         name: (e.def && e.def.name) || 'Train',
-        when: d <= 12 ? 'here' : formatGameTime(now + tSec / 1200),
+        when: d <= 12 ? 'here' : formatGameTime(now + tSec / DAY_CYCLE),
         eta: d <= 12 ? 'now' : (tSec < 90 ? 'in 1 min' : `in ${Math.round(tSec / 60)} min`),
         t: tSec,
       });
@@ -9097,12 +9705,56 @@ function refreshArrivals() {
 function refreshDsSchedule() {
   if (!dsFx) return;
   const r = dsFx.rows();
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const head = (t) => `<div class="sched-name" style="border-color:#f2c12e;margin-top:9px">${t}</div>`;
+  const line = (a, b2) => `<div class="sched-stop" style="align-items:flex-start"><span style="flex:0 0 42%">${esc(a)}</span><em style="flex:1;text-align:left;min-width:0">${esc(b2)}</em></div>`;
+  const when = { morning: 'Morning', day: 'Daytime', evening: 'Evening', night: 'Night' }[r.phase] || '';
+  const btn = (what, label, on) => `<button data-ds-ask="${what}" style="font:600 12px 'Segoe UI',Verdana,sans-serif;margin:4px 6px 0 0;padding:5px 9px;border-radius:6px;border:1px solid #f2c12e;background:${on ? '#f2c12e' : 'transparent'};color:${on ? '#1b1f27' : '#f2c12e'};cursor:pointer">${label}</button>`;
   setDsSchedule(
-    `<div class="sched-name" style="border-color:#f2c12e">Durango & Silverton</div>` +
-    `<div class="sched-stop"><span>Steam train</span><em>${r.steam}</em></div>` +
-    `<div class="sched-stop"><span>Rio Grande diesel</span><em>${r.diesel}</em></div>` +
-    `<div class="sched-empty">${r.note}</div>`
+    `<div class="sched-name" style="border-color:#f2c12e">Durango & Silverton: yard office</div>` +
+    `<div class="sched-empty">${when}, day ${r.day}. Nobody drives these trains. The dispatcher and the yardmaster run them.</div>` +
+    head('Trains') + r.trains.map((t) => line(t.name, t.text)).join('') +
+    head('Yardmaster') +
+    `<div class="sched-empty">${r.yardNow ? 'Now: ' + esc(r.yardNow) : 'The Durango yard is quiet.'}${r.yardNext.length ? '<br>Next: ' + r.yardNext.map(esc).join(' ') : ''}</div>` +
+    `<div>${btn('special', r.asked.special ? 'Night special asked for' : 'Ask for a night special tonight', r.asked.special)}${btn('third', r.asked.third ? 'Second steam train asked for' : 'Ask for the second steam train tomorrow', r.asked.third)}</div>` +
+    head('Durango yard') + r.durango.map((t) => line(t.name, t.has || 'empty')).join('') +
+    head('Sidings up the line') + r.halts.map((t) => line(t.name, t.has || 'empty')).join('') +
+    head('Silverton') + r.silverton.map((t) => line(t.name, t.has || 'empty')).join('') +
+    head('Radio') + (r.radio.length ? r.radio.map((l) => line(l.who + ', ' + l.when, l.text)).join('') : '<div class="sched-empty">Quiet.</div>') +
+    `<div class="sched-empty" style="margin-top:8px">Tap D to close. Press L for the radio.</div>`
   );
+}
+document.addEventListener('pointerdown', (e) => {      // (the board is redrawn twice a second, so act on the press, not the click)
+  const b = e.target && e.target.closest ? e.target.closest('[data-ds-ask]') : null;
+  if (!b || !dsFx) return;
+  dsFx.ask(b.getAttribute('data-ds-ask'));
+  toast(b.getAttribute('data-ds-ask') === 'special' ? 'The yardmaster will send a special up tonight.' : 'The yardmaster will run the second steam train tomorrow.');
+  refreshDsSchedule();
+});
+
+// 📻 the railroad's radio (L): what the dispatcher, the yardmaster and the crews are saying, as they say it
+let dsRadioEl = null, dsRadioOn = false, dsRadioSeen = -1;
+function toggleDsRadio() {
+  if (!dsRadioEl) {
+    dsRadioEl = document.createElement('div');
+    dsRadioEl.className = 'panel';
+    dsRadioEl.style.cssText = 'position:fixed;left:14px;bottom:168px;width:420px;max-width:92vw;z-index:39;display:none;padding:9px 12px;pointer-events:none;';
+    (document.getElementById('hud') || document.body).appendChild(dsRadioEl);
+  }
+  dsRadioOn = !dsRadioOn;
+  dsRadioEl.style.display = dsRadioOn ? 'block' : 'none';
+  toast(dsRadioOn ? '📻 Railroad radio on: the Durango & Silverton dispatcher, yardmaster and crews. L turns it off.' : '📻 Railroad radio off.');
+  dsRadioSeen = -1;
+  refreshDsRadio();
+}
+function refreshDsRadio() {
+  if (!dsRadioOn || !dsFx) return;
+  const lines = dsFx.ops.radio, key = lines.length ? lines[lines.length - 1].t : 0;
+  if (key === dsRadioSeen) return;
+  dsRadioSeen = key;
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+  dsRadioEl.innerHTML = `<div class="sched-name" style="border-color:#f2c12e">📻 Durango & Silverton radio</div>` +
+    (lines.length ? lines.slice(-5).map((l, i, a) => `<div class="sched-empty" style="opacity:${0.55 + 0.45 * (i + 1) / a.length}"><b style="color:#f2c12e">${esc(l.who)}:</b> ${esc(l.text)}</div>`).join('') : '<div class="sched-empty">Quiet on the line.</div>');
 }
 
 let clockTick = 0;
@@ -9207,6 +9859,8 @@ function frame() {
     if (!arr) { arr = []; byTable.set(e.train.table, arr); }
     arr.push(e.train);
   }
+  traffic.refresh(trains, dt);
+  updateYards(dt);
   updateYielding(dt);
   for (const e of trains) {
     const train = e.train;
@@ -9384,6 +10038,9 @@ function frame() {
   smoke.update(dt);
   updateClouds(clouds, dt);
   updateTerrainStream(camera.position.x, camera.position.z);
+  updateTrackLod(camera.position.x, camera.position.z);
+  updateTreeLod(camera.position.x, camera.position.z);
+  updateCulling(scene, camera.position, dt);
   BB('birthday');
   birthdayFx.update(dt, trains);
   BB('america250');
@@ -9547,6 +10204,7 @@ function frame() {
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
   BB('crossings');
   crossingsFx.update(dt, isTrainNearFn, _pw.x, _pw.z);
+  autoSpawner.update(dt);
   BB('scuderia');
   if (nearPlaces(scuderiaFx)) scuderiaFx.update(dt);
   BB('drivein');
@@ -9644,6 +10302,29 @@ function frame() {
     _v1.set(player.group.position.x, player.group.position.y + CAB_EYE, player.group.position.z);
     rig.mode = 'cab';
     rig.update(dt, focus, { group: loco.group, offset: _v1 });
+  } else if (mode === 'inside' && player.riding && player.riding.interior && player.riding.interior.eye) {
+    const car = player.riding, it = car.interior;
+    const base = car.group.rotation.y;
+    if (!insideFP) {
+      // just stepped in: look along the car, level
+      insideFP = true;
+      rig.yaw = base + Math.PI;
+      rig.pitch = 0.06;
+      player.group.visible = false;
+    } else if (insideCar === car && insideBase != null) {
+      let d = base - insideBase;                       // the car turned under us: turn the view with it
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      rig.yaw += d;
+    }
+    insideBase = base; insideCar = car;
+    const st = player.insideSeated;
+    const eye = st ? (st.bed ? 1.0 : it.eye - 0.4) : it.eye;     // on a bed: propped up on the pillow
+    _v1.set(player.group.position.x, it.floorY + eye, player.group.position.z);
+    if (st && st.bed) _v1.z -= 0.25;                    // head on the pillow
+    rig.mode = 'cab';
+    car.group.getWorldPosition(focus);
+    rig.update(dt, focus, { group: car.group, offset: _v1 });
   } else if (mode === 'bullet') {
     // first-person inside the Bullet Express lounge
     bulletLoungeFx.cabInfo().group.getWorldPosition(focus);
@@ -9651,6 +10332,15 @@ function frame() {
   } else if (mode === 'amtrak') {
     amtrakLoungeFx.cabInfo().group.getWorldPosition(focus);
     rig.update(dt, focus, amtrakLoungeFx.cabInfo());
+  } else if (mode === 'fairride' && fairRide && fairRide.ride.eye) {
+    // a ride you look out of from your seat (the mine train): first person, and the view turns with the car
+    const g = fairRide.mount, base = g.rotation.y;
+    if (fairRide.base == null) { rig.yaw = base + Math.PI; rig.pitch = 0.05; }
+    else { let d = base - fairRide.base; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; rig.yaw += d; }
+    fairRide.base = base;
+    rig.mode = 'cab';
+    g.getWorldPosition(focus);
+    rig.update(dt, focus, { group: g, offset: fairRide.ride.eye });
   } else if (mode === 'rocket' && spaceFx.hasPassenger()) {
     // follow the rocket body (a bit above the engines so you see the whole stack)
     focus.copy(spaceFx.rocketGroup.position);
@@ -9665,6 +10355,12 @@ function frame() {
     } else player.worldPos(focus);
     rig.update(dt, focus, mode === 'drive' && activeEntry && driveCam === 'cab'
       ? { group: activeEntry.train.loco.group, offset: activeEntry.train.loco.cabPos } : null);
+  }
+
+  if (insideFP && !(mode === 'inside' && player.riding && player.riding.interior && player.riding.interior.eye)) {
+    insideFP = false; insideBase = null; insideCar = null;
+    if (mode === 'walk' || mode === 'inside' || mode === 'ride') player.group.visible = true;
+    if (mode === 'inside') rig.mode = 'chase';
   }
 
   sun.position.copy(focus).add(sunOffset);
@@ -9709,6 +10405,7 @@ function frame() {
     setClock(formatGameTime(weatherFx.state.timeOfDay));
     if (scheduleOpen()) refreshArrivals();
     if (dsScheduleOpen()) refreshDsSchedule();
+    refreshDsRadio();
   }
   if (mode === 'drive' && activeEntry) {
     const train = activeEntry.train;
@@ -9737,8 +10434,10 @@ function frame() {
     setPrompt(nearBerth(player.riding)
       ? '🛏 F — climb into your sleeper berth!  ·  E — step off'
       : player.insideSeated
-        ? 'C — stand up · enjoy the view!'
-        : 'WASD — walk the train · C — sit · doors at the car ends · E — step off');
+        ? (player.insideSeated.bed ? 'C — get up · mouse — look around' : 'C — stand up · enjoy the view!')
+        : (player.riding && player.riding.kind === 'sleeper'
+          ? 'WASD — walk the train · C — lie down on a bed · doors at the car ends · E — step off'
+          : 'WASD — walk the train · C — sit · doors at the car ends · E — step off'));
   } else if (mode === 'berth') {
     const train = inBerth && inBerth.entry.train;
     setTrainPanel('Texas Eagle 🛏', train ? train.speedMph() : 0, null, false, false);
@@ -9999,19 +10698,27 @@ showHowTo(0);
   (document.getElementById('hud-tools') || document.body).appendChild(btn);
 }
 
+// every older-style city building, folded into a few meshes per neighbourhood
+const cityBatch = batchCityStatics(scene);
+
 // debug handle (open the browser console and poke around)
 window.TCNM = {
+  autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
+  yardRest, yardWake, yardCounts, yardSummary, yardMoves,
+  // test rig: bring the far-object culler up to date without drawing frames
+  settleCull(n = 12) { scene.updateMatrixWorld(true); for (let i = 0; i < n; i++) updateCulling(scene, camera.position, 3); },
+  cityBatch,
   gfx, diag: trackDiag, mapDump, blockerDiag, overlap: overlapDiag, tableHeart,
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,
-  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx,
+  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay,
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
   airTraffic, bigAirportsFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
-  crossingsFx, isTrainNearFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle,
+  crossingsFx, isTrainNearFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; },
   getNearest: () => nearestAction && nearestAction.label,
