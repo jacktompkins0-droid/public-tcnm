@@ -48,7 +48,7 @@ const CSS = `
   background: rgba(255,255,255,0.12); color: #fff; font: inherit; font-size: 14px; }
 #as-pick option { color: #111; }
 #as-status { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 9px 12px;
-  font-size: 13px; min-height: 18px; line-height: 1.4; }
+  font-size: 13px; min-height: 18px; line-height: 1.4; white-space: pre-wrap; }
 .as-note { opacity: 0.7; font-size: 11.5px; margin-top: 10px; line-height: 1.4; }
 #as-menu .menu-btn:disabled { opacity: 0.4; cursor: default; }
 #as-tabs { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -91,7 +91,8 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
   } catch (e) { /* first visit, or storage is off */ }
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
 
-  const run = { on: false, made: 0, total: 0, timer: 0, waiting: false, waited: 0, warned: false, yard: st.yard, gap: st.gap, pick: '' };
+  const jobs = [];   // up to 5 at once. Starting another one does not stop or delete the old ones.
+  const MAX_JOBS = 5;
 
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -138,7 +139,8 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
       </div>
       <div class="as-note">Each train rolls out of the yard by itself and runs on autopilot.
         If the yard track is still busy, the next train waits for it to clear.
-        Trains sent less than a minute apart skip some stations so the line keeps moving.</div>
+        You can start another one while the old ones keep going, up to 5.
+        Stop only stops new trains. Trains already out stay on the rails.</div>
       </div>
       <div class="as-page" data-page="yard">
         <div class="as-row">
@@ -193,26 +195,34 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
   }
 
   function statusText() {
-    if (!run.on) {
-      const out = countOut();
-      if (run.total && run.made >= run.total) return `✅ All ${run.total} trains are out. ${out} still on the line.`;
-      if (run.made) return `Stopped after ${run.made} of ${run.total}. ${out} still on the line.`;
-      return out ? `${out} spawned ${out === 1 ? 'train is' : 'trains are'} on the line.` : 'Ready. Press Start to send the first train out.';
+    const live = jobs.filter((j) => j.on);
+    const out = countOut();
+    if (!live.length) {
+      return out
+        ? `${out} spawned ${out === 1 ? 'train is' : 'trains are'} still on the line.`
+        : 'Ready. Press Start. Trains you already sent stay out.';
     }
-    const head = `Train ${Math.min(run.made + 1, run.total)} of ${run.total} · ${yardLabel(run.yard)}`;
-    if (run.waiting) return `${head} · waiting for the yard track to clear`;
-    return `${head} · leaves in ${fmtClock(run.timer)}`;
+    const lines = live.map((j) => {
+      const head = `${yardLabel(j.yard)} · ${Math.min(j.made + 1, j.total)} of ${j.total}`;
+      return j.waiting ? `${head} · waiting for a clear track` : `${head} · leaves in ${fmtClock(j.timer)}`;
+    });
+    if (live.length < MAX_JOBS) lines.push('Press Start to send more. The old ones keep going.');
+    return lines.join('\n');
   }
   function paintStatus() {
     statusEl.textContent = statusText();
-    startBtn.textContent = run.on ? 'Restart' : 'Start';
-    stopBtn.disabled = !run.on;
+    const live = jobs.some((j) => j.on);
+    startBtn.textContent = live ? 'Start another' : 'Start';
+    stopBtn.disabled = !live;
     clearBtn.disabled = countOut() === 0;
-    if (run.on) {
+    const going = jobs.filter((j) => j.on);
+    if (going.length) {
       chip.style.display = 'block';
-      chip.textContent = run.waiting
-        ? `🚦 Train ${run.made + 1} / ${run.total} · yard busy`
-        : `🚦 Train ${run.made + 1} / ${run.total} · ${fmtClock(run.timer)}`;
+      const waiting = going.filter((j) => j.waiting).length;
+      const soon = going.reduce((a, j) => Math.min(a, j.waiting ? 0 : j.timer), 1e9);
+      chip.textContent = waiting
+        ? `🚦 ${going.length} going · ${waiting} waiting for a clear track`
+        : `🚦 ${going.length} going · next ${fmtClock(soon)}`;
     } else chip.style.display = 'none';
   }
 
@@ -286,28 +296,29 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
   ycCars.addEventListener('input', () => { yc.minCars = clampN(+ycCars.value, 0, 12); paintYard(); });
 
   function start() {
+    const live = jobs.filter((j) => j.on);
+    if (live.length >= MAX_JOBS) {
+      toast('Five automations are already running. Stop one first.');
+      return;
+    }
     const room = roomLeft();
     if (room <= 0) { toast('The railroad is full. Remove some trains first.'); return; }
-    run.on = true;
-    run.made = 0;
-    run.total = Math.min(st.count, room);
-    run.timer = 0;
-    run.waiting = false;
-    run.waited = 0;
-    run.warned = false;
-    run.yard = st.yard;
-    run.gap = st.gap;
-    run.pick = st.pick;
-    toast(run.total < st.count
-      ? `🚦 Room for ${run.total} more trains. Sending them from the ${yardLabel(run.yard)}, one every ${fmtGap(run.gap)}.`
-      : `🚦 Sending ${run.total} ${run.total === 1 ? 'train' : 'trains'} from the ${yardLabel(run.yard)}, one every ${fmtGap(run.gap)}.`, 4500);
+    const total = Math.min(st.count, room);
+    jobs.push({
+      on: true, made: 0, total, timer: 0, waiting: false, waited: 0, warned: false,
+      yard: st.yard, gap: st.gap, pick: st.pick,
+    });
+    const extra = live.length ? ' The ones already going stay.' : '';
+    toast(total < st.count
+      ? `🚦 Room for ${total} more trains. Sending them from the ${yardLabel(st.yard)}, one every ${fmtGap(st.gap)}.${extra}`
+      : `🚦 Sending ${total} ${total === 1 ? 'train' : 'trains'} from the ${yardLabel(st.yard)}, one every ${fmtGap(st.gap)}.${extra}`, 4500);
     paintStatus();
     close();
   }
   function stop() {
-    if (!run.on) return;
-    run.on = false;
-    toast(`🚦 Spawner stopped after ${run.made} of ${run.total}.`);
+    if (!jobs.some((j) => j.on)) return;
+    jobs.length = 0;
+    toast('🚦 Spawner stopped. Trains already out stay on the rails.');
     paintStatus();
   }
 
@@ -317,44 +328,52 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
       yardTick -= dt;
       if (yardTick <= 0) { yardTick = 0.5; paintYard(); }
     }
-    if (!run.on) return;
-    run.timer -= dt;
-    if (run.timer <= 0) {
+    if (!jobs.some((j) => j.on)) {
+      if (shownSec !== -1) { shownSec = -1; paintStatus(); }
+      return;
+    }
+    for (let i = jobs.length - 1; i >= 0; i--) {
+      const job = jobs[i];
+      if (!job.on) { jobs.splice(i, 1); continue; }
+      job.timer -= dt;
+      if (job.timer > 0) continue;
       const list = roster();
-      const def = run.pick ? (list.find((d) => d.id === run.pick) || null) : null;
-      const res = trySpawn(run.yard, def, { gap: run.gap });
+      const def = job.pick ? (list.find((d) => d.id === job.pick) || null) : null;
+      const res = trySpawn(job.yard, def, { gap: job.gap });
       if (res && res.ok) {
-        run.made++;
-        run.waiting = false;
-        run.waited = 0;
-        run.warned = false;
-        run.timer = run.gap;
-        if (run.made >= run.total) {
-          run.on = false;
-          toast(`✅ All ${run.total} trains are out of the ${yardLabel(run.yard)}.`, 4500);
+        job.made++;
+        job.waiting = false;
+        job.waited = 0;
+        job.warned = false;
+        job.timer = job.gap;
+        if (job.made >= job.total) {
+          job.on = false;
+          toast(`✅ All ${job.total} trains are out of the ${yardLabel(job.yard)}. They stay on the rails.`, 4500);
+          jobs.splice(i, 1);
         }
         shownSec = -1;
       } else if (res && res.why === 'full') {
-        run.on = false;
-        toast(`The railroad is full. Stopped after ${run.made} of ${run.total} trains.`, 4500);
+        job.on = false;
+        toast(`The railroad is full. This one stopped after ${job.made} of ${job.total}. The other trains stay.`, 4500);
+        jobs.splice(i, 1);
         shownSec = -1;
       } else if (res && res.why === 'none') {
-        run.on = false;
+        job.on = false;
         toast('No train fits that yard track. Pick another train.', 4500);
+        jobs.splice(i, 1);
         shownSec = -1;
       } else {
-        // the yard track is still busy: look again shortly
-        run.waiting = true;
-        run.waited += RETRY;
-        run.timer = RETRY;
-        if (run.waited >= 60 && !run.warned) {
-          run.warned = true;
-          toast(`🚦 Still waiting: something is standing on the ${yardLabel(run.yard)} track. Drive it out or remove it.`, 6000);
+        job.waiting = true;
+        job.waited += RETRY;
+        job.timer = RETRY;
+        if (job.waited >= 60 && !job.warned) {
+          job.warned = true;
+          toast(`🚦 Still waiting: something is standing on the ${yardLabel(job.yard)} track. The other spawns keep going.`, 6000);
         }
       }
     }
-    const sec = run.waiting ? -2 : Math.ceil(run.timer);
-    if (sec !== shownSec) { shownSec = sec; paintStatus(); }
+    const soon = jobs.reduce((a, j) => Math.min(a, j.waiting ? -2 : Math.ceil(j.timer)), 1e9);
+    if (soon !== shownSec) { shownSec = soon; paintStatus(); }
   }
 
   function open() {
@@ -373,8 +392,8 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
   return {
     open, close, isOpen, update, start, stop, showPage,
     toggle() { if (isOpen()) close(); else open(); },
-    get running() { return run.on; },
-    get state() { return { ...run, settings: { ...st } }; },
+    get running() { return jobs.some((j) => j.on); },
+    get state() { return { jobs: jobs.map((j) => ({ ...j })), settings: { ...st } }; },
     set(opts) {            // for tests and the console
       if (opts.count != null) st.count = clampN(Math.round(opts.count), 1, SPAWN_MAX_COUNT);
       if (opts.gap != null) st.gap = clampN(Math.round(opts.gap), SPAWN_MIN_GAP, SPAWN_MAX_GAP);

@@ -4489,12 +4489,11 @@ function yardSummary() {
 }
 
 // --- no train blocks the line ------------------------------------------------------------
-// A train that has stood still for two minutes is first given a fresh driver and told to go; if it is
-// still standing a little later it takes itself off the line: a train you spawned goes back to the
-// roundhouse, one of the railroad's own trains is set down again on a clear stretch of its line.
+// A train that has stood still for two minutes is given a fresh driver and told to go.
+// A train you spawned is never deleted. It stays where you put it.
+// One of the railroad's own trains that is still standing is set down again on a clear stretch.
 // Left alone: the train you are on or standing beside, trains kept in a yard, a train that has a
-// siding or spur to itself, friends' trains, and the Durango & Silverton's own trains (that railroad
-// has its own dispatcher).
+// siding or spur to itself, friends' trains, and the Durango & Silverton's own trains.
 const STALL_AFTER = 120, STALL_GRACE = 25, STALL_NEAR = 70;
 const _stallP = new THREE.Vector3();
 const serviceTables = new Set();          // lines that trains run on; any other track is a siding, a spur or a yard
@@ -4541,9 +4540,9 @@ function updateStalled(dt) {
       }
       continue;
     }
+    if (!e.permanent) { e.stillFor = STALL_AFTER; continue; }   // a train you spawned stays
     e.stillFor = 0; e.nudged = false;
-    if (e.permanent) { if (stallRelocate(e)) stalledMoved++; }
-    else { stalledGone++; removeTrain(e, { silent: true }); }
+    if (stallRelocate(e)) stalledMoved++;
   }
 }
 
@@ -8886,10 +8885,13 @@ canvas.addEventListener('click', (e) => {
   if (hits.length) {
     const obj = hits[0].object;
     player.worldPos(_pw);
+    // standing on a yellow circle: that click spawns. It never deletes the train already there.
+    const onPad = pads.find((p) => Math.hypot(p.x - _pw.x, p.z - _pw.z) < 6);
+    if (onPad) { openPadMenu(onPad); return; }
     if (obj.userData.entry) {
-      // the tiny ✕ on the back of a train
+      // the tiny ✕ on the back of a train — only if you walked up to it
       obj.getWorldPosition(_v1);
-      if (Math.hypot(_v1.x - _pw.x, _v1.z - _pw.z) < 70) removeTrain(obj.userData.entry);
+      if (Math.hypot(_v1.x - _pw.x, _v1.z - _pw.z) < 12) removeTrain(obj.userData.entry);
       return;
     }
     const pad = pads.find(p => p.clickables.includes(obj));
