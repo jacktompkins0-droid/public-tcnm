@@ -95,6 +95,7 @@ import { buildTowns } from './towns.js';
 import { buildPeople } from './people.js';
 import { buildJobs } from './jobs.js';
 import { buildWeather, CYCLE as DAY_CYCLE } from './weather.js';
+import { createTimeWarp } from './timewarp.js';
 import { buildNightLife } from './nightlife.js';
 import { updateAviationLights } from './aviationlights.js';
 import { buildTrailheads } from './trailheads.js';
@@ -8204,6 +8205,13 @@ const autoSpawner = createAutoSpawner({
   yard: { kinds: yardKindsPresent, counts: yardCounts, rest: yardRest, wake: yardWake, summary: yardSummary },
 });
 
+const timeWarp = createTimeWarp({
+  scene, toast, cycle: DAY_CYCLE,
+  clockT: () => weatherFx.state.clockT,
+  format: formatGameTime,
+  setSky: (m) => weatherFx.setSky(m),
+});
+
 let sTapAt = 0;
 let dTapAt = 0;
 window.addEventListener('keydown', (e) => {
@@ -8262,6 +8270,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyB') { photoMode.toggle(); return; }
   // 🚦 automatic train spawner. (While you fly a plane yourself, N is anti-stall.)
   if (e.code === 'KeyN' && !(mode === 'fly' && flight && flight.manual)) { autoSpawner.toggle(); return; }
+  if (e.code === 'KeyQ') { timeWarp.toggle(); return; }         // ⏱ speed the clock. You stay in the bubble.
   if (e.code === 'KeyU') { hideUi.toggle(); return; }         // 👁 Hide / show UI
   if (e.code === 'KeyI' && badgesFx) { badgesFx.toggle(); return; }   // 🏅 your badges
   if (e.code === 'KeyZ') { taxiKey(); return; }                       // 🚕 driverless taxi (downtown Austin)
@@ -8279,6 +8288,7 @@ window.addEventListener('keydown', (e) => {
     if (scheduleOpen()) hideSchedule();
     if (dsScheduleOpen()) hideDsSchedule();
     if (spawnMenuOpen()) hideSpawnMenu();
+    if (timeWarp.isOpen()) timeWarp.close();
     if (teleportMenuOpen()) hideTeleportMenu();
     if (storeMenuOpen()) hideStoreMenu();
     if (autoSpawner.isOpen()) autoSpawner.close();
@@ -10259,7 +10269,8 @@ function frame() {
   if (window.__tcnmFreeze && !stepping) return;   // debug: hold the picture still (used for map renders)
   bbFrame++; BB('input');
   // (tests can pin the time step with window.__tcnmDt and skip drawing with window.__tcnmNoRender)
-  const dt = window.__tcnmDt ? (clock.getDelta(), window.__tcnmDt) : Math.min(clock.getDelta(), 0.05);
+  const realDt = window.__tcnmDt ? (clock.getDelta(), window.__tcnmDt) : Math.min(clock.getDelta(), 0.05);
+  let dt = realDt;
   const t = clock.elapsedTime;
 
   // --- game logic (movement, trains, world life) ---------------------------
@@ -10342,7 +10353,7 @@ function frame() {
   vegasFx.update(dt, camera.position.x, camera.position.z);
 
   BB('trains');
-  if (dsFx) dsFx.update(dt);
+  if (dsFx && !timeWarp.active) dsFx.update(dt);
   mtnRoadFx.update(dt);
   taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride));
   // badges: tell them what is going on
@@ -10369,12 +10380,27 @@ function frame() {
     if (!arr) { arr = []; byTable.set(e.train.table, arr); }
     arr.push(e.train);
   }
+  const _tw = timeWarp.burst(realDt, weatherFx.state.clockT);
+  if (_tw.done) timeWarp.finish();
+  const _twSteps = _tw.steps.length ? _tw.steps : [realDt];
+  if (_tw.on && !_tw.done) {
+    if (dsFx) dsFx.skip(_tw.budget);
+    weatherFx.advance(_tw.budget);
+    if (timeWarp.reached(weatherFx.state.clockT)) timeWarp.finish();
+  }
+  if (!_tw.on) updateStalled(realDt);
+  for (let _ti = 0; _ti < _twSteps.length; _ti++) {
+  const dt = _twSteps[_ti];
   traffic.refresh(trains, dt);
   updateYards(dt);
   updateYielding(dt);
-  updateStalled(dt);
   for (const e of trains) {
     const train = e.train;
+    const _yours = (mode === 'drive' && e === activeEntry)
+      || (player.riding && train.cars.includes(player.riding))
+      || (player.onTrainCar && train.cars.includes(player.onTrainCar));
+    if (_yours && _ti !== _twSteps.length - 1) continue;
+    const dt = _yours ? realDt : _twSteps[_ti];
     // Friend trains: pose comes from the network — don't double-simulate physics
     if (e.mpRemote) {
       train.spinWheels(dt);
@@ -10437,6 +10463,7 @@ function frame() {
     }
     emitSmoke(smoke, train, dt,
       !!e.controller || (mode === 'drive' && e === activeEntry && train.throttleNotch > 0) || train.throttleNotch > 0);
+  }
   }
   // multiplayer: stream your spawned / driven trains to the room
   if (IS_MP && isMultiplayerActive()) {
@@ -10743,7 +10770,8 @@ function frame() {
   checkJobDelivery();
   checkSpyMission(dt);
   BB('weather');
-  weatherFx.update(dt, _pw);
+  if (_tw.on && !_tw.done) weatherFx.update(0, _pw);
+  else weatherFx.update(dt, _pw);
   BB('nightlife');
   nightFx.update(weatherFx.state.nightness, dt, _pw);
   updateAviationLights(dt, weatherFx.state.nightness);
@@ -10764,6 +10792,7 @@ function frame() {
 
   // settle the body on frames where nothing walked it (seated, driving, posing)
   player.finishPose(dt);
+  timeWarp.follow(player);
 
   // --- camera, HUD, map ----------------------------------------------------
   // Kept in its OWN guard, outside the logic block above, so a glitchy subsystem
