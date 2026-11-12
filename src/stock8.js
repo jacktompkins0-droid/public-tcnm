@@ -389,7 +389,7 @@ const T = {
     opts: { maxAccel: 0.45, maxBrake: 1.3, maxSpeed: 15 }, cruise: 12,
   },
   rainbow: {
-    id: 'rainbow', name: 'Rainbow Pride Express', desc: 'Full-spectrum celebration train', color: '#f472b6',
+    id: 'rainbow', name: 'Rainbow Express', desc: 'Full-spectrum celebration train', color: '#f472b6',
     make: () => [
       buildThemeLoco({ body: 0xef4444, accent: 0xfbbf24, stripe: 0x22c55e, style: 'streamliner', name: 'rainbow' }),
       buildThemeCoach({ body: 0xf97316, window: 0xffffff, roof: 0xfbbf24, stripe: 0x22c55e }),

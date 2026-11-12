@@ -463,3 +463,9 @@ Updated at each tested milestone.
 - The yard-office button that asks for it tomorrow is still there. It does not change the daily run.
 - Checked: `node --check src/dsops.js`. Not re-run: the multi-day headless railroad test (that script is not in this folder). The every-day path was already one of the old test ways, through `host.third`.
 
+## 12 November: Rainbow Express
+
+- The train named Rainbow Pride Express in `src/stock8.js` is now Rainbow Express. Same id `rainbow`, same cars.
+- Checked: the name is only in that one line. Not looked at in the spawn menu on screen.
+
+
