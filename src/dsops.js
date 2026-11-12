@@ -11,13 +11,15 @@
 //   routines generator functions: each `yield` waits for the next moment of time
 //
 // The railroad's day:
-//   morning   the steam train leaves two minutes after the day begins (five on a new game's first morning); the diesel train 5 minutes behind it; every day a second
+//   morning   the steam train leaves two minutes after the day begins (five on a new game's first morning); the diesel train 5 minutes behind it; every other day a second
 //             steam train 5 minutes behind that. Each turns on the wye at Silverton and comes home.
 //   evening   the trains are taken apart in the Durango yard and put on their tracks. The moment the last
 //             one has pulled in, the night freight leaves: it sets a car of supplies out at one halt, picks
 //             the empty up at another, and at Silverton its loads are swapped for last night's empties.
-//   night     now and then a passenger special runs up and back. Every night the early train (a diesel and two
-//             coaches) leaves before the special is home and meets it at a halt's passing track; it is back by morning. Tomorrow's trains are put together and
+//   night     a passenger special runs up and back. The early train (a diesel and two coaches) leaves behind it,
+//             waits in the passing track at Needleton for the special to come down past, and is home about daybreak.
+//   all day   the Silverton train (steam, a coach, two freight cars and a caboose) lives at Silverton: down in the
+//             morning through the day's trains, round the loop at Durango, and back up through them again. Tomorrow's trains are put together and
 //             stand ready on the yard lead. The freight is home about five minutes before the first one leaves.
 import * as THREE from 'three';
 
@@ -41,7 +43,7 @@ export function createDsOps(host) {
   const layLen = {};
   for (const [k, pts] of Object.entries(rail.lay)) layLen[k] = polyLen(pts);
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3();
-  let now = 0, DT = 0.25;
+  let now = 0, DT = 0.25, rescues = 0;
   const units = new Set(), blocks = {}, scripts = [], keys = new Map(), radio = [], notes = [];
   const say = (who, text) => { const line = { t: now, who, text }; radio.push(line); if (radio.length > 60) radio.shift(); if (host.onRadio) host.onRadio(line); };
   const note = (text) => { notes.push({ t: now, text }); if (notes.length > 40) notes.shift(); if (host.onNote) host.onNote(text); };
@@ -176,13 +178,13 @@ export function createDsOps(host) {
       if (far < 0.35 && sp < 1.0) { tr.sFront = target; tr.v = 0; tr.place(); u.moved = true; return true; }
       if (o.thru && far < 260 && o.thru()) { u.moved = true; return 'thru'; }
       let want = o.pass ? vmax : Math.min(vmax, Math.sqrt(2 * BRK * 0.8 * far) + 0.3);
-      const gap = gapAhead(u, dir, o.ignore);
+      const gap = stuck > 150 ? 1e9 : gapAhead(u, dir, o.ignore);      // (held 2.5 minutes: it is let by, so nothing can jam for good)
+      if (stuck > 150 && !told) { told = 1; rescues++; warn(`${tr.name} was held on ${tr.track.name}: let by`); }
       if (gap < 240) want = Math.min(want, gap > keep ? Math.sqrt(2 * BRK * 0.8 * (gap - keep)) : 0);
       if (want < 0.05 && sp < 0.05) {
         if (o.gap != null && gap <= keep + 0.6) { tr.v = 0; u.moved = true; return false; }   // as close as asked to what is there
         stuck += DT;
-        if (stuck - told >= 240) { told = stuck; warn(`${tr.name} held ${(stuck / 60).toFixed(0)} min on ${tr.track.name} (something ${gap.toFixed(0)} m ahead)`); }
-      } else { stuck = 0; told = 0; }
+      } else if (stuck <= 150) { stuck = 0; told = 0; }
       const nv = want > sp ? Math.min(want, sp + ACC * DT) : Math.max(want, sp - BRK * DT);
       tr.v = dir * nv; tr.update(DT); u.moved = true;
       yield;
@@ -196,6 +198,9 @@ export function createDsOps(host) {
   const free = (owner, names) => names.every((n) => !keys.has(n) || keys.get(n) === owner);
   const tryTake = (owner, names) => free(owner, names) && (names.forEach((n) => keys.set(n, owner)), true);
   function* take(owner, names) { while (!tryTake(owner, names)) yield; }
+  // The Durango platform track, for a train about to go up. Not while a train is already on its way down the last
+  // stretch: that one needs the platform to arrive at, and this one would need the stretch it is on to leave by.
+  function* takePlat(t) { yield* until(() => { const o = keys.get('blk0'); return !(o && o !== t && o.dir < 0) && tryTake(t, ['D:plat', 'D:foot']); }); }
   const give = (owner, names) => { for (const n of names) if (keys.get(n) === owner) keys.delete(n); };
   const pass = (from, to, names) => { for (const n of names) if (keys.get(n) === from) keys.set(n, to); };
   const sPt = (P, q) => P.closestS(q[0], q[2]);
@@ -230,7 +235,10 @@ export function createDsOps(host) {
   // The dispatcher: hand a train the stretch from place i to the next one (d = +1 up, -1 down), if it can have it now.
   function grant(t, i, d) {
     const j = i + d, b = ST[j], need = ['blk' + Math.min(i, j)];
-    if (t.holdUp && d > 0 && j === 4 && t.holdUp()) return null;        // (the special waits at Needleton for the early train to come down past it)
+    if (t.holdUp && d > 0 && j === 4 && t.holdUp()) return null;        // (the early train waits at Needleton for the special to come down past it)
+    // Into Durango only when the platform track is free: a train standing there to go up needs this stretch to
+    // leave by, so one coming down waits at Rockwood, not out on the line above the town.
+    if (d < 0 && j === 0) { const o = keys.get('D:plat'); if (o && o !== t) return null; }
     if (t.holdDown && d < 0 && j === 0 && t.holdDown()) return null;   // (the early train waits at the last halt while the morning's trains come out)
     let trk = null;
     if (haltOf[b]) {
@@ -239,9 +247,11 @@ export function createDsOps(host) {
       // coming the other way: otherwise one halt could fill with up trains and the next with down trains, and nobody
       // could ever move again. So a train always finds a track to pull into, wait on, and let the others by.
       {
-        const same = ['main', 'pass'].some((k) => { const o = keys.get(b + ':' + k); return o && o !== t && o.dir === d; });
+        const mate = ['main', 'pass'].map((k) => keys.get(b + ':' + k)).find((o) => o && o !== t && o.dir === d), same = !!mate;
+        if (mate && mate.holdDown && d < 0 && mate.holdDown()) return null;   // (it is waiting there for trains coming up: leave them the other track)
         const nb = ST[j + d];
-        if (same && nb && haltOf[nb] && ['main', 'pass'].some((k) => { const o = keys.get(nb + ':' + k); return o && o !== t && o.dir === -d; })) return null;
+        if (same && (!nb || !haltOf[nb])) return null;                        // the halt next to a terminus: never two trains waiting to get into it
+        if (same && ['main', 'pass'].some((k) => { const o = keys.get(nb + ':' + k); return o && o !== t && o.dir === -d; })) return null;
       }
       trk = pickTrack(t, b);
       if (trk == null) return null;
@@ -321,34 +331,29 @@ export function createDsOps(host) {
       t.onLine = false; t.arr = now; t.inAt = now; t.where = 'at the Durango platform, letting people off';
       say(t.name, 'in at Durango.');
       yield* wait(T_UNLOAD);
-      // Off the platform first, so a train that is ready can leave. Then wait on the
-      // arriving leg — not on the lead — until nothing is still standing there to go.
-      // Rolling in early left this train across the way out and the others could not leave.
+      // off the line and onto the loop's arriving leg: the platform track is free again as soon as the last
+      // coach is clear. If the yard is still busy with the train before, this one waits there, out of the way.
       yield* take(t, ['D:leg']);
+      t.where = 'running round the loop into the Durango yard';
       const off = sPt(P, rail.place.durango.legIn) + u.train.length + 25;
-      yield* drive(u, off, V.loop, { pass: true });
-      give(t, ['D:plat']);
-      let parked = false;
-      while (!parked) {
+      // Stay on the arriving leg until every train that still has to leave is off the lead.
+      // Rolling in early left this train across the way out.
+      const blocked = () => departureOnLead(t) || yardBusy;
+      if (!blocked() && tryTake(t, ['D:loop', 'D:lead'])) { yield* drive(u, off, V.loop, { pass: true }); give(t, ['D:plat']); }
+      else {
+        yield* drive(u, off, V.loop);
+        give(t, ['D:plat']);
         t.where = 'waiting on the loop for the yard to be ready';
-        yield* until(() => !departureOnLead(t) && !yardBusy && free(t, ['D:loop', 'D:lead']));
-        yield* take(t, ['D:loop', 'D:lead']);
+        yield* until(() => !blocked() && tryTake(t, ['D:loop', 'D:lead']));
         t.where = 'running round the loop into the Durango yard';
-        const spot = P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20);
-        const got = yield* drive(u, spot, V.loop, { gap: 8 });
-        parked = got || Math.abs(u.train.sFront - spot) < 30;
-        if (!parked) {
-          give(t, ['D:loop', 'D:lead']);
-          yield* drive(u, off, V.loop, { pass: true });
-          yield* wait(6);
-        }
       }
+      // (with three trains made up for the morning the lead is full that far back: it stops close behind the last of them)
+      yield* drive(u, P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20), V.loop, { gap: 8 });
       give(t, ['D:leg']);
       t.at = j; t.trk = null; t.where = 'in the Durango yard';
       return true;
     }
-    // the freight: through the platform track without stopping, but only once the lead is clear
-    // of trains that still have to leave. Then round the circle and straight into its own track.
+    // the freight: through the platform track without stopping, round the circle and straight into its own track
     const need = ['D:plat', 'D:leg', 'D:loop', 'D:lead'];
     if (!tryTake(t, need) || departureOnLead(t) || yardBusy) {
       if (keys.get('D:plat') === t) give(t, need);
@@ -412,7 +417,7 @@ export function createDsOps(host) {
   const dIn = () => rail.durangoIn(HOME_D + 60, {});
   const sOnOut = (x) => sPt(dOut(), rail.leadAt(x));
   const leadBusy = () => Object.values(svc).some((t) => t.madeUp);
-  // a train still has to leave the yard: made up on the lead, backing out to the foot, or rolling up to the platform
+  // a train still has to leave: made up on the lead, ready at the foot, or still pulling up to the platform
   const departureOnLead = (t) => Object.values(svc).some((o) => {
     if (o === t) return false;
     if (o.madeUp || o.ready) return true;
@@ -567,7 +572,7 @@ export function createDsOps(host) {
       t.go = false; t.active = true;
       const u = unitT(t);
       // from the lead up to the platform
-      yield* take(t, ['D:plat', 'D:foot']);
+      yield* takePlat(t);
       const P = dOut();
       onto(u, P);
       t.madeUp = false; t.stored = false;
@@ -584,6 +589,35 @@ export function createDsOps(host) {
       yardJobs.push({ text: `Put the ${t.name.toLowerCase()} away.`, svc: t.id, holder: t, run: () => putAway(t) });
       yield* until(() => t.stored);
       t.active = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- the Silverton train
+  // It lives at Silverton, on a station track. In the morning it comes down through the day's trains, meeting
+  // them at the halts; at Durango the loop turns it and it goes straight back up, meeting them again on their
+  // way home; then it turns on the wye and stands at Silverton for the night.
+  function* silvertonService(t) {
+    for (;;) {
+      yield* until(() => t.go);
+      t.go = false; t.active = true; t.stored = false; t.turned = true; t.at = 4;
+      const u = unitT(t);
+      t.where = 'at Silverton, loading';
+      yield* wait(90);
+      for (let k = 0; k < 4; k++) { const stopped = yield* hop(t, -1); if (stopped && t.at > 0) yield* wait(T_HALT); }
+      t.where = 'on the yard lead at Durango, turned round by the loop';
+      yield* wait(120);
+      yield* takePlat(t);
+      const P = dOut();
+      onto(u, P);
+      t.where = 'pulling up to the Durango platform';
+      yield* drive(u, sPt(P, rail.at(rail.platS.out)), V.plat);
+      give(t, ['D:foot', 'D:loop', 'D:lead']);
+      t.at = 0; t.atPlat = now; t.where = 'at the Durango platform, loading';
+      yield* wait(75);
+      for (let k = 0; k < 4; k++) { const stopped = yield* hop(t, 1); if (stopped && t.at < 4) yield* wait(T_HALT); }
+      yield* wait(T_UNLOAD);
+      yield* silvertonTurn(t, () => now);
+      t.where = 'at Silverton for the night'; t.active = false; t.stored = true;
     }
   }
 
@@ -728,7 +762,7 @@ export function createDsOps(host) {
     for (;;) {
       yield* until(() => t.go && t.ready);
       t.go = false; t.ready = false; t.active = true;
-      yield* take(t, ['D:plat', 'D:foot']);
+      yield* takePlat(t);
       t.at = 0;
       for (let k = 0; k < 4; k++) { yield* hop(t, 1); const h = haltOf[ST[t.at]]; if (h && t.work[h.id]) yield* haltWork(t, h); }
       yield* silvertonFreightIn(t);
@@ -787,8 +821,8 @@ export function createDsOps(host) {
   svc.early.backAt = () => now;
   svc.early.leaveAt = () => svc.early.turnedAt + 90;
   // If it is ever still out when the day begins, it waits at Rockwood until the morning's trains have left the platform.
-  // The special, following it up, waits at Needleton until the early train has come back down past it.
-  svc.special.holdUp = () => { const E = svc.early; return E.active && (E.onLine || E.at === 4) && (E.dir > 0 || E.at === 4); };   // (it is still going up, or has not yet come down to Needleton)
+  // The early train, following the special up, waits at Needleton until the special has come back down past it.
+  svc.early.holdUp = () => { const S = svc.special; return S.active && (S.onLine || S.at === 4) && (S.dir > 0 || S.at === 4); };
   svc.early.holdDown = () => [svc.steam, svc.diesel, svc.third].some((t) => t.go || (t.active && t.left.durango == null));
   // where everything stands when the game starts: early morning, both trains made up on the yard lead, the
   // freight home on track 1, a car of supplies in two of the three sidings, last night's empties at Silverton
@@ -815,14 +849,25 @@ export function createDsOps(host) {
     const F2 = rail.freightTrack(2), F3 = rail.freightTrack(3);
     mkUnit([blocks.P4, blocks.FB], F2, F2.L - 3);
     silRake[2] = ['P4', 'FB'];
-    if (mk.spare) mkUnit([mkBlock('SPARE', 'spare engine and cars', 'display', mk.spare())], F3, F3.L - 3);
+    if (mk.spare) {                                     // the Silverton train: No. 486 with a coach, two freight cars and a caboose
+      const cars = mk.spare();
+      mkBlock('E486', 'No. 486', 'steam', cars.slice(0, 2));
+      mkBlock('M1', 'mixed train cars', 'rake', cars.slice(2));
+      const W = rail.wyeNorth(1), len = cars.reduce((a, c) => a + c.length + GAP, -GAP);
+      mkUnit([blocks.E486, blocks.M1], W, 8 + len);
+      mkSvc({ id: 'mixed', name: 'Silverton train', kind: 'pass', engine: 'E486', engineName: 'No. 486', at: 4, st: 1, turned: true, where: 'at Silverton for the night' });
+      keys.set('S:st1', svc.mixed);
+      svc.mixed.leaveAt = () => now; svc.mixed.backAt = () => now; svc.mixed.departAt = () => now;
+      svc.mixed.holdDown = svc.early.holdDown;           // it too keeps out of Durango until the morning's trains have left
+      run('mixed', silvertonService(svc.mixed));
+    }
     mkUnit([blocks.SW2], F3, thrS(3) + SW2_PARK);
   }
 
   // ---------------------------------------------------------------- the plan
   let phase = 'morning', dayNo = 0, nightNo = 0, askSpecial = false, askThird = false;
   const nightIdle = () => svc.freight.stored && !svc.freight.go && !svc.special.active && !svc.special.go && !svc.early.go && !svc.early.madeUp && !yardJobs.length && !yardBusy;
-  const thirdOn = (n) => (host.third ? !!host.third(n) : true);   // every day, same as before
+  const thirdOn = (n) => !!(host.third ? host.third(n) : n % 2 === 0);
   function* day() {
     dayNo++;
     const todays = thirdOn(dayNo) || askThird ? [svc.steam, svc.diesel, svc.third] : [svc.steam, svc.diesel];
@@ -834,9 +879,11 @@ export function createDsOps(host) {
     if (todays.length > 2) note('Today the second steam train runs as well.');
     dayStart = Math.max(now, (svc.freight.inAt ?? -1e9) + T_AHEAD - T_DEP);
     for (const t of todays) { t.left = {}; t.arr = null; t.inAt = null; t.go = true; }
+    const M = svc.mixed;
+    if (M && M.stored && !M.active && !skyHeld()) { M.left = {}; M.go = true; }
     phase = 'day';
     // afternoon: once the first train has started for home the freight is got ready
-    yield* until(() => todays[0].left.silverton != null);
+    yield* until(() => todays[0].left.silverton != null && (!M || !(M.go || M.active) || M.left.durango != null));   // (the Silverton train needs the foot of the lead to get to the platform)
     yardJobs.push({ text: 'Get the night freight ready.', svc: 'freight', run: freightReady });
     // evening: the moment the last train pulls in, the night's work begins
     const last = todays[todays.length - 1];
@@ -855,16 +902,8 @@ export function createDsOps(host) {
     // the railroad is back on time by morning.)
     const left = () => { const k = sky(); return k.toDawn == null ? 1e9 : k.cycle && k.toDawn > k.cycle * 0.75 ? 0 : k.toDawn; };
     const E = svc.early, S = svc.special, cyc = sky().cycle || 7680;
-    // the early train goes first: up to Silverton and back, home before morning
-    const early = skyHeld() !== 'night' && E.stored && !E.active && left() > cyc * 0.3;
-    if (early) {
-      queueMakeUp(E);
-      yield* until(() => E.madeUp);
-      E.left = {}; E.go = true;
-      yield* until(() => !E.go && !E.madeUp);                 // it has pulled up to the platform: the lead is free again
-    }
-    // the special follows it up, waits at Needleton for it to come down past, and goes on
-    const special = (askSpecial || !!(host.special ? host.special(nightNo) : true)) && left() > cyc * 0.33;
+    // the special goes first: up to Silverton, round the wye and straight home
+    const special = (askSpecial || !!(host.special ? host.special(nightNo) : true)) && left() > cyc * 0.36;
     askSpecial = false;
     if (special) {
       setEngine(S, pickSteam());
@@ -873,6 +912,15 @@ export function createDsOps(host) {
       yield* until(() => S.madeUp);
       S.left = {}; S.go = true;
       yield* until(() => !S.go && !S.madeUp && S.where.startsWith('at the Durango platform'));
+    }
+    // the early train leaves behind it, long before the special is back. It pulls into the passing track at
+    // Needleton and waits there until the special has come down past it, then goes on to Silverton and home.
+    const early = skyHeld() !== 'night' && E.stored && !E.active && left() > cyc * 0.3;
+    if (early) {
+      queueMakeUp(E);
+      yield* until(() => E.madeUp);
+      E.left = {}; E.go = true;
+      yield* until(() => !E.go && !E.madeUp);                 // it has pulled up to the platform: the lead is free again
     }
     // tomorrow's trains are put together in the night and stand ready on the lead
     // (not while the sky is held at night: there is no morning coming, and the freight will need the lead)
@@ -960,7 +1008,7 @@ export function createDsOps(host) {
   return {
     tick, units, blocks, svc, keys, radio, notes, leavesIn, yardJobs, scripts, siding, silRake, inventory,
     get now() { return now; }, get phase() { return phase; }, get yardBusy() { return yardBusy; },
-    get dayNo() { return dayNo; }, get nightNo() { return nightNo; }, get dayStart() { return dayStart; },
+    get dayNo() { return dayNo; }, get rescues() { return rescues; }, get nightNo() { return nightNo; }, get dayStart() { return dayStart; },
     // the yard office's tools: ask for a night special tonight, or for the second steam train tomorrow
     ask(what) { if (what === 'special') askSpecial = true; else if (what === 'third') askThird = true; return what; },
     asked: () => ({ special: askSpecial, third: askThird }),
