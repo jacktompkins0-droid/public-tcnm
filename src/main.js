@@ -8314,6 +8314,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'Daylight Tunnel', state: '🏔 rare train under the hill country' },
         { name: 'Big Boy Tunnel', state: '🏔 rare train under the Pecos' },
         { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
+        { name: 'Cybertruck', state: '🛻 stainless truck at the Tesla lot' },
         { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
         { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
         { name: 'Montana', state: 'MT · Billings' },
@@ -8772,6 +8773,13 @@ initTeleportMenu((name) => {
     warmTerrain(1372, 408);
     player.spawn(1372, 408);
     toast('🚀 Tesla Roadster is the red convertible. Press E to drive, F to fly. Aim at the ramp and go fast for a kickflip.', 8000);
+    return;
+  }
+  if (name === 'Cybertruck') {
+    hideTeleportMenu();
+    warmTerrain(1410, 378);
+    player.spawn(1410, 378);
+    toast('🛻 The Cybertruck is the stainless truck. Walk up and press E to drive.', 6000);
     return;
   }
   const vaultTp = connectors.vaults.find((v) => v.menu === name);

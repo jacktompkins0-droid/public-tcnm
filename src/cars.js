@@ -360,6 +360,39 @@ function buildTaxi(color = 0xf2c41a) {
   return buildSedan(color, { accent: 0x16161a, roofSign: 0xf2c41a });
 }
 
+// Angular stainless pickup — sharp sail, flat glass, light bar, big wheels.
+// Nose toward +Z. The two wedges meet at the roof peak so the side is one triangle.
+function buildCybertruck(color = 0xc5ccd4) {
+  const g = new THREE.Group();
+  const STEEL = color;
+  const GLASS_C = 0x14181e;
+  const SKIRT = 0x1a1c20;
+  g.add(bodyMesh([
+    { geo: B(2.28, 0.22, 5.35), color: SKIRT, x: 0, y: 0.38, z: 0 },
+    { geo: B(2.16, 0.42, 5.15), color: STEEL, x: 0, y: 0.66, z: 0 },
+    // hood: slope up from the nose
+    { geo: wedgeGeo(2.08, 0.5, 1.2), color: STEEL, x: 0, y: 0.86, z: 2.05 },
+    // sail: front half rises to the roof, rear half falls to the tail
+    { geo: wedgeGeo(2.04, 0.92, 2.15), color: STEEL, x: 0, y: 1.18, z: 0.72 },
+    { geo: wedgeGeo(2.04, 0.92, 2.25), color: STEEL, x: 0, y: 1.18, z: -1.28, ry: Math.PI },
+    // dark glass: steep windshield and a flat side window
+    { geo: B(1.72, 0.62, 0.08), color: GLASS_C, x: 0, y: 1.28, z: 0.95, rx: -0.72 },
+    { geo: B(0.06, 0.42, 1.15), color: GLASS_C, x: -1.02, y: 1.22, z: 0.15 },
+    { geo: B(0.06, 0.42, 1.15), color: GLASS_C, x: 1.02, y: 1.22, z: 0.15 },
+    { geo: B(1.55, 0.05, 0.7), color: GLASS_C, x: 0, y: 1.66, z: -0.15 },
+    // full-width light bar and the thin red tail bar
+    { geo: B(1.55, 0.07, 0.08), color: 0xf4f7ff, x: 0, y: 0.78, z: 2.58 },
+    { geo: B(1.85, 0.07, 0.08), color: 0xff2a33, x: 0, y: 0.92, z: -2.58 },
+    // squared wheel openings
+    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: -1.12, y: 0.62, z: 1.45 },
+    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: 1.12, y: 0.62, z: 1.45 },
+    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: -1.12, y: 0.62, z: -1.55 },
+    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: 1.12, y: 0.62, z: -1.55 },
+  ]));
+  addWheels(g, [[-1.05, 1.5], [1.05, 1.5], [-1.05, -1.6], [1.05, -1.6]], 0.46);
+  return g;
+}
+
 // Pickup truck
 function buildPickup(color = 0x2b6b3a) {
   const g = new THREE.Group();
@@ -386,6 +419,7 @@ const MODELS = {
   bus: buildBus,
   taxi: buildTaxi,
   pickup: buildPickup,
+  cyber: buildCybertruck,
   sedan: (c) => buildSedan(c),
 };
 
@@ -412,6 +446,7 @@ const PARKED_SPEC = [
   { anchor: [1460, 450], model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Tesla' },
   { anchor: [1500, 410], model: 'tesla', color: 0x1d1d22, name: 'a Midnight Tesla' },
   { anchor: [1440, 400], model: 'tesla', color: 0x2a5bd7, name: 'a Blue Tesla' },
+  { anchor: [1422, 368], model: 'cyber', color: 0xc5ccd4, name: 'the Cybertruck', sit: true, heading: 0.6 },
   // stunt strip just west of the factory — nose points at the kickflip ramp
   { anchor: [1380, 400], model: 'roadster', color: 0xf4f6f8, name: 'the Tesla Roadster', sit: true, heading: Math.PI },
   // Austin area
@@ -456,6 +491,7 @@ const PARKED_SPEC = [
 ];
 
 const SUMMON_MODELS = [
+  { model: 'cyber', color: 0xc5ccd4, name: 'the Cybertruck' },
   { model: 'hero', color: 0xd11f24, name: 'the #1 Racer' },
   { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' },
   { model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Tesla' },
@@ -714,7 +750,9 @@ function createGame(ctx, env) {
     setMode('car');
     toast(g.model === 'roadster'
       ? '🚀 Tesla Roadster! W gas · A/D steer · F to fly · Space up · Shift down · hit the ramp for a kickflip · E out'
-      : `🚗 You're driving ${g.name}! W/↑ gas · S/↓ brake · A/D steer · E to get out`, 7000);
+      : g.model === 'cyber'
+        ? '🛻 Cybertruck! W gas · S brake · A/D steer · E to get out'
+        : `🚗 You're driving ${g.name}! W/↑ gas · S/↓ brake · A/D steer · E to get out`, 7000);
   }
 
   function exit() {
@@ -892,7 +930,9 @@ function createGame(ctx, env) {
         ? `🚀 Flying the Roadster · Space up · Shift down · F to land · E out`
         : (g.model === 'roadster'
           ? `🚀 Tesla Roadster · W gas · F fly · ramp = kickflip · E out`
-          : `🚗 ${g.name} · W/↑ gas · S/↓ brake · A/D steer · E to get out`),
+          : g.model === 'cyber'
+            ? `🛻 Cybertruck · W gas · S brake · A/D steer · E out`
+            : `🚗 ${g.name} · W/↑ gas · S/↓ brake · A/D steer · E to get out`),
       x: g.pos.x,
       y: g.roadY,
       z: g.pos.z,
