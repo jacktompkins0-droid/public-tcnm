@@ -280,6 +280,7 @@ export function buildWeather(scene, { sun }) {
 
   const state = {
     get timeOfDay() { return t; },
+    get clockT() { return mod(clock / CYCLE, 1); },   // the clock itself, even while the sky is held at one hour
     get skyMode() { return skyMode; },
     get dayness() { return dayness(t); },   // 1 = full daylight … 0 = deep night
     get nightness() { return clamp(1 - dayNow, 0, 1); },  // 0 = day … 1 = full dark

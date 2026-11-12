@@ -5652,8 +5652,8 @@ function parkAirliner(f, hubId) {
   }
   let g = (f.destGateIdx != null && f.toId === hubId) ? f.destGateIdx : freeGate(hubId, f);
   if (g < 0) g = 0;                       // hub full (shouldn't happen — see launchAirliner)
-  const gate = info.gates[g];
-  f.plane.position.set(gate.x, info.y, gate.z);
+  const gate = info.gateSpot(g, f.plane);
+  f.plane.position.set(gate.x, info.y + 0.26, gate.z);          // wheels on the apron slab
   f.plane.rotation.set(0, gate.yaw, 0);
   f.atId = hubId; f.fromId = hubId; f.gateIdx = g; f.phase = 'park';
   f.destGateIdx = null; f._hdg = undefined; f.held = false;   // reservation consumed; reset pose smoothing
@@ -5678,17 +5678,17 @@ function buildAirlinerPath(plane, fromId, toId, gate) {
   const makePts = (lift) => {
     const cy = cruiseY + lift, cly = baseClimb + lift, fy = baseFinal + lift;
     return [
-      [plane.position.x, a.y + 0.6, plane.position.z],
-      [a.runStart.x + adx * 6, a.y + 0.6, a.runStart.z + adz * 6],   // line up at the threshold
+      [plane.position.x, a.y + 0.28, plane.position.z],
+      [a.runStart.x + adx * 6, a.y + 0.28, a.runStart.z + adz * 6],   // line up at the threshold
       [a.runEnd.x, a.y + 1.4, a.runEnd.z],                          // rotate!
       [cox, cly, coz],
       [cox * 0.6 + ffx * 0.4, cy, coz * 0.6 + ffz * 0.4],
       [cox * 0.3 + ffx * 0.7, cy, coz * 0.3 + ffz * 0.7],
       [ffx, fy, ffz],
       [b.runStart.x - bdx * 150, b.y + 12, b.runStart.z - bdz * 150],
-      [b.runStart.x + bdx * 8, b.y + 0.6, b.runStart.z + bdz * 8],   // touchdown
-      [b.runStart.x + bdx * 92, b.y + 0.6, b.runStart.z + bdz * 92], // roll out
-      [gate.x, b.y + 0.6, gate.z],                                  // taxi to the gate
+      [b.runStart.x + bdx * 8, b.y + 0.28, b.runStart.z + bdz * 8],   // touchdown
+      [b.runStart.x + bdx * 92, b.y + 0.28, b.runStart.z + bdz * 92], // roll out
+      [gate.x, b.y + 0.28, gate.z],                                  // taxi to the gate
     ];
   };
   const zones = [{ x: a.x, z: a.z, r: 330 }, { x: b.x, z: b.z, r: 330 }];
@@ -5718,7 +5718,7 @@ function launchAirliner(f) {
   }
   f.held = false;
   f.destGateIdx = g;                                           // hold this gate for the whole flight
-  const destGate = bigAirportsFx.byId[f.toId].gates[g];
+  const destGate = bigAirportsFx.byId[f.toId].gateSpot(g, f.plane);
   const { path, marks } = buildAirlinerPath(f.plane, f.fromId, f.toId, destGate);
   f.path = path; f.marks = marks; f.s = 0; f.v = 0; f.phase = 'fly';
   f._depDone = false; f._arrDone = false; f._hdg = undefined;  // re-arm ATC + pose smoothing
@@ -5754,7 +5754,7 @@ function launchAirliner(f) {
   // --- New York shuttles (Phase 2): Austin ↔ New York International ---
   // Dedicated gate jet at Austin–Bergstrom always posted to NEW YORK.
   {
-    const plane = bigAirportsFx.makeAirliner(n++);
+    const plane = bigAirportsFx.makeAirliner(n++, 0);            // the New York jets are the 37.6 m airliner: it fits New York's gate
     plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · NYC';
     const f = {
       plane, role: 'ny_to', homeId: 'hub_austin', toId: 'ny',
@@ -5767,9 +5767,9 @@ function launchAirliner(f) {
   // Return jet parked at New York International → Austin
   {
     const ny = newYorkFx.airport;
-    const plane = bigAirportsFx.makeAirliner(n++);
+    const plane = bigAirportsFx.makeAirliner(n++, 0);
     plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · AUS';
-    plane.position.set(ny.gate.x, ny.y + 0.6, ny.gate.z);
+    plane.position.set(ny.gate.x, ny.y + 0.28, ny.gate.z);
     plane.rotation.set(0, ny.gate.yaw, 0);
     const f = {
       plane, role: 'ny_from', homeId: 'ny', toId: 'hub_austin',
@@ -5793,15 +5793,15 @@ function buildNyShuttlePath(plane, fromKind) {
     const aL = Math.hypot(adx, adz) || 1;
     const ux = adx / aL, uz = adz / aL;
     pts = [
-      [plane.position.x, a.y + 0.6, plane.position.z],
-      [a.runStart.x + ux * 6, a.y + 0.6, a.runStart.z + uz * 6],
+      [plane.position.x, a.y + 0.28, plane.position.z],
+      [a.runStart.x + ux * 6, a.y + 0.28, a.runStart.z + uz * 6],
       [a.runEnd.x, a.y + 2, a.runEnd.z],
       [a.runEnd.x + ux * 400, a.y + 90, a.runEnd.z + uz * 400],
       [(a.x + ny.x) * 0.5, cruiseY, (a.z + ny.z) * 0.5],
       [ny.x - 180, cruiseY, ny.z + 80],
       [ny.runStart.x, ny.y + 40, ny.runStart.z],
       [ny.runStart.x + 40, ny.y + 8, ny.runStart.z],
-      [ny.gate.x, ny.y + 0.6, ny.gate.z],
+      [ny.gate.x, ny.y + 0.28, ny.gate.z],
     ];
   } else {
     const a = austin;
@@ -5811,17 +5811,17 @@ function buildNyShuttlePath(plane, fromKind) {
     // one free Austin gate for both the path end and destGateIdx reservation
     const g = freeGate('hub_austin', null);
     const destG = g >= 0 ? g : 0;
-    const gate = a.gates[destG];
+    const gate = a.gateSpot(destG, plane);
     pts = [
-      [plane.position.x, ny.y + 0.6, plane.position.z],
-      [ny.runStart.x, ny.y + 0.6, ny.runStart.z],
+      [plane.position.x, ny.y + 0.28, plane.position.z],
+      [ny.runStart.x, ny.y + 0.28, ny.runStart.z],
       [ny.runEnd.x, ny.y + 2, ny.runEnd.z],
       [ny.runEnd.x + 200, ny.y + 80, ny.runEnd.z],
       [(a.x + ny.x) * 0.5, cruiseY, (a.z + ny.z) * 0.5],
       [a.runStart.x - ux * 500, cruiseY, a.runStart.z - uz * 500],
       [a.runStart.x - ux * 120, a.y + 25, a.runStart.z - uz * 120],
-      [a.runStart.x + ux * 10, a.y + 0.6, a.runStart.z + uz * 10],
-      [gate.x, a.y + 0.6, gate.z],
+      [a.runStart.x + ux * 10, a.y + 0.28, a.runStart.z + uz * 10],
+      [gate.x, a.y + 0.28, gate.z],
     ];
     const path = new OpenTrack(pts);
     return {
@@ -5852,7 +5852,7 @@ function buildNyShuttlePath(plane, fromKind) {
 
 function parkNyAirliner(f) {
   const ny = newYorkFx.airport;
-  f.plane.position.set(ny.gate.x, ny.y + 0.6, ny.gate.z);
+  f.plane.position.set(ny.gate.x, ny.y + 0.28, ny.gate.z);
   f.plane.rotation.set(0, ny.gate.yaw, 0);
   f.atId = 'ny'; f.fromId = 'ny'; f.phase = 'park';
   f.destGateIdx = null; f._hdg = undefined; f.held = false;
@@ -6011,7 +6011,7 @@ function boardAirliner(f) {
   f.fromId = f.atId;
   f.pax = true;
   f.plane.add(player.group);
-  player.group.position.set(0, 2.0, -3.0);   // a seat by the window
+  { const st = f.plane.userData.seat || { x: 0, y: 2.0, z: -3.0 }; player.group.position.set(st.x, st.y, st.z); }   // a seat by the window
   player.group.visible = false;
   player.vel.set(0, 0, 0);
   riddenAirliner = f;
@@ -6019,6 +6019,7 @@ function boardAirliner(f) {
   screened = false;                          // ticket used up — re-screen for the next flight
   f.waitT = 2.6;                             // doors closing, pushing back…
   setMode('fly');
+  if (f.plane.userData.size) rig.wantDist = Math.max(19, f.plane.userData.size.L * 0.95);   // far enough back to see the whole aeroplane
   let destLabel = '?';
   if (f.toId === 'ny') destLabel = 'NEW YORK';
   else if (bigAirportsFx.byId[f.toId]) destLabel = bigAirportsFx.byId[f.toId].city;
@@ -6114,6 +6115,20 @@ dsFx = startDurango({
   setMode,
   player,
 });
+// The time of day is remembered from one visit to the next, and the Durango & Silverton is run forward to
+// it before you arrive: at midday its trains are out on the line, not still waiting to leave. A first visit
+// (nothing remembered) starts early in the morning, five minutes before the steam train goes.
+{
+  let saved = NaN;
+  try { saved = parseFloat(localStorage.getItem('tcnm_tod')); } catch (e) { /* no storage */ }
+  if (dsFx && saved >= 0 && saved < 1 && !/[?&]fresh\b/.test(location.search)) {
+    const sec = ((saved - weatherFx.state.clockT + 1) % 1) * DAY_CYCLE;
+    if (sec > 20) dsFx.skip(sec, (s) => weatherFx.advance(s));
+  }
+  const keep = () => { try { localStorage.setItem('tcnm_tod', weatherFx.state.clockT.toFixed(5)); } catch (e) { /* no storage */ } };
+  setInterval(keep, 5000);
+  window.addEventListener('pagehide', keep);
+}
 
 // handheld flashlight. F while walking or riding. The beam follows where you look.
 const flash = new THREE.SpotLight(0xfff1c8, 0, 42, 0.62, 0.42, 0.55);

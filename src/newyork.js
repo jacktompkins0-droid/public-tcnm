@@ -11,6 +11,8 @@ import { buildTower, buildBlock } from './gfx/city.js';
 import { mergeParts, PART_MAT, mulberry32, lerp, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
 import { addWalkable, addInterior, addBlocker } from './world.js';
+import { buildNyFill } from './nycity.js';
+import { buildCarModel } from './cars.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 8) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -275,12 +277,6 @@ function buildTimesSquare(root) {
   for (let i = -3; i <= 3; i++) {
     parts.push({ geo: B(3.0, 0.08, 0.4), color: YELLOW, x: cx + i * 5.5, y: GY + 0.2, z: cz + 28 });
   }
-  // chunky yellow cabs (parked props)
-  for (const [lx, lz] of [[-14, 30], [8, 32], [-4, 34]]) {
-    parts.push({ geo: B(2.2, 1.4, 4.6), color: YELLOW, x: cx + lx, y: GY + 1.0, z: cz + lz });
-    parts.push({ geo: B(2.0, 0.7, 2.0), color: 0x1a2030, x: cx + lx, y: GY + 1.9, z: cz + lz });
-    parts.push({ geo: B(0.5, 0.35, 0.5), color: YELLOW, x: cx + lx, y: GY + 2.4, z: cz + lz }); // roof light
-  }
   // TKTS-style red steps booth
   parts.push({ geo: B(12, 0.4, 8), color: 0xc0392b, x: cx + 2, y: GY + 0.35, z: cz - 4 });
   for (let s = 0; s < 5; s++) {
@@ -322,15 +318,7 @@ function buildTimesSquare(root) {
     }
   };
 
-  makeBillboard(-22, 48, 16, 10, NEON_PINK, 'BROADWAY', 0.25);
-  makeBillboard(20, 50, 14, 12, NEON_CYAN, 'LIVE!', -0.2);
-  makeBillboard(0, 68, 22, 7, MTA_ORANGE, 'TIMES SQ', 0);
-  makeBillboard(-12, 40, 11, 6, 0xffee44, 'NYC', 0.35);
-  makeBillboard(14, 40, 10, 8, 0xff2d55, 'SHOW', -0.35);
-  makeBillboard(-20, 62, 9, 14, 0x7c3aed, null, 0.15);
-  makeBillboard(22, 64, 8, 11, 0x22d3ee, null, -0.12);
-  // giant vertical "TODAY" tower screen
-  makeBillboard(-28, 55, 6, 22, 0xff006e, '★', 0.4);
+  // (the big screens are on the buildings round the plaza now: src/nycity.js)
 
   // TIMES SQUARE arch letters on poles
   const tsFace = signFace(512, 96, (ctx) => {
@@ -385,10 +373,7 @@ function buildCentralPark(root) {
     [-35, -15], [-28, 10], [-40, 5], [30, -18], [38, 8], [25, 18],
     [-10, -28], [5, 25], [-22, 22], [18, -28], [42, -5], [-42, -20],
   ];
-  for (const [tx, tz] of trees) {
-    parts.push({ geo: CYL(0.5, 0.7, 3.5, 6), color: 0x5a4030, x: cx + tx, y: GY + 1.8, z: cz + tz });
-    parts.push({ geo: B(5 + (tx % 3), 4, 5), color: 0x2a6a28, x: cx + tx, y: GY + 5.2, z: cz + tz });
-  }
+  // (the trees themselves are real ones, planted by src/nycity.js)
   // benches along path
   for (const [bx, bz] of [[-20, -20], [0, -20], [20, -20], [-20, 20], [20, 20]]) {
     parts.push({ geo: B(2.4, 0.25, 0.7), color: 0x4a3520, x: cx + bx, y: GY + 0.65, z: cz + bz });
@@ -1351,15 +1336,42 @@ function buildNyAirport(root) {
   }
   // taxi / apron
   parts.push({ geo: B(70, 0.3, 50), color: 0x3a3e45, x: ax - 20, y: ay + 0.12, z: az - 45 });
-  // terminal
-  parts.push({ geo: B(40, 8, 16), color: 0xd0d4da, x: ax - 20, y: ay + 4, z: az - 70 });
-  parts.push({ geo: B(36, 5, 0.3), color: 0x9fd8f0, x: ax - 20, y: ay + 4, z: az - 62 });
-  parts.push({ geo: B(42, 0.4, 18), color: 0x1f4d7a, x: ax - 20, y: ay + 8.3, z: az - 70 });
+  // terminal: two floors, a glass front onto the apron under an overhanging roof
+  const TX = ax - 20, TZ = az - 70, FACE = az - 62;
+  parts.push({ geo: B(40, 9, 16), color: 0xd9d6cf, x: TX, y: ay + 4.5, z: TZ });
+  parts.push({ geo: B(38.4, 7.2, 0.3), color: 0x35566e, x: TX, y: ay + 4.4, z: FACE - 0.05 });                 // tinted glass
+  for (let k = 0; k <= 12; k++) parts.push({ geo: B(0.16, 7.2, 0.2), color: 0x2b2f36, x: TX - 19.2 + k * 3.2, y: ay + 4.4, z: FACE + 0.12 });   // mullions
+  for (const y of [0.9, 4.3, 7.9]) parts.push({ geo: B(38.6, 0.18, 0.22), color: 0x2b2f36, x: TX, y: ay + y, z: FACE + 0.12 });
+  parts.push({ geo: B(44, 0.5, 21), color: 0xeeece6, x: TX, y: ay + 9.3, z: TZ + 1.6 });                            // roof, reaching out over the front
+  parts.push({ geo: B(44.2, 0.9, 0.3), color: 0x1f4d7a, x: TX, y: ay + 9.1, z: TZ + 12.1 });
+  for (const dx of [-18, -6, 6, 18]) parts.push({ geo: new THREE.CylinderGeometry(0.28, 0.28, 9, 14), color: 0xf1f0ec, x: TX + dx, y: ay + 4.5, z: FACE + 3.2 });
   // tower
-  parts.push({ geo: B(4, 16, 4), color: 0xc8ccd2, x: ax + 15, y: ay + 8, z: az - 70 });
-  parts.push({ geo: B(6, 2.5, 6), color: 0x9fd8f0, x: ax + 15, y: ay + 17, z: az - 70 });
-  // jet bridge stub
-  parts.push({ geo: B(12, 1.2, 2.2), color: 0x8a9098, x: ax - 5, y: ay + 3.5, z: az - 55 });
+  parts.push({ geo: new THREE.CylinderGeometry(1.6, 2.0, 20, 16), color: 0xd8d4cc, x: ax + 15, y: ay + 10, z: az - 72 });
+  parts.push({ geo: new THREE.CylinderGeometry(3.6, 3.0, 2.6, 8), color: 0x3a5a6e, x: ax + 15, y: ay + 21.3, z: az - 72 });
+  parts.push({ geo: new THREE.CylinderGeometry(3.2, 3.9, 0.7, 8), color: 0xe8e6e1, x: ax + 15, y: ay + 22.9, z: az - 72 });
+  // the jet bridge: out of the upper floor, round a turning drum, and across to the aeroplane's front left door.
+  // (The New York jets are always the 37.6 m airliner, parked with the nose toward the terminal.)
+  {
+    const gx = ax - 8, doorX = gx + 1.95, doorZ = az - 39.2 - 12.33, BY = ay + 0.28 + 2.77;      // the door sill
+    const rot = [gx + 12, doorZ - 3.2], cab = [doorX + 2.3, doorZ];
+    const tube = (x0, z0, x1, z1, w, h, col) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz); parts.push({ geo: B(w, h, l), color: col, x: (x0 + x1) / 2, y: BY + 1.25, z: (z0 + z1) / 2, ry: Math.atan2(dx, dz) }); };
+    tube(rot[0], FACE, rot[0], rot[1], 2.9, 2.9, 0xd8dbe0);                                       // fixed tunnel from the terminal
+    parts.push({ geo: new THREE.CylinderGeometry(2.2, 2.2, 3.1, 18), color: 0xc9cdd2, x: rot[0], y: BY + 1.25, z: rot[1] });
+    parts.push({ geo: new THREE.CylinderGeometry(0.4, 0.55, BY - ay, 12), color: 0x8a8f96, x: rot[0], y: ay + (BY - ay) / 2, z: rot[1] });
+    tube(rot[0] - 1.6, rot[1] + 0.6, cab[0] + 1.6, cab[1], 3.0, 3.0, 0xdfe2e6);                    // telescoping tunnel
+    parts.push({ geo: B(2.8, 2.9, 3.2), color: 0xb9bec5, x: cab[0] + 0.4, y: BY + 1.25, z: cab[1] });   // cab
+    parts.push({ geo: B(0.7, 2.6, 2.8), color: 0x2b2f36, x: cab[0] - 1.2, y: BY + 1.25, z: cab[1] });   // rubber canopy against the door
+    for (const dz of [-1, 1]) parts.push({ geo: B(0.3, BY - ay, 0.3), color: 0x8a8f96, x: cab[0] + 2.2, y: ay + (BY - ay) / 2, z: cab[1] + dz });
+    parts.push({ geo: B(0.6, 0.5, 2.8), color: 0xf2c12e, x: cab[0] + 2.2, y: ay + 0.75, z: cab[1] });
+    for (const dz of [-1.1, 1.1]) parts.push({ geo: new THREE.CylinderGeometry(0.4, 0.4, 0.34, 14), color: 0x17181b, x: cab[0] + 2.2, y: ay + 0.68, z: cab[1] + dz, rz: Math.PI / 2 });
+    // a baggage tug and carts, a fuel bowser, cones by the wing tips
+    parts.push({ geo: B(1.4, 1.0, 2.4), color: 0xf2c12e, x: gx - 14, y: ay + 0.85, z: az - 52 }, { geo: B(1.2, 0.6, 1.0), color: 0x2b2f36, x: gx - 14, y: ay + 1.55, z: az - 52.4 });
+    for (const k of [1, 2]) { parts.push({ geo: B(1.5, 0.15, 2.8), color: 0x4a4f57, x: gx - 14, y: ay + 0.85, z: az - 52 + k * 3.4 }); for (let n = 0; n < 4; n++) parts.push({ geo: B(0.55, 0.4, 0.75), color: [0xc0392b, 0x2e6da4, 0x46603a, 0x6b4f2a][(n + k) % 4], x: gx - 14.35 + (n % 2) * 0.7, y: ay + 1.13, z: az - 52 + k * 3.4 - 0.5 + (n > 1) * 1.0 }); }
+    for (const [cx, cz] of [[gx - 19, az - 30], [gx + 19, az - 30], [gx, az - 19.5]]) parts.push({ geo: new THREE.ConeGeometry(0.22, 0.6, 10), color: 0xf2812e, x: cx, y: ay + 0.58, z: cz });
+    // yellow lead-in line and the stop bar
+    parts.push({ geo: B(0.3, 0.04, 34), color: 0xe7c63e, x: gx, y: ay + 0.29, z: az - 37 }, { geo: B(3, 0.04, 0.3), color: 0xe7c63e, x: gx, y: ay + 0.29, z: az - 54.5 });
+    addBlocker(rot[0], (FACE + rot[1]) / 2, 0, 1.6, (rot[1] - FACE) / 2 + 2.2, ay + 1.2);        // the drum's post
+  }
 
   root.add(staticMesh(parts));
 
@@ -1380,11 +1392,11 @@ function buildNyAirport(root) {
     ctx.fillText('✈  Flights to Texas hubs', 256, 95);
   });
   const board = new THREE.Mesh(B(16, 4, 0.3), face);
-  board.position.set(ax - 20, ay + 10, az - 62.2);
+  board.position.set(ax - 20, ay + 11.8, az - 60.2);
   root.add(board);
 
   // gate parking (nose toward terminal = -Z local)
-  const gate = { x: ax - 8, z: az - 48, yaw: Math.PI, y: ay };
+  const gate = { x: ax - 8, z: az - 39.2, yaw: Math.PI, y: ay };
   const runStart = { x: ax - 100, z: az };
   const runEnd = { x: ax + 100, z: az };
   const terminalFront = { x: ax - 20, z: az - 58 };
@@ -1451,16 +1463,7 @@ function buildRoadRibbon(table, halfW = ROAD_HALF) {
 }
 
 function buildNpcCabMesh() {
-  const g = new THREE.Group();
-  g.add(staticMesh([
-    { geo: B(1.9, 0.55, 4.2), color: 0x222228, y: 0.45 },
-    { geo: B(1.8, 0.85, 3.8), color: YELLOW, y: 1.0 },
-    { geo: B(1.6, 0.55, 1.6), color: 0x1a2030, y: 1.55, z: -0.15 },
-    { geo: B(0.7, 0.35, 0.5), color: YELLOW, y: 2.0, z: -0.2 }, // roof light
-    { geo: B(1.4, 0.14, 0.1), color: 0xfff6cc, y: 0.75, z: 2.05 },
-    { geo: B(1.4, 0.14, 0.1), color: 0xd42b1f, y: 0.75, z: -2.05 },
-  ]));
-  return g;
+  return buildCarModel('taxi', 0xf2c41a);            // the same yellow cab you can drive
 }
 
 function buildNyStreets(root) {
@@ -1622,6 +1625,7 @@ export function buildNewYork(scene) {
   const streets = buildNyStreets(root);
   const timesSquare = buildTimesSquare(root);
   const centralPark = buildCentralPark(root);
+  buildNyFill(root, { wx, wz, GY, addBlocker });
   const grandCentral = buildGrandCentral(root);
   const spiderFilmSet = buildSpiderManFilmSet(root);
   const liberty = buildLibertyHarbor(root);

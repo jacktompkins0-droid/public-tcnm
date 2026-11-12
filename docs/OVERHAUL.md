@@ -501,10 +501,57 @@ Updated at each tested milestone.
   the gate door, not by walking down the bridge; New York's airport and the small airfields are unchanged; the
   bridge has no walkable deck for a person on foot; other traffic on the boulevard was not watched.
 
-## 12 November: v30 live, yard buttons, daily second steam train
+## v31: new airliners, New York jet bridge, lazy terminals
 
-- Shipped the v30 folder (terminals, suitcase, souvenir shirts, Airport Boulevard, rebody).
-- The yard office board can be clicked: `pointer-events: auto` on that panel in `src/hud.js`. The night-special button asks for tonight's special. The second-steam button still asks, and that train also runs every day (`thirdOn` defaults to true in `src/dsops.js`).
-- The rainbow train stays named Rainbow Express.
-- Checked: `node --check` on `dsops.js`, `hud.js`, `stock8.js`. Not watched: a real click on the yard board in the game.
+- **Airliners** (`src/gfx/airliner.js`): one builder, `buildJetliner(spec, livery)`, makes all seven types at
+  real size (26 to 68 m): lofted fuselage with a wrapped windscreen and upswept tail, airfoil wings, tail and
+  winglets, round engine pods with fans, cabin windows, doors, gear, the airline's name on the cabin. 4,000 to
+  12,500 triangles each. The old box planes in `bigairports.js` are gone. Lab: `dev/plane.html?t=0..6&v=q|side|top|nose`.
+- Each plane parks with its front left door at the jet bridge cab (`byId[hub].gateSpot(g, plane)`), wheels on
+  the slab. Flown by script: Austin to San Antonio, parked exactly on its spot. The ride camera stands back by
+  the plane's length.
+- **New York International**: glass-fronted terminal, a jet bridge to the plane's door, tower, tug and carts.
+  The New York jets are always the 37.6 m airliner so they fit that gate.
+- **Terminals are built on first approach** (within 2.4 km), not at load. The game's memory peak while loading
+  was already about 3.3 GB in the test browser before the airports; five terminals at once pushed it over 4 GB
+  and the tab crashed two times in three. Now about 3.4 GB.
+- Fixed in v30: the D&S yard office buttons could not be clicked (the panel sat inside `#hud`, which lets
+  clicks through).
+- **Not done / known**: jet bridges are one height, so they sit low on the jumbo and high on the turboprop;
+  you still board with E at the gate door; small private airfields and their planes are unchanged; New York's
+  streets are unchanged; the toys were not looked at in the hand.
 
+## v32: New York filled in
+
+- `src/nycity.js` (called from `src/newyork.js`): 29 new buildings from the shared city builders, on lots checked
+  from above against the streets, the elevated lines and the landmarks: Times Square is now a canyon of
+  buildings with twelve lit screens (made-up ads), towers east of the plaza either side of Grand Central, a row
+  of blocks along the north edge, brick houses on the park's south side. Real trees in the park and along the
+  sidewalks replace the green cubes. The moving cabs are the same taxi model you can drive. The flat floating
+  billboards and the box cab props are gone.
+- Checked in pictures from above and at street level. The last tree change (smaller park trees, two removed
+  where they touched the new houses) was made after the pictures and not looked at again.
+- Still old in New York: Grand Central, Penn Station, the film set, the harbour and statue, the subway
+  stations, and the big empty west side under the elevated curves. Nothing was changed in how the subway runs.
+
+## v33: Durango & Silverton: the early train, a steam freight, a new dispatcher rule, the clock is remembered
+
+- **Early train** (`svc.early` in `src/dsops.js`): Diesel 103 and two coaches, kept on yard track 5. It is made up
+  first at nightfall and goes up to Silverton and back. The night special follows it up and is held at Needleton
+  (`holdUp`) until the early train has come down past it on the other track, then goes on. If the early train is
+  still out at daybreak it waits at Rockwood (`holdDown`) until the morning's trains have left the platform.
+- The repair train moved to the far end of track 3 (the third set of coaches stands outside it): the yard tracks
+  only run clear of each other for their last stretch, and track 5's clear stretch is about 60 m.
+- **The night freight is steam-hauled** (No. 478; Diesel 107 is gone). **The special runs every night** there is
+  time for it; it and the early train stay home on a night that began late, which puts the railroad back on time.
+- **Dispatcher** (`grant`): up to five trains on the line (was three). Two trains bound the same way may share a
+  halt only while the next halt on has no train coming the other way, so opposing trains can always pass.
+- **The time of day is remembered** (`tcnm_tod` in localStorage) and the railroad is run forward to it on load
+  (`dsFx.skip`), so at midday the trains are out on the line. A new game starts in the morning with five minutes
+  before the first train (two minutes on later mornings). `?fresh` in the address ignores the remembered time.
+- Tested by running the railroad fast for four and a half days: no train held, no drift (a late night is made up
+  the next night), the Needleton meet seen in the log; a load at remembered time 0.30 found the steam train
+  coming down and the diesel at Silverton. Tried and taken out again: the second steam train every day and a
+  second daytime trip for the early train (both made the day run late or jammed the yard lead).
+- Not done: steam work trains by day, and "about four on the line most of the time". By day there are two or
+  three, by night two or three. More needs another yard track or a longer day. Not looked at in pictures.

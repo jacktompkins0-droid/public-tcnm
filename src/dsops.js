@@ -11,12 +11,13 @@
 //   routines generator functions: each `yield` waits for the next moment of time
 //
 // The railroad's day:
-//   morning   the steam train leaves; the diesel train 5 minutes behind it; the second
-//             steam train 5 minutes behind that, every day. Each turns on the wye at Silverton and comes home.
+//   morning   the steam train leaves two minutes after the day begins (five on a new game's first morning); the diesel train 5 minutes behind it; every day a second
+//             steam train 5 minutes behind that. Each turns on the wye at Silverton and comes home.
 //   evening   the trains are taken apart in the Durango yard and put on their tracks. The moment the last
 //             one has pulled in, the night freight leaves: it sets a car of supplies out at one halt, picks
 //             the empty up at another, and at Silverton its loads are swapped for last night's empties.
-//   night     now and then a passenger special runs up and back. Tomorrow's trains are put together and
+//   night     now and then a passenger special runs up and back. Every night the early train (a diesel and two
+//             coaches) leaves before the special is home and meets it at a halt's passing track; it is back by morning. Tomorrow's trains are put together and
 //             stand ready on the yard lead. The freight is home about five minutes before the first one leaves.
 import * as THREE from 'three';
 
@@ -31,7 +32,7 @@ export function createDsOps(host) {
   const haltOf = Object.fromEntries(HALTS.map((h) => [h.id, h]));
   const V = { line: host.cruise || 11.5, yard: 6, loop: 8, wye: 5, plat: 6 };
   const HOME_D = rail.SWITCH_BACK + 440;           // where a train coming down waits if Durango is not ready for it
-  const T_DEP = 120, T_FOLLOW = 300, T_SIL_BACK = 360, T_SIL_LEAVE = 600, T_HALT = 25, T_UNLOAD = 40;
+  const T_DEP = 120, T_FIRST = 300, T_FOLLOW = 300, T_SIL_BACK = 360, T_SIL_LEAVE = 600, T_HALT = 25, T_UNLOAD = 40;
   const T_AHEAD = 300;                             // the night freight is home this long before the first morning train leaves
   const T_STAY = 600;                              // (the sky held still) how long the freight is unloaded at Silverton
   const T_ASM = 250;                               // putting the freight together again at Silverton takes about this long
@@ -210,7 +211,7 @@ export function createDsOps(host) {
   const svc = {};
   const mkSvc = (o) => (svc[o.id] = { at: 0, left: {}, where: '', onLine: false, stored: true, go: false, madeUp: false, active: false, v: V.line, ...o });
   const unitT = (t) => unitOf(t.engine);
-  const lineCount = () => Object.values(svc).filter((t) => t.onLine).length;
+  const lineCount = () => Object.values(svc).filter((t) => t.onLine && !t.holdDown).length;
   const pickTrack = (t, h) => {
     if (t.work && t.work[h]) return free(t, [h + ':main']) ? 'main' : null;      // a train with work to do at a halt needs its main track
     for (const k of ['main', 'pass']) if (free(t, [h + ':' + k])) return k;
@@ -229,9 +230,19 @@ export function createDsOps(host) {
   // The dispatcher: hand a train the stretch from place i to the next one (d = +1 up, -1 down), if it can have it now.
   function grant(t, i, d) {
     const j = i + d, b = ST[j], need = ['blk' + Math.min(i, j)];
+    if (t.holdUp && d > 0 && j === 4 && t.holdUp()) return null;        // (the special waits at Needleton for the early train to come down past it)
+    if (t.holdDown && d < 0 && j === 0 && t.holdDown()) return null;   // (the early train waits at the last halt while the morning's trains come out)
     let trk = null;
     if (haltOf[b]) {
-      if ((i === 0 || i === 4) && !t.onLine && lineCount() >= 3) return null;
+      if ((i === 0 || i === 4) && !t.onLine && lineCount() >= 5) return null;
+      // A halt has two tracks. Two trains bound the same way may share one only while the next halt on has no train
+      // coming the other way: otherwise one halt could fill with up trains and the next with down trains, and nobody
+      // could ever move again. So a train always finds a track to pull into, wait on, and let the others by.
+      {
+        const same = ['main', 'pass'].some((k) => { const o = keys.get(b + ':' + k); return o && o !== t && o.dir === d; });
+        const nb = ST[j + d];
+        if (same && nb && haltOf[nb] && ['main', 'pass'].some((k) => { const o = keys.get(nb + ':' + k); return o && o !== t && o.dir === -d; })) return null;
+      }
       trk = pickTrack(t, b);
       if (trk == null) return null;
       need.push(b + ':' + trk);
@@ -323,7 +334,8 @@ export function createDsOps(host) {
         yield* take(t, ['D:loop', 'D:lead']);
         t.where = 'running round the loop into the Durango yard';
       }
-      yield* drive(u, P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20), V.loop);
+      // (with three trains made up for the morning the lead is full that far back: it stops close behind the last of them)
+      yield* drive(u, P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20), V.loop, { gap: 8 });
       give(t, ['D:leg']);
       t.at = j; t.trk = null; t.where = 'in the Durango yard';
       return true;
@@ -377,7 +389,9 @@ export function createDsOps(host) {
   const Y = rail.yard;
   const X_SPOT = 150, X_SPOT_BEHIND = 176;         // where a train stands on the lead to be taken apart (the second: behind trains already made up)
   const X_FOOT = 28;                               // the foot of the lead: where a train that is ready to go stands
-  const TRACK_OF = { freight: 'k1', steamRake: 'k2', thirdRake: 'k3', diesel: 'k4', repair: 'k5', switcher: 'e4' };
+  const TRACK_OF = { freight: 'k1', steamRake: 'k2', thirdRake: 'k3', diesel: 'k4', repair: 'k3', early: 'k5', switcher: 'e4' };
+  // (The repair train stands at the far end of track 3, with the third set of coaches outside it. Track 5 is the
+  // early train's: the tracks only run clear of each other for their last stretch, and track 5's is about 60 m.)
   const yardP = (id) => rail.yardTrack(id);
   const throatS = (id) => yardP(id).L - layLen['d-' + id];
   const dOut = () => rail.durangoOut(HOME_D + 60, {});
@@ -709,12 +723,14 @@ export function createDsOps(host) {
   const steamKinds = ['473', '481', '493'];
   steamKinds.forEach((n, i) => mkBlock('E' + n, 'No. ' + n, 'steam', mk.steam(n), { stall: 'e' + (i + 1), rested: -i, duty: null }));
   mkBlock('D101', 'Diesel 101', 'diesel', mk.diesel('101'));
-  mkBlock('D107', 'Diesel 107', 'diesel', mk.diesel('107'));
+  mkBlock('E478', 'No. 478', 'steam', mk.steam('478'));                // the freight's own engine: it lives on track 1 with its train
+  mkBlock('D103', 'Diesel 103', 'diesel', mk.diesel('103'));
   mkBlock('SW1', 'Switcher 1', 'switcher', mk.switcher('1'));
   mkBlock('SW2', 'Switcher 2', 'switcher', mk.switcher('2'));
   mkBlock('K1', 'coaches', 'rake', mk.coaches(4, true));
   mkBlock('K2', 'coaches', 'rake', mk.coaches(2, false));
   mkBlock('K3', 'coaches', 'rake', mk.coaches(3, false));
+  mkBlock('K4', 'coaches', 'rake', mk.coaches(2, false));
   for (let i = 1; i <= 4; i++) mkBlock('P' + i, 'supplies car', 'car', mk.freightCars('supplies', 1, i));
   mkBlock('FA', 'freight cars', 'rake', mk.freightCars('mixed', 3, 0));
   mkBlock('FB', 'freight cars', 'rake', mk.freightCars('mixed', 3, 1));
@@ -729,20 +745,30 @@ export function createDsOps(host) {
   mkSvc({ id: 'diesel', name: 'Diesel train', kind: 'pass', engine: 'D101', engineName: 'Diesel 101', rake: 'K2', rakeTrack: TRACK_OF.diesel, stall: TRACK_OF.diesel, xMake: 115, lead: 'steam' });
   mkSvc({ id: 'third', name: 'Second steam train', kind: 'pass', rake: 'K3', rakeTrack: TRACK_OF.thirdRake, xMake: 170, lead: 'diesel' });
   mkSvc({ id: 'special', name: 'Night special', kind: 'pass', rake: 'K3', rakeTrack: TRACK_OF.thirdRake, xMake: X_FOOT, lead: null, night: true, nonstop: true });
-  mkSvc({ id: 'freight', name: 'Night freight', kind: 'freight', engine: 'D107', engineName: 'Diesel 107', nonstop: true, work: {}, inTrack: 1 });
+  // the fourth passenger train: it goes up in the night, meets the special (or the freight) coming down, and is home by morning
+  mkSvc({ id: 'early', name: 'Early train', kind: 'pass', engine: 'D103', engineName: 'Diesel 103', rake: 'K4', rakeTrack: TRACK_OF.early, stall: TRACK_OF.early, xMake: X_FOOT, lead: null, night: true });
+  mkSvc({ id: 'freight', name: 'Night freight', kind: 'freight', engine: 'E478', engineName: 'No. 478', nonstop: true, work: {}, inTrack: 1 });
   setEngine(svc.steam, blocks.E481);
   let dayStart = 0;
-  svc.steam.departAt = () => dayStart + T_DEP;
+  const tDep = () => (dayNo <= 1 ? T_FIRST : T_DEP);              // (a new game: five minutes to find the station before the first train goes)
+  svc.steam.departAt = () => dayStart + tDep();
   svc.steam.leaveAt = () => svc.steam.arr + T_SIL_LEAVE;
   for (const t of [svc.diesel, svc.third]) {
     const lead = svc[t.lead];
-    t.departAt = () => Math.max(dayStart + T_DEP, (lead.left.durango ?? 1e12) + T_FOLLOW);
+    t.departAt = () => Math.max(dayStart + tDep(), (lead.left.durango ?? 1e12) + T_FOLLOW);
     t.leaveAt = () => Math.max(t.arr + 240, (lead.left.silverton ?? 1e12) + T_FOLLOW);
   }
   for (const t of [svc.steam, svc.diesel, svc.third]) t.backAt = () => t.arr + T_SIL_BACK;
   svc.special.departAt = () => svc.special.atPlat + 75;
   svc.special.backAt = () => now;
   svc.special.leaveAt = () => svc.special.turnedAt + 60;
+  svc.early.departAt = () => svc.early.atPlat + 75;
+  svc.early.backAt = () => now;
+  svc.early.leaveAt = () => svc.early.turnedAt + 90;
+  // If it is ever still out when the day begins, it waits at Rockwood until the morning's trains have left the platform.
+  // The special, following it up, waits at Needleton until the early train has come back down past it.
+  svc.special.holdUp = () => { const E = svc.early; return E.active && (E.onLine || E.at === 4) && (E.dir > 0 || E.at === 4); };   // (it is still going up, or has not yet come down to Needleton)
+  svc.early.holdDown = () => [svc.steam, svc.diesel, svc.third].some((t) => t.go || (t.active && t.left.durango == null));
   // where everything stands when the game starts: early morning, both trains made up on the yard lead, the
   // freight home on track 1, a car of supplies in two of the three sidings, last night's empties at Silverton
   {
@@ -754,10 +780,16 @@ export function createDsOps(host) {
     for (const n of ['473', '493']) { const b = blocks['E' + n], P = yardP(b.stall); mkUnit([b], P, P.L - 3); }
     const at = (id, bl) => { const P = yardP(id); return mkUnit(bl, P, P.L - 3); };
     at(TRACK_OF.switcher, [blocks.SW1]);
-    at(TRACK_OF.thirdRake, [blocks.K3]);
-    at(TRACK_OF.freight, [blocks.D107, blocks.P1, blocks.FA]);
+    at(TRACK_OF.freight, [blocks.E478, blocks.P1, blocks.FA]);
     svc.freight.where = 'in the Durango yard on track 1';
     if (mk.repair) at(TRACK_OF.repair, [mkBlock('RPR', 'Repair train', 'repair', mk.repair())]);
+    { const P = yardP(TRACK_OF.thirdRake); mkUnit([blocks.K3], P, P.L - 3 - (blocks.RPR ? blocks.RPR.unit.train.length + 1.5 : 0)); }
+    {                                                    // the early train, put away on track 5: its coaches, then its engine nearest the switches
+      const P = yardP(TRACK_OF.early);
+      const uK = mkUnit([blocks.K4], P, P.L - 3);
+      mkUnit([blocks.D103], P, P.L - 3 - uK.train.length - 1.5);
+      svc.early.where = 'put away in the Durango yard';
+    }
     for (const [hid, b] of [[HALTS[1].id, blocks.P2], [HALTS[2].id, blocks.P3]]) { mkUnit([b], rail.spur(hid), 3 + b.cars[0].length); siding[hid] = b.id; }
     const F2 = rail.freightTrack(2), F3 = rail.freightTrack(3);
     mkUnit([blocks.P4, blocks.FB], F2, F2.L - 3);
@@ -768,8 +800,8 @@ export function createDsOps(host) {
 
   // ---------------------------------------------------------------- the plan
   let phase = 'morning', dayNo = 0, nightNo = 0, askSpecial = false, askThird = false;
-  const nightIdle = () => svc.freight.stored && !svc.freight.go && !svc.special.active && !svc.special.go && !yardJobs.length && !yardBusy;
-  const thirdOn = (n) => (host.third ? !!host.third(n) : true);
+  const nightIdle = () => svc.freight.stored && !svc.freight.go && !svc.special.active && !svc.special.go && !svc.early.go && !svc.early.madeUp && !yardJobs.length && !yardBusy;
+  const thirdOn = (n) => (host.third ? !!host.third(n) : true);   // every day, same as before
   function* day() {
     dayNo++;
     const todays = thirdOn(dayNo) || askThird ? [svc.steam, svc.diesel, svc.third] : [svc.steam, svc.diesel];
@@ -798,7 +830,20 @@ export function createDsOps(host) {
     phase = 'evening';
     yield* until(() => todays.every((t) => t.stored) && F.left.durango != null);    // the day's trains are away, the freight has gone
     phase = 'night';
-    const S = svc.special, special = askSpecial || !!(host.special ? host.special(nightNo) : rnd() < 0.34);
+    // Is there night enough left? (Each takes most of an hour. On a night that began late they stay home, and
+    // the railroad is back on time by morning.)
+    const left = () => { const k = sky(); return k.toDawn == null ? 1e9 : k.cycle && k.toDawn > k.cycle * 0.75 ? 0 : k.toDawn; };
+    const E = svc.early, S = svc.special, cyc = sky().cycle || 7680;
+    // the early train goes first: up to Silverton and back, home before morning
+    const early = skyHeld() !== 'night' && E.stored && !E.active && left() > cyc * 0.3;
+    if (early) {
+      queueMakeUp(E);
+      yield* until(() => E.madeUp);
+      E.left = {}; E.go = true;
+      yield* until(() => !E.go && !E.madeUp);                 // it has pulled up to the platform: the lead is free again
+    }
+    // the special follows it up, waits at Needleton for it to come down past, and goes on
+    const special = (askSpecial || !!(host.special ? host.special(nightNo) : true)) && left() > cyc * 0.33;
     askSpecial = false;
     if (special) {
       setEngine(S, pickSteam());
@@ -854,6 +899,7 @@ export function createDsOps(host) {
   run('diesel', passService(svc.diesel));
   run('third', passService(svc.third));
   run('special', passService(svc.special));
+  run('early', passService(svc.early));
   run('freight', freightService(svc.freight));
   run('planner', planner());
 

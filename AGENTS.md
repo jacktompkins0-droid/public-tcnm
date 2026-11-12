@@ -62,6 +62,12 @@ cross-sections and paints each small panel one flat colour, so two colours meet 
 Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
 lock-ups, crashes) is a pure module tested with node.
 
+## Aeroplanes
+
+`src/gfx/airliner.js`: `buildJetliner(spec, livery, tailLogo)` and the `JET_TYPES` table. A new type is a new
+spec (length, radius, span, engines, tail). Liveries are the game's own airlines (`LIVERIES` in `src/bigairports.js`).
+Look at it in `dev/plane.html?t=<type>&v=q`.
+
 ## People
 
 `src/gfx/human.js`: `makeRig()`, `dressRig(rig, look)`, `animateHuman(rig, state, dt)`. Never build a

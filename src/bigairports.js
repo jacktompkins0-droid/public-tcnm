@@ -14,6 +14,7 @@ import { heightAt, addWalkable, addBlocker } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
+import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { TEAMS } from './cotarace.js';
 
 // --- shared palette ----------------------------------------------------------
@@ -106,345 +107,20 @@ function tailMat(liv) {
 // --- public airliner fleet (several body types, shared airline liveries) -----
 // All: +Z = nose, origin at ground under wheels. Rideable NPC planes only.
 
-function addTailLogos(group, liv, y, z, w = 2.5, h = 2.1) {
+function addTailLogos(group, liv, y, z, w = 2.5, h = 2.1, off = 0.24) {
   for (const s of [-1, 1]) {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tailMat(liv));
-    logo.position.set(s * 0.24, y, z);
+    logo.position.set(s * off, y, z);
     logo.rotation.y = s * Math.PI / 2;
     group.add(logo);
   }
 }
 
-// twin-engine narrow-body, ~25m long, ~24m span
-function buildAirliner(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const parts = [
-    { geo: C(1.5, 19, 16), color: BODY, y: 2.85, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.5, 2.8, 16), color: BODY, y: 2.85, z: 10.9, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.5, 4.4, 16), color: BODY, y: 3.25, z: -11.4, rx: -Math.PI / 2 },
-    { geo: B(2.5, 0.9, 17.4), color: BELLY, y: 1.75 },
-    { geo: B(3.08, 0.62, 16.4), color: CHEAT, y: 2.58 },
-    { geo: B(3.04, 0.36, 15.0), color: WINDOW, y: 3.06 },
-    { geo: B(2.3, 0.7, 1.5), color: 0x14161a, y: 3.35, z: 8.7 },
-    { geo: B(2.45, 0.5, 0.7), color: 0x0e0f12, y: 3.0, z: 9.7, rx: -0.5 },
-    { geo: B(11.6, 0.6, 5.0), color: BODY, x: 6.9, y: 2.0, z: -0.8, ry: 0.34 },
-    { geo: B(11.6, 0.6, 5.0), color: BODY, x: -6.9, y: 2.0, z: -0.8, ry: -0.34 },
-    { geo: B(0.5, 1.7, 1.7), color: TAIL, x: 12.4, y: 2.7, z: -2.7 },
-    { geo: B(0.5, 1.7, 1.7), color: TAIL, x: -12.4, y: 2.7, z: -2.7 },
-    { geo: B(0.5, 1.1, 2.4), color: BODY, x: 5.7, y: 2.0, z: 0.5 },
-    { geo: B(0.5, 1.1, 2.4), color: BODY, x: -5.7, y: 2.0, z: 0.5 },
-    { geo: C(1.08, 4.6, 14), color: 0xe2e6ea, x: 5.7, y: 1.3, z: 0.9, rx: Math.PI / 2 },
-    { geo: C(1.08, 4.6, 14), color: 0xe2e6ea, x: -5.7, y: 1.3, z: 0.9, rx: Math.PI / 2 },
-    { geo: C(1.1, 0.5, 14), color: 0x14161a, x: 5.7, y: 1.3, z: 3.25, rx: Math.PI / 2 },
-    { geo: C(1.1, 0.5, 14), color: 0x14161a, x: -5.7, y: 1.3, z: 3.25, rx: Math.PI / 2 },
-    { geo: C(0.86, 0.12, 12), color: 0x34383e, x: 5.7, y: 1.3, z: 3.42, rx: Math.PI / 2 },
-    { geo: C(0.86, 0.12, 12), color: 0x34383e, x: -5.7, y: 1.3, z: 3.42, rx: Math.PI / 2 },
-    { geo: C(0.92, 0.5, 12), color: 0x26282d, x: 5.7, y: 1.3, z: -1.4, rx: Math.PI / 2 },
-    { geo: C(0.92, 0.5, 12), color: 0x26282d, x: -5.7, y: 1.3, z: -1.4, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(0.4, 4.0, 0.3, 1.8, 5.4, -1.5), color: TAIL, y: 6.7, z: -9.6 },
-    { geo: B(8.2, 0.46, 2.4), color: BODY, y: 4.8, z: -10.4 },
-    { geo: B(1.0, 0.5, 2.0), color: TAIL, x: 3.9, y: 4.8, z: -10.4 },
-    { geo: B(1.0, 0.5, 2.0), color: TAIL, x: -3.9, y: 4.8, z: -10.4 },
-    { geo: B(0.2, 1.7, 0.24), color: DARK, y: 0.85, z: 7.0 },
-    { geo: C(0.42, 0.3, 12), color: WHEEL, x: 0.26, y: 0.42, z: 7.0, rz: Math.PI / 2 },
-    { geo: C(0.42, 0.3, 12), color: WHEEL, x: -0.26, y: 0.42, z: 7.0, rz: Math.PI / 2 },
-    { geo: B(0.24, 1.55, 0.28), color: DARK, x: 2.3, y: 0.8, z: -1.1 },
-    { geo: B(0.24, 1.55, 0.28), color: DARK, x: -2.3, y: 0.8, z: -1.1 },
-    { geo: C(0.48, 0.36, 12), color: WHEEL, x: 2.3, y: 0.48, z: -0.7, rz: Math.PI / 2 },
-    { geo: C(0.48, 0.36, 12), color: WHEEL, x: 2.3, y: 0.48, z: -1.5, rz: Math.PI / 2 },
-    { geo: C(0.48, 0.36, 12), color: WHEEL, x: -2.3, y: 0.48, z: -0.7, rz: Math.PI / 2 },
-    { geo: C(0.48, 0.36, 12), color: WHEEL, x: -2.3, y: 0.48, z: -1.5, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 7.15, -10.0);
-  return group;
-}
-
-// fat 4-engine widebody (long-haul)
-function buildWidebody(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const eng = (x, z) => [
-    { geo: B(0.55, 1.2, 2.6), color: BODY, x, y: 2.15, z: z + 0.2 },
-    { geo: C(1.2, 5.2, 14), color: 0xe2e6ea, x, y: 1.4, z, rx: Math.PI / 2 },
-    { geo: C(1.22, 0.55, 14), color: 0x14161a, x, y: 1.4, z: z + 2.5, rx: Math.PI / 2 },
-    { geo: C(1.0, 0.55, 12), color: 0x26282d, x, y: 1.4, z: z - 2.5, rx: Math.PI / 2 },
-  ];
-  const parts = [
-    { geo: C(2.15, 26, 18), color: BODY, y: 3.4, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(2.15, 3.6, 16), color: BODY, y: 3.4, z: 14.8, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(2.15, 5.5, 16), color: BODY, y: 3.85, z: -15.2, rx: -Math.PI / 2 },
-    { geo: B(3.6, 1.15, 24), color: BELLY, y: 2.0 },
-    { geo: B(4.4, 0.75, 22), color: CHEAT, y: 3.05 },
-    { geo: B(4.35, 0.42, 20), color: WINDOW, y: 3.65 },
-    { geo: B(3.2, 0.85, 1.8), color: 0x14161a, y: 4.0, z: 11.5 },
-    { geo: B(3.4, 0.6, 0.85), color: 0x0e0f12, y: 3.55, z: 13.0, rx: -0.45 },
-    { geo: B(15.5, 0.7, 6.2), color: BODY, x: 9.2, y: 2.35, z: -1.0, ry: 0.32 },
-    { geo: B(15.5, 0.7, 6.2), color: BODY, x: -9.2, y: 2.35, z: -1.0, ry: -0.32 },
-    { geo: B(0.55, 2.0, 2.0), color: TAIL, x: 16.5, y: 3.2, z: -3.2 },
-    { geo: B(0.55, 2.0, 2.0), color: TAIL, x: -16.5, y: 3.2, z: -3.2 },
-    ...eng(7.5, 0.5), ...eng(11.2, -0.6),
-    ...eng(-7.5, 0.5), ...eng(-11.2, -0.6),
-    { geo: taperBoxGeo(0.5, 5.2, 0.38, 2.2, 6.5, -1.8), color: TAIL, y: 8.2, z: -12.8 },
-    { geo: B(10.5, 0.55, 3.0), color: BODY, y: 5.6, z: -13.8 },
-    { geo: B(1.2, 0.55, 2.4), color: TAIL, x: 5.0, y: 5.6, z: -13.8 },
-    { geo: B(1.2, 0.55, 2.4), color: TAIL, x: -5.0, y: 5.6, z: -13.8 },
-    { geo: B(0.24, 2.0, 0.28), color: DARK, y: 1.0, z: 9.5 },
-    { geo: C(0.48, 0.34, 12), color: WHEEL, x: 0.3, y: 0.48, z: 9.5, rz: Math.PI / 2 },
-    { geo: C(0.48, 0.34, 12), color: WHEEL, x: -0.3, y: 0.48, z: 9.5, rz: Math.PI / 2 },
-    { geo: B(0.28, 1.8, 0.32), color: DARK, x: 2.8, y: 0.95, z: -1.5 },
-    { geo: B(0.28, 1.8, 0.32), color: DARK, x: -2.8, y: 0.95, z: -1.5 },
-    { geo: C(0.55, 0.4, 12), color: WHEEL, x: 2.8, y: 0.55, z: -1.0, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.4, 12), color: WHEEL, x: 2.8, y: 0.55, z: -2.0, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.4, 12), color: WHEEL, x: -2.8, y: 0.55, z: -1.0, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.4, 12), color: WHEEL, x: -2.8, y: 0.55, z: -2.0, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 8.6, -13.4, 3.0, 2.5);
-  return group;
-}
-
-// small regional jet (CRJ-style, rear engines)
-function buildRegionalJet(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const parts = [
-    { geo: C(1.15, 14, 14), color: BODY, y: 2.4, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.15, 2.2, 14), color: BODY, y: 2.4, z: 8.1, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.15, 3.2, 14), color: BODY, y: 2.7, z: -8.5, rx: -Math.PI / 2 },
-    { geo: B(1.9, 0.7, 12.5), color: BELLY, y: 1.55 },
-    { geo: B(2.35, 0.48, 12), color: CHEAT, y: 2.15 },
-    { geo: B(2.3, 0.28, 10.5), color: WINDOW, y: 2.55 },
-    { geo: B(1.7, 0.55, 1.1), color: 0x14161a, y: 2.85, z: 6.4 },
-    { geo: B(1.85, 0.4, 0.55), color: 0x0e0f12, y: 2.55, z: 7.2, rx: -0.45 },
-    { geo: B(8.5, 0.4, 3.4), color: BODY, x: 5.0, y: 1.85, z: -0.3, ry: 0.3 },
-    { geo: B(8.5, 0.4, 3.4), color: BODY, x: -5.0, y: 1.85, z: -0.3, ry: -0.3 },
-    { geo: B(0.4, 1.2, 1.2), color: TAIL, x: 9.0, y: 2.35, z: -1.6 },
-    { geo: B(0.4, 1.2, 1.2), color: TAIL, x: -9.0, y: 2.35, z: -1.6 },
-    // rear-mounted engines
-    { geo: C(0.72, 3.2, 12), color: 0xe2e6ea, x: 1.55, y: 3.0, z: -5.2, rx: Math.PI / 2 },
-    { geo: C(0.72, 3.2, 12), color: 0xe2e6ea, x: -1.55, y: 3.0, z: -5.2, rx: Math.PI / 2 },
-    { geo: C(0.74, 0.35, 12), color: 0x14161a, x: 1.55, y: 3.0, z: -3.55, rx: Math.PI / 2 },
-    { geo: C(0.74, 0.35, 12), color: 0x14161a, x: -1.55, y: 3.0, z: -3.55, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(0.32, 3.2, 0.24, 1.4, 4.2, -1.2), color: TAIL, y: 5.3, z: -7.2 },
-    { geo: B(5.8, 0.35, 1.8), color: BODY, y: 4.0, z: -7.9 },
-    { geo: B(0.8, 0.35, 1.5), color: TAIL, x: 2.7, y: 4.0, z: -7.9 },
-    { geo: B(0.8, 0.35, 1.5), color: TAIL, x: -2.7, y: 4.0, z: -7.9 },
-    { geo: B(0.16, 1.4, 0.2), color: DARK, y: 0.75, z: 5.2 },
-    { geo: C(0.34, 0.26, 12), color: WHEEL, x: 0.22, y: 0.34, z: 5.2, rz: Math.PI / 2 },
-    { geo: C(0.34, 0.26, 12), color: WHEEL, x: -0.22, y: 0.34, z: 5.2, rz: Math.PI / 2 },
-    { geo: B(0.2, 1.3, 0.22), color: DARK, x: 1.7, y: 0.7, z: -0.6 },
-    { geo: B(0.2, 1.3, 0.22), color: DARK, x: -1.7, y: 0.7, z: -0.6 },
-    { geo: C(0.4, 0.3, 12), color: WHEEL, x: 1.7, y: 0.4, z: -0.3, rz: Math.PI / 2 },
-    { geo: C(0.4, 0.3, 12), color: WHEEL, x: 1.7, y: 0.4, z: -0.9, rz: Math.PI / 2 },
-    { geo: C(0.4, 0.3, 12), color: WHEEL, x: -1.7, y: 0.4, z: -0.3, rz: Math.PI / 2 },
-    { geo: C(0.4, 0.3, 12), color: WHEEL, x: -1.7, y: 0.4, z: -0.9, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 5.6, -7.5, 2.0, 1.7);
-  return group;
-}
-
-// jumbo with upper-deck hump
-function buildJumbo(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const eng = (x, z) => [
-    { geo: B(0.55, 1.15, 2.5), color: BODY, x, y: 2.1, z: z + 0.15 },
-    { geo: C(1.15, 5.0, 14), color: 0xe2e6ea, x, y: 1.35, z, rx: Math.PI / 2 },
-    { geo: C(1.18, 0.5, 14), color: 0x14161a, x, y: 1.35, z: z + 2.4, rx: Math.PI / 2 },
-    { geo: C(0.95, 0.5, 12), color: 0x26282d, x, y: 1.35, z: z - 2.4, rx: Math.PI / 2 },
-  ];
-  const parts = [
-    { geo: C(2.0, 28, 18), color: BODY, y: 3.2, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(2.0, 3.4, 16), color: BODY, y: 3.2, z: 15.8, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(2.0, 5.2, 16), color: BODY, y: 3.6, z: -16.0, rx: -Math.PI / 2 },
-    // upper-deck hump
-    { geo: C(1.55, 10, 14), color: BODY, y: 5.1, z: 5.5, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.55, 2.4, 14), color: BODY, y: 5.1, z: 11.5, rx: Math.PI / 2 },
-    { geo: B(3.2, 0.7, 9.5), color: WINDOW, y: 5.5, z: 5.2 },
-    { geo: B(3.4, 1.1, 25), color: BELLY, y: 1.9 },
-    { geo: B(4.15, 0.7, 24), color: CHEAT, y: 2.9 },
-    { geo: B(4.1, 0.4, 22), color: WINDOW, y: 3.5 },
-    { geo: B(3.0, 0.8, 1.7), color: 0x14161a, y: 5.5, z: 10.5 },
-    { geo: B(3.2, 0.55, 0.8), color: 0x0e0f12, y: 5.15, z: 12.0, rx: -0.4 },
-    { geo: B(16.5, 0.72, 6.5), color: BODY, x: 9.8, y: 2.3, z: -1.2, ry: 0.3 },
-    { geo: B(16.5, 0.72, 6.5), color: BODY, x: -9.8, y: 2.3, z: -1.2, ry: -0.3 },
-    { geo: B(0.55, 2.1, 2.1), color: TAIL, x: 17.5, y: 3.2, z: -3.5 },
-    { geo: B(0.55, 2.1, 2.1), color: TAIL, x: -17.5, y: 3.2, z: -3.5 },
-    ...eng(7.8, 0.4), ...eng(12.0, -0.8),
-    ...eng(-7.8, 0.4), ...eng(-12.0, -0.8),
-    { geo: taperBoxGeo(0.55, 5.6, 0.4, 2.4, 7.0, -2.0), color: TAIL, y: 8.6, z: -13.5 },
-    { geo: B(11.0, 0.55, 3.2), color: BODY, y: 5.8, z: -14.6 },
-    { geo: B(1.3, 0.55, 2.6), color: TAIL, x: 5.2, y: 5.8, z: -14.6 },
-    { geo: B(1.3, 0.55, 2.6), color: TAIL, x: -5.2, y: 5.8, z: -14.6 },
-    { geo: B(0.24, 2.0, 0.28), color: DARK, y: 1.0, z: 10.5 },
-    { geo: C(0.5, 0.36, 12), color: WHEEL, x: 0.32, y: 0.5, z: 10.5, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.36, 12), color: WHEEL, x: -0.32, y: 0.5, z: 10.5, rz: Math.PI / 2 },
-    { geo: B(0.28, 1.85, 0.32), color: DARK, x: 3.0, y: 0.95, z: -1.8 },
-    { geo: B(0.28, 1.85, 0.32), color: DARK, x: -3.0, y: 0.95, z: -1.8 },
-    { geo: C(0.55, 0.42, 12), color: WHEEL, x: 3.0, y: 0.55, z: -1.2, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.42, 12), color: WHEEL, x: 3.0, y: 0.55, z: -2.4, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.42, 12), color: WHEEL, x: -3.0, y: 0.55, z: -1.2, rz: Math.PI / 2 },
-    { geo: C(0.55, 0.42, 12), color: WHEEL, x: -3.0, y: 0.55, z: -2.4, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 9.0, -14.2, 3.2, 2.6);
-  return group;
-}
-
-// freighter (cargo doors, no passenger windows band — dark cargo stripe)
-function buildCargoAirliner(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const parts = [
-    { geo: C(1.7, 22, 16), color: BODY, y: 3.1, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.7, 3.0, 16), color: BODY, y: 3.1, z: 12.5, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.7, 4.8, 16), color: BODY, y: 3.5, z: -13.0, rx: -Math.PI / 2 },
-    { geo: B(2.9, 1.0, 20), color: BELLY, y: 1.9 },
-    { geo: B(3.5, 0.7, 18.5), color: CHEAT, y: 2.75 },
-    // cargo stripe instead of windows
-    { geo: B(3.45, 0.5, 17), color: 0x3a3d44, y: 3.35 },
-    { geo: B(0.15, 1.4, 4.5), color: 0x2a2c31, x: 1.72, y: 3.2, z: 2.0 }, // side cargo door outline
-    { geo: B(0.15, 1.4, 4.5), color: 0x2a2c31, x: -1.72, y: 3.2, z: 2.0 },
-    { geo: B(2.5, 0.75, 1.5), color: 0x14161a, y: 3.6, z: 10.0 },
-    { geo: B(2.7, 0.55, 0.7), color: 0x0e0f12, y: 3.25, z: 11.2, rx: -0.45 },
-    { geo: B(13.0, 0.65, 5.5), color: BODY, x: 7.6, y: 2.15, z: -0.9, ry: 0.32 },
-    { geo: B(13.0, 0.65, 5.5), color: BODY, x: -7.6, y: 2.15, z: -0.9, ry: -0.32 },
-    { geo: B(0.5, 1.8, 1.8), color: TAIL, x: 13.7, y: 2.9, z: -2.9 },
-    { geo: B(0.5, 1.8, 1.8), color: TAIL, x: -13.7, y: 2.9, z: -2.9 },
-    { geo: B(0.55, 1.15, 2.5), color: BODY, x: 6.2, y: 2.1, z: 0.6 },
-    { geo: B(0.55, 1.15, 2.5), color: BODY, x: -6.2, y: 2.1, z: 0.6 },
-    { geo: C(1.15, 5.0, 14), color: 0xd0d4da, x: 6.2, y: 1.35, z: 1.0, rx: Math.PI / 2 },
-    { geo: C(1.15, 5.0, 14), color: 0xd0d4da, x: -6.2, y: 1.35, z: 1.0, rx: Math.PI / 2 },
-    { geo: C(1.18, 0.5, 14), color: 0x14161a, x: 6.2, y: 1.35, z: 3.5, rx: Math.PI / 2 },
-    { geo: C(1.18, 0.5, 14), color: 0x14161a, x: -6.2, y: 1.35, z: 3.5, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(0.45, 4.5, 0.35, 2.0, 5.8, -1.6), color: TAIL, y: 7.3, z: -11.0 },
-    { geo: B(9.0, 0.5, 2.6), color: BODY, y: 5.2, z: -11.9 },
-    { geo: B(1.1, 0.5, 2.2), color: TAIL, x: 4.3, y: 5.2, z: -11.9 },
-    { geo: B(1.1, 0.5, 2.2), color: TAIL, x: -4.3, y: 5.2, z: -11.9 },
-    { geo: B(0.22, 1.8, 0.26), color: DARK, y: 0.9, z: 8.0 },
-    { geo: C(0.45, 0.32, 12), color: WHEEL, x: 0.28, y: 0.45, z: 8.0, rz: Math.PI / 2 },
-    { geo: C(0.45, 0.32, 12), color: WHEEL, x: -0.28, y: 0.45, z: 8.0, rz: Math.PI / 2 },
-    { geo: B(0.26, 1.65, 0.3), color: DARK, x: 2.5, y: 0.85, z: -1.3 },
-    { geo: B(0.26, 1.65, 0.3), color: DARK, x: -2.5, y: 0.85, z: -1.3 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: 2.5, y: 0.5, z: -0.85, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: 2.5, y: 0.5, z: -1.75, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: -2.5, y: 0.5, z: -0.85, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: -2.5, y: 0.5, z: -1.75, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 7.7, -11.5, 2.8, 2.3);
-  return group;
-}
-
-// high-wing twin turboprop airliner (prop engines under wing)
-function buildPropAirliner(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const parts = [
-    { geo: C(1.25, 16, 14), color: BODY, y: 2.55, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.25, 2.4, 14), color: BODY, y: 2.55, z: 9.2, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.25, 3.6, 14), color: BODY, y: 2.9, z: -9.6, rx: -Math.PI / 2 },
-    { geo: B(2.1, 0.75, 14.5), color: BELLY, y: 1.65 },
-    { geo: B(2.55, 0.5, 13.5), color: CHEAT, y: 2.3 },
-    { geo: B(2.5, 0.3, 12), color: WINDOW, y: 2.7 },
-    { geo: B(1.9, 0.6, 1.2), color: 0x14161a, y: 3.0, z: 7.2 },
-    { geo: B(2.0, 0.42, 0.55), color: 0x0e0f12, y: 2.7, z: 8.15, rx: -0.4 },
-    // high wing
-    { geo: B(14.5, 0.45, 4.0), color: BODY, y: 3.7, z: 0.2 },
-    { geo: B(0.9, 0.48, 4.0), color: TAIL, x: 6.8, y: 3.7, z: 0.2 },
-    { geo: B(0.9, 0.48, 4.0), color: TAIL, x: -6.8, y: 3.7, z: 0.2 },
-    // twin turboprop nacelles
-    { geo: C(0.7, 3.4, 12), color: 0xd8dde3, x: 3.6, y: 3.15, z: 1.0, rx: Math.PI / 2 },
-    { geo: C(0.7, 3.4, 12), color: 0xd8dde3, x: -3.6, y: 3.15, z: 1.0, rx: Math.PI / 2 },
-    { geo: C(0.72, 0.3, 12), color: 0x14161a, x: 3.6, y: 3.15, z: 2.75, rx: Math.PI / 2 },
-    { geo: C(0.72, 0.3, 12), color: 0x14161a, x: -3.6, y: 3.15, z: 2.75, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(0.35, 3.4, 0.26, 1.5, 4.4, -1.2), color: TAIL, y: 5.5, z: -8.2 },
-    { geo: B(6.2, 0.38, 1.9), color: BODY, y: 4.2, z: -8.9 },
-    { geo: B(0.85, 0.38, 1.6), color: TAIL, x: 2.9, y: 4.2, z: -8.9 },
-    { geo: B(0.85, 0.38, 1.6), color: TAIL, x: -2.9, y: 4.2, z: -8.9 },
-    { geo: B(0.18, 1.5, 0.22), color: DARK, y: 0.8, z: 5.8 },
-    { geo: C(0.36, 0.28, 12), color: WHEEL, x: 0.24, y: 0.36, z: 5.8, rz: Math.PI / 2 },
-    { geo: C(0.36, 0.28, 12), color: WHEEL, x: -0.24, y: 0.36, z: 5.8, rz: Math.PI / 2 },
-    { geo: B(0.22, 1.4, 0.24), color: DARK, x: 1.9, y: 0.75, z: -0.5 },
-    { geo: B(0.22, 1.4, 0.24), color: DARK, x: -1.9, y: 0.75, z: -0.5 },
-    { geo: C(0.42, 0.32, 12), color: WHEEL, x: 1.9, y: 0.42, z: -0.15, rz: Math.PI / 2 },
-    { geo: C(0.42, 0.32, 12), color: WHEEL, x: 1.9, y: 0.42, z: -0.85, rz: Math.PI / 2 },
-    { geo: C(0.42, 0.32, 12), color: WHEEL, x: -1.9, y: 0.42, z: -0.15, rz: Math.PI / 2 },
-    { geo: C(0.42, 0.32, 12), color: WHEEL, x: -1.9, y: 0.42, z: -0.85, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  // spinning prop discs (visual blades)
-  for (const sx of [-3.6, 3.6]) {
-    const prop = staticMesh([
-      { geo: B(0.12, 2.4, 0.08), color: 0x3a3d44 },
-      { geo: B(2.4, 0.12, 0.08), color: 0x3a3d44 },
-    ]);
-    prop.position.set(sx, 3.15, 2.85);
-    prop.userData.spinProp = true;
-    group.add(prop);
-  }
-  addTailLogos(group, liv, 5.8, -8.5, 2.1, 1.8);
-  return group;
-}
-
-// tri-jet long-haul (2 wing + 1 tail engine)
-function buildTriJet(liv) {
-  const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAIL = liv.tail;
-  const group = new THREE.Group();
-  const parts = [
-    { geo: C(1.65, 23, 16), color: BODY, y: 3.0, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.65, 3.0, 16), color: BODY, y: 3.0, z: 13.0, rx: Math.PI / 2 },
-    { geo: new THREE.ConeGeometry(1.65, 4.6, 16), color: BODY, y: 3.4, z: -13.5, rx: -Math.PI / 2 },
-    { geo: B(2.8, 0.95, 20.5), color: BELLY, y: 1.85 },
-    { geo: B(3.4, 0.65, 19), color: CHEAT, y: 2.7 },
-    { geo: B(3.35, 0.38, 17.5), color: WINDOW, y: 3.25 },
-    { geo: B(2.5, 0.75, 1.6), color: 0x14161a, y: 3.55, z: 10.4 },
-    { geo: B(2.65, 0.5, 0.7), color: 0x0e0f12, y: 3.2, z: 11.6, rx: -0.45 },
-    { geo: B(13.5, 0.62, 5.6), color: BODY, x: 7.9, y: 2.1, z: -0.9, ry: 0.33 },
-    { geo: B(13.5, 0.62, 5.6), color: BODY, x: -7.9, y: 2.1, z: -0.9, ry: -0.33 },
-    { geo: B(0.5, 1.8, 1.8), color: TAIL, x: 14.2, y: 2.85, z: -2.9 },
-    { geo: B(0.5, 1.8, 1.8), color: TAIL, x: -14.2, y: 2.85, z: -2.9 },
-    { geo: B(0.5, 1.1, 2.5), color: BODY, x: 6.4, y: 2.05, z: 0.5 },
-    { geo: B(0.5, 1.1, 2.5), color: BODY, x: -6.4, y: 2.05, z: 0.5 },
-    { geo: C(1.1, 4.8, 14), color: 0xe2e6ea, x: 6.4, y: 1.3, z: 0.9, rx: Math.PI / 2 },
-    { geo: C(1.1, 4.8, 14), color: 0xe2e6ea, x: -6.4, y: 1.3, z: 0.9, rx: Math.PI / 2 },
-    { geo: C(1.12, 0.5, 14), color: 0x14161a, x: 6.4, y: 1.3, z: 3.3, rx: Math.PI / 2 },
-    { geo: C(1.12, 0.5, 14), color: 0x14161a, x: -6.4, y: 1.3, z: 3.3, rx: Math.PI / 2 },
-    // center tail engine
-    { geo: C(0.95, 3.8, 14), color: 0xe2e6ea, y: 5.0, z: -9.5, rx: Math.PI / 2 },
-    { geo: C(0.98, 0.45, 14), color: 0x14161a, y: 5.0, z: -7.5, rx: Math.PI / 2 },
-    { geo: taperBoxGeo(0.45, 4.2, 0.35, 1.9, 5.2, -1.5), color: TAIL, y: 7.6, z: -11.5 },
-    { geo: B(9.2, 0.48, 2.6), color: BODY, y: 5.4, z: -12.4 },
-    { geo: B(1.1, 0.48, 2.2), color: TAIL, x: 4.4, y: 5.4, z: -12.4 },
-    { geo: B(1.1, 0.48, 2.2), color: TAIL, x: -4.4, y: 5.4, z: -12.4 },
-    { geo: B(0.22, 1.8, 0.26), color: DARK, y: 0.9, z: 8.2 },
-    { geo: C(0.45, 0.32, 12), color: WHEEL, x: 0.28, y: 0.45, z: 8.2, rz: Math.PI / 2 },
-    { geo: C(0.45, 0.32, 12), color: WHEEL, x: -0.28, y: 0.45, z: 8.2, rz: Math.PI / 2 },
-    { geo: B(0.26, 1.65, 0.3), color: DARK, x: 2.5, y: 0.85, z: -1.2 },
-    { geo: B(0.26, 1.65, 0.3), color: DARK, x: -2.5, y: 0.85, z: -1.2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: 2.5, y: 0.5, z: -0.75, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: 2.5, y: 0.5, z: -1.65, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: -2.5, y: 0.5, z: -0.75, rz: Math.PI / 2 },
-    { geo: C(0.5, 0.38, 12), color: WHEEL, x: -2.5, y: 0.5, z: -1.65, rz: Math.PI / 2 },
-  ];
-  group.add(staticMesh(parts));
-  addTailLogos(group, liv, 8.0, -12.0, 2.7, 2.2);
-  return group;
-}
-
-// body types used by the public hub fleet
-const AIRLINER_TYPES = [
-  { make: buildAirliner, typeName: 'Airliner', cruise: 95 },
-  { make: buildWidebody, typeName: 'Widebody', cruise: 100 },
-  { make: buildRegionalJet, typeName: 'Regional Jet', cruise: 88 },
-  { make: buildJumbo, typeName: 'Jumbo', cruise: 102 },
-  { make: buildCargoAirliner, typeName: 'Cargo Freighter', cruise: 90 },
-  { make: buildPropAirliner, typeName: 'Turboprop Airliner', cruise: 72 },
-  { make: buildTriJet, typeName: 'TriJet', cruise: 98 },
-];
+// the seven airliner types (src/gfx/airliner.js): real sizes and shapes, in the game's own airline colours
+const AIRLINER_TYPES = JET_TYPES.map((t) => ({
+  typeName: t.typeName, cruise: t.cruise,
+  make: (liv) => buildJetliner(t.spec, liv, (group, y, z, w, h, off) => addTailLogos(group, liv, y, z, w, h, off)),
+}));
 
 // 'CITY' airport sign painted on a board (mounts on the terminal facade)
 function citySign(city) {
@@ -485,6 +161,7 @@ const TERM = {
   FX: 112.5 * BS, H: 12, ZL: 62 * BS,
   AX: 101.5 * BS, SX: 112.5 * BS, BX: 123.5 * BS,
 };
+const BRIDGE_CAB_X = TERM.AX - 31.5;        // the jet bridge cabs' line (terminal.js)
 const TOWER = { x: TERM.AX + 26, z: -TERM.ZL - 34 };
 // the grand prix show car in each terminal: Austin has the Scuderia red and white car, Houston the T Racing car
 const HUB_TEAMS = {
@@ -740,17 +417,30 @@ export function buildPublicAirports(scene, hubs) {
     // ---- the passenger terminal (src/terminal.js): check-in, security, shops, gates, baggage claim ----
     const team = HUB_TEAMS[hub.id] || TEAMS[i % TEAMS.length];
     const air = [0, 1, 2, 3].map((k) => LIVERIES[(i * 3 + k * 2) % 12]);
-    const term = buildTerminal({
-      AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17,
-      team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
-      airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
-    });
-    term.group.position.set(hub.x, gy, hub.z);
-    term.group.rotation.y = yaw;
-    scene.add(term.group);
-    for (const b of term.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top); }
-    for (const w of term.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
-    terminals.push({ term, hub, gy, W });
+    // Built the first time you come near (or the game needs it): five terminals at once cost about 250 MB
+    // while loading, and you can only be in one.
+    let T = null;
+    const ensure = () => {
+      if (T) return T;
+      const term = buildTerminal({
+        AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17,
+        team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
+        airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
+      });
+      term.group.position.set(hub.x, gy, hub.z);
+      term.group.rotation.y = yaw;
+      scene.add(term.group);
+      for (const b of term.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top); }
+      for (const w of term.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+      for (const sp of term.spots.amenities) {
+        const [x, z] = W(sp.x, sp.z);
+        amenities.push({ x, z, r: 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id });
+      }
+      const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
+      T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors) };
+      return T;
+    };
+    terminals.push({ hub, gy, W, ensure, get term() { return T && T.term; } });
 
     // the city sign, on the glass facing the apron
     const sign = citySign(hub.city);
@@ -784,14 +474,6 @@ export function buildPublicAirports(scene, hubs) {
     board.mesh.rotation.y = yaw + Math.PI / 2;
     scene.add(board.mesh);
 
-    // shop and service spots
-    for (const sp of term.spots.amenities) {
-      const [x, z] = W(sp.x, sp.z);
-      amenities.push({ x, z, r: 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id });
-    }
-    const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
-    const lanes = toW(term.spots.lanes), bagdrops = toW(term.spots.bagdrop), claims = toW(term.spots.claim), gateDoors = toW(term.spots.gateDoors);
-
     // gate positions (where airliners park), nose toward the terminal
     const gates = GATE_Z.map((gz) => {
       const [gx, gpz] = lw(hub.x, hub.z, yaw, 90 * BS * 0.95, gz);
@@ -810,9 +492,17 @@ export function buildPublicAirports(scene, hubs) {
       runStart: { x: r0x, z: r0z }, runEnd: { x: r1x, z: r1z },
       terminalFront: { x: tfx, z: tfz }, crew: { x: cwx, z: cwz },
       security: { x: secx, z: secz }, board,
-      lanes, bagdrops, claims, gateDoors, terminal: term,
+      get lanes() { return ensure().lanes; }, get bagdrops() { return ensure().bagdrops; }, get claims() { return ensure().claims; },
+      get gateDoors() { return ensure().gateDoors; }, get terminal() { return ensure().term; },
+      // where a given aeroplane parks at gate g: its front left door against the jet bridge's cab
+      gateSpot: (g, plane) => {
+        const d = plane && plane.userData.door, gz = GATE_Z[Math.max(0, Math.min(GATE_Z.length - 1, g | 0))];
+        if (!d) return gates[g];
+        const [x, z] = W(BRIDGE_CAB_X - d.z, gz + d.side - 2.45);
+        return { x, z, yaw: yaw + Math.PI / 2 };
+      },
       // where you step in from a jet bridge after landing, and the baggage claim hall
-      arrivalSpot: (g) => { const d = gateDoors[Math.max(0, Math.min(gateDoors.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
+      arrivalSpot: (g) => { const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
       toWorld: W,
     };
   });
@@ -822,6 +512,8 @@ export function buildPublicAirports(scene, hubs) {
     t += dt;
     for (const T of terminals) {
       const d = viewer ? Math.hypot(viewer.x - T.hub.x, viewer.z - T.hub.z) : 0;
+      if (d < 2400) T.ensure();
+      if (!T.term) continue;
       T.term.group.visible = d < 2600;
       T.term.update(dt, d < 650);
     }
@@ -846,10 +538,10 @@ export function buildPublicAirports(scene, hubs) {
 
   // build a fresh public airliner (cycles body types + airline liveries)
   let made = 0;
-  function makeAirliner(idx) {
+  function makeAirliner(idx, typeIdx) {
     const i = idx == null ? made++ : idx;
     const liv = LIVERIES[i % LIVERIES.length];
-    const type = AIRLINER_TYPES[i % AIRLINER_TYPES.length];
+    const type = AIRLINER_TYPES[(typeIdx ?? i) % AIRLINER_TYPES.length];
     const group = type.make(liv);
     attachPlaneLights(group);
     group.userData.planeName = `${liv.name} ${type.typeName}`;
