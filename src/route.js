@@ -763,7 +763,7 @@ export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
   { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
-  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -4100, z: -2300, yaw: 1.1,    y: 54.0 },
+  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3800, z: -3000, yaw: 1.1,    y: 16.0 },   // moved south off the railway that ran under its runway
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 1980,  yaw: 0.0,    y: 72.0 },
 ];
 
@@ -1233,6 +1233,25 @@ export const ROADS = [
     points: [[1836, 440], [1836, 720], [1740, 720], [1740, 440]],
   },
 ];
+
+// The Airport Boulevard: from the south-east corner of downtown Austin, round the end of the town airfield, east
+// over the Houston freight yard on a bridge, then south and along the front of the Austin–Bergstrom terminal (its curb road).
+// AIRPORT_ROAD is the centre line; the road itself is two carriageways, 4 m either side of it.
+export const AIRPORT_ROAD = [[2120, 720], [2150, 770], [2200, 810], [2320, 900], [3060, 900], [3060, 1086.5], [3300, 1086.5], [3400, 1086.5], [3500, 1086.5], [3600, 1086.5], [3706, 1086.5]];
+function sidePath(P, d) {                // P moved d metres to the right of the way it runs
+  return P.map((p, i) => {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+    const ux = b[0] - a[0], uz = b[1] - a[1], l = Math.hypot(ux, uz) || 1;
+    const corner = i > 0 && i < P.length - 1 ? 1 / Math.max(0.5, Math.cos(Math.abs(Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])) / 2)) : 1;
+    return [p[0] - uz / l * d * corner, p[1] + ux / l * d * corner];
+  });
+}
+ROADS.push({
+  id: 'airport-road', closed: true, speed: 17,
+  points: [...sidePath(AIRPORT_ROAD, 4), ...sidePath(AIRPORT_ROAD, -4).reverse()],
+  // a bridge: the road climbs over the freight yard's seven tracks here instead of crossing them on the level
+  over: [{ x: 2640, z: 900, half: 46, ramp: 100, width: 17.6 }],
+});
 
 // Downtown Austin's street grid. Avenues run north–south (x), streets east–west
 // (z). `rail` are the two railroad corridors (x ranges kept clear of buildings);

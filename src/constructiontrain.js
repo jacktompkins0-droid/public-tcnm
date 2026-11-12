@@ -14,6 +14,9 @@
 // main.js ticks each frame for the animated bits (the train's own motion is driven
 // by its NpcController, ticked generically with every other train).
 import * as THREE from 'three';
+import { buildBoxcar as rbBoxcar, buildOpenHopper as rbOpenHopper, buildCoveredHopper as rbCoveredHopper, buildTankCar as rbTank, buildCaboose as rbCaboose, buildLogCar as rbLogCar } from './freightcars.js';
+import { buildCenterCab as rbCenterCab } from './centercab.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { addRealBogie } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT, clamp, wrap } from './util.js';
@@ -77,7 +80,8 @@ function addBeacon(group, beacons, x, y, z, phase = 0) {
 // =============================== MOW SWITCHER =================================
 // a chunky end-cab work switcher: tall yellow cab at the rear, long low hood up
 // front, black/yellow safety chevrons on the nose, beacons on the cab roof.
-function buildMowSwitcher() {
+function buildMowSwitcher(...a) { const o = buildMowSwitcher__old(...a); return adopt(o, rbCenterCab({ color: 0xf2b417, accent: 0x17181b, number: 'M1' }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildMowSwitcher__old() {
   const group = new THREE.Group();
   const wheels = [];
   const beacons = [];
@@ -145,7 +149,8 @@ function updateCarCranePose(u) {
   u.hook.position.set(0, tipY - drop, tipZ);
 }
 
-function buildCraneCar() {
+function buildCraneCar(...a) { const o = buildCraneCar__old(...a); return onRealFlat(o); }   // on a real body (gfx/rebody.js)
+function buildCraneCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const beacons = [];
@@ -278,7 +283,8 @@ function pipeStack(z0) {
   return out;
 }
 
-function buildEquipFlat(kind) {
+function buildEquipFlat(...a) { const o = buildEquipFlat__old(...a); return onRealFlat(o); }   // on a real body (gfx/rebody.js)
+function buildEquipFlat__old(kind) {
   const group = new THREE.Group();
   const wheels = [];
   const parts = flatDeck();
@@ -292,7 +298,8 @@ function buildEquipFlat(kind) {
 
 // =============================== BALLAST HOPPER ==============================
 // an open hopper heaped with grey ballast, with two bottom-dump bays underneath.
-function buildBallastHopper(i) {
+function buildBallastHopper(...a) { const o = buildBallastHopper__old(...a); return adopt(o, rbOpenHopper(0x6f6a62, 'MW' + (10 + (a[0] || 0)), 8, 0x9a958c), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildBallastHopper__old(i) {
   const group = new THREE.Group();
   const wheels = [];
   const c = i % 2 ? 0x394049 : 0x42424a;
@@ -312,7 +319,8 @@ function buildBallastHopper(i) {
 
 // =============================== RAIL & TIE GONDOLA ==========================
 // a rusty gondola piled with lengths of running rail and a stack of crossties.
-function buildRailGondola() {
+function buildRailGondola(...a) { const o = buildRailGondola__old(...a); return onRealFlat(o); }   // on a real body (gfx/rebody.js)
+function buildRailGondola__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -337,7 +345,8 @@ function buildRailGondola() {
 // =============================== CREW / TOOL CAR ============================
 // a boxy yellow crew car (the riding spot at the tail): window band, stove pipe,
 // end railings with a toolbox, and a beacon up on the roof.
-function buildToolCar() {
+function buildToolCar(...a) { const o = buildToolCar__old(...a); return adopt(o, rbBoxcar(0xf2b417), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildToolCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const beacons = [];

@@ -518,6 +518,7 @@ export function buildCars(scene, roadTables) {
     } else {
       placeOnRoad(group, spec.anchor[0], spec.anchor[1], spec.shoulder != null ? spec.shoulder : 1.6);
     }
+    group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });   // drivable: never hidden as a far-away thing
     scene.add(group);
     const car = {
       group,
@@ -584,6 +585,7 @@ export function buildCars(scene, roadTables) {
       const y = (spec && spec.y != null) ? spec.y : heightAt(x, z) + 0.12;
       group.position.set(x, y, z);
     }
+    group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });   // drivable: never hidden as a far-away thing
     scene.add(group);
     const car = {
       group,

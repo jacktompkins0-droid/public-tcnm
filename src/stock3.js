@@ -2,6 +2,8 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { buildLogCar as realLogCar3 } from './freightcars.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail, buildSpeedElectric } from './gfx/speedtrain.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
@@ -164,7 +166,8 @@ export function buildShay() {
 // =============================== LOG DISCONNECT =============================
 // skeleton log car: just a spine, bunks and two huge logs
 const LOG_COLORS = [0x6b4a2c, 0x7a5634, 0x5a3d22];
-export function buildLogDisconnect(i = 0) {
+export function buildLogDisconnect(...a) { const o = buildLogDisconnect__old(...a); return adopt(o, realLogCar3(), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildLogDisconnect__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const v = ((i % 3) + 3) % 3;
@@ -229,7 +232,8 @@ export function buildGulfBreeze() {
 
 // open-air excursion canopy car: posts + low railing, benches, striped canvas
 const CANOPY_PAIRS = [[TEAL, CREAM], [0xe2725b, CREAM], [0xf2c12e, SNOW]];
-export function buildCanopyCar(i = 0) {
+export function buildCanopyCar(...a) { const o = buildCanopyCar__old(...a); return onRealFlat(o, { deck: 0x8a6a48 }); }   // on a real body (gfx/rebody.js)
+function buildCanopyCar__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const [cA, cB] = CANOPY_PAIRS[((i % 3) + 3) % 3];
@@ -315,7 +319,8 @@ export function buildReefer(i = 0) {
 
 // =============================== STOCK CAR ==================================
 // brown cattle car with slatted sides and two cows peeking out. Moo.
-export function buildStockCar() {
+export function buildStockCar(...a) { const o = buildStockCar__old(...a); return adopt(o, realBoxcar(0x6b3f26), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildStockCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const BROWN = 0x7a4a28;

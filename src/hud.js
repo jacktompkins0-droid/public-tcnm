@@ -892,7 +892,7 @@ export function toggleDsSchedule() {
   if (!dsEl) {
     dsEl = document.createElement('div');
     dsEl.className = 'panel';
-    dsEl.style.cssText = 'position:fixed;top:64px;right:14px;width:440px;max-width:94vw;max-height:78vh;overflow:auto;z-index:40;display:none;padding:12px 14px;';
+    dsEl.style.cssText = 'position:fixed;top:64px;right:14px;width:440px;max-width:94vw;max-height:78vh;overflow:auto;z-index:40;display:none;padding:12px 14px;pointer-events:auto;';
     (document.getElementById('hud') || document.body).appendChild(dsEl);
   }
   dsOpen = !dsOpen;
@@ -1660,6 +1660,8 @@ let charLook = null, charOnChange = null, charOnClose = null;
 let charUnlockedHats = null; // Set of hat style keys (null = show all free only)
 const charHex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
 
+let charShirts = [];   // souvenir shirts you own: [{ id, label, color }]
+export function setCharacterShirts(list) { charShirts = list || []; }
 /** Call from main.js after loading accessory unlocks. */
 export function setCharacterUnlocks(unlockedHatStyles) {
   charUnlockedHats = unlockedHatStyles ? new Set(unlockedHatStyles) : null;
@@ -1717,10 +1719,12 @@ function renderCharMenu() {
     section('Outfit', outfitBtns) +
     section('Hat / hair', hatBtns) +
     section('Hat / hair color', charSwatches('hatColor')) +
+    (charShirts.length ? section('Souvenir shirts', [{ id: '', label: '🚫 Plain' }, ...charShirts].map((sh) => `<button class="char-print" data-id="${sh.id}" data-color="${sh.color ?? ''}" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,0.2);font:600 12px inherit;cursor:pointer;${(charLook.print || '') === sh.id ? 'background:#f2c12e;color:#1d2738;' : 'background:rgba(255,255,255,0.08);color:#fff;'}">${sh.label}</button>`).join('')) : '') +
     section(shirtLabel, charSwatches('shirt')) +
     section(pantsLabel, charSwatches('pants'));
   el.querySelector('#char-done').onclick = () => { hideCharacterMenu(); if (charOnClose) charOnClose(); };
   el.querySelectorAll('.char-sw').forEach((b) => { b.onclick = () => { charLook[b.dataset.field] = +b.dataset.val; charPush(); }; });
+  el.querySelectorAll('.char-print').forEach((b) => { b.onclick = () => { charLook.print = b.dataset.id || null; if (b.dataset.color) charLook.shirt = +b.dataset.color; charPush(); }; });
   el.querySelectorAll('.char-hat').forEach((b) => { b.onclick = () => { charLook.hatStyle = b.dataset.style; charPush(); }; });
   el.querySelectorAll('.char-outfit').forEach((b) => { b.onclick = () => { charLook.outfit = b.dataset.outfit; charPush(); }; });
   el.querySelectorAll('.char-preset').forEach((b) => { b.onclick = () => { Object.assign(charLook, CHAR_PRESETS[+b.dataset.i]); charPush(); }; });

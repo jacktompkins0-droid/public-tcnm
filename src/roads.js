@@ -37,6 +37,51 @@ const taillightMat = new THREE.MeshBasicMaterial({
   blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide,
 });
 
+// --- bridges: where a road is listed with `over`, it climbs over the rails there instead of crossing them ---
+const OVERS = [];                                  // { x, z, half, ramp, width, deckY }
+function liftOver(x, z, y) {
+  for (const o of OVERS) {
+    const d = Math.hypot(x - o.x, z - o.z);
+    if (d >= o.half + o.ramp) continue;
+    const k = 1 - smoothstep(o.half, o.half + o.ramp, d);
+    y += (Math.max(o.deckY, y) - y) * k;
+  }
+  return y;
+}
+// the road surface height on a bridge at (x, z), or null when (x, z) is not on one
+export function overY(x, z) {
+  for (const o of OVERS) if (Math.abs(z - o.z) < o.width / 2 + 1 && Math.abs(x - o.x) < o.half + o.ramp) return liftOver(x, o.z, heightAt(x, z) + 0.12);
+  return null;
+}
+function buildOverBridge(o) {
+  const parts = [], CONC = 0xb4b1a9, DARK = 0x8f8c85;
+  const step = 6, L = o.half + o.ramp;
+  for (let x = o.x - L; x < o.x + L; x += step) {
+    const xc = x + step / 2, g = heightAt(xc, o.z), y = liftOver(xc, o.z, g + 0.12), y0 = liftOver(x, o.z, heightAt(x, o.z) + 0.12), y1 = liftOver(x + step, o.z, heightAt(x + step, o.z) + 0.12);
+    const clear = y - g, tilt = Math.atan2(y1 - y0, step);
+    if (clear < 0.35) continue;
+    const onRails = railsNear(xc, o.z, 11).length > 0;
+    if (clear < 3.2 && !onRails) parts.push({ geo: B(step + 0.1, clear + 1.2, o.width), color: CONC, x: xc, y: y - 0.12 - (clear + 1.2) / 2, z: o.z, rz: tilt });   // ramp: a solid approach
+    else {
+      parts.push({ geo: B(step + 0.15, 0.9, o.width), color: CONC, x: xc, y: y - 0.58, z: o.z, rz: tilt });                                 // deck
+      for (const s of [-1, 1]) parts.push({ geo: B(step + 0.15, 1.5, 0.5), color: DARK, x: xc, y: y - 1.1, z: o.z + s * (o.width / 2 - 1.6), rz: tilt });   // girders
+    }
+    for (const s of [-1, 1]) {                                                                                    // parapets and a rail
+      parts.push({ geo: B(step + 0.15, 0.85, 0.3), color: 0xc9c6bf, x: xc, y: y + 0.3, z: o.z + s * (o.width / 2 - 0.15), rz: tilt });
+      parts.push({ geo: B(step + 0.15, 0.08, 0.08), color: 0x6b7078, x: xc, y: y + 1.05, z: o.z + s * (o.width / 2 - 0.15), rz: tilt });
+    }
+    parts.push({ geo: B(step + 0.15, 0.3, 0.6), color: 0xc9c6bf, x: xc, y: y + 0.03, z: o.z, rz: tilt });                 // the strip between the two carriageways
+  }
+  for (let x = o.x - L; x <= o.x + L; x += 22) {                                                                  // piers, kept off the tracks
+    const g = heightAt(x, o.z), y = liftOver(x, o.z, g + 0.12);
+    if (y - g < 3.2 || railsNear(x, o.z, 7).length) continue;
+    for (const s of [-1, 1]) parts.push({ geo: new THREE.CylinderGeometry(0.7, 0.7, y - g, 14), color: CONC, x, y: g + (y - g) / 2 - 0.6, z: o.z + s * 5 });
+    parts.push({ geo: B(1.6, 1.0, o.width - 2), color: CONC, x, y: y - 1.6, z: o.z });
+  }
+  const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
 // --- road geometry -----------------------------------------------------------
 
 // subdivide the [x,z] polyline so the catmull-rom curve hugs the terrain
@@ -288,11 +333,20 @@ export function buildRoads(scene) {
     const city = !!road.city;                       // a city street: the city draws its surface
     const halfRoad = city ? AUSTIN_GRID.roadHalf : ROAD_HALF_W;
     const lane = halfRoad / 2;                      // traffic keeps to the right-hand lane
-    let dense = densifyXZ(road.points, city ? 10 : 35);
+    let dense = densifyXZ(road.points, city ? 10 : road.over ? 14 : 35);
 
-    // where does this road cross the rails?
+    // bridges on this road: the deck clears the highest rail under it by 7.8 m
+    const myOvers = (road.over || []).map((o) => {
+      let top = -Infinity;
+      for (let x = o.x - o.half; x <= o.x + o.half; x += 4) for (const r of railsNear(x, o.z, 12)) top = Math.max(top, r.y);
+      const ov = { width: 17.6, ...o, deckY: (top > -Infinity ? top : heightAt(o.x, o.z)) + 7.8 };
+      OVERS.push(ov);
+      return ov;
+    });
+    // where does this road cross the rails? (not where it goes over them on a bridge)
     const found = findCrossings(dense).filter((f) =>
-      !crossingSpots.some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 12));
+      !crossingSpots.some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 12) &&
+      !myOvers.some((o) => Math.hypot(o.x - f.x, o.z - f.z) < o.half + o.ramp));
     const spots = found.map((f) => {
       const far = f.halfSpan + 15;
       const yA = heightAt(f.x - f.ux * far, f.z - f.uz * far), yB = heightAt(f.x + f.ux * far, f.z + f.uz * far);
@@ -323,11 +377,13 @@ export function buildRoads(scene) {
         const k = 1 - smoothstep(c.halfSpan + 2.2, c.halfSpan + 10, d);
         if (k > 0) y += (c.railY - (city ? 0.03 : 0.07) - y) * k;
       }
+      if (myOvers.length) y = liftOver(x, z, y);
       return [x, y, z];
     });
     const samples = Math.max(512, Math.min(4096, Math.round(per)));
     const table = new TrackTable(pts3, samples);
 
+    for (const o of myOvers) group.add(buildOverBridge(o));
     if (!city) {
       group.add(buildRoadSurface(table));
       group.add(buildCenterline(table));
@@ -349,6 +405,7 @@ export function buildRoads(scene) {
       const mesh = makeVehicle(rng);
       const s = wrap(((i + 0.2 + rng() * 0.6) / count) * table.L, table.L);
       const baseSpeed = road.speed * (0.8 + 0.4 * rng());
+      mesh.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });   // it moves: never hidden as a far-away thing
       group.add(mesh);
       const v = { mesh, s, v: baseSpeed, baseSpeed };
       entry.vehicles.push(v);
@@ -425,5 +482,5 @@ export function buildRoads(scene) {
 
   // expose the asphalt centerlines (one TrackTable per ROADS entry) so other
   // systems — e.g. cars.js's drivable street cars — can snap to the road network.
-  return { update, crossingSpots, tables: roads.map((r) => r.table) };
+  return { update, crossingSpots, overY, tables: roads.map((r) => r.table) };
 }

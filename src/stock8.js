@@ -2,6 +2,7 @@
 // Low-poly, car forward = +Z, origin at railhead, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -595,7 +596,8 @@ const AMTRAK_BLUE = 0x0055a4;
 const AMTRAK_RED = 0xc8102e;
 
 /** MTA-style subway car (silver body, colored stripe, sliding doors). */
-function buildNySubwayCar({ isFront = false, stripe = MTA_BLUE, body = MTA_SILVER } = {}) {
+function buildNySubwayCar(...a) { const o = buildNySubwayCar__old(...a); return adopt(o, buildSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: (a[0] || {}).body ?? 0xc9cdd4, stripe: (a[0] || {}).stripe ?? 0x0039a6, skirt: 0x2a2f36, roof: 0xaab0b7 }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildNySubwayCar__old({ isFront = false, stripe = MTA_BLUE, body = MTA_SILVER } = {}) {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -643,7 +645,8 @@ function nySubwayConsist(stripe, nCars = 3) {
 }
 
 /** Amtrak Superliner-ish coach for Northeast Regional / Acela sets */
-function buildNyAmtrakCar({ body = SILVER, stripe = AMTRAK_BLUE, roof = 0x2a3340, obs = false } = {}) {
+function buildNyAmtrakCar(...a) { const o = buildNyAmtrakCar__old(...a); return adopt(o, buildCoachIn({ body: (a[0] || {}).body ?? 0xc9cdd4, stripe: (a[0] || {}).stripe ?? 0x1a4fb0, roof: (a[0] || {}).roof ?? 0x2a3340 }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildNyAmtrakCar__old({ body = SILVER, stripe = AMTRAK_BLUE, roof = 0x2a3340, obs = false } = {}) {
   const group = new THREE.Group();
   const wheels = [];
   const L = obs ? 11 : 13;
@@ -676,7 +679,8 @@ function buildNyAmtrakCar({ body = SILVER, stripe = AMTRAK_BLUE, roof = 0x2a3340
   };
 }
 
-function buildNyAcelaLoco() {
+function buildNyAcelaLoco(...a) { const o = buildNyAcelaLoco__old(...a); return adopt(o, buildSpeedLead({ length: o.length, bogieSpacing: o.bogieSpacing, body: 0xe9edf1, stripe: 0x1a4fb0, skirt: 0x1d2a44, roof: 0xc9ced4 }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildNyAcelaLoco__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

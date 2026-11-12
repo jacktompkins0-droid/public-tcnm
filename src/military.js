@@ -3,6 +3,8 @@
 // Chunky merged vertex-color geometry, one mesh per object, on heightAt() ground.
 // Rail clearance honored: Hill Country loop [220,1350]→[420,1290] stays 140m+ east.
 import * as THREE from 'three';
+import { buildRoadDiesel as rbDiesel } from './roaddiesel.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
@@ -800,7 +802,8 @@ export function buildMilitaryBase(scene) {
 
 // olive-drab road switcher: camo patches, white hood stars, armored slit
 // windows, brush-guard pilot
-export function buildArmyLoco() {
+export function buildArmyLoco(...a) { const o = buildArmyLoco__old(...a); return adopt(o, rbDiesel({ length: 13, bogieSpacing: 8.4, axles: 6, style: 'ge', stripe: false, color: 0x4d5a2e, accent: 0x2f3a1c, roof: 0x3c4724, rail: 0x2f3a1c, sill: 0x2f3a1c, number: '1941' }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildArmyLoco__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -871,7 +874,8 @@ export function buildArmyLoco() {
 }
 
 // flatcar carrying a tank (hull shade varies by i), chain tie-downs + chocks
-export function buildTankFlat(i = 0) {
+export function buildTankFlat(...a) { const o = buildTankFlat__old(...a); return onRealFlat(o, { deck: 0x4d5a2e }); }   // on a real body (gfx/rebody.js)
+function buildTankFlat__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const hull = TANK_HULLS[((i % 3) + 3) % 3];
@@ -903,7 +907,8 @@ export function buildTankFlat(i = 0) {
 }
 
 // boxy missile launcher car: twin tubes raised ~20°, small radar dish
-export function buildMissileCar() {
+export function buildMissileCar(...a) { const o = buildMissileCar__old(...a); return onRealFlat(o, { deck: 0x4d5a2e }); }   // on a real body (gfx/rebody.js)
+function buildMissileCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const TUBE = 0x4a5138;

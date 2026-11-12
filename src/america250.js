@@ -10,6 +10,7 @@
 // lights, fireworks mortars) are tagged onto group.userData and ticked by the
 // buildAmerica250Fx() controller from main.js's frame loop.
 import * as THREE from 'three';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { roofGeo, taperBoxGeo, domeGeo } from './shapes.js';
@@ -253,7 +254,8 @@ export function buildLibertyTender() {
 // ============================ LIBERTY FLATCAR ==============================
 // a parade float: the Liberty Bell on a yoke at one end, a Statue of Liberty at
 // the other, and a star-spangled "AMERICA 250" sign across the middle.
-export function buildLibertyFlatcar() {
+export function buildLibertyFlatcar(...a) { const o = buildLibertyFlatcar__old(...a); return onRealFlat(o, { deck: 0x2a3a6a }); }   // on a real body (gfx/rebody.js)
+function buildLibertyFlatcar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -324,7 +326,8 @@ function makeSpectator(shirt) {
     { geo: B(0.02, 0.2, 0.32), color: WHITE, x: 0.34, y: 1.32, z: 0.32 },        // flag cloth
   ]), PART_MAT);
 }
-export function buildParadeCar() {
+export function buildParadeCar(...a) { const o = buildParadeCar__old(...a); return onRealFlat(o, { deck: 0x2a3a6a }); }   // on a real body (gfx/rebody.js)
+function buildParadeCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -392,7 +395,8 @@ export function buildLibertyCoach() {
 // ============================ FIREWORKS CAR ================================
 // a steel gondola of mortar tubes at the tail. The fx reads group.userData.mortars
 // (tube-mouth launch points, car-local) and lobs shells from a random tube.
-export function buildFireworksCar() {
+export function buildFireworksCar(...a) { const o = buildFireworksCar__old(...a); return onRealFlat(o, { deck: 0x2a3a6a }); }   // on a real body (gfx/rebody.js)
+function buildFireworksCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

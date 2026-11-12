@@ -6,7 +6,7 @@ import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
 import { flatAt as cotaFlatAt } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
-import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS } from './route.js';
+import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS } from './route.js';
 
 const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
 
@@ -612,7 +612,27 @@ export function heightRaw(x, z) {
       * smoothstep(1500, 1512, x) * (1 - smoothstep(2125, 2140, x)) * (1 - smoothstep(742, 750, z));
     if (w > 0) h = lerp(h, SITES.austin.ground, w);
   }
+  // the five big airports stand on dead-level ground: the runway, the apron, the terminal and its curb road
+  // (before this the land ran straight through them, so a terminal could be half buried or hang in the air)
+  {
+    let bw = 0, by = 0;                               // where two fields' edges meet, the nearer one wins
+    for (const a of PUBLIC_AIRPORTS) { const w = airfieldBlend(x, z, a); if (w > bw) { bw = w; by = a.y; } }
+    if (bw > 0) h = lerp(h, by - 0.02, bw);
+  }
   return h;
+}
+// 1 on a big airport's field (in the airport's own frame: x from the far side of the runway to past the curb
+// road, z along the runway), fading to 0 over 80 m outside it
+const _airCS = new Map();
+export function airfieldBlend(x, z, a) {
+  const dx = x - a.x, dz = z - a.z;
+  if (dx * dx + dz * dz > 640 * 640) return 0;
+  let cs = _airCS.get(a); if (!cs) { cs = [Math.cos(a.yaw), Math.sin(a.yaw)]; _airCS.set(a, cs); }
+  const lx = dx * cs[0] - dz * cs[1], lz = dx * cs[1] + dz * cs[0];
+  // two boxes: the runway and taxiway strip (full length), and the apron, terminal and curb road (shorter)
+  const az = Math.abs(lz);
+  const d = Math.min(Math.hypot(Math.max(-55 - lx, lx - 105, 0), Math.max(az - 345, 0)), Math.hypot(Math.max(100 - lx, lx - 405, 0), Math.max(az - 255, 0)));
+  return d >= 80 ? 0 : 1 - smoothstep(0, 80, d);
 }
 
 const OTHER_D = new Float64Array(96), OTHER_Y = new Float64Array(96);
@@ -1537,6 +1557,7 @@ function siteClear(x, z) {
   for (const p of FLAT_PADS) {
     if (Math.hypot(x - p.x, z - p.z) < p.r + 15) return false;
   }
+  for (const a of PUBLIC_AIRPORTS) if (airfieldBlend(x, z, a) > 0.5) return false;
   if (river) {
     const rn = river.nearest(x, z, 20);
     if (rn && rn.d < 13) return false;

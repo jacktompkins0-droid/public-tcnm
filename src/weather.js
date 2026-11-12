@@ -168,7 +168,7 @@ export function buildWeather(scene, { sun }) {
   // --- runtime state ---
   let clock = CYCLE * 0.035;                          // start early in the morning, full daylight
   let t = mod(clock / CYCLE, 1);
-  let snowFade = 0, rainFade = 0;
+  let snowFade = 0, rainFade = 0, showersOff = false;   // (showersOff: held dry, for filming)
   let showerActive = false, showerLeft = 0;
   let rainTimer = SHOWER_GAP_MIN + Math.random() * (SHOWER_GAP_MAX - SHOWER_GAP_MIN);
   let dayNow = 1;                                     // latest dayness; nightlife.js reads 1 - this
@@ -228,7 +228,7 @@ export function buildWeather(scene, { sun }) {
         rainTimer = SHOWER_GAP_MIN + Math.random() * (SHOWER_GAP_MAX - SHOWER_GAP_MIN);
       }
     }
-    const rainTarget = (showerActive && showerLeft > 2.5 && px >= SNOW_X) ? 1 : 0;
+    const rainTarget = (showerActive && !showersOff && showerLeft > 2.5 && px >= SNOW_X) ? 1 : 0;
     rainFade = clamp(rainFade + Math.sign(rainTarget - rainFade) * FADE_RATE * dt, 0, 1);
     rainMat.opacity = rainFade * 0.8;
     rain.pts.visible = rainFade > 0.002;
@@ -306,5 +306,5 @@ export function buildWeather(scene, { sun }) {
     t = skyMode === 'auto' ? mod(clock / CYCLE, 1) : MODE_T[skyMode];
     dayNow = dayness(t);
   }
-  return { update, state, setSky, cycleSky, advance, setSummer(fn) { summerAt = fn; } };
+  return { update, state, setSky, cycleSky, advance, setSummer(fn) { summerAt = fn; }, holdDry(v = true) { showersOff = !!v; if (v) rainFade = 0; } };
 }

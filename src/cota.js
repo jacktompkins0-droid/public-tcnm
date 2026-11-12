@@ -384,6 +384,7 @@ export function buildCota(scene) {
     race, drivers, checkClear,
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a, shop.n + 6.5); return { x, z }; })(),
+    bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],
     update(dt, near = true) {

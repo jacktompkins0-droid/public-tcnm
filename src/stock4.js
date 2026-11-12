@@ -3,6 +3,8 @@
 // conventions as stock2.js: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { buildSteamIn as rbSteam } from './steamer.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -51,7 +53,8 @@ function mod(i, n) { return ((i % n) + n) % n; }
 // =============================== JET FLAT ===================================
 // heavy flatcar hauling a gray fighter jet, chained down for the ride
 const JET_GRAYS = [0x9aa0a8, 0x848a93, 0xaab0b8]; // livery shade varies by i
-export function buildJetFlat(i = 0) {
+export function buildJetFlat(...a) { const o = buildJetFlat__old(...a); return onRealFlat(o, { deck: 0x3a3d42 }); }   // on a real body (gfx/rebody.js)
+function buildJetFlat__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const JET = JET_GRAYS[mod(i, JET_GRAYS.length)];
@@ -134,7 +137,8 @@ export function buildF1Carrier(i = 0) {
 // 'Candy Express' glossy red & yellow switcher with a giant round candy on
 // the nose and a candy-stripe skirt band
 const CANDY_COLORS = [0xd1322a, 0xf6c211, 0x2a5bd7, 0x1f8a3d, 0xf57f17, 0x6b4226]; // red/yellow/blue/green/orange/brown
-export function buildCandyLoco() {
+export function buildCandyLoco(...a) { const o = buildCandyLoco__old(...a); return adopt(o, rbSteam({ boiler: 0xd1322a, cab: 0xf2c12e, number: '5' }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildCandyLoco__old() {
   const group = new THREE.Group();
   const wheels = [];
   const RED = 0xd1322a;
@@ -186,7 +190,8 @@ const VAT_SCATTER = [
   [-0.2, 1.6], [0.8, 1.9], [-0.8, -2.0], [0.0, -2.3], [0.3, 2.3],
   [-0.4, -0.1], [0.7, -0.9], [-0.75, 1.1], [0.05, 1.15],
 ];
-export function buildCandyCar(i = 0) {
+export function buildCandyCar(...a) { const o = buildCandyCar__old(...a); return onRealFlat(o, { deck: 0xd1322a }); }   // on a real body (gfx/rebody.js)
+function buildCandyCar__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const isVat = mod(i, 3) === 2;
@@ -348,7 +353,8 @@ function addMonsterTruck(parts, t, deckTop) {
 }
 
 // open flatcar hauling ONE big monster truck, chocked down for the ride
-export function buildMonsterFlat(i = 0) {
+export function buildMonsterFlat(...a) { const o = buildMonsterFlat__old(...a); return onRealFlat(o, { deck: 0x3a3d42 }); }   // on a real body (gfx/rebody.js)
+function buildMonsterFlat__old(i = 0) {
   const t = MONSTER_TRUCKS[mod(i, MONSTER_TRUCKS.length)];
   const group = new THREE.Group();
   const wheels = [];

@@ -8,6 +8,9 @@
 // confetti emitters) are tagged onto group.userData and ticked by the
 // buildBirthdayFx() controller from main.js's frame loop.
 import * as THREE from 'three';
+import { buildBoxcar as rbBoxcar, buildOpenHopper as rbOpenHopper, buildCoveredHopper as rbCoveredHopper, buildTankCar as rbTank, buildCaboose as rbCaboose, buildLogCar as rbLogCar } from './freightcars.js';
+import { buildCoachIn as rbCoach } from './superchief.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { addRealBogie } from './gfx/trainkit.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -165,7 +168,8 @@ export function buildBirthdayLoco() {
 
 // ============================ GIANT CAKE FLATCAR ===========================
 // a flatcar carrying a three-tier birthday cake with flickering candles.
-export function buildCakeCar() {
+export function buildCakeCar(...a) { const o = buildCakeCar__old(...a); return onRealFlat(o, { deck: 0x8a5a3a }); }   // on a real body (gfx/rebody.js)
+function buildCakeCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -226,7 +230,8 @@ export function buildCakeCar() {
 
 // ============================ OPEN BALLOON CAR =============================
 // an open gondola brimming with a big bunch of floating balloons.
-export function buildBalloonCar() {
+export function buildBalloonCar(...a) { const o = buildBalloonCar__old(...a); return onRealFlat(o, { deck: 0x8a5a3a }); }   // on a real body (gfx/rebody.js)
+function buildBalloonCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -262,7 +267,8 @@ export function buildBalloonCar() {
 // ============================ BIRTHDAY COACH ==============================
 // a bright passenger coach: a big HAPPY BIRTHDAY banner on the sides, roof
 // bunting, and party-hat kids riding in the window seats. Rideable inside.
-export function buildBirthdayCoach() {
+export function buildBirthdayCoach(...a) { const o = buildBirthdayCoach__old(...a); return adopt(o, rbCoach({ body: 0xff6fb5, stripe: 0x4fc3f7, roof: 0x8e5bd0 })); }   // on a real body (gfx/rebody.js)
+function buildBirthdayCoach__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -343,7 +349,8 @@ export function buildBirthdayCoach() {
 // ============================ BIRTHDAY CABOOSE ============================
 // a decorated little caboose with a cupola, balloons, a confetti popper, and
 // a "party in the back" tail sign.
-export function buildBirthdayCaboose() {
+export function buildBirthdayCaboose(...a) { const o = buildBirthdayCaboose__old(...a); return adopt(o, rbCaboose(0xff6fb5)); }   // on a real body (gfx/rebody.js)
+function buildBirthdayCaboose__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

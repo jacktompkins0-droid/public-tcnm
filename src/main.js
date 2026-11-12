@@ -35,6 +35,7 @@ import {
 } from './legostock.js';
 import { buildAirports } from './airports.js';
 import { buildPublicAirports } from './bigairports.js';
+import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
 import { buildTelluride } from './telluride.js';
 import { buildMansion } from './mansion.js';
@@ -155,7 +156,7 @@ import {
   initAirMap, setAirMapVisible, airMapVisible, updateAirMap,
   initDamagePanel, showDamage, hideDamage, updateDamage,
   initCharacterMenu, initCharacterButton, showCharacterMenu, hideCharacterMenu, characterMenuOpen,
-  setCharacterUnlocks,
+  setCharacterUnlocks, setCharacterShirts,
   initTrainPaintMenu, initTrainPaintButton, showTrainPaintMenu, hideTrainPaintMenu, trainPaintMenuOpen,
   setTrainBuilderCatalog, DEFAULT_TRAIN_PAINT,
   initEventBanner, setEventBanner,
@@ -1087,7 +1088,7 @@ status('Waxing the karts at New Braunfels Speedway…'); await breathe();
 const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Motors…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
-const taxiFx = buildTaxi(scene, { heightAt, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
+const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
 const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
@@ -1348,6 +1349,29 @@ status('Feeding the chickens…'); await breathe();
 const farmFx = buildFarm(scene);
 status('Lowering the crossing gates…'); await breathe();
 const crossingsFx = buildRealCrossings(scene, roadsFx.crossingSpots);
+// Level crossings: the gates come down for a train that is on the crossing, or moving and coming toward it
+// within r metres. A train standing still a little way off (at a station by the road) or running away from
+// the crossing does not hold them down.
+const _xdir = new THREE.Vector3();
+const crossingTrainFn = (x, z, r) => {
+  for (const e of trains) {
+    const tr = e.train, cars = tr.cars;
+    if (!cars.length) continue;
+    let near = false;
+    for (const car of cars) {
+      const p = car.group.position, dx = p.x - x, dz = p.z - z, d2 = dx * dx + dz * dz;
+      if (d2 < 15 * 15) return true;                                  // on the crossing (or right at it)
+      if (d2 < r * r) near = true;
+    }
+    if (!near || Math.abs(tr.v) < 0.6) continue;                      // not close, or standing
+    const lead = tr.v > 0 ? cars[0] : cars[cars.length - 1];
+    lead.group.getWorldDirection(_xdir);
+    if (tr.v < 0) _xdir.negate();
+    const p = lead.group.position;
+    if ((x - p.x) * _xdir.x + (z - p.z) * _xdir.z > 0) return true;   // the crossing is ahead of the leading car
+  }
+  return false;
+};
 const isTrainNearFn = (x, z, r) => {
   for (const e of trains) {
     for (const car of e.train.cars) {
@@ -5919,6 +5943,7 @@ function updateAirliners(dt) {
           f.pax = false;
           screened = true;
           toast('✈ Welcome to New York! Thanks for flying — subway M · Amtrak Penn · airport home!', 7500);
+          if (suitcase.flying) unpackSuitcase();
         }
         // plane deadheads home empty so Austin always has an NYC jet ready
         parkAirliner(f, 'hub_austin');
@@ -5931,7 +5956,7 @@ function updateAirliners(dt) {
           const info = bigAirportsFx.byId.hub_austin;
           scene.add(player.group);
           player.group.visible = true;
-          player.spawn(info.terminalFront.x, info.terminalFront.z);
+          { const asp = info.arrivalSpot(f.gateIdx || 0); player.spawn(asp.x, asp.z); }
           player.vel.set(0, 0, 0);
           setMode('walk');
           riddenAirliner = null;
@@ -5950,13 +5975,18 @@ function updateAirliners(dt) {
         const info = bigAirportsFx.byId[arr];
         scene.add(player.group);
         player.group.visible = true;
-        player.spawn(info.terminalFront.x, info.terminalFront.z);
+        const asp = info.arrivalSpot(f.gateIdx);
+        player.spawn(asp.x, asp.z);
         player.vel.set(0, 0, 0);
         setMode('walk');
         riddenAirliner = null;
         f.pax = false;
         screened = true;   // you stepped off airside — already past security
-        toast(`✈ Welcome to ${info.city}! Thanks for flying ${f.plane.userData.planeName}.`, 6000);
+        if (suitcase.flying) {
+          suitcase.flying = false; suitcase.state = 'belt'; suitcase.hub = arr; suitcase.belt = f.gateIdx % 2; saveSuitcase();
+          info.terminal.putMyBag(suitcase.belt);
+          toast(`✈ Welcome to ${info.city}! 🧳 Your suitcase is on BAGGAGE CLAIM ${suitcase.belt + 1}: follow the signs out past the food court.`, 9000);
+        } else toast(`✈ Welcome to ${info.city}! Thanks for flying ${f.plane.userData.planeName}.`, 6000);
       }
       // decide what this jet does next
       if (f.role === 'gate') {
@@ -5983,6 +6013,7 @@ function boardAirliner(f) {
   player.group.visible = false;
   player.vel.set(0, 0, 0);
   riddenAirliner = f;
+  if (suitcase.state === 'checked' && suitcase.hub === f.atId) { suitcase.flying = true; }
   screened = false;                          // ticket used up — re-screen for the next flight
   f.waitT = 2.6;                             // doors closing, pushing back…
   setMode('fly');
@@ -6360,8 +6391,9 @@ function openCharacterMenu() {
   charPosing = true;
   rig.wantDist = 6;
   setCharacterUnlocks([...accessoriesUnlocked]);
+  setCharacterShirts(shirtList());
   showCharacterMenu(look,
-    (newLook) => { Object.assign(look, newLook); player.applyLook(look); saveLook(); },
+    (newLook) => { Object.assign(look, newLook); player.applyLook(look); applyShirtPrint(); saveLook(); },
     () => { charPosing = false; rig.wantDist = 8; });
 }
 initCharacterMenu();
@@ -6390,6 +6422,76 @@ function setLightsOutShirt(on) {
   }
 }
 if (look.lightsOut) setLightsOutShirt(true);
+
+// 👕 souvenir shirts from the airport shops: a print on the chest, kept in your wardrobe (Character menu)
+const SHIRTS = {
+  sc16: { label: '🏁 Scuderia 16', color: 0xb8121c, tex: () => shirtPrintTex('team', '16') },
+  sc44: { label: '🏁 Scuderia 44', color: 0xb8121c, tex: () => shirtPrintTex('team', '44') },
+};
+for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
+const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
+let _printDecal = null;
+function applyShirtPrint() {
+  const chest = player.rig && player.rig.chest;
+  if (!chest) return;
+  if (_printDecal) { chest.remove(_printDecal); _printDecal.geometry.dispose(); _printDecal = null; }
+  const sh = look.print && SHIRTS[look.print];
+  if (!sh || look.lightsOut) return;
+  const box = new THREE.Box3();
+  for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
+  const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
+  _printDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9 }));
+  _printDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+  chest.add(_printDecal);
+}
+function shirtList() { return [...ownedShirts].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
+if (look.print && !ownedShirts.has(look.print)) look.print = null;
+applyShirtPrint();
+// 🧳 your suitcase: new shirts are packed in it; hand it over at bag drop before you fly, then
+// pick it up off the baggage claim belt where you land. Only then do the shirts go in your wardrobe.
+const suitcase = (() => { try { const v = JSON.parse(localStorage.getItem('tcnm_suitcase') || 'null'); if (v && Array.isArray(v.items)) return v; } catch (e) {} return { state: 'none', items: [], hub: null, belt: 0, flying: false }; })();
+suitcase.items = suitcase.items.filter((id) => SHIRTS[id]);
+if (suitcase.flying) { suitcase.flying = false; }                       // the game was closed mid-flight: the bag is back at bag drop
+if (suitcase.state !== 'none' && !suitcase.items.length) suitcase.state = 'none';
+function saveSuitcase() { try { localStorage.setItem('tcnm_suitcase', JSON.stringify(suitcase)); localStorage.setItem('tcnm_shirts', JSON.stringify([...ownedShirts])); } catch (e) {} }
+let _suitcaseMesh = null;
+function showSuitcase() {
+  const want = suitcase.state === 'carry';
+  const elbow = player.armL && player.armL.userData.elbow;
+  if (!elbow) return;
+  if (want && !_suitcaseMesh) {
+    const k = 1 / 0.66;                                                  // the rig is drawn at 0.66, so build it bigger
+    const parts = [
+      { geo: new THREE.BoxGeometry(0.42 * k, 0.6 * k, 0.24 * k), color: 0x1f4d7a, y: -0.62 * k },
+      { geo: new THREE.BoxGeometry(0.44 * k, 0.05 * k, 0.26 * k), color: 0xf2c12e, y: -0.5 * k },
+      { geo: new THREE.BoxGeometry(0.2 * k, 0.03 * k, 0.03 * k), color: 0x17181b, y: -0.2 * k },
+      { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: 0.09 * k, y: -0.26 * k },
+      { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: -0.09 * k, y: -0.26 * k },
+    ];
+    _suitcaseMesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
+    _suitcaseMesh.position.set(0, -0.28, 0.02); _suitcaseMesh.rotation.y = Math.PI / 2;
+    elbow.add(_suitcaseMesh);
+  }
+  if (_suitcaseMesh) _suitcaseMesh.visible = want;
+}
+function packShirt(id, where) {
+  if (ownedShirts.has(id) || suitcase.items.includes(id)) return false;
+  if (suitcase.state === 'checked' || suitcase.state === 'belt') { toast('🧳 Your suitcase is not with you. Pick it up first, then come back for this shirt.', 5500); return null; }
+  suitcase.items.push(id); suitcase.state = 'carry'; saveSuitcase(); showSuitcase();
+  toast(`👕 ${SHIRTS[id].label} shirt, free! It is packed in your suitcase 🧳. To wear it: hand the suitcase in at BAG DROP, fly, then pick it up at BAGGAGE CLAIM.`, 9000);
+  return true;
+}
+function unpackSuitcase() {
+  const got = suitcase.items.map((id) => SHIRTS[id].label).join(', ');
+  for (const id of suitcase.items) ownedShirts.add(id);
+  const first = suitcase.items[0];
+  suitcase.items = []; suitcase.state = 'none'; suitcase.hub = null; suitcase.flying = false;
+  saveSuitcase(); showSuitcase();
+  if (first && !look.lightsOut && !look.tKit) { if (!look.print) look.shirtBeforePrint = look.shirt; look.print = first; look.shirt = SHIRTS[first].color; player.applyLook(look); applyShirtPrint(); saveLook(); }
+  toast(`🧳 You got your suitcase! Unpacked: ${got}. Change shirts any time in 🧍 Character.`, 8000);
+}
+showSuitcase();
+if (suitcase.state === 'belt' && bigAirportsFx.byId[suitcase.hub]) bigAirportsFx.byId[suitcase.hub].terminal.putMyBag(suitcase.belt || 0);
 setCharacterUnlocks([...accessoriesUnlocked]);
 initCharacterButton(openCharacterMenu);
 // holdable items bar (pickaxe, ores, …)
@@ -8819,8 +8921,8 @@ function scanInteractions() {
     for (const id of HUB_IDS) {
       const s = bigAirportsFx.byId[id].security;
       const d = Math.hypot(s.x - _pw.x, s.z - _pw.z);
-      if (d < 200) anyHubNear = true;
-      if (d < 3.6) nearSec = true;
+      if (d < 330) anyHubNear = true;
+      if (d < 30) for (const l of bigAirportsFx.byId[id].lanes) if (Math.hypot(l.x - _pw.x, l.z - _pw.z) < 1.5) nearSec = true;
     }
     // New York International — simple security zone near the terminal
     {
@@ -8829,7 +8931,9 @@ function scanInteractions() {
       if (d < 120) anyHubNear = true;
       if (d < 5) nearSec = true;
     }
-    if (nearSec && !lastNearSecurity && !screened) {
+    if (nearSec && !lastNearSecurity && !screened && suitcase.state === 'carry') {
+      toast('🛂 "You can\'t take that big suitcase through here. Hand it in at BAG DROP first (the check-in desks)."', 6500);
+    } else if (nearSec && !lastNearSecurity && !screened) {
       screened = true;
       toast('🛂 *beep* — CLEARED! ✓ Have a great flight — head to your gate!', 4500);
     }
@@ -9164,6 +9268,44 @@ function scanInteractions() {
     }
   }
 
+  // big airports: bag drop, baggage claim, and boarding through the gate door and jet bridge
+  for (const id of HUB_IDS) {
+    const A = bigAirportsFx.byId[id];
+    if (Math.hypot(A.security.x - _pw.x, A.security.z - _pw.z) > 330) continue;
+    for (const b of A.bagdrops) {
+      const d = Math.hypot(b.x - _pw.x, b.z - _pw.z);
+      if (d < 3 && d < bestD && (suitcase.state === 'carry' || (suitcase.state === 'checked' && suitcase.hub === id))) {
+        bestD = d;
+        nearestAction = suitcase.state === 'carry'
+          ? { label: '🧳 Press E — BAG DROP: hand in your suitcase', go: () => { suitcase.state = 'checked'; suitcase.hub = id; saveSuitcase(); showSuitcase(); toast('🧳 "Thank you! Your suitcase is checked in. It will be on the baggage claim belt when you land." Now go through SECURITY.', 7500); } }
+          : { label: '🧳 Press E — take your suitcase back', go: () => { suitcase.state = 'carry'; suitcase.hub = null; saveSuitcase(); showSuitcase(); toast('🧳 Here is your suitcase back.', 4000); } };
+      }
+    }
+    if (suitcase.state === 'belt' && suitcase.hub === id) {
+      const L = A.terminal.myBagLocal;
+      if (L) {
+        const [bx, bz] = A.toWorld(L.x, L.z);
+        const d = Math.hypot(bx - _pw.x, bz - _pw.z);
+        if (d < 4.5 && d < bestD) { bestD = d; nearestAction = { label: '🧳 Press E — grab your suitcase off the belt', go: () => { A.terminal.putMyBag(-1); unpackSuitcase(); } }; }
+      }
+    }
+    for (const g of A.gateDoors) {
+      const d = Math.hypot(g.x - _pw.x, g.z - _pw.z);
+      if (d < 3.2 && d < bestD) {
+        const f = airliners.find((a) => a.phase === 'park' && a.atId === id && a.gateIdx === g.gate && a !== riddenAirliner);
+        bestD = d;
+        if (!f) nearestAction = { label: `🚪 Gate ${g.gate + 1} — no plane here right now. Look at the DEPARTURES board.`, go: () => toast('✈ No plane at this gate yet. Try another gate.', 3500) };
+        else {
+          const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
+          nearestAction = {
+            label: suitcase.state === 'carry' ? `🧳 Gate ${g.gate + 1} — hand in your suitcase at BAG DROP first` : screened ? `✈ Press E — Gate ${g.gate + 1}: board ${f.plane.userData.planeName} to ${destCity}` : `🛂 Gate ${g.gate + 1} — go through SECURITY first`,
+            go: () => { if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000); else if (screened) boardAirliner(f); else toast('🛂 Walk through SECURITY before you can board!', 5000); },
+          };
+        }
+      }
+    }
+  }
+
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
   for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || [])]) {
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
@@ -9172,17 +9314,24 @@ function scanInteractions() {
       nearestAction = {
         label: a.label,
         go: () => {
-          if (a.kind === 'lego') {
+          if (a.kind === 'scuderia') {
+            const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
+            if (packShirt(id) === false) toast('🏁 You already have both Scuderia shirts, the 16 and the 44!', 4500);
+          } else if (a.kind === 'souvenir') {
+            if (packShirt('city:' + a.city) === false) toast(`🎁 You already have the ${a.city} shirt. Every big airport has its own!`, 4500);
+          } else if (a.kind === 'f1') {
+            toast('🏎 A real grand prix show car. Look, but do not touch!', 4000);
+          } else if (a.kind === 'lego') {
             if (!unlocked.has('lego')) {
               unlocked.add('lego');
               try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
               refreshMenus();
-              toast('🧱 Welcome to the LEGO Store! The LEGO Train is unlocked in the spawn menu!', 7000);
+              toast('🧱 Welcome to Brick Toys! The brick train is unlocked in the spawn menu!', 7000);
             } else if (coins >= 5) {
               addCoins(-5);
-              toast('🧱 You bought a giant LEGO set! (−5🪙) Build it at home… or just admire the brick train!', 5500);
+              toast('🧱 You bought a giant brick set! (−5🪙)', 5500);
             } else {
-              toast('🧱 LEGO Store: train unlocked! Sets cost 5🪙 — earn coins on freight jobs.', 5000);
+              toast('🧱 Brick Toys: train unlocked! Sets cost 5🪙.', 5000);
             }
           } else if (a.kind === 'vending') {
             if (coins >= 1) {
@@ -9199,6 +9348,11 @@ function scanInteractions() {
               addCoins(-2);
               toast('☕ Fresh coffee and a warm cookie! (−2🪙) Ready for your next flight.', 4500);
             } else toast('☕ The café needs 2🪙 — hop a freight job and come back!', 3500);
+          } else if (a.kind === 'toys' || (a.kind === 'gift' && a.hubId)) {
+            const list = a.kind === 'toys' ? ['toy_steam', 'toy_diesel', 'toy_bullet'] : ['toy_jet', 'toy_prop', 'toy_jumbo'];
+            const id = list.find((t) => !inventory.includes(t));
+            if (!id) toast(a.kind === 'toys' ? '🚂 You have all three mini trains! They are in your backpack 🎒 (the bar at the bottom).' : '✈ You have all three mini planes! They are in your backpack 🎒 (the bar at the bottom).', 5500);
+            else { giveItem(id, true); toast(`🎒 ${ITEM_CATALOG[id].emoji} ${ITEM_CATALOG[id].name}, free! It is in your backpack. Tap it on the bar at the bottom to hold it.`, 6500); }
           } else if (a.kind === 'gift') {
             if (coins >= 3) {
               addCoins(-3);
@@ -9211,7 +9365,7 @@ function scanInteractions() {
               toast('📰 You grabbed a comic & a cold juice box! (−1🪙)', 4000);
             } else toast('📰 The newsstand wants 1🪙 for a comic.', 3000);
           } else if (a.kind === 'info') {
-            toast('ℹ Next flights are on the DEPARTURES board. Walk to a gate jet to ride! Gate signs show GATE 1–4.', 6000);
+            toast('ℹ Check in and BAG DROP are this way, then SECURITY, then Gates 1 to 6. Flights are on the DEPARTURES board.', 7000);
           } else if (a.kind === 'play') {
             toast('🧸 Kids play corner! Soft blocks, a ball, and a little plane ride (pretend). Have fun!', 4500);
           }
@@ -9274,7 +9428,8 @@ function scanInteractions() {
           ? `✈ Press E — board ${f.plane.userData.planeName} to ${destCity} (ride along!)`
           : `🛂 Press E — clear SECURITY in the terminal first (flight to ${destCity})`,
         go: () => {
-          if (screened) boardAirliner(f);
+          if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000);
+          else if (screened) boardAirliner(f);
           else toast('🛂 Walk through SECURITY inside the terminal before you can board!', 5000);
         },
       };
@@ -10498,7 +10653,7 @@ function frame() {
   BB('airports');
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
-    bigAirportsFx.update(dt);
+    bigAirportsFx.update(dt, camera.position);
   }
   BB('mine');
   if (nearPlaces(mineFx)) mineFx.update(dt);
@@ -10511,7 +10666,7 @@ function frame() {
   BB('military');
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
   BB('crossings');
-  crossingsFx.update(dt, isTrainNearFn, _pw.x, _pw.z);
+  crossingsFx.update(dt, crossingTrainFn, _pw.x, _pw.z);
   autoSpawner.update(dt);
   BB('scuderia');
   if (nearPlaces(scuderiaFx)) scuderiaFx.update(dt);
@@ -11026,13 +11181,14 @@ window.TCNM = {
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
   airTraffic, bigAirportsFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
-  crossingsFx, isTrainNearFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
+  crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
-  get screened() { return screened; }, setScreened: (v) => { screened = v; },
+  get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath,
   attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
+  placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
   get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,
   get mode() { return mode; },
   wildlifeFx, headlight, nightFx, photoMode, enterDrive,

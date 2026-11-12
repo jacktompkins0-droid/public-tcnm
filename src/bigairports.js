@@ -13,6 +13,8 @@ import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
+import { buildTerminal } from './terminal.js';
+import { TEAMS } from './cotarace.js';
 
 // --- shared palette ----------------------------------------------------------
 const ASPHALT = 0x2f3037;
@@ -483,6 +485,15 @@ const TERM = {
   FX: 112.5 * BS, H: 12, ZL: 62 * BS,
   AX: 101.5 * BS, SX: 112.5 * BS, BX: 123.5 * BS,
 };
+const TOWER = { x: TERM.AX + 26, z: -TERM.ZL - 34 };
+// the grand prix show car in each terminal: Austin has the Scuderia red and white car, Houston the T Racing car
+const HUB_TEAMS = {
+  hub_austin: { ...TEAMS[0], short: 'Scuderia', number: 16 },
+  hub_houston: { ...TEAMS[9], number: 44 },
+  hub_sa: { ...TEAMS[5], number: 7 },
+  hub_telluride: { ...TEAMS[7], number: 22 },
+  hub_aspen: { ...TEAMS[2], number: 3 },
+};
 const FLOORC = 0xb9bdc6, WALLC = 0xc6cad1, SEATC = 0x2f6f9e;
 
 // build the terminal's wall segments once (shared by the visual mesh + the
@@ -667,164 +678,20 @@ function bigFieldParts() {
   for (const gz of GATE_Z) {
     parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
   }
-  // ==== WALK-IN TERMINAL ======================================================
-  const { FX, H, ZL, AX, SX, BX } = TERM;
-  const wy = 0.3 + H / 2;                                       // wall centre height (floor top = 0.3)
-  parts.push({ geo: B(BX - AX + 2, 0.5, 2 * ZL + 2), color: FLOORC, x: FX, y: 0.05 });   // interior floor
-  parts.push({ geo: B(BX - AX + 8, 0.7, 2 * ZL + 8), color: 0x55585f, x: FX - 1.5, y: H + 0.65 }); // roof
-  parts.push({ geo: B(7, 0.45, 2 * ZL + 8), color: 0x44474e, x: AX - 3, y: H + 0.1 });   // apron-side eyebrow
-  // walls (shared with the physics blockers)
-  for (const s of TERM_WALLS) {
-    if (s.axis === 'z') parts.push({ geo: B(0.55, s.h, s.len), color: s.col, x: s.x, y: wy, z: s.z });
-    else parts.push({ geo: B(s.len, s.h, 0.55), color: s.col, x: s.x, y: wy, z: s.z });
+  // ---- control tower: a tall concrete shaft with a glass cab, off the landside end of the terminal ----
+  {
+    const { x: TX, z: TZ } = TOWER;
+    parts.push({ geo: B(9, 6, 9), color: 0xc9c6bf, x: TX, y: 3, z: TZ });                       // base building
+    for (const s of [-1, 1]) parts.push({ geo: B(0.08, 1.4, 6), color: 0x2b3440, x: TX + s * 4.52, y: 3.6, z: TZ });
+    parts.push({ geo: new THREE.CylinderGeometry(2.0, 2.4, 30, 20), color: 0xd8d4cc, x: TX, y: 21, z: TZ });
+    for (let k = 0; k < 6; k++) parts.push({ geo: B(0.5, 1.2, 0.08), color: 0x2b3440, x: TX, y: 10 + k * 4, z: TZ + 2.25 });
+    parts.push({ geo: new THREE.CylinderGeometry(4.6, 3.0, 2.2, 8), color: 0xcfccc5, x: TX, y: 37, z: TZ });   // cab floor
+    parts.push({ geo: new THREE.CylinderGeometry(4.9, 4.4, 3.4, 8), color: 0x3a5a6e, x: TX, y: 39.8, z: TZ });  // tinted glass cab
+    for (let k = 0; k < 8; k++) { const a = (k + 0.5) * Math.PI / 4; parts.push({ geo: B(0.14, 3.4, 0.14), color: 0x2b2f36, x: TX + Math.cos(a) * 4.62, y: 39.8, z: TZ + Math.sin(a) * 4.62 }); }
+    parts.push({ geo: new THREE.CylinderGeometry(4.2, 5.2, 0.9, 8), color: 0xe8e6e1, x: TX, y: 41.95, z: TZ });  // roof
+    parts.push({ geo: C(0.08, 4, 6), color: SILVER, x: TX, y: 44.4, z: TZ });
+    parts.push({ geo: new THREE.SphereGeometry(1.1, 14, 10), color: 0xf4f4f4, x: TX + 2, y: 43.2, z: TZ });       // radar dome
   }
-  // landside entrance canopy + posts
-  parts.push({ geo: B(3.2, 0.4, 18), color: 0x3a6ea5, x: BX + 1.5, y: 4.7, z: 0 });
-  for (const cz of [-8, 8]) parts.push({ geo: C(0.16, 4.6, 8), color: STEEL, x: BX + 2.6, y: 2.3, z: cz });
-  // ---- LANDSIDE hall: check-in desks + a queue ----
-  const deskZ = [-44, -29, 29, 44].map((z) => z * BS);
-  for (const dz of deskZ) {
-    parts.push({ geo: B(3.2 * BS * 0.45, 1.0, 2.0 * BS * 0.45), color: 0x59617a, x: BX - 4.5, y: 0.83, z: dz });
-    parts.push({ geo: B(3.4 * BS * 0.45, 0.12, 2.1 * BS * 0.45), color: 0x8b93a3, x: BX - 4.5, y: 1.4, z: dz });
-    parts.push(...personPartsAt(BX - 3.2, dz, 0x2a4d7a, 0x14223a));
-    parts.push(...personPartsAt(BX - 7, dz + 1, [0xc0392b, 0x2e7d46, 0x8e44ad, 0xb9892b][Math.abs(dz | 0) % 4]));
-  }
-  // ---- SECURITY checkpoint ----
-  parts.push({ geo: B(0.5, 2.6, 0.5), color: 0xb9c2cf, x: SX, y: 1.6, z: -1.7 * BS });
-  parts.push({ geo: B(0.5, 2.6, 0.5), color: 0xb9c2cf, x: SX, y: 1.6, z: 1.7 * BS });
-  parts.push({ geo: B(0.7, 0.5, 4.4 * BS * 0.4), color: 0x7f8aa0, x: SX, y: 3.05, z: 0 });
-  parts.push({ geo: B(1.5, 0.9, 3.4), color: 0x4a4f59, x: SX, y: 0.75, z: 4.0 * BS * 0.5 });
-  parts.push({ geo: B(1.7, 1.3, 1.5), color: 0x6a7180, x: SX, y: 1.5, z: 4.0 * BS * 0.5 });
-  parts.push({ geo: B(1.0, 1.0, 1.0), color: 0x37506e, x: SX + 1.4, y: 0.8, z: -4.2 * BS * 0.5 });
-  parts.push(...personPartsAt(SX + 1.4, -4.2 * BS * 0.5, 0x223a5c, 0x14223a));
-  // ---- AIRSIDE concourse: gate lounges ----
-  for (const gz of GATE_Z) {
-    for (const rx of [AX + 7, AX + 10]) {
-      for (let k = -2; k <= 1; k++) {
-        const sz = gz + k * 1.4;
-        parts.push({ geo: B(0.9, 0.12, 0.9), color: SEATC, x: rx, y: 0.86, z: sz });
-        parts.push({ geo: B(0.14, 0.66, 0.9), color: SEATC, x: rx + 0.4, y: 1.2, z: sz });
-      }
-    }
-    parts.push({ geo: B(2.6, 1.0, 1.5), color: 0x37506e, x: AX + 2.5, y: 0.83, z: gz });
-    parts.push(...personPartsAt(AX + 3.2, gz, 0x2a4d7a, 0x14223a));
-  }
-  // ---- LEGO STORE bay (landside north wing) ----
-  const LX = BX - 2, LZ = ZL * 0.55;
-  parts.push({ geo: B(10, 4.2, 12), color: 0xc8102e, x: LX, y: 2.4, z: LZ });
-  parts.push({ geo: B(10.3, 0.4, 12.3), color: 0xf2c12e, x: LX, y: 4.6, z: LZ });
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
-    parts.push({ geo: C(0.3, 0.2, 8), color: 0xf2c12e, x: LX - 3.5 + i * 1.7, y: 4.85, z: LZ - 3 + j * 2.2 });
-  }
-  for (let i = 0; i < 6; i++) {
-    const col = [0xc8102e, 0x0055bf, 0x00852b, 0xf2c12e, 0xf37021, 0x8d6e63][i];
-    parts.push({ geo: B(1.0, 0.55, 1.0), color: col, x: LX - 3.5 + i * 1.3, y: 1.0, z: LZ + 3.5 });
-    parts.push({ geo: B(1.0, 0.55, 1.0), color: col, x: LX - 3.5 + i * 1.3, y: 1.65, z: LZ + 3.5 });
-  }
-  parts.push({ geo: B(3.4, 1.1, 1.3), color: 0xf2c12e, x: LX, y: 0.9, z: LZ - 2 });
-  parts.push(...personPartsAt(LX, LZ - 0.8, 0xc8102e, 0xf2c12e));
-  // ---- vending bank ----
-  for (let i = 0; i < 5; i++) {
-    const cols = [0xc0392b, 0x2e6da4, 0x27ae60, 0x8e44ad, 0xf39c12];
-    parts.push({ geo: B(1.5, 2.5, 1.0), color: cols[i], x: BX - 6 + i * 1.8, y: 1.55, z: -ZL * 0.35 });
-    parts.push({ geo: B(1.15, 1.5, 0.12), color: 0x9fd8f0, x: BX - 6 + i * 1.8, y: 1.75, z: -ZL * 0.35 - 0.5 });
-  }
-  // ---- arcade row ----
-  for (let i = 0; i < 4; i++) {
-    const cols = [0xd93b2f, 0x1f78d1, 0xf2b211, 0x8a4bd6];
-    parts.push({ geo: B(1.4, 2.3, 1.2), color: cols[i], x: BX - 8 + i * 2.0, y: 1.45, z: -ZL * 0.55 });
-    parts.push({ geo: B(1.1, 0.6, 0.1), color: 0x59f0ff, x: BX - 8 + i * 2.0, y: 1.95, z: -ZL * 0.55 - 0.55, rx: -0.4 });
-  }
-  // ---- café ----
-  parts.push({ geo: B(8, 1.2, 2.4), color: 0x6b4a2e, x: BX - 5, y: 0.95, z: ZL * 0.25 });
-  parts.push({ geo: B(8.2, 0.14, 2.6), color: 0xc9a26b, x: BX - 5, y: 1.6, z: ZL * 0.25 });
-  parts.push(...personPartsAt(BX - 5, ZL * 0.25 + 1.5, 0xffffff, 0x2a4d7a));
-  // café tables + chairs (food-court cluster)
-  for (let i = 0; i < 4; i++) {
-    const tz = ZL * 0.25 - 6 + i * 2.8;
-    parts.push({ geo: C(0.55, 0.08, 12), color: 0xc9a26b, x: BX - 10, y: 0.95, z: tz });
-    parts.push({ geo: C(0.08, 0.9, 8), color: 0x6b4a2e, x: BX - 10, y: 0.5, z: tz });
-    parts.push({ geo: B(0.45, 0.55, 0.45), color: 0x3a5a7a, x: BX - 11.1, y: 0.55, z: tz });
-    parts.push({ geo: B(0.45, 0.55, 0.45), color: 0x3a5a7a, x: BX - 8.9, y: 0.55, z: tz });
-  }
-  // ---- gift shop (south landside wing) ----
-  const GX = BX - 2, GZ = -ZL * 0.72;
-  parts.push({ geo: B(9, 3.6, 10), color: 0x5b8fd6, x: GX, y: 2.1, z: GZ });
-  parts.push({ geo: B(9.2, 0.35, 10.2), color: 0xf2c12e, x: GX, y: 4.0, z: GZ });
-  for (let i = 0; i < 5; i++) {
-    const col = [0xd93b2f, 0x1f78d1, 0xf2b211, 0x2e7d46, 0xe05ba0][i];
-    parts.push({ geo: B(1.1, 1.4, 0.5), color: col, x: GX - 3 + i * 1.5, y: 1.1, z: GZ + 3.2 }); // souvenir shelves
-  }
-  parts.push({ geo: B(2.8, 1.0, 1.2), color: 0xf2c12e, x: GX, y: 0.85, z: GZ - 1.5 }); // counter
-  parts.push(...personPartsAt(GX, GZ - 0.5, 0x5b8fd6, 0xf2c12e));
-  // ---- newsstand / bookshop ----
-  const NX = BX - 8, NZ = ZL * 0.05;
-  parts.push({ geo: B(4.5, 2.4, 3.2), color: 0x8b4513, x: NX, y: 1.5, z: NZ });
-  parts.push({ geo: B(4.6, 0.2, 3.3), color: 0xd4a017, x: NX, y: 2.75, z: NZ });
-  for (let i = 0; i < 4; i++) {
-    parts.push({ geo: B(0.7, 1.0, 0.18), color: [0xc0392b, 0x2e6da4, 0x27ae60, 0x8e44ad][i], x: NX - 1.4 + i * 0.9, y: 1.3, z: NZ + 1.3 });
-  }
-  parts.push(...personPartsAt(NX + 1.2, NZ, 0x8b4513));
-  // ---- info desk (center landside) ----
-  parts.push({ geo: B(5.5, 1.15, 2.2), color: 0x2a4d7a, x: BX - 7, y: 0.9, z: ZL * 0.12 });
-  parts.push({ geo: B(5.7, 0.12, 2.4), color: 0x9fd8f0, x: BX - 7, y: 1.5, z: ZL * 0.12 });
-  parts.push({ geo: B(1.2, 0.9, 0.15), color: 0xffd23b, x: BX - 7, y: 2.1, z: ZL * 0.12 - 1.0 }); // "i" board
-  parts.push(...personPartsAt(BX - 7, ZL * 0.12 + 0.8, 0x2a4d7a, 0xffd23b));
-  // ---- restroom block signs ----
-  for (const rz of [-ZL * 0.08, ZL * 0.42]) {
-    parts.push({ geo: B(4.5, 3.2, 3.5), color: 0xb0b4bc, x: SX + 4, y: 1.9, z: rz });
-    parts.push({ geo: B(1.6, 1.0, 0.12), color: 0x2a4d7a, x: SX + 4, y: 3.0, z: rz - 1.7 });
-  }
-  // ---- potted plants along the concourse ----
-  for (let i = 0; i < 8; i++) {
-    const pz = -ZL * 0.7 + i * (ZL * 0.2);
-    parts.push({ geo: C(0.35, 0.5, 8), color: 0x8a5a3a, x: AX + 5, y: 0.55, z: pz });
-    parts.push({ geo: C(0.55, 0.9, 8), color: 0x2e7d46, x: AX + 5, y: 1.2, z: pz });
-  }
-  // ---- phone / charging stations ----
-  for (let i = 0; i < 3; i++) {
-    const cz = -ZL * 0.25 + i * 8;
-    parts.push({ geo: B(2.2, 1.4, 0.6), color: 0x3a3d44, x: SX - 3, y: 1.0, z: cz });
-    parts.push({ geo: B(1.8, 0.08, 0.5), color: 0x59f0ff, x: SX - 3, y: 1.55, z: cz });
-  }
-  // ---- kids play corner ----
-  parts.push({ geo: B(6, 0.12, 5), color: 0xff6fb5, x: BX - 12, y: 0.36, z: -ZL * 0.5 });
-  parts.push({ geo: C(0.7, 1.0, 10), color: 0xf2b211, x: BX - 13, y: 0.9, z: -ZL * 0.5 });
-  parts.push({ geo: B(1.2, 0.6, 1.2), color: 0x1f78d1, x: BX - 11, y: 0.65, z: -ZL * 0.48 });
-  parts.push({ geo: B(0.9, 0.9, 0.9), color: 0x2e7d46, x: BX - 12.5, y: 0.8, z: -ZL * 0.52 });
-  // ---- more lounge seating (airside middle) ----
-  for (let k = -3; k <= 3; k++) {
-    parts.push({ geo: B(1.0, 0.12, 1.0), color: 0x6a4a8a, x: AX + 14, y: 0.86, z: k * 2.2 });
-    parts.push({ geo: B(0.14, 0.7, 1.0), color: 0x6a4a8a, x: AX + 14.45, y: 1.22, z: k * 2.2 });
-  }
-  // ---- duty-free display cases ----
-  for (let i = 0; i < 3; i++) {
-    parts.push({ geo: B(1.8, 2.0, 0.8), color: 0xd4af37, x: AX + 8, y: 1.3, z: ZL * 0.15 + i * 3 });
-    parts.push({ geo: B(1.5, 1.4, 0.12), color: 0x9fd8f0, x: AX + 8, y: 1.5, z: ZL * 0.15 + i * 3 - 0.4 });
-  }
-  // extra static crowd near shops
-  parts.push(...personPartsAt(BX - 10, ZL * 0.25 - 3, 0xe05ba0));
-  parts.push(...personPartsAt(BX - 6, -ZL * 0.72 + 4, 0xf2812e));
-  parts.push(...personPartsAt(AX + 12, 5, 0x2563c9));
-  parts.push(...personPartsAt(AX + 9, -8, 0x2e7d46, 0xf2c12e));
-  parts.push(...personPartsAt(SX - 2, 3, 0x8e44ad));
-  // ==== RAMP LIFE on the apron ================================================
-  parts.push({ geo: B(2.4, 2.6, 1.5), color: 0xe8a91c, x: 85 * BS * 0.9, y: 1.5, z: GATE_Z[3] });
-  parts.push({ geo: B(1.6, 1.2, 2.4), color: 0xf2b21a, x: 58 * BS * 0.9, y: 0.85, z: -34 * BS * 0.5 });
-  parts.push({ geo: C(1.4, 5.0, 12), color: 0xd6dae0, x: 66 * BS * 0.9, y: 1.6, z: 27 * BS * 0.5, rx: Math.PI / 2 });
-  parts.push(...personPartsAt(74 * BS * 0.85, -22 * BS * 0.4, 0xff8c1a, 0xffd23b));
-  parts.push(...personPartsAt(70 * BS * 0.85, 14 * BS * 0.4, 0xff8c1a, 0xffd23b));
-  // ---- control tower ----
-  const TWX = FX + 2, TWZ = -ZL * 0.85;
-  for (const lx of [-2, 2]) {
-    for (const lz of [-2, 2]) {
-      parts.push({ geo: B(0.5, 24, 0.5), color: STEEL, x: TWX + lx, y: 12, z: TWZ + lz });
-    }
-  }
-  parts.push({ geo: B(7, 0.6, 7), color: DARK, x: TWX, y: 24.2, z: TWZ });
-  parts.push({ geo: B(5.5, 1.3, 5.5), color: CREAM, x: TWX, y: 25.1, z: TWZ });
-  parts.push({ geo: taperBoxGeo(5.5, 5.5, 6.2, 6.2, 1.6), color: GLASS, x: TWX, y: 26.6, z: TWZ });
-  parts.push({ geo: C(0.08, 2.4, 6), color: SILVER, x: TWX, y: 28.5, z: TWZ });
   // windsock pole off the runway edge
   parts.push({ geo: B(1.2, 0.5, 1.2), color: CONCRETE, x: -26 * BS, y: 0.25, z: 86 * BS });
   parts.push({ geo: C(0.12, 9.0, 8), color: SILVER, x: -26 * BS, y: 4.75, z: 86 * BS });
@@ -839,13 +706,14 @@ export function buildPublicAirports(scene, hubs) {
   const beacons = [];      // { mesh, phase } — blinking tower light
   const carousels = [];    // { belt, speed } — spinning baggage claim
   const walkers = [];      // { mesh, ax, az, bx, bz, baseY, u, dir, speed } — strolling people
-  const amenities = [];    // LEGO store, vending, arcade, café
+  const amenities = [];    // shops and services in each terminal
+  const terminals = [];    // { term, hub, gy, W }
 
   hubs.forEach((hub, i) => {
     const gy = heightAt(hub.x, hub.z);
     const yaw = hub.yaw;
     const { FX, AX, SX, BX, ZL } = TERM;
-    const TWX = FX + 2, TWZ = -ZL * 0.85;
+    const W = (lx, lz) => lw(hub.x, hub.z, yaw, lx, lz);
 
     const field = staticMesh(bigFieldParts());
     field.position.set(hub.x, gy, hub.z);
@@ -856,152 +724,73 @@ export function buildPublicAirports(scene, hubs) {
 
     // runway edge + threshold lights, and a rotating beacon atop the tower
     addRunwayLights(hub.x, gy, hub.z, yaw, { halfLen: 104 * BS, halfWidth: 14 * BS, spacing: 12 });
-    const [tbx, tbz] = lw(hub.x, hub.z, yaw, TWX, TWZ);
-    addTowerBeacon(scene, tbx, gy + 30, tbz, { r: 1.3 });
+    const [tbx, tbz] = W(TOWER.x, TOWER.z);
+    addTowerBeacon(scene, tbx, gy + 46, tbz, { r: 1.3 });
 
     // walkables: runway, taxiway, apron, and the whole terminal floor (walk-in!)
     addWalkable(hub.x, hub.z, yaw, 15 * BS, 110 * BS, gy + 0.26);
-    const [txx, txz] = lw(hub.x, hub.z, yaw, 26 * BS, 0);
+    const [txx, txz] = W(26 * BS, 0);
     addWalkable(txx, txz, yaw, 6.5 * BS, 105 * BS, gy + 0.26);
-    const [apx, apz] = lw(hub.x, hub.z, yaw, 67 * BS, 0);
+    const [apx, apz] = W(67 * BS, 0);
     addWalkable(apx, apz, yaw, 39 * BS, 60 * BS, gy + 0.26);
-    const [tfx0, tfz0] = lw(hub.x, hub.z, yaw, FX, 0);
+    const [tfx0, tfz0] = W(FX, 0);
     addWalkable(tfx0, tfz0, yaw, (BX - AX) / 2 + 1, ZL, gy + 0.3);   // terminal interior
+    addBlocker(tbx, tbz, yaw, 4.6, 4.6, gy + 42);                    // the tower
 
-    // blockers: every terminal wall segment (with its doorways) + the tower base
-    for (const s of TERM_WALLS) {
-      const [wx, wz] = lw(hub.x, hub.z, yaw, s.x, s.z);
-      if (s.axis === 'z') addBlocker(wx, wz, yaw, 0.3, s.len / 2, gy + 0.3 + s.h);
-      else addBlocker(wx, wz, yaw, s.len / 2, 0.3, gy + 0.3 + s.h);
-    }
-    const [twx, twz] = lw(hub.x, hub.z, yaw, TWX, TWZ);
-    addBlocker(twx, twz, yaw, 3.0, 3.0, gy + 25);
-    // LEGO store mass (landside north wing)
-    {
-      const [lx, lz] = lw(hub.x, hub.z, yaw, BX - 2, ZL * 0.55);
-      addBlocker(lx, lz, yaw, 5.2, 6.2, gy + 5);
-    }
+    // ---- the passenger terminal (src/terminal.js): check-in, security, shops, gates, baggage claim ----
+    const team = HUB_TEAMS[hub.id] || TEAMS[i % TEAMS.length];
+    const air = [0, 1, 2, 3].map((k) => LIVERIES[(i * 3 + k * 2) % 12]);
+    const term = buildTerminal({
+      AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17,
+      team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
+      airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
+    });
+    term.group.position.set(hub.x, gy, hub.z);
+    term.group.rotation.y = yaw;
+    scene.add(term.group);
+    for (const b of term.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top); }
+    for (const w of term.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+    terminals.push({ term, hub, gy, W });
 
-    // the city sign, mounted high on the terminal facade facing the apron
+    // the city sign, on the glass facing the apron
     const sign = citySign(hub.city);
     sign.scale.set(1.8, 1.8, 1);
-    const [sgx, sgz] = lw(hub.x, hub.z, yaw, AX - 0.2, 0);
-    sign.position.set(sgx, gy + 14, sgz);
+    const [sgx, sgz] = W(AX - 0.4, 0);
+    sign.position.set(sgx, gy + 10.4, sgz);
     sign.rotation.y = yaw - Math.PI / 2;
     scene.add(sign);
 
     // swaying windsock
     const sock = new THREE.Mesh(sockGeo(), PART_MAT);
     sock.castShadow = true;
-    const [skx, skz] = lw(hub.x, hub.z, yaw, -26 * BS, 86 * BS);
+    const [skx, skz] = W(-26 * BS, 86 * BS);
     sock.position.set(skx, gy + 9.2, skz);
     sock.rotation.order = 'YXZ';
     scene.add(sock);
     socks.push({ mesh: sock, base: yaw + 0.8, phase: i * 2.1 });
 
-    // blinking red beacon on the tower
-    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6),
+    // blinking red light on the tower's mast
+    const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6),
       new THREE.MeshBasicMaterial({ color: 0xff3322 }));
-    const [bcx, bcz] = lw(hub.x, hub.z, yaw, TWX, TWZ);
-    beacon.position.set(bcx, gy + 29.5, bcz);
+    beacon.position.set(tbx, gy + 46.5, tbz);
     scene.add(beacon);
     beacons.push({ mesh: beacon, phase: i });
 
-    // DEPARTURES board hung in the landside hall
+    // DEPARTURES board hung over the security checkpoint (readable from both sides)
     const board = makeDeparturesBoard();
-    board.mesh.scale.set(1.5, 1.5, 1);
-    const [dbx, dbz] = lw(hub.x, hub.z, yaw, BX - 6, 0);
-    board.mesh.position.set(dbx, gy + 8.5, dbz);
+    board.mesh.scale.set(0.55, 0.55, 1);
+    const [dbx, dbz] = W(SX + 0.4, 0);
+    board.mesh.position.set(dbx, gy + 7.4, dbz);
     board.mesh.rotation.y = yaw + Math.PI / 2;
     scene.add(board.mesh);
 
-    // baggage-claim carousel
-    const car = buildCarousel();
-    const [cax, caz] = lw(hub.x, hub.z, yaw, BX - 5, -ZL * 0.2);
-    car.group.position.set(cax, gy + 0.3, caz);
-    car.group.rotation.y = yaw;
-    car.group.scale.set(1.4, 1.4, 1.4);
-    scene.add(car.group);
-    carousels.push({ belt: car.belt, speed: 0.5 });
-
-    // SECURITY banner over the checkpoint lane
-    const banner = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.6), securityMat());
-    const [sbx, sbz] = lw(hub.x, hub.z, yaw, SX + 0.4, 0);
-    banner.position.set(sbx, gy + 7.2, sbz);
-    banner.rotation.y = yaw + Math.PI / 2;
-    scene.add(banner);
-
-    // a "GATE n" sign at each gate
-    GATE_Z.forEach((gz, gi) => {
-      const gsign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8), gateSignMat(gi + 1));
-      const [gsx, gsz] = lw(hub.x, hub.z, yaw, AX + 3, gz);
-      gsign.position.set(gsx, gy + 6.5, gsz);
-      gsign.rotation.y = yaw + Math.PI / 2;
-      scene.add(gsign);
-    });
-
-    // LEGO STORE sign
-    {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512; canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#f2c12e'; ctx.fillRect(0, 0, 512, 128);
-      ctx.strokeStyle = '#1a1a1e'; ctx.lineWidth = 10; ctx.strokeRect(8, 8, 496, 112);
-      ctx.fillStyle = '#c8102e';
-      ctx.font = 'bold 58px Arial Black, Arial, sans-serif';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('LEGO STORE', 256, 68);
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      const lsign = new THREE.Mesh(
-        B(8, 1.8, 0.2),
-        [
-          new THREE.MeshLambertMaterial({ color: 0xd4a010 }),
-          new THREE.MeshLambertMaterial({ color: 0xd4a010 }),
-          new THREE.MeshLambertMaterial({ color: 0xd4a010 }),
-          new THREE.MeshLambertMaterial({ color: 0xd4a010 }),
-          new THREE.MeshLambertMaterial({ map: tex }),
-          new THREE.MeshLambertMaterial({ map: tex }),
-        ],
-      );
-      const [lsx, lsz] = lw(hub.x, hub.z, yaw, BX - 2, ZL * 0.55 - 6.2);
-      lsign.position.set(lsx, gy + 5.5, lsz);
-      lsign.rotation.y = yaw;
-      scene.add(lsign);
+    // shop and service spots
+    for (const sp of term.spots.amenities) {
+      const [x, z] = W(sp.x, sp.z);
+      amenities.push({ x, z, r: 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id });
     }
-
-    // people strolling (more paths so the terminal feels busy)
-    const WALK = [
-      { a: [BX - 5, -ZL * 0.15], b: [BX - 5, ZL * 0.15], shirt: 0xb5471f, y: 0.3 },
-      { a: [AX + 5, -ZL * 0.4], b: [AX + 5, ZL * 0.4], shirt: 0x2e7d46, y: 0.3 },
-      { a: [67 * BS, -20 * BS], b: [67 * BS, 40 * BS], shirt: 0x6b4f9a, y: 0.26 },
-      { a: [BX - 8, -ZL * 0.55], b: [BX - 8, ZL * 0.4], shirt: 0xe05ba0, y: 0.3 },
-      { a: [AX + 12, -ZL * 0.3], b: [AX + 12, ZL * 0.35], shirt: 0x1f78d1, y: 0.3 },
-      { a: [SX - 2, -ZL * 0.2], b: [SX - 2, ZL * 0.25], shirt: 0xf2812e, y: 0.3 },
-      { a: [BX - 12, -ZL * 0.65], b: [BX - 4, -ZL * 0.65], shirt: 0xff6fb5, y: 0.3 },
-    ];
-    WALK.forEach((w, wi) => {
-      const mesh = buildPerson(w.shirt);
-      const [ax, az] = lw(hub.x, hub.z, yaw, w.a[0], w.a[1]);
-      const [bx, bz] = lw(hub.x, hub.z, yaw, w.b[0], w.b[1]);
-      mesh.position.set(ax, gy + w.y, az);
-      scene.add(mesh);
-      walkers.push({ mesh, ax, az, bx, bz, baseY: gy + w.y, u: (i * 3 + wi) * 0.21 % 1, dir: 1, speed: 1.3 + wi * 0.2 });
-    });
-
-    // amenity spots
-    const amenity = (lx, lz, kind, label) => {
-      const [x, z] = lw(hub.x, hub.z, yaw, lx, lz);
-      amenities.push({ x, z, r: 6, kind, label, airport: hub.name });
-    };
-    amenity(BX - 2, ZL * 0.55 - 2, 'lego', '🧱 Press E — LEGO Store!');
-    amenity(BX - 3, -ZL * 0.35, 'vending', '🥤 Press E — vending machine');
-    amenity(BX - 5, -ZL * 0.55, 'arcade', '🕹 Press E — play the airport arcade');
-    amenity(BX - 5, ZL * 0.25, 'cafe', '☕ Press E — airport café');
-    amenity(BX - 2, -ZL * 0.72, 'gift', '🎁 Press E — airport gift shop');
-    amenity(BX - 8, ZL * 0.05, 'news', '📰 Press E — newsstand');
-    amenity(BX - 7, ZL * 0.12, 'info', 'ℹ Press E — information desk');
-    amenity(BX - 12, -ZL * 0.5, 'play', '🧸 Press E — kids play corner');
+    const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
+    const lanes = toW(term.spots.lanes), bagdrops = toW(term.spots.bagdrop), claims = toW(term.spots.claim), gateDoors = toW(term.spots.gateDoors);
 
     // gate positions (where airliners park), nose toward the terminal
     const gates = GATE_Z.map((gz) => {
@@ -1021,12 +810,21 @@ export function buildPublicAirports(scene, hubs) {
       runStart: { x: r0x, z: r0z }, runEnd: { x: r1x, z: r1z },
       terminalFront: { x: tfx, z: tfz }, crew: { x: cwx, z: cwz },
       security: { x: secx, z: secz }, board,
+      lanes, bagdrops, claims, gateDoors, terminal: term,
+      // where you step in from a jet bridge after landing, and the baggage claim hall
+      arrivalSpot: (g) => { const d = gateDoors[Math.max(0, Math.min(gateDoors.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
+      toWorld: W,
     };
   });
 
   let t = 0;
-  function update(dt) {
+  function update(dt, viewer) {
     t += dt;
+    for (const T of terminals) {
+      const d = viewer ? Math.hypot(viewer.x - T.hub.x, viewer.z - T.hub.z) : 0;
+      T.term.group.visible = d < 2600;
+      T.term.update(dt, d < 650);
+    }
     for (const s of socks) {
       s.mesh.rotation.y = s.base + Math.sin(t * 0.7 + s.phase) * 0.5 + Math.sin(t * 2.3 + s.phase * 2) * 0.08;
       s.mesh.rotation.x = 0.42 + Math.sin(t * 1.6 + s.phase) * 0.13;

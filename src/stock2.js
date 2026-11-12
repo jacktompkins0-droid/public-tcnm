@@ -2,6 +2,8 @@
 // Convention: car forward = +Z, origin at railhead level, y up.
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 import * as THREE from 'three';
+import { buildSpeedLead as rbSpeedLead, buildSpeedCar as rbSpeedCar } from './gfx/speedtrain.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedElectric } from './gfx/speedtrain.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
@@ -142,7 +144,8 @@ export function buildElectricLoco() {
 
 // open two-deck autorack loaded with 4 little Tesla-ish cars
 const AUTO_COLORS = [0xd1322a, 0xf4f4f6, 0x1d1d22, 0x2a5bd7]; // red/white/black/blue
-export function buildAutorack(i = 0) {
+export function buildAutorack(...a) { const o = buildAutorack__old(...a); return onRealFlat(o, { deck: 0x3a3d42 }); }   // on a real body (gfx/rebody.js)
+function buildAutorack__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -205,7 +208,8 @@ export function buildCarnivalLoco() {
 }
 
 // carnival cars: 0 = striped circus boxcar, 1 = carousel flat, 2 = animal cage
-export function buildCarnivalCar(i = 0) {
+export function buildCarnivalCar(...a) { const o = buildCarnivalCar__old(...a); return onRealFlat(o, { deck: 0x7a2630 }); }   // on a real body (gfx/rebody.js)
+function buildCarnivalCar__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const variant = ((i % 3) + 3) % 3;
@@ -270,7 +274,8 @@ export function buildCarnivalCar(i = 0) {
 
 // =============================== SUBWAY =====================================
 // modern silver metro car; the front car drives the train but never smokes
-export function buildSubwayCar(isFront = false) {
+export function buildSubwayCar(...a) { const o = buildSubwayCar__old(...a); return adopt(o, rbSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: 0xc9cdd4, stripe: 0x2a5bd7, skirt: 0x2a2f36, roof: 0xaab0b7 }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildSubwayCar__old(isFront = false) {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -317,7 +322,8 @@ export function buildSubwayCar(isFront = false) {
 // ===================== MINECRAFT GREEN MINING SUBWAY =========================
 // Ultimate Crafter's Festival prize: emerald-green metro cars hauling mining
 // supplies (chests, rails, pickaxes, ore crates) — blocky Minecraft vibes.
-export function buildMineSubwayCar(isFront = false) {
+export function buildMineSubwayCar(...a) { const o = buildMineSubwayCar__old(...a); return adopt(o, rbSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: 0x6e5236, stripe: 0xffd23f, skirt: 0x2a2f36, roof: 0x4a3a2a }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildMineSubwayCar__old(isFront = false) {
   const group = new THREE.Group();
   const wheels = [];
   const GREEN = 0x2ecc71, GREEN_DK = 0x1e8c4a, GREEN_LT = 0x5ee0a0;
@@ -378,7 +384,8 @@ export function buildMineSubwayConsist() {
 
 // ===================== ULTRA TOP SECRET SHADOW METRO =========================
 // Jet-black classified subway with cyan spy accents — auto-runs from Shadow Vault.
-export function buildShadowMetroCar(isFront = false) {
+export function buildShadowMetroCar(...a) { const o = buildShadowMetroCar__old(...a); return adopt(o, rbSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: 0x1b1d24, stripe: 0xa855f7, skirt: 0x101216, roof: 0x14161b }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildShadowMetroCar__old(isFront = false) {
   const group = new THREE.Group();
   const wheels = [];
   const INK = 0x0a0c12, CYAN = 0x3de0ff, STEEL_DK = 0x2a2e38;
@@ -478,7 +485,8 @@ export function buildCookieTender() {
   return buildTenderIn({ body: 0x5a3018, accent: 0xf3e2c4, number: '12' });
 }
 
-export function buildCookieCar() {
+export function buildCookieCar(...a) { const o = buildCookieCar__old(...a); return onRealFlat(o, { deck: 0x5a3018 }); }   // on a real body (gfx/rebody.js)
+function buildCookieCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

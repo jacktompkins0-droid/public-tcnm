@@ -80,6 +80,10 @@ person from boxes. Crowds use the merged crowd parts, not one rig each.
   `brickBlock`, `cabin`, `church`, `depot`, `platform`, `engineHouse`, `waterTank`, `freightHouse`,
   `headframe`, `stampMill`, `fence`, `ground`, `lampPost` and so on. See `src/dstowns.js` for a full
   town laid out this way.
+- **Airports:** `src/terminal.js` is the worked example of a big walk-in building: one merged mesh for the
+  structure, one for glass, one for lights, low-poly merged people, and a `detail` group hidden when far away.
+  The land under an airfield is levelled by `airfieldBlend` in `src/world.js`; a road can bridge the rails with
+  `over` (see `AIRPORT_ROAD` in `src/route.js`).
 - **Fan zones and wayside stations:** `src/fanzone.js` (`buildFanZone` on any paved rectangle), `src/houstoncity.js`
   (a whole downtown: grid, lots, streetcar loop with stations) and `src/lamy.js` (a depot and a parked car beside a
   line, placed from the track's own position and direction) are the newest worked examples.

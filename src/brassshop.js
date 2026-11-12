@@ -3,6 +3,8 @@
 // earned from freight jobs. Stock is EMD F units, an MP15DC, and the
 // February 1961 Tenshodo / United catalog.
 import * as THREE from 'three';
+import { buildSteamIn as rbSteam } from './steamer.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { buildFUnitIn, buildCoachIn, buildChiefObservation } from './superchief.js';
@@ -112,7 +114,8 @@ export function buildCoachSimple(color = 0x8a3a22) {
 }
 
 // Steam. kind: 'steam' | 'tank' | 'shay' | 'mallet'
-export function buildCatalogSteam(p = {}) {
+export function buildCatalogSteam(...a) { const o = buildCatalogSteam__old(...a); return ((a[0] || {}).kind || 'steam') === 'steam' ? adopt(o, rbSteam({ boiler: (a[0] || {}).boiler ?? 0x1b1c1f, cab: (a[0] || {}).cab ?? 0x1e5631, number: '7' }), { extras: false }) : o; }   // on a real body (gfx/rebody.js)
+function buildCatalogSteam__old(p = {}) {
   const boiler = p.boiler ?? BLACK;
   const cab = p.cab ?? 0x1e5631;
   const trim = p.trim ?? 0xb9982f;

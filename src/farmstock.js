@@ -4,6 +4,8 @@
 // Each builder returns { group, length, bogieSpacing, wheels, topY, ... }.
 // (The cattle car and caboose are reused from stock3.js / stock.js.)
 import * as THREE from 'three';
+import { buildBoxcar as rbBoxcar, buildOpenHopper as rbOpenHopper, buildCoveredHopper as rbCoveredHopper, buildTankCar as rbTank, buildCaboose as rbCaboose, buildLogCar as rbLogCar } from './freightcars.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildBoxcar as realBoxcar, buildOpenHopper as realOpenHopper, buildCoveredHopper as realCoveredHopper } from './freightcars.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { addRealBogie } from './gfx/trainkit.js';
@@ -69,7 +71,8 @@ let grainN = 0;
 // =============================== HAY FLATCAR ================================
 // flatcar stacked with big round golden hay bales. `i` just nudges the load
 // pattern so a string of them isn't perfectly identical.
-export function buildHayFlat(i = 0) {
+export function buildHayFlat(...a) { const o = buildHayFlat__old(...a); return onRealFlat(o); }   // on a real body (gfx/rebody.js)
+function buildHayFlat__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const v = ((i % 2) + 2) % 2;
@@ -106,7 +109,8 @@ export function buildHayFlat(i = 0) {
 
 // =============================== MILK TANK CAR =============================
 // creamery white insulated tank car for fresh dairy from the farm
-export function buildMilkTank() {
+export function buildMilkTank(...a) { const o = buildMilkTank__old(...a); return adopt(o, rbTank(0xf1f1ee), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildMilkTank__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

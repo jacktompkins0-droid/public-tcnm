@@ -457,15 +457,54 @@ Updated at each tested milestone.
   stopped 2 m from the pin after 64 s; got out. The map picture was saved from its own canvas.
 - Not tested: clicking with a real mouse while the game holds the pointer, and touch screens.
 
-## 11 November (night): the second steam train every day
+## 11 November (night): the last box cars, a taxi you sit inside, the trailer
 
-- On the Durango & Silverton the third passenger train (the second steam train, behind the diesel) used to run every other day. `thirdOn` in `src/dsops.js` is now always on, so it runs every day, five minutes behind the diesel.
-- The yard-office button that asks for it tomorrow is still there. It does not change the daily run.
-- Checked: `node --check src/dsops.js`. Not re-run: the multi-day headless railroad test (that script is not in this folder). The every-day path was already one of the old test ways, through `host.third`.
+- **`src/gfx/rebody.js`**: `onRealFlat(old)` puts an old car's load (everything above its deck) on a real flat
+  car of the same length (`buildFlatCar` now takes `length` and `bogieSpacing`); `adopt(old, neu)` swaps in a
+  real body and keeps the old car's seat and other fields. About 45 old builders are wrapped this way
+  (`name__old` is the original): the Liberty, birthday, farm, army, carnival, cookie, candy, jet, monster-truck,
+  construction and produce cars; the army, H-E-B, Yellowjacket, candy and work-train engines; the subway, PATH
+  and New York cars; stock car, log car, green hopper. All 304 trains in the menu build without error; ten
+  groups were rendered in the lab.
+- Left as they are on purpose: the LEGO train (a brick toy by design), the Galloping Goose, the rotary plough,
+  the bakery's tank, Shay and Mallet engines and two special tenders.
+- **Taxi**: a full-size car with a hollow cabin (seats, dashboard and screen, pillars, glass); the rider sits in
+  the front seat and looks out (`ride.eye`). Checked from outside and inside in the game.
+- **Trailer**: 80 s, 24 fps, filmed from the game with `tools/capdrv.py` style capture (camera set after the
+  frame's logic, one JPEG a frame), original music synthesised in `music.py`. `weatherFx.holdDry()` keeps it dry.
+- Asked for next: airports like real ones, better planes, souvenir shops with free merch, a suitcase to check
+  in when flying commercial.
 
-## 12 November: Rainbow Express
+## v29: airports (terminal, suitcase, shops), level airfields, the Airport Boulevard
 
-- The train named Rainbow Pride Express in `src/stock8.js` is now Rainbow Express. Same id `rainbow`, same cars.
-- Checked: the name is only in that one line. Not looked at in the spawn menu on screen.
+- **Terminal** (`src/terminal.js`, placed at all five big airports by `src/bigairports.js`): wave roof on tree
+  columns, glass walls, check-in islands with bag drop, a four-lane security checkpoint, landside Scuderia Store
+  and souvenir shop, airside food court, newsstand, Brick Toys, Toy Shop and Gift Shop, a grand prix show car
+  (a different team at each airport), six gate lounges with seats and desks, jet bridges, two baggage belts that
+  move, a kerb road, a new control tower. People are low-poly figures merged into one mesh (a full rig each was
+  1.2 million triangles a terminal and crashed the test browser). Signs, people and belts draw only within 650 m.
+- **Suitcase**: a free shirt (Scuderia 16 and 44, one city shirt per airport) is packed in a suitcase you carry.
+  Security turns you back with it; hand it in at BAG DROP; it comes off BAGGAGE CLAIM where you land; picking it
+  up puts the shirts in the wardrobe (Character menu, "Souvenir shirts"). Tested end to end by script: Austin
+  shops, bag drop, security, gate door, flight to San Antonio, belt, wardrobe.
+- **Backpack toys**: Toy Shop gives three mini trains, Gift Shop three mini planes (`src/items.js`), held like the
+  other items. Given by script; the held models were not looked at in a picture yet.
+- **Level airfields** (`airfieldBlend` in `src/world.js`): nothing levelled the land under the big airports
+  before, so Houston's terminal was buried to the roof and San Antonio's half buried. All five now sit on flat
+  ground. **Telluride Regional moved** to (-3800, -3000): a railway ran under its old runway. The new site looks
+  bare (pale flat ground); it needs dressing.
+- **Airport Boulevard** (`AIRPORT_ROAD` in `src/route.js`): a two-carriageway road from the south-east corner
+  of downtown Austin to the terminal kerb, with a bridge over the Houston freight yard (`over` on a road in
+  `src/roads.js`). The taxi drives it (one-way out, U-turn, back along the kerb); the pin map has a
+  "Pin the airport" button. Tested by script: downtown to the departures kerb in 202 s.
+- **Not done yet**: the planes are still the old small models (they look tiny at the jet bridges); you board at
+  the gate door, not by walking down the bridge; New York's airport and the small airfields are unchanged; the
+  bridge has no walkable deck for a person on foot; other traffic on the boulevard was not watched.
 
+## 12 November: v30 live, yard buttons, daily second steam train
+
+- Shipped the v30 folder (terminals, suitcase, souvenir shirts, Airport Boulevard, rebody).
+- The yard office board can be clicked: `pointer-events: auto` on that panel in `src/hud.js`. The night-special button asks for tonight's special. The second-steam button still asks, and that train also runs every day (`thirdOn` defaults to true in `src/dsops.js`).
+- The rainbow train stays named Rainbow Express.
+- Checked: `node --check` on `dsops.js`, `hud.js`, `stock8.js`. Not watched: a real click on the yard board in the game.
 

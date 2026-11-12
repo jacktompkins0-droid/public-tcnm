@@ -2,6 +2,8 @@
 // covered hopper. Jack's first shop-bought train. Built to the same contract as
 // the rest of the fleet (car forward = +Z, origin at railhead level, y up).
 import * as THREE from 'three';
+import { buildBoxcar as rbBoxcar, buildOpenHopper as rbOpenHopper, buildCoveredHopper as rbCoveredHopper, buildTankCar as rbTank, buildCaboose as rbCaboose, buildLogCar as rbLogCar } from './freightcars.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildRoadDiesel } from './roaddiesel.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
@@ -79,7 +81,8 @@ export function buildGreenLoco() {
 }
 
 // green covered hopper with roof hatches and three bottom chutes
-export function buildGreenHopper() {
+export function buildGreenHopper(...a) { const o = buildGreenHopper__old(...a); return adopt(o, rbCoveredHopper(0x2e9e4f, '70214', 8), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildGreenHopper__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

@@ -435,13 +435,13 @@ export function buildCaboose(color = 0xb3261e) {
 // =============================== flat car ===============================
 // A plank deck on a steel frame with stake pockets down both sides, and one of several loads
 // tied down on it: crates, two short containers, two automobiles, or one big round tank.
-export function buildFlatCar({ deck = 0x6b4f2e, load = null, loadColor = 0x888888 } = {}) {
+export function buildFlatCar({ deck = 0x6b4f2e, load = null, loadColor = 0x888888, length = 9, bogieSpacing = 6 } = {}) {
   if (load === 'logs') return buildLogCar();
   const group = new THREE.Group();
   const wheels = [];
   const parts = [];
-  const Z = 4.3, yD = 1.3, n = 30;
-  underframe(parts, 9, 3.0);
+  const Z = (length - 0.4) / 2, yD = 1.3, n = Math.round(Z * 7), tz = bogieSpacing / 2;
+  underframe(parts, length, tz);
   parts.push({ geo: B(HW * 2 - 0.1, 0.16, Z * 2), color: IRON2, y: yD - 0.13 });
   for (let i = 0; i < n; i++) parts.push({ geo: B(HW * 2 - 0.08, 0.05, Z * 2 / n - 0.014), color: i % 3 ? deck : mix(deck, 0x000000, 0.16), y: yD - 0.025, z: -Z + (i + 0.5) * Z * 2 / n });
   for (const s of [-1, 1]) {
@@ -506,8 +506,8 @@ export function buildFlatCar({ deck = 0x6b4f2e, load = null, loadColor = 0x88888
   const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   body.castShadow = true;
   group.add(body);
-  trucks(group, wheels, 3.0);
-  return { group, wheels, length: 9, bogieSpacing: 6, topY: top };
+  trucks(group, wheels, tz);
+  return { group, wheels, length, bogieSpacing, topY: top };
 }
 
 // =============================== well car with two containers ===============================

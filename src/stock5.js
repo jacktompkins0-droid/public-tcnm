@@ -1,6 +1,9 @@
 // stock5.js — the NB Bullet: a streamlined Dreyfuss-Hudson 4-6-4 and its train.
 // Convention: car forward = +Z, origin at railhead level, y up.
 import * as THREE from 'three';
+import { buildBoxcar as rbBoxcar, buildOpenHopper as rbOpenHopper, buildCoveredHopper as rbCoveredHopper, buildTankCar as rbTank, buildCaboose as rbCaboose, buildLogCar as rbLogCar } from './freightcars.js';
+import { buildRoadDiesel as rbDiesel } from './roaddiesel.js';
+import { onRealFlat, adopt } from './gfx/rebody.js';
 import { buildCoachIn } from './superchief.js';
 import { buildSteamer, buildSteamTender } from './steamer.js';
 import { addRealBogie, couplerParts, underbodyParts, flutingParts, louvreParts, roofFanParts, grabParts, hornParts, stepParts } from './gfx/trainkit.js';
@@ -109,7 +112,8 @@ function addHebBadges(group, xOff, y, z, w, h) {
 }
 
 // H-E-B red GP diesel — same bones as the TCNM road switcher, grocery livery
-export function buildHEBLoco() {
+export function buildHEBLoco(...a) { const o = buildHEBLoco__old(...a); return adopt(o, rbDiesel({ length: 12, bogieSpacing: 8, color: 0xd8232a, accent: 0xf4f4f4, roof: 0x8a1418, number: '1905' }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildHEBLoco__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -153,7 +157,8 @@ export function buildHEBLoco() {
 
 // refrigerated grocery boxcar with the big H-E-B badge.
 // even cars are cream with red roof & doors, odd cars red with cream doors
-export function buildHEBReefer(i = 0) {
+export function buildHEBReefer(...a) { const o = buildHEBReefer__old(...a); return adopt(o, rbBoxcar(0xd8232a), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildHEBReefer__old(i = 0) {
   const group = new THREE.Group();
   const wheels = [];
   const v = ((i % 2) + 2) % 2;
@@ -178,7 +183,8 @@ export function buildHEBReefer(i = 0) {
 }
 
 // open gondola heaped with produce — watermelons, oranges and apples
-export function buildProduceCar() {
+export function buildProduceCar(...a) { const o = buildProduceCar__old(...a); return onRealFlat(o); }   // on a real body (gfx/rebody.js)
+function buildProduceCar__old() {
   const group = new THREE.Group();
   const wheels = [];
   const GREEN = 0x3f7d3a;
@@ -213,7 +219,8 @@ const UP_YELLOW = 0xf2b211;
 const UP_GRAY = 0x9aa0a8;
 const UP_RED = 0xc8102e;
 
-export function buildYellowLoco() {
+export function buildYellowLoco(...a) { const o = buildYellowLoco__old(...a); return adopt(o, rbDiesel({ length: 14, bogieSpacing: 9, axles: 6, cab: 'wide', style: 'modern', stripe: false, color: 0xf2c12e, accent: 0x17181b, sill: 0x17181b, roof: 0x26282c, rail: 0x17181b, number: '88' }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildYellowLoco__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [
@@ -286,7 +293,8 @@ export function buildYellowLoco() {
   };
 }
 
-export function buildYellowCoach() {
+export function buildYellowCoach(...a) { const o = buildYellowCoach__old(...a); return adopt(o, buildCoachIn({ body: 0xf2c12e, stripe: 0x17181b, roof: 0x26282c }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildYellowCoach__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

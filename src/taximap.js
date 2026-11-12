@@ -17,8 +17,9 @@ export function createTaxiMap({ snap, getPlayer, getTaxi }) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.cssText = 'display:block;border-radius:10px;cursor:crosshair;max-width:92vw;height:auto;touch-action:none';
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:10px';
   const mk = (t, primary) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `font:600 14px "Segoe UI",Verdana,sans-serif;padding:8px 16px;border-radius:9px;border:1px solid ${primary ? '#2fd0c4' : '#3a4658'};background:${primary ? '#2fd0c4' : '#1b2330'};color:${primary ? '#06201e' : '#e8edf3'};cursor:pointer`; return b; };
-  const cancel = mk('Cancel (Esc)'), ok = mk('Send the taxi (Enter)', true);
-  row.append(cancel, ok); card.append(title, sub, cv, row); wrap.append(card); document.body.append(wrap);
+  const cancel = mk('Cancel (Esc)'), ok = mk('Send the taxi (Enter)', true), air = mk('✈ Pin the airport');
+  air.style.marginRight = 'auto';
+  row.append(air, cancel, ok); card.append(title, sub, cv, row); wrap.append(card); document.body.append(wrap);
   const g = cv.getContext('2d');
   const sx = (x) => (x - X0) / (X1 - X0) * W, sz = (z) => (z - Z0) / (Z1 - Z0) * H;
   let open = false, mode = 'pickup', pin = null, onPick = null;
@@ -46,6 +47,8 @@ export function createTaxiMap({ snap, getPlayer, getTaxi }) {
     const dot = (p, col, label, r = 7) => { if (!p) return; g.fillStyle = col; g.strokeStyle = '#0b0f14'; g.lineWidth = 2.5; g.beginPath(); g.arc(sx(p.x), sz(p.z), r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#e8edf3'; g.textAlign = 'left'; g.fillText(label, sx(p.x) + r + 5, sz(p.z) + 4); };
     dot(getPlayer(), '#4aa3ff', 'You');
     const t = getTaxi(); if (t) dot(t, '#f4f5f6', 'Taxi', 6);
+    g.fillStyle = '#c9d3df'; g.textAlign = 'right'; g.fillText('AIRPORT BLVD  →  ✈', W - 8, sz(724) + 16);
+    if (pin && pin.x > X1) { g.fillStyle = '#ff5a4d'; g.textAlign = 'right'; g.font = '700 14px "Segoe UI",Verdana,sans-serif'; g.fillText('📍 Pin: at the airport', W - 8, 20); g.font = '600 12px "Segoe UI",Verdana,sans-serif'; }
     if (pin) {                                                                                        // the pin
       const px = sx(pin.x), pz = sz(pin.z);
       g.fillStyle = mode === 'pickup' ? '#2fd0c4' : '#ff5a4d'; g.strokeStyle = '#0b0f14'; g.lineWidth = 2.5;
@@ -66,6 +69,7 @@ export function createTaxiMap({ snap, getPlayer, getTaxi }) {
   function close() { open = false; wrap.style.display = 'none'; }
   function confirm() { if (!open || !pin) return; const p = pin, f = onPick; close(); if (f) f(p); }
   ok.addEventListener('click', confirm); cancel.addEventListener('click', close);
+  air.addEventListener('click', () => { const p = snap(3440, 1082); if (p) { pin = { x: p.x, z: p.z }; draw(); } });
   return {
     isOpen: () => open, close, confirm,
     // mode: 'pickup' (where the taxi should come) or 'dropoff' (where it should take you)

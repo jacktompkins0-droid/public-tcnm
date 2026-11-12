@@ -6,7 +6,79 @@ import { mergeParts, PART_MAT } from './util.js';
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // Catalog: id → display + mesh builder (local space: held upright, tip +Y)
+const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
+const HALF = Math.PI / 2;
+// little wheels along both sides of a toy (z positions), axle across x
+const toyWheels = (zs, r, y, x, color = 0x17181b) => zs.flatMap((z) => [-1, 1].map((s) => ({ geo: CY(r, r, 0.03, 12), color, x: s * x, y, z, rz: HALF })));
+// a toy jet: body along z, nose +z
+const toyJet = (body, tail, engines = 2) => () => bodyMesh([
+  { geo: CY(0.07, 0.07, 0.62, 14), color: body, y: 0.3, rx: HALF },
+  { geo: new THREE.SphereGeometry(0.07, 14, 10), color: body, y: 0.3, z: 0.31, sz: 1.9 },
+  { geo: new THREE.ConeGeometry(0.07, 0.22, 14), color: body, y: 0.315, z: -0.42, rx: -HALF },
+  { geo: B(0.1, 0.012, 0.05), color: 0x1d2738, y: 0.345, z: 0.36 },                               // cockpit glass
+  { geo: B(1.0, 0.018, 0.17), color: 0xdfe2e6, y: 0.27, z: -0.02 },                                // wing
+  { geo: B(0.36, 0.014, 0.1), color: 0xdfe2e6, y: 0.32, z: -0.42 },                                // tailplane
+  { geo: B(0.016, 0.2, 0.14), color: tail, y: 0.44, z: -0.42 },                                    // fin
+  { geo: B(0.145, 0.02, 0.5), color: tail, y: 0.3, z: 0.0 },                                       // stripe down the side
+  ...(engines === 2 ? [-1, 1].map((s) => ({ geo: CY(0.035, 0.03, 0.14, 12), color: 0x9aa1aa, x: s * 0.22, y: 0.235, z: 0.04, rx: HALF }))
+    : [-0.34, -0.18, 0.18, 0.34].map((x) => ({ geo: CY(0.03, 0.026, 0.12, 12), color: 0x9aa1aa, x, y: 0.24, z: 0.04, rx: HALF }))),
+  { geo: B(0.3, 0.015, 0.12), color: 0x6e5236, y: 0.06 }, { geo: CY(0.012, 0.012, 0.2, 8), color: 0xc9ced4, y: 0.16 },   // display stand
+]);
+
+// Catalog: id → display + mesh builder (local space: held upright, tip +Y)
 export const ITEM_CATALOG = {
+  // ---- toys from the airport Toy Shop and Gift Shop (they live in your backpack) ----
+  toy_steam: {
+    name: 'Mini Steam Engine', emoji: '🚂', toy: true, desc: 'A little black steam engine from the airport toy shop.',
+    make: () => bodyMesh([
+      { geo: CY(0.075, 0.075, 0.36, 16), color: 0x1d1e22, y: 0.2, z: 0.08, rx: HALF },            // boiler
+      { geo: CY(0.078, 0.078, 0.03, 16), color: 0xc9a23a, y: 0.2, z: 0.2, rx: HALF },             // brass band
+      { geo: CY(0.03, 0.022, 0.1, 12), color: 0x1d1e22, y: 0.31, z: 0.2 },                        // chimney
+      { geo: new THREE.SphereGeometry(0.035, 12, 8), color: 0xc9a23a, y: 0.285, z: 0.06 },       // dome
+      { geo: B(0.18, 0.2, 0.16), color: 0xb8121c, y: 0.24, z: -0.18 },                            // cab
+      { geo: B(0.2, 0.02, 0.19), color: 0x1d1e22, y: 0.35, z: -0.18 },
+      { geo: B(0.17, 0.03, 0.56), color: 0xb8121c, y: 0.105, z: 0 },                              // running board
+      { geo: B(0.16, 0.05, 0.08), color: 0x8a8f96, y: 0.08, z: 0.31, rx: 0.5 },                   // pilot
+      ...toyWheels([-0.16, -0.02, 0.12], 0.06, 0.06, 0.095, 0xb8121c), ...toyWheels([0.24], 0.035, 0.035, 0.095),
+    ]),
+  },
+  toy_diesel: {
+    name: 'Mini Diesel Engine', emoji: '🚆', toy: true, desc: 'A little blue and yellow diesel.',
+    make: () => bodyMesh([
+      { geo: B(0.15, 0.15, 0.4), color: 0x1d3f8f, y: 0.19, z: 0.05 },                             // hood
+      { geo: B(0.17, 0.2, 0.14), color: 0x1d3f8f, y: 0.215, z: -0.2 },                            // cab
+      { geo: B(0.172, 0.06, 0.1), color: 0x9fd8f0, y: 0.27, z: -0.2 },
+      { geo: B(0.152, 0.03, 0.62), color: 0xf2c12e, y: 0.14, z: 0 },                              // stripe
+      { geo: B(0.17, 0.03, 0.66), color: 0x2b2f36, y: 0.105, z: 0 },
+      { geo: CY(0.03, 0.03, 0.02, 12), color: 0x4a4f57, y: 0.27, z: 0.1 }, { geo: CY(0.03, 0.03, 0.02, 12), color: 0x4a4f57, y: 0.27, z: 0.2 },
+      ...toyWheels([-0.22, -0.12, 0.12, 0.22], 0.042, 0.042, 0.09),
+    ]),
+  },
+  toy_bullet: {
+    name: 'Mini Speed Train', emoji: '🚄', toy: true, desc: 'A little white high-speed train.',
+    make: () => bodyMesh([
+      { geo: CY(0.075, 0.075, 0.44, 16), color: 0xf2f2f2, y: 0.14, z: -0.06, rx: HALF, sx: 1, sz: 1 },
+      { geo: new THREE.SphereGeometry(0.075, 16, 10), color: 0xf2f2f2, y: 0.14, z: 0.16, sz: 2.6 },
+      { geo: B(0.153, 0.03, 0.5), color: 0x1f78d1, y: 0.13, z: -0.02 },
+      { geo: B(0.09, 0.01, 0.1), color: 0x1d2738, y: 0.19, z: 0.2, rx: 0.5 },
+      ...toyWheels([-0.2, -0.1, 0.06, 0.16], 0.03, 0.045, 0.07),
+    ]),
+  },
+  toy_jet: { name: 'Mini Jet', emoji: '✈️', toy: true, desc: 'A little airliner on a stand.', make: toyJet(0xf4f4f4, 0x1f4d7a, 2) },
+  toy_jumbo: { name: 'Mini Jumbo Jet', emoji: '🛫', toy: true, desc: 'A little four-engine jumbo on a stand.', make: toyJet(0xf4f4f4, 0xc0392b, 4) },
+  toy_prop: {
+    name: 'Mini Propeller Plane', emoji: '🛩', toy: true, desc: 'A little yellow propeller plane.',
+    make: () => bodyMesh([
+      { geo: CY(0.06, 0.035, 0.5, 14), color: 0xf2c12e, y: 0.3, z: -0.05, rx: -HALF },
+      { geo: new THREE.SphereGeometry(0.06, 14, 10), color: 0xc0392b, y: 0.3, z: 0.2, sz: 1.2 },
+      { geo: B(0.8, 0.02, 0.16), color: 0xf2c12e, y: 0.37, z: 0.08 },                              // high wing
+      { geo: B(0.28, 0.014, 0.09), color: 0xf2c12e, y: 0.31, z: -0.28 }, { geo: B(0.014, 0.14, 0.1), color: 0xc0392b, y: 0.38, z: -0.28 },
+      { geo: B(0.3, 0.012, 0.03), color: 0x17181b, y: 0.3, z: 0.28, rz: 0.5 },                      // propeller
+      { geo: B(0.09, 0.05, 0.12), color: 0x9fd8f0, y: 0.345, z: 0.1 },
+      ...toyWheels([0.1], 0.03, 0.2, 0.09),
+      { geo: B(0.3, 0.015, 0.12), color: 0x6e5236, y: 0.06 }, { geo: CY(0.012, 0.012, 0.2, 8), color: 0xc9ced4, y: 0.16 },
+    ]),
+  },
   pickaxe: {
     name: 'Iron Pickaxe', emoji: '⛏',
     desc: 'Mine ore blocks at the caves!',
@@ -157,7 +229,7 @@ export function setItemBar(inv, equipped) {
     return;
   }
   barEl.style.display = 'flex';
-  barEl.innerHTML = inv.map((id, i) => {
+  barEl.innerHTML = `<div title="Your backpack" style="font-size:22px;padding:0 4px;">🎒</div>` + inv.map((id, i) => {
     const spec = ITEM_CATALOG[id] || { name: id, emoji: '📦' };
     const on = equipped === id;
     return `<button data-id="${id}" type="button" style="
