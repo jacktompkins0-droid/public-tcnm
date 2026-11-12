@@ -325,6 +325,10 @@ export class Player {
 
   // every passenger car gets two rows of window seats, built once per car
   seatsFor(car) {
+    if (car.mini) {
+      if (!car._seats) car._seats = [{ x: 0, y: car.topY, z: 0 }];
+      return car._seats;
+    }
     if (!car.seat) return null;
     if (!car._seats) {
       const seats = [];

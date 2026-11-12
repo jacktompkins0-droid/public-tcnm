@@ -39,6 +39,7 @@ import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
 import { buildTelluride } from './telluride.js';
 import { buildMansion } from './mansion.js';
+import { buildJacksRailway } from './jacksrail.js';
 import { buildGlassMansions } from './glassmansions.js';
 import { buildRealCrossings } from './crossings.js';
 import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from './military.js';
@@ -52,7 +53,7 @@ import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
+import { initWorld, addTerrainTrack, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
 import { updateCulling, cullStats } from './gfx/cull.js';
 import { createAutoSpawner } from './spawner.js';
@@ -829,6 +830,8 @@ initWorld([mtnRoadPlan.table, tableWB, tableEB, tableShort, tableHigh,
   ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
   ...specialYards.flatMap(y => y.tables),
   ...sidings.map(s => s.table), tableHeart], riverTable, { dsRiver, dsCliff, dsMine: (() => { const q = dsRail.place.silverton.town(-80, 200); return { x: q[0], z: q[1], top: dsRail.place.silverton.y + 44, slope: 0.78, r: 60 }; })() });
+const jacksRail = buildJacksRailway(scene);
+addTerrainTrack(jacksRail.table);
 
 status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
@@ -6692,6 +6695,7 @@ function exitVegasWatch() {
 // --- Six Flags rides: hop onto a moving gondola / horse / coaster car ---------
 let fairRide = null;   // { ride, mount } while you're aboard a ride
 let badgesFx = null;   // badges.js, made on the first frame
+jacksRail.spawn(placeConsist);
 const _bw = new THREE.Vector3();
 
 function boardRide(ride) {
@@ -7057,6 +7061,25 @@ const hideoutFlappy = gameHideoutFx.createFlappy({ keys, toast });
 
 function enterEngineCab(entry) {
   const loco = entry.train.loco;
+  if (loco.mini) {
+    if (cabRoom) { cabRoom.remove(); cabRoom = null; }
+    loco.group.add(player.group);
+    player.riding = loco;
+    player.insideSeated = null;
+    player.group.visible = true;
+    player.group.position.set(0, loco.topY + 0.02, 0);
+    player.body.rotation.y = 0;
+    player.legL.rotation.x = -1.5;
+    player.legR.rotation.x = -1.5;
+    player.armL.rotation.x = -0.4;
+    player.armR.rotation.x = -0.4;
+    player.vel.set(0, 0, 0);
+    driveInRoom = false;
+    driveCam = 'chase';
+    rig.mode = 'chase';
+    rig.wantDist = 8;
+    return;
+  }
   if (cabRoom) cabRoom.remove();
   cabRoom = attachCabInterior(loco);
   loco.group.add(player.group);
@@ -7088,7 +7111,9 @@ function enterDrive(entry) {
   setMode('drive');
   enterEngineCab(entry);
   attachHeadlight(entry.train.loco);
-  toast('First person in the engine. WASD walks. Arrow keys run the throttle. C for outside.');
+  toast(entry.train.loco.mini
+    ? 'You are on the little train. W or Up to go. It runs to the mansion and all the way around Jack\'s Airport.'
+    : 'First person in the engine. WASD walks. Arrow keys run the throttle. C for outside.');
 }
 
 function exitDrive(jumping) {
@@ -8251,6 +8276,7 @@ window.addEventListener('keydown', (e) => {
       showTeleportMenu([
         ...friends,
         { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
+        { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
@@ -8333,7 +8359,9 @@ window.addEventListener('keydown', (e) => {
       }
     }
     if (e.code === 'KeyC') {
-      if (driveInRoom) {
+      if (train.loco.mini) {
+        toast('You sit on top of this little train. E hops off.');
+      } else if (driveInRoom) {
         leaveEngineCab();
         player.group.visible = false;
         driveCam = 'chase';
@@ -8574,6 +8602,13 @@ initTeleportMenu((name) => {
     hideTeleportMenu();
     player.spawn(mansionFx.mansionSpawn.x, mansionFx.mansionSpawn.z);
     toast('🏔 Welcome home to your Sky Mansion!');
+    return;
+  }
+  if (name === '✈ Jack\'s Airport') {
+    hideTeleportMenu();
+    warmTerrain(-3950, -3329);
+    player.spawn(-3920, -3289);
+    toast('Jack\'s Airport. The little trains run all the way around it. Walk up and press E.');
     return;
   }
   if (name === '🚁 The Helicopter') {
@@ -9558,7 +9593,7 @@ function scanInteractions() {
       }
       continue; // don't also offer normal drive/ride on the bullet
     }
-    if (!e.controller && !e.permanent && train.cars.some(c => c.isLoco)) {
+    if (!e.controller && (!e.permanent || e.garden) && train.cars.some(c => c.isLoco)) {
       // manual train: drive it (hop on even if it's rolling away!)
       const lp = train.loco.group.position;
       const d = Math.hypot(lp.x - _pw.x, lp.z - _pw.z);

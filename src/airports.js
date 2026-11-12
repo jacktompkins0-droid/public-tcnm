@@ -1457,6 +1457,17 @@ export function buildAirports(scene, airports) {
     field.updateMatrix();
     scene.add(field);
 
+    // solid ground under the WHOLE field — runway, hangar, terminal, and tower
+    if (ap.earth) {
+      const R = ap.earth;
+      const earth = staticMesh([
+        { geo: new THREE.CylinderGeometry(R + 6, R + 18, 2.5, 56), color: 0x6b5336, y: -1.4 },
+        { geo: new THREE.CylinderGeometry(R, R, 0.4, 56), color: 0x3c7a38, y: 0.02 },
+      ]);
+      earth.position.set(ap.x, gy, ap.z);
+      scene.add(earth);
+    }
+
     // runway edge + threshold lights, and a rotating beacon on the tower
     addRunwayLights(ap.x, gy, ap.z, yaw, { halfLen: 42 * S, halfWidth: 6.7 * S, spacing: 9 });
     const [tbx, tbz] = lw(ap.x, ap.z, yaw, 40 * S, -22 * S);

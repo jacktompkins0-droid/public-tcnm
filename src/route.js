@@ -750,6 +750,8 @@ export const AIRPORTS = [
   { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1250, yaw: 0.4 },
   { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
   { id: 'spaceport', name: 'Spaceport Airfield', x: 40, z: 2500, yaw: 0 },
+  // private strip a mile due north of Jack's Sky Mansion
+  { id: 'jacks', name: "Jack's Airport", x: -3950, z: -3329, yaw: 0, earth: 230 },
 ];
 
 // BIG public airports — the big cities plus the two mountain resorts. NPC
@@ -1070,6 +1072,8 @@ export const FLAT_PADS = [
   { x: 1780, z: -220, r: 90, y: 1.8 },   // Bandera Event Fairgrounds
   { x: 1540, z: -560, r: 48, y: 2.4 },   // Cookie Factory — south of the fairgrounds
   { x: 7620, z: 4080, r: 280, y: 18 },  // Billings — street, grain elevator, horse pasture, depot
+  // Jack's Airport. The flat middle covers the runway, hangar, terminal, and the little loop.
+  { x: -3950, z: -3329, r: 480, y: 16 },
 ];
 
 // lakes up in the northwoods — terrain dips under them, water on top

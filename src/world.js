@@ -32,6 +32,13 @@ export function initWorld(trackTables, riverTable, extra = {}) {
   buildTrackGrid();
   buildDsClear();
 }
+
+export function addTerrainTrack(table) {
+  if (table && !tracks.includes(table)) {
+    tracks.push(table);
+    buildTrackGrid();
+  }
+}
 // the Durango & Silverton's river (dsriver.js): { table, halfW, pool, cliff, lake }. The ground is cut down to
 // its bed, a cliff stands behind the pool its waterfall drops into, and nothing is planted in it.
 let dsr = null;

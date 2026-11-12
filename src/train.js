@@ -23,6 +23,7 @@ export class Train {
     this.maxBrake = opts.maxBrake ?? 1.4;
     this.maxSpeed = opts.maxSpeed ?? 18;
     this.isPlayerTrain = !!opts.isPlayerTrain;
+    const gap = opts.couplerGap ?? COUPLER_GAP;
 
     // distance from train front to each car's center
     this.carOffsets = [];
@@ -30,10 +31,10 @@ export class Train {
     let total = 0;
     for (const car of cars) {
       this.carOffsets.push(off + car.length / 2);
-      off += car.length + COUPLER_GAP;
-      total += car.length + COUPLER_GAP;
+      off += car.length + gap;
+      total += car.length + gap;
     }
-    this.length = total - COUPLER_GAP;
+    this.length = total - gap;
     this.driverAngle = 0;
     this.place();
   }
@@ -290,7 +291,7 @@ export function emitSmoke(pool, train, dt, working) {
   _stackWorld.copy(loco.stack);
   loco.group.localToWorld(_stackWorld);
   _vel.set((Math.random() - 0.5) * 0.6, steam ? 3.2 : 2.2, (Math.random() - 0.5) * 0.6);
-  const size = steam ? 0.85 : 0.55;
+  const size = (steam ? 0.85 : 0.55) * (loco.mini ? 0.2 : 1);
   // white steam for steamers, sooty grey exhaust for diesels
   pool.spawn(_stackWorld, _vel, size * (0.8 + Math.random() * 0.5), steam ? 2.4 : 1.7, steam ? 1 : 0.3 + Math.random() * 0.12);
 }
