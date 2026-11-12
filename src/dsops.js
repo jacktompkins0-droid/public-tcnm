@@ -321,28 +321,42 @@ export function createDsOps(host) {
       t.onLine = false; t.arr = now; t.inAt = now; t.where = 'at the Durango platform, letting people off';
       say(t.name, 'in at Durango.');
       yield* wait(T_UNLOAD);
-      // off the line and onto the loop's arriving leg: the platform track is free again as soon as the last
-      // coach is clear. If the yard is still busy with the train before, this one waits there, out of the way.
+      // Off the platform first, so a train that is ready can leave. Then wait on the
+      // arriving leg — not on the lead — until nothing is still standing there to go.
+      // Rolling in early left this train across the way out and the others could not leave.
       yield* take(t, ['D:leg']);
-      t.where = 'running round the loop into the Durango yard';
       const off = sPt(P, rail.place.durango.legIn) + u.train.length + 25;
-      if (tryTake(t, ['D:loop', 'D:lead'])) { yield* drive(u, off, V.loop, { pass: true }); give(t, ['D:plat']); }
-      else {
-        yield* drive(u, off, V.loop);
-        give(t, ['D:plat']);
+      yield* drive(u, off, V.loop, { pass: true });
+      give(t, ['D:plat']);
+      let parked = false;
+      while (!parked) {
         t.where = 'waiting on the loop for the yard to be ready';
+        yield* until(() => !departureOnLead(t) && !yardBusy && free(t, ['D:loop', 'D:lead']));
         yield* take(t, ['D:loop', 'D:lead']);
         t.where = 'running round the loop into the Durango yard';
+        const spot = P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20);
+        const got = yield* drive(u, spot, V.loop, { gap: 8 });
+        parked = got || Math.abs(u.train.sFront - spot) < 30;
+        if (!parked) {
+          give(t, ['D:loop', 'D:lead']);
+          yield* drive(u, off, V.loop, { pass: true });
+          yield* wait(6);
+        }
       }
-      // (with three trains made up for the morning the lead is full that far back: it stops close behind the last of them)
-      yield* drive(u, P.L - ((leadBusy() ? X_SPOT_BEHIND : X_SPOT) - 20), V.loop, { gap: 8 });
       give(t, ['D:leg']);
       t.at = j; t.trk = null; t.where = 'in the Durango yard';
       return true;
     }
-    // the freight: through the platform track without stopping, round the circle and straight into its own track
+    // the freight: through the platform track without stopping, but only once the lead is clear
+    // of trains that still have to leave. Then round the circle and straight into its own track.
     const need = ['D:plat', 'D:leg', 'D:loop', 'D:lead'];
-    if (!tryTake(t, need)) { yield* drive(u, home, t.v); say('Durango', `${t.name}, hold above the town.`); yield* take(t, need); }
+    if (!tryTake(t, need) || departureOnLead(t) || yardBusy) {
+      if (keys.get('D:plat') === t) give(t, need);
+      yield* drive(u, home, t.v);
+      say('Durango', `${t.name}, hold above the town.`);
+      yield* until(() => !departureOnLead(t) && !yardBusy && free(t, need));
+      yield* take(t, need);
+    }
     yield* drive(u, sPt(P, rail.at(rail.platS.mid)), t.v * 0.7, { pass: true });
     give(t, [blk, a + ':' + t.trk]);
     t.onLine = false; t.arr = now; t.inAt = now; t.where = 'running round the loop into the Durango yard';
@@ -398,6 +412,13 @@ export function createDsOps(host) {
   const dIn = () => rail.durangoIn(HOME_D + 60, {});
   const sOnOut = (x) => sPt(dOut(), rail.leadAt(x));
   const leadBusy = () => Object.values(svc).some((t) => t.madeUp);
+  // a train still has to leave the yard: made up on the lead, backing out to the foot, or rolling up to the platform
+  const departureOnLead = (t) => Object.values(svc).some((o) => {
+    if (o === t) return false;
+    if (o.madeUp || o.ready) return true;
+    if (o.where === 'pulling up to the Durango platform') return true;
+    return o.active && o.at === 0 && !o.onLine && keys.get('D:foot') === o;
+  });
   const yardJobs = [];
   let yardBusy = null;
   const SW = () => unitOf('SW1');
