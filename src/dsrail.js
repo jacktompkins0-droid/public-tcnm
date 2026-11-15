@@ -287,6 +287,7 @@ export function buildDsRail() {
 
   const R = {
     cliffK: HIGH_LINE.k, highLine: HIGH_LINE,
+    jackS: ruler.closestS(-6506, -2114),          // Jack's Station: every passenger train stops here (jackmansion.js)
     HALTS, PASS_HALF, sA, sOutD, sInD, SWITCH_BACK, xT1, X_IN, X_OUT, yard, lay, place, ruler, at, dirAt, leadAt, silAt,
     sil: { A_S1, A_S2, A_THROAT, A_CURVE, A_FEND, STREET, TAIL, WYE_R, aTail, curveLen: CURVE_TURN * CURVE_R, LADDER: 25, LADDER_CURVE: LAD.b },
     platS: { in: SWITCH_BACK + PLAT_IN, out: SWITCH_BACK + PLAT_OUT, mid: SWITCH_BACK + DS_PLATFORM },

@@ -1032,6 +1032,8 @@ export const FLAT_PADS = [
   { x: -13742, z: -3965, r: 100, y: 88.0 },
   { x: -13769, z: -4029, r: 100, y: 88.0 },
   { x: -4904, z: -1359, r: 17, y: 47.9 }, // durango: the track cars' turntable
+  { x: -6500, z: -1988, r: 78, y: 90 },   // Jack's Mansion: the level top above Jack's Station
+  { x: -6500, z: -1968, r: 26, y: 88.6 }, // …and the hollow its swimming pool sits in (hidden under the terrace)
   { x: -13092, z: -3867, r: 17, y: 87.1 }, // silverton: the track cars' turntable
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal

@@ -34,7 +34,7 @@ export function createDsOps(host) {
   const haltOf = Object.fromEntries(HALTS.map((h) => [h.id, h]));
   const V = { line: host.cruise || 11.5, yard: 6, loop: 8, wye: 5, plat: 6 };
   const HOME_D = rail.SWITCH_BACK + 440;           // where a train coming down waits if Durango is not ready for it
-  const T_DEP = 120, T_FIRST = 300, T_FOLLOW = 300, T_SIL_BACK = 360, T_SIL_LEAVE = 600, T_HALT = 25, T_UNLOAD = 40;
+  const T_DEP = 120, T_FIRST = 300, T_FOLLOW = 300, T_SIL_BACK = 360, T_SIL_LEAVE = 600, T_HALT = 25, T_UNLOAD = 40, T_JACK = 20;
   const T_AHEAD = 300;                             // the night freight is home this long before the first morning train leaves
   const T_STAY = 600;                              // (the sky held still) how long the freight is unloaded at Silverton
   const T_ASM = 250;                               // putting the freight together again at Silverton takes about this long
@@ -200,7 +200,12 @@ export function createDsOps(host) {
   function* take(owner, names) { while (!tryTake(owner, names)) yield; }
   // The Durango platform track, for a train about to go up. Not while a train is already on its way down the last
   // stretch: that one needs the platform to arrive at, and this one would need the stretch it is on to leave by.
-  function* takePlat(t) { yield* until(() => { const o = keys.get('blk0'); return !(o && o !== t && o.dir < 0) && tryTake(t, ['D:plat', 'D:foot']); }); }
+  // A train that has come down as far as Rockwood goes in first, when there is room for it: the one waiting to
+  // leave stays on the yard lead until it is in and clear of the platform.
+  const leadFull = () => svc.third.madeUp || Object.values(svc).filter((o) => o.madeUp).length >= 3;   // no room on the lead behind the third train's place
+  // (When the lead is full the trains waiting to leave go first: that is what makes the room.)
+  const downWaiting = (t) => !leadFull() && Object.values(svc).some((o) => o !== t && o.onLine && o.dir < 0 && o.at === 1);
+  function* takePlat(t) { yield* until(() => { const o = keys.get('blk0'); return !(o && o !== t && o.dir < 0) && !downWaiting(t) && tryTake(t, ['D:plat', 'D:foot']); }); }
   const give = (owner, names) => { for (const n of names) if (keys.get(n) === owner) keys.delete(n); };
   const pass = (from, to, names) => { for (const n of names) if (keys.get(n) === from) keys.set(n, to); };
   const sPt = (P, q) => P.closestS(q[0], q[2]);
@@ -238,7 +243,14 @@ export function createDsOps(host) {
     if (t.holdUp && d > 0 && j === 4 && t.holdUp()) return null;        // (the early train waits at Needleton for the special to come down past it)
     // Into Durango only when the platform track is free: a train standing there to go up needs this stretch to
     // leave by, so one coming down waits at Rockwood, not out on the line above the town.
-    if (d < 0 && j === 0) { const o = keys.get('D:plat'); if (o && o !== t) return null; }
+    if (d < 0 && j === 0) {
+      const o = keys.get('D:plat');
+      if (o && o !== t) return null;
+      // ...and only when it can get right through to somewhere to stand: the loop's arriving leg free, and room on
+      // the yard lead (a train stopped part-way would shut the platform, and nothing could leave to make room)
+      if (!free(t, ['D:leg'])) return null;
+      if (t.kind === 'freight' ? !free(t, ['D:loop', 'D:lead']) : leadFull()) return null;
+    }
     if (t.holdDown && d < 0 && j === 0 && t.holdDown()) return null;   // (the early train waits at the last halt while the morning's trains come out)
     let trk = null;
     if (haltOf[b]) {
@@ -256,7 +268,12 @@ export function createDsOps(host) {
       trk = pickTrack(t, b);
       if (trk == null) return null;
       need.push(b + ':' + trk);
-    } else if (b === 'silverton' && !silvertonCanTake(t)) return null;
+    } else if (b === 'silverton') {
+      if (!silvertonCanTake(t)) return null;
+      // only when there is a station track for it: a train waiting outside for one would be standing on the
+      // stretch that the trains inside need to leave by
+      if (t.kind === 'freight' ? !free(t, ['S:st3']) : ![1, 2, 3].some((k) => free(t, ['S:st' + k]))) return null;
+    }
     if (i === 4) need.push('S:throat');             // leaving Silverton: the way out through its switches
     if (!tryTake(t, need)) return null;
     if (b === 'silverton' && t.kind === 'freight') silFreight = t;
@@ -264,6 +281,16 @@ export function createDsOps(host) {
   }
   // one stretch of the line: from the place this service is at to the next one up (d = 1) or down (-1).
   // Returns true if the train stopped at the end of it, false if it was handed the next stretch on the move.
+  // Jack's Station, between Durango and Rockwood: every passenger train stops there, its middle at the platform
+  function* jackStop(t, u, P) {
+    if (t.kind !== 'pass' || rail.jackS == null) return;
+    const s = sPt(P, rail.at(rail.jackS)) + u.train.length / 2;
+    if (s <= u.train.sFront + 5) return;
+    yield* drive(u, s, t.v);
+    const w = t.where; t.where = "at Jack's Station"; t.atJack = true;
+    yield* wait(T_JACK);
+    t.atJack = false; t.where = w;
+  }
   function* hop(t, d) {
     const i = t.at, j = i + d, a = ST[i], b = ST[j], u = unitT(t);
     const blk = 'blk' + Math.min(i, j), Ha = haltOf[a], Hb = haltOf[b];
@@ -285,6 +312,7 @@ export function createDsOps(host) {
         if (d > 0) give(t, ['D:plat', 'D:foot']);
         else { give(t, ['S:throat', 'S:tail', 'S:st1', 'S:st2', 'S:st3']); if (silFreight === t) silFreight = null; }
       }
+      if (blk === 'blk0' && d > 0) yield* jackStop(t, u, P);
       const job = d > 0 && t.work ? t.work[b] : null, L = u.train.length;
       const stop = job === 'setout' ? sPt(P, rail.at(Hb.sw - 8)) : job === 'pickup' ? sPt(P, rail.at(Hb.sw + 8)) + L : sPt(P, rail.at(Hb.s + d * 62));
       let g2 = null;
@@ -323,6 +351,8 @@ export function createDsOps(host) {
     onto(u, P);
     t.where = 'coming down to Durango';
     const home = sPt(P, rail.at(HOME_D));
+    yield* jackStop(t, u, P);
+    t.where = 'coming down to Durango';
     yield* drive(u, home - 240, t.v, { pass: true });
     if (t.kind === 'pass') {
       if (!tryTake(t, ['D:plat'])) { yield* drive(u, home, t.v); say('Durango', `${t.name}, hold above the town.`); yield* take(t, ['D:plat']); }
@@ -336,15 +366,13 @@ export function createDsOps(host) {
       yield* take(t, ['D:leg']);
       t.where = 'running round the loop into the Durango yard';
       const off = sPt(P, rail.place.durango.legIn) + u.train.length + 25;
-      // Stay on the arriving leg until every train that still has to leave is off the lead.
-      // Rolling in early left this train across the way out.
-      const blocked = () => departureOnLead(t) || yardBusy;
-      if (!blocked() && tryTake(t, ['D:loop', 'D:lead'])) { yield* drive(u, off, V.loop, { pass: true }); give(t, ['D:plat']); }
+      const full = leadFull;
+      if (!full() && tryTake(t, ['D:loop', 'D:lead'])) { yield* drive(u, off, V.loop, { pass: true }); give(t, ['D:plat']); }
       else {
         yield* drive(u, off, V.loop);
         give(t, ['D:plat']);
         t.where = 'waiting on the loop for the yard to be ready';
-        yield* until(() => !blocked() && tryTake(t, ['D:loop', 'D:lead']));
+        yield* until(() => !full() && tryTake(t, ['D:loop', 'D:lead']));
         t.where = 'running round the loop into the Durango yard';
       }
       // (with three trains made up for the morning the lead is full that far back: it stops close behind the last of them)
@@ -355,13 +383,7 @@ export function createDsOps(host) {
     }
     // the freight: through the platform track without stopping, round the circle and straight into its own track
     const need = ['D:plat', 'D:leg', 'D:loop', 'D:lead'];
-    if (!tryTake(t, need) || departureOnLead(t) || yardBusy) {
-      if (keys.get('D:plat') === t) give(t, need);
-      yield* drive(u, home, t.v);
-      say('Durango', `${t.name}, hold above the town.`);
-      yield* until(() => !departureOnLead(t) && !yardBusy && free(t, need));
-      yield* take(t, need);
-    }
+    if (!tryTake(t, need)) { yield* drive(u, home, t.v); say('Durango', `${t.name}, hold above the town.`); yield* take(t, need); }
     yield* drive(u, sPt(P, rail.at(rail.platS.mid)), t.v * 0.7, { pass: true });
     give(t, [blk, a + ':' + t.trk]);
     t.onLine = false; t.arr = now; t.inAt = now; t.where = 'running round the loop into the Durango yard';
@@ -417,13 +439,6 @@ export function createDsOps(host) {
   const dIn = () => rail.durangoIn(HOME_D + 60, {});
   const sOnOut = (x) => sPt(dOut(), rail.leadAt(x));
   const leadBusy = () => Object.values(svc).some((t) => t.madeUp);
-  // a train still has to leave: made up on the lead, ready at the foot, or still pulling up to the platform
-  const departureOnLead = (t) => Object.values(svc).some((o) => {
-    if (o === t) return false;
-    if (o.madeUp || o.ready) return true;
-    if (o.where === 'pulling up to the Durango platform') return true;
-    return o.active && o.at === 0 && !o.onLine && keys.get('D:foot') === o;
-  });
   const yardJobs = [];
   let yardBusy = null;
   const SW = () => unitOf('SW1');
@@ -551,7 +566,12 @@ export function createDsOps(host) {
   function* yardmaster() {
     for (;;) {
       if (!yardJobs.length) { yield; continue; }
-      const job = yardJobs.shift();
+      // A train already standing on the lead is dealt with first (its job holds the lead). Any other job waits,
+      // still in the list, until the lead and loop are free: taking a job off the list and then waiting for the
+      // lead let an arriving train slip onto it, and then neither could go on.
+      let k = yardJobs.findIndex((j) => j.holder && keys.get('D:lead') === j.holder);
+      if (k < 0) { if (!free('yard', ['D:lead', 'D:loop'])) { yield; continue; } k = 0; }
+      const job = yardJobs.splice(k, 1)[0];
       yardBusy = job.text;
       note(job.text);
       if (job.holder) pass(job.holder, 'yard', ['D:lead', 'D:loop']);
@@ -820,10 +840,9 @@ export function createDsOps(host) {
   svc.early.departAt = () => svc.early.atPlat + 75;
   svc.early.backAt = () => now;
   svc.early.leaveAt = () => svc.early.turnedAt + 90;
-  // If it is ever still out when the day begins, it waits at Rockwood until the morning's trains have left the platform.
+  // (A train still out when the day begins is let in first: see takePlat.)
   // The early train, following the special up, waits at Needleton until the special has come back down past it.
   svc.early.holdUp = () => { const S = svc.special; return S.active && (S.onLine || S.at === 4) && (S.dir > 0 || S.at === 4); };
-  svc.early.holdDown = () => [svc.steam, svc.diesel, svc.third].some((t) => t.go || (t.active && t.left.durango == null));
   // where everything stands when the game starts: early morning, both trains made up on the yard lead, the
   // freight home on track 1, a car of supplies in two of the three sidings, last night's empties at Silverton
   {
@@ -858,7 +877,6 @@ export function createDsOps(host) {
       mkSvc({ id: 'mixed', name: 'Silverton train', kind: 'pass', engine: 'E486', engineName: 'No. 486', at: 4, st: 1, turned: true, where: 'at Silverton for the night' });
       keys.set('S:st1', svc.mixed);
       svc.mixed.leaveAt = () => now; svc.mixed.backAt = () => now; svc.mixed.departAt = () => now;
-      svc.mixed.holdDown = svc.early.holdDown;           // it too keeps out of Durango until the morning's trains have left
       run('mixed', silvertonService(svc.mixed));
     }
     mkUnit([blocks.SW2], F3, thrS(3) + SW2_PARK);

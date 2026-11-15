@@ -108,6 +108,7 @@ import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
+import { buildJackMansion } from './jackmansion.js';
 import { buildGameHideout } from './gamehideout.js';
 import { buildGolf } from './golf.js';
 import { buildKarting } from './karting.js';
@@ -1084,6 +1085,7 @@ const galvestonFx = buildGalveston(scene);
 const aspenFx = buildAspen(scene);
 status('Stringing the cable to Jack\'s Aspen Lodge…'); await breathe();
 const aspenMansionFx = buildAspenMansion(scene);
+const jackMansionFx = buildJackMansion(scene, dsRail);                 // Jack's Mansion and Jack's Station, above the D&S
 status('Powering up the secret game hideout…'); await breathe();
 const gameHideoutFx = buildGameHideout(scene);
 status('Mowing the fairways at Maroon Creek…'); await breathe();
@@ -8304,6 +8306,7 @@ window.addEventListener('keydown', (e) => {
       showTeleportMenu([
         ...friends,
         { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
+        { name: '🏡 Jack\'s Mansion', state: 'above the Durango line' },
         { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
@@ -8638,6 +8641,13 @@ initTeleportMenu((name) => {
     warmTerrain(-3950, -3329);
     player.spawn(-3920, -3289);
     toast('Jack\'s Airport. The little trains run all the way around it. Walk up and press E.');
+    return;
+  }
+  if (name === '🏡 Jack\'s Mansion') {
+    hideTeleportMenu();
+    warmTerrain(jackMansionFx.door.x, jackMansionFx.door.z);
+    player.spawn(jackMansionFx.door.x, jackMansionFx.door.z);
+    toast('Jack\'s Mansion. The stair down goes to Jack\'s Station. Every passenger train stops there.');
     return;
   }
   if (name === '🚁 The Helicopter') {
@@ -9090,6 +9100,12 @@ function scanInteractions() {
     const b = aspenMansionFx.bed;
     const d = Math.hypot(b.point.x - _pw.x, b.point.z - _pw.z);
     if (d < 4.5 && d < bestD) { bestD = d; nearestAction = { label: '🛏 Press E — get in bed', go: () => boardRide(b) }; }
+  }
+  // 🟡 the arcade machine in Jack's Mansion game room
+  {
+    const p = jackMansionFx.arcadePoint;
+    const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
+    if (d < 3 && d < bestD) { bestD = d; nearestAction = { label: '🟡 Press E — play PAC-MAN!', go: () => aspenArcade.open() }; }
   }
   // 🟡 the lodge Pac-Man cabinet — play a game!
   {
@@ -10753,6 +10769,7 @@ function frame() {
   if (nearSpot(mansionFx.mansionSpawn.x, mansionFx.mansionSpawn.z)) mansionFx.update(dt);
   if (nearPlaces(glassMansionsFx)) glassMansionsFx.update(dt);
   if (nearSpot(aspenMansionFx.bowlingPoint.x, aspenMansionFx.bowlingPoint.z)) aspenMansionFx.update(dt);
+  jackMansionFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
@@ -11268,7 +11285,7 @@ window.TCNM = {
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,
-  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay,
+  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx,
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
