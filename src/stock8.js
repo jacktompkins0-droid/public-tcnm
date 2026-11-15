@@ -118,6 +118,19 @@ function buildThemeDomeCar({ body = SILVER, dome = GLASS } = {}) {
 // 35 THEMATED CONSIST BUILDERS
 // =============================================================================
 const T = {
+  amtrakfreight: {
+    id: 'amtrakfreight', name: 'Amtrak Freight', desc: 'Blue six-axle freight diesel No. 160, white and red stripes', color: '#1c3d82',
+    make: () => {
+      const eng = buildRoadDiesel({ length: 15.4, bogieSpacing: 10.4, axles: 6, wheelbase: 3.7, cab: 'wide', style: 'modern', stripe: false, amtrak: true, color: 0x1c3d82, accent: 0xf4f6f8, sill: 0xf4f6f8, roof: 0x122848, rail: 0xc5ccd4, number: '160' });
+      return [eng, buildBoxcar(0x1c3d82), buildGondola(0x2a3140), buildTankCar(0x1c3d82), buildFlatCar({ deck: 0x6b4f2e }), buildCaboose(0x1c3d82)];
+    },
+    opts: { maxAccel: 0.5, maxBrake: 1.4, maxSpeed: 20 }, cruise: 16,
+  },
+  amtrakswitch: {
+    id: 'amtrakswitch', name: 'Amtrak Switcher', desc: 'Short blue yard engine No. 16, white and red stripes', color: '#1c3d82',
+    make: () => [buildRoadDiesel({ length: 10.6, bogieSpacing: 6.2, cab: 'end', stripe: false, amtrak: true, color: 0x1c3d82, accent: 0xf4f6f8, sill: 0xf4f6f8, roof: 0x122848, rail: 0xc5ccd4, number: '16' })],
+    opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 12 }, cruise: 8,
+  },
   // ---- new trains on the smooth high-speed body and the real engine bodies ----
   comet: {
     id: 'comet', name: 'Midnight Comet', desc: '🚄 Fast night train: navy with a gold line', color: '#14213d', mainOnly: true,

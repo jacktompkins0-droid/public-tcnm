@@ -68,9 +68,9 @@ function fourParts(parts, ax, at, lo, hi, silver) {
 
 // ---------- the painted sides (one set of pictures for each colour scheme) ----------
 function hoodSpec(o, zR, zCR) {
-  const { color, accent, number, stripe, whisker, top, four } = o;
+  const { color, accent, number, stripe, whisker, top, four, amtrak } = o;
   return {
-    key: ['road-hood2', color, accent, stripe, whisker, four, top && top.color, zR, number].join('|'), z0: zR, z1: zCR, y0: Y_DECK, y1: Y_HOOD, px: 2048, noLining: true,
+    key: ['road-hood2', color, accent, stripe, whisker, four, amtrak, top && top.color, zR, number].join('|'), z0: zR, z1: zCR, y0: Y_DECK, y1: Y_HOOD, px: 2048, noLining: true,
     paint(g, { X, Y, M, W, H, rect }) {
       g.fillStyle = hex(color); g.fillRect(0, 0, W, H);
       if (top) {                                                   // the top of the hood in a second colour, a thin line under it
@@ -78,6 +78,14 @@ function hoodSpec(o, zR, zCR) {
         g.fillStyle = hex(accent); g.fillRect(...rect(zR, zCR, top.y - 0.05, top.y));
       }
       if (stripe) { g.fillStyle = hex(accent); g.fillRect(...rect(zR, zCR, 1.74, 2.04)); }
+      if (amtrak) {
+        g.fillStyle = '#f4f6f8'; g.fillRect(...rect(zR, zCR, 2.08, 2.34));
+        g.fillStyle = '#d0121c'; g.fillRect(...rect(zR, zCR, 1.80, 2.05));
+        g.fillStyle = '#f4f6f8'; g.fillRect(...rect(zR, zCR, 1.36, 1.48));
+        g.fillStyle = '#f4f6f8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '800 150px "Helvetica Neue", Arial, sans-serif';
+        g.fillText('AMTRAK', X((zR + zCR) / 2 + 0.6), Y(2.62));
+      }
       if (whisker) { g.fillStyle = hex(accent); g.fillRect(...rect(zR, zCR, WHISK - 0.06, WHISK + 0.06)); }      // one thin line the length of the hood
       if (four) fourStripes(g, rect, zR, zCR, accent, Y_HOOD);
       // radiator intake grilles at the back, high up
@@ -129,7 +137,7 @@ function hoodSpec(o, zR, zCR) {
       g.strokeStyle = 'rgba(20,18,16,0.16)'; g.lineWidth = 2;
       for (let x = X(zR + 0.35); x < X(zR + 2.3); x += 17) { g.beginPath(); g.moveTo(x, Y(2.3)); g.lineTo(x, Y(2.3 - 0.25 - ((x * 7) % 5) * 0.08)); g.stroke(); }
       // road number, small, near the back (an engine with a cab-side plate carries it there instead)
-      if (!whisker && !four) {
+      if (!whisker && !four && !amtrak) {
         g.fillStyle = hex(stripe ? color : accent); g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = '800 34px "Helvetica Neue", Arial, sans-serif';
         g.fillText(number, X(zR + 1.3), Y(1.89));
@@ -145,12 +153,17 @@ function hoodSpec(o, zR, zCR) {
   };
 }
 function cabSpec(o, zCR, zCF) {
-  const { color, accent, number, stripe, whisker, four } = o;
+  const { color, accent, number, stripe, whisker, four, amtrak } = o;
   return {
-    key: ['road-cab2', color, accent, stripe, whisker, four, number].join('|'), z0: zCR, z1: zCF, y0: Y_DECK, y1: Y_CAB, px: 512, noLining: true,
+    key: ['road-cab2', color, accent, stripe, whisker, four, amtrak, number].join('|'), z0: zCR, z1: zCF, y0: Y_DECK, y1: Y_CAB, px: 512, noLining: true,
     paint(g, { X, Y, M, W, H, rect }) {
       g.fillStyle = hex(color); g.fillRect(0, 0, W, H);
       if (stripe) { g.fillStyle = hex(accent); g.fillRect(...rect(zCR, zCF, 1.74, 2.04)); }
+      if (amtrak) {
+        g.fillStyle = '#f4f6f8'; g.fillRect(...rect(zCR, zCF, 2.08, 2.34));
+        g.fillStyle = '#d0121c'; g.fillRect(...rect(zCR, zCF, 1.80, 2.05));
+        g.fillStyle = '#f4f6f8'; g.fillRect(...rect(zCR, zCF, 1.36, 1.48));
+      }
       if (four) fourStripes(g, rect, zCR, zCF, accent, Y_CAB);
       // the sliding side window: two panes in a bright frame
       const [x, y, w, h] = rect(zCR + 0.5, zCF - 0.42, 2.6, 3.2);
@@ -167,10 +180,14 @@ function cabSpec(o, zCR, zCF) {
         g.strokeStyle = '#d9b44a'; g.lineWidth = 5; g.strokeRect(px + 3, py + 3, pw - 6, ph - 6);
         g.fillStyle = '#e6c35a'; g.font = '800 54px "Helvetica Neue", Arial, sans-serif';
         g.fillText(number, px + pw / 2, py + ph / 2 + 3, pw - 22);
-      } else {
+      } else if (!amtrak) {
         g.fillStyle = four ? '#17181b' : hex(stripe ? color : accent);
         g.font = '800 62px "Helvetica Neue", Arial, sans-serif';
         g.fillText(number, X((zCR + zCF) / 2), Y(four ? 2.4 : stripe ? 1.89 : 2.2));
+      } else {
+        g.fillStyle = '#f4f6f8';
+        g.font = '800 70px "Helvetica Neue", Arial, sans-serif';
+        g.fillText(number, X((zCR + zCF) / 2), Y(2.52));
       }
       g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 2; g.strokeRect(1, 1, W - 2, H - 2);
       // maker's plate low on the cab, a small plate by the door edge
@@ -181,6 +198,33 @@ function cabSpec(o, zCR, zCF) {
       g.fillStyle = dirt; g.fillRect(0, Y(1.75), W, Y(Y_DECK) - Y(1.75));
     },
   };
+}
+
+// the Amtrak arrow: three white swooshes, the same mark as on the pictures
+let _amtrakArrow = null;
+function amtrakArrowMesh() {
+  if (!_amtrakArrow) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+    const g = c.getContext('2d');
+    g.clearRect(0, 0, 256, 160);
+    g.strokeStyle = '#f6f7f9'; g.lineWidth = 16; g.lineCap = 'round'; g.lineJoin = 'round';
+    for (let i = 0; i < 3; i++) {
+      const y = 28 + i * 40;
+      g.beginPath(); g.moveTo(28, y + 34); g.quadraticCurveTo(130, y - 18, 228, y + 6); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    _amtrakArrow = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
+  }
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.58), _amtrakArrow);
+  return m;
+}
+// white over red, bent into a shallow V on a flat nose
+function amtrakNoseV(parts, z, halfW) {
+  const run = halfW * 0.9, drop = 0.34, len = Math.hypot(run, drop), ang = Math.atan2(drop, run);
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(len, 0.18, 0.025), color: 0xf4f6f8, x: s * run / 2, y: 2.28 - drop / 2, z, rz: s * ang });
+    parts.push({ geo: B(len, 0.13, 0.025), color: 0xd0121c, x: s * run / 2, y: 2.06 - drop / 2, z: z + 0.004, rz: s * ang });
+  }
 }
 
 // o: { length = 12, bogieSpacing = 8, color, accent, stripe = true, cab = 'standard', axles = 4, number }
@@ -196,7 +240,7 @@ export function buildRoadDiesel(o = {}) {
   const zN = half - 0.78, zR = -half + 0.78;             // front of the nose, back of the long hood
   const endCab = o.cab === 'end';                         // a yard switcher: the cab at the very end, no short hood
   const zCF = zN - (endCab ? 0.02 : 1.62), zCR = zCF - 2.0;                // front and back walls of the cab
-  const scheme = { color, accent, number, stripe, whisker, four, top: o.top };
+  const scheme = { color, accent, number, stripe, whisker, four, top: o.top, amtrak: !!o.amtrak };
   const group = new THREE.Group();
   const wheels = [];
   const parts = [];
@@ -279,6 +323,7 @@ export function buildRoadDiesel(o = {}) {
     }
     parts.push({ geo: B(0.6, 0.3, 0.05), color: 0x0c0e11, y: 2.1, z: zN + 0.01 });
     parts.push({ geo: B(0.62, 1.5, 0.03), color: mix(color, 0x000000, 0.2), x: 0, y: 2.05, z: zN + 0.012 });           // nose door (outline shade)
+    if (o.amtrak) amtrakNoseV(parts, zN + 0.02, CW);
   } else {
     // the short hood, and the cab's front wall above it: two windshields, a door each side
     parts.push({ geo: sweepGeo([[HH, Y_DECK], ...both(NOSE_TOP), [-HH, Y_DECK]], zCF, zN, inside), color });
@@ -294,6 +339,7 @@ export function buildRoadDiesel(o = {}) {
     }
     if (!whisker) parts.push({ geo: C(0.2, 0.03, 16), color: 0x15171a, x: 0.5, y: 2.1, z: zN + 0.03, rx: Math.PI / 2 });   // hand-brake wheel
     if (!endCab) for (const s of [-1, 1]) parts.push({ geo: B(0.24, 0.05, 0.3), color: STEEL, x: s * 0.5, y: Y_NOSETOP + 0.01, z: zN - 0.4 });   // sand hatches
+    if (o.amtrak && endCab) amtrakNoseV(parts, zN + 0.02, HH);
   }
   if (four) {
     // silver and the four lines carried round the back of the hood, the cab's end walls and the short hood
@@ -436,6 +482,11 @@ export function buildRoadDiesel(o = {}) {
     const b = numberBoard(number, 0.4, 0.2);
     b.position.set(sd * 0.5, 3.62, zCF + 0.035);
     group.add(b);
+  }
+  if (o.amtrak) {
+    const mark = amtrakArrowMesh();
+    mark.position.set(0, wide ? 2.58 : 2.32, wide ? zN - 0.22 : zN + 0.05);
+    group.add(mark);
   }
   const truck = { heavy: true, wheelbase: wb, axles: six ? 3 : 2 };
   addRealBogie(group, wheels, tz, 0.45, truck);
