@@ -32,6 +32,7 @@ export function buildLamy(scene, table, env) {
   K.fence(S, F, -30, -9, 30, -9);
   K.ground(S, F, -30, -8.8, 30, 4.1, 'dirt', 0xc9b594);
   const site = S.build(scene, addBlocker);
+  site.group.traverse((o) => { if (o.isMesh) { o.userData.noCull = true; o.__noCull = true; } });
 
   // ---- the rail car you can stay in: on its own short track behind the depot ----
   const group = new THREE.Group(); scene.add(group);

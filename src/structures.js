@@ -162,6 +162,7 @@ export function buildStations(scene, stationDefs) {
     addNightLamp(lampInfo.x, heightAt(lampInfo.x, lampInfo.z) + 4.3, lampInfo.z, 0xfff0c0, 1.8);
 
     scene.add(group);
+    group.traverse((o) => { if (o.isMesh) { o.userData.noCull = true; o.__noCull = true; } });
     stations.push({ name: st.name, state: st.state, s, x: info.x, z: info.z, table });
   }
   return stations;

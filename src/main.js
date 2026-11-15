@@ -51,7 +51,7 @@ import { buildFarm } from './farm.js';
 import { buildFarmLoco, buildGrainHopper, buildHayFlat, buildMilkTank } from './farmstock.js';
 import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
-import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats } from './track.js';
+import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats, warmTrack } from './track.js';
 import { createConnectors } from './connectors.js';
 import { initWorld, addTerrainTrack, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
@@ -11326,6 +11326,10 @@ showHowTo(0);
 
 // every older-style city building, folded into a few meshes per neighbourhood
 const cityBatch = batchCityStatics(scene);
+
+// Bandera and Lamy: rails and ties are ready before the first frame, not streamed in after you arrive
+warmTrack(1650, -150, 420, 70);
+warmTrack(450, -257, 420, 70);
 
 // debug handle (open the browser console and poke around)
 // the work room in Jack's Mansion: live cameras, maps, radio, schedule (made last: it reads everything else)

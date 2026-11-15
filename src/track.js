@@ -632,6 +632,46 @@ let lodCursor = 0, farCursor = 0;
 let PINS = [];
 export function setTrackLodPins(list) { PINS = list || []; }
 const pinned = (x, z, r) => { for (const p of PINS) if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < r * r) return true; return false; };
+
+// Bandera and Lamy: build the rails and ties around the camera first, so the station
+// is finished as you come in instead of popping in after you are standing on it.
+const STATION_RUSH = [
+  { x: 1650, z: -150 },  // Bandera Junction
+  { x: 450, z: -257 },   // Lamy
+];
+
+function pieceNear(o, x, z, r2) {
+  if (Number.isNaN(o.x)) worldCentre(o);
+  const dx = o.x - x, dz = o.z - z;
+  return dx * dx + dz * dz <= r2;
+}
+
+// Build missing rails and ties inside a circle. Stops after `limit` pieces so one
+// frame cannot freeze. Returns how many it built.
+export function warmTrack(x, z, rad = 400, limit = 24) {
+  const r2 = rad * rad;
+  const tieR2 = Math.min(rad, 280) * Math.min(rad, 280);
+  let n = 0;
+  const railCap = Math.max(1, Math.ceil(limit * 0.55));
+  for (const ch of CHUNKS) {
+    if (n >= railCap) break;
+    if (ch.bed || !pieceNear(ch, x, z, r2)) continue;
+    const R = rings(ch);
+    ch.bed = buildBed(ch, R);
+    ch.rails = buildRails(ch, R);
+    ch.group.add(ch.bed, ch.rails);
+    n++;
+  }
+  for (const tp of TIE_PIECES) {
+    if (n >= limit) return n;
+    if (tp.ties || !pieceNear(tp, x, z, tieR2)) continue;
+    tp.ties = buildTies(tp);
+    if (tp.ties) tp.group.add(tp.ties);
+    n++;
+  }
+  return n;
+}
+
 export function updateTrackLod(x, z, budget = 6) {
   // far-off bed: just switched off beyond the haze
   for (let k = Math.min(FARS.length, 120); k > 0; k--) {
@@ -640,6 +680,12 @@ export function updateTrackLod(x, z, budget = 6) {
     if (Number.isNaN(f.x)) worldCentre(f);
     const vis = Math.hypot(f.x - x, f.z - z) < FAR_HIDE || (PINS.length > 0 && pinned(f.x, f.z, 900));
     if (f.mesh.visible !== vis) f.mesh.visible = vis;
+  }
+  for (const p of STATION_RUSH) {
+    if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < 1800 * 1800) {
+      warmTrack(x, z, 520, 14);
+      break;
+    }
   }
   const n = CHUNKS.length;
   if (!n) return;

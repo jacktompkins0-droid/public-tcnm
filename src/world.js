@@ -1508,7 +1508,9 @@ export function updateTerrainStream(x, z) {
   stream.focusZ = z;
   if (jump > 700 * 700) warmDisc(x, z, 1);
   if (!stream.queue.length || jump > 400 * 400) fillQueue(x, z);
-  if (stream.queue.length) {
+  // a few tiles a frame, closest first, so a station's ground is not still missing when you arrive
+  const burst = jump > 250 * 250 ? 4 : 2;
+  for (let i = 0; i < burst && stream.queue.length; i++) {
     const job = stream.queue.shift();
     if (!stream.tiles.has(tileKey(job[0], job[1]))) makeTile(job[0], job[1], false);
   }
