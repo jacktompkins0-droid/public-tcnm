@@ -1518,6 +1518,7 @@ export function buildAirports(scene, airports) {
       [24 * S, 0], [32 * S, -10 * S], [32 * S, 10 * S],
       [42 * S, 0], [42 * S, 12 * S], [42 * S, -12 * S],
     ];
+    if (ap.only) SLOT_LOCALS.unshift(SLOT_LOCALS.splice(3, 1)[0]);   // a field with one plane of its own keeps it in the hangar, not out at the gate
     const slots = SLOT_LOCALS.map(([lx, lz]) => {
       const [sx, sz] = lw(ap.x, ap.z, yaw, lx, lz);
       return { x: sx, z: sz };

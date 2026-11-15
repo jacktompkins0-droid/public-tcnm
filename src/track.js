@@ -627,13 +627,18 @@ function worldCentre(o) {
 // track pieces by distance. It looks at a slice of the railway each call and
 // builds at most a few pieces at a time, so it cannot cause a hitch.
 let lodCursor = 0, farCursor = 0;
+// Places away from the camera where the full track (rails and ties) is kept drawn too: the spots the screens in
+// Jack's work room are looking at. Without this a far-off camera sees only the plain brown bed.
+let PINS = [];
+export function setTrackLodPins(list) { PINS = list || []; }
+const pinned = (x, z, r) => { for (const p of PINS) if ((p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < r * r) return true; return false; };
 export function updateTrackLod(x, z, budget = 6) {
   // far-off bed: just switched off beyond the haze
   for (let k = Math.min(FARS.length, 120); k > 0; k--) {
     farCursor = farCursor % FARS.length;
     const f = FARS[farCursor++];
     if (Number.isNaN(f.x)) worldCentre(f);
-    const vis = Math.hypot(f.x - x, f.z - z) < FAR_HIDE;
+    const vis = Math.hypot(f.x - x, f.z - z) < FAR_HIDE || (PINS.length > 0 && pinned(f.x, f.z, 900));
     if (f.mesh.visible !== vis) f.mesh.visible = vis;
   }
   const n = CHUNKS.length;
@@ -642,7 +647,7 @@ export function updateTrackLod(x, z, budget = 6) {
     lodCursor = lodCursor % n;
     const ch = CHUNKS[lodCursor++];
     if (Number.isNaN(ch.x)) worldCentre(ch);
-    const d = Math.hypot(ch.x - x, ch.z - z);
+    const d = PINS.length && pinned(ch.x, ch.z, 170) ? 0 : Math.hypot(ch.x - x, ch.z - z);
     if (!ch.bed && d < NEAR_ON) {
       if (budget <= 0) { lodCursor--; return; }
       const R = rings(ch);
@@ -661,7 +666,7 @@ export function updateTrackLod(x, z, budget = 6) {
     tieCursor = tieCursor % nt;
     const tp = TIE_PIECES[tieCursor++];
     if (Number.isNaN(tp.x)) worldCentre(tp);
-    const d = Math.hypot(tp.x - x, tp.z - z);
+    const d = PINS.length && pinned(tp.x, tp.z, 130) ? 0 : Math.hypot(tp.x - x, tp.z - z);
     if (!tp.ties && d < TIES_ON) {
       if (budget <= 0) { tieCursor--; return; }
       tp.ties = buildTies(tp);

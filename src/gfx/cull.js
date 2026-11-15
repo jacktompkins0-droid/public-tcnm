@@ -20,12 +20,16 @@ const known = new WeakSet();
 const _sphere = new THREE.Sphere();
 let cursor = 0, scanClock = 0;
 
+// a second camera somewhere else (the screens in Jack's work room) draws with nothing hidden for being far from the player
+let BYPASS = false;
+export function setCullBypass(v) { BYPASS = !!v; }
+
 function adopt(o) {
   o.__vis = o.visible;
   o.__far = false;
   Object.defineProperty(o, 'visible', {
     configurable: true, enumerable: true,
-    get() { return this.__vis && !this.__far; },
+    get() { return this.__vis && (BYPASS || !this.__far); },
     set(v) { this.__vis = v; },
   });
 }

@@ -15,6 +15,7 @@ import { heightAt, addWalkable, addBlocker, addTerrainHole } from './world.js';
 import { DS_POINTS, AIRPORTS } from './route.js';
 import { buildCharger } from './charger.js';
 import { buildSuperliner } from './superliner.js';
+import { buildF1Car } from './gfx/f1car.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -416,26 +417,12 @@ export function buildJackMansion(scene, rail) {
     const x = HX - 17, z = HZ + 6.5;
     for (const dx of [-4, 0, 4]) { B(x + dx, FY + 0.74, z + 1.5, 3.2, 0.08, 1.3, WHITE); B(x + dx, FY + 0.37, z + 1.5, 3.0, 0.74, 0.1, DARK); B(x + dx, FY + 1.05, z + 1.9, 1.3, 0.55, 0.06, BLACK); B(x + dx, FY + 0.5, z + 0.4, 0.7, 1.0, 0.7, RED); addBlocker(x + dx, z + 1.5, 0, 1.6, 0.7, FY + 1.2); }
     // screens on the red wall (the room's front side)
-    for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
-      const sx = x - 5.6 + c * 2.8, sy = FY + 1.5 + r * 1.5, sz = HZ + 0.22;
-      B(sx, sy, sz - 0.03, 2.6, 1.36, 0.06, BLACK);
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 6; c++) {
+      const sx = x - 6.25 + c * 2.5, sy = FY + 1.5 + r * 1.5, sz = HZ + 0.22;
+      B(sx, sy, sz - 0.03, 2.36, 1.3, 0.06, BLACK);
       screens.push({ x: sx, y: sy, z: sz + 0.012 });
     }
-    // the D&S line map on the end wall
-    const tex = textTex(1024, 512, (g, w, h) => {
-      g.fillStyle = '#10151c'; g.fillRect(0, 0, w, h);
-      let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const p of DS_POINTS) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[2]); d = Math.max(d, p[2]); }
-      const k = Math.min((w - 120) / (b - a), (h - 150) / (d - c)), px = (p) => w - 60 - (p[0] - a) * k, py = (p) => 95 + (p[2] - c) * k;   // (west on the left)
-      g.strokeStyle = '#f6f6f2'; g.lineWidth = 5; g.beginPath(); DS_POINTS.forEach((p, i) => (i ? g.lineTo(w - px(p) + 0, py(p)) : g.moveTo(w - px(p), py(p)))); g.stroke();
-      g.font = 'bold 30px Arial'; g.fillStyle = '#ff3b47'; g.fillText('DURANGO & SILVERTON — THE WHOLE LINE', 30, 46);
-      g.font = 'bold 22px Arial';
-      const mark = (x, z, name, col) => { const X = w - px([x, 0, z]), Y = py([x, 0, z]); g.fillStyle = col; g.beginPath(); g.arc(X, Y, 9, 0, 7); g.fill(); g.fillStyle = '#f6f6f2'; g.fillText(name, Math.min(X - 30, w - 190), Y + 36); };
-      mark(-4380, -980, 'Durango', '#f6f6f2'); mark(p0[0], p0[2], "Jack's Station", '#ff3b47'); mark(-7300, -2350, 'Rockwood', '#f6f6f2');
-      mark(-9925, -2382, 'Cascade', '#f6f6f2'); mark(-11700, -3180, 'Needleton', '#f6f6f2'); mark(-13400, -4100, 'Silverton', '#f6f6f2');
-    });
-    const m = plain(new THREE.PlaneGeometry(9, 4.5), new THREE.MeshBasicMaterial({ map: tex }), X0 + 0.17, FY + 2.4, z, Math.PI / 2);
-    m.userData.map = true;
-    B(X0 + 0.14, FY + 2.4, z, 0.04, 4.7, 9.2, DARK);
+    // (the maps, the radio, the schedule and the live pictures on these walls are made in jackwork.js)
   }
   // ---- the game room (front right): the arcade machine, a pool table, a racing seat ----
   const arcadePoint = { x: HX + 22.5, z: HZ - 9.5 };
@@ -580,6 +567,50 @@ export function buildJackMansion(scene, rail) {
     statue = { x, z, y, helmet: h };
   }
 
+  // ============================== the golden grand prix car, in front of the house ==============================
+  // On a slowly turning stand on the front lawn, nose up on a ramp as if leaping, every part gold, with a ring of
+  // light under it and a spotlight post at each corner.
+  let goldCar = null;
+  {
+    const cx = HX - 14, cz = ZF - 13, gy = Math.max(heightAt(cx, cz), GY - 0.05);
+    solid.push({ geo: CYL(4.6, 5.0, 0.5, 44), color: CONC, x: cx, y: gy + 0.25, z: cz });
+    solid.push({ geo: CYL(4.3, 4.3, 0.06, 44), color: RED, x: cx, y: gy + 0.53, z: cz });
+    solid.push({ geo: CYL(3.9, 3.9, 0.07, 44), color: WHITE, x: cx, y: gy + 0.54, z: cz });
+    solid.push({ geo: CYL(3.5, 3.5, 0.08, 44), color: LBLUE, x: cx, y: gy + 0.55, z: cz });
+    addWalkable(cx, cz, 0, 3.4, 3.4, gy + 0.5); addBlocker(cx, cz, 0, 2.0, 2.0, gy + 2.6);
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2, px = cx + Math.cos(a) * 4.5, pz = cz + Math.sin(a) * 4.5; solid.push({ geo: CYL(0.07, 0.09, 1.3, 10), color: DARK, x: px, y: gy + 1.1, z: pz }); solid.push({ geo: BX(0.3, 0.2, 0.3), color: DARK, x: px, y: gy + 1.8, z: pz }); glow.push({ geo: BX(0.22, 0.06, 0.22), color: 0xfff3cf, x: px, y: gy + 1.69, z: pz }); }
+    const spin = new THREE.Group(); spin.position.set(cx, gy + 0.6, cz); root.add(spin);
+    const turn = new THREE.Mesh(CYL(3.0, 3.1, 0.22, 44), new THREE.MeshPhongMaterial({ color: 0x15171b, specular: 0xffffff, shininess: 120 })); turn.position.y = 0.11; spin.add(turn);
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.05, 8, 64), new THREE.MeshBasicMaterial({ color: 0x7fd0f5 })); halo.rotation.x = Math.PI / 2; halo.position.y = 0.24; spin.add(halo);
+    const ramp = new THREE.Mesh(BX(1.2, 0.12, 4.6), GOLD_D_MAT); ramp.position.set(0, 0.75, 0); ramp.rotation.x = -0.2; spin.add(ramp);
+    for (const z of [-1.4, 1.5]) { const post = new THREE.Mesh(BX(0.5, z < 0 ? 0.36 : 0.95, 0.5), GOLD_D_MAT); post.position.set(0, z < 0 ? 0.4 : 0.7, z); spin.add(post); }
+    const car = buildF1Car({ base: 0xe0aa22, accent: 0xfff0a8, style: 0, wheels: 0xe0aa22 });
+    car.traverse((o) => { if (o.isMesh) { o.material = o.material && o.material.transparent ? GOLD_D_MAT : GOLD_MAT; o.castShadow = true; } });
+    car.scale.setScalar(1.25); car.position.set(0, 0.92, -0.1); car.rotation.x = -0.2;
+    spin.add(car);
+    spin.traverse((o) => { if (o.isMesh) o.userData.noCull = true; });
+    goldCar = { spin, x: cx, z: cz };
+  }
+
+  // ============================== automatic doors ==============================
+  // Glass doors at the front and the back that slide apart as someone walks up and close again behind them.
+  const doors = [];
+  {
+    const DOOR_GLASS = new THREE.MeshLambertMaterial({ color: 0xbfe2f2, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+    const frame = new THREE.MeshLambertMaterial({ color: DARK });
+    const leaf = (w, h) => { const g = new THREE.Group(); const pane = new THREE.Mesh(BX(w, h, 0.05), DOOR_GLASS); g.add(pane);
+      for (const [fw, fh, fx, fy] of [[w, 0.1, 0, h / 2 - 0.05], [w, 0.14, 0, -h / 2 + 0.07], [0.1, h, -w / 2 + 0.05, 0], [0.1, h, w / 2 - 0.05, 0]]) { const m = new THREE.Mesh(BX(fw, fh, 0.08), frame); m.position.set(fx, fy, 0); g.add(m); }
+      const bar = new THREE.Mesh(BX(0.05, 0.9, 0.12), new THREE.MeshLambertMaterial({ color: RED })); g.add(bar); g.traverse((o) => { if (o.isMesh) o.userData.noCull = true; }); root.add(g); return g; };
+    const H = WH - 1.05;
+    for (const [cx, z, gap, dz] of [[topX, ZF, 4, -0.1], [HX, ZB, 6, 0.1]]) {
+      const w = gap / 2, L = leaf(w, H), R = leaf(w, H);
+      L.position.set(cx - w / 2, FY + H / 2 + 0.02, z + dz); R.position.set(cx + w / 2, FY + H / 2 + 0.02, z + dz); R.children[R.children.length - 1].position.x = -w / 2 + 0.14; L.children[L.children.length - 1].position.x = w / 2 - 0.14;
+      solid.push({ geo: BX(gap + 0.6, 0.12, 0.3), color: DARK, x: cx, y: FY + H + 0.1, z: z + dz });                 // the track over the doorway
+      glow.push({ geo: BX(0.5, 0.05, 0.06), color: 0x7fd0f5, x: cx, y: FY + H + 0.1, z: z + dz * 2.6 });               // the sensor light
+      doors.push({ L, R, cx, z, w, open: 0 });
+    }
+  }
+
   M(solid);
   const gm = new THREE.Mesh(mergeParts(glow), new THREE.MeshBasicMaterial({ vertexColors: true })); root.add(gm);
 
@@ -587,10 +618,12 @@ export function buildJackMansion(scene, rail) {
   function update(dt, px, pz) {
     const near = (px - HX) * (px - HX) + (pz - (HZ - 30)) * (pz - (HZ - 30)) < 1500 * 1500;
     if (root.visible !== near) root.visible = near;
+    if (near && goldCar) goldCar.spin.rotation.y += dt * 0.35;
+    if (near) for (const d of doors) { const want = Math.hypot(px - d.cx, pz - d.z) < 5.2 ? 1 : 0; if (d.open !== want) { d.open += Math.max(-dt * 2.2, Math.min(dt * 2.2, want - d.open)); d.L.position.x = d.cx - d.w / 2 - d.open * (d.w - 0.08); d.R.position.x = d.cx + d.w / 2 + d.open * (d.w - 0.08); } }
   }
 
   return {
-    root, update, statue, arcadePoint, screens, trainTable, helipad, treehouse, pool,
+    root, update, statue, goldCar, doors, arcadePoint, screens, trainTable, helipad, treehouse, pool,
     floorY: FY, groundY: GY,
     station: { x: p0[0] + nx * (EDGE + 3), z: p0[2] + nz * (EDGE + 3), y: PY },
     door: { x: topX, z: ZF - 2, y: GY },
