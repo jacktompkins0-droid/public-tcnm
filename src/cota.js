@@ -285,7 +285,7 @@ export function buildCota(scene) {
   group.add(stripeMesh);
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
   const NUMS = [16, 55, 44, 63, 1, 11, 4, 81, 14, 18, 23, 2, 10, 31, 27, 20, 77, 24, 22, 3];
-  const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; group.add(g); return g; }));
+  const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.traverse((m) => { m.userData.noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far": the wheels are not, and a car showed as four wheels alone)
   // the show car in the fan zone: the red one
   const show = buildF1Car({ base: TEAMS[0].c[0], accent: TEAMS[0].c[1], style: TEAMS[0].style, helmet: TEAMS[0].helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;

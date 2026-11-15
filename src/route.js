@@ -752,6 +752,8 @@ export const AIRPORTS = [
   { id: 'spaceport', name: 'Spaceport Airfield', x: 40, z: 2500, yaw: 0 },
   // private strip a mile due north of Jack's Sky Mansion
   { id: 'jacks', name: "Jack's Airport", x: -3950, z: -3329, yaw: 0, earth: 230 },
+  // Jack's own field, in the valley north-east of Jack's Mansion: his jet only, and no ambient planes use it
+  { id: 'jack', name: "Jack's Airfield", x: -6200, z: -1700, yaw: -Math.PI / 2, jet: 'jack', only: true, noTraffic: true },
 ];
 
 // BIG public airports — the big cities plus the two mountain resorts. NPC
@@ -1034,6 +1036,12 @@ export const FLAT_PADS = [
   { x: -4904, z: -1359, r: 17, y: 47.9 }, // durango: the track cars' turntable
   { x: -6500, z: -1988, r: 78, y: 90 },   // Jack's Mansion: the level top above Jack's Station
   { x: -6500, z: -1968, r: 26, y: 88.6 }, // …and the hollow its swimming pool sits in (hidden under the terrace)
+  { x: -6200, z: -1700, r: 170, y: 96 },  // Jack's airfield: runway and apron (north of the railway that runs past at z -1830)
+  { x: -6200, z: -1600, r: 140, y: 96 },  // …its hangar end, cut into the mountain's foot
+  { x: -6305, z: -1700, r: 95, y: 96 },   // …and both runway ends
+  { x: -6095, z: -1700, r: 95, y: 96 },
+  { x: -5975, z: -1700, r: 110, y: 95 },  // …and the rise east of it, which stood in the way of a plane coming in to land
+  { x: -6300, z: -1622, r: 72, y: 96 },   // …and the Jack Line's hall beside the terminal
   { x: -13092, z: -3867, r: 17, y: 87.1 }, // silverton: the track cars' turntable
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal

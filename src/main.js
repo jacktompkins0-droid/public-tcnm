@@ -108,7 +108,7 @@ import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
-import { buildJackMansion } from './jackmansion.js';
+import { buildJackMansion, buildJackSubway } from './jackmansion.js';
 import { buildGameHideout } from './gamehideout.js';
 import { buildGolf } from './golf.js';
 import { buildKarting } from './karting.js';
@@ -1086,6 +1086,7 @@ const aspenFx = buildAspen(scene);
 status('Stringing the cable to Jack\'s Aspen Lodge…'); await breathe();
 const aspenMansionFx = buildAspenMansion(scene);
 const jackMansionFx = buildJackMansion(scene, dsRail);                 // Jack's Mansion and Jack's Station, above the D&S
+const jackSubwayFx = buildJackSubway(scene);                           // the Jack Line: the private subway from the mansion to Jack's airfield
 status('Powering up the secret game hideout…'); await breathe();
 const gameHideoutFx = buildGameHideout(scene);
 status('Mowing the fairways at Maroon Creek…'); await breathe();
@@ -5569,7 +5570,7 @@ if (isUsgpSeason()) {
 const airTraffic = [];
 // more NPC traffic so the new public fleet shows up in the sky
 {
-  const ids = AIRPORTS.map(a => a.id);
+  const ids = AIRPORTS.filter(a => !a.noTraffic).map(a => a.id);
   const COUNT = Math.min(8, Math.max(4, ids.length * 2));
   for (let i = 0; i < COUNT; i++) {
     const fromId = ids[i % ids.length];
@@ -5589,7 +5590,7 @@ function updateAirTraffic(dt) {
     const tv = airSpeed(f.s, f.marks, f.plane.userData.cruise || 56, SMALL_SP);
     if (advanceFlight(f, dt, tv)) {
       // arrived — wait a beat, then pick a new destination and fly on
-      const opts = AIRPORTS.map(a => a.id).filter(id => id !== f.toId);
+      const opts = AIRPORTS.filter(a => !a.noTraffic).map(a => a.id).filter(id => id !== f.toId);
       f.fromId = f.toId;
       f.toId = opts[Math.floor(Math.random() * opts.length)];
       const np = buildFlightPath(f.plane, f.fromId, f.toId);
@@ -8307,6 +8308,7 @@ window.addEventListener('keydown', (e) => {
         ...friends,
         { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
         { name: '🏡 Jack\'s Mansion', state: 'above the Durango line' },
+        { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
         { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
@@ -8648,6 +8650,14 @@ initTeleportMenu((name) => {
     warmTerrain(jackMansionFx.door.x, jackMansionFx.door.z);
     player.spawn(jackMansionFx.door.x, jackMansionFx.door.z);
     toast('Jack\'s Mansion. The stair down goes to Jack\'s Station. Every passenger train stops there.');
+    return;
+  }
+  if (name === '✈ Jack\'s Airfield' && jackSubwayFx) {
+    hideTeleportMenu();
+    const st = jackSubwayFx.stations[1];
+    warmTerrain(st.out.x, st.out.z);
+    player.spawn(st.out.x, st.out.z);
+    toast('Jack\'s Airfield. His jet is on the apron. The Jack Line hall is right here.');
     return;
   }
   if (name === '🚁 The Helicopter') {
@@ -9100,6 +9110,18 @@ function scanInteractions() {
     const b = aspenMansionFx.bed;
     const d = Math.hypot(b.point.x - _pw.x, b.point.z - _pw.z);
     if (d < 4.5 && d < bestD) { bestD = d; nearestAction = { label: '🛏 Press E — get in bed', go: () => boardRide(b) }; }
+  }
+  // 🚇 the Jack Line: ride the private subway between the mansion and Jack's airfield
+  if (jackSubwayFx && !jackSubwayFx.moving) {
+    jackSubwayFx.stations.forEach((st, k) => {
+      const d = Math.hypot(st.x - _pw.x, st.z - _pw.z);
+      if (d < 7 && d < bestD) {
+        bestD = d;
+        nearestAction = jackSubwayFx.at === k
+          ? { label: k ? "🚇 Press E — ride the Jack Line to the Mansion" : "🚇 Press E — ride the Jack Line to Jack's airfield", go: () => { boardRide(jackSubwayFx.ride); jackSubwayFx.go(k ? 0 : 1, 2); } }
+          : { label: '🚇 Press E — call the subway car', go: () => { jackSubwayFx.go(k, 0.5); toast('🚇 The car is on its way.', 3000); } };
+      }
+    });
   }
   // 🟡 the arcade machine in Jack's Mansion game room
   {
@@ -10770,6 +10792,10 @@ function frame() {
   if (nearPlaces(glassMansionsFx)) glassMansionsFx.update(dt);
   if (nearSpot(aspenMansionFx.bowlingPoint.x, aspenMansionFx.bowlingPoint.z)) aspenMansionFx.update(dt);
   jackMansionFx.update(dt, camera.position.x, camera.position.z);
+  if (jackSubwayFx) {
+    jackSubwayFx.update(dt);
+    if (jackSubwayFx.arrived) { jackSubwayFx.arrived = false; if (fairRide && fairRide.ride === jackSubwayFx.ride) { exitRide(); toast(jackSubwayFx.at === 1 ? "🚇 Jack's airfield. Mind the gold." : "🚇 Jack's Mansion. Welcome home.", 4000); } }
+  }
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
@@ -11285,7 +11311,7 @@ window.TCNM = {
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,
-  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx,
+  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, jackSubwayFx,
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,

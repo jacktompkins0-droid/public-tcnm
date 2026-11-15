@@ -6,20 +6,20 @@
 // Still to come: the little railway, the airfield and its subway, the red minivan and its road, and the live
 // screens in the work room.
 //
-// The colours are the game's own red-and-white scheme. No real team's or driver's design is copied.
+// The colours are Jack's own: red, white and light blue. No real team's or driver's design is copied.
 //
 // Floors: the engine stands you on the HIGHEST walkable under you, so nothing walkable is stacked.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable, addBlocker } from './world.js';
-import { DS_POINTS } from './route.js';
+import { heightAt, addWalkable, addBlocker, addTerrainHole } from './world.js';
+import { DS_POINTS, AIRPORTS } from './route.js';
 import { buildCharger } from './charger.js';
 import { buildSuperliner } from './superliner.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
 
-const RED = 0xd3101c, RED_D = 0x9c0c15, WHITE = 0xf6f6f2, OFFW = 0xe4e4de, DARK = 0x1c1e22, STEEL = 0x8a9097;
+const LBLUE = 0x7fd0f5, RED = 0xd3101c, RED_D = 0x9c0c15, WHITE = 0xf6f6f2, OFFW = 0xe4e4de, DARK = 0x1c1e22, STEEL = 0x8a9097;
 const CONC = 0xc9c9c4, CONC_D = 0xa5a5a0, WOOD = 0xb98a5a, WOOD_D = 0x7a5a3a, GRASSY = 0x5c8a4a, BLACK = 0x0e0f11;
 const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xcfeaf6, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
 const WATER_MAT = new THREE.MeshLambertMaterial({ color: 0x3fb7e6, transparent: true, opacity: 0.62, depthWrite: false });
@@ -32,6 +32,217 @@ function textTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+
+// A racing helmet as a statue, r metres across. The game's own paint in Jack's colours (red, white, light blue):
+// red shell, a white stripe over the top between two light blue lines, a white band round the base, a dark visor,
+// Jack's number 16 on the sides. No real design, name or logo.
+const HELMET_MAT = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xffffff, shininess: 80 });
+const VISOR_MAT = new THREE.MeshPhongMaterial({ color: 0x0c0e12, specular: 0xbfd8ff, shininess: 140 });
+export function buildHelmet(r = 1) {
+  const g = new THREE.Group();
+  const shell = new THREE.SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.8).toNonIndexed();
+  const pa = shell.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
+  for (let i = 0, n = 3; i < pa.count; i += n) {                // one flat colour per little four-sided panel: colours meet on clean lines
+    n = i < 64 * 3 ? 3 : 6;                                     // (the top row is single triangles, the rest are pairs)
+    let x = 0, y = 0, z = 0; for (let k = 0; k < n; k++) { x += pa.getX(i + k) / n; y += pa.getY(i + k) / n; z += pa.getZ(i + k) / n; }
+    const ax = Math.abs(x);
+    let hex = 0xd3101c;
+    if (y < -0.62) hex = 0xf6f6f2;                              // the white base band
+    else if (y < -0.56) hex = 0x7fd0f5;
+    else if (ax < 0.17) hex = 0xf6f6f2;                         // the stripe over the top
+    else if (ax < 0.235) hex = 0x7fd0f5;                       // light blue either side of it
+    else if (y > -0.5 && y < -0.2 && z < 0.3) hex = Math.floor((Math.atan2(z, x) + Math.PI) * 9) % 2 ? 0xf6f6f2 : 0xd3101c;   // red and white blocks round the back
+    else if (y > 0.34 && y < 0.42 && ax > 0.235) hex = 0x7fd0f5; // a thin light blue ring high on each side
+    c.setHex(hex);
+    for (let k = 0; k < n; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; }
+  }
+  shell.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const sm = new THREE.Mesh(shell, HELMET_MAT); sm.scale.set(0.92, 0.98, 1.1); sm.castShadow = true; g.add(sm);
+  // the visor: a dark band across the front
+  const visor = new THREE.SphereGeometry(1.012, 40, 12, Math.PI * 0.5 - 1.25, 2.5, Math.PI * 0.43, Math.PI * 0.19);
+  const vm = new THREE.Mesh(visor, VISOR_MAT); vm.scale.set(0.92, 0.98, 1.1); vm.rotation.y = -Math.PI / 2 + Math.PI / 2; g.add(vm);
+  // the chin bar's vents, the visor pivots, a small fin at the back
+  const bits = [];
+  for (const s of [-1, 1]) {
+    bits.push({ geo: CYL(0.09, 0.09, 0.06, 16), color: 0xf6f6f2, x: s * 0.9, y: 0.02, z: 0.28, rz: Math.PI / 2 });
+    bits.push({ geo: BX(0.16, 0.05, 0.03), color: 0x16181c, x: s * 0.2, y: -0.47, z: 1.03 });
+  }
+  bits.push({ geo: BX(0.5, 0.05, 0.36), color: 0x7fd0f5, y: 0.42, z: -0.98, rx: -0.5 });
+  bits.push({ geo: BX(0.06, 0.2, 0.3), color: 0xd3101c, y: 0.33, z: -0.98, rx: -0.5 });
+  const bm = new THREE.Mesh(mergeParts(bits), PART_MAT); g.add(bm);
+  // Jack's number in a white disc on each side
+  if (!buildHelmet.numMat) buildHelmet.numMat = new THREE.MeshBasicMaterial({ map: textTex(256, 256, (q, w) => {
+    q.fillStyle = '#7fd0f5'; q.fillRect(0, 0, w, w); q.fillStyle = '#f6f6f2'; q.beginPath(); q.arc(w / 2, w / 2, w * 0.44, 0, 7); q.fill();
+    q.fillStyle = '#d3101c'; q.font = 'bold 150px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('16', w / 2, w / 2 + 8);
+  }) });
+  for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.27, 32), buildHelmet.numMat); d.position.set(s * 0.915, 0.06, -0.3); d.rotation.y = s * Math.PI / 2; g.add(d); }
+  g.scale.setScalar(r);
+  return g;
+}
+
+// ============================== the Jack Line: the private subway, mansion <-> airfield ==============================
+// One luxurious car in a tunnel that dives from a hall beside the house, runs deep under the railway and comes up
+// in a hall beside the airfield's terminal. You ride it looking out of the front (an "eye" ride, like the mine train).
+const GOLD = 0xd4a83a, MARBLE = 0x17171b, MARBLE_L = 0x2a2a31, VELVET = 0x8f0d18;
+export function buildJackSubway(scene) {
+  const ap = AIRPORTS.find((a) => a.id === 'jack');
+  if (!ap) return null;
+  const A = { x: JACK_HOUSE.x + 64, z: JACK_HOUSE.z - 6 }, B = { x: ap.x - 100, z: ap.z + 95 };   // the two stations (car's middle)
+  const L = Math.hypot(B.x - A.x, B.z - A.z), dx = (B.x - A.x) / L, dz = (B.z - A.z) / L, nx = dz, nz = -dx;
+  const YAW = Math.atan2(dx, dz);                                  // a model whose front is +z faces along the line
+  const ya = heightAt(A.x, A.z) + 0.45, yb = heightAt(B.x, B.z) + 0.45, DEEP = Math.min(ya, yb) - 34;
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const RAMP0 = 9, RAMP1 = 105;
+  const railY = (s) => (s < L / 2 ? ya + (DEEP - ya) * sm(RAMP0, RAMP1, s) : yb + (DEEP - yb) * sm(RAMP0, RAMP1, L - s));
+  const P = (s, off = 0) => [A.x + dx * s + nx * off, A.z + dz * s + nz * off];
+  const root = new THREE.Group(); root.name = 'jack-subway'; scene.add(root);
+  const solid = [], glow = [];
+  const box = (s, off, y, w, h, d, color, list = solid) => { const [x, z] = P(s, off); list.push({ geo: BX(w, h, d), color, x, y, z, ry: YAW }); };
+
+  // ---- the tunnel: a ribbed tube drawn from the inside ----
+  {
+    const tex = textTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#141418'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(255,255,255,${0.02 + (i % 5) * 0.012})`; g.beginPath(); g.moveTo((i * 53) % w, 0); g.lineTo((i * 97 + 40) % w, h); g.stroke(); }
+      g.fillStyle = '#d4a83a'; g.fillRect(0, 0, w, 14); g.fillStyle = '#7a5c14'; g.fillRect(0, 14, w, 4);     // a gold rib every repeat
+      g.fillStyle = '#fff3d0'; g.fillRect(52, 0, 10, h); g.fillRect(194, 0, 10, h);                           // two warm light lines along the walls
+      g.fillStyle = '#7fd0f5'; g.fillRect(124, 0, 8, h);                                                      // a light blue line along the crown
+      g.fillStyle = '#d3101c'; g.fillRect(20, 0, 6, h); g.fillRect(230, 0, 6, h);
+    });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const R = 3.1, SIDES = 24, STEP = 3, pos = [], uv = [], idx = [];
+    const n = Math.floor((L - 16) / STEP);
+    for (let i = 0; i <= n; i++) {
+      const s = 8 + i * STEP, [cx, cz] = P(s), cy = railY(s) + 1.75;
+      for (let k = 0; k <= SIDES; k++) { const a = (k / SIDES) * Math.PI * 2 + Math.PI; pos.push(cx + nx * Math.sin(a) * R, cy + Math.cos(a) * R, cz + nz * Math.sin(a) * R); uv.push(k / SIDES, i / 2); }
+      if (i) for (let k = 0; k < SIDES; k++) { const a0 = (i - 1) * (SIDES + 1) + k, b0 = i * (SIDES + 1) + k; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); m.frustumCulled = false; m.userData.noCull = true; root.add(m);
+    // the floor and the two gold rails
+    const fl = [], fi = [];
+    for (let i = 0; i <= n; i++) { const s = 8 + i * STEP, y = railY(s) - 0.02; for (const o of [-2.2, 2.2]) { const [x, z] = P(s, o); fl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; fi.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)); fg.setIndex(fi);
+    const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x0c0c10, side: THREE.DoubleSide })); fm.frustumCulled = false; fm.userData.noCull = true; root.add(fm);
+    for (const o of [-0.75, 0.75]) { const rl = [], ri = [];
+      for (let i = 0; i <= n + 5; i++) { const s = Math.min(L + 4, -4 + i * STEP), y = railY(Math.max(0, Math.min(L, s))) + 0.02; for (const w of [-0.07, 0.07]) { const [x, z] = P(s, o + w); rl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; ri.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
+      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rl, 3)); rg.setIndex(ri);
+      const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide })); rm.frustumCulled = false; rm.userData.noCull = true; root.add(rm); }
+  }
+
+  // ---- a station at each end: a black-and-gold hall, the car's bay, and the long ramp house the tunnel dives under ----
+  const signTex = (to) => textTex(1024, 192, (g, w, h) => {
+    g.fillStyle = '#17171b'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d4a83a'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#d4a83a'; g.font = 'bold 84px Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('THE JACK LINE', w / 2, 72);
+    g.fillStyle = '#f6f6f2'; g.font = '44px Georgia'; g.fillText(to, w / 2, 148);
+  });
+  const stations = [];
+  for (const end of [0, 1]) {
+    const S = (s) => (end ? L - s : s), dir = end ? -1 : 1, fy = end ? yb : ya;
+    // the hall: 13 m along the line (from 9 m behind the car's middle to 4 m ahead), 15 m wide; you come in from the side
+    const HS0 = -9, HS1 = 4, HW = 7.5, WHh = 5.2, mid = (HS0 + HS1) / 2;
+    box(S(mid), 0, fy - 0.9, 15.6, 1.8, HS1 - HS0 + 0.6, MARBLE_L);
+    { const [x, z] = P(S(mid), 0); addWalkable(x, z, YAW, HW + 0.3, (HS1 - HS0) / 2 + 0.3, fy); }
+    box(S(mid), dir * 3.6, fy + 0.012, 5.6, 0.02, HS1 - HS0 - 1, VELVET); box(S(mid), dir * 3.6, fy + 0.02, 5.0, 0.02, HS1 - HS0 - 1.6, 0xb5121f);   // the red carpet (on the door side)
+    for (const o of [0.9, 6.3]) box(S(mid), dir * o, fy + 0.024, 0.14, 0.02, HS1 - HS0 - 1, GOLD);
+    // walls: the back, the far side, and the door side with a wide doorway
+    const wallAt = (s, off, w, d, h = WHh, col = MARBLE) => { box(S(s), off, fy + h / 2, w, h, d, col); const [x, z] = P(S(s), off); addBlocker(x, z, YAW, w / 2 + 0.05, d / 2 + 0.05, fy + h); };
+    wallAt(HS0, 0, 15.6, 0.5);                                                    // back wall (behind the car)
+    wallAt(mid, -dir * HW, 0.5, HS1 - HS0);                                       // far side
+    wallAt(HS0 + 2, dir * HW, 0.5, 4); wallAt(HS1 - 1.5, dir * HW, 0.5, 3);       // door side: a 6 m doorway between
+    box(S(mid + 0.25), dir * HW, fy + WHh - 0.5, 0.5, 1.0, 6, MARBLE);
+    wallAt(HS1, dir * 5, 5.4, 0.5); wallAt(HS1, -dir * 5.4, 4.6, 0.5);            // the front, either side of the tunnel mouth
+    box(S(HS1), -dir * 0.4, fy + WHh - 0.5, 5.2, 1.0, 0.5, MARBLE);
+    // gold trim: door frame, skirting, the tunnel mouth's arch
+    for (const ds of [mid - 2.75, mid + 3.25]) box(S(ds), dir * HW, fy + 2.1, 0.62, 4.2, 0.25, GOLD);
+    box(S(mid + 0.25), dir * HW, fy + 4.3, 0.62, 0.25, 6.2, GOLD);
+    for (const o of [-3.1, 2.3]) box(S(HS1), -dir * 0.4 + o, fy + 2.1, 0.25, 4.2, 0.62, GOLD);
+    box(S(HS1), -dir * 0.4, fy + 4.3, 5.6, 0.25, 0.62, GOLD);
+    // roof: white with a red edge and a light blue line (the house's colours), a gold cap
+    box(S(mid), 0, fy + WHh + 0.2, 17, 0.4, HS1 - HS0 + 2, WHITE); box(S(mid), 0, fy + WHh - 0.06, 17.3, 0.2, HS1 - HS0 + 2.3, RED); box(S(mid), 0, fy + WHh + 0.42, 15, 0.06, 1.0, LBLUE);
+    // a lit ceiling, a chandelier, two gold pillars, a velvet bench
+    box(S(mid), 0, fy + WHh - 0.2, 14.6, 0.06, HS1 - HS0 - 0.6, 0x3a3630, glow);
+    { const [x, z] = P(S(mid), dir * 3.6);
+      for (const [r, y] of [[1.5, 4.1], [1.05, 3.75], [0.6, 3.4]]) { const t = new THREE.TorusGeometry(r, 0.06, 8, 28); t.rotateX(Math.PI / 2); solid.push({ geo: t, color: GOLD, x, y: fy + y, z }); for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; glow.push({ geo: BX(0.12, 0.2, 0.12), color: 0xfff1c8, x: x + Math.cos(a) * r, y: fy + y - 0.16, z: z + Math.sin(a) * r }); } }
+      solid.push({ geo: CYL(0.03, 0.03, 1.1, 6), color: GOLD, x, y: fy + 4.6, z }); }
+    for (const ds of [HS0 + 1.2, HS1 - 1.2]) { const [x, z] = P(S(ds), dir * 1.9); solid.push({ geo: CYL(0.28, 0.28, WHh - 0.3, 18), color: GOLD, x, y: fy + (WHh - 0.3) / 2, z }); addBlocker(x, z, 0, 0.3, 0.3, fy + WHh); }
+    box(S(HS0 + 0.9), dir * 4.6, fy + 0.3, 3.4, 0.6, 0.8, VELVET); box(S(HS0 + 0.55), dir * 4.6, fy + 0.85, 3.4, 0.6, 0.2, VELVET); box(S(HS0 + 0.9), dir * 4.6, fy + 0.03, 3.6, 0.06, 1.0, GOLD);
+    // the platform edge beside the car: a gold line and a low glass screen with a gap at the car's door
+    box(S(mid), dir * 1.72, fy + 0.03, 0.12, 0.04, HS1 - HS0 - 1, GOLD);
+    // the sign over the doorway, outside and inside
+    { const mat = new THREE.MeshBasicMaterial({ map: signTex(end ? 'to the Mansion' : 'to the Airfield') });
+      for (const o of [HW + 0.27, HW - 0.27]) { const [x, z] = P(S(mid + 0.25), dir * o); const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.98), mat); m.position.set(x, fy + WHh - 0.5, z); m.rotation.y = Math.atan2(nx * dir * (o > HW ? 1 : -1), nz * dir * (o > HW ? 1 : -1)); root.add(m); } }
+    // the ramp house: a long low black-and-gold building over the part of the tunnel that is not yet under the ground
+    { const R0 = HS1 + 0.25, R1 = 48, rm = (R0 + R1) / 2, rl = R1 - R0;
+      box(S(rm), -dir * 0.4, fy + 2.3, 8.4, 4.6, rl, MARBLE); box(S(rm), -dir * 0.4, fy + 4.7, 9, 0.3, rl + 0.4, WHITE); box(S(rm), -dir * 0.4, fy + 4.5, 9.2, 0.16, rl + 0.6, RED);
+      for (let q = R0 + 3; q < R1; q += 6) for (const o of [-4.25, 4.25]) { box(S(q), -dir * 0.4 + o, fy + 2.3, 0.12, 4.6, 0.5, GOLD); box(S(q + 3), -dir * 0.4 + o, fy + 2.6, 0.1, 1.4, 2.2, 0xfff1c8, glow); }
+      const [x, z] = P(S(rm), -dir * 0.4); addBlocker(x, z, YAW, 4.3, rl / 2, fy + 4.6);
+      const [hx, hz] = P(S(rm + 2), 0); addTerrainHole(hx, fy - 2, hz, YAW, 3.6, 7, rl / 2 - 1.5); }
+    const [bx, bz] = P(S(mid + 1), dir * 3.6), [ox, oz] = P(S(mid + 0.25), dir * (HW + 3));
+    stations.push({ x: bx, z: bz, y: fy, out: { x: ox, z: oz } });
+  }
+  const sm0 = new THREE.Mesh(mergeParts(solid), PART_MAT); sm0.castShadow = true; sm0.receiveShadow = true; root.add(sm0);
+  root.add(new THREE.Mesh(mergeParts(glow), new THREE.MeshBasicMaterial({ vertexColors: true })));
+
+  // ---- the car: a short round-nosed capsule, red with a white band and a light blue line, gold inside ----
+  const car = new THREE.Group(); car.rotation.order = 'YXZ';
+  {
+    const CL = 8.4, CR = 1.5, hull = [], inside = [];
+    const tube = new THREE.CylinderGeometry(CR, CR, CL - 2.4, 28, 1, true); tube.rotateX(Math.PI / 2);
+    const tp = tube.toNonIndexed(), pa = tp.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
+    for (let i = 0; i < pa.count; i += 6) { let y = 0; for (let k = 0; k < 6; k++) y += pa.getY(i + k) / 6;
+      c.setHex(y > 0.95 ? 0xf6f6f2 : y > 0.75 ? 0x7fd0f5 : y > -0.2 ? 0xd3101c : y > -0.45 ? 0xf6f6f2 : y > -0.6 ? 0x7fd0f5 : 0xd3101c);
+      for (let k = 0; k < 6; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; } }
+    tp.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const hm = new THREE.Mesh(tp, new THREE.MeshPhongMaterial({ vertexColors: true, side: THREE.DoubleSide, specular: 0xffffff, shininess: 70 })); hm.position.y = 1.72; car.add(hm);
+    for (const s of [-1, 1]) {                                     // glass noses, a gold ring where each joins the body
+      const nose = new THREE.SphereGeometry(CR, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2); nose.rotateX(s * Math.PI / 2); nose.scale(1, 1, 0.8);
+      const nm = new THREE.Mesh(nose, new THREE.MeshPhongMaterial({ color: 0xbfe6f4, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, specular: 0xffffff, shininess: 120 })); nm.position.set(0, 1.72, s * (CL / 2 - 1.2)); car.add(nm);
+      const ring = new THREE.TorusGeometry(CR + 0.02, 0.07, 8, 32); hull.push({ geo: ring, color: GOLD, y: 1.72, z: s * (CL / 2 - 1.2) });
+      inside.push({ geo: BX(1.5, 0.5, 0.5), color: MARBLE, y: 0.85, z: s * 2.7 }); inside.push({ geo: BX(1.5, 0.05, 0.54), color: GOLD, y: 1.12, z: s * 2.7 });   // a little console under each window
+      hull.push({ geo: BX(0.5, 0.12, 0.1), color: 0xfff1c8, y: 0.9, z: s * (CL / 2 - 0.05) });
+    }
+    inside.push({ geo: BX(2.3, 0.1, CL - 2.4), color: 0x241014, y: 0.52 });                                                        // floor
+    inside.push({ geo: BX(0.7, 0.02, CL - 2.6), color: VELVET, y: 0.58 });
+    for (const s of [-1, 1]) { inside.push({ geo: BX(0.5, 0.45, 3.6), color: VELVET, x: s * 0.95, y: 0.8 }); inside.push({ geo: BX(0.14, 0.7, 3.6), color: VELVET, x: s * 1.2, y: 1.3 }); inside.push({ geo: BX(0.52, 0.05, 3.7), color: GOLD, x: s * 0.95, y: 0.57 });
+      const rail = CYL(0.025, 0.025, CL - 3, 8); rail.rotateX(Math.PI / 2); inside.push({ geo: rail, color: GOLD, x: s * 0.55, y: 2.75 }); }
+    hull.push({ geo: BX(1.9, 0.35, CL - 1.6), color: MARBLE, y: 0.3 });                                                            // the skirt and the running gear under it
+    for (const z of [-2.4, 2.4]) for (const s of [-1, 1]) { const w = CYL(0.3, 0.3, 0.12, 16); w.rotateZ(Math.PI / 2); hull.push({ geo: w, color: GOLD, x: s * 0.75, y: 0.3, z }); }
+    car.add(new THREE.Mesh(mergeParts(hull), PART_MAT));
+    const im = new THREE.Mesh(mergeParts(inside), new THREE.MeshBasicMaterial({ vertexColors: true })); car.add(im);                // (evenly lit: there is no sun down there)
+    const lamp = new THREE.Mesh(BX(0.5, 0.04, CL - 3.4), new THREE.MeshBasicMaterial({ color: 0xfff6dc })); lamp.position.y = 3.12; car.add(lamp);
+    car.traverse((o) => { if (o.isMesh) { o.userData.noCull = true; o.__noCull = true; o.frustumCulled = false; } });
+  }
+  scene.add(car);
+
+  // ---- running it ----
+  const VMAX = 30, ACC = 5;
+  let s = 0, v = 0, goal = 0, state = 'idle', facing = 1, wait = 0;       // goal: 0 = the mansion end, L = the airfield end
+  const ride = { name: 'Jack Line', emoji: '🚇', board: { x: stations[0].out.x, z: stations[0].out.z }, mounts: [car], seat: { x: 0, y: 0.6, z: 0 }, camDist: 4, eye: new THREE.Vector3(0, 1.75, 1.3) };
+  function place() {
+    const [x, z] = P(s), y = railY(s), y2 = railY(Math.min(L, s + 0.5)) - railY(Math.max(0, s - 0.5));
+    car.position.set(x, y, z); car.rotation.y = facing > 0 ? YAW : YAW + Math.PI; car.rotation.x = -Math.atan2(y2, 1) * facing;
+  }
+  place();
+  const api = {
+    root, car, ride, stations, length: L, arrived: false,
+    get at() { return state === 'idle' ? (s < L / 2 ? 0 : 1) : -1; },           // which station the car is standing at (-1: on its way)
+    get moving() { return state !== 'idle'; },
+    // send the car to the other end (or call it to this one)
+    go(toEnd, delay = 1.5) { if (state !== 'idle') return false; const g = toEnd ? L : 0; if (Math.abs(g - s) < 1) return false; goal = g; facing = g > s ? 1 : -1; wait = delay; state = 'wait'; api.arrived = false; place(); return true; },
+    update(dt) {
+      if (state === 'wait') { wait -= dt; if (wait <= 0) state = 'run'; return; }
+      if (state !== 'run') return;
+      const left = Math.abs(goal - s), want = Math.min(VMAX, Math.sqrt(2 * ACC * 0.8 * left) + 0.25);
+      v = want > v ? Math.min(want, v + ACC * dt) : want;
+      const step = Math.min(left, v * dt); s += facing * step;
+      if (left - step < 0.02) { s = goal; v = 0; state = 'idle'; api.arrived = true; const st = stations[goal > 0 ? 1 : 0]; ride.board.x = st.out.x; ride.board.z = st.out.z; }
+      place();
+    },
+  };
+  return api;
 }
 
 export function buildJackMansion(scene, rail) {
@@ -337,6 +548,38 @@ export function buildJackMansion(scene, rail) {
     B(x - 3.5 - N * run / 2, y + 3, z - 3.25, N * run, 0.1, 0.1, WOOD_D);
   }
 
+  // ---- more of the helmet look on the house: the stripe runs over the whole roof and down the front walk ----
+  B(HX, RYF + 0.52, HZ, 5, 0.04, 31, RED); B(HX, RYF + 0.54, HZ, 3.2, 0.04, 31, WHITE);
+  for (const sx of [-1.9, 1.9]) B(HX + sx, RYF + 0.56, HZ, 0.3, 0.04, 31, LBLUE);
+  B(HX, RYF + 2.75, HZ, 3.2, 0.06, 24, WHITE); for (const sx of [-1.9, 1.9]) B(HX + sx, RYF + 2.76, HZ, 0.3, 0.06, 24, LBLUE);
+  for (let i = 0; i < 28; i++) for (const zz of [ZF - 2.5, ZB + 2.5]) B(HX - 27 + i * 2 + 1, RYF + 0.28, zz, 2, 0.46, 0.06, i % 2 ? RED : WHITE);   // red and white blocks along the roof edge
+  { const z0 = topZ - 0.4, z1 = ZF - 1.2; B(topX, GY + 0.014, (z0 + z1) / 2, 1.6, 0.02, z1 - z0, WHITE); for (const sx of [-0.95, 0.95]) B(topX + sx, GY + 0.016, (z0 + z1) / 2, 0.15, 0.02, z1 - z0, LBLUE); }
+  // a helmet on a stand in the hall
+  { const h = buildHelmet(0.55); h.position.set(HX - 4.2, FY + 1.75, HZ - 3); h.rotation.y = Math.PI * 0.8; root.add(h);
+    B(HX - 4.2, FY + 0.6, HZ - 3, 0.9, 1.2, 0.9, WHITE); B(HX - 4.2, FY + 1.22, HZ - 3, 1.0, 0.05, 1.0, RED); addBlocker(HX - 4.2, HZ - 3, 0, 0.5, 0.5, FY + 2.3); }
+
+  // ============================== the helmet statue at Jack's airfield ==============================
+  const ap = AIRPORTS.find((a) => a.id === 'jack');
+  let statue = null;
+  if (ap) {
+    const c = Math.cos(ap.yaw), sn = Math.sin(ap.yaw), lx = 48, lz = -81;       // beside the apron, by the welcome board
+    const x = ap.x + lx * c + lz * sn, z = ap.z - lx * sn + lz * c, y = heightAt(x, z);
+    const grp = new THREE.Group(); scene.add(grp);
+    const parts = [];
+    parts.push({ geo: CYL(5.2, 5.6, 0.5, 40), color: CONC, x, y: y + 0.25, z });
+    parts.push({ geo: CYL(4.6, 4.6, 0.12, 40), color: RED, x, y: y + 0.56, z });
+    parts.push({ geo: CYL(2.2, 2.6, 2.2, 32), color: WHITE, x, y: y + 1.6, z });
+    parts.push({ geo: CYL(2.25, 2.25, 0.3, 32), color: RED, x, y: y + 2.3, z });
+    parts.push({ geo: CYL(2.3, 2.3, 0.12, 32), color: LBLUE, x, y: y + 2.76, z });
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; parts.push({ geo: CYL(0.16, 0.2, 0.5, 10), color: DARK, x: x + Math.cos(a) * 4.9, y: y + 0.75, z: z + Math.sin(a) * 4.9 }); glow.push({ geo: BX(0.22, 0.1, 0.22), color: 0xfff0c0, x: x + Math.cos(a) * 4.9, y: y + 1.03, z: z + Math.sin(a) * 4.9 }); }
+    const pm = new THREE.Mesh(mergeParts(parts), PART_MAT); pm.castShadow = true; pm.receiveShadow = true; grp.add(pm);
+    const h = buildHelmet(3.4); h.position.set(x, y + 2.82 + 3.4 * 0.79, z);
+    h.rotation.y = Math.atan2(ap.x + 72 * c - x, ap.z - 72 * sn - z);           // looks at the gate
+    grp.add(h);
+    addBlocker(x, z, 0, 3.4, 3.4, y + 9); addWalkable(x, z, 0, 3.9, 3.9, y + 0.6); addWalkable(x, z, Math.PI / 4, 3.9, 3.9, y + 0.6);
+    statue = { x, z, y, helmet: h };
+  }
+
   M(solid);
   const gm = new THREE.Mesh(mergeParts(glow), new THREE.MeshBasicMaterial({ vertexColors: true })); root.add(gm);
 
@@ -347,7 +590,7 @@ export function buildJackMansion(scene, rail) {
   }
 
   return {
-    root, update, arcadePoint, screens, trainTable, helipad, treehouse, pool,
+    root, update, statue, arcadePoint, screens, trainTable, helipad, treehouse, pool,
     floorY: FY, groundY: GY,
     station: { x: p0[0] + nx * (EDGE + 3), z: p0[2] + nz * (EDGE + 3), y: PY },
     door: { x: topX, z: ZF - 2, y: GY },

@@ -156,9 +156,10 @@ function brandTailMat(brand) {
 
 // sleek low-wing bizjet, ~9.5m, T-tail, twin rear engine pods, +Z = nose
 function buildBizJet(brand) {
-  const WHITE_J = 0xf6f7f9;
-  const ACCENT = brand === 'netjets' ? 0x3d5a80 : 0x7a2233;   // slate blue / maroon
-  const ACCENT2 = brand === 'netjets' ? 0x98b8d8 : 0x27345c;  // light blue / navy
+  const JACK = brand === 'jack';                               // Jack's jet: red, a white band, a light blue line
+  const WHITE_J = JACK ? 0xd3101c : 0xf6f7f9;
+  const ACCENT = JACK ? 0xf6f6f2 : brand === 'netjets' ? 0x3d5a80 : 0x7a2233;   // slate blue / maroon
+  const ACCENT2 = JACK ? 0x7fd0f5 : brand === 'netjets' ? 0x98b8d8 : 0x27345c;  // light blue / navy
   const group = new THREE.Group();
   const parts = [
     // slender fuselage with a pointed nose and upswept tail cone
@@ -193,7 +194,8 @@ function buildBizJet(brand) {
   ];
   group.add(staticMesh(parts));
   // brand logo on both sides of the tail fin
-  for (const s of [-1, 1]) {
+  if (JACK) group.add(staticMesh([{ geo: B(0.2, 0.5, 1.3), color: 0xf6f6f2, y: 3.5, z: -4.2 }, { geo: B(3.44, 0.16, 0.3), color: 0xf6f6f2, y: 4.35, z: -4.3 }, { geo: B(1.63, 0.5, 1.2), color: 0xf6f6f2, y: 1.6, z: 3.0 }]));
+  else for (const s of [-1, 1]) {
     const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.95), brandTailMat(brand));
     logo.position.set(s * 0.12, 3.55, -4.15);
     logo.rotation.y = s * Math.PI / 2;
@@ -1526,14 +1528,14 @@ export function buildAirports(scene, airports) {
     // mix of classic props and catalog specials so airports look busy
     const HOME_SPECS = [
       ap.jet
-        ? { make: () => buildBizJet(ap.jet), name: ap.jet === 'netjets' ? 'NetJets Jet' : 'Nicholas Air Jet' }
+        ? { make: () => buildBizJet(ap.jet), name: ap.jet === 'jack' ? "Jack's Jet" : ap.jet === 'netjets' ? 'NetJets Jet' : 'Nicholas Air Jet' }
         : { make: () => buildPlane(LIVERIES[i % LIVERIES.length]), name: LIVERY_NAMES[i % LIVERY_NAMES.length] },
       PLANE_CATALOG[(i * 3 + 5) % PLANE_CATALOG.length],
       PLANE_CATALOG[(i * 3 + 12) % PLANE_CATALOG.length],
     ];
     fleets[ap.id] = [];
     HOME_SPECS.forEach((spec, k) => {
-      if (k >= slots.length) return;
+      if (k >= slots.length || (ap.only && k > 0)) return;
       const built = spec.make();
       const { group, prop } = built;
       attachPlaneLights(group);
