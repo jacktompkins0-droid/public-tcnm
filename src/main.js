@@ -2030,6 +2030,10 @@ function settleLink(e) {
 function checkTransfers() {
   for (const e of trains) {
     const train = e.train;
+    // The Durango & Silverton runs its own trains over its own routes (dsops.js). The bumper rule below stopped
+    // them 5 m short of the end of a yard track, 2 m before where the yardmaster was sending them, so a set of
+    // coaches being put away never "arrived" and the whole yard waited behind it.
+    if (e.dsAi) continue;
     if (train.link) settleLink(e);
     const L = train.table.L;
     const open = !!train.table.open;
