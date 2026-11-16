@@ -66,4 +66,118 @@ Kinds of building with no fitting shared builder at the start: a **factory or ha
 
 ## C. Results
 
-(filled in below as each thing is rebuilt)
+### How the checking was done, and its limits
+
+- `node --check` on every changed file: all pass.
+- Model lab: `dev/lab.html?m=car` (all types), `&k=<types>`, `&v=q|side|front|rear|top`, `&night=1`,
+  `&static=1&lod=1` (the light version), `&old=1` (what `src/cars.js` hands out). Triangles and meshes are in
+  `window.LABSTATS`.
+- In the game: loaded five times with no console errors; pictures taken from a free camera after the game's own
+  frames (`TCNM.step()`), by day and at night.
+- **Frame time could not be compared honestly.** The test browser's page was not on screen, so the game only ran
+  when stepped by script, and five other sessions were running the game on the same Mac. Timed frames (game step
+  plus `gl.finish()`) ranged from 28 ms to 137 ms at the same spot on the same build. What is recorded instead:
+  draw calls and triangles for fixed camera views on the same build settings, and the count of geometries and
+  textures the renderer holds.
+- Not tested: a real mouse and keyboard drive of each car (one supercar was driven by script), other players'
+  cars in multiplayer, the New York cabs and the drive-in and Scuderia and Aspen airfield cars in a picture
+  (they use the same builder and the game loads them without error), phones.
+
+### 1. Road vehicles (done)
+
+New shared builder **`src/gfx/roadcar.js`**: `buildRoadCar({ type, color, accent, static, hollow, stripe })`,
+`roadCarFleet(type, list)` (any number of parked cars in two draw calls), `roadCarGeometry(type, color)` (cached
+paint and trim geometry for traffic), `setRoadCarNight(n)`, `ROADCAR_TYPES` (sizes).
+Thirteen types at real size: sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
+truck (box truck), bus. Each body is a skin over car cross-sections with true circular wheel arches, a glazed
+cabin with pillars, painted end faces (valance, bumper, grille, lamps, plate), mirrors, door lines, handles,
+wipers; wheels have rounded tyres, dished rims and spokes. Lamps glow a little by day and fully at night from one
+shared value. Two shared materials (paint, trim) for every road car.
+
+Replaced:
+
+| Where | Before | Now |
+|---|---|---|
+| Drivable cars (`cars.js`, 11 models; also New York cabs and other players' cars) | box lists | `buildRoadCar` |
+| Road traffic (`roads.js`) | 3 box models | 6 types from `roadCarGeometry` (light version), same glow quads |
+| Austin driverless taxi (`taxi.js`) | about 60 boxes, hollow | the tall five-door made hollow (clear glass), same seats and dashboard, same seat and eye position |
+| Car factory lot (`attractions.js`) | 14 box cars, 2 box lorries | 20 electric cars and 2 box trucks, instanced |
+| Scuderia showroom and test car (`scuderia.js`) | box supercars | instanced supercars; the test car's wheels are separate |
+| Drive-in (`drivein.js`) | about 30 box cars in one mesh | instanced sedans, coupes, SUVs, pickups |
+| Aspen airfield lodge (`airports.js`) | 2 box cars | a supercar and an SUV |
+
+Numbers (model lab):
+
+| | Before | After, full (drivable) | After, light (traffic, car parks) |
+|---|---|---|---|
+| Triangles per car | 130 (traffic) to about 515 (drivable, average of 11) | 3,700 to 5,700 | 2,500 to 4,200 |
+| Draw calls per car | 7.5 average (drivable), 1 + 2 glow (traffic) | 6 (paint, trim, 4 wheels) | 2 (+ 2 glow in traffic); a fleet of any size is 2 |
+| Renderer geometries after loading the game | 9,120 | 8,455 | |
+| Renderer textures | 923 | 889 | |
+
+Triangles went up about ten times per car. For scale: one view of downtown Austin draws about 3 to 7 million
+triangles in this build, and the roughly 60 traffic vehicles on the whole map add about 160,000 between them.
+Geometry is shared: one pair of geometries per type and colour for traffic, one pair per type for a fleet.
+Pictures: `img/models/cars-before.jpg`, `cars-after.jpg`, `cars-night.jpg`, `police-in-austin.jpg`,
+`taxi-outside.jpg`, `taxi-inside.jpg`.
+
+Driving behaviour: unchanged except top speed. Asked for during the work ("make the supercars way more super"):
+the supercar was redrawn (lower and wider, flared hips over bigger back wheels, dark canopy, tall wing, diffuser
+with four pipes, side intakes, engine louvres, front splitter; `img/models/super-q.jpg`, `super-r.jpg`) and
+`PERF` in `cars.js` gives each kind its own top speed and acceleration: supercar 48 m/s, racer 38, roadster 40,
+electric 34, bus 20, truck 21, everything else 26 as before. Driven by script: a supercar reached 107 mph in
+three seconds of game time on the highway and its wheels turned.
+
+Sizes changed to real ones: the bus is 10.8 m (was 6.4), the box truck 6.9 m (was 5.2), the pickups 5.7 m.
+
+Not converted, and why:
+
+- The red minivan (`jackroad.js`): already a curved swept body, the owner's own recent work.
+- The Durango bus (`mtnroad.js`): a two-ended low-floor bus with seats you ride on; the city bus type would fit
+  but its seat and both-ends layout need care. Next on the list.
+- Sky Mansion garage cars (`mansion.js`): the owner's house, not touched.
+- Monster arena junk cars and school bus, the Gruene vintage pickup, the salt works dump truck, the museum
+  display trucks, the army utility truck, the film-set trailer: one-off props; each needs either a new type
+  (dump truck, vintage pickup, army truck) or a crushed variant.
+- Monster trucks, karts, tractor, digger, bulldozer, airport tugs: special machines.
+- The names "Tesla" and "Cybertruck" in the game's messages are the owner's and were left as they are.
+- `roadcar.js` uses its own two materials, not `TRAIN_MAT` from `gfx/materials.js`: that one only makes strongly
+  coloured paint glossy, so white, silver and black cars came out matt. If the shared surface shader later adds
+  wear or grime by material, these two will need the same hook.
+
+### 2. Car factory (rank B1, done)
+
+New shared builder **`src/gfx/shed.js`**: `buildShed({ w, d, eave, roof: 'sawtooth' | 'gable' | 'flat', doors,
+windows, sign })` for any steel-framed hall, warehouse or hangar: plinth, a column every bay, cladding with girt
+lines, a strip of windows, fascia, gutter and downpipes, roller doors with slats and bollards, a glazed entrance
+under a canopy, raised loading docks, roof with glazed north lights, vents. Two meshes (structure, glass).
+
+The car factory (`buildCarFactory` in `attractions.js`): the 56 m by 24 m hall from `buildShed` with six
+saw-teeth, the red emblem over a glazed entrance, two roller doors, two docks on the east wall; the lot is
+asphalt from `groundMaterial` laid 0.1 m above the land (the old slab lay at the land's own height and showed
+through the grass in patches), with kerbs, twenty marked bays of 2.8 m by 5.2 m, an aisle, four lamps (lit at
+night), bollards. The blocker is the same footprint as before. It stays inside the rectangle downtown Austin
+keeps free for it (`austin.js`).
+
+| View (same camera, same build settings) | Before (old hall, new cars) | After |
+|---|---|---|
+| From above the lot: draw calls / triangles | 583 / 3,051,292 | 589 / 2,997,076 |
+| From the lot at eye height | 510 / 3,090,132 | 521 / 3,061,520 |
+
+(Triangle totals move by a few per cent between loads with traffic and trains, so the difference is within noise;
+the hall itself is about 2,300 triangles more than the old one.) No console errors. Pictures:
+`img/models/factory-before-top.jpg`, `factory-before-street.jpg`, `factory-after-top.jpg`,
+`factory-after-street.jpg`, `factory-after-front.jpg`, `factory-after-east.jpg`, `factory-night-top.jpg`.
+Known: one box truck stands in front of a dock rather than backed up to it; you cannot walk into the hall.
+
+### 3. What is left
+
+Everything else in table B, in that order. The next three, with the builder each should use:
+
+1. Scuderia Motors (`scuderia.js`): `buildShed` for the works, the existing glass showroom kept.
+2. The three country airfields (`airports.js`): `buildShed` with a gable roof for the hangars; the box
+   planes need a light-aircraft builder (not `gfx/airliner.js`, which is for jets).
+3. New York's Grand Central and Penn Station, and Houston Union Station: a station hall builder is still to be
+   written.
+
+Also left from table A: the Durango bus and the one-off props listed above.

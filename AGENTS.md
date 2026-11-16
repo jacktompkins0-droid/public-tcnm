@@ -58,6 +58,20 @@ cross-sections and paints each small panel one flat colour, so two colours meet 
 Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
 lock-ups, crashes) is a pure module tested with node.
 
+## Road vehicles
+
+`src/gfx/roadcar.js`: `buildRoadCar({ type, color, accent, static, hollow, stripe })` for one car (its wheels turn),
+`roadCarFleet(type, [{ x, y, z, yaw, color }])` for any number of parked ones in two draw calls, `roadCarGeometry(type, color)`
+for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
+truck, bus); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
+`setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
+
+## Factories, warehouses, hangars
+
+`src/gfx/shed.js`: `buildShed({ w, d, eave, roof: 'sawtooth' | 'gable' | 'flat', doors, windows, sign })`. The car factory in
+`src/attractions.js` is the worked example (hall, paved and marked lot, lamps, blocker). `docs/models-quality.md` ranks the
+places still built from boxes.
+
 ## Aeroplanes
 
 `src/gfx/airliner.js`: `buildJetliner(spec, livery, tailLogo)` and the `JET_TYPES` table. A new type is a new
