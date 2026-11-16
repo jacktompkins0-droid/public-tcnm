@@ -217,16 +217,36 @@ Looked at: Bandera Regional by day and night, Aspen by day. Not looked at: the o
 figure close up, walking into the hangar.
 
 Known, and not from this change:
-- **Aspen / Sardy Field stands half inside a hill**: the land is not levelled there, so the tower shows only its
-  cab and one side of the hangar is buried (the old tower and hangar were buried the same way). It needs the
-  land levelled as the big airports have (`airfieldBlend` in `world.js`).
+- **Aspen / Sardy Field stood half inside a hill; levelled afterwards** (see the next section).
 - On a build without commit 873fc3f ("Stop far objects vanishing for good"), a small separate thing such as the
   tower disappeared after the player went more than about 2.4 km away and came back. `main` has that fix.
 
 Not converted here: the forty or so box aeroplanes (they need a light-aircraft builder), the walk-in terminal
 with its shops and box clerks, the Aspen lodge, the Air Depot hangar, the fuel drums and windsock.
 
-### 5. What is left
+### 5. Aspen / Sardy Field: the land levelled
+
+The round pad under each country runway (`FLAT_PADS`) is 160 m across; at Aspen a hill rose about 30 m over the
+hangar and tower side. New in `route.js`: `FIELD_LEVELS`, a list of boxes in an airfield's own frame that are
+levelled and blended out; `world.js` applies it at the end of `heightRaw` (`fieldLevelBlend`) and keeps trees
+off it. Aspen's box runs from 30 m beyond the runway to just behind the hangar and 150 m each way along the
+runway, at the field's own height (16), fading out over 28 m.
+
+A railway runs along the top of that hill, 30 to 130 m behind the hangar, 27 to 35 m above the field. The box stops
+short of it and rail beds are carved after this step, so the line keeps its ground: rail height and ground height
+at 22 points along it are the same before and after (for example 49.8 / 49.1 and 44.9 / 44.2), and no trestle
+appeared. The hill now ends in a steep bank (about 30 m up in 30 m across) behind the hangar.
+
+Checked in the game from above, from the south and toward the railway: the tower and hangar stand clear on level
+ground. Draw calls and triangles at the same view: 182 / 2,778,046 before, 190 / 2,778,154 after. No console
+errors. Pictures: `img/models/aspen-before-top.jpg`, `aspen-after-top.jpg`, `aspen-after-rail.jpg`.
+
+Not done: the other uneven country airfields. Measured on a grid over each field: Telluride Mesa Strip's apron
+side runs from 25 to 108 m, Bandera Regional has hollows 5 to 13 m deep north and east of its apron, and Jack's
+hilltop field has a mountain against one corner. Each needs its own box in `FIELD_LEVELS`, checked against the
+railways and water beside it.
+
+### 6. What is left
 
 Everything else in table B, in that order. The next two, with the builder each should use:
 
