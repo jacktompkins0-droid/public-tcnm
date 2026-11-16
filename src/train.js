@@ -279,6 +279,7 @@ const _stackWorld = new THREE.Vector3();
 const _vel = new THREE.Vector3();
 
 export function emitSmoke(pool, train, dt, working) {
+  if (pool.emitTrain) return pool.emitTrain(train, dt, working);   // gfx/smoke.js: the lit plume, steam, dust
   const loco = train.loco;
   if (!loco.stack) return;
   loco._smokeT = (loco._smokeT || 0) - dt;
