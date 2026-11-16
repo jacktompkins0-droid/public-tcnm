@@ -579,7 +579,7 @@ export function buildSteamTender(o) {
       group.add(n);
     }
   }
-  const tz = o.bogieSpacing / 2, opts = o.axles === 3 ? { axles: 3, wheelbase: 2.0 } : {};
+  const tz = o.bogieSpacing / 2, opts = o.axles === 3 ? { axles: 3, wheelbase: 2.4, style: 'heritage' } : { style: 'heritage', wheelbase: 1.6 };
   addRealBogie(group, wheels, tz, 0.38, opts);
   addRealBogie(group, wheels, -tz, 0.38, opts);
   return { group, wheels, length: L, bogieSpacing: o.bogieSpacing, topY: yTop + 0.3 };

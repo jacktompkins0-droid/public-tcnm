@@ -109,8 +109,8 @@ export function buildWoodCoach(o) {
   group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
   group.add(new THREE.Mesh(mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.78, zb * 2 - 0.8), color: 0xffffff, x: s * (HW - 0.03), y: 2.43 }))), COACH_GLASS));
   const tz = o.bogieSpacing / 2;
-  addRealBogie(group, wheels, tz, 0.36);
-  addRealBogie(group, wheels, -tz, 0.36);
+  addRealBogie(group, wheels, tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
+  addRealBogie(group, wheels, -tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
   return {
     group, wheels, length: L, bogieSpacing: o.bogieSpacing, topY: Y1 + 0.69,
     seat: { x: 0.78, y: FLOOR + 0.44, z: zb - 1.2 },
@@ -158,8 +158,8 @@ export function buildOpenAirCar(o) {
   body.castShadow = true;
   group.add(body);
   const tz = o.bogieSpacing / 2;
-  addRealBogie(group, wheels, tz, 0.36);
-  addRealBogie(group, wheels, -tz, 0.36);
+  addRealBogie(group, wheels, tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
+  addRealBogie(group, wheels, -tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
   return {
     group, wheels, length: L, bogieSpacing: o.bogieSpacing, topY: 3.6,
     seat: { x: 0.3, y: FLOOR + 0.44, z: -zb + 1.0 },
