@@ -319,7 +319,41 @@ what the browser gives when the graphics context is in trouble, and the test pag
 the machine under load, so it is probably not a shader in this branch; but it was not seen on `main`, so it is
 recorded here rather than ruled out.
 
-### 10. What is left
+### 10. Fixes to the problems listed above (same branch)
+
+- **Telluride Mesa Strip moved off its railway.** The line under it is the Utah main line, in a gorge 27 m below
+  the apron. The strip now stands 370 m north at (-4760, -1620), on the mesa top (86 to 109 m before, level at 103
+  now, `FIELD_LEVELS` plus its round pad), with every railway at least 80 m from the field's box. Measured after:
+  0 across the whole box. Looked at from above and from the south: runway, apron, hangar, tower and terminal on
+  level ground. Pictures: `img/models/fix-telluride-top.jpg`, `fix-telluride-south.jpg`.
+- **Bandera Regional levelled over its tunnel.** The line under it is the Gold Tunnel (`connectors.js`), 16.5 m
+  below the runway. Cause of the hollows: a tunnel's roof (its radius to three radii out, 18 to 54 m here) is
+  narrower than the cutting a railway digs for itself (22 to 72 m), so a trench 8 m deep was left either side of
+  the bore. `FIELD_LEVELS` entries can now say `tunnelUnder: true`: in `heightLand`, beside a tunnel's covered
+  length and inside that airfield's box, the land is put back to the field's level, never within 18.5 m of a track
+  that is not roofed over there. Measured after: 0 across the box; the rails in the tunnel (-14 under ground at
+  2.5), the open approach at (980, -70) (rail -6, ground -6.7) and the climb's cutting (788, 313), (760, 220),
+  (730, 100) are the same as before. The cutting west of the runway and the portal behind the hangar are outside
+  the box and unchanged. Picture: `img/models/fix-bandera-plan.jpg`. The same trench either side of a bore will
+  exist at the other straight tunnels in flat country; only this airfield's box is corrected.
+- **Planes no longer stack at the gate.** A plane you take for a flight now starts on the taxiway
+  (`byId[...].start` in `airports.js`, read in `startManualFlight`; the Air Depot's is on its taxi line), while the
+  next plane is pulled up to the gate. Checked by script at Bandera: the flown plane stood 45 m and 75 m from the
+  two parked ones. Overflow planes park 21 m apart instead of 9.
+- **The start-up shader error: not reproduced, not explained.** Three more loads were made with a probe that
+  records any shader program failing to link or validate, with its sources and the context's state: none failed,
+  and the console stayed clean. It remains the three loads noted in section 9.
+- Jack's hilltop field needed nothing (section 7).
+
+After the final rebase the game was loaded once more: 295 shader programs, none failing, no console errors; Bandera
+looked at from eye level across the runway (`img/models/fix-bandera-eye.jpg`) and Telluride at night
+(`fix-telluride-night.jpg`).
+
+Not looked at: the old Telluride site now that the strip has gone, flights
+in and out of the moved strip (the go-to list, the air map and flight routes read the airfield's position from
+the same table), and the Air Depot start spot.
+
+### 11. What is left
 
 - Table B from rank 4 down (New York's stations and harbour, Houston Union Station and port, the Hill Country
   towns, the line-side towns, the four factories, the film set, Telluride, the coast, the ski towns, Wimberley,
@@ -328,4 +362,3 @@ recorded here rather than ruled out.
 - The country airfields' walk-in terminal with its shops and box clerks, and the Aspen lodge.
 - Table A: the Durango bus (not touched: the Durango files are another session's), the salt works dump truck, the
   Gruene vintage pickup, the museum and army trucks, the film-set trailer.
-- Telluride Mesa Strip and Bandera Regional need moving off their railways (section 7).

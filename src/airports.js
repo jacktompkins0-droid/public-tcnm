@@ -638,6 +638,7 @@ export function buildAirports(scene, airports) {
       x: ap.x, z: ap.z, y: gy, yaw, gate: { x: gx, z: gz },
       runStart: { x: r0x, z: r0z }, runEnd: { x: r1x, z: r1z }, slots,
       crew: { x: cwx, z: cwz },
+      start: (([x, z]) => ({ x, z }))(lw(ap.x, ap.z, yaw, 9 * S, 0)),      // where a plane you take stands: on the taxiway, clear of the one at the gate
     };
 
     // walk-in terminal with LEGO store, vending, arcade & café
@@ -723,6 +724,7 @@ export function buildAirports(scene, airports) {
       runEnd: { x: DX + 120, z: DZ + 70 },
       slots: depotSlots,
       crew: { x: DX, z: DZ },
+      start: { x: DX, z: DZ + 50 },            // a plane you take stands on the taxi line, beyond the rows
     };
   }
 

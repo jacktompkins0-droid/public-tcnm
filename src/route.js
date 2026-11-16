@@ -737,7 +737,8 @@ export const AIRPORTS = [
   // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
   { id: 'sa', name: 'San Antonio Field', x: 80, z: 760, yaw: 0.3 },
   { id: 'austin', name: 'Austin Municipal', x: 2250, z: 620, yaw: -0.6 },
-  { id: 'telluride', name: 'Telluride Mesa Strip', x: -4680, z: -1980, yaw: 1.2 },
+  // (moved 370 m north on to the mesa top: at its old place, -4680 -1980, the Utah main line ran in a gorge 27 m under its apron)
+  { id: 'telluride', name: 'Telluride Mesa Strip', x: -4760, z: -1620, yaw: 1.2 },
   { id: 'aspen', name: 'Aspen / Sardy Field', x: -520, z: 2140, yaw: 0, jet: 'nicholas', fbo: true },
   // north of the main line, west of Bandera Junction — clear of farm spur / Crayola
   // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
@@ -769,6 +770,12 @@ export const AIRPORTS = [
 // the hangar, so that line keeps its own ground.
 export const FIELD_LEVELS = [
   { id: 'aspen', x: -520, z: 2140, yaw: 0, y: 16, x0: -30, x1: 152, z0: -150, z1: 150, fade: 28 },
+  // Telluride Mesa Strip: a gently domed mesa top (86 to 109 m) made level at 103
+  { id: 'telluride', x: -4760, z: -1620, yaw: 1.2, y: 103, x0: -30, x1: 152, z0: -150, z1: 150, fade: 30 },
+  // Bandera Regional: the Gold Tunnel passes 16 m under the runway. A tunnel's roof is narrower than the cutting a
+  // railway digs for itself, which left a trench 8 m deep either side of the bore, right across the field.
+  // tunnelUnder: beside a tunnel's covered length the land inside this box is put back level (world.js).
+  { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
@@ -1065,7 +1072,7 @@ export const FLAT_PADS = [
   { x: -13092, z: -3867, r: 17, y: 87.1 }, // silverton: the track cars' turntable
   { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
   { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
-  { x: -4680, z: -1980, r: 160, y: 56 }, // Telluride Mesa Strip — south of town, off the mine
+  { x: -4760, z: -1620, r: 160, y: 103 }, // Telluride Mesa Strip — on the mesa top, clear of every railway by 80 m
   { x: -520, z: 2140, r: 160, y: 16 },   // Aspen / Sardy Field — east of the ski town
   { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
   { x: 760, z: -560, r: 70, y: 3.2 },    // Crayola Factory — south of the main line, clear of the farm
