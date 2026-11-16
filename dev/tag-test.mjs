@@ -4,6 +4,7 @@ import {
   pickSuccessor, applyHandover, standings, joinScore, isFrozen, fmtClock,
 } from '../src/tagrules.js';
 import { createBotBrain, BOT_LEVELS } from '../src/tagbot.js';
+import { createNav } from '../src/tagnav.js';
 
 let fails = 0, passes = 0;
 function ok(cond, name) { if (cond) passes++; else { fails++; console.log('FAIL  ' + name); } }
@@ -197,6 +198,54 @@ function chaseTrial(name, seed) {
   ok(h < 20, `hard catches a circling runner quickly (${h.toFixed(1)} s)`);
   ok(m < 60, `medium catches a circling runner (${m.toFixed(1)} s)`);
   ok(h <= m + 0.5 && m <= e + 0.5, 'harder levels catch sooner');
+}
+
+// ---------------------------------------------------------------- the bot's map (tagnav.js)
+{
+  // a maze: three long walls with gaps at alternating ends, bot on one side, player on the other
+  const maze = [
+    { x: -12, z: -6, hw: 1, hl: 26 }, { x: 0, z: 6, hw: 1, hl: 26 }, { x: 12, z: -6, hw: 1, hl: 26 },
+  ];
+  const pocket = [{ x: 0, z: 0, hw: 1, hl: 9 }, { x: -5, z: 9, hw: 6, hl: 1 }, { x: -5, z: -9, hw: 6, hl: 1 }];
+  function run(boxes, from, to, useMap, name, seed, limit = 90) {
+    const w = makeWorld(boxes);
+    const env = { ...w.env };
+    if (useMap) env.nav = createNav(arena, env, from[0], 0, from[1]);
+    const brain = createBotBrain(name, env, seed);
+    const me = body(from[0], from[1]), you = body(to[0], to[1]);
+    let t = 0, walked = 0;
+    for (; t < limit; t += dt) {
+      const o = brain.think(dt, me, you, 'chase', arena);
+      const ox = me.x, oz = me.z;
+      w.move(me, o.dx, o.dz, dt);
+      walked += Math.hypot(me.x - ox, me.z - oz);
+      if (Math.hypot(me.x - you.x, me.z - you.z) < TAG.REACH) return { t, walked };
+    }
+    return { t: Infinity, walked };
+  }
+  const nav = createNav(arena, makeWorld(maze).env, -25, 0, 0);
+  ok(nav.walkable > 3000 && nav.walkable < nav.cells, `map covers the ring (${nav.walkable} of ${nav.cells} squares)`);
+  ok(!nav.isMapped(0, 6) && nav.isMapped(-25, 0) && nav.isMapped(25, 0), 'walls are off the map, both sides are on it');
+  ok(!nav.isMapped(70, 0), 'outside the ring is off the map');
+  const wp = nav.waypoint(-25, 0, -20, 3);
+  ok(wp && wp.direct, 'a clear straight line is taken directly');
+  const wp2 = nav.waypoint(-14, 0, -10, 0);
+  ok(wp2 && !wp2.direct && wp2.z > 0.5, 'with a wall in between, the first leg heads for the gap');
+  // sealed room: no way in
+  const sealed = [{ x: 0, z: 10, hw: 8, hl: 1 }, { x: 0, z: -10, hw: 8, hl: 1 }, { x: 9, z: 0, hw: 1, hl: 11 }, { x: -9, z: 0, hw: 1, hl: 11 }];
+  ok(createNav(arena, makeWorld(sealed).env, -30, 0, 0).waypoint(-30, 0, 0, 0) === null, 'no way into a sealed room: the map says so');
+
+  for (const name of Object.keys(BOT_LEVELS)) {
+    const m = run(maze, [-25, 0], [25, 0], true, name, 4);
+    const p = run(pocket, [-20, 0], [14, 0], true, name, 5);
+    const pOld = run(pocket, [-20, 0], [14, 0], false, name, 5);
+    ok(m.t < 40, `${name}: with the map, gets through a three-wall maze (${m.t.toFixed(1)} s, walked ${m.walked.toFixed(0)} m)`);
+    ok(m.walked < 95, `${name}: and without wandering (${m.walked.toFixed(0)} m; the hard bot's best is about 83 m)`);
+    ok(p.walked <= pOld.walked + 1, `${name}: the map never makes the dead-end pocket longer (${p.walked.toFixed(0)} m with, ${pOld.walked.toFixed(0)} m without)`);
+  }
+  const noMap = run(maze, [-25, 0], [25, 0], false, 'hard', 4), withMap = run(maze, [-25, 0], [25, 0], true, 'hard', 4);
+  console.log(`   three-wall maze, hard bot: ${withMap.t.toFixed(1)} s / ${withMap.walked.toFixed(0)} m with the map, ${Number.isFinite(noMap.t) ? noMap.t.toFixed(1) + ' s' : 'never'} / ${noMap.walked.toFixed(0)} m without`);
+  ok(withMap.t < noMap.t, 'the map beats feeling along the walls in a maze');
 }
 
 console.log(`${passes} passed, ${fails} failed`);

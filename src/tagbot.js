@@ -5,7 +5,8 @@
 //   const brain = createBotBrain('medium', env, seed)
 //   const out = brain.think(dt, self, other, role, arena)   // -> { dx, dz, jump }
 // self / other = { x, y, z };  role = 'chase' | 'flee' | 'wait';  arena = { cx, cz, r }
-// env = { blocked(x, z, y) -> true if a wall is there,  ground(x, z, y) -> height to stand on }
+// env = { blocked(x, z, y) -> true if a wall is there,  ground(x, z, y) -> height to stand on,
+//         nav (optional) -> the map from tagnav.js; with it the bot walks the shortest way round buildings }
 // The stick length is the level's share of a player's sprint (the caller always holds "run").
 
 export const BOT_LEVELS = {
@@ -46,11 +47,12 @@ export function createBotBrain(level, env, seed = 1) {
   let side = 0, sideUntil = 0, sideDist = 0;   // going round an obstacle: which side, until when, how far we were when we met it
 
   // is a step toward this heading open? returns 0 (open) .. 1 (shut right in front)
-  function shut(self, ang, arena) {
+  function shut(self, ang, arena, maxD = Infinity) {
     const sx = Math.sin(ang), sz = Math.cos(ang);
     let y = self.y;
     for (let i = 0; i < PROBES.length; i++) {
       const d = PROBES[i], x = self.x + sx * d, z = self.z + sz * d;
+      if (i > 0 && d > maxD + 0.6) break;              // no need to look past the point we are walking to
       const near = 1 - i / PROBES.length;
       if (arena && Math.hypot(x - arena.cx, z - arena.cz) > arena.r - 1.2) return near;
       if (env.blocked(x, z, y)) return near;
@@ -85,7 +87,7 @@ export function createBotBrain(level, env, seed = 1) {
     if (t < pauseUntil) return { dx: 0, dz: 0, jump: false };
 
     const ox = tx - self.x, oz = tz - self.z, dist = Math.hypot(ox, oz);
-    let want;
+    let want, onMap = false, look = Infinity;
     if (role === 'chase') {
       // aim where they will be by the time we get there (the better bots cut the corner)
       const lead = L.lead * Math.min(1.1, dist / SPRINT);
@@ -95,6 +97,13 @@ export function createBotBrain(level, env, seed = 1) {
         if (ad > lim) { ax = arena.cx + (ax - arena.cx) / ad * lim; az = arena.cz + (az - arena.cz) / ad * lim; }
       }
       want = Math.atan2(ax - self.x, az - self.z);
+      // with a map (tagnav.js): walk the shortest way round the buildings to them
+      const wp = env.nav ? env.nav.waypoint(self.x, self.z, ax, az) : null;
+      if (wp) {
+        onMap = true;
+        look = wp.direct ? Infinity : Math.hypot(wp.x - self.x, wp.z - self.z);
+        want = Math.atan2(wp.x - self.x, wp.z - self.z);
+      }
     } else {
       // run away; near the ring turn along it rather than into it, on the side that opens the gap
       let fx = -ox, fz = -oz;
@@ -143,16 +152,19 @@ export function createBotBrain(level, env, seed = 1) {
     // The way we want to go is shut: pick a side and go round the thing, keeping to that side
     // until the way is open again AND we are nearer than where we first met it (otherwise a
     // dead-end pocket sends us straight back in).
-    const direct = shut(self, want, arena);
-    if (side !== 0 && (t > sideUntil || (direct === 0 && dist < sideDist - 1.5))) side = 0;
-    if (side === 0 && direct > 0 && t >= escapeUntil) {
+    const direct = shut(self, want, arena, look);
+    if (onMap || (side !== 0 && (t > sideUntil || (direct === 0 && dist < sideDist - 1.5)))) side = 0;
+    if (!onMap && side === 0 && direct > 0 && t >= escapeUntil) {
       let pick = 0;
       for (let i = 1; i < FAN.length && !pick; i++) if (shut(self, want + FAN[i], arena) === 0) pick = FAN[i] > 0 ? 1 : -1;
       side = pick || (rnd() < 0.5 ? 1 : -1);
       sideUntil = t + 9; sideDist = dist;
     }
     let best = want, bestScore = -Infinity;
-    if (side !== 0 && lastAng != null) {
+    if (onMap && t >= escapeUntil) {
+      // the map already goes round every wall: walk its line (feeling ahead as well only argues with it
+      // at narrow gaps, where the map is right)
+    } else if (side !== 0 && lastAng != null) {
       // going round: keep the thing on one hand. Each step, turn back toward it as far as is
       // open (that hugs its corners), else carry on, else turn away.
       best = lastAng + side * Math.PI;
@@ -164,7 +176,7 @@ export function createBotBrain(level, env, seed = 1) {
       // open going: look along a fan of headings and take the most open one nearest to where we want to go
       for (let i = 0; i < FAN.length; i++) {
         const ang = want + FAN[i];
-        const s = shut(self, ang, arena);
+        const s = shut(self, ang, arena, look);
         let score = Math.cos(FAN[i]) - s * 2.4;
         if (lastAng != null) score += 0.22 * Math.cos(ang - lastAng);
         if (score > bestScore) { bestScore = score; best = ang; }

@@ -1,6 +1,6 @@
 // tag.js — 🏃 the game of tag: ring, marker, on-screen panel, menu, the bot's body, and the
-// multiplayer hand-off. The rules are in tagrules.js and the bot's brain in tagbot.js (both
-// pure and tested by `node dev/tag-test.mjs`). The plan and what was tested: docs/tag-mode.md.
+// multiplayer hand-off. The rules are in tagrules.js, the bot's brain in tagbot.js and its map
+// in tagnav.js (all pure and tested by `node dev/tag-test.mjs`). The plan and what was tested: docs/tag-mode.md.
 //
 // main.js only wires it in:
 //   const tagGame = createTagGame({ scene, camera, player, getMode, toast, remotes, isMP, me, warm })
@@ -9,13 +9,14 @@
 //   tagGame.update(dt)   -> once a frame, after the player has walked
 import * as THREE from 'three';
 import { Player, PLAYER_SCALE, DEFAULT_LOOK } from './player.js';
-import { groundHeightAt, resolveBlockers, meshHeightAt } from './world.js';
+import { groundHeightAt, resolveBlockers, meshHeightAt, BLOCKERS } from './world.js';
 import { serverNow, watchTag, tagTransaction, patchTag } from './multiplayer.js';
 import {
   TAG, newRound, isOver, timeLeft, timeAsIt, canTag, applyTag, clampToArena, inArena, isPlaying,
   isFrozen, pickSuccessor, applyHandover, standings, joinScore, fmtClock,
 } from './tagrules.js';
 import { createBotBrain, BOT_LEVELS } from './tagbot.js';
+import { createNav } from './tagnav.js';
 
 // keys that would move you across the map, put you in a vehicle, or change your speed
 const LOCKED_KEYS = {
@@ -77,7 +78,7 @@ export function createTagGame(d) {
   let level = 'easy', botFirst = true;
 
   // --- things in the world (made the first time they are needed) ---------------------
-  let ring = null, marker = null, bot = null, botBrain = null, botLabel = null, botOut = { dx: 0, dz: 0, jump: false }, botThinkT = 0;
+  let ring = null, marker = null, pointer = null, bot = null, botBrain = null, botLabel = null, botOut = { dx: 0, dz: 0, jump: false }, botThinkT = 0;
   let hud = null, hudTop, hudWho, hudScore, menu = null, hudText = '';
   const _p = new THREE.Vector3(), _probe = { x: 0, y: 0, z: 0 };
 
@@ -174,21 +175,52 @@ export function createTagGame(d) {
     }
     scene.add(marker);
     marker.visible = false;
+    if (!pointer) {
+      // a flat arrow on the ground in front of the hunter, pointing at whoever they are after
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([
+        -0.16, 0, 0, 0.16, 0, 0, 0.16, 0, 0.75, -0.16, 0, 0, 0.16, 0, 0.75, -0.16, 0, 0.75,   // shaft
+        -0.46, 0, 0.75, 0.46, 0, 0.75, 0, 0, 1.45,                                           // head
+      ]), 3));
+      g.computeBoundingSphere();
+      pointer = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xffd21a, side: THREE.DoubleSide, fog: false, depthTest: false, transparent: true, opacity: 0.92 }));
+      pointer.__noCull = true;
+      pointer.renderOrder = 4;
+    }
+    scene.add(pointer);
+    pointer.visible = false;
   }
   function dropRing() {
     if (ring) { scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); ring = null; }
     if (marker) scene.remove(marker);
+    if (pointer) scene.remove(pointer);
   }
 
   // --- the bot's body: an ordinary Player, so it moves exactly as you do ---------------
+  let nearWalls = null;       // the building blockers in and around the ring (picked out once per round)
   const botEnv = {
+    // would a player standing here be pushed out by a wall? (the same test as resolveBlockers)
     blocked(x, z, y) {
-      _probe.x = x; _probe.y = y; _probe.z = z;
-      resolveBlockers(_probe);
-      return Math.abs(_probe.x - x) + Math.abs(_probe.z - z) > 0.04;
+      if (!nearWalls) {
+        _probe.x = x; _probe.y = y; _probe.z = z;
+        resolveBlockers(_probe);
+        return Math.abs(_probe.x - x) + Math.abs(_probe.z - z) > 0.04;
+      }
+      for (let i = 0; i < nearWalls.length; i++) {
+        const b = nearWalls[i];
+        if (y > b.topY - 0.3 || y < b.botY - 2.2) continue;
+        const dx = x - b.cx, dz = z - b.cz;
+        const lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos;
+        if (b.halfW + 0.55 - Math.abs(lx) > 0 && b.halfL + 0.55 - Math.abs(lz) > 0) return true;
+      }
+      return false;
     },
     ground: (x, z, y) => groundHeightAt(x, z, y),
+    nav: null,                // the bot's map of the ring (tagnav.js), drawn up when the round starts
   };
+  function surveyRing(s) {
+    nearWalls = BLOCKERS.filter((b) => Math.hypot(b.cx - s.cx, b.cz - s.cz) < s.r + b.halfW + b.halfL + 3);
+  }
   function placeBot(s) {
     if (!bot) {
       bot = new Player();
@@ -213,6 +245,7 @@ export function createTagGame(d) {
     bot.facing = Math.atan2(pp.x - bx, pp.z - bz);
     bot.body.rotation.y = bot.facing;
     scene.add(bot.group);
+    botEnv.nav = createNav(s, botEnv, bx, bot.group.position.y, bz);
     botBrain = createBotBrain(level, botEnv, (Date.now() & 0x7fffffff) || 1);
     botOut = { dx: 0, dz: 0, jump: false };
     botThinkT = 0;
@@ -222,6 +255,8 @@ export function createTagGame(d) {
     if (bot) scene.remove(bot.group);
     if (botLabel) botLabel.style.display = 'none';
     botBrain = null;
+    botEnv.nav = null;
+    nearWalls = null;
   }
 
   // --- who is here ----------------------------------------------------------------------
@@ -275,6 +310,7 @@ export function createTagGame(d) {
     if (!MP) {
       soloClock = 0;
       const s = newRound({ now: 0, cx: pp.x, cz: pp.z, players: [ME, BOT_ID], it: botFirst ? BOT_ID : ME, id: `solo${Date.now().toString(36)}` });
+      surveyRing(s);
       placeBot(s);
       adopt(s);
       lockMe();
@@ -447,6 +483,27 @@ export function createTagGame(d) {
       marker.visible = !!itA && !!ring;
       if (itA) marker.position.set(itA.pos.x, itA.pos.y + 2.55 + Math.sin(t / 220) * 0.09, itA.pos.z);
       marker.rotation.y += dt * 2.4;
+      marker.scale.setScalar(S.it === ME ? 0.6 : 1);          // smaller over your own head: the camera sits right behind it
+    }
+    // the yellow arrow by the hunter's feet, pointing at the nearest player they are after
+    if (pointer) {
+      let prey = null, pd = Infinity;
+      if (itA) {
+        for (const a of actors) {
+          if (a.id === S.it || !a.walking || !isPlaying(S, a.id) || (a.id === ME && !inRound)) continue;
+          const dd = Math.hypot(a.pos.x - itA.pos.x, a.pos.z - itA.pos.z);
+          if (dd < pd) { pd = dd; prey = a; }
+        }
+      }
+      pointer.visible = !!prey && pd > 0.05;
+      if (pointer.visible) {
+        const dx = (prey.pos.x - itA.pos.x) / pd, dz = (prey.pos.z - itA.pos.z) / pd;
+        const off = Math.min(1.0, pd * 0.3);                      // it starts a step in front of the hunter
+        pointer.position.set(itA.pos.x + dx * off, itA.pos.y + 0.35, itA.pos.z + dz * off);
+        pointer.rotation.y = Math.atan2(dx, dz);
+        const sc = Math.min(1, Math.max(0.35, (pd - off) / 1.6));   // and shrinks rather than poke through them
+        pointer.scale.set(1.3, 1, sc * 1.3);
+      }
     }
     // the bot's name
     if (botLabel) {
@@ -539,6 +596,8 @@ export function createTagGame(d) {
     get state() { return S; },
     get inRound() { return inRound; },
     get bot() { return bot; },
+    get nav() { return botEnv.nav; },
+    get pointer() { return pointer; },
     setLevel(l, first) { if (BOT_LEVELS[l]) level = l; if (first != null) botFirst = first !== 'me'; },
     now,
   };
