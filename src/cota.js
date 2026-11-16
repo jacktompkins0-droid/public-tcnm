@@ -260,6 +260,16 @@ export function buildCota(scene) {
     }
     for (let a = FZ.a0 + 4; a < FZ.a1; a += 14) for (const n of [FZ.n0 + 3, FZ.n1 - 6]) { if (Math.abs(a - 300) < 16 && n > -100) continue; const [x, z] = A(a, n); parts.push({ geo: new THREE.CylinderGeometry(0.18, 0.25, 2.4, 6), color: 0x6b4f35, x, y: y(a) + 1.2, z }, { geo: new THREE.IcosahedronGeometry(2.2, 0), color: [0x3f6b34, 0x4a7a3c, 0x557f3f][Math.floor(rng() * 3)], x, y: y(a) + 3.6, z }); }
     for (let a = FZ.a0 + 20; a < FZ.a1 - 10; a += 30) for (const n of [-140, -184]) { P(a, n, 0.12, 6, 0.12, 0x444444, 3); }
+    // what you can stand on and what is solid: the paved plaza itself, the stage, and every stand, shop, food
+    // truck and marquee (walls you cannot walk through, a roof you can stand on if you get up there)
+    { const [x, z] = A(aM, nM); addWalkable(x, z, YAW, (FZ.n1 - FZ.n0) / 2, (FZ.a1 - FZ.a0) / 2, y(aM) + 0.06); }
+    const solid = (a, n, w, d, top) => { const [x, z] = A(a, n); addBlocker(x, z, YAW, w / 2, d / 2, y(a) + top); addWalkable(x, z, YAW, w / 2, d / 2, y(a) + top); };
+    { const [x, z] = A(455, -165); addWalkable(x, z, YAW, 8, 15, y(455) + 1.4); }                              // the stage: step up onto it
+    solid(shop.a, shop.n, 13, 9, 4.4);
+    for (let t = 0; t < 10; t++) solid(150 + (t % 5) * 26, t < 5 ? -132 : -170, 9, 7, 3.6);
+    for (const [a, n] of [[380, -132], [405, -132], [380, -205], [405, -205]]) solid(a, n, 7.1, 3.1, 4.1);
+    for (const [a, n] of [[175, -205], [205, -205], [235, -222], [330, -222], [440, -120], [440, -210]]) solid(a, n, 10, 10, 2.6);
+    { const [x, z] = A(300, -96); addBlocker(x, z, YAW, 0.6, 13, y(300) + 18); }                               // the big screen
     for (let k = 0; k < 16; k++) { const a = FZ.a0 + 18 + rng() * (FZ.a1 - FZ.a0 - 36), n = FZ.n0 + 10 + rng() * (FZ.n1 - FZ.n0 - 20); P(a, n, 0.6, 0.9, 0.6, 0x2e6b3a, 0.45); }
     // the shop: a little store, its counter toward the plaza, shirts on the wall
     { const { a, n } = shop; P(a, n, 12, 4, 8, 0x16181c, 2); P(a, n + 4.3, 10, 1.2, 0.6, 0xf4f4f4, 0.6); P(a, n, 13, 0.4, 9, 0xc8102e, 4.2); for (let k = 0; k < 5; k++) P(a - 4 + k * 2, n + 3.9, 1.4, 1.6, 0.1, k % 2 ? 0x111111 : 0xc8102e, 2.6); footprints.push([a, n, 6.5, 4.5]); }

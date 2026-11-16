@@ -264,6 +264,7 @@ export class Site {
     this.sheets = [];                // sheets of painted fronts
     this.cells = new Map();          // pictures that are used more than once, by name
     this.blockers = [];
+    this.walkables = [];
     this.lamps = [];                 // [x, y, z]: places a lamp burns at night
     this.night = 0;
   }
@@ -391,10 +392,13 @@ export class Site {
     return cell;
   }
   blocker(F, lx, lz, halfW, halfD, top, yaw = 0) { const p = Site.at(F, lx, 0, lz); this.blockers.push([p[0], p[2], F.yaw + yaw, halfW, halfD, F.y + top]); }
+  // a surface to stand on (a platform deck, a dock): world.js's addWalkable gets these in build()
+  walkable(F, lx, lz, halfW, halfD, top, yaw = 0) { const p = Site.at(F, lx, 0, lz); this.walkables.push([p[0], p[2], F.yaw + yaw, halfW, halfD, F.y + top]); }
   lamp(F, lx, ly, lz) { const p = Site.at(F, lx, ly, lz); this.lamps.push(p); addLamp(p[0], p[1], p[2], { floor: F.y }); }
 
-  // turn it all into meshes. addBlocker: world.js's (so nobody walks through the walls)
-  build(scene, addBlocker) {
+  // turn it all into meshes. addBlocker: world.js's (so nobody walks through the walls);
+  // addWalkable: world.js's (so you stand on the platforms instead of wading through them)
+  build(scene, addBlocker, addWalkable) {
     const group = new THREE.Group();
     const mats = {};
     const glowTex = (() => {
@@ -446,6 +450,7 @@ export class Site {
       group.add(this.lampPts);
     }
     if (addBlocker) for (const b of this.blockers) addBlocker(...b);
+    if (addWalkable) for (const w of this.walkables) addWalkable(...w);
     scene.add(group);
     this.group = group;
     return this;
@@ -801,6 +806,7 @@ export function platform(S, F, len, depth, o = {}) {
   const y = o.h ?? 0.32;
   S.box(F, 0, y / 2, 0, len, y, depth, 0xb5a488, 0, 'boards');
   S.box(F, 0, y - 0.05, depth / 2 + 0.03, len, 0.12, 0.08, 0x6e553a);
+  S.walkable(F, 0, 0, len / 2, depth / 2, y);                 // you stand on the deck
 }
 // An engine house: stalls side by side, each with a tall doorway; board-and-batten on a stone footing, smoke jacks on the roof.
 // o = { stalls, bay (m between stall centres), len, doors: 'open' }. Its front (+z) is the doors; stall k's centre is at x = (k - (n-1)/2) * bay
