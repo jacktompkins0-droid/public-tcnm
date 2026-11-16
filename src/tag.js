@@ -223,16 +223,18 @@ export function createTagGame(d) {
     nav: null,                // the bot's map of the ring (tagnav.js), drawn up when the round starts
   };
   // The bot's map covers NAV_R metres round it and is drawn again as it moves, so it works anywhere.
-  const NAV_R = 60;
+  const NAV_R = 40;
   let navAt = null;
   function surveyWalls(cx, cz) {
     nearWalls = BLOCKERS.filter((b) => Math.hypot(b.cx - cx, b.cz - cz) < NAV_R + b.halfW + b.halfL + 3);
   }
-  function surveyAround(bp, pp) {
-    const dx = pp.x - bp.x, dz = pp.z - bp.z, dl = Math.hypot(dx, dz) || 1, k = Math.min(dl / 2, 20) / dl;
-    navAt = { cx: bp.x + dx * k, cz: bp.z + dz * k, r: NAV_R };      // centred a little toward you
+  // The map is only drawn when it is needed (the bot is chasing and there are buildings about):
+  // drawing it takes a few hundredths of a second, and in open country feeling ahead is enough.
+  function surveyAround(bp, pp, chase) {
+    const dx = pp.x - bp.x, dz = pp.z - bp.z, dl = Math.hypot(dx, dz) || 1, k = Math.min(dl / 2, 14) / dl;
+    navAt = { cx: bp.x + dx * k, cz: bp.z + dz * k, r: NAV_R, chase };      // centred a little toward you
     surveyWalls(navAt.cx, navAt.cz);
-    botEnv.nav = createNav(navAt, botEnv, bp.x, bp.y, bp.z);
+    botEnv.nav = chase && nearWalls.length ? createNav(navAt, botEnv, bp.x, bp.y, bp.z, 2) : null;
   }
   function placeBot(s) {
     if (!bot) {
@@ -258,7 +260,7 @@ export function createTagGame(d) {
     bot.facing = Math.atan2(pp.x - bx, pp.z - bz);
     bot.body.rotation.y = bot.facing;
     scene.add(bot.group);
-    surveyAround(bot.group.position, pp);
+    surveyAround(bot.group.position, pp, s.it === BOT_ID);
     botBrain = createBotBrain(level, botEnv, (Date.now() & 0x7fffffff) || 1);
     botOut = { dx: 0, dz: 0, jump: false };
     botThinkT = 0;
@@ -458,7 +460,8 @@ export function createTagGame(d) {
       botThinkT -= dt;
       if (botThinkT <= 0) {
         const role = S.it === BOT_ID ? (isFrozen(S, BOT_ID, t) ? 'wait' : 'chase') : 'flee';
-        if (!navAt || Math.hypot(bp.x - navAt.cx, bp.z - navAt.cz) > NAV_R * 0.5) surveyAround(bp, pp);
+        const chase = role !== 'flee';
+        if (!navAt || navAt.chase !== chase || Math.hypot(bp.x - navAt.cx, bp.z - navAt.cz) > NAV_R * 0.5) surveyAround(bp, pp, chase);
         botOut = botBrain.think(BOT_THINK - Math.min(0, botThinkT), bp, pp, role, S.r > 0 ? S : null);
         botThinkT = BOT_THINK;
       }

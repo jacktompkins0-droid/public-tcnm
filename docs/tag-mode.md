@@ -114,7 +114,7 @@ Michael asked for tag to be played anywhere in the game, not inside a small circ
 
 - **No ring.** `TAG.RADIUS` is 0, which means no ring: nothing is drawn, nobody is held back, and a tag counts anywhere. (A round record with `r` above 0 still behaves as a ringed round.)
 - **Who is in (multiplayer):** players on foot within 150 m (`TAG.NEAR`) of the starter are in from the start. Anyone else presses T to join; if they are more than 150 m from every player in the round they are brought to 20 m from one of them (a runner if there is one). That is still the only jump tag allows.
-- **The bot's map follows it.** The map covers 60 m round the bot and is drawn again each time the bot has moved 30 m from its centre, so it works wherever the chase goes. When you are off the map it steers by feeling ahead, as before.
+- **The bot's map follows it.** The map covers 40 m round the bot in 2 m squares and is drawn again each time the bot has moved 20 m from its centre, so it works wherever the chase goes. It is only drawn while the bot is chasing and there are buildings about; otherwise, and when you are off the map, it steers by feeling ahead, as before. (Drawing the 60 m map every 30 m cost about 125 ms each time, a visible stutter; this way it measured as below.)
 - **A fleeing bot is a little slower than you** (easy 75%, medium 86%, hard 94% of a sprint), because with no ring there is nothing to corner it against. Chasing speeds are unchanged.
 - Still on foot only: no teleporting and no rides during a round.
 - Checked: `node dev/tag-test.mjs` 72 pass.
