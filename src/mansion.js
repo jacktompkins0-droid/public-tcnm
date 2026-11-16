@@ -28,7 +28,7 @@ const DARKWALL = 0x2a2330, WATER = 0x39c0e0;
 
 // shared see-through materials (made once)
 const GLASS_MAT = new THREE.MeshLambertMaterial({ color: 0xbfe6f4, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide });
-const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, strength: 0.35 });   // pool water
+const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, strength: 0.35, shore: false });   // pool water (a built basin: no bank, no foam)
 const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
 
 // where things live in the world (far NW mountains, north of Telluride)

@@ -22,6 +22,10 @@ function tex(name, srgb) {
   return t;
 }
 
+// the one terrain material, once made (gfx/groundmap.js picks the ground out of the scene by it)
+let TERRAIN_MAT = null;
+export function terrainMaterial() { return TERRAIN_MAT; }
+
 export function makeTerrainMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   mat.envMapIntensity = 0.42;
@@ -115,5 +119,6 @@ export function makeTerrainMaterial() {
         }`);
   };
   mat.customProgramCacheKey = () => 'tcnm-terrain-h' + HOLE_N;
+  TERRAIN_MAT = mat;
   return mat;
 }

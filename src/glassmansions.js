@@ -22,7 +22,7 @@ const PLINTH = 0x6c7075, CARPET = 0xcdb896, BLACK = 0x15171b;
 const GLASS_MAT = new THREE.MeshLambertMaterial({
   color: 0xbfe6f4, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide,
 });
-const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, strength: 0.35 });   // pool water
+const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, strength: 0.35, shore: false });   // pool water (a built basin: no bank, no foam)
 
 // each site: airport-adjacent glass villa (offset clear of the runway strip)
 // Offsets sit ~70–110 m off-center so the house is visible from the field
