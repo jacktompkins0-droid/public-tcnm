@@ -325,7 +325,7 @@ export function buildScuderia(scene) {
   }
 
   // the test driver — one red supercar that loops up and down the strip
-  const runner = buildRoadCar({ type: 'super', color: ROSSO });
+  const runner = buildRoadCar({ type: 'super', color: ROSSO, accent: 0xf2efe6 });
   runner.position.set(RUN_X0, stripTopAt(RUN_X0), STRIP_Z);
   runner.rotation.y = HALF_PI;
   scene.add(runner);

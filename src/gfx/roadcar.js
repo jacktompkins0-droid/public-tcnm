@@ -92,14 +92,16 @@ export const ROADCAR_TYPES = {
     win: [[-1.05, 0.8]], screenF: [0.02, 0.86], screenR: [-1.72, -0.7], doors: [-0.5, 0.78], mirror: 0.72,
     front: sedanFront, rear: sedanRear, wrapF: [0.34, 3], wrapR: [0.3, 3], kit: 'coupe', seat: { x: 0.38, y: 0.45, z: 0 },
   },
-  // a low mid-engined wedge
+  // a low, wide mid-engined supercar: the cabin far forward, wide hips over big back wheels, a dark canopy
   super: {
-    L: 4.6, W: 1.98, H: 1.14, clear: 0.13, belt: 0.78, wr: 0.35, ww: 0.29, tumble: 0.42, axles: [1.38, -1.32], taperF: 0.2, bowF: 0.14, liftF: 0.03, liftR: 0.12,
-    top: [[-2.3, 0.84], [-1.55, 0.9], [-0.5, 1.12], [0.15, 1.14], [1.2, 0.71], [1.9, 0.6], [2.3, 0.5]],
-    win: [[-0.45, 1.0]], screenF: [0.15, 1.2], screenR: [-1.55, -0.5], doors: [-0.42, 0.95], mirror: 0.9,
-    front: (i, u) => (i === 0 ? 'dark' : i <= 2 ? (Math.abs(u) < 0.3 ? 'paint' : 'grille') : i === 3 ? (Math.abs(u) > 0.5 ? 'head' : 'paint') : 'paint'),
-    rear: (i, u) => (i === 0 ? 'dark' : i <= 2 ? 'grille' : i === 3 ? (Math.abs(u) > 0.3 ? 'tail' : 'grille') : 'paint'),
-    wrapF: [0.3, 3], wrapR: [0.2, 3], kit: 'super', seat: { x: 0.38, y: 0.36, z: 0.2 },
+    L: 4.74, W: 2.04, H: 1.11, clear: 0.11, belt: 0.74, wr: 0.34, wrs: [0.34, 0.37], ww: 0.27, wws: [0.27, 0.34], tumble: 0.5, crown: 0.03, axles: [1.42, -1.33], wheel: 'sport',
+    taperF: 0.3, endF: 0.75, bowF: 0.16, liftF: 0.02, taperR: 0.08, bowR: 0.05, liftR: 0.16, hips: [-1.3, 0.035, 0.75], waist: [0.1, 0.05, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.37, 0.9], [-1.7, 0.93], [-0.45, 1.09], [0.3, 1.11], [1.3, 0.66], [1.95, 0.56], [2.37, 0.44]],
+    win: [[-0.4, 1.12]], screenF: [0.3, 1.3], screenR: [-1.7, -0.45], doors: [-0.4, 1.05], mirror: 1.0, roofDark: true,
+    front: (i, u) => (i === 0 ? 'dark' : i <= 2 ? (Math.abs(u) > 0.3 ? 'grille' : 'paint') : i === 3 ? 'paint' : (Math.abs(u) > 0.4 ? 'head' : 'paint')),
+    rear: (i, u) => (i === 0 ? 'dark' : i <= 2 ? 'grille' : i === 3 ? 'tail' : 'paint'),
+    wrapF: [0.5, 4], wrapR: [0.25, 3], kit: 'super', flush: true, seat: { x: 0.38, y: 0.34, z: 0.3 },
   },
   // a smooth electric fastback: no grille, a glass roof, a light bar across each end
   electric: {
@@ -172,7 +174,9 @@ function topLin(S, z) {
 }
 const topY = (S, z) => (S.round ? (topLin(S, z - S.round) + 2 * topLin(S, z) + topLin(S, z + S.round)) / 4 : topLin(S, z));
 const inAny = (list, z) => list && list.some(([a, b]) => z > a && z < b);
-const archR = (S) => S.wr + 0.065;
+const wrAt = (S, i) => (S.wrs ? S.wrs[i] ?? S.wr : S.wr);          // wheel radius of axle i (a supercar's back wheels are bigger)
+const archR = (S, i = 0) => wrAt(S, i) + 0.065;
+const bump = (z, c, w) => Math.exp(-((z - c) / w) * ((z - c) / w));
 
 // half the width at z, and how far the ends are sheared forward in the middle (the bow of the bumpers)
 function plan(S, z) {
@@ -180,6 +184,8 @@ function plan(S, z) {
   const dF = S.z1 - z, dR = z - S.z0;
   if (dF < S.endF) { sF = 1 - dF / S.endF; k -= S.taperF * sF * sF; }
   if (dR < S.endR) { sR = 1 - dR / S.endR; k -= S.taperR * sR * sR; }
+  if (S.hips) k *= 1 + S.hips[1] * bump(z, S.hips[0], S.hips[2]);          // wide over the back wheels
+  if (S.waist) k *= 1 - S.waist[1] * bump(z, S.waist[0], S.waist[2]);    // drawn in at the doors
   return { hw: S.W / 2 * k, sF, sR };
 }
 // the right half of the section at z: [x, y] from the middle of the floor up the side to the middle of the roof
@@ -187,8 +193,8 @@ function halfRing(S, z) {
   const { hw, sF, sR } = plan(S, z);
   const yt = topY(S, z), inBed = S.bed && z > S.bed[0] && z < S.bed[1];
   const sill = S.clear + S.liftF * sF * sF + S.liftR * sR * sR;
-  let lip = sill; const Ra = archR(S);
-  for (const a of S.allAxles) { const dz = z - a; if (Math.abs(dz) < Ra) lip = Math.max(lip, S.wr + Math.sqrt(Ra * Ra - dz * dz)); }
+  let lip = sill;
+  S.allAxles.forEach((a, i) => { const dz = z - a, Ra = archR(S, i); if (Math.abs(dz) < Ra) lip = Math.max(lip, wrAt(S, i) + Math.sqrt(Ra * Ra - dz * dz)); });
   const belt = inBed ? yt - 0.035 : Math.min(S.belt, yt - 0.035);
   lip = Math.min(lip, belt - 0.05);
   const pts = [[0, sill], [hw - S.ww - 0.07, lip]];
@@ -211,8 +217,7 @@ function stationsOf(S, lod) {
   for (const [z] of S.top) { zs.push(z); if (!lod && S.round) zs.push(z - d * 1.3, z + d * 1.3); }
   for (const w of [...S.win, ...(S.pillars || [])]) zs.push(w[0], w[1]);
   for (const w of [S.screenF, S.screenR, S.bed]) if (w) zs.push(w[0], w[1]);
-  const Ra = archR(S);
-  for (const a of S.allAxles) for (let k = 0; k <= AR; k++) zs.push(a + Ra * Math.cos(k / AR * Math.PI));
+  S.allAxles.forEach((a, i) => { for (let k = 0; k <= AR; k++) zs.push(a + archR(S, i) * Math.cos(k / AR * Math.PI)); });
   const EN = lod ? 3 : 4;
   for (let k = 0; k < EN; k++) zs.push(S.z1 - S.endF * k / EN, S.z0 + S.endR * k / EN);
   if (S.wrapF) zs.push(S.z1 - S.wrapF[0]);
@@ -289,7 +294,7 @@ function shell(S, P, sk, lod) {
       } else if (inBed) cls = i >= iEdge ? 'dark' : 'paint';
       else if (i === iBelt) cls = glassH > 0.1 && inAny(S.win, zc) ? 'glass' : glassH > 0.1 && inAny(S.pillars, zc) ? 'dark' : 'paint';
       else if (i === iGlass) cls = 'paint';
-      else cls = inAny([S.screenF, S.screenR].filter(Boolean), zc) ? 'glass' : 'roof';
+      else cls = inAny([S.screenF, S.screenR].filter(Boolean), zc) ? 'glass' : S.roofDark && hA[iEdge][1] > S.belt + 0.2 ? 'grille' : 'roof';
       const [mesh, color] = look(cls, P);
       const a = G[j][k], b = G[j + 1][k], c = G[j][k + 1], d = G[j + 1][k + 1];
       if (S.flat) { const n1 = norm(cross(sub(c, a), sub(b, a))), n2 = norm(cross(sub(c, b), sub(d, b))); sk.tri(sk[mesh], color, a, c, b, n1, n1, n1); sk.tri(sk[mesh], color, b, c, d, n2, n2, n2); }
@@ -372,12 +377,16 @@ function wheelGeometry(style, side, lod = 0) {
   // a face is written for the +x side from the rim inward (so it faces out), and mirrored for the other side
   const mir = (pts) => pts.map(([r, x]) => [r, -x]).reverse();
   const face = (pts, color) => lathe(o > 0 ? pts : mir(pts), color);
-  face([[0.6, 0.5], [0.56, deep], [0.0, deep]], style === 'alloy' ? 0x1f2125 : rim);
+  face([[0.6, 0.5], [0.56, deep], [0.0, deep]], style === 'alloy' || style === 'sport' ? 0x1f2125 : rim);
   if (!lod) lathe(o > 0 ? mir([[0.6, 0.5], [0.5, 0.3], [0.0, 0.3]]) : [[0.6, 0.5], [0.5, 0.3], [0.0, 0.3]], 0x1a1b1e);   // the inner face
   if (style === 'alloy') {
     for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, m = new THREE.Matrix4().makeRotationX(a).setPosition(o * (deep + 0.02), Math.sin(a) * -0.33, Math.cos(a) * 0.33); b.add(new THREE.BoxGeometry(0.05, 0.13, 0.5), CHROME, m); }
     if (!lod) face([[0.15, deep], [0.13, deep + 0.07], [0.0, deep + 0.07]], CHROME);
     face([[0.6, 0.5], [0.5, deep + 0.03]], CHROME);
+  } else if (style === 'sport') {                                                                      // thin dark spokes, a bright lip
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, m = new THREE.Matrix4().makeRotationX(a).setPosition(o * (deep + 0.02), Math.sin(a) * -0.34, Math.cos(a) * 0.34); b.add(new THREE.BoxGeometry(0.05, 0.06, 0.5), 0x2b2d31, m); }
+    face([[0.14, deep], [0.12, deep + 0.08], [0.0, deep + 0.08]], 0xb3161c);
+    face([[0.6, 0.5], [0.57, deep + 0.03]], CHROME);
   } else if (style === 'disc') {
     face([[0.5, deep], [0.44, deep + 0.03], [0.0, deep + 0.03]], 0x2a2c31);
     face([[0.12, deep + 0.03], [0.1, deep + 0.05], [0.0, deep + 0.05]], CHROME);
@@ -391,8 +400,8 @@ function wheelGeometry(style, side, lod = 0) {
 }
 // where the wheels go: [x, radius, z, width, side]
 function wheelSpots(S) {
-  const out = [], hw = S.W / 2 * 0.972;
-  for (const z of S.axles) for (const s of [1, -1]) out.push([s * (hw - S.ww / 2 - 0.015), S.wr, z, S.ww, s]);
+  const out = [];
+  S.axles.forEach((z, i) => { const hw = plan(S, z).hw * 0.972, w = S.wws ? S.wws[i] : S.ww; for (const s of [1, -1]) out.push([s * (hw - w / 2 - 0.015), wrAt(S, i), z, w, s]); });
   for (const z of S.rearAxles || []) for (const s of [1, -1]) {
     const x = (S.boxW ?? S.W) / 2 - S.ww / 2 - 0.03;
     out.push([s * x, S.wr, z, S.ww, s]);
@@ -435,12 +444,34 @@ function details(S, P, sk) {
     t.box(1.66, 0.03, 0.2, 0x111214, 0, 1.0, S.z0 + 0.06, 0.2);                                       // a ducktail lip
     t.box(1.7, 0.05, 0.3, 0x111214, 0, S.clear + 0.03, S.z1 - 0.02);                                  // splitter
   }
-  if (kit === 'super' || kit === 'roadster') {
-    const yW = kit === 'super' ? 1.12 : 1.1, zW = S.z0 + 0.22;
-    for (const s of [1, -1]) { t.box(0.04, yW - 0.82, 0.22, 0x111214, s * 0.62, (yW + 0.84) / 2, zW, 0.25); t.box(0.03, 0.2, 0.44, P.paint === 0x111214 ? 0x2a2c31 : 0x111214, s * (S.W / 2 - 0.06), yW - 0.05, zW - 0.02); }
-    (kit === 'roadster' ? p : t).box(S.W - 0.1, 0.035, 0.36, kit === 'roadster' ? P.paint : 0x111214, 0, yW, zW - 0.02, -0.12);
+  if (kit === 'roadster') {
+    const yW = 1.1, zW = S.z0 + 0.22;
+    for (const s of [1, -1]) { t.box(0.04, yW - 0.82, 0.22, 0x111214, s * 0.62, (yW + 0.84) / 2, zW, 0.25); t.box(0.03, 0.2, 0.44, 0x111214, s * (S.W / 2 - 0.06), yW - 0.05, zW - 0.02); }
+    p.box(S.W - 0.1, 0.035, 0.36, P.paint, 0, yW, zW - 0.02, -0.12);
     for (const s of [1, -1]) { const z = -0.75; t.box(0.02, 0.22, 0.5, 0x0e0f11, s * (sideX(S, z, 0.5) + 0.004), 0.5, z, 0, s * -0.1, 0); }   // side intakes
     t.box(S.W * 0.8, 0.04, 0.3, 0x111214, 0, S.clear + 0.02, S.z1 - 0.04);
+  }
+  if (kit === 'super') {
+    const CARB = 0x111214, hwR = hwAt(-1.3), zT = S.z0;
+    // the wing: a wide blade high over the tail on two swept pylons, with end plates
+    const yW = 1.3, zW = zT + 0.12;
+    for (const s of [1, -1]) { t.box(0.035, 0.46, 0.2, CARB, s * 0.5, 1.1, zW + 0.12, 0.42); t.box(0.025, 0.24, 0.5, CARB, s * (hwR - 0.03), yW - 0.04, zW - 0.02); }
+    p.box(hwR * 2 - 0.06, 0.03, 0.4, P.paint, 0, yW, zW - 0.02, -0.14); t.box(hwR * 2 - 0.1, 0.02, 0.12, CARB, 0, yW + 0.06, zW - 0.22, -0.5);
+    // louvres over the engine, and a scoop on the roof
+    for (let k = 0; k < 6; k++) { const z = -0.62 - k * 0.17; t.box(0.86, 0.016, 0.11, CARB, 0, topY(S, z) + 0.035, z, 0.32); }
+    t.box(0.3, 0.07, 0.46, CARB, 0, S.H + 0.045, -0.3, -0.12); t.box(0.26, 0.045, 0.02, 0x050506, 0, S.H + 0.075, -0.075);
+    // big intakes cut into the sides behind the doors, with a blade
+    sideStrip(S, sk, 'trim', 0x050506, -1.0, -0.42, 0.36, 0.66, 0.006, 3);
+    sideStrip(S, sk, 'paint', P.accent ?? P.paint, -1.02, -0.4, 0.66, 0.7, 0.012, 1);
+    // skirts, a deep front splitter with corner fins
+    for (const s of [1, -1]) t.box(0.06, 0.07, 2.2, CARB, s * (hwAt(0) + 0.0), S.clear + 0.03, 0.05);
+    t.box(S.W * 0.86, 0.03, 0.5, CARB, 0, S.clear - 0.02, S.z1 - 0.1); for (const s of [1, -1]) { t.box(0.02, 0.1, 0.3, CARB, s * 0.84, S.clear + 0.03, S.z1 - 0.22); t.box(0.22, 0.015, 0.16, CARB, s * 0.84, 0.36, S.z1 - 0.42, -0.25, 0, s * -0.2); }
+    // the diffuser: a ramp and five fins under the tail; four pipes in the middle
+    t.box(1.5, 0.02, 0.6, CARB, 0, 0.26, zT + 0.2, 0.32); for (const x of [-0.6, -0.3, 0, 0.3, 0.6]) t.box(0.02, 0.2, 0.56, CARB, x, 0.22, zT + 0.2, 0.32);
+    for (const x of [-0.24, -0.08, 0.08, 0.24]) { t.rod([x, 0.5, zT + 0.2], [x, 0.5, zT - 0.05], 0.055, CHROME, 10); t.rod([x, 0.5, zT - 0.02], [x, 0.5, zT - 0.056], 0.04, 0x050506, 10); }
+    // a pin stripe along the sill and bonnet vents
+    if (P.accent != null) sideStrip(S, sk, 'paint', P.accent, -0.9, 1.3, S.clear + 0.1, S.clear + 0.135, 0.009, 1);
+    for (const s of [1, -1]) t.box(0.3, 0.012, 0.34, 0x050506, s * 0.45, topY(S, 1.75) + 0.03, 1.75, 0.16, s * 0.25, 0);
   }
   if (kit === 'suv') {
     for (const s of [1, -1]) { t.rod([s * 0.72, S.H + 0.045, -1.9], [s * 0.72, S.H + 0.045, 0.1], 0.02, CHROME, 6); for (const z of [-1.8, 0]) t.box(0.04, 0.05, 0.06, DARK, s * 0.72, S.H + 0.02, z); }

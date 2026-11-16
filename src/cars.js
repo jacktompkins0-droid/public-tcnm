@@ -123,7 +123,11 @@ function posePlumes(list, len) {
 }
 
 const car = (type) => (color) => buildRoadCar({ type, color });
-const buildSupercar = car('super');
+// a supercar: a contrasting pin stripe and intake blades (white on dark paint, black on light)
+const lum = (c) => (0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)) / 255;
+const buildSupercar = (color) => buildRoadCar({ type: 'super', color, accent: lum(color) > 0.55 ? 0x111214 : 0xf2efe6 });
+// how fast each kind goes: [top speed on the road m/s, acceleration m/s²]. Anything not listed is an ordinary car.
+const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10] };
 
 const MODELS = {
   hero: buildHeroCar,
@@ -404,6 +408,7 @@ function createGame(ctx, env) {
     heading: 0,
     v: 0,
     vy: 0,
+    vmax: VMAX, acc: ACCEL,
     flying: false,
     air: false,
     flipT: 0,
@@ -448,6 +453,8 @@ function createGame(ctx, env) {
     g.name = parked.name || 'the car';
     g.model = parked.model || 'super';
     g.color = parked.color != null ? parked.color : 0x888888;
+    g.vmax = (PERF[g.model] || [VMAX, ACCEL])[0];
+    g.acc = (PERF[g.model] || [VMAX, ACCEL])[1];
     g.pos.copy(parked.group.position);
     g.heading = parked.group.rotation.y;
     g.v = 0;
@@ -503,7 +510,7 @@ function createGame(ctx, env) {
     const stunt = onStuntPad();
     const airborne = g.flying || g.air;
 
-    if (gas) g.v += (g.flying ? 22 : ACCEL) * dt;
+    if (gas) g.v += (g.flying ? 22 : g.acc) * dt;
     else if (brk && !g.flying) {
       if (g.v > 0.1) g.v -= BRAKE * dt;
       else g.v -= REV_ACCEL * dt;
@@ -518,14 +525,14 @@ function createGame(ctx, env) {
     const nd = near ? near.d : Infinity;
     let vcap = g.flying ? 42 : VMAX_GRASS;
     if (!g.flying) {
-      if (stunt) vcap = VMAX;
-      else if (near) vcap = nd <= ASPHALT_EDGE ? VMAX : (nd <= CORRIDOR ? VMAX_SHOULDER : VMAX_GRASS);
+      if (stunt) vcap = g.vmax;
+      else if (near) vcap = nd <= ASPHALT_EDGE ? g.vmax : (nd <= CORRIDOR ? VMAX_SHOULDER : VMAX_GRASS);
     }
     g.v = clamp(g.v, g.flying ? -16 : -REV_MAX, vcap);
     if (!airborne && !stunt && nd > ASPHALT_EDGE) g.v *= (1 - 0.25 * dt);
 
     if (steer && (g.flying || Math.abs(g.v) > 0.25)) {
-      const grip = 1 - 0.18 * (Math.abs(g.v) / (g.flying ? 42 : VMAX));
+      const grip = 1 - 0.18 * Math.min(1, Math.abs(g.v) / (g.flying ? 42 : VMAX));
       const dir = g.flying ? 1 : Math.sign(g.v || 1);
       g.heading -= steer * STEER_RATE * grip * dt * dir *
         (g.flying ? 1 : clamp(Math.abs(g.v) / 3, 0.5, 1));
