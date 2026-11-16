@@ -769,6 +769,9 @@ export const AIRPORTS = [
 // the hangar, so that line keeps its own ground.
 export const FIELD_LEVELS = [
   { id: 'aspen', x: -520, z: 2140, yaw: 0, y: 16, x0: -30, x1: 152, z0: -150, z1: 150, fade: 28 },
+  // Bandera Regional: two dry gullies ran under the runway and the apron (8 m deep), which bridged them like decks.
+  // The line in the cutting west of the runway's north end and the spur east of the hangar are outside the box.
+  { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25 },
 ];
 export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
