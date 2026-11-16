@@ -27,6 +27,15 @@ const toyJet = (body, tail, engines = 2) => () => bodyMesh([
 
 // Catalog: id → display + mesh builder (local space: held upright, tip +Y)
 export const ITEM_CATALOG = {
+  // ---- from the concession car on the old trains (F at the counter) ----
+  snack_popcorn: {
+    name: 'Popcorn', emoji: '🍿', desc: 'A striped box of popcorn from the concession car.',
+    make: () => bodyMesh([
+      { geo: CY(0.085, 0.06, 0.2, 4), color: 0xf2efe6, y: 0.12, ry: Math.PI / 4 },
+      ...[0, 1, 2, 3].map((i) => ({ geo: B(0.03, 0.19, 0.004), color: 0xc8281e, x: Math.sin(i * HALF) * 0.052, z: Math.cos(i * HALF) * 0.052, y: 0.12, ry: i * HALF })),
+      ...[[0, 0], [0.035, 0.02], [-0.03, 0.03], [0.01, -0.035], [-0.035, -0.02], [0.03, -0.03]].map(([x, z], i) => ({ geo: new THREE.SphereGeometry(0.028, 8, 6), color: i % 2 ? 0xfff4c2 : 0xf7e08a, x, z, y: 0.235 + (i % 3) * 0.012 })),
+    ]),
+  },
   // ---- toys from the airport Toy Shop and Gift Shop (they live in your backpack) ----
   toy_steam: {
     name: 'Mini Steam Engine', emoji: '🚂', toy: true, desc: 'A little black steam engine from the airport toy shop.',
