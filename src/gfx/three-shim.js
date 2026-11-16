@@ -22,16 +22,25 @@
 export * from '../../lib/three.module.js';
 import * as T from '../../lib/three.module.js';
 
+import { wantsDetail, attachDetail, VERT_PARS, VERT_MAIN, FRAG_PARS, FRAG_SURFACE, FRAG_NORMAL, FRAG_COAT_NORMAL } from './surface.js';
+
 const DROP = new Set(['combine', 'reflectivity', 'refractionRatio', 'specularMap']);
 const _hsl = { h: 0, s: 0, l: 0 };
 
-// per-pixel material rules for vertex-coloured models
+// Sorts each pixel into iron / brass / glass / paint from its colour. On the vertex-coloured models
+// (TCNM_AUTO) that sets how the surface shines; everywhere, gfx/surface.js then uses the answer to
+// pick the fine detail and weathering for that pixel.
 const AUTO_SURFACE_GLSL = /* glsl */`
 float tcnmPaintMask = 0.0;
 float tcnmLamp = 0.0;
-#ifdef USE_COLOR
+float tcnmCPaint = 0.0, tcnmCIron = 0.0, tcnmCHue = -1.0, tcnmCSat = 0.0, tcnmCLum = 0.5;
+#if defined( TCNM_DETAIL ) || ( defined( TCNM_AUTO ) && defined( USE_COLOR ) )
 {
+  #if defined( TCNM_AUTO ) && defined( USE_COLOR )
   vec3 sc = pow( max( vColor.rgb, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) );
+  #else
+  vec3 sc = pow( max( diffuseColor.rgb, vec3( 0.0 ) ), vec3( 1.0 / 2.2 ) );
+  #endif
   float mx = max( sc.r, max( sc.g, sc.b ) );
   float mn = min( sc.r, min( sc.g, sc.b ) );
   float L = 0.5 * ( mx + mn );
@@ -43,6 +52,8 @@ float tcnmLamp = 0.0;
   float tint = smoothstep( 0.02, 0.06, sc.b - sc.r ) * ( 1.0 - smoothstep( 0.16, 0.24, L ) ) * smoothstep( 0.04, 0.08, L );
   float paint = smoothstep( 0.45, 0.65, S ) * smoothstep( 0.18, 0.3, L ) * ( 1.0 - glass ) * ( 1.0 - brass );
   tcnmLamp = 1.0 - smoothstep( 0.05, 0.085, distance( sc, vec3( 1.0, 0.95, 0.75 ) ) );   // headlight / lamp colours
+  tcnmCPaint = paint; tcnmCIron = metal; tcnmCHue = hue; tcnmCSat = S; tcnmCLum = L;
+  #if defined( TCNM_AUTO ) && defined( USE_COLOR )
   tcnmPaintMask = clamp( paint + metal * 0.6, 0.0, 1.0 );
   roughnessFactor = mix( roughnessFactor, tcnmPaintRough, paint * tcnmPaint );
   roughnessFactor = mix( roughnessFactor, 0.38, metal );
@@ -51,6 +62,9 @@ float tcnmLamp = 0.0;
   metalnessFactor = mix( metalnessFactor, 0.95, brass );
   roughnessFactor = mix( roughnessFactor, 0.06, max( glass, tint ) );
   metalnessFactor = mix( metalnessFactor, 0.15, tint );
+  #else
+  tcnmLamp = max( tcnmLamp, max( glass, tint ) );      // drawn-on windows stay clean too
+  #endif
 }
 #endif
 `;
@@ -73,29 +87,70 @@ function surfaceFromColor(mat) {
   }
 }
 
+// The one shader hook every physically based material in the game gets. What it adds is decided when
+// the material is compiled, from material.userData.tcnm:
+//   auto      the per-pixel iron / brass / glass / paint rules (vertex-coloured models)
+//   paintRough, lamps, selfLit, key   options of those rules (see tcnmAutoSurface)
+//   dust      road dust along the bottom (rolling stock)
+// and fine detail + weathering (gfx/surface.js) unless userData.tcnmDetail === 0 or it is see-through.
+// A material that sets its own onBeforeCompile afterwards (terrain, water, trees) simply replaces this.
+function hook(mat) {
+  mat.onBeforeCompile = (shader) => {
+    const ud = mat.userData.tcnm || {};
+    // Every uniform is attached whichever variant is being compiled: three.js keeps one uniform list
+    // per material (from the variant compiled last), so a material that goes back to an earlier
+    // variant must still find all of them there.
+    const detail = attachDetail(shader, shader) && wantsDetail(mat);
+    shader.uniforms.tcnmDustAmt = { value: ud.dust || 0 };
+    shader.uniforms.tcnmPaint = { value: mat.userData.tcnmPaint ?? 1 };
+    shader.uniforms.tcnmPaintRough = { value: ud.paintRough ?? 0.55 };
+    shader.uniforms.tcnmLampPower = { value: ud.lamps || 0 };
+    shader.uniforms.tcnmSelfLit = { value: ud.selfLit || 0 };
+    if (!detail && !ud.auto) return;
+    let defs = '';
+    if (detail) defs += '#define TCNM_DETAIL\n';
+    if (ud.auto) defs += '#define TCNM_AUTO\n';
+    shader.vertexShader = defs + shader.vertexShader
+      .replace('#include <common>', '#include <common>\n' + VERT_PARS)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VERT_MAIN);
+    shader.fragmentShader = defs + shader.fragmentShader
+      .replace('void main() {', 'uniform float tcnmPaint;\nuniform float tcnmPaintRough;\nuniform float tcnmLampPower;\nuniform float tcnmSelfLit;\n' + FRAG_PARS + '\nvoid main() {')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + AUTO_SURFACE_GLSL + FRAG_SURFACE)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL)
+      .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n' + FRAG_COAT_NORMAL)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#if defined( TCNM_AUTO ) && defined( USE_COLOR )\ntotalEmissiveRadiance += vColor.rgb * ( tcnmLamp * tcnmLampPower + tcnmSelfLit );\n#endif')
+      .replace('#include <lights_physical_fragment>',
+        '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\n#ifdef TCNM_AUTO\nmaterial.clearcoat *= tcnmPaintMask;\n#endif\nmaterial.clearcoat *= 1.0 - tcnmDust;\n#endif');
+  };
+  mat.customProgramCacheKey = () => {
+    const ud = mat.userData.tcnm || {};
+    return (ud.auto ? ud.key || 'tcnm-auto-surface' : 'tcnm-std') + (wantsDetail(mat) ? '+detail' : '');
+  };
+  return mat;
+}
+
 // adds the per-pixel rules to any Standard/Physical material with vertex colours
 // selfLit: every colour also glows a little with its own colour (the inside of a lit car)
-export function tcnmAutoSurface(mat, { paintRough = 0.55, key = 'tcnm-auto-surface', lamps = 0, selfLit = 0 } = {}) {
+// dust: road dust along the bottom of the model (rolling stock), 0..1
+export function tcnmAutoSurface(mat, { paintRough = 0.55, key = 'tcnm-auto-surface', lamps = 0, selfLit = 0, dust = 0 } = {}) {
   mat.userData.tcnmPaint = mat.userData.tcnmPaint ?? 1;
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.tcnmPaint = { value: mat.userData.tcnmPaint };
-    shader.uniforms.tcnmPaintRough = { value: paintRough };
-    shader.uniforms.tcnmLampPower = { value: lamps };
-    shader.uniforms.tcnmSelfLit = { value: selfLit };
-    shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', 'uniform float tcnmPaint;\nuniform float tcnmPaintRough;\nuniform float tcnmLampPower;\nuniform float tcnmSelfLit;\nvoid main() {')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n' + AUTO_SURFACE_GLSL)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * ( tcnmLamp * tcnmLampPower + tcnmSelfLit );\n#endif')
-      .replace('#include <lights_physical_fragment>',
-        '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= tcnmPaintMask;\n#endif');
-  };
-  mat.customProgramCacheKey = () => key;
-  return mat;
+  mat.userData.tcnm = { auto: 1, paintRough, key, lamps, selfLit, dust };
+  return hook(mat);
+}
+
+// every `new THREE.MeshStandardMaterial` / `MeshPhysicalMaterial` in the game gets the hook as well,
+// so rails, facades, roofs and trim carry the same detail as the vertex-coloured models
+export class MeshStandardMaterial extends T.MeshStandardMaterial {
+  constructor(params) { super(params); hook(this); }
+}
+export class MeshPhysicalMaterial extends T.MeshPhysicalMaterial {
+  constructor(params) { super(params); hook(this); }
 }
 
 export class MeshLambertMaterial extends T.MeshStandardMaterial {
   constructor(params) {
     super();
+    hook(this);
     this.roughness = 0.8;
     this.metalness = 0.0;
     if (params) {
@@ -112,7 +167,7 @@ export class MeshLambertMaterial extends T.MeshStandardMaterial {
 
   copy(source) {
     super.copy(source);
-    if (source.vertexColors) tcnmAutoSurface(this);
+    if (source.vertexColors && !(this.userData.tcnm && this.userData.tcnm.auto)) tcnmAutoSurface(this);
     return this;
   }
 }
