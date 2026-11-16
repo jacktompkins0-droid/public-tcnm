@@ -3,11 +3,14 @@
 // look: a glossy clear-coat over the paint (and over the black iron, a little),
 // real steel for wheels and rods, brass that shines, and reflective glass.
 import * as THREE from 'three';
+import { CHAR_MAT } from './human.js';
+
+CHAR_MAT.userData.tcnmDetail = 0;          // people: no grit, grime or rust on skin and clothes (gfx/surface.js)
 
 export const TRAIN_MAT = THREE.tcnmAutoSurface(new THREE.MeshPhysicalMaterial({
   vertexColors: true, roughness: 0.62, metalness: 0,
   clearcoat: 0.85, clearcoatRoughness: 0.12,
-}), { paintRough: 0.38, key: 'tcnm-train', lamps: 4 });
+}), { paintRough: 0.38, key: 'tcnm-train', lamps: 4, dust: 1 });
 TRAIN_MAT.envMapIntensity = 1.15;
 
 export const WHEEL_MAT = new THREE.MeshStandardMaterial({ color: 0x1d1d20, metalness: 0.8, roughness: 0.42 });
@@ -24,6 +27,7 @@ GLASS_MAT.envMapIntensity = 1.6;
 export const INTERIOR_MAT = THREE.tcnmAutoSurface(new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.85, metalness: 0,
 }), { paintRough: 0.8, key: 'tcnm-interior', lamps: 3, selfLit: 0.42 });
+INTERIOR_MAT.userData.tcnmDetail = 0;      // the inside of a car stays clean (gfx/surface.js)
 INTERIOR_MAT.envMapIntensity = 0.35;
 // lighter glass for cars you look out of from the inside
 export const COACH_GLASS = new THREE.MeshPhysicalMaterial({

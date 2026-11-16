@@ -1,0 +1,2 @@
+detail.jpg: four 512 x 512 layers packed by tools/pack_surface_detail.py from Poly Haven textures (polyhaven.com, CC0):
+rusty_metal_02, white_plaster_02, rough_wood, granular_concrete (normal maps, roughness and colour maps at 1k).
