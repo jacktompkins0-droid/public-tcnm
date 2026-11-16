@@ -95,7 +95,7 @@ export function tractive(spec, v, notch) {
 // the most the rail will take: less when wet (0..1), less on a grade (sin of the slope), more with sand
 export function adhesion(spec, { wet = 0, grade = 0, sand = false } = {}) {
   const mu = sand ? 1.25 : 1 - 0.42 * Math.max(0, Math.min(1, wet));
-  return spec.adh0 * mu * Math.max(0.5, 1 - 2 * Math.abs(grade));
+  return spec.adh0 * mu * Math.max(0.5, 1 - 1.2 * Math.abs(grade));
 }
 
 // ---------------------------------------------------------------- curves
@@ -202,8 +202,8 @@ export class Consist {
         if (inp.sand) this.sandT = 2.5;
         const A = adhesion(S, { wet: inp.wet || 0, grade: inp.grade ? inp.grade[0] : 0, sand: this.sandT > 0 });
         if (!this.slip && want > A) this.slip = true;
-        else if (this.slip && want < A * 0.92) this.slip = false;
-        TE = this.slip ? A * 0.55 : want;
+        else if (this.slip && want < A * 0.96) this.slip = false;
+        TE = this.slip ? A * 0.7 : want;
         TE = Math.min(TE, 1.3 * S.M);                                   // (a light engine is lively, not a rocket)
         this.slipV += ((this.slip ? 3 + 5 * (want / A - 1) : 0) - this.slipV) * Math.min(1, h / 0.25);
       } else { this.slip = false; this.slipV = 0; }

@@ -61,7 +61,9 @@ ok('starting a heavy train on a grade: slow, but it starts and does not roll bac
 ok('wheel slip: too much throttle on wet rail slips; easing off or sand gets the grip back', () => {
   const s = consistSpec(freight, OPTS, 15), n = s.n;
   assert.ok(adhesion(s, { wet: 1 }) < s.TE0 && adhesion(s) > s.TE0);
-  assert.ok(adhesion(s, { grade: 0.05 }) < s.TE0, 'a steep grade alone is enough to slip at full throttle');
+  assert.ok(adhesion(s, { grade: 0.03 }) > s.TE0, 'an ordinary hill on dry rail does not slip');
+  assert.ok(adhesion(s, { grade: 0.08 }) < s.TE0, 'a very steep grade alone is enough to slip at full throttle');
+  assert.ok(adhesion(s, { grade: 0.03, wet: 1 }) < adhesion(s, { wet: 1 }), 'and a hill makes wet rail worse');
   const dry = new Consist(s); run(dry, 10, { notch: 8, dir: 1, grade: flat(n), wet: 0 });
   const wet = new Consist(s); run(wet, 10, { notch: 8, dir: 1, grade: flat(n), wet: 1 });
   assert.equal(dry.slip, false); assert.equal(wet.slip, true);
