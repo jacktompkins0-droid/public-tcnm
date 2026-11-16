@@ -7215,7 +7215,7 @@ function reparkFleet(id) {
       // more planes than slots: tuck the overflow in a neat row behind the last
       // slot so two planes never stack on the same spot
       const base = ap.slots[n - 1];
-      x = base.x + (k - n + 1) * 9; z = base.z; ry = ap.yaw;
+      x = base.x + (k - n + 1) * 21; z = base.z; ry = ap.yaw;   // (21 m apart: the planes are real size now)
     }
     g.position.set(x, ap.y + 0.25, z);
     g.rotation.set(0, ry, 0);
@@ -7490,7 +7490,7 @@ function startManualFlight(fromId, planeIdx = 0, difficulty = 'easy') {
   reparkFleet(fromId);                       // the crew pulls up the next plane
   const info = airportsFx.byId[fromId];
   // start parked at the gate, on the ground, engine idling
-  plane.position.set(info.gate.x, info.y + GEAR, info.gate.z);
+  { const at = info.start || info.gate; plane.position.set(at.x, info.y + GEAR, at.z); }   // (on the taxiway: the next plane is pulled up to the gate)
   plane.rotation.set(0, info.yaw, 0);
   plane.add(player.group);
   player.group.position.set(0, 1.0, 0.2);

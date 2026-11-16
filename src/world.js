@@ -713,7 +713,7 @@ function heightLand(x, z) {
   if (tz > 0) g = Math.min(g, lerp(g, tFloor !== null ? tFloor : (nY - tDepth), tz));
   // tunnel bores: the mountain stays OVER the track — no carve, and the
   // terrain is forced to roof over the rails (the tube is built separately)
-  let tun = 0;
+  let tun = 0, tunBeside = false;
   for (const t of TUNNELS) {
     // leave the last stretch of each end as an open cut, so you can see
     // into the bore from outside instead of a hill plugged over the mouth
@@ -725,6 +725,7 @@ function heightLand(x, z) {
     const along = ex * ux + ez * uz;
     if (along < TUNNEL_INSET || along > L - TUNNEL_INSET) continue;
     const lat = Math.abs(ex * uz - ez * ux);
+    if (lat < 80) tunBeside = true;                // within reach of the cutting the bored track would otherwise dig
     if (lat < t.r * 3) {
       const k = 1 - smoothstep(t.r, t.r * 3, lat);
       if (k > tun) tun = k;
@@ -746,6 +747,12 @@ function heightLand(x, z) {
       const lim = OTHER_Y[k] - 0.7 + Math.max(0, OTHER_D[k] - 16) * 3;
       if (out > lim) out = lerp(lim, out, tun);
     }
+  }
+  // an airfield over a tunnel (route.js FIELD_LEVELS, tunnelUnder): beside the bore's covered length the track is
+  // underground, so the trench its corridor dug either side of the tunnel roof is filled back to the field's level.
+  // Never within 18.5 m of a track that is not roofed over here, so no open line is buried.
+  if (tunBeside && (nD > 18.5 || tun > 0.9)) {
+    for (const f of FIELD_LEVELS) { if (!f.tunnelUnder) continue; const wf = fieldLevelBlend(x, z, f); if (wf > 0 && out < f.y) out = lerp(out, f.y, wf); }
   }
   // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
   if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
