@@ -340,12 +340,16 @@ recorded here rather than ruled out.
   (`byId[...].start` in `airports.js`, read in `startManualFlight`; the Air Depot's is on its taxi line), while the
   next plane is pulled up to the gate. Checked by script at Bandera: the flown plane stood 45 m and 75 m from the
   two parked ones. Overflow planes park 21 m apart instead of 9.
-- **The start-up shader error: not reproduced, not explained.** Four more loads were made with a probe that
+- **The start-up shader error: not reproduced, not explained.** Three more loads were made with a probe that
   records any shader program failing to link or validate, with its sources and the context's state: none failed,
   and the console stayed clean. It remains the three loads noted in section 9.
 - Jack's hilltop field needed nothing (section 7).
 
-Not looked at: Bandera from eye level after the change, the old Telluride site now that the strip has gone, flights
+After the final rebase the game was loaded once more: 295 shader programs, none failing, no console errors; Bandera
+looked at from eye level across the runway (`img/models/fix-bandera-eye.jpg`) and Telluride at night
+(`fix-telluride-night.jpg`).
+
+Not looked at: the old Telluride site now that the strip has gone, flights
 in and out of the moved strip (the go-to list, the air map and flight routes read the airfield's position from
 the same table), and the Air Depot start spot.
 
