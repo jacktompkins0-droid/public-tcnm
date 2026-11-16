@@ -206,6 +206,48 @@ const fx = {
     return { effectsMs: +(e.sum / frames).toFixed(3), frameMs: +(w.sum / Math.max(1, w.got)).toFixed(2), draws: +(e.got / frames).toFixed(1),
       disjoint: gl.getParameter(ext.GPU_DISJOINT_EXT), perf: T().gfx.perf() };
   },
+  // Draw cost of the effects on a busy machine: every other frame is drawn with the effect meshes hidden,
+  // so slow drift in the machine's load hits both sides alike. Returns the mean difference, its
+  // standard error, and both as a share of the frame. (The effects' own update code runs either way;
+  // fx.cpu() times that.)
+  paired(pairs = 150, dt = 1 / 60) {
+    const ms = fx.fxMeshes(), gl = T().renderer.getContext(), px = new Uint8Array(4);
+    const one = (layer) => {
+      for (const m of ms) m.layers.set(layer);
+      if (fx.cur) fx.cur.train.throttleNotch = 8;
+      const t0 = performance.now();
+      window.__tcnmDt = dt; T().step(); window.__tcnmDt = 0;
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      return performance.now() - t0;
+    };
+    const before = T().gfx.perf();
+    const on = [], off = [], d = [];
+    for (let i = 0; i < pairs; i++) {
+      const first = i & 1;                       // swap the order each pair
+      let a, b;
+      if (first) { b = one(5); a = one(0); } else { a = one(0); b = one(5); }
+      on.push(a); off.push(b); d.push(a - b);
+    }
+    for (const m of ms) m.layers.set(0);
+    const mean = (x) => x.reduce((p, q) => p + q, 0) / x.length;
+    const med = (x) => x.slice().sort((p, q) => p - q)[x.length >> 1];
+    const md = mean(d), sd = Math.sqrt(mean(d.map((v) => (v - md) * (v - md))));
+    const frame = med(off);
+    return { pairs, meshes: ms.length, onMedian: +med(on).toFixed(2), offMedian: +frame.toFixed(2),
+      diffMean: +md.toFixed(2), diffMedian: +med(d).toFixed(2), stdErr: +(sd / Math.sqrt(pairs)).toFixed(2),
+      sharePct: +(100 * med(d) / frame).toFixed(1), sum: +d.reduce((p, q) => p + q, 0).toFixed(1), sumSq: +d.reduce((p, q) => p + q * q, 0).toFixed(1),
+      canvas: T().renderer.domElement.width, perfBefore: before, perfAfter: T().gfx.perf() };
+  },
+  // Hold the picture at the quality level's full resolution, with occlusion on where the level has
+  // it: the game's own governor lowers both when frames run slow, which would flatter any effect.
+  fullRes() {
+    const g = T().gfx, r = T().renderer;
+    if (!g.__render) { g.__render = g.render; g.render = (dt) => g.composer.render(dt); }
+    const ratio = g.perf().ofMax;
+    r.setPixelRatio(ratio); g.composer.setPixelRatio(ratio); g.composer.setSize(window.innerWidth, window.innerHeight);
+    if (g.gtao) g.gtao.enabled = true;
+    return { ratio, occlusion: !!g.gtao, size: [r.domElement.width, r.domElement.height] };
+  },
   fxMeshes() {
     const ms = [];
     T().scene.traverse((o) => {

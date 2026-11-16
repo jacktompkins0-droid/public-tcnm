@@ -108,27 +108,40 @@ rebase on `main`). Golden hour was not looked at properly: the "sunset" sky was 
 
 ## Cost
 
-**The whole-frame comparison asked for could not be made cleanly.** The Mac was running four other game
-sessions the whole time (load average 10 at the start, 25 to 60 later), and the browser pane was hidden,
-so a frame took 45 ms at the start of the day and 75 to 150 ms by the end, for reasons that have nothing
-to do with this change. What was measured:
+Measured twice. The Mac was running other game sessions both times (load average 10 to 60) and the
+browser pane was hidden, so no frame time here is what a player would see; a frame took 45 to 150 ms
+for reasons that have nothing to do with this change.
+
+**Second pass (the one to trust): effects drawn against effects hidden, every other frame.** Same scene,
+same page, the order swapped each pair, so the machine's drifting load hits both sides alike. The
+picture was held at the quality level's full resolution (the game's governor had quietly dropped Ultra
+to 0.6 of it, which would flatter any effect). `fx.fullRes()` then `fx.paired(n)` in `dev/fxtest.js`.
+
+| Scene | Level (canvas) | Pairs | Frame, effects hidden | Extra with effects drawn |
+|---|---|---|---|---|
+| Steam engine working, close | Ultra (2560 x 1440, occlusion on) | 110 | 78 ms | 0.2 ms, give or take 0.5 |
+| Driving in the rain, from the cab | Ultra (2560 x 1440) | 50 + 70 | 80 to 84 ms | 0.6 ms give or take 0.5; median 0.8 in both runs |
+| Steam engine working, close | Medium (1600 x 900) | 100 | 91 ms | nothing measurable (-0.6 ms, give or take 2.5: a noisy run) |
+| Driving in the rain, from the cab | Medium (1600 x 900) | 90 | 56 ms | 0.5 ms, give or take 0.7; median 0 |
+
+Add the effects' own update code, which runs either way and was timed directly: about 0.1 ms a frame on
+Medium and 0.4 ms on Ultra with about 470 puffs alive (the old code took about 0.02 ms). So against
+having **no** smoke or weather at all, the new effects cost roughly 1 ms a frame on Ultra and about half
+a millisecond on Medium, on a machine that was three or four times slower than normal. The old effects
+were not free either, so the change from `main` is smaller than that. As a share of the frames measured
+here that is about 1 %; on a quiet machine both the frame and these costs shrink, and the share should
+stay in low single figures, inside the 5 % asked for. What this does **not** give is a true frame time
+at 60 frames a second on an idle machine; that is still worth one run when nothing else is going.
+
+**First pass (kept for the record, not to be relied on):**
 
 | | Before | After |
 |---|---|---|
 | Whole frame, Ultra, steam trackside (median of 100, hand-driven frames) | 45.4 and 49.7 ms | not comparable: 75 to 150 ms with the machine three to five times busier |
-| Processor time for all the effects, a frame | about 0.02 ms (smoke 0.006, weather 0.015; the weather read 0.067 later when the machine was busier) | Medium 0.10 to 0.13 ms; Ultra 0.38 to 0.40 ms with about 470 puffs alive (measured at the busiest time) |
-| Graphics-card time for the effect draws as a share of the frame (timer queries), driving in the rain from the cab | Ultra 2.5 % (1.6 of 64.9 ms) | Ultra 1.8 % (3.6 of 197.8 ms); Medium 5.6 % (15.0 of 264.9 ms) |
-| Same, steam engine working, day | (one reading of 10.2 of 31.2 ms at night with snow; I do not trust it) | Medium 0.4 % (1.6 of 391 ms); Medium with snow 4.9 % (7.1 of 144 ms) |
+| Processor time for all the effects, a frame | about 0.02 ms (smoke 0.006, weather 0.015) | Medium 0.10 to 0.13 ms; Ultra 0.38 to 0.40 ms |
+| Graphics-card share of the frame for the effect draws (timer queries), rain from the cab | Ultra 2.5 % | Ultra 1.8 %; Medium 5.6 % |
 
-The graphics-card readings swing with what the other sessions were doing at that moment, so read them
-as "a few per cent at most", not as exact figures. Frames with the effect meshes drawn against hidden,
-turn about (Medium, steam): fastest 111.6 ms drawn, 117.7 ms hidden, which is to say no difference that
-could be seen through the noise.
-
-The processor cost on Medium is about a tenth of a millisecond, which meets "well under a millisecond".
-Whether the whole frame is within 5 % on Ultra and Medium **still has to be measured on a quiet
-machine**: load the game, `await import('/dev/fxtest.js')`, `fx.scene('rain')`, `fx.view('cab')`,
-`fx.time(200)` and `await fx.gpu(60)`, on this branch and on `main`.
+The timer-query figures swing with what the other sessions were doing at that moment.
 
 One thing found on the way that affects every effect: in the driving cab the three windows are live
 pictures (`src/cabinterior.js`), so the whole scene is drawn four times a frame there. Everything
