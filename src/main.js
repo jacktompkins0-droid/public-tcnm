@@ -10360,10 +10360,12 @@ function frame() {
   } else if (mode === 'walk') {
     rig.moveBasis(camFwd);
     moveDir.set(0, 0, 0);
-    if (keys.has('KeyW')) { moveDir.x += camFwd.x; moveDir.z += camFwd.z; }
-    if (keys.has('KeyS')) { moveDir.x -= camFwd.x; moveDir.z -= camFwd.z; }
-    if (keys.has('KeyA')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
-    if (keys.has('KeyD')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
+    // (the arrow keys walk too, as the key list on the loading screen says)
+    const walkBack = keys.has('KeyS') || keys.has('ArrowDown');
+    if (keys.has('KeyW') || keys.has('ArrowUp')) { moveDir.x += camFwd.x; moveDir.z += camFwd.z; }
+    if (walkBack) { moveDir.x -= camFwd.x; moveDir.z -= camFwd.z; }
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
+    if (keys.has('KeyD') || keys.has('ArrowRight')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
     if (moveDir.lengthSq() > 1) moveDir.normalize();
     player.updateWalk(dt, moveDir.x, moveDir.z, keys.has('Space'), keys.has('ShiftLeft') || keys.has('ShiftRight'));
     arkansasFx.updateElevator(dt, player);
@@ -10379,7 +10381,9 @@ function frame() {
         toast('🪂 Perfect landing!');
       }
     }
-    if (moveDir.lengthSq() > 0.001) rig.follow(dt, player.facing + Math.PI, 0.32, 2.2);
+    // (not while walking back: the walker has turned to face the camera, so swinging the camera round behind
+    // them turns "back" with it, and with the mouse still they spun on the spot instead of walking)
+    if (moveDir.lengthSq() > 0.001 && !walkBack) rig.follow(dt, player.facing + Math.PI, 0.32, 2.2);
   } else if (mode === 'atv' && dsFx) {
     const yaw = dsFx.drive(dt, keys);
     if (yaw != null) rig.follow(dt, yaw + Math.PI, 0.28, 2);
