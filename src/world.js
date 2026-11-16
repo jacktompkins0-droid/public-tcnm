@@ -1589,6 +1589,15 @@ async function scatter(rng, count, accept, onTick) {
   return out;
 }
 
+// true where the ground is the floor of one of the water basins (SITES with a waterY)
+function underWater(x, z, gy) {
+  for (const k in SITES) {
+    const r = SITES[k];
+    if (r && r.waterY != null && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1 && gy < r.waterY - 0.3) return true;
+  }
+  return false;
+}
+
 // lowGeo (trees): the simple far-off model. With it, the stand is cut into
 // smaller pieces and each piece shows the full tree only when you are close.
 function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MAT, lowGeo = null) {
@@ -1605,8 +1614,12 @@ function makeInstanced(parts, spots, rng, scaleMin, scaleMax, material = PART_MA
     const s = lerp(scaleMin, scaleMax, rng());
     e.set(0, rng() * Math.PI * 2, 0);
     q.setFromEuler(e);
-    pos.set(x, heightAt(x, z) - 0.15, z);
+    const gy = heightAt(x, z);
+    pos.set(x, gy - 0.15, z);
     sc.set(s, s * lerp(0.9, 1.2, rng()), s);
+    // a spot on the sea bed (the Gulf off Sandy Pier is not in siteClear's list): the tree keeps its place in
+    // the random sequence, so nothing else in the world moves, but it is drawn with no size
+    if (underWater(x, z, gy)) sc.set(0, 0, 0);
     const mat = new THREE.Matrix4();
     mat.compose(pos, q, sc);
     mats[i] = mat;
