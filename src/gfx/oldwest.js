@@ -8,6 +8,7 @@
 // once each onto shared sheets. Windows that are lit at night get a glowing pane laid over them.
 import * as THREE from 'three';
 import { mulberry32 } from '../util.js';
+import { addLamp, addWindowSpill } from './nightlights.js';
 
 const PXM = 64;                        // pictures of fronts: pixels to the metre
 const TILE = 4;                        // a repeating picture covers 4 m x 4 m
@@ -373,6 +374,7 @@ export class Site {
       const gx0 = x0 + r[0] / PXM, gx1 = x0 + (r[0] + r[2]) / PXM, gy1 = y1 - r[1] / PXM, gy0 = y1 - (r[1] + r[3]) / PXM;
       this.quad('glow', F, [gx0, gy0, z + 0.025], [gx1, gy0, z + 0.025], [gx1, gy1, z + 0.025], [gx0, gy1, z + 0.025], [0, 0, 1, 1]);
     }
+    if (lit.length) { const p = Site.at(F, (x0 + x1) / 2, y0, z); addWindowSpill(p[0], p[1], p[2], F.yaw, x1 - x0, 0xffcf8c, F.y); }   // light on the ground outside
   }
   alloc(w, h) {
     w = Math.min(w, SHEET); h = Math.min(h, SHEET);
@@ -389,7 +391,7 @@ export class Site {
     return cell;
   }
   blocker(F, lx, lz, halfW, halfD, top, yaw = 0) { const p = Site.at(F, lx, 0, lz); this.blockers.push([p[0], p[2], F.yaw + yaw, halfW, halfD, F.y + top]); }
-  lamp(F, lx, ly, lz) { this.lamps.push(Site.at(F, lx, ly, lz)); }
+  lamp(F, lx, ly, lz) { const p = Site.at(F, lx, ly, lz); this.lamps.push(p); addLamp(p[0], p[1], p[2], { floor: F.y }); }
 
   // turn it all into meshes. addBlocker: world.js's (so nobody walks through the walls)
   build(scene, addBlocker) {

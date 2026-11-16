@@ -24,6 +24,8 @@ import { OutputPass } from '../../lib/addons/postprocessing/OutputPass.js';
 import { GFX, GFX_TIME, GFX_LIGHT } from './settings.js';
 import { tintClouds, followClouds } from './clouds.js';
 import { setCityNight } from './city.js';
+import { createCascades } from './shadows.js';
+import { initNightLights } from './nightlights.js';
 
 const DEG = Math.PI / 180;
 const SUNRISE = 0.0;          // matches weather.js dayness(): mid-dawn
@@ -94,16 +96,7 @@ export function initRealism({ renderer, scene, camera, sun }) {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   // ---- sun light + shadows --------------------------------------------------
-  const span = GFX.shadowSpan;
-  sun.shadow.mapSize.set(GFX.shadowSize, GFX.shadowSize);
-  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
-  const sc = sun.shadow.camera;
-  sc.left = -span; sc.right = span; sc.top = span; sc.bottom = -span;
-  sc.near = 10; sc.far = 1400;
-  sc.updateProjectionMatrix();
-  sun.shadow.bias = -0.00025;
-  sun.shadow.normalBias = 0.35;
-  sun.shadow.radius = 2;
+  const cascades = createCascades({ scene, sun, renderer });      // gfx/shadows.js: the sun's shadow maps
   sun.intensity = 2.6;
   sun.color.set(0xfff1dc);
   const hemi = sun.userData.hemi || null;
@@ -242,6 +235,11 @@ export function initRealism({ renderer, scene, camera, sun }) {
   window.addEventListener('resize', resize);
   resize();
 
+  // ---- lamps, light pools, headlight beams (gfx/nightlights.js) -------------
+  const night = initNightLights({ scene, camera });
+
+  const tune = { moon: 0.3, hemiNight: 0.45 };      // night levels (TCNM.gfx.tune, for trying values live)
+
   // ---- per-frame ------------------------------------------------------------
   let weather = null;
   const sunDir = new THREE.Vector3();
@@ -249,8 +247,6 @@ export function initRealism({ renderer, scene, camera, sun }) {
   const lastEnvSun = new THREE.Vector3(0, -2, 0);
   let envTimer = 0;
   let lastMode = '';
-  const _t = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3(), _fwd = new THREE.Vector3();
-  const _y = new THREE.Vector3(0, 1, 0);
   const nightFog = new THREE.Color(0x1a2342);
   const duskFog = new THREE.Color(0xd59a6a);
   const rainFog = new THREE.Color(0x8e98a4);
@@ -277,22 +273,12 @@ export function initRealism({ renderer, scene, camera, sun }) {
     lightDir.lerp(MOON_DIR, smooth01(0.55, 0.0, day)).normalize();
 
     // moonlit nights you can still see and play in
-    if (hemi) hemi.intensity = 0.32 + (1 - day) * 0.75;
-    sun.intensity = 2.6 * (0.42 + 0.58 * day) * (1 - 0.25 * raining);
+    // (dimmer than it used to be: with lamps, windows and headlights now lighting what is near them,
+    // the moon only has to show you the shape of the land)
+    if (hemi) hemi.intensity = 0.32 + (1 - day) * tune.hemiNight;
+    sun.intensity = 2.6 * (tune.moon + (1 - tune.moon) * day) * (1 - 0.25 * raining);
 
-    // snap the shadow camera to whole shadow-map texels → no shimmering edges
-    const target = sun.target.position;
-    _fwd.copy(lightDir).negate();
-    _right.crossVectors(_fwd, _y).normalize();
-    _up.crossVectors(_right, _fwd).normalize();
-    const texel = (2 * span) / GFX.shadowSize;
-    const px = Math.round(target.dot(_right) / texel) * texel;
-    const py = Math.round(target.dot(_up) / texel) * texel;
-    const pz = target.dot(_fwd);
-    _t.copy(_right).multiplyScalar(px).addScaledVector(_up, py).addScaledVector(_fwd, pz);
-    target.copy(_t);
-    sun.position.copy(_t).addScaledVector(lightDir, 600);
-    sun.target.updateMatrixWorld();
+    cascades.update(lightDir, camera);     // shadow boxes follow the camera, in whole texels
 
     // refresh reflections + haze colour when the sky has visibly changed
     envTimer -= dt;
@@ -317,6 +303,12 @@ export function initRealism({ renderer, scene, camera, sun }) {
     tintClouds(sun.color, day, raining);
     followClouds(camera.position);
     setCityNight(1 - day);
+    night.update(dt, 1 - day, raining, fog.density, renderer.domElement.height);
+    if (bloom) {                       // after dark, lamps and headlights flare; by day only the sun and chrome do
+      const nb = smooth01(0.6, 0.15, day);
+      bloom.strength = 0.18 + 0.22 * nb;
+      bloom.threshold = 0.92 - 0.17 * nb;
+    }
     // light colours for the smoke / steam shader
     GFX_LIGHT.sun.value.copy(sun.color).multiplyScalar(0.25 + 0.75 * day);
     GFX_LIGHT.amb.value.copy(fog.color).lerp(tmpC.setRGB(1, 1, 1), 0.25).multiplyScalar(0.55 + 0.25 * day);
@@ -403,6 +395,9 @@ export function initRealism({ renderer, scene, camera, sun }) {
     sky,
     composer,
     sunDirection: sunDir,
+    cascades,
+    night,
+    tune,
     attachWeather(w) { weather = w; },
     get gtao() { return gtao; },
     get bloom() { return bloom; },

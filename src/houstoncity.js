@@ -11,6 +11,7 @@ import { buildSpeedElectric, buildSpeedCar } from './gfx/speedtrain.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { makeRig, dressRig } from './gfx/human.js';
 import { TEAMS } from './cotarace.js';
+import { addLamp } from './gfx/nightlights.js';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
 import { heightAt, meshHeightAt, addBlocker } from './world.js';
 
@@ -77,7 +78,7 @@ export function buildHoustonDowntown(scene) {
   for (const z of ST) for (let x = X0 + 14; x < X1; x += 19) for (const s of [-1, 1]) {
     if (AV.some((a) => Math.abs(a - x) < 12)) continue;
     const lz = z + s * (RH + 1.0), y = gy(x, lz);
-    if (Math.round(x / 19) % 2) { P(new THREE.CylinderGeometry(0.07, 0.1, 6.2, 8), 0x2c2f33, x, y + 3.1, lz); P(B(0.1, 0.1, 1.6), 0x2c2f33, x, y + 6.15, lz - s * 0.8); P(B(0.34, 0.12, 0.6), 0xfff1c4, x, y + 6.05, lz - s * 1.5); }
+    if (Math.round(x / 19) % 2) { P(new THREE.CylinderGeometry(0.07, 0.1, 6.2, 8), 0x2c2f33, x, y + 3.1, lz); P(B(0.1, 0.1, 1.6), 0x2c2f33, x, y + 6.15, lz - s * 0.8); P(B(0.34, 0.12, 0.6), 0xfff1c4, x, y + 6.05, lz - s * 1.5); addLamp(x, y + 6.0, lz - s * 1.5, { ground: y + 0.16 }); }
     else { P(new THREE.CylinderGeometry(0.13, 0.17, 2.6, 8), 0x6b4a2c, x, y + 1.3, lz + s * 1.2); P(new THREE.IcosahedronGeometry(1.7, 1), 0x3f7d3a, x, y + 3.9, lz + s * 1.2); P(B(1.4, 0.06, 1.4), 0x4a4d52, x, y + 0.1, lz + s * 1.2); }
   }
 
