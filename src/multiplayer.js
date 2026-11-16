@@ -3,7 +3,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import {
   getDatabase, ref, set, update, get, onValue, onDisconnect, remove, push,
-  query, limitToLast,
+  query, limitToLast, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js';
 import { firebaseConfig } from './firebase-config.js';
 
@@ -26,6 +26,9 @@ let isHost = false;
 let unsubPlayers = null;
 let unsubChat = null;
 let unsubTrains = null;
+let unsubTag = null;
+let serverOffset = 0;
+let offsetArmed = false;
 let publishTimer = null;
 let remoteHandler = null;
 let lastPublished = 0;
@@ -611,6 +614,67 @@ export function mountRoomChatUI() {
   };
 }
 
+// --- 🏃 tag mode (rules in tagrules.js, the game in tag.js) -------------------------
+// One small record per room, rooms/<code>/tag, written only when a round starts, on each
+// tag and when it stops. Positions already synced are reused: nothing is written per frame.
+function tagRef(code) {
+  return ref(ensureFirebase(), `rooms/${code}/tag`);
+}
+
+function armServerClock() {
+  if (offsetArmed) return;
+  offsetArmed = true;
+  try {
+    onValue(ref(ensureFirebase(), '.info/serverTimeOffset'), (snap) => { serverOffset = +snap.val() || 0; });
+  } catch (e) { /* stay on the local clock */ }
+}
+
+/** The room's shared clock (ms): everyone times the round and the freeze against this. */
+export function serverNow() {
+  if (roomCode) armServerClock();
+  return Date.now() + serverOffset;
+}
+
+/** Listen for the room's tag round. handler(record | null). Returns unsubscribe. */
+export function watchTag(handler, onError) {
+  if (!roomCode) return () => {};
+  armServerClock();
+  if (unsubTag) unsubTag();
+  unsubTag = onValue(tagRef(roomCode), (snap) => handler(snap.val() || null), (err) => {
+    console.warn('[TCNM multiplayer] tag listener refused:', err?.message || err);
+    if (onError) onError(err);
+  });
+  return () => {
+    if (unsubTag) unsubTag();
+    unsubTag = null;
+  };
+}
+
+/** Change the round only if it still looks the way this player last saw it.
+ *  fn(current) returns the new record, or undefined to leave it alone. Resolves true if written. */
+export async function tagTransaction(fn) {
+  if (!roomCode) return false;
+  try {
+    const res = await runTransaction(tagRef(roomCode), fn);
+    return !!res.committed;
+  } catch (e) {
+    console.warn('[TCNM multiplayer] tag write refused:', e?.message || e);
+    return false;
+  }
+}
+
+/** Small edits (join or leave the round, stop it). Keys may be paths such as 'ms/<playerId>'. */
+export async function patchTag(fields) {
+  if (!roomCode) return false;
+  try {
+    await update(tagRef(roomCode), fields);
+    return true;
+  } catch (e) {
+    console.warn('[TCNM multiplayer] tag edit refused:', e?.message || e);
+    return false;
+  }
+}
+
 export async function leaveRoom() {
   if (publishTimer) {
     clearInterval(publishTimer);
@@ -627,6 +691,10 @@ export async function leaveRoom() {
   if (unsubTrains) {
     unsubTrains();
     unsubTrains = null;
+  }
+  if (unsubTag) {
+    unsubTag();
+    unsubTag = null;
   }
   if (roomCode && playerId) {
     try {

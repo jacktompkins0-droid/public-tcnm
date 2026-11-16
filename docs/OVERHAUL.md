@@ -555,3 +555,9 @@ Updated at each tested milestone.
   second daytime trip for the early train (both made the day run late or jammed the yard lead).
 - Not done: steam work trains by day, and "about four on the line most of the time". By day there are two or
   three, by night two or three. More needs another yard track or a longer day. Not looked at in pictures.
+
+## Tag mode (15 November 2026, branch `tag-mode`)
+
+A game of tag on foot against a bot (easy, medium, hard) or with friends in a room; T opens it. The rules,
+the code map, what was tested and what was not are in `docs/tag-mode.md`. Pure parts are tested by
+`node dev/tag-test.mjs`. Not tested by real hands or on a touch screen: all play was scripted.
