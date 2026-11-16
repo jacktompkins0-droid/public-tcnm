@@ -160,11 +160,25 @@ High was loaded and looked at, not timed.
 - At 83 m/s (300 km/h) on High the queue of cells waiting to be filled averaged 3 and peaked at 19, all of
   them beyond the fade distance.
 
+## After the rebase (evening, 15 November)
+
+`main` took in the bug sweep, cascaded shadows and night lighting, the trains and the buildings work while
+this was being written. The branch was rebased on it (`35ab18e`); the only conflict was two neighbouring
+lines in `src/main.js`. The game was then loaded again on Ultra: no console errors, and grassland on foot
+and from a train window, the road verge, the D&S meadow, both rivers, sun glitter at sunset and a night
+view were looked at and are as before. The frame times above were measured **before** the rebase, against
+the old single shadow map; they were not measured again. High and Medium were not loaded again.
+
+Two things in this code lean on the shadow work and were checked by reading it: the map passes switch
+`renderer.shadowMap.autoUpdate` and `needsUpdate` off while they draw and put back what they found, and the
+sun glitter reads `directionalLights[0]`, which is the sun (cascade 0; the other cascades carry no light).
+
 ## What was not tested, and what is known to be wrong
 
 - **Not on a real phone or tablet**, and not in Safari or Firefox. Medium was the `?gfx=medium` setting on
   a desktop.
-- **Night, rain and snow** were not looked at. In falling snow the cover will still be green.
+- **Rain and snow** were not looked at. In falling snow the cover will still be green. Night was looked at
+  once (Texas grassland on foot): the cover darkens with the land and nothing glows.
 - **Not looked at**: the swimming pools after `shore: false`, the bay and the open sea, Lady Bird Lake, the
   northwoods lakes, Wimberley's Blue Hole, the airports, COTA, the cities, Arkansas, the northwoods.
   The mask and the colour rule should cover them, but nobody has looked.
