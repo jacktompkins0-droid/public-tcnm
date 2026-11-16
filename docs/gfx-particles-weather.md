@@ -106,6 +106,11 @@ roof on the Colorado main line. No errors in the console in any run (last checke
 rebase on `main`). Golden hour was not looked at properly: the "sunset" sky was still blue in the test.
 `node --check` passes on every changed file.
 
+After the bug sweep, the shadows and night lighting, the trains and the buildings work were merged into
+`main`, this branch was rebased on it (no conflicts) and loaded once more on Ultra: steam by day and by
+night (with the new headlight beam), rain from outside and from the cab. All as before, no errors in
+the console. Medium was not loaded again after that rebase.
+
 ## Cost
 
 Measured twice. The Mac was running other game sessions both times (load average 10 to 60) and the
