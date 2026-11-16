@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
+import { roadCarFleet } from './gfx/roadcar.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 
 // --- shared palette & helpers ------------------------------------------------
@@ -1385,17 +1386,6 @@ function buildAspenFBO(scene, ap, gy) {
     { geo: B(0.22, 0.78, 0.28), color: shirt, x: lx + 0.48, y: 1.5, z: lz },
     { geo: B(0.52, 0.52, 0.52), color: 0xf0c49a, x: lx, y: 2.22, z: lz },
   );
-  const car = (lx, lz, col) => {
-    parts.push(
-      { geo: B(2.0, 0.5, 4.4), color: col, x: lx, y: 0.62, z: lz },
-      { geo: B(1.82, 0.46, 2.1), color: col, x: lx, y: 1.0, z: lz - 0.2 },
-      { geo: B(1.6, 0.42, 1.6), color: 0x14181c, x: lx, y: 1.28, z: lz - 0.2 },
-      { geo: B(0.5, 0.2, 0.3), color: 0xfff0c0, x: lx - 0.6, y: 0.66, z: lz + 2.15 },
-      { geo: B(0.5, 0.2, 0.3), color: 0xfff0c0, x: lx + 0.6, y: 0.66, z: lz + 2.15 },
-    );
-    for (const wx of [lx - 0.95, lx + 0.95]) for (const wz of [lz - 1.4, lz + 1.4])
-      parts.push({ geo: C(0.36, 0.3, 10), color: WHEEL, x: wx, y: 0.36, z: wz, rz: Math.PI / 2 });
-  };
   parts.push({ geo: B(22, 0.4, 20), color: STONE, x: CX, y: -0.05, z: CZ });
   parts.push({ geo: B(20, 0.5, 18), color: 0x6e4a2c, x: CX, y: 0.15, z: CZ });
   parts.push({ geo: B(19, 5.5, 0.5), color: LODGE, x: CX, y: 3.0, z: CZ + 8.5 });
@@ -1420,8 +1410,6 @@ function buildAspenFBO(scene, ap, gy) {
   person(CX - 5, CZ + 6.2, 0x2a4d7a);
   person(CX + 3, CZ - 3, 0x8e44ad);
   person(CX - 2, CZ - 2, 0xb9892b);
-  car(CX - 8, CZ - 16, 0xc81f2e);
-  car(CX + 6, CZ - 16, 0x14181c);
 
   const m = staticMesh(parts);
   m.position.set(ap.x, gy, ap.z);
@@ -1429,6 +1417,11 @@ function buildAspenFBO(scene, ap, gy) {
   m.matrixAutoUpdate = false;
   m.updateMatrix();
   scene.add(m);
+  // two fancy cars parked out front (gfx/roadcar.js)
+  for (const [type, lx, lz, color] of [['super', CX - 8, CZ - 16, 0xb3161c], ['suv', CX + 6, CZ - 16, 0x14181c]]) {
+    const f = roadCarFleet(type, [{ x: lx, y: 0, z: lz, yaw: 0, color }]);
+    f.position.set(ap.x, gy, ap.z); f.rotation.y = yaw; scene.add(f);
+  }
 
   const [fx, fz] = lw(ap.x, ap.z, yaw, CX, CZ);
   addWalkable(fx, fz, yaw, 10, 9, gy + 0.3);

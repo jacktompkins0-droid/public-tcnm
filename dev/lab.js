@@ -169,7 +169,6 @@ if (m === 'car') {
   // road vehicles (src/gfx/roadcar.js). k=<types, comma separated> (default: all), v=q|side|front|rear|top, old=1 shows the
   // models the drivable-car module hands out (src/cars.js), night=1 turns the lamps up, static=1 the one-mesh version
   const names = (Q.get('k') || '').split(',').filter(Boolean);
-  const v = Q.get('v') || 'q', asp = innerWidth / innerHeight;
   const cars = [];
   if (Q.get('old')) {
     const { buildCarModel } = await import('../src/cars.js');
@@ -180,17 +179,18 @@ if (m === 'car') {
     if (Q.get('night')) rc.setRoadCarNight(1);
     const list = names.length ? names : Object.keys(rc.ROADCAR_TYPES);
     const cols = [0xb3161c, 0x2d5fa8, 0xe9e9e6, 0x2b6b3a, 0x1d1f24, 0xc9a227, 0x8a8f96, 0x7a1f2e];
-    list.forEach((k, i) => cars.push(rc.buildRoadCar({ type: k, color: Q.get('c') ? Number(Q.get('c')) : undefined, palette: cols[i % cols.length], static: !!Q.get('static') })));
+    list.forEach((k, i) => cars.push(rc.buildRoadCar({ type: k, color: Q.get('c') ? Number(Q.get('c')) : cols[i % cols.length], static: !!Q.get('static'), lod: !!Q.get('lod') })));
     window.LAB = { cars, rc };
   }
   const per = Number(Q.get('per')) || 6, gapX = 4.2, gapZ = 9;
-  cars.forEach((c, i) => { const r = Math.floor(i / per), k = i % per, n = Math.min(per, cars.length - r * per); c.position.set((k - (n - 1) / 2) * gapX, 0, -r * gapZ); c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(c); });
+  const v = Q.get('v') || 'q', asp = innerWidth / innerHeight;
+  cars.forEach((c, i) => { const r = Math.floor(i / per), k = i % per, n = Math.min(per, cars.length - r * per); if (v === 'side') c.position.set(-r * 4, 0, -(k - (n - 1) / 2) * (gapZ - 2)); else c.position.set((k - (n - 1) / 2) * gapX, 0, -r * gapZ); c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(c); });
   const rows = Math.ceil(cars.length / per), cz = -(rows - 1) * gapZ / 2, span = Math.min(per, cars.length) * gapX;
   let tris = 0, meshes = 0; scene.traverse((o) => { if (o.isMesh && o !== ground) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   window.LABSTATS = { cars: cars.length, tris: Math.round(tris), meshes };
   cam = new THREE.PerspectiveCamera(26, asp, 0.1, 400);
-  const d = Math.max(9, span * 0.95 + rows * 5);
-  if (v === 'side') { cam.position.set(d * 1.25, 1.4, cz); cam.lookAt(0, 0.9, cz); }
+  const d = (Number(Q.get('d')) || 1) * Math.max(9, span * 0.95 + rows * 5);
+  if (v === 'side') { cam.position.set(d * 1.6, 1.4, 0); cam.lookAt(0, 0.9, 0); }
   else if (v === 'front') { cam.position.set(0.6, 1.5, d * 1.2); cam.lookAt(0, 0.8, cz); }
   else if (v === 'rear') { cam.position.set(-d * 0.55, d * 0.3 + 1, cz - d * 0.95); cam.lookAt(0, 0.7, cz); }
   else if (v === 'top') { cam.position.set(0.01, d * 1.7, cz); cam.lookAt(0, 0, cz); }
@@ -199,5 +199,7 @@ if (m === 'car') {
   sun.position.set(12, 22, 16);
   Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
+  // save=<name>: post the picture to the test server (used when the page is not on screen)
+  if (Q.get('save')) { renderer.render(scene, cam); fetch('/save?name=' + Q.get('save'), { method: 'POST', body: renderer.domElement.toDataURL('image/jpeg', 0.9) }).catch(() => {}); }
 }
 window.__labReady = true;

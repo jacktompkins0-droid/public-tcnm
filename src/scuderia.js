@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addBlocker } from './world.js';
 import { wedgeGeo, taperBoxGeo } from './shapes.js';
+import { roadCarFleet, buildRoadCar } from './gfx/roadcar.js';
 
 // --- module-level shared materials (never created in loops or update) --------
 const GLASS_MAT = new THREE.MeshLambertMaterial({
@@ -64,41 +65,6 @@ function letterSign(text, w, h, depth, bg, fg, edge) {
   );
   mesh.castShadow = true;
   return mesh;
-}
-
-// push one low wedge-nosed supercar into a parts list. (cx, cz) and yaw are in
-// the list's local frame, baseY is where the tires touch. Per-part rotations
-// are ry-or-rz only, so adding yaw to ry composes correctly (Ry · Rz).
-function pushSupercar(parts, cx, baseY, cz, yaw, color) {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const add = (geo, col, ox, oy, oz, ry, rz) => parts.push({
-    geo, color: col,
-    x: cx + ox * c + oz * s,
-    y: baseY + oy,
-    z: cz - ox * s + oz * c,
-    ry: yaw + (ry || 0), rz: rz || 0,
-  });
-  // low body slab + raised tail deck
-  add(new THREE.BoxGeometry(1.8, 0.46, 2.4), color, 0, 0.55, -0.1);
-  add(new THREE.BoxGeometry(1.8, 0.52, 0.75), color, 0, 0.6, -1.62);
-  // wedge nose sloping down to the road
-  add(wedgeGeo(1.8, 0.46, 1.15), color, 0, 0.55, 1.67);
-  // sleek dark canopy
-  add(taperBoxGeo(1.5, 1.55, 1.05, 0.85, 0.55), TINT, 0, 1.05, -0.32);
-  // tiny rear spoiler on two posts
-  add(new THREE.BoxGeometry(0.1, 0.3, 0.1), BLACK, -0.6, 1.0, -1.82);
-  add(new THREE.BoxGeometry(0.1, 0.3, 0.1), BLACK, 0.6, 1.0, -1.82);
-  add(new THREE.BoxGeometry(1.75, 0.09, 0.5), BLACK, 0, 1.18, -1.86);
-  // nose intake, headlights, tail panel
-  add(new THREE.BoxGeometry(1.05, 0.16, 0.1), BLACK, 0, 0.34, 2.2);
-  add(new THREE.BoxGeometry(0.34, 0.1, 0.12), 0xf5f2e0, -0.55, 0.42, 2.02);
-  add(new THREE.BoxGeometry(0.34, 0.1, 0.12), 0xf5f2e0, 0.55, 0.42, 2.02);
-  add(new THREE.BoxGeometry(1.6, 0.3, 0.1), BLACK, 0, 0.62, -2.02);
-  // black wheels + silver hubs
-  for (const [wx, wz] of [[-0.86, 1.25], [0.86, 1.25], [-0.86, -1.3], [0.86, -1.3]]) {
-    add(new THREE.CylinderGeometry(0.34, 0.34, 0.3, 12), BLACK, wx, 0.34, wz, 0, HALF_PI);
-    add(new THREE.CylinderGeometry(0.13, 0.13, 0.34, 8), 0xd6d6d0, wx, 0.34, wz, 0, HALF_PI);
-  }
 }
 
 // trimmed hedge run between two world points, each box sampling the lawn
@@ -206,12 +172,14 @@ function buildShowroom(scene, glassParts) {
   ];
   for (const [lx, lz, yaw, col] of cars) {
     parts.push({ geo: new THREE.BoxGeometry(2.6, 0.6, 5.0), color: 0xeae7e0, x: lx, y: 0.65, z: lz, ry: yaw });
-    pushSupercar(parts, lx, 0.95, lz, yaw, col);
     addBlocker(sx + lx, sz + lz, yaw, 1.5, 2.7, g + 1.4);
   }
   const room = staticMesh(parts);
   room.position.set(sx, g, sz);
   scene.add(room);
+  const show = roadCarFleet('super', cars.map(([lx, lz, yaw, col]) => ({ x: lx, y: 0.95, z: lz, yaw, color: col })));   // gfx/roadcar.js
+  show.position.set(sx, g, sz);
+  scene.add(show);
 
   // transparent walls — all panes go into the one shared glass mesh
   glassParts.push(
@@ -357,11 +325,7 @@ export function buildScuderia(scene) {
   }
 
   // the test driver — one red supercar that loops up and down the strip
-  const carParts = [];
-  pushSupercar(carParts, 0, 0, 0, 0, ROSSO);
-  const runner = new THREE.Mesh(mergeParts(carParts), PART_MAT);
-  runner.castShadow = true;
-  runner.receiveShadow = true;
+  const runner = buildRoadCar({ type: 'super', color: ROSSO });
   runner.position.set(RUN_X0, stripTopAt(RUN_X0), STRIP_Z);
   runner.rotation.y = HALF_PI;
   scene.add(runner);

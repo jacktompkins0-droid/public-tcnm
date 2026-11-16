@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
+import { roadCarFleet } from './gfx/roadcar.js';
 import { SITES } from './route.js';
 import { heightAt, addWalkable, addInterior, addBlocker } from './world.js';
 import { wedgeGeo, taperBoxGeo } from './shapes.js';
@@ -233,46 +234,19 @@ function buildCarFactory(group) {
   // parked cars (wheel bottoms at Y) rest flush and the east edge doesn't
   // float over the carved spur corridor
   parts.push({ geo: B(54, 1.3, 26), color: 0x4a4e54, x: FX, y: Y - 0.65, z: FZ + 31 });
-  // ~14 parked little electric cars in two rows
-  const CAR_COLS = [0xd0021b, 0xf4f4f4, 0x2d6dbb, 0xc9cdd4];
+  // 14 new electric cars in two rows, and two box trucks staged along the east wall by the rail spur
+  // (on a concrete apron whose top is at Y, because the ground dips toward the spur): gfx/roadcar.js
+  const CAR_COLS = [0xb3161c, 0xe9e9e6, 0x2d5fa8, 0x8a8f96, 0x1d1f24];
+  const lot = [];
   let ci = 0;
-  for (const rz of [FZ + 26, FZ + 36]) {
-    for (let i = 0; i < 7; i++) {
-      carParts(parts, FX - 21 + i * 7, Y, rz, CAR_COLS[ci++ % 4]);
-    }
-  }
-  // two delivery trucks staged along the east wall, by the rail spur —
-  // on a concrete apron (top at Y) because the ground dips toward the spur
+  for (const rz of [FZ + 26, FZ + 36]) for (let i = 0; i < 7; i++) lot.push({ x: FX - 21 + i * 7, y: Y, z: rz, yaw: rz > FZ + 30 ? Math.PI : 0, color: CAR_COLS[ci++ % CAR_COLS.length] });
+  group.add(roadCarFleet('electric', lot));
   parts.push({ geo: B(7, 1.3, 32), color: 0x4a4e54, x: FX + 33, y: Y - 0.65, z: FZ + 8 });
-  for (const tz of [FZ + 2, FZ + 14]) {
-    parts.push({ geo: B(2.4, 2.4, 3.2), color: 0xd0021b, x: FX + 33, y: Y + 1.7, z: tz - 4.6 });   // cab
-    parts.push({ geo: B(2.44, 0.8, 0.4), color: 0x27303c, x: FX + 33, y: Y + 2.3, z: tz - 3.1 });  // windshield
-    parts.push({ geo: B(2.5, 3.0, 7.6), color: 0xf4f4f4, x: FX + 33, y: Y + 2.3, z: tz + 1.4 });   // box trailer
-    parts.push({ geo: B(2.54, 0.5, 7.62), color: 0xd0021b, x: FX + 33, y: Y + 2.3, z: tz + 1.4 }); // red stripe
-    for (const dz of [-4.4, 0.6, 3.4]) for (const dx of [-1.15, 1.15]) {
-      parts.push({ geo: CYL(0.45, 0.4, 10), color: 0x1a1a1d, x: FX + 33 + dx, y: Y + 0.45, z: tz + dz, rz: Math.PI / 2 });
-    }
-  }
+  group.add(roadCarFleet('truck', [FZ + 0, FZ + 13].map((z) => ({ x: FX + 33, y: Y, z, yaw: Math.PI, color: 0xb3161c }))));
   group.add(staticMesh(parts));
 
   // the factory hall is solid
   addBlocker(FX, FZ, 0, 28.4, 12.4, Y + 10);
-}
-
-// smooth Tesla-style electric: tapered body, glass canopy, LED bars, disc wheels
-function carParts(parts, x, y, z, color) {
-  parts.push({ geo: B(1.85, 0.14, 3.9), color: 0x1a1b1f, x, y: y + 0.28, z });                 // skirt
-  parts.push({ geo: taperBoxGeo(1.88, 3.2, 1.72, 3.0, 0.48), color, x, y: y + 0.62, z: z - 0.05 });
-  parts.push({ geo: wedgeGeo(1.82, 0.38, 0.72), color, x, y: y + 0.58, z: z + 1.75 });         // smooth nose
-  parts.push({ geo: taperBoxGeo(1.55, 1.9, 1.4, 1.7, 0.42), color: 0x12161c, x, y: y + 1.08, z: z - 0.15 }); // canopy
-  parts.push({ geo: B(1.4, 0.05, 1.75), color: 0x12161c, x, y: y + 1.32, z: z - 0.15 });      // glass roof
-  parts.push({ geo: B(1.65, 0.05, 0.08), color: 0xf5f7ff, x, y: y + 0.58, z: z + 2.05 });     // LED bar
-  parts.push({ geo: B(1.6, 0.06, 0.08), color: 0xff2433, x, y: y + 0.72, z: z - 2.0 });       // tail bar
-  parts.push({ geo: B(1.9, 0.03, 3.5), color: 0xe82127, x, y: y + 0.42, z });                 // red accent
-  for (const dz of [-1.2, 1.2]) for (const dx of [-0.85, 0.85]) {
-    parts.push({ geo: CYL(0.34, 0.22, 10), color: 0x121214, x: x + dx, y: y + 0.34, z: z + dz, rz: Math.PI / 2 });
-    parts.push({ geo: CYL(0.24, 0.12, 10), color: 0x2a2c32, x: x + dx, y: y + 0.34, z: z + dz, rz: Math.PI / 2 });
-  }
 }
 
 // =============================== F-1 RACEWAY ===============================

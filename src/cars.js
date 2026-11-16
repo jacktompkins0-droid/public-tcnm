@@ -14,18 +14,16 @@
 // Coordinate convention matches the rest of the game: forward = (sin h, cos h),
 // so a car Group with rotation.y = heading points its +z (nose) down the road.
 import * as THREE from 'three';
-import { mergeParts, PART_MAT, clamp } from './util.js';
+import { clamp } from './util.js';
 import { heightAt } from './world.js';
-import { wedgeGeo, taperBoxGeo } from './shapes.js';
+import { wedgeGeo } from './shapes.js';
+import { buildRoadCar } from './gfx/roadcar.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const HALF_PI = Math.PI / 2;
 
 const ROAD_HALF_W = 3.5;        // matches roads.js asphalt half-width
-const TINT = 0x20262e;          // dark canopy glass
-const BLACK = 0x17171a;
-const GLASS = 0x9fd8f0;
 // Kickflip ramp west of the car factory. Drive toward -Z, up the slope, off the lip.
 const RAMP = { x: 1380, zLip: 356, zToe: 378, halfW: 6.2, rise: 4.8, base: 2.4 };
 
@@ -35,32 +33,10 @@ const _t = new THREE.Vector3();
 const _np = new THREE.Vector3();
 
 // =============================================================================
-// CAR MODELS — every model is a Group with nose toward +z and userData.wheels
-// (four named cylinders) so the wheels visibly roll while you drive.
+// CAR MODELS — all from the shared road vehicle builder (gfx/roadcar.js): real sizes, curved bodies with wheel
+// arches, glazed cabins, lamps that light at night. Every model is a Group with its nose toward +z and
+// userData.wheels (the wheels turn while you drive).
 // =============================================================================
-function bodyMesh(parts) {
-  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
-  m.castShadow = true;
-  m.receiveShadow = true;
-  return m;
-}
-
-// four wheels at the given [x,z] offsets, axle along x, resting on y = 0
-function addWheels(group, offs, radius) {
-  const geo = CYL(radius, radius, 0.32, 14);
-  const mat = new THREE.MeshLambertMaterial({ color: 0x141417, flatShading: true });
-  const wheels = [];
-  for (const [wx, wz] of offs) {
-    const w = new THREE.Mesh(geo, mat);
-    w.rotation.z = HALF_PI;             // lay the cylinder on its side (axle = x)
-    w.position.set(wx, radius, wz);
-    w.castShadow = true;
-    group.add(w);
-    wheels.push(w);
-  }
-  group.userData.wheels = wheels;
-}
-
 // a white roundel with a black number, used on the hero car
 function numberTexture(n) {
   const c = document.createElement('canvas');
@@ -77,168 +53,25 @@ function numberTexture(n) {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+let _roundel = null;
 
-// THE HERO: a stout little race coupe with twin stripes and a "#1" on the roof
+// THE HERO: a stout race coupe with twin stripes and a "#1" on each door
 function buildHeroCar(color) {
-  const g = new THREE.Group();
-  const STRIPE = 0xf2efe6;
-  g.add(bodyMesh([
-    { geo: B(2.0, 0.32, 4.2), color: 0x202024, x: 0, y: 0.34, z: 0 },        // chassis sill
-    { geo: B(1.9, 0.5, 4.0), color, x: 0, y: 0.62, z: 0 },                   // body
-    { geo: B(1.72, 0.5, 1.9), color, x: 0, y: 1.04, z: -0.15 },              // cabin
-    { geo: B(1.76, 0.34, 1.5), color: TINT, x: 0, y: 1.06, z: -0.15 },       // greenhouse glass
-    { geo: B(1.78, 0.12, 0.9), color: GLASS, x: 0, y: 1.12, z: 0.78 },       // windshield band
-    // twin racing stripes over hood + roof
-    { geo: B(0.3, 0.06, 4.0), color: STRIPE, x: -0.34, y: 0.88, z: 0 },
-    { geo: B(0.3, 0.06, 4.0), color: STRIPE, x: 0.34, y: 0.88, z: 0 },
-    // front splitter + rear diffuser hints
-    { geo: B(1.94, 0.12, 0.4), color: 0x16161a, x: 0, y: 0.42, z: 2.0 },
-    { geo: B(1.7, 0.26, 0.12), color: 0x16161a, x: 0, y: 0.7, z: -2.0 },     // tail panel
-    // little ducktail spoiler
-    { geo: B(1.7, 0.1, 0.42), color: 0x16161a, x: 0, y: 0.95, z: -1.92 },
-    // lights
-    { geo: B(1.3, 0.16, 0.12), color: 0xfff6cc, x: 0, y: 0.7, z: 2.02 },     // headlights
-    { geo: B(1.3, 0.14, 0.12), color: 0xd42b1f, x: 0, y: 0.72, z: -2.02 },   // taillights
-  ]));
-  // a #1 roundel lying flat on the roof
-  const decal = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.92, 0.92),
-    new THREE.MeshLambertMaterial({ map: numberTexture(1), transparent: true }),
-  );
-  decal.rotation.x = -HALF_PI;
-  decal.rotation.z = Math.PI;             // upright when viewed from behind
-  decal.position.set(0, 1.30, -0.15);
-  g.add(decal);
-  addWheels(g, [[-0.92, 1.25], [0.92, 1.25], [-0.92, -1.3], [0.92, -1.3]], 0.38);
-  return g;
-}
-
-// A wedge-nosed supercar — the Scuderia Motors silhouette, given spinning wheels
-function buildSupercar(color) {
-  const g = new THREE.Group();
-  g.add(bodyMesh([
-    { geo: B(1.8, 0.46, 2.4), color, x: 0, y: 0.55, z: -0.1 },               // low body slab
-    { geo: B(1.8, 0.52, 0.75), color, x: 0, y: 0.6, z: -1.62 },              // raised tail deck
-    { geo: wedgeGeo(1.8, 0.46, 1.15), color, x: 0, y: 0.55, z: 1.67 },       // wedge nose
-    { geo: taperBoxGeo(1.5, 1.55, 1.05, 0.85, 0.55), color: TINT, x: 0, y: 1.05, z: -0.32 }, // canopy
-    // rear wing on two posts
-    { geo: B(0.1, 0.3, 0.1), color: BLACK, x: -0.6, y: 1.0, z: -1.82 },
-    { geo: B(0.1, 0.3, 0.1), color: BLACK, x: 0.6, y: 1.0, z: -1.82 },
-    { geo: B(1.75, 0.09, 0.5), color: BLACK, x: 0, y: 1.18, z: -1.86 },
-    // nose intake, headlights, tail panel
-    { geo: B(1.05, 0.16, 0.1), color: BLACK, x: 0, y: 0.34, z: 2.2 },
-    { geo: B(0.34, 0.1, 0.12), color: 0xf5f2e0, x: -0.55, y: 0.42, z: 2.02 },
-    { geo: B(0.34, 0.1, 0.12), color: 0xf5f2e0, x: 0.55, y: 0.42, z: 2.02 },
-    { geo: B(1.6, 0.3, 0.1), color: 0xd42b1f, x: 0, y: 0.62, z: -2.02 },
-  ]));
-  addWheels(g, [[-0.86, 1.25], [0.86, 1.25], [-0.86, -1.3], [0.86, -1.3]], 0.34);
-  return g;
-}
-
-// Smooth Tesla-style electric — low aero body, flush glass canopy, full-width
-// LED light bars, no grille, disc aero wheels. Nose toward +Z.
-function buildTesla(color) {
-  const g = new THREE.Group();
-  const CANOPY = 0x12161c;
-  const SKIRT = 0x1a1b1f;
-  const ACCENT = 0xe82127; // signature red line
-  g.add(bodyMesh([
-    // dark under-sill + lower aero skirt
-    { geo: B(1.95, 0.18, 4.35), color: SKIRT, x: 0, y: 0.28, z: 0 },
-    { geo: B(1.88, 0.14, 4.15), color: SKIRT, x: 0, y: 0.38, z: 0 },
-    // main body — slightly tapered shoulders for a sculpted look
-    { geo: taperBoxGeo(1.92, 3.55, 1.78, 3.35, 0.52), color, x: 0, y: 0.68, z: -0.05 },
-    // smooth nose (no grille): body-colored wedge + short deck
-    { geo: wedgeGeo(1.88, 0.42, 0.95), color, x: 0, y: 0.64, z: 1.95 },
-    { geo: B(1.88, 0.22, 0.55), color, x: 0, y: 0.72, z: 1.55 },
-    // rear deck raised slightly, tapering in
-    { geo: taperBoxGeo(1.88, 0.85, 1.72, 0.7, 0.42), color, x: 0, y: 0.72, z: -1.85 },
-    // continuous glass canopy (greenhouse) + raked windshield face
-    { geo: taperBoxGeo(1.62, 2.05, 1.48, 1.85, 0.48), color: CANOPY, x: 0, y: 1.12, z: -0.12 },
-    { geo: B(1.55, 0.42, 0.1), color: CANOPY, x: 0, y: 1.08, z: 0.95, rx: -0.55 },
-    { geo: B(1.48, 0.06, 1.9), color: CANOPY, x: 0, y: 1.38, z: -0.15 }, // glass roof strip
-    // rear glass slope
-    { geo: B(1.5, 0.36, 0.1), color: CANOPY, x: 0, y: 1.08, z: -1.15, rx: 0.48 },
-    // thin red accent stripe just above the skirt
-    { geo: B(1.94, 0.04, 3.9), color: ACCENT, x: 0, y: 0.48, z: 0 },
-    // full-width LED headlight bar + twin inner lamps
-    { geo: B(1.72, 0.06, 0.08), color: 0xf5f7ff, x: 0, y: 0.62, z: 2.18 },
-    { geo: B(0.28, 0.08, 0.1), color: 0xfff6cc, x: -0.55, y: 0.62, z: 2.2 },
-    { geo: B(0.28, 0.08, 0.1), color: 0xfff6cc, x: 0.55, y: 0.62, z: 2.2 },
-    // continuous red taillight bar
-    { geo: B(1.7, 0.08, 0.08), color: 0xff2433, x: 0, y: 0.78, z: -2.22 },
-    // flush door grooves (left / right)
-    { geo: B(0.04, 0.55, 0.06), color: 0x2a2c32, x: -0.96, y: 0.78, z: 0.35 },
-    { geo: B(0.04, 0.55, 0.06), color: 0x2a2c32, x: 0.96, y: 0.78, z: 0.35 },
-    { geo: B(0.04, 0.55, 0.06), color: 0x2a2c32, x: -0.96, y: 0.78, z: -0.55 },
-    { geo: B(0.04, 0.55, 0.06), color: 0x2a2c32, x: 0.96, y: 0.78, z: -0.55 },
-    // side mirror stubs
-    { geo: B(0.22, 0.08, 0.14), color: CANOPY, x: -0.95, y: 1.05, z: 0.55 },
-    { geo: B(0.22, 0.08, 0.14), color: CANOPY, x: 0.95, y: 1.05, z: 0.55 },
-    // ducktail lip spoiler
-    { geo: B(1.65, 0.07, 0.32), color, x: 0, y: 1.02, z: -2.05 },
-    // front chin splitter (thin black)
-    { geo: B(1.7, 0.08, 0.28), color: BLACK, x: 0, y: 0.32, z: 2.05 },
-  ]));
-  // aero disc wheels — dark rim + slightly lighter center cap
-  const wheelR = 0.36;
-  const tireGeo = CYL(wheelR, wheelR, 0.3, 14);
-  const tireMat = new THREE.MeshLambertMaterial({ color: 0x121214, flatShading: true });
-  const discGeo = CYL(wheelR * 0.78, wheelR * 0.78, 0.12, 14);
-  const discMat = new THREE.MeshLambertMaterial({ color: 0x2a2c32, flatShading: true });
-  const capGeo = CYL(0.1, 0.1, 0.14, 8);
-  const capMat = new THREE.MeshLambertMaterial({ color: 0x8a8e96, flatShading: true });
-  const wheels = [];
-  for (const [wx, wz] of [[-0.9, 1.28], [0.9, 1.28], [-0.9, -1.32], [0.9, -1.32]]) {
-    const hub = new THREE.Group();
-    const tire = new THREE.Mesh(tireGeo, tireMat);
-    tire.rotation.z = HALF_PI;
-    tire.castShadow = true;
-    hub.add(tire);
-    const disc = new THREE.Mesh(discGeo, discMat);
-    disc.rotation.z = HALF_PI;
-    hub.add(disc);
-    const cap = new THREE.Mesh(capGeo, capMat);
-    cap.rotation.z = HALF_PI;
-    hub.add(cap);
-    hub.position.set(wx, wheelR, wz);
-    g.add(hub);
-    wheels.push(hub);
+  const g = buildRoadCar({ type: 'coupe', color, accent: 0xf2efe6 });
+  if (!_roundel) _roundel = new THREE.MeshBasicMaterial({ map: numberTexture(1), transparent: true, polygonOffset: true, polygonOffsetFactor: -2 });
+  for (const s of [-1, 1]) {
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), _roundel);
+    decal.rotation.y = s * HALF_PI;
+    decal.position.set(s * 0.945, 0.6, 0.15);
+    g.add(decal);
   }
-  g.userData.wheels = wheels;
   return g;
 }
 
-// The Roadster from the October 2026 reveal: white wedge, dark canopy,
-// raised rear wing, and cold-air thrusters you can see.
+// The stunt roadster: a white wedge with a dark canopy, a raised rear wing and cold-air thrusters you can see.
 function buildRoadster() {
-  const g = new THREE.Group();
-  const WHITE = 0xf3f4f6;
-  const BLACK = 0x14161a;
-  const GLASS = 0x1c1816;
+  const g = buildRoadCar({ type: 'roadster', color: 0xf3f4f6 });
   const GOLD = 0xc6a15a;
-  g.add(bodyMesh([
-    { geo: B(1.86, 0.14, 4.35), color: BLACK, y: 0.2, z: 0.02 },
-    { geo: B(1.78, 0.28, 3.55), color: WHITE, y: 0.4, z: -0.15 },
-    { geo: wedgeGeo(1.62, 0.34, 1.35), color: WHITE, y: 0.4, z: 1.72 },
-    { geo: B(1.7, 0.05, 0.42), color: BLACK, y: 0.16, z: 2.22 },
-    { geo: taperBoxGeo(1.5, 2.15, 1.15, 1.35, 0.3), color: GLASS, y: 0.72, z: 0.15 },
-    { geo: wedgeGeo(1.42, 0.2, 0.7), color: GLASS, y: 0.62, z: 1.22 },
-    { geo: B(1.55, 0.16, 0.9), color: WHITE, y: 0.62, z: -1.35 },
-    { geo: B(0.08, 0.22, 0.08), color: BLACK, x: -0.42, y: 0.95, z: -1.72 },
-    { geo: B(0.08, 0.22, 0.08), color: BLACK, x: 0.42, y: 0.95, z: -1.72 },
-    { geo: B(1.55, 0.07, 0.48), color: WHITE, y: 1.12, z: -1.95, rx: -0.42 },
-    { geo: B(1.62, 0.32, 0.42), color: BLACK, y: 0.32, z: -2.12 },
-    { geo: B(0.16, 0.05, 0.08), color: 0xff8a2a, x: -0.9, y: 0.48, z: 0.7 },
-    { geo: B(0.16, 0.05, 0.08), color: 0xff8a2a, x: 0.9, y: 0.48, z: 0.7 },
-  ]));
-  const bar = new THREE.Mesh(
-    new THREE.BoxGeometry(1.42, 0.07, 0.05),
-    new THREE.MeshBasicMaterial({ color: 0xff2438 }),
-  );
-  bar.position.set(0, 0.64, -2.08);
-  g.add(bar);
-
   const ringGeo = CYL(0.1, 0.1, 0.07, 10);
   const holeGeo = CYL(0.055, 0.055, 0.09, 8);
   const ringMat = new THREE.MeshLambertMaterial({ color: GOLD });
@@ -247,21 +80,19 @@ function buildRoadster() {
   for (const x of [-0.52, -0.2, 0.2, 0.52]) {
     const ring = new THREE.Mesh(ringGeo, ringMat);
     ring.rotation.x = HALF_PI;
-    ring.position.set(x, 0.3, -2.28);
+    ring.position.set(x, 0.36, -2.21);
     g.add(ring);
     const hole = new THREE.Mesh(holeGeo, holeMat);
     hole.rotation.x = HALF_PI;
-    hole.position.set(x, 0.3, -2.3);
+    hole.position.set(x, 0.36, -2.23);
     g.add(hole);
-    rear.push(makePlume(g, x, 0.3, -2.36, 'back'));
+    rear.push(makePlume(g, x, 0.36, -2.29, 'back'));
   }
   const down = [];
-  for (const [x, z] of [[-0.7, 1.15], [0.7, 1.15], [-0.7, -1.2], [0.7, -1.2]]) {
+  for (const [x, z] of [[-0.6, 0.6], [0.6, 0.6], [-0.6, -0.7], [0.6, -0.7]]) {
     down.push(makePlume(g, x, 0.12, z, 'down'));
   }
   g.userData.thrusters = { rear, down };
-
-  addWheels(g, [[-0.9, 1.28], [0.9, 1.28], [-0.9, -1.4], [0.9, -1.4]], 0.38);
   return g;
 }
 
@@ -291,136 +122,21 @@ function posePlumes(list, len) {
   }
 }
 
-// Compact sedan / taxi body
-function buildSedan(color, opts = {}) {
-  const g = new THREE.Group();
-  const accent = opts.accent != null ? opts.accent : 0x222228;
-  g.add(bodyMesh([
-    { geo: B(1.85, 0.42, 4.1), color, x: 0, y: 0.55, z: 0 },
-    { geo: B(1.7, 0.48, 2.0), color, x: 0, y: 0.98, z: -0.15 },
-    { geo: B(1.62, 0.4, 1.7), color: TINT, x: 0, y: 1.0, z: -0.15 },
-    { geo: B(1.55, 0.14, 0.9), color: GLASS, x: 0, y: 1.05, z: 0.85 },
-    { geo: B(1.5, 0.12, 0.1), color: 0xfff6cc, x: 0, y: 0.62, z: 2.05 },
-    { geo: B(1.5, 0.12, 0.1), color: 0xd42b1f, x: 0, y: 0.62, z: -2.05 },
-    { geo: B(1.85, 0.08, 0.35), color: accent, x: 0, y: 0.78, z: 0.1 },
-  ]));
-  if (opts.roofSign) {
-    g.add(bodyMesh([
-      { geo: B(0.9, 0.28, 0.45), color: opts.roofSign, x: 0, y: 1.42, z: -0.1 },
-    ]));
-  }
-  addWheels(g, [[-0.88, 1.2], [0.88, 1.2], [-0.88, -1.25], [0.88, -1.25]], 0.36);
-  return g;
-}
-
-// Police cruiser — dark blue with a light bar
-function buildPolice(color = 0x1a2744) {
-  const g = buildSedan(color, { accent: 0xf2efe6 });
-  g.add(bodyMesh([
-    { geo: B(1.1, 0.22, 0.55), color: 0x222228, x: 0, y: 1.48, z: -0.05 },
-    { geo: B(0.4, 0.18, 0.4), color: 0xd42b1f, x: -0.28, y: 1.52, z: -0.05 },
-    { geo: B(0.4, 0.18, 0.4), color: 0x3a7fd6, x: 0.28, y: 1.52, z: -0.05 },
-    { geo: B(1.7, 0.06, 0.2), color: 0xf2efe6, x: 0, y: 0.8, z: 0 },
-  ]));
-  return g;
-}
-
-// Boxy delivery / dump-style truck
-function buildTruck(color = 0xc45a1a) {
-  const g = new THREE.Group();
-  g.add(bodyMesh([
-    { geo: B(2.15, 0.5, 5.2), color: 0x2a2a30, x: 0, y: 0.55, z: 0 },       // chassis
-    { geo: B(2.0, 1.1, 1.7), color, x: 0, y: 1.2, z: 1.45 },                 // cab
-    { geo: B(1.85, 0.55, 1.2), color: TINT, x: 0, y: 1.55, z: 1.5 },
-    { geo: B(2.05, 1.35, 2.8), color: 0x8a9098, x: 0, y: 1.35, z: -1.0 },    // cargo box
-    { geo: B(1.4, 0.14, 0.12), color: 0xfff6cc, x: 0, y: 0.85, z: 2.55 },
-    { geo: B(1.4, 0.14, 0.12), color: 0xd42b1f, x: 0, y: 0.85, z: -2.55 },
-  ]));
-  addWheels(g, [[-0.95, 1.55], [0.95, 1.55], [-0.95, -1.55], [0.95, -1.55]], 0.42);
-  return g;
-}
-
-// Short city bus
-function buildBus(color = 0xf2c12e) {
-  const g = new THREE.Group();
-  g.add(bodyMesh([
-    { geo: B(2.3, 1.7, 6.4), color, x: 0, y: 1.15, z: 0 },
-    { geo: B(2.15, 0.9, 5.8), color: TINT, x: 0, y: 1.45, z: 0.1 },
-    { geo: B(2.0, 0.7, 0.12), color: GLASS, x: 0, y: 1.35, z: 3.2 },
-    { geo: B(1.8, 0.16, 0.12), color: 0xfff6cc, x: 0, y: 0.7, z: 3.25 },
-    { geo: B(1.8, 0.16, 0.12), color: 0xd42b1f, x: 0, y: 0.7, z: -3.25 },
-    { geo: B(2.35, 0.12, 0.5), color: 0x16161a, x: 0, y: 2.05, z: 0 },
-  ]));
-  addWheels(g, [[-1.0, 1.9], [1.0, 1.9], [-1.0, -1.9], [1.0, -1.9]], 0.45);
-  return g;
-}
-
-// Taxi — yellow sedan with roof sign
-function buildTaxi(color = 0xf2c41a) {
-  return buildSedan(color, { accent: 0x16161a, roofSign: 0xf2c41a });
-}
-
-// Angular stainless pickup — sharp sail, flat glass, light bar, big wheels.
-// Nose toward +Z. The two wedges meet at the roof peak so the side is one triangle.
-function buildCybertruck(color = 0xc5ccd4) {
-  const g = new THREE.Group();
-  const STEEL = color;
-  const GLASS_C = 0x14181e;
-  const SKIRT = 0x1a1c20;
-  g.add(bodyMesh([
-    { geo: B(2.28, 0.22, 5.35), color: SKIRT, x: 0, y: 0.38, z: 0 },
-    { geo: B(2.16, 0.42, 5.15), color: STEEL, x: 0, y: 0.66, z: 0 },
-    // hood: slope up from the nose
-    { geo: wedgeGeo(2.08, 0.5, 1.2), color: STEEL, x: 0, y: 0.86, z: 2.05 },
-    // sail: front half rises to the roof, rear half falls to the tail
-    { geo: wedgeGeo(2.04, 0.92, 2.15), color: STEEL, x: 0, y: 1.18, z: 0.72 },
-    { geo: wedgeGeo(2.04, 0.92, 2.25), color: STEEL, x: 0, y: 1.18, z: -1.28, ry: Math.PI },
-    // dark glass: steep windshield and a flat side window
-    { geo: B(1.72, 0.62, 0.08), color: GLASS_C, x: 0, y: 1.28, z: 0.95, rx: -0.72 },
-    { geo: B(0.06, 0.42, 1.15), color: GLASS_C, x: -1.02, y: 1.22, z: 0.15 },
-    { geo: B(0.06, 0.42, 1.15), color: GLASS_C, x: 1.02, y: 1.22, z: 0.15 },
-    { geo: B(1.55, 0.05, 0.7), color: GLASS_C, x: 0, y: 1.66, z: -0.15 },
-    // full-width light bar and the thin red tail bar
-    { geo: B(1.55, 0.07, 0.08), color: 0xf4f7ff, x: 0, y: 0.78, z: 2.58 },
-    { geo: B(1.85, 0.07, 0.08), color: 0xff2a33, x: 0, y: 0.92, z: -2.58 },
-    // squared wheel openings
-    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: -1.12, y: 0.62, z: 1.45 },
-    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: 1.12, y: 0.62, z: 1.45 },
-    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: -1.12, y: 0.62, z: -1.55 },
-    { geo: B(0.08, 0.28, 0.85), color: SKIRT, x: 1.12, y: 0.62, z: -1.55 },
-  ]));
-  addWheels(g, [[-1.05, 1.5], [1.05, 1.5], [-1.05, -1.6], [1.05, -1.6]], 0.46);
-  return g;
-}
-
-// Pickup truck
-function buildPickup(color = 0x2b6b3a) {
-  const g = new THREE.Group();
-  g.add(bodyMesh([
-    { geo: B(1.95, 0.45, 4.6), color: 0x222228, x: 0, y: 0.52, z: 0 },
-    { geo: B(1.85, 0.95, 1.7), color, x: 0, y: 1.1, z: 1.1 },
-    { geo: B(1.7, 0.5, 1.2), color: TINT, x: 0, y: 1.45, z: 1.15 },
-    { geo: B(1.85, 0.55, 2.2), color, x: 0, y: 0.95, z: -1.1 },             // bed walls
-    { geo: B(1.6, 0.08, 1.9), color: 0x3a3a40, x: 0, y: 0.72, z: -1.1 },    // bed floor
-    { geo: B(1.4, 0.12, 0.1), color: 0xfff6cc, x: 0, y: 0.7, z: 2.25 },
-    { geo: B(1.4, 0.12, 0.1), color: 0xd42b1f, x: 0, y: 0.7, z: -2.25 },
-  ]));
-  addWheels(g, [[-0.9, 1.35], [0.9, 1.35], [-0.9, -1.4], [0.9, -1.4]], 0.38);
-  return g;
-}
+const car = (type) => (color) => buildRoadCar({ type, color });
+const buildSupercar = car('super');
 
 const MODELS = {
   hero: buildHeroCar,
   super: buildSupercar,
-  tesla: buildTesla,
+  tesla: car('electric'),        // the smooth electric fastback (the game's own design)
   roadster: buildRoadster,
-  police: buildPolice,
-  truck: buildTruck,
-  bus: buildBus,
-  taxi: buildTaxi,
-  pickup: buildPickup,
-  cyber: buildCybertruck,
-  sedan: (c) => buildSedan(c),
+  police: car('police'),
+  truck: car('truck'),
+  bus: car('bus'),
+  taxi: car('taxi'),
+  pickup: car('pickup'),
+  cyber: car('angular'),         // the angular stainless pickup
+  sedan: car('sedan'),
 };
 
 // Export builders so multiplayer can spawn matching ghost cars for friends.

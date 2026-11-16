@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
 import { heightAt, addBlocker } from './world.js';
 import { taperBoxGeo } from './shapes.js';
+import { roadCarFleet } from './gfx/roadcar.js';
 
 // --- module-level materials (never created in loops or update) ---------------
 const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -161,23 +162,6 @@ function buildScreen(scene) {
 // THE FAN LOT — 3 curved rows of parked cars angled at the screen, speaker
 // posts between them. Everything merges into one big static mesh.
 // =============================================================================
-function pushCar(parts, x, z, yaw, body, roof) {
-  const g = heightAt(x, z);
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const at = (geo, color, lx, ly, lz, rz) => {
-    parts.push({ geo, color, x: x + lx * c + lz * s, y: g + ly, z: z - lx * s + lz * c, ry: yaw, rz: rz || 0 });
-  };
-  at(new THREE.BoxGeometry(1.9, 0.62, 4.2), body, 0, 0.64, 0);                 // body
-  at(taperBoxGeo(1.72, 2.4, 1.5, 1.6, 0.66), roof, 0, 1.28, -0.3);            // cabin
-  at(new THREE.BoxGeometry(1.56, 0.5, 0.08), GLASS, 0, 1.22, 0.72);           // windshield
-  at(new THREE.BoxGeometry(1.45, 0.42, 0.08), GLASS, 0, 1.22, -1.32);         // rear glass
-  at(new THREE.BoxGeometry(1.95, 0.18, 0.25), CHROME, 0, 0.5, 2.12);          // bumpers
-  at(new THREE.BoxGeometry(1.95, 0.18, 0.25), CHROME, 0, 0.5, -2.12);
-  for (const [wx, wz] of [[-0.92, 1.35], [0.92, 1.35], [-0.92, -1.35], [0.92, -1.35]]) {
-    at(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 8), DARK, wx, 0.36, wz, Math.PI / 2);
-  }
-}
-
 function pushSpeaker(parts, x, z) {
   const g = heightAt(x, z);
   parts.push({ geo: new THREE.CylinderGeometry(0.05, 0.08, 1.05, 6), color: STEEL, x, y: g + 0.52, z });
@@ -185,7 +169,7 @@ function pushSpeaker(parts, x, z) {
 }
 
 function buildLot(scene, rng) {
-  const parts = [];
+  const parts = [], fleet = { sedan: [], coupe: [], suv: [], pickup: [] };   // the cars: gfx/roadcar.js
   const rows = [{ r: 22, n: 10 }, { r: 31, n: 11 }, { r: 40, n: 12 }];
   const SPREAD = 1.05; // half-angle of the fan (~60 degrees)
   for (const row of rows) {
@@ -196,8 +180,8 @@ function buildLot(scene, rng) {
       const z = FZ + Math.cos(a) * row.r;
       if (rng() > 0.1) { // a couple of empty slots keep it honest
         const body = CAR_COLS[Math.floor(rng() * CAR_COLS.length)];
-        const roof = rng() < 0.4 ? 0xf2e8d0 : body; // some retro two-tones
-        pushCar(parts, x, z, a + Math.PI + (rng() - 0.5) * 0.1, body, roof);
+        const kind = rng();
+        (kind < 0.5 ? fleet.sedan : kind < 0.7 ? fleet.coupe : kind < 0.85 ? fleet.suv : fleet.pickup).push({ x, y: heightAt(x, z), z, yaw: a + Math.PI + (rng() - 0.5) * 0.1, color: body });
       }
       if (i < row.n - 1 && i % 2 === 0) { // speaker post between slots
         const am = a + step / 2;
@@ -206,6 +190,7 @@ function buildLot(scene, rng) {
     }
   }
   scene.add(staticMesh(parts));
+  for (const k in fleet) if (fleet[k].length) scene.add(roadCarFleet(k, fleet[k]));
 }
 
 // =============================================================================
