@@ -8,7 +8,8 @@
 
 export const TAG = {
   ROUND_MS: 180000,   // a round lasts three minutes
-  RADIUS: 60,         // the ring, metres
+  RADIUS: 0,          // the ring, metres. 0 = no ring: tag is played anywhere on the map
+  NEAR: 150,          // players this close to the starter are in from the start; others join with T
   REACH: 2.0,         // how close the tagger must be, metres on the flat
   REACH_Y: 2.0,       // and in height (so nobody is tagged through a roof)
   FREEZE_MS: 3000,    // the new tagger stands still this long (this is the "no tag-backs")
@@ -43,11 +44,13 @@ export function timeAsIt(s, pid, now) {
 }
 
 export function inArena(s, x, z, margin = 0) {
+  if (!(s.r > 0)) return true;                         // no ring: everywhere is in
   return Math.hypot(x - s.cx, z - s.cz) <= s.r - margin;
 }
 
 /** Hold a position inside the ring. Returns the same point, or the nearest point just inside. */
 export function clampToArena(s, x, z, margin = TAG.EDGE) {
+  if (!(s.r > 0)) return { x, z, hit: false };
   const dx = x - s.cx, dz = z - s.cz, d = Math.hypot(dx, dz), lim = s.r - margin;
   if (d <= lim) return { x, z, hit: false };
   if (d < 1e-6) return { x: s.cx, z: s.cz, hit: true };

@@ -78,7 +78,7 @@ export function createTagGame(d) {
   let level = 'easy', botFirst = true;
 
   // --- things in the world (made the first time they are needed) ---------------------
-  let ring = null, marker = null, pointer = null, bot = null, botBrain = null, botLabel = null, botOut = { dx: 0, dz: 0, jump: false }, botThinkT = 0;
+  let live = false, ring = null, marker = null, pointer = null, bot = null, botBrain = null, botLabel = null, botOut = { dx: 0, dz: 0, jump: false }, botThinkT = 0;
   let hud = null, hudTop, hudWho, hudScore, menu = null, hudText = '';
   const _p = new THREE.Vector3(), _probe = { x: 0, y: 0, z: 0 };
 
@@ -128,15 +128,15 @@ export function createTagGame(d) {
       h += `<p>A round is on. ${fmtClock(timeLeft(S, now()))} left.</p>
         <div class="tag-row"><button class="stop" data-act="stop">Stop the round</button></div>`;
     } else if (live) {
-      h += `<p>Your friends are playing tag. Join and you are brought to the edge of the ring.</p>
+      h += `<p>Your friends are playing tag. Join and, if you are far away, you are brought over to them.</p>
         <div class="tag-row"><button class="go" data-act="join">Join the round</button></div>`;
     } else if (MP) {
-      h += `<p>Three minutes inside a ${TAG.RADIUS * 2} m ring around you. Touch someone to make them "it". Least time as "it" wins.
+      h += `<p>Three minutes, anywhere on the map. Touch someone to make them "it". Least time as "it" wins.
         Everyone stays on foot: no teleporting and no rides.</p>
         <div class="tag-row"><button class="go" data-act="start">Start tag for the room</button></div>
-        <small>Friends inside the ring are in. Friends further away press T to join.</small>`;
+        <small>Friends near you are in. Friends further away press T to join.</small>`;
     } else {
-      h += `<p>Three minutes inside a ${TAG.RADIUS * 2} m ring around you, against a bot. Touch it to make it "it".
+      h += `<p>Three minutes against a bot, anywhere on the map. Touch it to make it "it".
         Least time as "it" wins. You stay on foot: no teleporting and no rides.</p>
         <div class="tag-row">${Object.keys(BOT_LEVELS).map((k) => `<button data-act="level" data-v="${k}" class="${k === level ? 'on' : ''}">${BOT_LEVELS[k].label}</button>`).join('')}</div>
         <small>Who is "it" first?</small>
@@ -149,6 +149,8 @@ export function createTagGame(d) {
 
   function buildRing(s) {
     dropRing();
+    live = true;
+    if (s.r > 0) {
     const N = 96, pos = new Float32Array((N + 1) * 2 * 3), idx = [];
     for (let i = 0; i <= N; i++) {
       const a = (i / N) * Math.PI * 2, x = Math.cos(a) * s.r, z = Math.sin(a) * s.r;
@@ -167,6 +169,7 @@ export function createTagGame(d) {
     ring.__noCull = true;
     ring.renderOrder = 3;
     scene.add(ring);
+    }
     if (!marker) {
       const g = new THREE.ConeGeometry(0.28, 0.62, 16);
       g.rotateX(Math.PI);                                       // point down at the tagger's head
@@ -191,6 +194,7 @@ export function createTagGame(d) {
     pointer.visible = false;
   }
   function dropRing() {
+    live = false;
     if (ring) { scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); ring = null; }
     if (marker) scene.remove(marker);
     if (pointer) scene.remove(pointer);
@@ -218,8 +222,19 @@ export function createTagGame(d) {
     ground: (x, z, y) => groundHeightAt(x, z, y),
     nav: null,                // the bot's map of the ring (tagnav.js), drawn up when the round starts
   };
-  function surveyRing(s) {
-    nearWalls = BLOCKERS.filter((b) => Math.hypot(b.cx - s.cx, b.cz - s.cz) < s.r + b.halfW + b.halfL + 3);
+  // The bot's map covers NAV_R metres round it and is drawn again as it moves, so it works anywhere.
+  const NAV_R = 40;
+  let navAt = null;
+  function surveyWalls(cx, cz) {
+    nearWalls = BLOCKERS.filter((b) => Math.hypot(b.cx - cx, b.cz - cz) < NAV_R + b.halfW + b.halfL + 3);
+  }
+  // The map is only drawn when it is needed (the bot is chasing and there are buildings about):
+  // drawing it takes a few hundredths of a second, and in open country feeling ahead is enough.
+  function surveyAround(bp, pp, chase) {
+    const dx = pp.x - bp.x, dz = pp.z - bp.z, dl = Math.hypot(dx, dz) || 1, k = Math.min(dl / 2, 14) / dl;
+    navAt = { cx: bp.x + dx * k, cz: bp.z + dz * k, r: NAV_R, chase };      // centred a little toward you
+    surveyWalls(navAt.cx, navAt.cz);
+    botEnv.nav = chase && nearWalls.length ? createNav(navAt, botEnv, bp.x, bp.y, bp.z, 2) : null;
   }
   function placeBot(s) {
     if (!bot) {
@@ -245,7 +260,7 @@ export function createTagGame(d) {
     bot.facing = Math.atan2(pp.x - bx, pp.z - bz);
     bot.body.rotation.y = bot.facing;
     scene.add(bot.group);
-    botEnv.nav = createNav(s, botEnv, bx, bot.group.position.y, bz);
+    surveyAround(bot.group.position, pp, s.it === BOT_ID);
     botBrain = createBotBrain(level, botEnv, (Date.now() & 0x7fffffff) || 1);
     botOut = { dx: 0, dz: 0, jump: false };
     botThinkT = 0;
@@ -256,6 +271,7 @@ export function createTagGame(d) {
     if (botLabel) botLabel.style.display = 'none';
     botBrain = null;
     botEnv.nav = null;
+    navAt = null;
     nearWalls = null;
   }
 
@@ -310,7 +326,7 @@ export function createTagGame(d) {
     if (!MP) {
       soloClock = 0;
       const s = newRound({ now: 0, cx: pp.x, cz: pp.z, players: [ME, BOT_ID], it: botFirst ? BOT_ID : ME, id: `solo${Date.now().toString(36)}` });
-      surveyRing(s);
+      surveyWalls(pp.x, pp.z);
       placeBot(s);
       adopt(s);
       lockMe();
@@ -320,8 +336,7 @@ export function createTagGame(d) {
     }
     if (netRefused) { toast('🏃 The game server would not let tag start in this room. See docs/tag-mode.md.', 6000); return; }
     gatherActors();
-    const probe = { cx: pp.x, cz: pp.z, r: TAG.RADIUS };
-    const ids = actors.filter((a) => a.walking && inArena(probe, a.pos.x, a.pos.z)).map((a) => a.id);
+    const ids = actors.filter((a) => a.walking && Math.hypot(a.pos.x - pp.x, a.pos.z - pp.z) <= TAG.NEAR).map((a) => a.id);
     const it = ids[(Math.random() * ids.length) | 0];
     const t = serverNow();
     const s = newRound({ now: t, cx: Math.round(pp.x * 10) / 10, cz: Math.round(pp.z * 10) / 10, players: ids, it, id: `r${t.toString(36)}${ME.slice(-3)}` });
@@ -334,7 +349,7 @@ export function createTagGame(d) {
         toast('🏃 Tag could not start (the game server refused, or a round is already on).', 5000);
       }
     });
-    if (ids.length < 2) toast('🏃 Tag is on, but nobody else is inside the ring yet. Friends press T to join.', 6000);
+    if (ids.length < 2) toast('🏃 Tag is on, but nobody else is near you yet. Friends press T to join.', 6000);
   }
 
   function stop() {
@@ -348,11 +363,20 @@ export function createTagGame(d) {
     if (!S || isOver(S, now()) || inRound) return;
     if (getMode() !== 'walk') { toast('🏃 Hop off first. Tag is played on foot.'); return; }
     const pp = player.group.position;
-    if (!inArena(S, pp.x, pp.z, 2)) {
-      let dx = pp.x - S.cx, dz = pp.z - S.cz;
+    // far from everyone who is playing: the one jump tag allows, to 20 m from a player (a runner if there is one)
+    gatherActors();
+    let to = null, nearAny = false;
+    for (const a of actors) {
+      if (a.id === ME || !isPlaying(S, a.id)) continue;
+      if (Math.hypot(a.pos.x - pp.x, a.pos.z - pp.z) <= TAG.NEAR) nearAny = true;
+      if (!to || (to.id === S.it && a.id !== S.it)) to = a;
+    }
+    if (!nearAny) {
+      const tx = to ? to.pos.x : S.cx, tz = to ? to.pos.z : S.cz;
+      let dx = pp.x - tx, dz = pp.z - tz;
       const dl = Math.hypot(dx, dz);
-      if (dl < 1 || dl > 3000) { dx = 0; dz = 1; } else { dx /= dl; dz /= dl; }
-      const x = S.cx + dx * (S.r - 6), z = S.cz + dz * (S.r - 6);
+      if (dl < 1) { dx = 0; dz = 1; } else { dx /= dl; dz /= dl; }
+      const x = tx + dx * 20, z = tz + dz * 20;
       if (d.warm) d.warm(x, z);
       player.spawn(x, z);
       player.vel.set(0, 0, 0);
@@ -402,7 +426,7 @@ export function createTagGame(d) {
     const pp = player.group.position;
     if (MP && seenId !== S.id) {
       seenId = S.id;
-      if (getMode() === 'walk' && inArena(S, pp.x, pp.z)) joinNow();
+      if (getMode() === 'walk' && Math.hypot(pp.x - S.cx, pp.z - S.cz) <= TAG.NEAR) joinNow();
       else toast(`🏃 ${S.by || 'A friend'} started a game of tag. Press T to join.`, 7000);
     }
 
@@ -436,7 +460,9 @@ export function createTagGame(d) {
       botThinkT -= dt;
       if (botThinkT <= 0) {
         const role = S.it === BOT_ID ? (isFrozen(S, BOT_ID, t) ? 'wait' : 'chase') : 'flee';
-        botOut = botBrain.think(BOT_THINK - Math.min(0, botThinkT), bp, pp, role, S);
+        const chase = role !== 'flee';
+        if (!navAt || navAt.chase !== chase || Math.hypot(bp.x - navAt.cx, bp.z - navAt.cz) > NAV_R * 0.5) surveyAround(bp, pp, chase);
+        botOut = botBrain.think(BOT_THINK - Math.min(0, botThinkT), bp, pp, role, S.r > 0 ? S : null);
         botThinkT = BOT_THINK;
       }
       bot.updateWalk(dt, botOut.dx, botOut.dz, botOut.jump, true);
@@ -480,7 +506,7 @@ export function createTagGame(d) {
     // the red arrow over whoever is "it"
     const itA = actor(S.it);
     if (marker) {
-      marker.visible = !!itA && !!ring;
+      marker.visible = !!itA && live;
       if (itA) marker.position.set(itA.pos.x, itA.pos.y + 2.55 + Math.sin(t / 220) * 0.09, itA.pos.z);
       marker.rotation.y += dt * 2.4;
       marker.scale.setScalar(S.it === ME ? 0.6 : 1);          // smaller over your own head: the camera sits right behind it
@@ -542,7 +568,6 @@ export function createTagGame(d) {
     if (endedId !== S.id) {
       endedId = S.id;
       const wasIn = inRound || !MP;
-      const live = ring != null;
       if (live && wasIn && hud) {
         const table = standings(S, t);
         const stoppedEarly = !S.on;
