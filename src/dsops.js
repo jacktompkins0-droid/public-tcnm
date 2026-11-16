@@ -429,7 +429,7 @@ export function createDsOps(host) {
   // Lead positions: x = metres from the loop switch toward the circle. On a "coming in" route the lead ends at x = 20.
   const Y = rail.yard;
   const X_SPOT = 150, X_SPOT_BEHIND = 176;         // where a train stands on the lead to be taken apart (the second: behind trains already made up)
-  const X_FOOT = 28;                               // the foot of the lead: where a train that is ready to go stands
+  const X_FOOT = 40;                               // the foot of the lead: where a train that is ready to go stands
   const TRACK_OF = { freight: 'k1', steamRake: 'k2', thirdRake: 'k3', diesel: 'k4', repair: 'k3', early: 'k5', switcher: 'e4' };
   // (The repair train stands at the far end of track 3, with the third set of coaches outside it. Track 5 is the
   // early train's: the tracks only run clear of each other for their last stretch, and track 5's is about 60 m.)
@@ -517,7 +517,7 @@ export function createDsOps(host) {
         if (uE.train.track !== Er) onto(uE, Er);
         yield* drive(uE, throatS(stall) - 8, V.yard);
         onto(uE, D);
-        yield* drive(uE, sOnOut(xMake), V.yard, { gap: 4 });      // (the trains stand 7 m apart on the lead now they are longer)
+        yield* drive(uE, sOnOut(xMake), V.yard, { gap: 4 });      // (the trains stand 5 m apart on the lead now they are longer)
       })(),
       (function* () {
         // the switcher follows the engine out once it is clear of the switches, and goes for the cars
@@ -821,8 +821,8 @@ export function createDsOps(host) {
     return home[0];
   }
   mkSvc({ id: 'steam', name: 'Steam train', kind: 'pass', rake: 'K1', rakeTrack: TRACK_OF.steamRake, xMake: X_FOOT, lead: null });
-  mkSvc({ id: 'diesel', name: 'Diesel train', kind: 'pass', engine: 'D101', engineName: 'Diesel 101', rake: 'K2', rakeTrack: TRACK_OF.diesel, stall: TRACK_OF.diesel, xMake: 175, lead: 'steam' });
-  mkSvc({ id: 'third', name: 'Second steam train', kind: 'pass', rake: 'K3', rakeTrack: TRACK_OF.thirdRake, xMake: 316, lead: 'diesel' });
+  mkSvc({ id: 'diesel', name: 'Diesel train', kind: 'pass', engine: 'D101', engineName: 'Diesel 101', rake: 'K2', rakeTrack: TRACK_OF.diesel, stall: TRACK_OF.diesel, xMake: 185, lead: 'steam' });
+  mkSvc({ id: 'third', name: 'Second steam train', kind: 'pass', rake: 'K3', rakeTrack: TRACK_OF.thirdRake, xMake: 324, lead: 'diesel' });
   mkSvc({ id: 'special', name: 'Night special', kind: 'pass', rake: 'K3', rakeTrack: TRACK_OF.thirdRake, xMake: X_FOOT, lead: null, night: true, nonstop: true });
   // the fourth passenger train: it goes up in the night, meets the special (or the freight) coming down, and is home by morning
   mkSvc({ id: 'early', name: 'Early train', kind: 'pass', engine: 'D103', engineName: 'Diesel 103', rake: 'K4', rakeTrack: TRACK_OF.early, stall: TRACK_OF.early, xMake: X_FOOT, lead: null, night: true });
