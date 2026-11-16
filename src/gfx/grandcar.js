@@ -507,6 +507,7 @@ export function buildGrandCar(o) {
   group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
   // the furniture is its own mesh, drawn only when the camera is near enough to see it through the windows
   const furniture = new THREE.Mesh(mergeParts(fur), INTERIOR_MAT);
+  furniture.name = 'furniture';
   group.add(furniture);
   body.onBeforeRender = (r, sc, cam) => {
     const m = body.matrixWorld.elements, c = cam.position;

@@ -4,7 +4,7 @@
 // the floor. Also the open-air excursion car: low sides, benches facing out, a roof
 // on posts. Car numbers only, no lettering.
 import * as THREE from 'three';
-import { addRealBogie, couplerParts } from './gfx/trainkit.js';
+import { addRealBogie, couplerParts, brakeGearParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, INTERIOR_MAT, COACH_GLASS } from './gfx/materials.js';
 import { mergeParts } from './util.js';
 import { addPaintedSides, sweepGeo } from './coachkit.js';
@@ -65,6 +65,11 @@ export function buildWoodCoach(o) {
     parts.push({ geo: B(1.3, 0.05, zp - zb + 0.1), color: roof, y: Y1 + 0.3, z: e * (zb + zp) / 2 });          // hood over the platform
   }
   parts.push({ geo: C(0.07, 0.4, 8), color: IRON, x: 0.9, y: Y1 + 0.4, z: zb - 1.0 });                        // stove pipe
+  for (let z = -zb + 1.6; z < zb - 1.2; z += 2.6) {                                                           // lamp vents along the top of the clerestory
+    parts.push({ geo: C(0.05, 0.14, 8), color: IRON, y: Y1 + 0.74, z });
+    parts.push({ geo: C(0.09, 0.03, 8), color: IRON, y: Y1 + 0.82, z });
+  }
+  brakeGearParts(parts, { y: Y0 - 0.3, z: 0, reach: o.bogieSpacing * 0.7 });
   // end walls with a door; platforms, railings, steps, brake staff
   for (const e of [-1, 1]) {
     parts.push({ geo: B(HW * 2, Y1 - Y0 + 0.3, 0.07), color, y: (Y1 + Y0) / 2 + 0.15, z: e * zb });

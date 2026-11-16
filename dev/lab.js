@@ -196,7 +196,8 @@ if (m === 'human') {
     const d = document.createElement('div');
     d.id = 'stats';
     d.style.cssText = 'position:fixed;left:8px;top:6px;font:13px monospace;color:#000;background:#fff8;padding:2px 6px';
-    d.textContent = 'tris ' + tris.join(' + ') + ' = ' + tris.reduce((a, b) => a + b, 0);
+    const far = built.map((car) => { let n = 0; (car.group || car).traverse((o) => { if (o.isMesh && o.geometry && o.name !== 'furniture') n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(n); });
+    d.textContent = 'tris ' + tris.join(' + ') + ' = ' + tris.reduce((a, b) => a + b, 0) + (far.some((n, i) => n !== tris[i]) ? '   far (no furniture) ' + far.join(' + ') + ' = ' + far.reduce((a, b) => a + b, 0) : '');
     document.body.appendChild(d);
   }
   renderer.render(scene, cam);

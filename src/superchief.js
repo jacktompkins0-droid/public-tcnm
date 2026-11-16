@@ -12,7 +12,7 @@
 // silver body with fluted stainless panels. It carries a road number but no
 // lettering and no emblem (the old model had a railroad's emblem on the nose).
 import * as THREE from 'three';
-import { addRealBogie, couplerParts, roofFanParts, grabParts, hornParts, stepParts, underbodyParts, diaphragmParts } from './gfx/trainkit.js';
+import { addRealBogie, couplerParts, roofFanParts, grabParts, hornParts, stepParts, underbodyParts, diaphragmParts, roofVentParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, INTERIOR_MAT, COACH_GLASS } from './gfx/materials.js';
 import { mergeParts } from './util.js';
 import { addPaintedSides, sweepGeo } from './coachkit.js';
@@ -359,6 +359,7 @@ function carShell(group, parts, inner, { z0 = -CZ, roundEnd = false, roof = STEE
     inner.push({ geo: back, color: 0xd8d2c6, z: e * (CZ - 0.03) });
     diaphragmParts(parts, e * CZ, e, { floor: C_FLOOR, w: 0.9, h: 1.86, reach: 0.69 });      // bellows that meet the next car's
   }
+  roofVentParts(parts, { y: C_ROOF - 0.03, zs: [-4.3, 4.3].filter((z) => z > z0 + 1), kind: 'box', color: 0x8f959c });      // low ventilators at the car ends, clear of a dome
   underbodyParts(parts, { y: 0.56, z0: -2.5, z1: 2.5, w: 2.2 });
   for (const e of roundEnd ? [1] : [-1, 1]) couplerParts(parts, e * (CZ - 0.02), e, { y: 0.9, hep: true });
 }
