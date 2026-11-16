@@ -13,6 +13,7 @@ import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationli
 import { buildShed, buildControlTower } from './gfx/shed.js';
 import { groundMaterial, GROUND_TILE } from './gfx/city.js';
 import { makeRig, dressRig } from './gfx/human.js';
+import { addNightWindow } from './nightlife.js';
 
 // --- shared palette & helpers ------------------------------------------------
 const ASPHALT = 0x33343a;
@@ -1448,6 +1449,7 @@ export function buildAirports(scene, airports) {
       const shed = buildShed({ w: 16 * S, d: 18 * S, eave: 7, roof: 'gable', rise: 5, bay: 6, wall: HANGAR_RED, trim: 0xe4e2da, roofColor: 0xc9ced3, plinth: 0.3, open: 'left', seed: 40 + i, windows: { sill: 4.2, h: 1.4 } });
       const [hx, hz] = lw(ap.x, ap.z, yaw, 42 * S, 0);
       shed.group.position.set(hx, gy, hz); shed.group.rotation.y = yaw; scene.add(shed.group);
+      for (const l of shed.lights) { const [x, z] = lw(hx, hz, yaw, l.x, l.z); addNightWindow(x, gy + l.y, z, yaw + l.yaw, l.w, l.h, 0xffe2b0); }
       const tower = buildControlTower({ h: 11 });
       const [tx, tz] = lw(ap.x, ap.z, yaw, 40 * S, -22 * S);
       tower.group.position.set(tx, gy + 0.2, tz); tower.group.rotation.y = yaw - Math.PI / 2; scene.add(tower.group);
