@@ -390,7 +390,9 @@ const spurs = [...SPURS, TT_LEAD].map(def => {
   const table = new OpenTrack(pts, 1024, false, { minRadius: def.minRadius || SPUR_RADIUS, fixed });
   const sp = {
     ...def, table, sJMain: sJ,
-    sJSpur: table.closestS(def.junction[0], def.junction[1]),
+    // the switch is on the lead-in, in the first half. (The Harbor loop comes back past its own switch on
+    // the way out, and the plain nearest-point search picked that second pass: 16 m of rail, no way in.)
+    sJSpur: table.closestSIn(def.junction[0], def.junction[1], 0, table.L / 2),
     joinAt: null, viewEnd: table.L,
   };
   if (sJoinMain != null) {
@@ -400,7 +402,7 @@ const spurs = [...SPURS, TT_LEAD].map(def => {
     sp.joinAt = { s: table.closestS(_v1.x, _v1.z), mainS: wrap(sJoinMain - 40, tableWB.L) };
     tableWB.posAt(sJoinMain - 120, _v1);
     let endS = table.closestS(_v1.x, _v1.z);
-    if (endS <= sp.sJSpur) endS = table.closestSAfter(sp.sJSpur + 1, _v1.x, _v1.z);
+    if (endS < table.L / 2) endS = table.closestSAfter(table.L / 2, _v1.x, _v1.z);   // the merge is in the second half
     sp.viewEnd = Math.min(table.L, Math.max(sp.sJSpur + 8, endS + 15));
   }
   return sp;
