@@ -1106,7 +1106,7 @@ status('Mowing the fairways at Maroon Creek…'); await breathe();
 const golfFx = buildGolf(scene);
 status('Waxing the karts at New Braunfels Speedway…'); await breathe();
 const kartFx = buildKarting(scene);
-status('Parking the supercars at Scuderia Motors…'); await breathe();
+status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
@@ -1441,7 +1441,7 @@ const discoverSpots = [
   ...secretMetroFx.places,
   ...carsFx.places,
   { name: 'Event Fairgrounds', x: EVENT_GROUNDS.x, z: EVENT_GROUNDS.z },
-].map(p => ({ ...p, key: 'place:' + p.name }));
+].map(p => ({ ...p, key: p.key || 'place:' + p.name }));   // (a renamed place keeps its old key, so it stays discovered)
 const trailheadSpots = trailheadsFx.trailheads.map(th => ({
   name: th.name + ' Trailhead', x: th.x, z: th.z, key: 'trail:' + th.id,
 }));

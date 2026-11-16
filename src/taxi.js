@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { AUSTIN_GRID, AIRPORT_ROAD } from './route.js';
 import { mergeParts, PART_MAT, clamp } from './util.js';
+import { buildRoadCar } from './gfx/roadcar.js';
 
 const { avenues: AV, streets: ST, cross: CROSS, rail: RAIL } = AUSTIN_GRID;
 const LANE = 2.0, CRUISE = 11, ACC = 2.6, BRK = 4.2, TURN_V = 4.2;
@@ -83,43 +84,22 @@ export function inTaxiArea(x, z) {
 export function buildTaxi(scene, env) {
   const { heightAt, roadY = () => null, crossingSpots = [], toast = () => {} } = env;
   // the car: a full-size driverless taxi with a real cabin you sit in (the game's own design, no company name).
-  // Hollow body: floor, doors to the belt line, pillars, roof, clear glass; inside, a dashboard with a screen
-  // and no steering wheel, two front seats and a rear bench. Front is +z.
+  // The body is the shared road vehicle builder's tall five-door (gfx/roadcar.js) made hollow: clear glass and a
+  // shell you see from inside. Inside: a dashboard with a screen and no steering wheel, two front seats and a
+  // rear bench. Front is +z.
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
   const WHITE = 0xf4f5f6, TEAL = 0x2fd0c4, DARK = 0x1b1d21, SEAT = 0x3a4250, TRIM = 0x2a2e35;
-  const car = new THREE.Group();
+  const car = buildRoadCar({ type: 'suv', color: WHITE, hollow: true, stripe: TEAL });
   const p = [], P = (geo, color, x, y, z, rx = 0) => p.push({ geo, color, x, y, z, rx });
-  P(B(1.86, 0.1, 4.5), DARK, 0, 0.34, 0);                                               // floor pan
-  P(B(1.9, 0.5, 1.15), WHITE, 0, 0.68, 1.72); P(B(1.82, 0.08, 1.05), WHITE, 0, 0.96, 1.68, 0.1);   // nose and hood
-  P(B(1.9, 0.56, 0.7), WHITE, 0, 0.71, -1.95); P(B(1.82, 0.06, 0.6), WHITE, 0, 1.02, -1.95);       // tail
-  for (const s of [-1, 1]) {
-    P(B(0.07, 0.62, 3.0), WHITE, s * 0.915, 0.7, -0.1);                                 // doors up to the belt line
-    P(B(0.03, 0.1, 3.0), TEAL, s * 0.955, 0.86, -0.1);                                  // teal band
-    P(B(0.02, 0.5, 0.02), 0x9aa0a8, s * 0.956, 0.7, -0.15);                             // door line
-    P(B(0.07, 0.72, 0.09), WHITE, s * 0.89, 1.33, 1.02, -0.5);                          // A pillar
-    P(B(0.07, 0.64, 0.1), DARK, s * 0.9, 1.33, -0.15);                                  // B pillar
-    P(B(0.07, 0.7, 0.12), WHITE, s * 0.89, 1.33, -1.45, 0.42);                          // C pillar
-    P(B(0.06, 0.05, 2.5), WHITE, s * 0.88, 1.63, -0.2);                                 // roof rail
-    for (const z of [2.2, -2.2]) P(B(0.12, 0.1, 0.1), DARK, s * 0.86, 0.78, z);         // corner sensors
-    P(B(0.12, 0.08, 0.22), DARK, s * 1.0, 1.02, 0.95);                                  // mirror (a camera pod)
-  }
-  P(B(1.8, 0.06, 2.45), WHITE, 0, 1.66, -0.2); P(B(1.7, 0.03, 2.35), 0xd9dbd8, 0, 1.625, -0.2);   // roof and headliner
-  P(B(1.5, 0.1, 0.06), 0xfff6cc, 0, 0.74, 2.3); P(B(1.6, 0.1, 0.06), 0xd42b1f, 0, 0.8, -2.31);    // lights
-  P(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 16), DARK, 0, 1.78, -0.1); P(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), TEAL, 0, 1.92, -0.1);   // sensor pod
-  // inside
-  P(B(1.72, 0.3, 0.4), TRIM, 0, 0.92, 1.05); P(B(0.62, 0.3, 0.04), 0x16323a, 0, 1.12, 0.86, -0.25); P(B(0.56, 0.24, 0.02), TEAL, 0, 1.125, 0.835, -0.25);   // dashboard and its screen
+  P(B(1.72, 0.06, 3.9), DARK, 0, 0.31, -0.2);                                           // floor
+  P(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 16), DARK, 0, 1.87, -0.1); P(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), TEAL, 0, 2.01, -0.1);   // sensor pod
+  for (const s of [-1, 1]) for (const z of [2.3, -2.3]) P(B(0.1, 0.08, 0.08), DARK, s * 0.8, 0.86, z);   // corner sensors
+  P(B(1.72, 0.3, 0.4), TRIM, 0, 0.94, 1.08); P(B(0.62, 0.3, 0.04), 0x16323a, 0, 1.14, 0.89, -0.25); P(B(0.56, 0.24, 0.02), TEAL, 0, 1.145, 0.865, -0.25);   // dashboard and its screen
   for (const s of [-1, 1]) { P(B(0.56, 0.14, 0.56), SEAT, s * 0.42, 0.56, 0.3); P(B(0.56, 0.66, 0.12), SEAT, s * 0.42, 0.93, 0.02, -0.12); P(B(0.3, 0.2, 0.1), SEAT, s * 0.42, 1.35, -0.03); }   // front seats
   P(B(1.6, 0.14, 0.56), SEAT, 0, 0.56, -0.95); P(B(1.6, 0.66, 0.12), SEAT, 0, 0.93, -1.25, -0.14);   // rear bench
   P(B(0.3, 0.16, 1.2), TRIM, 0, 0.5, 0.3);                                              // centre console
-  const body = new THREE.Mesh(mergeParts(p), PART_MAT); body.castShadow = true; car.add(body);
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x9fc4d8, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0, side: THREE.DoubleSide, depthWrite: false });
-  const gl = (w, h, x, y, z, rx, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glassMat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); car.add(m); };
-  gl(1.7, 0.76, 0, 1.32, 1.03, -0.5, 0); gl(1.7, 0.74, 0, 1.33, -1.46, 0.42 + Math.PI, 0);
-  for (const s of [-1, 1]) gl(2.4, 0.6, s * 0.93, 1.32, -0.2, 0, s * Math.PI / 2);
-  const wheels = [];
-  { const tyre = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 20), hub = new THREE.CylinderGeometry(0.2, 0.2, 0.25, 12);
-    for (const [x, z] of [[-0.86, 1.45], [0.86, 1.45], [-0.86, -1.5], [0.86, -1.5]]) { const w = new THREE.Group(); const t = new THREE.Mesh(tyre, new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.9 })); t.rotation.z = Math.PI / 2; const h = new THREE.Mesh(hub, new THREE.MeshStandardMaterial({ color: 0xc9cdd4, metalness: 0.7, roughness: 0.4 })); h.rotation.z = Math.PI / 2; w.add(t, h); w.position.set(x, 0.34, z); car.add(w); wheels.push(w); } }
-  car.userData.wheels = wheels;
+  P(B(1.74, 0.03, 2.3), 0xd9dbd8, 0, 1.7, -0.9);                                        // headliner
+  const body = new THREE.Mesh(mergeParts(p), PART_MAT); car.add(body);
   car.traverse((o) => { if (o.isMesh) { o.__noCull = true; o.userData.noCull = true; } });
   car.visible = false;
   scene.add(car);
@@ -208,7 +188,7 @@ export function buildTaxi(scene, env) {
       const step = Math.min(d, T.v * dt);
       T.x += Math.sin(T.yaw) * step; T.z += Math.cos(T.yaw) * step;
       if (d < (last ? 0.6 : 3.2)) T.k++;
-      const spin = (T.v * dt) / 0.34;
+      const spin = (T.v * dt) / 0.38;
       if (car.userData.wheels) for (const w of car.userData.wheels) w.rotation.x += spin;
       place();
     } else if (T.state === 'waiting') {

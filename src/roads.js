@@ -8,6 +8,7 @@ import { ROADS, AUSTIN_GRID } from './route.js';
 import { heightAt, railsNear } from './world.js';
 import { makeGlowTexture } from './nightlife.js';
 import { groundMaterial, GROUND_TILE } from './gfx/city.js';
+import { roadCarGeometry, ROADCAR_PAINT, ROADCAR_TRIM, setRoadCarNight } from './gfx/roadcar.js';
 
 const ASPHALT_TINT = 0x62656b;   // multiplies the shared asphalt texture (gfx/city.js)
 const DASH_YELLOW = 0xe7c63e;
@@ -169,65 +170,27 @@ function buildCenterline(table) {
 }
 
 // --- vehicles ---------------------------------------------------------------
-const VEHICLE_COLORS = [0xe23b2e, 0x2d6dbb, 0xf2c12e, 0x27845e, 0xe87f1e, 0x8a3fb0, 0xd8d8d8, 0x53b6d6];
+const VEHICLE_COLORS = [0xb3161c, 0x2d5fa8, 0xe9e9e6, 0x2b6b3a, 0x1d1f24, 0x8a8f96, 0xd8d8d8, 0x5b6068, 0xc9a227, 0x23324a];
 
-// merged low-poly vehicle, forward = +Z, wheels resting on y = 0
+// a vehicle from the shared builder (gfx/roadcar.js): the lighter version, paint and trim as two meshes that
+// share their geometry with every other vehicle of the same kind and colour. Forward = +Z, wheels on y = 0.
+const TRAFFIC_KINDS = [['sedan', 0.34], ['suv', 0.5], ['pickup', 0.68], ['van', 0.78], ['truck', 0.93], ['bus', 1.01]];
 function makeVehicle(rng) {
   const color = VEHICLE_COLORS[Math.floor(rng() * VEHICLE_COLORS.length)];
-  const kind = rng();
-  let parts;
-  if (kind < 0.5) {
-    // sedan
-    parts = [
-      { geo: B(1.8, 0.6, 4.2), color, y: 0.85 },                       // body
-      { geo: B(1.6, 0.55, 2.1), color, y: 1.42, z: -0.2 },             // cabin
-      { geo: B(1.64, 0.32, 1.6), color: 0x9fd8f0, y: 1.5, z: -0.2 },   // windows
-      { geo: B(1.2, 0.14, 0.12), color: 0xfff6cc, y: 0.95, z: 2.1 },   // headlights
-      { geo: B(1.2, 0.12, 0.12), color: 0xd42b1f, y: 0.95, z: -2.1 },  // taillights
-      { geo: B(0.32, 0.62, 0.62), color: 0x232326, x: 0.84, y: 0.31, z: 1.35 },
-      { geo: B(0.32, 0.62, 0.62), color: 0x232326, x: -0.84, y: 0.31, z: 1.35 },
-      { geo: B(0.32, 0.62, 0.62), color: 0x232326, x: 0.84, y: 0.31, z: -1.35 },
-      { geo: B(0.32, 0.62, 0.62), color: 0x232326, x: -0.84, y: 0.31, z: -1.35 },
-    ];
-  } else if (kind < 0.8) {
-    // pickup
-    parts = [
-      { geo: B(1.9, 0.65, 4.8), color, y: 0.95 },                      // body
-      { geo: B(1.8, 0.75, 1.7), color, y: 1.62, z: 0.8 },              // cab
-      { geo: B(1.84, 0.35, 1.3), color: 0x9fd8f0, y: 1.72, z: 0.8 },   // windows
-      { geo: B(1.7, 0.35, 2.0), color: 0x2e2e32, y: 1.2, z: -1.5 },    // open bed
-      { geo: B(1.3, 0.16, 0.12), color: 0xfff6cc, y: 1.05, z: 2.4 },   // headlights
-      { geo: B(1.3, 0.12, 0.12), color: 0xd42b1f, y: 1.05, z: -2.4 },  // taillights
-      { geo: B(0.36, 0.72, 0.72), color: 0x232326, x: 0.9, y: 0.36, z: 1.55 },
-      { geo: B(0.36, 0.72, 0.72), color: 0x232326, x: -0.9, y: 0.36, z: 1.55 },
-      { geo: B(0.36, 0.72, 0.72), color: 0x232326, x: 0.9, y: 0.36, z: -1.55 },
-      { geo: B(0.36, 0.72, 0.72), color: 0x232326, x: -0.9, y: 0.36, z: -1.55 },
-    ];
-  } else {
-    // box truck
-    parts = [
-      { geo: B(1.9, 0.5, 6.4), color: 0x2c2c30, y: 0.75 },             // chassis
-      { geo: B(2.0, 1.5, 1.8), color, y: 1.75, z: 2.2 },               // cab
-      { geo: B(2.04, 0.55, 1.3), color: 0x9fd8f0, y: 2.1, z: 2.3 },    // windshield
-      { geo: B(2.2, 2.2, 4.2), color: 0xe6e6e0, y: 2.2, z: -1.2 },     // cargo box
-      { geo: B(1.4, 0.18, 0.12), color: 0xfff6cc, y: 1.2, z: 3.12 },   // headlights
-      { geo: B(1.4, 0.14, 0.12), color: 0xd42b1f, y: 1.2, z: -3.32 },  // taillights
-      { geo: B(0.4, 0.8, 0.8), color: 0x232326, x: 0.95, y: 0.4, z: 2.1 },
-      { geo: B(0.4, 0.8, 0.8), color: 0x232326, x: -0.95, y: 0.4, z: 2.1 },
-      { geo: B(0.4, 0.8, 0.8), color: 0x232326, x: 0.95, y: 0.4, z: -2.1 },
-      { geo: B(0.4, 0.8, 0.8), color: 0x232326, x: -0.95, y: 0.4, z: -2.1 },
-    ];
-  }
-  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
-  mesh.castShadow = true;
+  const kind = rng(), type = TRAFFIC_KINDS.find((k) => kind < k[1])[0];
+  const parts = roadCarGeometry(type, color), S = parts.S;
+  const mesh = new THREE.Group();
+  const paint = new THREE.Mesh(parts.paint, ROADCAR_PAINT), trim = new THREE.Mesh(parts.trim, ROADCAR_TRIM);
+  paint.castShadow = true;
+  mesh.add(paint, trim);
   mesh.rotation.order = 'YXZ';   // heading first, then nose up/down on hills and crossing ramps
-  // glows near the bumpers (forward = +Z): warm headlights, red taillights
+  // the glow round the lamps after dark (forward = +Z): warm at the front, red at the back
   const head = new THREE.Mesh(glowQuadGeo, headlightMat);
-  head.scale.set(2.6, 1.0, 1);
-  head.position.set(0, 1.05, 2.7);
+  head.scale.set(S.W + 0.5, 0.8, 1);
+  head.position.set(0, S.clear + 0.5, S.L / 2 + 0.12);
   const tail = new THREE.Mesh(glowQuadGeo, taillightMat);
-  tail.scale.set(2.3, 0.7, 1);
-  tail.position.set(0, 1.05, -2.7);
+  tail.scale.set(S.W + 0.3, 0.55, 1);
+  tail.position.set(0, S.clear + 0.55, -S.L / 2 - 0.12);
   tail.rotation.y = Math.PI;
   mesh.add(head, tail);
   return mesh;
@@ -443,8 +406,9 @@ export function buildRoads(scene) {
     const r2 = 1700 * 1700;
 
     // headlights/taillights come on as it gets dark
-    headlightMat.opacity = nightness;
-    taillightMat.opacity = nightness * 0.8;
+    headlightMat.opacity = nightness * 0.6;
+    taillightMat.opacity = nightness * 0.45;
+    setRoadCarNight(nightness);
 
     // (each crossing's `active` flag is set by crossings.js, which works the
     // lights, bell and gates — traffic below just obeys it)

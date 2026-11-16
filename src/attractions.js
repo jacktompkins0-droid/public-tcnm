@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
+import { roadCarFleet } from './gfx/roadcar.js';
+import { buildShed } from './gfx/shed.js';
+import { groundMaterial, GROUND_TILE } from './gfx/city.js';
+import { addNightWindow, addNightLamp } from './nightlife.js';
 import { SITES } from './route.js';
 import { heightAt, addWalkable, addInterior, addBlocker } from './world.js';
 import { wedgeGeo, taperBoxGeo } from './shapes.js';
@@ -207,72 +211,66 @@ function buildSaltFactory(group) {
 }
 
 // =============================== CAR FACTORY ================================
-// long modern electric-car plant with sawtooth roof, red emblem and a lot
-// full of shiny little cars waiting for the car train.
+// A modern electric-car plant: a steel-framed hall with a saw-tooth roof (gfx/shed.js), a glazed entrance under
+// the game's own red emblem, two roller doors, loading docks on the east wall by the rail spur, and a paved
+// lot with marked bays, lamps and twenty new cars waiting for the car train (gfx/roadcar.js).
+// Layout (metres from the hall's middle, +z is south, toward the lot): hall 56 x 24; forecourt z 12..17;
+// two rows of ten bays (2.8 m x 5.2 m) either side of a 7 m aisle, z 17..40; an apron along the east wall.
 function buildCarFactory(group) {
   const Y = 2.4, FX = 1472, FZ = 402; // building center (clear of the rail spur)
-  const parts = [
-    // foundation skirt — the rail-spur corridor carves the ground ~0.7 below
-    // the pad near the east wall, so everything here reaches well below grade
-    { geo: B(56, 2.6, 24), color: 0xb6bcc1, x: FX, y: Y - 1.3, z: FZ },
-    { geo: B(56, 9, 24), color: 0xeceff1, x: FX, y: Y + 4.5, z: FZ },            // main hall
-    { geo: B(56.4, 2.2, 24.4), color: 0x27303c, x: FX, y: Y + 5.4, z: FZ },      // dark glass band
-    { geo: B(8, 5, 0.5), color: 0x37404a, x: FX - 14, y: Y + 2.5, z: FZ + 12.1 },// roll-up door
-    { geo: B(8, 5, 0.5), color: 0x37404a, x: FX + 14, y: Y + 2.5, z: FZ + 12.1 },
-    // red wall emblem: red box + white circle
-    { geo: B(7, 2.8, 0.4), color: 0xd0021b, x: FX, y: Y + 7.0, z: FZ + 12.15 },
-    { geo: CYL(1.05, 0.5, 16), color: 0xf4f4f4, x: FX, y: Y + 7.0, z: FZ + 12.3, rx: Math.PI / 2 },
-  ];
-  // sawtooth roof: six teeth, slanted panel + north-facing glass each
-  for (let i = 0; i < 6; i++) {
-    const tx = FX - 28 + i * 9.33 + 4.67;
-    parts.push({ geo: B(9.8, 0.35, 24.6), color: 0xd5dade, x: tx, y: Y + 10.5, z: FZ, rz: 0.3 });
-    parts.push({ geo: B(0.4, 3.0, 24.0), color: 0x9fd8f0, x: tx + 4.6, y: Y + 10.4, z: FZ });
+  const G = Y + 0.1;                  // the paving: just above the land, like the roads
+  const shed = buildShed({
+    w: 56, d: 24, eave: 9, roof: 'sawtooth', teeth: 6, seed: 1472,
+    doors: [
+      { side: 'front', at: -17, w: 6, h: 5, kind: 'roller' }, { side: 'front', at: 17, w: 6, h: 5, kind: 'roller' },
+      { side: 'front', at: 0, w: 5.2, h: 3.1, kind: 'glass' },
+      { side: 'right', at: -5, w: 3.2, h: 3.4, kind: 'dock' }, { side: 'right', at: 5, w: 3.2, h: 3.4, kind: 'dock' },
+    ],
+    windows: { sill: 6.3, h: 1.5 }, sign: { side: 'front', at: 0, y: 6.4, w: 7, h: 2.6, color: 0xd0021b },
+  });
+  shed.group.position.set(FX, G, FZ);
+  group.add(shed.group);
+  for (const l of shed.lights) addNightWindow(FX + l.x, G + l.y, FZ + l.z, l.yaw, l.w, l.h, 0xffe2b0);
+  addBlocker(FX, FZ, 0, 28.4, 12.4, G + 12);
+
+  // the paving: asphalt for the lot and the apron (a skirt underneath, because the land dips toward the spur)
+  const parts = [];
+  const pave = (x0, z0, x1, z1) => {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 8), Math.ceil((z1 - z0) / 8)); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, G, (z0 + z1) / 2);
+    const P = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(P.count * 3), c = new THREE.Color(0x62656b);
+    for (let i = 0; i < P.count; i++) { uv.setXY(i, P.getX(i) / GROUND_TILE.asphalt, P.getZ(i) / GROUND_TILE.asphalt); col.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const m = new THREE.Mesh(g, groundMaterial('asphalt')); m.receiveShadow = true; group.add(m);
+    parts.push({ geo: B(x1 - x0, 1.4, z1 - z0), color: 0x4a4e54, x: (x0 + x1) / 2, y: G - 0.72, z: (z0 + z1) / 2 });
+  };
+  pave(FX - 28.5, FZ + 12, FX + 28.5, FZ + 41);
+  pave(FX + 28.5, FZ - 12.5, FX + 37, FZ + 41);
+  // kerbs round the lot, bay lines, an arrow of dashes down the aisle
+  const KERB = 0xb9b9b3, LINE = 0xe9e9e2;
+  parts.push({ geo: B(57.4, 0.16, 0.3), color: KERB, x: FX, y: G + 0.06, z: FZ + 41.15 });
+  parts.push({ geo: B(0.3, 0.16, 29), color: KERB, x: FX - 28.65, y: G + 0.06, z: FZ + 26.5 });
+  const X0 = FX - 24, BAY = 2.8, ROWS = [[FZ + 17.2, FZ + 22.4, 0], [FZ + 34.6, FZ + 39.8, Math.PI]];   // [z0, z1, the way the cars face]
+  const lot = [], CAR_COLS = [0xb3161c, 0xe9e9e6, 0x2d5fa8, 0x8a8f96, 0x1d1f24, 0xd9d2c0];
+  const rng = mulberry32(1472);
+  for (const [z0, z1, yaw] of ROWS) {
+    for (let i = 0; i <= 10; i++) parts.push({ geo: B(0.12, 0.02, z1 - z0), color: LINE, x: X0 + i * BAY, y: G + 0.012, z: (z0 + z1) / 2 });
+    parts.push({ geo: B(10 * BAY + 0.12, 0.02, 0.12), color: LINE, x: X0 + 5 * BAY, y: G + 0.012, z: yaw ? z1 : z0 });
+    for (let i = 0; i < 10; i++) lot.push({ x: X0 + (i + 0.5) * BAY, y: G, z: (z0 + z1) / 2 + (yaw ? -0.2 : 0.2), yaw, color: CAR_COLS[Math.floor(rng() * CAR_COLS.length)] });
   }
-  // parking lot south of the hall — a deep slab whose TOP sits at Y, so the
-  // parked cars (wheel bottoms at Y) rest flush and the east edge doesn't
-  // float over the carved spur corridor
-  parts.push({ geo: B(54, 1.3, 26), color: 0x4a4e54, x: FX, y: Y - 0.65, z: FZ + 31 });
-  // ~14 parked little electric cars in two rows
-  const CAR_COLS = [0xd0021b, 0xf4f4f4, 0x2d6dbb, 0xc9cdd4];
-  let ci = 0;
-  for (const rz of [FZ + 26, FZ + 36]) {
-    for (let i = 0; i < 7; i++) {
-      carParts(parts, FX - 21 + i * 7, Y, rz, CAR_COLS[ci++ % 4]);
-    }
+  for (let x = FX - 22; x < FX + 26; x += 6) parts.push({ geo: B(2.4, 0.02, 0.14), color: LINE, x, y: G + 0.012, z: FZ + 28.5 });
+  group.add(roadCarFleet('electric', lot));
+  group.add(roadCarFleet('truck', [FZ + 0, FZ + 13].map((z) => ({ x: FX + 33, y: G, z, yaw: Math.PI, color: 0xb3161c }))));
+  // lamps: a pole with two arms between the rows, four along the aisle side of the lot
+  for (const x of [FX - 26.5, FX - 9, FX + 8.5, FX + 26]) {
+    parts.push({ geo: CYL(0.09, 8, 10), color: 0x4a5057, x, y: G + 4, z: FZ + 41.6 });
+    parts.push({ geo: B(0.1, 0.1, 1.8), color: 0x4a5057, x, y: G + 7.95, z: FZ + 40.8 });
+    parts.push({ geo: B(0.34, 0.12, 0.7), color: 0x2b2f34, x, y: G + 7.9, z: FZ + 40.1 });
+    parts.push({ geo: B(0.26, 0.03, 0.56), color: 0xfff2bf, x, y: G + 7.83, z: FZ + 40.1 });
+    addNightLamp(x, G + 7.8, FZ + 40.1, 0xfff0c0, 2.2);
   }
-  // two delivery trucks staged along the east wall, by the rail spur —
-  // on a concrete apron (top at Y) because the ground dips toward the spur
-  parts.push({ geo: B(7, 1.3, 32), color: 0x4a4e54, x: FX + 33, y: Y - 0.65, z: FZ + 8 });
-  for (const tz of [FZ + 2, FZ + 14]) {
-    parts.push({ geo: B(2.4, 2.4, 3.2), color: 0xd0021b, x: FX + 33, y: Y + 1.7, z: tz - 4.6 });   // cab
-    parts.push({ geo: B(2.44, 0.8, 0.4), color: 0x27303c, x: FX + 33, y: Y + 2.3, z: tz - 3.1 });  // windshield
-    parts.push({ geo: B(2.5, 3.0, 7.6), color: 0xf4f4f4, x: FX + 33, y: Y + 2.3, z: tz + 1.4 });   // box trailer
-    parts.push({ geo: B(2.54, 0.5, 7.62), color: 0xd0021b, x: FX + 33, y: Y + 2.3, z: tz + 1.4 }); // red stripe
-    for (const dz of [-4.4, 0.6, 3.4]) for (const dx of [-1.15, 1.15]) {
-      parts.push({ geo: CYL(0.45, 0.4, 10), color: 0x1a1a1d, x: FX + 33 + dx, y: Y + 0.45, z: tz + dz, rz: Math.PI / 2 });
-    }
-  }
+  // a low hedge-free front: bollards along the forecourt, a bike rack of hoops by the entrance
+  for (let x = FX - 6; x <= FX + 6.01; x += 2) parts.push({ geo: CYL(0.08, 0.9, 10), color: 0xe2b21c, x, y: G + 0.45, z: FZ + 16.3 });
   group.add(staticMesh(parts));
-
-  // the factory hall is solid
-  addBlocker(FX, FZ, 0, 28.4, 12.4, Y + 10);
-}
-
-// smooth Tesla-style electric: tapered body, glass canopy, LED bars, disc wheels
-function carParts(parts, x, y, z, color) {
-  parts.push({ geo: B(1.85, 0.14, 3.9), color: 0x1a1b1f, x, y: y + 0.28, z });                 // skirt
-  parts.push({ geo: taperBoxGeo(1.88, 3.2, 1.72, 3.0, 0.48), color, x, y: y + 0.62, z: z - 0.05 });
-  parts.push({ geo: wedgeGeo(1.82, 0.38, 0.72), color, x, y: y + 0.58, z: z + 1.75 });         // smooth nose
-  parts.push({ geo: taperBoxGeo(1.55, 1.9, 1.4, 1.7, 0.42), color: 0x12161c, x, y: y + 1.08, z: z - 0.15 }); // canopy
-  parts.push({ geo: B(1.4, 0.05, 1.75), color: 0x12161c, x, y: y + 1.32, z: z - 0.15 });      // glass roof
-  parts.push({ geo: B(1.65, 0.05, 0.08), color: 0xf5f7ff, x, y: y + 0.58, z: z + 2.05 });     // LED bar
-  parts.push({ geo: B(1.6, 0.06, 0.08), color: 0xff2433, x, y: y + 0.72, z: z - 2.0 });       // tail bar
-  parts.push({ geo: B(1.9, 0.03, 3.5), color: 0xe82127, x, y: y + 0.42, z });                 // red accent
-  for (const dz of [-1.2, 1.2]) for (const dx of [-0.85, 0.85]) {
-    parts.push({ geo: CYL(0.34, 0.22, 10), color: 0x121214, x: x + dx, y: y + 0.34, z: z + dz, rz: Math.PI / 2 });
-    parts.push({ geo: CYL(0.24, 0.12, 10), color: 0x2a2c32, x: x + dx, y: y + 0.34, z: z + dz, rz: Math.PI / 2 });
-  }
 }
 
 // =============================== F-1 RACEWAY ===============================
