@@ -267,7 +267,7 @@ export function buildDsMineRide(scene, rail, env) {
   for (const sx of [-7.2, 7.2]) K.lampPost(S, stF, sx, -0.7);
   K.bench(S, stF, -3.5, -0.75); K.barrel(S, stF, 5.6, -0.7); K.crate(S, stF, 6.5, -0.6, 0.7);
   { const p = W3(XA + 5, Z0 + 14); K.lumber(S, Site.frame(p[0], p[1], p[2], 0.4), 4, 1.5, 1.0, 0x9a7a52); const r = W3(XB - 6, Z0 + 16); K.rockPile(S, Site.frame(r[0], r[1], r[2], 0), 3.6, 1.8, 0x8a8478, 21); }
-  S.build(scene, env.addBlocker);
+  S.build(scene, env.addBlocker, env.addWalkable);
 
   // ---- the train: a little engine and three open cars ----
   const mat = (c, r = 0.8, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });

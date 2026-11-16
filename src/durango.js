@@ -9,7 +9,7 @@ import { buildDsTowns } from './dstowns.js';
 import * as K from './gfx/oldwest.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { makeWaterMaterial, riverFlowMaterial, addRiverFlow } from './gfx/water.js';
-import { heightAt, meshHeightAt, addBlocker, resolveBlockers, addInterior, addTerrainHole } from './world.js';
+import { heightAt, meshHeightAt, addBlocker, addWalkable, resolveBlockers, addInterior, addTerrainHole } from './world.js';
 import { buildDsMineRide } from './dsmine.js';
 
 const CRUISE = 11.5;
@@ -415,7 +415,7 @@ function buildDurangoTown(scene, frame, ctx) {
   for (const out of [50, 86, 122, 158]) for (const a of [-6.4, 6.4]) { const p = at(a, out); K.lampPost(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, 0), 0, 0); }
   for (const [a, o] of [[-9.4, 74], [9.4, 106], [-9.4, 138], [9.4, 162]]) { const p = at(a, o); K.hitchRail(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, yaw), 0, 0, 3.4); }
   for (const [a, o, kind] of [[2.6, 92, 'flat'], [-2.4, 148, 'ore']]) { const p = at(a, o); K.wagon(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, yaw), kind); }
-  TS.build(scene, addBlocker);
+  TS.build(scene, addBlocker, addWalkable);
   ctx.sites.push(TS);
 
   // park
@@ -792,10 +792,10 @@ export function startDurango(ctx) {
   const townSites = [], townFolk = [];
   const town = buildDurangoTown(scene, townFrame, { player, setMode, toast, sites: townSites, folk: townFolk });
   // the depots, the engine shed, the halts and all of Silverton are built from the same kit (dstowns.js)
-  const towns = buildDsTowns(scene, rail, { heightAt, meshHeightAt, addBlocker, folk: townFolk });
+  const towns = buildDsTowns(scene, rail, { heightAt, meshHeightAt, addBlocker, addWalkable, folk: townFolk });
   for (const ts of townSites) towns.sites.push(ts);
   // the old mine at Silverton, and the little train you ride round it
-  const mine = buildDsMineRide(scene, rail, { heightAt, meshHeightAt, addBlocker, addInterior, addTerrainHole });
+  const mine = buildDsMineRide(scene, rail, { heightAt, meshHeightAt, addBlocker, addWalkable, addInterior, addTerrainHole });
 
   const riverFx = river ? buildDsRiverFx(scene, river) : null;
   // a few people and a hiking trail at two of the halts, on the side away from the passing track

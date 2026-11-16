@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildF1Car } from './gfx/f1car.js';
 import { makeRig, dressRig } from './gfx/human.js';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, meshHeightAt, addBlocker } from './world.js';
+import { heightAt, meshHeightAt, addBlocker, addWalkable } from './world.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 function wordsSign(text, bg, fg, w, h, x, y, z, yaw, lit = false) {
@@ -50,10 +50,10 @@ export function buildFanZone(scene, o) {
   const sx = x1 - 6.5, sz = cz - 8.5;
   P(B(8, 3, 6), BASE, sx, fy + 1.5, sz); P(new THREE.ConeGeometry(5.9, 2.4, 4), 0xf2f2f2, sx, fy + 4.2, sz, Math.PI / 4); P(B(7.2, 1.0, 0.5), 0xf4f4f4, sx, fy + 0.5, sz + 3.3);
   group.add(wordsSign('TEAM SHOP', '#f2f2f2', css(BASE), 5.4, 0.66, sx, fy + 2.6, sz + 3.06, 0, false));
-  addBlocker(sx, sz, 0, 4.1, 3.1, fy + 3);
+  addBlocker(sx, sz, 0, 4.1, 3.1, fy + 3); addWalkable(sx, sz, 0, 4.1, 3.1, fy + 3);             // solid, with a roof you can stand on
   P(B(6.4, 2.8, 3.6), ACC, x1 - 6.5, fy + 1.4, cz + 9); P(B(6.8, 0.3, 4.2), BASE, x1 - 6.5, fy + 3.0, cz + 9); P(B(6, 1.0, 0.4), 0xf4f4f4, x1 - 6.5, fy + 0.5, cz + 6.9);
-  addBlocker(x1 - 6.5, cz + 9, 0, 3.3, 2.0, fy + 3);
-  for (const [dx, h, c] of [[0, 1.0, 0xf2c12e], [-2.2, 0.7, 0xc9cdd2], [2.2, 0.45, 0xb9773a]]) P(B(2.1, h, 2.0), c, x0 + 13 + dx, fy + h / 2, z1 - 5.5);
+  addBlocker(x1 - 6.5, cz + 9, 0, 3.3, 2.0, fy + 3); addWalkable(x1 - 6.5, cz + 9, 0, 3.4, 2.1, fy + 3.15);
+  for (const [dx, h, c] of [[0, 1.0, 0xf2c12e], [-2.2, 0.7, 0xc9cdd2], [2.2, 0.45, 0xb9773a]]) { P(B(2.1, h, 2.0), c, x0 + 13 + dx, fy + h / 2, z1 - 5.5); addWalkable(x0 + 13 + dx, z1 - 5.5, 0, 1.05, 1.0, fy + h); }
   for (let k = 0; k < 8; k++) { const x = x0 + 5 + k * (x1 - x0 - 10) / 7; for (const z of [z0 + 2.4, z1 - 2.4]) { if (Math.abs(x - cx) < 9.5) continue; P(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), 0xdddddd, x, fy + 3, z); P(B(1.4, 2.0, 0.05), k % 2 ? BASE : ACC, x + 0.75, fy + 4.9, z); } }
   for (let k = 0; k < 22; k++) { const t = k / 21, x = x0 + 7 + t * (x1 - x0 - 14); for (const s of [-1, 1]) P(B(0.5, 0.5, 0.03), (k + (s > 0 ? 1 : 0)) % 2 ? BASE : 0xf2f2f2, x, fy + 6.2 - Math.sin(t * Math.PI) * 1.3, cz + s * 3.2); }
   // fans

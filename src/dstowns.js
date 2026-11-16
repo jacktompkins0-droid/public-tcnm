@@ -128,7 +128,7 @@ export function buildDsTowns(scene, rail, env) {
         const p = Site.at(F, x, 0, dd / 2 + z); person(p[0], py, p[2], F.yaw + yaw, pose === 'sit' ? anyone() : rngP() < 0.2 ? LOOKS.rail() : anyone(), pose);
       }
     }
-    sites.push(S.build(scene, addBlocker));
+    sites.push(S.build(scene, addBlocker, env.addWalkable));
   }
 
   // ================================================================= the halts
@@ -153,6 +153,7 @@ export function buildDsTowns(scene, rail, env) {
     {
       const a = P(h.sw - 100, 9.3), F = Site.frame(a.x, a.y - SUB, a.z, yawOf(a.r.x, a.r.z));
       S.box(F, 0, 0.85, 0, 18, 1.7, 3.6, 0xa89678, 0, 'boards');
+      S.walkable(F, 0, 0, 9, 1.8, 1.7);                                                                 // stand on the dock
       for (let k = 0; k < 5; k++) S.box(F, 10.2 + k * 0.42, 0.72 - k * 0.3, 0, 0.42, 0.3, 2.2, 0xa89678, 0, 'boards');                      // steps at one end
       const T = Site.sub(F, 0, 1.7, 0);
       for (const [x, z, s] of [[-7, 0.4, 0.8], [-6.1, 0.5, 0.6], [-6.9, 0.45, 0.55], [-3, -0.6, 0.7], [1.5, 0.3, 0.9], [5, -0.5, 0.6]]) K.crate(S, T, x, z, s, s === 0.55 ? 0.8 : 0, x);
@@ -167,7 +168,7 @@ export function buildDsTowns(scene, rail, env) {
     }
     // a water tank beyond the passing track, where the engines take water
     if (h.id !== 'cascade') { const a = P(s0 - 46, -(5 + 4.6)); K.waterTank(S, Site.frame(a.x, a.y - SUB, a.z, yawOf(-a.r.x, -a.r.z)), { r: 2.5, legs: 4.2, tub: 3.6 }); }
-    sites.push(S.build(scene, addBlocker));
+    sites.push(S.build(scene, addBlocker, env.addWalkable));
   }
 
   // ================================================================= Silverton
@@ -256,6 +257,7 @@ export function buildDsTowns(scene, rail, env) {
       K.freightHouse(S, F, { len: 15, d: 6.5, sign: 'FREIGHT', pal: RR_S });
       const [ex, ez] = at(97.4, -10), E = Site.frame(ex, yR - SUB, ez, yawOf(dA.x, dA.z));
       S.box(E, 0, 0.52, 0, 14, 1.05, 7.4, 0xa89678, 0, 'boards');
+      S.walkable(E, 0, 0, 7, 3.7, 1.05);                                                                // stand on the dock
       const T = Site.sub(E, 0, 1.05, 0);
       for (const [cx, cz, s] of [[-5.5, -1.2, 0.8], [-4.6, -1.0, 0.6], [-5.4, -1.1, 0.55], [-1, 0.6, 0.7], [2.2, -1.6, 0.9], [5.5, 0.8, 0.7], [6.3, 0.9, 0.5]]) K.crate(S, T, cx, cz, s, s === 0.55 ? 0.8 : 0, cx);
       for (const [cx, cz] of [[-2.8, -1.8], [0.6, -2.2], [1.2, -2.3], [4, 1.8], [-6.6, 2.0]]) K.barrel(S, T, cx, cz);
@@ -346,7 +348,7 @@ export function buildDsTowns(scene, rail, env) {
       { const [x, z] = W(-64, 133); K.rockPile(S, onGround(x, z, 1, 0), 4.5, 2.2, 0x9a875f, 12); }
       for (const [x, z, yaw, pose] of [[-56, 134.6, 3.1, 'hips'], [-54.6, 134.2, 2.2, 'talk'], [-94, 141, 0.9, 'work'], [-80, 145.5, 3.0, 'stand'], [-70, 139, -1.2, 'lean']]) { const p = P3(x, z); person(p[0], p[1], p[2], yawOf(dS.x, dS.z) + yaw, LOOKS.miner(), pose); }
     }
-    sites.push(S.build(scene, addBlocker));
+    sites.push(S.build(scene, addBlocker, env.addWalkable));
   }
 
   // ================================================================= the people, all in one piece
