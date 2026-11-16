@@ -12,7 +12,7 @@ function near(a, b, eps, name) { ok(Math.abs(a - b) <= eps, `${name} (got ${a}, 
 
 // ---------------------------------------------------------------- rules
 {
-  const s = newRound({ now: 1000, cx: 10, cz: 20, players: ['a', 'b', 'c'], it: 'b' });
+  const s = newRound({ now: 1000, cx: 10, cz: 20, r: 60, players: ['a', 'b', 'c'], it: 'b' });   // an old-style ringed round
   ok(s.on && s.it === 'b' && s.seq === 0, 'round starts with the chosen tagger');
   near(timeLeft(s, 1000), TAG.ROUND_MS, 0, 'three minutes on the clock');
   ok(isFrozen(s, 'b', 1500) && !isFrozen(s, 'a', 1500), 'the tagger is frozen at the start, runners are not');
@@ -43,9 +43,13 @@ function near(a, b, eps, name) { ok(Math.abs(a - b) <= eps, `${name} (got ${a}, 
 
   // the ring
   const p = clampToArena(s, 10 + 100, 20);
-  near(Math.hypot(p.x - 10, p.z - 20), TAG.RADIUS - TAG.EDGE, 1e-9, 'a point outside is pulled just inside the ring');
+  near(Math.hypot(p.x - 10, p.z - 20), 60 - TAG.EDGE, 1e-9, 'a point outside is pulled just inside the ring');
   ok(p.hit && !clampToArena(s, 15, 25).hit, 'inside points are left alone');
   ok(inArena(s, 10 + 59, 20) && !inArena(s, 10 + 61, 20), 'inArena');
+  // no ring (the default): tag is played anywhere
+  const open = newRound({ now: 1000, cx: 10, cz: 20, players: ['a', 'b'], it: 'b' });
+  ok(!(open.r > 0) && inArena(open, 99999, -99999) && !clampToArena(open, 5000, 5000).hit, 'no ring: everywhere is in and nobody is held back');
+  ok(canTag(open, 4100, 'b', 'a', { x: 9001, y: 0, z: 20 }, { x: 9000, y: 0, z: 20 }), 'no ring: a tag counts far from where the round began');
 
   // leaving and joining
   ok(pickSuccessor(s2, ['c', 'b', 'a']) === 'b', 'successor is the first present id that is not the tagger');

@@ -11,9 +11,9 @@
 
 export const BOT_LEVELS = {
   //        share of sprint · seconds before it reacts · how far ahead it aims (0..1)
-  easy:   { speed: 0.75, react: 0.70, lead: 0.0, pauseEvery: [5, 9],   pauseFor: 1.1, juke: 0,    edgeSense: 0.80, label: 'Easy' },
-  medium: { speed: 0.90, react: 0.35, lead: 0.5, pauseEvery: [14, 22], pauseFor: 0.6, juke: 0.45, edgeSense: 0.65, label: 'Medium' },
-  hard:   { speed: 1.00, react: 0.12, lead: 1.0, pauseEvery: null,     pauseFor: 0,   juke: 1,    edgeSense: 0.50, label: 'Hard' },
+  easy:   { speed: 0.75, flee: 0.75, react: 0.70, lead: 0.0, pauseEvery: [5, 9],   pauseFor: 1.1, juke: 0,    edgeSense: 0.80, label: 'Easy' },
+  medium: { speed: 0.90, flee: 0.86, react: 0.35, lead: 0.5, pauseEvery: [14, 22], pauseFor: 0.6, juke: 0.45, edgeSense: 0.65, label: 'Medium' },
+  hard:   { speed: 1.00, flee: 0.94, react: 0.12, lead: 1.0, pauseEvery: null,     pauseFor: 0,   juke: 1,    edgeSense: 0.50, label: 'Hard' },
 };
 
 const FAN = [0, 0.42, -0.42, 0.85, -0.85, 1.35, -1.35, 1.95, -1.95, 2.6, -2.6, Math.PI];
@@ -185,7 +185,9 @@ export function createBotBrain(level, env, seed = 1) {
     // chasing and the way straight to them is open and short: just go
     if (role === 'chase' && dist < 4 && shut(self, Math.atan2(ox, oz), null) === 0) { best = Math.atan2(ox, oz); side = 0; }
     lastAng = best;
-    return { dx: Math.sin(best) * L.speed, dz: Math.cos(best) * L.speed, jump: jumpNow };
+    // with no ring to corner it against, a bot running away is a little slower than you, so it can be caught
+    const sp = role === 'flee' && !arena ? L.flee : L.speed;
+    return { dx: Math.sin(best) * sp, dz: Math.cos(best) * sp, jump: jumpNow };
   }
 
   return { think, level: L };
