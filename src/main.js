@@ -6112,7 +6112,8 @@ dsFx = startDurango({
     steam: (n) => (n === '473' ? [buildK28(n), buildK28Tender(n)] : n === '493' ? [buildK37(n), buildK37Tender(n)] : [buildK36(n), buildK36Tender(n)]),
     diesel: (n) => [buildDsDiesel(n)],
     switcher: (n) => [buildDurangoSwitcher(n)],
-    coaches: (n, open) => Array.from({ length: n }, (_, i) => (open && i === n - 1 ? buildDSOpenAir() : buildDSCoach())),
+    // a set of coaches: the concession car in the middle, the open-air car (if it has one) on the back
+    coaches: (n, open) => Array.from({ length: n }, (_, i) => (open && i === n - 1 ? buildDSOpenAir() : n >= 3 && i === (n >> 1) ? buildDSSnackCar() : buildDSCoach())),
     // the night freight's cars: a boxcar of supplies for a halt, or three mixed cars for Silverton
     freightCars: (kind, n, seed = 0) => (kind === 'supplies'
       ? Array.from({ length: n }, (_, i) => buildBoxcar([0x7a3b2e, 0x6b3526, 0x84402f, 0x70382a][(seed + i) % 4]))

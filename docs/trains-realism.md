@@ -100,4 +100,83 @@ Pictures: `orient-*.jpg`, `arrow-*.jpg`, `century-*.jpg`, `glacier-*.jpg` (lab),
 
 ## Checks
 
-RESULTS_PLACEHOLDER
+All run on this Mac in headless Chrome (Metal), the model lab with `--screenshot`, the game driven
+through the DevTools protocol (`TCNM.step()`, a fixed time step). Other sessions were running games on
+the same machine, so frame times moved about from run to run.
+
+**`node --check`:** every changed file passes (`gfx/trainkit.js`, `gfx/grandcar.js`, `luxury.js`, `steamer.js`,
+`superchief.js`, `woodcoach.js`, `freightcars.js`, `main.js`, `player.js`, `items.js`, `dsops.js`, `dev/lab.js`).
+
+**Model lab pictures** (side, front, three-quarter, top, inside; in `docs/trains-realism/`): all four new trains
+(`orient-*`, `arrow-*`, `century-*`, `glacier-*`), and the changed builders before and after.
+
+**Every roster train still builds:** all 310 entries of `TCNM.ROSTER` built in the game, 1,326 cars, 73 with rods,
+no failure, console clean.
+
+**Triangles per vehicle (lab), existing builders, before -> after:**
+
+| | before | after |
+|---|---|---|
+| 2-8-2 steam engine | 10,288 | 12,534 |
+| its tender | 12,228 | 9,220 |
+| wooden coach | 13,572 | 10,392 |
+| streamlined coach | 13,618 | 10,694 |
+| round-end observation | 15,570 | 12,374 |
+| cab-unit diesel | 19,020 | 19,324 |
+| heavy road diesel | 24,942 | 25,246 |
+| box car / tank car / caboose | 12,978 / 14,460 / 12,668 | 9,410 / 10,892 / 9,100 |
+| Superliner | 14,618 | 14,922 |
+
+Cars got lighter because the older trucks use a wheelset without brake discs (1,200 triangles, was about
+2,100) and share one frame mesh per truck type. Steam engines got heavier by the valve gear and fittings.
+In the game the whole Bluebonnet Limited went from 65,266 (`main`) to 54,972 triangles (before its snack car was added), the TCNM Freight from
+85,868 to 68,332.
+
+**Triangles, new trains** (near / with the furniture hidden beyond 75 m):
+
+| Train | vehicles | near | far | per four vehicles (near) |
+|---|---|---|---|---|
+| Orient Express | 7 | 109,116 | 91,848 | 62,400 |
+| Golden Arrow | 7 | 103,396 | 89,860 | 59,100 |
+| 20th Century Limited | 7 | 107,812 | 91,296 | 61,600 |
+| Glacier Express | 5 | 82,520 | 73,592 | 66,000 |
+
+So a four-vehicle cut is about 60,000, the figure in the rule book, but the trains are seven long, so a whole
+one is about 105,000 when all of it is near the camera. A furnished car is 16,000 to 19,000 triangles near
+(about 5,000 of that is furniture), 11,000 to 15,000 far.
+
+**Frame time** (game, 1600 x 800, the train filling the view, average of 40 to 60 frames, three runs):
+new trains 9 to 25 ms (Orient Express 19 to 25, Golden Arrow 13 to 18, 20th Century 13 to 19, Glacier 9 to 19);
+existing trains on this branch 14 to 20 ms (Bluebonnet 15 to 20, TCNM Freight 14 to 19); the same two on `main`
+28 and 18 ms. The spread between runs is as large as any difference between trains, so the honest reading is
+"no slower than what is there", not a measured gain.
+
+**In the game, each new train** (spawned from the menu's own `spawnConsist` at Bandera Junction):
+
+| | Orient Express | Golden Arrow | 20th Century | Glacier Express |
+|---|---|---|---|---|
+| spawned, length | 7 vehicles, 102 m | 7, 100.5 m | 7, 103.8 m | 5, 76.5 m |
+| couple a car on, take it off | 8 then 7, length back | same | same | 6 then 5 |
+| driven from the cab, notch 8 for 40 s | 8.3 m/s, 223 m, wheels 37 turns, rods moving | 8.3 m/s | 9.6 m/s | 9.6 m/s |
+| under the autopilot, 180 s | reached 16.1 m/s (cruise 19), stopped at 2 stations | reached 18 (cruise 18), 1 stop | reached 23 (cruise 23), 1 stop | reached 14 (cruise 14), 1 stop |
+| pictures | platform, car, three-quarter, cab, passing, by day; cab, platform, car, passing by night (`game-*.jpg`) | same | same | same |
+| console | clean | clean | clean | clean |
+
+**Found and fixed on the way:** the steam cab view was completely black on `main` (the camera stands behind
+the firebox back, which filled the view; `game-steam-cab-before.jpg`). The firebox back inside the cab is now
+low enough to see over, with the gauges on it (`game-steam-cab-after.jpg`). This changes every steam engine's cab view.
+
+**Not tested, or not right:**
+- Nothing was looked at on a real screen by a person; all pictures are from the headless browser.
+- Braking was not measured: setting `train.brake` by hand in drive mode is overwritten by the game's key
+  handling, so the "stops" above are the autopilot's station stops only.
+- The Orient Express reached 16 of its 19 m/s cruise in the 180 s watched (it had two station stops); it was not
+  followed for longer.
+- Spawning at other stations, on the eastbound track, saving and loading a game with these trains, multiplayer,
+  and "Build Your Train" recolouring (the painted sides cannot be recoloured, as on the other painted cars).
+- Walking through the new cars was checked only in lab pictures from inside, not by walking in the game.
+- The frame time of the existing trains before and after was measured on two trains only.
+- Memory: a new train draws about 10 MB of side pictures per car type the first time it is built (five types a
+  train). The heap after spawning all four was 1.3 GB in the test browser; the loading peak was not measured.
+- The lamps glow by day as well as by night (see "Lamps").
+
