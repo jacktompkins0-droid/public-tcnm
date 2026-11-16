@@ -164,4 +164,40 @@ if (m === 'f1') {
   sun.position.set(12, 22, 16);
   renderer.render(scene, cam);
 }
+
+if (m === 'car') {
+  // road vehicles (src/gfx/roadcar.js). k=<types, comma separated> (default: all), v=q|side|front|rear|top, old=1 shows the
+  // models the drivable-car module hands out (src/cars.js), night=1 turns the lamps up, static=1 the one-mesh version
+  const names = (Q.get('k') || '').split(',').filter(Boolean);
+  const v = Q.get('v') || 'q', asp = innerWidth / innerHeight;
+  const cars = [];
+  if (Q.get('old')) {
+    const { buildCarModel } = await import('../src/cars.js');
+    const cols = { hero: 0xd11f24, super: 0xd0241c, tesla: 0xe82127, roadster: 0xf4f6f8, police: 0x1a2744, truck: 0xc45a1a, bus: 0xf2c12e, taxi: 0xf2c41a, pickup: 0x2b6b3a, cyber: 0xc5ccd4, sedan: 0x3a7fd6 };
+    for (const k of (names.length ? names : Object.keys(cols))) cars.push(buildCarModel(k, cols[k]));
+  } else {
+    const rc = await import('../src/gfx/roadcar.js');
+    if (Q.get('night')) rc.setRoadCarNight(1);
+    const list = names.length ? names : Object.keys(rc.ROADCAR_TYPES);
+    const cols = [0xb3161c, 0x2d5fa8, 0xe9e9e6, 0x2b6b3a, 0x1d1f24, 0xc9a227, 0x8a8f96, 0x7a1f2e];
+    list.forEach((k, i) => cars.push(rc.buildRoadCar({ type: k, color: Q.get('c') ? Number(Q.get('c')) : undefined, palette: cols[i % cols.length], static: !!Q.get('static') })));
+    window.LAB = { cars, rc };
+  }
+  const per = Number(Q.get('per')) || 6, gapX = 4.2, gapZ = 9;
+  cars.forEach((c, i) => { const r = Math.floor(i / per), k = i % per, n = Math.min(per, cars.length - r * per); c.position.set((k - (n - 1) / 2) * gapX, 0, -r * gapZ); c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(c); });
+  const rows = Math.ceil(cars.length / per), cz = -(rows - 1) * gapZ / 2, span = Math.min(per, cars.length) * gapX;
+  let tris = 0, meshes = 0; scene.traverse((o) => { if (o.isMesh && o !== ground) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { cars: cars.length, tris: Math.round(tris), meshes };
+  cam = new THREE.PerspectiveCamera(26, asp, 0.1, 400);
+  const d = Math.max(9, span * 0.95 + rows * 5);
+  if (v === 'side') { cam.position.set(d * 1.25, 1.4, cz); cam.lookAt(0, 0.9, cz); }
+  else if (v === 'front') { cam.position.set(0.6, 1.5, d * 1.2); cam.lookAt(0, 0.8, cz); }
+  else if (v === 'rear') { cam.position.set(-d * 0.55, d * 0.3 + 1, cz - d * 0.95); cam.lookAt(0, 0.7, cz); }
+  else if (v === 'top') { cam.position.set(0.01, d * 1.7, cz); cam.lookAt(0, 0, cz); }
+  else { cam.position.set(d * 0.62, d * 0.34 + 1, d * 0.9 + cz); cam.lookAt(0, 0.7, cz); }
+  if (Q.get('night')) { scene.background = new THREE.Color(0x0b1020); sun.intensity = 0.15; scene.children.find((o) => o.isHemisphereLight).intensity = 0.25; }
+  sun.position.set(12, 22, 16);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
 window.__labReady = true;
