@@ -13,7 +13,7 @@ const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const HALF = Math.PI / 2;
 
 // join geometries that already carry their colours
-function mergeColored(geos) {
+export function mergeColored(geos) {
   let n = 0; for (const g of geos) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
   let o = 0;
@@ -48,7 +48,7 @@ function loftTube(st, paint, seg = 30) {
   g.dispose();
   return out;
 }
-function tint(geo, color) {
+export function tint(geo, color) {
   const g = geo.index ? geo.toNonIndexed() : geo, c = new THREE.Color(color), n = g.attributes.position.count, col = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -59,7 +59,7 @@ function tint(geo, color) {
 // a wing panel: an airfoil section lofted from the root to the tip. Leading edges at le0 and le1 ([x, y, z]),
 // chords c0 and c1 (running back, -z), thickness as a share of the chord.
 const FOIL = [[0, 0], [0.015, 0.3], [0.08, 0.47], [0.28, 0.5], [0.6, 0.34], [1, 0.02], [1, -0.02], [0.6, -0.24], [0.28, -0.38], [0.08, -0.36], [0.015, -0.22]];
-function wingPanel(le0, c0, le1, c1, t0 = 0.12, t1 = 0.1) {
+export function wingPanel(le0, c0, le1, c1, t0 = 0.12, t1 = 0.1) {
   const m = FOIL.length, P = [], idx = [];
   for (const [le, c, t] of [[le0, c0, t0], [le1, c1, t1]]) for (const [u, v] of FOIL) P.push(le[0], le[1] + v * t * c, le[2] - u * c);
   for (let k = 0; k < m; k++) { const a = k, b = (k + 1) % m, c = a + m, d = b + m; idx.push(a, c, b, b, c, d); }
@@ -74,7 +74,7 @@ function wingPanel(le0, c0, le1, c1, t0 = 0.12, t1 = 0.1) {
 }
 
 // a round engine pod on the z axis, front at +z: cowl, intake lip, fan, spinner, exhaust
-function enginePod(r, len, cowl, list, x, y, z) {
+export function enginePod(r, len, cowl, list, x, y, z) {
   const pts = [[0.55, -0.5], [0.72, -0.34], [0.94, -0.05], [1.0, 0.2], [0.98, 0.4], [0.9, 0.5], [0.8, 0.47]].map(([a, b]) => new THREE.Vector2(a * r, b * len));
   const cow = new THREE.LatheGeometry(pts, 22); cow.rotateX(HALF); cow.translate(x, y, z); list.push(tint(cow, cowl));
   const lip = new THREE.TorusGeometry(r * 0.87, r * 0.07, 8, 22); lip.translate(x, y, z + len * 0.485); list.push(tint(lip, 0xc8ccd2));

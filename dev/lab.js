@@ -256,4 +256,29 @@ if (m === 'car') {
   // save=<name>: post the picture to the test server (used when the page is not on screen)
   if (Q.get('save')) { renderer.render(scene, cam); fetch('/save?name=' + Q.get('save'), { method: 'POST', body: renderer.domElement.toDataURL('image/jpeg', 0.9) }).catch(() => {}); }
 }
+
+if (m === 'lp') {
+  // light aeroplanes (src/gfx/lightplane.js). k=<types> (default: all), v=q|side|front|rear|top, old=1 shows what
+  // the airfield module hands out today (src/airports.js labPlanes), n=<first index> with old=1, save=<name>
+  const v = Q.get('v') || 'q', asp = innerWidth / innerHeight, list = [];
+  renderer.setSize(1024, 640, false); renderer.domElement.style.width = '100vw'; renderer.domElement.style.height = '100vh';
+  if (Q.get('all')) { const ap = await import('../src/airports.js'); const all = ap.labPlanes(); const n0 = Number(Q.get('n')) || 0; for (const s of all.slice(n0, n0 + (Number(Q.get('c')) || 8))) list.push(s.make().group); window.LABNAMES = all.map((s) => s.name); }
+  else { const lp = await import('../src/gfx/lightplane.js'); const cols = [0xd93b2f, 0x1f78d1, 0xf2b211, 0xf4f4f1, 0xb3161c, 0x2a6fbf, 0xf2f1ec, 0x1c1d21];
+    (Q.get('k') ? Q.get('k').split(',') : lp.LIGHTPLANE_TYPES).forEach((t, i) => list.push(lp.buildLightPlane({ type: t, color: cols[i % cols.length], floats: Q.get('floats') ? true : undefined }).group)); }
+  const per = Number(Q.get('per')) || 4, gx = Number(Q.get('gx')) || 20, gz = 18;
+  list.forEach((g, i) => { const r = Math.floor(i / per), c = i % per, n = Math.min(per, list.length - r * per); g.position.set((c - (n - 1) / 2) * gx, 0, -r * gz); scene.add(g); });
+  let tris = 0, meshes = 0; scene.traverse((o) => { if (o.isMesh && o !== ground) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { planes: list.length, tris: Math.round(tris), meshes };
+  const rows = Math.ceil(list.length / per), cz = -(rows - 1) * gz / 2, span = Math.min(per, list.length) * gx, d = (Number(Q.get('d')) || 1) * Math.max(14, span * 0.75 + rows * 7);
+  cam = new THREE.PerspectiveCamera(26, 1024 / 640, 0.1, 600);
+  if (v === 'side') { cam.position.set(d * 1.5, 2, cz); cam.lookAt(0, 1.5, cz); }
+  else if (v === 'front') { cam.position.set(1, 2.4, d * 1.3); cam.lookAt(0, 1.4, cz); }
+  else if (v === 'rear') { cam.position.set(-d * 0.6, d * 0.32 + 1, cz - d); cam.lookAt(0, 1.2, cz); }
+  else if (v === 'top') { cam.position.set(0.01, d * 1.8, cz); cam.lookAt(0, 0, cz); }
+  else { cam.position.set(d * 0.62, d * 0.34 + 1, d * 0.9 + cz); cam.lookAt(0, 1.2, cz); }
+  sun.position.set(14, 26, 18); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 40, bottom: -40, far: 120 }); sun.shadow.camera.updateProjectionMatrix();
+  ground.scale.set(3, 3, 1);
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+  if (Q.get('save')) { renderer.render(scene, cam); fetch('/save?name=' + Q.get('save'), { method: 'POST', body: renderer.domElement.toDataURL('image/jpeg', 0.9) }).catch(() => {}); }
+}
 window.__labReady = true;
