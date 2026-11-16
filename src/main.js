@@ -1419,6 +1419,7 @@ spyFx.setTargets([
 ]);
 const weatherFx = buildWeather(scene, { sun });
 weatherFx.setSummer(dsBand);
+weatherFx.setRoads(roadsFx.roads);                 // dust behind road traffic in the desert
 gfx.attachWeather(weatherFx);
 
 // discoverable places: trailheads are always on the teleport list (so the
@@ -8396,7 +8397,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyH') {
       if (activeEntry.def && activeEntry.def.isBirthday) birthdayHorn();
       else if (activeEntry.def && activeEntry.def.isAmerica250) patrioticHorn();
-      else if (train.loco.isSteam) steamWhistle();
+      else if (train.loco.isSteam) { steamWhistle(); smoke.whistle(train.loco); }
       else dieselHorn();
       if (badgesFx) badgesFx.count('horn');
     }
@@ -10868,8 +10869,8 @@ function frame() {
   checkJobDelivery();
   checkSpyMission(dt);
   BB('weather');
-  if (_tw.on && !_tw.done) weatherFx.update(0, _pw);
-  else weatherFx.update(dt, _pw);
+  // (the car you sit inside stays dry; rain runs down the glass of a cab you drive from)
+  weatherFx.update(_tw.on && !_tw.done ? 0 : dt, _pw, camera, rig.mode === 'cab' ? player.riding : null, rig.mode === 'cab' && mode === 'drive');
   BB('nightlife');
   nightFx.update(weatherFx.state.nightness, dt, _pw);
   updateAviationLights(dt, weatherFx.state.nightness);

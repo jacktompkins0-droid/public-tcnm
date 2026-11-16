@@ -1,8 +1,11 @@
 // gfx/clouds.js — soft cumulus clouds built from billboard puffs.
 // Replaces the old box clouds. Each cloud is a Group of sprites (bright tops,
 // shaded bases) so world.js's updateClouds() can keep drifting them by moving
-// each group along +x. tintClouds() follows the sun colour and the night.
+// each group along +x. tintClouds() follows the sun colour and the night, and the weather: as a
+// shower comes on (FX.overcast, kept by weather.js) every cloud swells, sinks a little and turns
+// grey until they join into a lid, then they thin out again when it has passed.
 import * as THREE from 'three';
+import { FX } from './particles.js';
 import { mulberry32 } from '../util.js';
 import { WORLD } from '../route.js';
 
@@ -47,6 +50,7 @@ function puffTexture(seed) {
 const RANGE = 3400;
 let cloudGroup = null;
 const cloudMats = [];
+const PUFF = { value: 1 };     // how big every puff is drawn, against its fair-weather size
 
 // One material per puff texture. The quads are turned to face the camera in the
 // vertex shader, so a whole cloud is ONE mesh and one draw call (it used to be
@@ -56,14 +60,15 @@ function cloudMaterial(tex) {
     map: tex, color: 0xffffff, transparent: true, depthWrite: false, fog: true, opacity: 0.9, vertexColors: true,
   });
   m.onBeforeCompile = (shader) => {
+    shader.uniforms.uPuff = PUFF;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aOff;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aOff;\nuniform float uPuff;')
       .replace('#include <project_vertex>', `
         vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 );
-        mvPosition.xy += aOff;
+        mvPosition.xy += aOff * uPuff;
         gl_Position = projectionMatrix * mvPosition;`);
   };
-  m.customProgramCacheKey = () => 'tcnm-cloud';
+  m.customProgramCacheKey = () => 'tcnm-cloud2';
   return m;
 }
 
@@ -111,10 +116,12 @@ export function buildSoftClouds() {
     const mesh = new THREE.Mesh(geo, cloudMats[Math.floor(rng() * cloudMats.length)]);
     mesh.userData.noAO = true;
     mesh.userData.noCull = true;
+    mesh.renderOrder = -30;                  // the farthest see-through thing: before smoke, rain and glass
     cloud.add(mesh);
     // scattered in a box around the origin; followClouds() wraps them around the camera
     cloud.position.set((rng() * 2 - 1) * RANGE, 230 + rng() * 120, (rng() * 2 - 1) * RANGE);
     cloud.userData.speed = 3 + rng() * 3;
+    cloud.userData.y0 = cloud.position.y;
     cloud.userData.noAO = true;
     group.add(cloud);
   }
@@ -133,12 +140,24 @@ export function followClouds(cam) {
 }
 
 // sunColor: the directional light's colour; day: 1 = noon … 0 = night
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _white = new THREE.Color(0xffffff), _grey = new THREE.Color(0x8d939c);
+let lastLid = -1;
 export function tintClouds(sunColor, day, raining) {
-  _c.copy(sunColor).lerp(new THREE.Color(0xffffff), 0.35);
-  const lit = 0.25 + 0.75 * day;
+  const lid = Math.max(FX.overcast, raining * 0.6);      // 0 = fair-weather puffs … 1 = a closed grey sky
+  _c.copy(sunColor).lerp(_white, 0.35).lerp(_grey, lid * 0.55);
+  const lit = (0.25 + 0.75 * day) * (1 - lid * 0.42);
   for (const m of cloudMats) {
-    m.color.copy(_c).multiplyScalar(lit * (1 - raining * 0.38));
-    m.opacity = 0.9;
+    m.color.copy(_c).multiplyScalar(lit);
+    m.opacity = 0.9 + 0.08 * lid;
+  }
+  // swell and sink (only when it has changed enough to see)
+  if (cloudGroup && Math.abs(lid - lastLid) > 0.004) {
+    lastLid = lid;
+    PUFF.value = 1 + 3.2 * lid;
+    for (const c of cloudGroup.children) {
+      const s = 1 + 1.2 * lid;
+      c.scale.set(s, 1, s);
+      c.position.y = c.userData.y0 - 45 * lid;
+    }
   }
 }

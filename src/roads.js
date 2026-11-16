@@ -446,5 +446,5 @@ export function buildRoads(scene) {
 
   // expose the asphalt centerlines (one TrackTable per ROADS entry) so other
   // systems — e.g. cars.js's drivable street cars — can snap to the road network.
-  return { update, crossingSpots, overY, tables: roads.map((r) => r.table) };
+  return { update, crossingSpots, overY, tables: roads.map((r) => r.table), roads };
 }
