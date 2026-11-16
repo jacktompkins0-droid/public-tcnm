@@ -11339,6 +11339,7 @@ jackWorkFx = buildJackWorkroom(scene, {
   crossings: () => roadsFx.crossingSpots, addBlocker,
 });
 
+gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,

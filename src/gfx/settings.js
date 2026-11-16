@@ -1,8 +1,8 @@
 // gfx/settings.js — the graphics quality level, shared by every gfx module.
 //
-// 'ultra'  — everything on: 4K shadows, ambient occlusion, bloom, MSAA
-// 'high'   — same look, 2K shadows, lighter occlusion
-// 'medium' — for tablets / older laptops: no occlusion, 1K shadows
+// 'ultra'  — everything on: three 2K shadow cascades, ambient occlusion, bloom, MSAA, two real lamp lights
+// 'high'   — same look, three 1K cascades, lighter occlusion, one real lamp light
+// 'medium' — for tablets / older laptops: no occlusion, two small cascades, no real lamp lights
 //
 // Desktops start on Ultra (the family asked for "looks win"); touch devices
 // start on Medium. The choice is remembered in localStorage ('tcnm_gfx') and
@@ -27,10 +27,17 @@ function readSaved() {
 
 const quality = readSaved() || detectDefault();
 
+// Shadows: `cascades` are the half-widths (m) of the boxes the sun's shadow maps cover, small to large, each
+// `shadowSize` texels across (gfx/shadows.js); `cascadeEvery` is how often each is redrawn (1 = every frame,
+// 2 = every other frame …): the near one always, the wider ones in turn, so a frame never draws them all.
+// Three 2048 maps hold fewer texels than the single 4096 one they replace, so this costs no memory.
+// `shadowSpan` / `shadowSizeSingle` are the old single map, kept for `?csm=0`.
+// Night: `lampLights` real point lights are handed to the nearest lamps (each costs about 3% of a frame on
+// every lit pixel, so there are few, and they are switched off by day); `beams` is how many headlight cones are drawn.
 const TABLE = {
-  ultra:  { shadowSize: 4096, shadowSpan: 190, ao: true,  aoScale: 0.5, bloom: true, msaa: 4, pixelRatio: 2,   envSize: 256 },
-  high:   { shadowSize: 2048, shadowSpan: 180, ao: true,  aoScale: 0.5, bloom: true, msaa: 4, pixelRatio: 1.5, envSize: 128 },
-  medium: { shadowSize: 1024, shadowSpan: 170, ao: false, aoScale: 0.5, bloom: true, msaa: 0, pixelRatio: 1.25, envSize: 64 },
+  ultra:  { shadowSize: 2048, cascades: [36, 95, 320], cascadeEvery: [1, 2, 4], shadowSizeSingle: 4096, shadowSpan: 190, lampLights: 2, beams: 24, ao: true,  aoScale: 0.5, bloom: true, msaa: 4, pixelRatio: 2,   envSize: 256 },
+  high:   { shadowSize: 1024, cascades: [24, 90, 300], cascadeEvery: [1, 2, 4], shadowSizeSingle: 2048, shadowSpan: 180, lampLights: 1, beams: 12, ao: true,  aoScale: 0.5, bloom: true, msaa: 4, pixelRatio: 1.5, envSize: 128 },
+  medium: { shadowSize: 768,  cascades: [22, 150],     cascadeEvery: [1, 2],    shadowSizeSingle: 1024, shadowSpan: 170, lampLights: 0, beams: 4,  ao: false, aoScale: 0.5, bloom: true, msaa: 0, pixelRatio: 1.25, envSize: 64 },
 };
 
 export const GFX = Object.freeze({ quality, levels: LEVELS, ...TABLE[quality] });

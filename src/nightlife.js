@@ -9,6 +9,7 @@
 // headlight beam lives in main.js, attached to whichever train you drive.)
 import * as THREE from 'three';
 import { clamp } from './util.js';
+import { addLamp, addWindowSpill } from './gfx/nightlights.js';
 
 function mod(a, m) { return ((a % m) + m) % m; }
 
@@ -75,11 +76,13 @@ let _lamps = [];     // { color, x,y,z, r }
 // a single lit window/sign panel facing `yaw` (its outward normal), size w×h
 export function addNightWindow(x, y, z, yaw, w, h, color = 0xffcf8c) {
   _windows.push({ color, x, y, z, ry: yaw, sx: w, sy: h });
+  addWindowSpill(x, y - h / 2, z, yaw, w, color);
 }
 
 // an omni lamp halo (rendered as two crossed soft quads so it reads from any angle)
 export function addNightLamp(x, y, z, color = 0xfff0c0, r = 1.5) {
   _lamps.push({ color, x, y, z, r });
+  addLamp(x, y, z, { color });
 }
 
 // convenience: light up a whole building. Places a couple of warm windows on
