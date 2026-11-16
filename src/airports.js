@@ -655,7 +655,7 @@ export function buildAirports(scene, airports) {
     const g = [];
     // floor pad, apron out the doors, and the depot's own runway (wider hangar for the big wing)
     g.push({ geo: B(96, 0.5, 48), color: CONCRETE, x: DX, y: dy, z: DZ - 60 });
-    g.push({ geo: B(72, 0.5, 112), color: CONCRETE, x: DX, y: dy - 0.02, z: DZ + 13 });
+    g.push({ geo: B(216, 0.5, 112), color: CONCRETE, x: DX, y: dy - 0.02, z: DZ + 13 });     // the flight line: wide enough for forty real-size planes
     g.push({ geo: B(250, 0.5, 16), color: ASPHALT, x: DX, y: dy, z: DZ + 70 });
     g.push({ geo: B(244, 0.06, 0.3), color: WHITE, x: DX, y: dy + 0.27, z: DZ + 63.7 });
     g.push({ geo: B(244, 0.06, 0.3), color: WHITE, x: DX, y: dy + 0.27, z: DZ + 76.3 });
@@ -668,19 +668,18 @@ export function buildAirports(scene, airports) {
       }
     }
     g.push({ geo: B(0.4, 0.06, 104), color: YELLOW, x: DX, y: dy + 0.28, z: DZ + 10 }); // taxi line
-    // the hangar: back wall, two long sides, yellow header, giant arched roof
-    g.push({ geo: B(92, 10.5, 0.9), color: STEEL, x: DX, y: dy + 5.25, z: DZ - 79 });
-    g.push({ geo: B(0.9, 10.5, 40), color: STEEL, x: DX - 45.5, y: dy + 5.25, z: DZ - 60 });
-    g.push({ geo: B(0.9, 10.5, 40), color: STEEL, x: DX + 45.5, y: dy + 5.25, z: DZ - 60 });
-    g.push({ geo: B(92.2, 1.3, 0.92), color: YELLOW, x: DX, y: dy + 1.0, z: DZ - 79 });
-    g.push({ geo: B(94, 1.5, 1.1), color: YELLOW, x: DX, y: dy + 10.2, z: DZ - 41.5 });
-    g.push({ geo: roofGeo(94, 7.5, 42), color: 0x84878d, x: DX, y: dy + 10.5, z: DZ - 60 });
+    // the hangar: a steel-framed shed open toward the flight line (gfx/shed.js)
+    { const shed = buildShed({ w: 92, d: 40, eave: 10.5, roof: 'gable', rise: 7, bay: 6.5, wall: 0x8d939b, trim: 0xe2b21c, roofColor: 0xa9aeb4, plinth: 0.27, open: 'front', seed: 2880, windows: { sill: 6.5, h: 1.8 } });
+      shed.group.position.set(DX, dy, DZ - 60); scene.add(shed.group);
+      for (const l of shed.lights) addNightWindow(DX + l.x, dy + l.y, DZ - 60 + l.z, l.yaw, l.w, l.h, 0xffe2b0); }
     // windsock pole by the strip
     g.push({ geo: B(0.9, 0.5, 0.9), color: CONCRETE, x: DX + 55, y: dy + 0.25, z: DZ + 52 });
     g.push({ geo: C(0.09, 6.2, 8), color: SILVER, x: DX + 55, y: dy + 3.4, z: DZ + 52 });
     scene.add(staticMesh(g));
     // the depot strip runs along world X (yaw = +90°), edges at z = DZ+70 ± 6.3
     addRunwayLights(DX, dy, DZ + 70, Math.PI / 2, { halfLen: 120, halfWidth: 6.3, spacing: 9 });
+    // you stand on the slabs, not under them: hangar floor, flight line, runway
+    addWalkable(DX, DZ - 60, 0, 48, 24, dy + 0.27); addWalkable(DX, DZ + 13, 0, 108, 56, dy + 0.23); addWalkable(DX, DZ + 70, 0, 125, 8, dy + 0.25);
     addBlocker(DX, DZ - 79, 0, 47, 0.7, dy + 11);
     addBlocker(DX - 45.5, DZ - 60, 0, 0.7, 20.5, dy + 11);
     addBlocker(DX + 45.5, DZ - 60, 0, 0.7, 20.5, dy + 11);
@@ -693,13 +692,11 @@ export function buildAirports(scene, airports) {
     dsock.rotation.order = 'YXZ';
     scene.add(dsock);
     socks.push({ mesh: dsock, base: 0.8, phase: 7.1 });
-    // parking spots in four rows inside the hangar, noses out the door
-    // (wider wing: classic fleet + new public planes)
+    // parking spots, noses toward the runway: four big ones inside the hangar (the delta and the flying wing go
+    // there), then four rows of ten out on the flight line, 21 m apart, either side of the taxi line
     const depotSlots = [];
-    for (const rz of [DZ - 44, DZ - 54, DZ - 64, DZ - 74]) {
-      for (let i = 0; i < 11; i++) depotSlots.push({ x: DX - 40 + i * 8, z: rz });
-    }
-    // park every catalog plane we can fit (all free / public)
+    for (const x of [-11, 11, -33, 33]) depotSlots.push({ x: DX + x, z: DZ - 62 });
+    for (const rz of [DZ - 28, DZ - 8, DZ + 12, DZ + 32]) for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) depotSlots.push({ x: DX + sd * (11 + i * 21), z: rz });
     fleets.depot = [];
     const depotCount = Math.min(PLANE_CATALOG.length, depotSlots.length);
     for (let k = 0; k < depotCount; k++) {
