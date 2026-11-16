@@ -763,6 +763,13 @@ export const AIRPORTS = [
 // sit on top of each other between San Antonio and Houston. They are split
 // now: San Antonio stays by that city, Austin–Bergstrom is east of Austin on
 // the coastal plain, and Houston Gulf Gateway is west of Galveston Bay.
+// Country airfields whose land is levelled beyond the round pad under the runway (FLAT_PADS): the apron, hangar,
+// tower and terminal side. In the airfield's own frame (x across toward the apron, z along the runway), level at y
+// inside the box and fading out over `fade` metres. Aspen's box stops 30 m short of the railway on the hill behind
+// the hangar, so that line keeps its own ground.
+export const FIELD_LEVELS = [
+  { id: 'aspen', x: -520, z: 2140, yaw: 0, y: 16, x0: -30, x1: 152, z0: -150, z1: 150, fade: 28 },
+];
 export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
