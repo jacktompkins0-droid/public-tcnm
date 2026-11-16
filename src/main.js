@@ -830,7 +830,7 @@ sidings.forEach((sd, i) => { sd.table.name = 'siding-' + (i + 1); });
 const mtnRoadPlan = planMtnRoad(tableWB, [tableEB, tableShort, tableHigh, tableSummit, tableTelluride, tableUtahMain, ...Object.values(dsLay)], {
   from: [-1880, 140], leave: [-4343, -862],
   // (the last three points carry it on beside the longer yard to the foot of Main Avenue, where the depot now stands)
-  via: [[-4400, -960, 43.2], [-4440, -1085, 46.4], [-4560, -1128, 47.0], [-4690, -1165, 47.0], [-4790, -1228, 47.1], [-4850, -1278, 47.3], [-4897.7, -1312.7, 47.6]],
+  via: [[-4400, -960, 43.2], [-4447, -1064, 46.4], [-4560, -1124, 47.0], [-4690, -1190, 47.0], [-4790, -1240, 47.1], [-4850, -1278, 47.3], [-4897.7, -1312.7, 47.6]],
 });
 initWorld([mtnRoadPlan.table, tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
