@@ -10,6 +10,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
+{
+  // a plain sky-and-ground picture for polished metal to reflect (the game has its own)
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0, '#dfeaf7'); gr.addColorStop(0.48, '#b9c8d8'); gr.addColorStop(0.52, '#8d8a7c'); gr.addColorStop(1, '#5a574e');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 32);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+}
 scene.background = new THREE.Color(0x9fb1c4);
 scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b6257, 1.5));
 const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);
@@ -89,7 +98,7 @@ if (m === 'human') {
     renderer.render(scene, cam);
   }
 } else if (m === 'train') {
-  const mods = await Promise.all(['stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
   const names = (Q.get('k') || 'buildGenesis').split(',');
   let x = 0;
   const built = [];
@@ -146,6 +155,51 @@ if (m === 'human') {
     cam.position.set(d * 0.55, d * 0.26 + 2.5, 6 + d * 0.35); cam.lookAt(0, 1.8, mid * 0.75);
   }
   sun.position.set(20, 30, 14);
+  // cam=x,y,z&look=x,y,z&fov=n puts the camera anywhere (z = 0 is the middle of the first one, front toward +z)
+  if (Q.get('cam')) {
+    const c = Q.get('cam').split(',').map(Number), l = (Q.get('look') || '0,2,0').split(',').map(Number);
+    cam = new THREE.PerspectiveCamera(Number(Q.get('fov')) || 40, asp, 0.05, 600);
+    const zc = -(built[0] ? built[0].length / 2 : 0);
+    cam.position.set(c[0], c[1], zc + c[2]); cam.lookAt(l[0], l[1], zc + l[2]);
+  }
+  // night=1: dark sky and a little moonlight, to see what glows
+  if (Q.get('night')) {
+    scene.background = new THREE.Color(0x05070c);
+    scene.traverse((o) => { if (o.isLight) o.intensity *= o.isHemisphereLight ? 0.06 : 0.04; });
+  }
+  // spin=<radians> turns the driving wheels and moves the rods the way train.js does
+  if (Q.get('spin')) {
+    const ang = Number(Q.get('spin'));
+    for (const car of built) {
+      for (const w of car.wheels || []) w.mesh.rotation.x += ang * 0.62 / w.r;
+      for (const rod of car.rods || []) {
+        if (!rod.sync) continue;
+        const a = ang * 0.62 / rod.r + rod.phase;
+        const py = rod.baseY - Math.sin(a) * rod.crank, pz = rod.baseZ + Math.cos(a) * rod.crank;
+        if (rod.main) {
+          const mm = rod.main, dz = Math.sqrt(Math.max(0.01, mm.len * mm.len - (py - mm.y) * (py - mm.y)));
+          rod.mesh.position.y = (py + mm.y) / 2; rod.mesh.position.z = pz + dz / 2; rod.mesh.rotation.x = Math.atan2(py - mm.y, dz); mm.cross.position.z = pz + dz;
+        } else { rod.mesh.position.y = py; rod.mesh.position.z = pz; }
+      }
+    }
+    renderer.render(scene, cam);       // one frame lets the valve gear (which follows the rods as it is drawn) catch up
+  }
+  // triangles per car, shown on the page (stats=1) and kept in LAB.tris
+  const tris = built.map((car) => { let n = 0; (car.group || car).traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); });
+  window.LAB.tris = tris;
+  if (Q.get('stats') === '2') {      // per mesh, for the first one
+    const rows = [];
+    (built[0].group || built[0]).traverse((o) => { if (o.isMesh && o.geometry) rows.push(Math.round((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) + ':' + (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : '') + (o.material.map ? 'map' : '') + (o.material.transparent ? 'glass' : '')); });
+    document.title = rows.join(' ');
+  }
+  if (Q.get('stats')) {
+    const d = document.createElement('div');
+    d.id = 'stats';
+    d.style.cssText = 'position:fixed;left:8px;top:6px;font:13px monospace;color:#000;background:#fff8;padding:2px 6px';
+    const far = built.map((car) => { let n = 0; (car.group || car).traverse((o) => { if (o.isMesh && o.geometry && o.name !== 'furniture') n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); return Math.round(n); });
+    d.textContent = 'tris ' + tris.join(' + ') + ' = ' + tris.reduce((a, b) => a + b, 0) + (far.some((n, i) => n !== tris[i]) ? '   far (no furniture) ' + far.join(' + ') + ' = ' + far.reduce((a, b) => a + b, 0) : '');
+    document.body.appendChild(d);
+  }
   renderer.render(scene, cam);
 }
 if (m === 'f1') {

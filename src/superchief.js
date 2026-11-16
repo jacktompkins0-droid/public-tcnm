@@ -12,7 +12,7 @@
 // silver body with fluted stainless panels. It carries a road number but no
 // lettering and no emblem (the old model had a railroad's emblem on the nose).
 import * as THREE from 'three';
-import { addRealBogie, couplerParts, roofFanParts, grabParts, hornParts, stepParts, underbodyParts } from './gfx/trainkit.js';
+import { addRealBogie, couplerParts, roofFanParts, grabParts, hornParts, stepParts, underbodyParts, diaphragmParts, roofVentParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, INTERIOR_MAT, COACH_GLASS } from './gfx/materials.js';
 import { mergeParts } from './util.js';
 import { addPaintedSides, sweepGeo } from './coachkit.js';
@@ -357,10 +357,9 @@ function carShell(group, parts, inner, { z0 = -CZ, roundEnd = false, roof = STEE
     parts.push({ geo: cap, color: end, z: e * CZ });
     const back = cap.clone(); back.rotateY(Math.PI);
     inner.push({ geo: back, color: 0xd8d2c6, z: e * (CZ - 0.03) });
-    for (const s of [-1, 1]) parts.push({ geo: B(0.1, 1.94, 0.3), color: 0x101113, x: s * 0.48, y: C_FLOOR + 0.95, z: e * (CZ + 0.13) });
-    parts.push({ geo: B(1.06, 0.1, 0.3), color: 0x101113, y: C_FLOOR + 1.9, z: e * (CZ + 0.13) });
-    parts.push({ geo: B(0.86, 0.05, 0.36), color: IRON2, y: C_FLOOR - 0.02, z: e * (CZ + 0.13) });
+    diaphragmParts(parts, e * CZ, e, { floor: C_FLOOR, w: 0.9, h: 1.86, reach: 0.69 });      // bellows that meet the next car's
   }
+  roofVentParts(parts, { y: C_ROOF - 0.03, zs: [-4.3, 4.3].filter((z) => z > z0 + 1), kind: 'box', color: 0x8f959c });      // low ventilators at the car ends, clear of a dome
   underbodyParts(parts, { y: 0.56, z0: -2.5, z1: 2.5, w: 2.2 });
   for (const e of roundEnd ? [1] : [-1, 1]) couplerParts(parts, e * (CZ - 0.02), e, { y: 0.9, hep: true });
 }
@@ -394,8 +393,8 @@ function streamCoach(sides, shell, seat, seatDark) {
   group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
   addPaintedSides(group, sides, CHW);
   group.add(new THREE.Mesh(mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.78, 9.6), color: 0xffffff, x: s * (CHW - 0.025), y: 2.53, z: -0.15 }))), COACH_GLASS));
-  addRealBogie(group, wheels, 4.2, 0.4);
-  addRealBogie(group, wheels, -4.2, 0.4);
+  addRealBogie(group, wheels, 4.2, 0.4, { style: 'heritage', wheelbase: 1.9 });
+  addRealBogie(group, wheels, -4.2, 0.4, { style: 'heritage', wheelbase: 1.9 });
   return {
     group, wheels, length: 12, bogieSpacing: 8.4, topY: C_ROOF,
     seat: { x: 0.78, y: C_FLOOR + 0.42, z: 4.4 },
@@ -469,8 +468,8 @@ function streamObs(sides, shell, tailColor) {
   group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
   addPaintedSides(group, sides, CHW);
   group.add(new THREE.Mesh(mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.78, 8.2), color: 0xffffff, x: s * (CHW - 0.025), y: 2.53, z: 0.5 }))), COACH_GLASS));
-  addRealBogie(group, wheels, 4.2, 0.4);
-  addRealBogie(group, wheels, -4.2, 0.4);
+  addRealBogie(group, wheels, 4.2, 0.4, { style: 'heritage', wheelbase: 1.9 });
+  addRealBogie(group, wheels, -4.2, 0.4, { style: 'heritage', wheelbase: 1.9 });
   return {
     group, wheels, length: 12, bogieSpacing: 8.4, topY: C_ROOF,
     seat: { x: 0.78, y: C_FLOOR + 0.42, z: 4.4 },

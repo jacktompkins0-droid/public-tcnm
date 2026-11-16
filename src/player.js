@@ -369,7 +369,8 @@ export class Player {
     const lx = dx * cos - dz * sin;
     const lz = dx * sin + dz * cos;
     const pos = this.group.position;
-    pos.x = clamp(pos.x + lx * 3.2 * dt, -it.halfW, it.halfW);
+    const hw = it.halfWAt ? it.halfWAt(pos.z) : it.halfW;      // (old coaches: wide on the end platform, narrow in the doorway)
+    pos.x = clamp(pos.x + lx * 3.2 * dt, -hw, hw);
     pos.z += lz * 3.2 * dt;
     pos.y = it.floorY;
     let through = null;

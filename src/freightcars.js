@@ -45,8 +45,8 @@ function brakeWheel(parts, z, e, y = 2.5) {
   parts.push({ geo: B(0.3, 0.42, 0.06), color: IRON2, y: y - 0.05, z: z + e * 0.03 });
 }
 function trucks(group, wheels, z) {
-  addRealBogie(group, wheels, z, 0.36);
-  addRealBogie(group, wheels, -z, 0.36);
+  addRealBogie(group, wheels, z, 0.36, { style: 'freight' });
+  addRealBogie(group, wheels, -z, 0.36, { style: 'freight' });
 }
 // what every painted side gets at the end: yellow reflective strips, road dirt, rust streaks
 function weather(g, { X, Y, M, W, H, rect }, z0, z1, y0, seed0 = 7) {
@@ -427,8 +427,8 @@ export function buildCaboose(color = 0xb3261e) {
   body.castShadow = true;
   group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
   group.add(new THREE.Mesh(mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.7, 3.8), color: 0xffffff, x: s * (HW - 0.07), y: 2.62 }))), COACH_GLASS));
-  addRealBogie(group, wheels, 2.2, 0.36);
-  addRealBogie(group, wheels, -2.2, 0.36);
+  addRealBogie(group, wheels, 2.2, 0.36, { style: 'freight' });
+  addRealBogie(group, wheels, -2.2, 0.36, { style: 'freight' });
   return { group, wheels, length: 7, bogieSpacing: 4.4, topY: CAB.peak, seat: { x: 0, y: 1.27, z: -3.5 } };
 }
 
@@ -569,7 +569,7 @@ export function buildWellCar(variant = 0) {
   const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   body.castShadow = true;
   group.add(body);
-  addRealBogie(group, wheels, 4.2, 0.36);
-  addRealBogie(group, wheels, -4.2, 0.36);
+  addRealBogie(group, wheels, 4.2, 0.36, { style: 'freight' });
+  addRealBogie(group, wheels, -4.2, 0.36, { style: 'freight' });
   return { group, wheels, length: 12, bogieSpacing: 8.4, topY: yB2 + CON.h };
 }

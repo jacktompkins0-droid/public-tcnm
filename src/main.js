@@ -25,6 +25,8 @@ import {
 import { buildRedFreightLoco, buildRedHopper, buildTNLoco, buildTNCoalHopper, buildTNGrainHopper, buildTNBoxcar } from './stock6.js';
 import { buildGreenLoco, buildGreenHopper } from './stock7.js';
 import { NEW_TRAIN_ROSTER, NY_SPECIAL_ROSTER, buildNySubwayCar } from './stock8.js';
+import { LUXURY_ROSTER } from './luxury.js';
+import { buildSnackCar, buildOldSnackCar, buildDSSnackCar } from './woodcoach.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
 import { buildCookieFactory } from './cookiefactory.js';
@@ -2509,7 +2511,7 @@ const ROSTER = [
   },
   {
     id: 'bluebonnet', name: 'Bluebonnet Limited', desc: 'Hill Country pride', color: '#3a5dae',
-    make: () => [buildBluebonnet(), buildBluebonnetTender(), buildCoach(), buildCoach(), buildObservation()],
+    make: () => [buildBluebonnet(), buildBluebonnetTender(), buildCoach(), buildSnackCar(), buildCoach(), buildObservation()],
     opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 19 }, cruise: 16,
   },
   {
@@ -2574,12 +2576,12 @@ const ROSTER = [
   },
   {
     id: 'cannonball', name: 'Cactus Cannonball', desc: 'Tourist steam train', color: '#37c46a',
-    make: () => [buildSteamLoco(), buildTender(), buildCoach(), buildCoach(), buildCoach()],
+    make: () => [buildSteamLoco(), buildTender(), buildCoach(), buildSnackCar(), buildCoach(), buildCoach()],
     opts: { maxAccel: 0.45, maxBrake: 1.3, maxSpeed: 14 }, cruise: 12.5,
   },
   {
     id: 'durango', name: 'Durango & Silverton', desc: 'Famous Colorado narrow gauge', color: '#f59f1b',
-    make: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach(), buildDSOpenAir()],
+    make: () => [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSSnackCar(), buildDSCoach(), buildDSOpenAir()],
     opts: { maxAccel: 0.5, maxBrake: 1.4, maxSpeed: 16 }, cruise: 13,
   },
   {
@@ -2639,7 +2641,7 @@ const ROSTER = [
   },
   {
     id: 'jupiter', name: 'Jupiter', desc: 'Golden Spike engine from 1869', color: '#d4af37',
-    make: () => [buildJupiter(), buildJupiterTender(), buildOldCoach(), buildOldCoach()],
+    make: () => [buildJupiter(), buildJupiterTender(), buildOldCoach(), buildOldSnackCar(), buildOldCoach()],
     opts: { maxAccel: 0.4, maxBrake: 1.1, maxSpeed: 12 }, cruise: 10,
   },
   {
@@ -2698,7 +2700,7 @@ const ROSTER = [
   },
   {
     id: 'skitrain', name: 'Aspen Ski Express', desc: 'Vintage snow excursion to the slopes', color: '#dfe7ef',
-    make: () => [buildSteamLoco(), buildTender(), buildOldCoach(), buildOldCoach(), buildOldCoach()],
+    make: () => [buildSteamLoco(), buildTender(), buildOldCoach(), buildOldSnackCar(), buildOldCoach(), buildOldCoach()],
     opts: { maxAccel: 0.6, maxBrake: 1.7, maxSpeed: 16 }, cruise: 13,
   },
   {
@@ -3070,6 +3072,8 @@ const ROSTER = [
     opts: { maxAccel: 1.0, maxBrake: 2.2, maxSpeed: 26 }, cruise: 22,
   },
   // --- brand-new train kinds (stock8.js) ---
+  // --- the great named expresses (luxury.js) ---
+  ...LUXURY_ROSTER,
   ...NEW_TRAIN_ROSTER,
   // --- New York specials (only on the NY spawn pad) ---
   ...NY_SPECIAL_ROSTER,
@@ -6113,7 +6117,8 @@ dsFx = startDurango({
     steam: (n) => (n === '473' ? [buildK28(n), buildK28Tender(n)] : n === '493' ? [buildK37(n), buildK37Tender(n)] : [buildK36(n), buildK36Tender(n)]),
     diesel: (n) => [buildDsDiesel(n)],
     switcher: (n) => [buildDurangoSwitcher(n)],
-    coaches: (n, open) => Array.from({ length: n }, (_, i) => (open && i === n - 1 ? buildDSOpenAir() : buildDSCoach())),
+    // a set of coaches: the concession car in the middle, the open-air car (if it has one) on the back
+    coaches: (n, open) => Array.from({ length: n }, (_, i) => (open && i === n - 1 ? buildDSOpenAir() : n >= 3 && i === (n >> 1) ? buildDSSnackCar() : buildDSCoach())),
     // the night freight's cars: a boxcar of supplies for a halt, or three mixed cars for Silverton
     freightCars: (kind, n, seed = 0) => (kind === 'supplies'
       ? Array.from({ length: n }, (_, i) => buildBoxcar([0x7a3b2e, 0x6b3526, 0x84402f, 0x70382a][(seed + i) % 4]))
@@ -8444,7 +8449,9 @@ window.addEventListener('keydown', (e) => {
       }
     }
     if (e.code === 'KeyF') {
-      if (nearBerth(player.riding)) enterBerth(player.riding);
+      const sn = player.riding && player.riding.snack, pp = player.group.position;
+      if (sn && Math.abs(pp.z - sn.z) < sn.r && Math.abs(pp.x) < 0.6) { giveItem('snack_popcorn', true); toast('🍿 A box of popcorn from the concession car. It is in your backpack.', 3500); }
+      else if (nearBerth(player.riding)) enterBerth(player.riding);
       else toast('🛏 Find the made-up berth at the head end of a sleeper car, then press F.', 3500);
     }
     if (e.code === 'KeyE') {
@@ -11072,6 +11079,7 @@ function frame() {
         ? (player.insideSeated.bed ? 'C — get up · mouse — look around' : 'C — stand up · enjoy the view!')
         : (player.riding && player.riding.kind === 'sleeper'
           ? 'WASD — walk the train · C — lie down on a bed · doors at the car ends · E — step off'
+          : player.riding && player.riding.snack ? 'WASD — walk the train · F at the counter — get a snack · C — sit · E — step off'
           : 'WASD — walk the train · C — sit · doors at the car ends · E — step off'));
   } else if (mode === 'berth') {
     const train = inBerth && inBerth.entry.train;
