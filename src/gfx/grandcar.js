@@ -4,7 +4,7 @@
 // and the modern panorama car with glass running up into the roof.
 //
 // A car is a painted side picture (two colours, gold lining, a letterboard, the car's name
-// and the game's own crest: a lone star in a laurel ring), a turned roof with ventilators,
+// and a crest), a turned roof with ventilators,
 // vestibule ends with a pleated corridor connection, buffers and screw coupling or a knuckle
 // coupler, steam-age trucks, brake gear and battery boxes under the floor, and a furnished
 // inside you can walk through and see from the platform: berths made up for the night, tables
@@ -20,7 +20,8 @@
 //   livery   { lower, upper, roof, lining, ink, wood, seat, curtain, boards: true (matchboard lower panels),
 //              flutes: true, skirt: colour, stripe: [[colour, y0, y1], …], under }
 //   legend   words on the letterboard above the windows;  name  the car's own name on the lower side
-//   number   small figures at the car ends;  crest: false leaves the crest off
+//   number   small figures at the car ends;  crest: false leaves the crest off, 'wl' / 'pullman' draw the real companies' crests
+//            (simplified), anything else the game's lone star in a laurel ring;  sub  small words either side of the crest
 import * as THREE from 'three';
 import { addRealBogie, couplerParts, underbodyParts, diaphragmParts, roofVentParts, bufferParts, screwCouplingParts, grabParts, stepParts, markerLampParts } from './trainkit.js';
 import { TRAIN_MAT, INTERIOR_MAT, COACH_GLASS } from './materials.js';
@@ -40,9 +41,41 @@ const mix = (a, b, t) => {
 };
 
 // the game's own crest: a lone star in a laurel ring under a small crown of three points
-export function drawCrest(g, cx, cy, R, gold = '#d9b23c', field = null) {
+export function drawCrest(g, cx, cy, R, gold = '#d9b23c', field = null, kind = 'star') {
   g.save();
   g.translate(cx, cy);
+  if (kind === 'wl' || kind === 'pullman') {
+    // simplified drawings of the two real crests: the sleeping-car company's crowned "WL" monogram in an oval between
+    // two lions (drawn here as two rearing shapes), and the parlour-car company's arms (a quartered shield, crest and scroll)
+    g.strokeStyle = gold; g.fillStyle = gold; g.lineWidth = Math.max(1.2, R * 0.06);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (kind === 'wl') {
+      g.beginPath(); g.ellipse(0, 0, R * 0.62, R * 0.8, 0, 0, Math.PI * 2); g.stroke();
+      g.beginPath(); g.ellipse(0, 0, R * 0.52, R * 0.7, 0, 0, Math.PI * 2); g.stroke();
+      g.font = `italic 700 ${Math.round(R * 0.78)}px Georgia, "Times New Roman", serif`;
+      g.fillText('W', -R * 0.1, -R * 0.06); g.fillText('L', R * 0.16, R * 0.12);
+      for (const s of [-1, 1]) {                                  // the lions either side
+        g.save(); g.scale(s, 1);
+        g.beginPath(); g.ellipse(R * 0.95, R * 0.1, R * 0.16, R * 0.5, -0.25, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(R * 0.84, -R * 0.5, R * 0.17, R * 0.16, 0, 0, Math.PI * 2); g.fill();
+        g.lineWidth = R * 0.08;
+        g.beginPath(); g.moveTo(R * 0.9, -R * 0.1); g.lineTo(R * 0.64, -R * 0.2); g.moveTo(R * 0.95, R * 0.2); g.lineTo(R * 0.66, R * 0.3);
+        g.moveTo(R * 1.08, R * 0.5); g.quadraticCurveTo(R * 1.4, R * 0.3, R * 1.25, -R * 0.2); g.stroke();
+        g.restore();
+      }
+      g.beginPath(); g.moveTo(-R * 0.3, -R * 0.84); g.lineTo(-R * 0.34, -R * 1.12); g.lineTo(-R * 0.16, -R * 0.98); g.lineTo(0, -R * 1.2); g.lineTo(R * 0.16, -R * 0.98); g.lineTo(R * 0.34, -R * 1.12); g.lineTo(R * 0.3, -R * 0.84); g.closePath(); g.fill();
+    } else {
+      g.beginPath(); g.moveTo(-R * 0.5, -R * 0.5); g.lineTo(R * 0.5, -R * 0.5); g.lineTo(R * 0.5, R * 0.1); g.quadraticCurveTo(R * 0.45, R * 0.55, 0, R * 0.75); g.quadraticCurveTo(-R * 0.45, R * 0.55, -R * 0.5, R * 0.1); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(0, -R * 0.5); g.lineTo(0, R * 0.75); g.moveTo(-R * 0.5, R * 0.05); g.lineTo(R * 0.5, R * 0.05); g.stroke();
+      g.fillRect(-R * 0.42, -R * 0.42, R * 0.34, R * 0.38); g.fillRect(R * 0.08, R * 0.13, R * 0.3, R * 0.3);
+      g.beginPath(); g.ellipse(0, -R * 0.78, R * 0.22, R * 0.16, 0, 0, Math.PI * 2); g.fill();          // crest above the shield
+      g.fillRect(-R * 0.3, -R * 0.62, R * 0.6, R * 0.07);
+      for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * R * 0.78, -R * 0.05, R * 0.14, R * 0.5, s * 0.2, 0, Math.PI * 2); g.fill(); }   // supporters
+      g.beginPath(); g.moveTo(-R * 0.8, R * 0.85); g.quadraticCurveTo(0, R * 1.15, R * 0.8, R * 0.85); g.lineTo(R * 0.8, R * 1.0); g.quadraticCurveTo(0, R * 1.3, -R * 0.8, R * 1.0); g.closePath(); g.stroke();   // motto scroll
+    }
+    g.restore();
+    return;
+  }
   if (field) { g.fillStyle = field; g.beginPath(); g.ellipse(0, 0, R * 0.8, R * 0.8, 0, 0, Math.PI * 2); g.fill(); }
   g.strokeStyle = gold; g.fillStyle = gold; g.lineWidth = Math.max(1.5, R * 0.07);
   g.beginPath(); g.ellipse(0, 0, R * 0.82, R * 0.82, 0, 0, Math.PI * 2); g.stroke();
@@ -83,7 +116,7 @@ function sideSpec(o, zb, wins, doorZ, zRound) {
   const lower = V.lower, upper = V.upper ?? V.lower, gold = V.lining || '#d9b23c', ink = V.ink || gold;
   const y1 = o.roof === 'glass' ? 3.02 : Y1;
   return {
-    key: ['grand', kind, o.length, lower, upper, gold, o.legend, o.name, o.number, o.roof, o.tail, V.boards, V.flutes, JSON.stringify(V.stripe || 0), doorZ.join()].join('|'),
+    key: ['grand', kind, o.length, lower, upper, gold, o.legend, o.name, o.number, o.crest, o.sub, o.roof, o.tail, V.boards, V.flutes, JSON.stringify(V.stripe || 0), doorZ.join()].join('|'),
     z0: -zb, z1: zb, y0: Y0, y1, px: 2048, lining: V.panel || '#8a5a36',
     cut: zRound != null ? (g, { rect }) => { g.fillRect(...rect(-zb - 0.1, zRound, Y0 - 0.1, y1 + 0.1)); } : null,
     paint(g, { X, Y, M, W, H, rect, window }) {
@@ -140,13 +173,14 @@ function sideSpec(o, zb, wins, doorZ, zRound) {
       if (o.name) {
         // the car's name in an oval-ended panel, a crest either side of it
         const half = Math.min(zb - 1.6, 0.34 + o.name.length * 0.085);
-        g.strokeStyle = gold; g.lineWidth = 1.6;
+        g.strokeStyle = V.plain ? 'rgba(0,0,0,0)' : gold; g.lineWidth = 1.6;
         const [x, y, w, h] = rect(-half, half, midY - 0.17, midY + 0.17);
         g.beginPath(); g.moveTo(x + h / 2, y); g.lineTo(x + w - h / 2, y); g.arc(x + w - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2); g.lineTo(x + h / 2, y + h); g.arc(x + h / 2, y + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5); g.stroke();
         g.font = `600 ${Math.round(0.19 * M)}px Georgia, "Times New Roman", serif`;
         g.fillText(o.name.split('').join(' '), X(0), Y(midY - 0.01), (half * 2 - 0.3) * M);
-        if (o.crest !== false) for (const s of [-1, 1]) drawCrest(g, X(s * (half + (zb - half) * 0.42)), Y(midY + 0.02), 0.2 * M, gold);
-      } else if (o.crest !== false) drawCrest(g, X(0), Y(midY + 0.02), 0.24 * M, gold);
+        if (o.crest !== false) for (const s of [-1, 1]) drawCrest(g, X(s * (half + (zb - half) * 0.42)), Y(midY + 0.02), 0.2 * M, gold, null, o.crest || 'star');
+      } else if (o.crest !== false) drawCrest(g, X(0), Y(midY + 0.02), 0.24 * M, gold, null, o.crest || 'star');
+      if (o.sub) { g.font = `600 ${Math.round(0.1 * M)}px Georgia, "Times New Roman", serif`; for (const s of [-1, 1]) g.fillText(o.sub.split('').join('\u200a'), X(s * zb * 0.5), Y(midY)); }
       if (o.number) {
         g.font = `600 ${Math.round(0.11 * M)}px Georgia, "Times New Roman", serif`;
         for (const s of [-1, 1]) g.fillText(o.number, X(s * (zb - (doorZ.includes(s) ? 1.5 : 0.6))), Y(Y0 + 0.3));

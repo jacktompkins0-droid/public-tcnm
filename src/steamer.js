@@ -110,7 +110,7 @@ function label(text, color, w, h) {
     const g = c.getContext('2d');
     g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = '800 78px Georgia, "Times New Roman", serif';
-    g.fillText(text, 128, 52);
+    g.fillText(text, 128, 52, 244);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false });
@@ -488,23 +488,23 @@ export function buildSteamer(o) {
   }
   parts.push({ geo: B(cabW * 2, yEave - yFloor, 0.07), color: col.cab, y: (yEave + yFloor) / 2, z: zCab });                                  // front wall
   parts.push({ geo: B(cabW * 2, 0.08, cabLen), color: IRON2, y: yFloor, z: (zCab + zCabBack) / 2 });                                         // floor
-  parts.push({ geo: B(1.3, 1.5, 0.3), color: IRON, y: yFloor + 0.8, z: zCab - 0.2 });                                                        // backhead
+  parts.push({ geo: B(1.3, 1.02, 0.3), color: IRON, y: yFloor + 0.55, z: zCab - 0.2 });        // low enough to see over from the footplate                                                        // backhead
   parts.push({ geo: sweepGeo([[cabW + 0.14, yEave], [cabW - 0.2, yEave + 0.2], [0, yRoof], [-(cabW - 0.2), yEave + 0.2], [-(cabW + 0.14), yEave]], zCabBack - 0.45, zCab + 0.12, inside), color: col.roof });
   parts.push({ geo: B(0.6, 0.06, 0.6), color: col.roof, y: yRoof + 0.02, z: (zCab + zCabBack) / 2 });                                        // roof vent
   {
     // in the cab, seen through the windows and from the tender: fire door with the fire showing round it, gauges,
     // the throttle, water glass, the two seats, and grab rails by the doorway
     const zb = zCab - 0.36;
-    parts.push({ geo: C(0.24, 0.05, 16), color: IRON2, y: yFloor + 0.5, z: zb, rx: Math.PI / 2 });
-    parts.push({ geo: B(0.36, 0.035, 0.02), color: 0xfff2bf, y: yFloor + 0.3, z: zb - 0.005 });
-    parts.push({ geo: B(0.035, 0.3, 0.02), color: 0xfff2bf, x: 0.2, y: yFloor + 0.5, z: zb - 0.005 });
-    for (const [gx, gy] of [[-0.3, 1.3], [0.05, 1.42], [0.36, 1.3]]) {
-      parts.push({ geo: C(0.085, 0.04, 14), color: col.trim, x: gx, y: yFloor + gy, z: zb - 0.01, rx: Math.PI / 2 });
-      parts.push({ geo: C(0.065, 0.045, 14), color: 0xe8e4d6, x: gx, y: yFloor + gy, z: zb - 0.012, rx: Math.PI / 2 });
+    parts.push({ geo: C(0.2, 0.05, 16), color: IRON2, y: yFloor + 0.42, z: zb, rx: Math.PI / 2 });
+    parts.push({ geo: B(0.32, 0.03, 0.02), color: 0xfff2bf, y: yFloor + 0.24, z: zb - 0.005 });
+    parts.push({ geo: B(0.03, 0.26, 0.02), color: 0xfff2bf, x: 0.18, y: yFloor + 0.42, z: zb - 0.005 });
+    for (const [gx, gy] of [[-0.3, 0.86], [0.02, 0.92], [0.34, 0.86]]) {
+      parts.push({ geo: C(0.07, 0.04, 14), color: col.trim, x: gx, y: yFloor + gy, z: zb - 0.01, rx: Math.PI / 2 });
+      parts.push({ geo: C(0.054, 0.045, 14), color: 0xe8e4d6, x: gx, y: yFloor + gy, z: zb - 0.012, rx: Math.PI / 2 });
     }
-    parts.push({ geo: B(0.7, 0.04, 0.05), color: STEEL, x: 0.25, y: yFloor + 1.1, z: zb - 0.08, rz: 0.25 });                      // throttle lever
-    parts.push({ geo: C(0.02, 0.3, 6), color: 0xcfe6f2, x: -0.5, y: yFloor + 1.0, z: zb - 0.03 });                                // water glass
-    parts.push({ geo: C(0.03, 0.7, 6), color: col.trim, x: 0.55, y: yFloor + 0.75, z: zb - 0.12 });                               // brake stand
+    parts.push({ geo: B(0.6, 0.04, 0.05), color: STEEL, x: 0.3, y: yFloor + 0.68, z: zb - 0.08, rz: 0.2 });                      // throttle lever
+    parts.push({ geo: C(0.02, 0.26, 6), color: 0xcfe6f2, x: -0.52, y: yFloor + 0.7, z: zb - 0.03 });                                // water glass
+    parts.push({ geo: C(0.03, 0.5, 6), color: col.trim, x: 0.58, y: yFloor + 0.6, z: zb - 0.12 });                               // brake stand
     for (const sx of [-1, 1]) {
       parts.push({ geo: B(0.42, 0.1, 0.42), color: 0x5a3324, x: sx * (cabW - 0.3), y: yFloor + 0.55, z: zCabBack + 0.55 });
       parts.push({ geo: B(0.34, 0.5, 0.1), color: IRON2, x: sx * (cabW - 0.3), y: yFloor + 0.28, z: zCabBack + 0.55 });

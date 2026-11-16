@@ -61,7 +61,8 @@ armchairs), `parlour` (an armchair at every window, lamp tables), `kitchen`, `ba
 desk), `observation` (with `tail: 'round'`) and `panorama`. Window reveals and curtains give the glazing
 depth. The furniture is its own mesh and is not drawn when the car is more than 75 m from the camera.
 
-The crest is the game's own: a lone star in a laurel ring under a three-point crown (`drawCrest`).
+`crest: 'wl'` and `crest: 'pullman'` draw simplified versions of the two real companies' crests; the default is
+a lone star in a laurel ring (`drawCrest`).
 
 **New options on `buildSteamer`:** `euro: { beam, lamps, deflectors }` (side buffers, screw coupling, lamps
 on a red buffer beam, smoke deflectors, no pilot), `bell: false`, `headlight: 'none'`, `gear: false`,
@@ -72,29 +73,30 @@ on a red buffer beam, smoke deflectors, no pilot), `bell: false`, `headlight: 'n
 The trains are in `src/luxury.js` (`LUXURY_ROSTER`, spread into `ROSTER` in `src/main.js`: one import line
 and one roster line).
 
-| Train (roster id) | What it is | Named after (real inspiration) | Consist | Cruise / top (m/s) |
-|---|---|---|---|---|
-| **Bosphorus Express** (`bosphorus`) | 1920s European sleeping-car express | The Paris to Constantinople sleeping-car expresses: the Orient Express and its kind | French-style 4-6-2 in chocolate brown with smoke deflectors, tender, baggage van, sleeping car, dining car, bar car with a piano, sleeping car. Night-blue cars with gold lining; the dining and bar cars blue and cream | 19 / 24 |
-| **The Channel Belle** (`channelbelle`) | British all-parlour-car train | The all-Pullman trains to the Channel coast: Golden Arrow, Brighton Belle | British 4-6-0 in lined olive green, tender, brake van, parlour cars MAGNOLIA, BLUEBONNET (with kitchen), MARIPOSA, PALOMA. Umber and cream, matchboard lower panels, oval lavatory windows | 18 / 23 |
-| **Century Comet** (`centurycomet`) | 1938 art-deco American flyer | The streamlined flyers of 1938: 20th Century Limited, Broadway Limited | Shrouded 4-6-4 with a crest over one headlight and disc drivers, tender, baggage car, sleeping car, dining car, lounge, round-end observation car. Two greys with silver and a crimson line, fluted below the windows, skirts | 23 / 28 |
-| **Alpenglow Panorama** (`alpenglow`) | Alpine panoramic train | The Swiss panoramic trains over the high passes: Glacier Express, Bernina Express | Electric engine with a pantograph (`buildSpeedElectric`), three panorama cars and a panorama bar car with glass up into the roof. Red and pearl | 14 / 18 |
+| Train (roster id) | What it is | Consist | Cruise / top (m/s) |
+|---|---|---|---|
+| **Orient Express** (`orientexpress`) | The 1920s sleeping-car express, Paris to Constantinople | French 4-6-2 "231" in chocolate brown with smoke deflectors, side buffers and lamps on a red beam; tender; fourgon (baggage van); sleeping car; dining car; Pullman bar car with a piano; sleeping car. Night blue with gold lining and the company's full name on the letterboard (COMPAGNIE INTERNATIONALE DES WAGONS-LITS ET DES GRANDS EXPRESS EUROPÉENS), VOITURE-LITS / VOITURE-RESTAURANT / VOITURE-SALON PULLMAN below, the WL crest; the dining and bar cars blue and cream | 19 / 24 |
+| **Golden Arrow** (`goldenarrow`) | The all-Pullman boat train, London to Dover | Southern Railway 4-6-0 No. 850 in lined olive green, SOUTHERN on the tender; brake car No 208; Pullman cars CYGNUS, PHOENIX (with kitchen), PERSEUS, MINERVA. Umber and cream, PULLMAN on the letterboard, the crest, matchboard lower panels, oval lavatory windows | 18 / 23 |
+| **20th Century Limited** (`century20`) | New York Central's flyer as streamlined in 1938 | Shrouded 4-6-4 Hudson No. 5450 with the crest over one headlight and disc drivers, NEW YORK CENTRAL on the tender; baggage car; sleeping car IMPERIAL HIGHLANDS; dining car; lounge CENTURY CLUB; round-end observation car MANHATTAN ISLAND. Two greys with blue-edged silver stripes, fluted below the windows, skirts | 23 / 28 |
+| **Glacier Express** (`glacierexpress`) | The slow scenic train over the Swiss passes | Red electric engine with a pantograph (`buildSpeedElectric`), three panorama cars and a panorama bar car with glass up into the roof, lettered GLACIER EXPRESS. Red and pearl | 14 / 18 |
 
-**Names and paint.** The task asked for the game's own names, crest and lettering and no real operator's
-logo, crest or exact lettering, so that is what was built: the lettering reads BOSPHORUS EXPRESS, GRAND
-EUROPEAN SLEEPING CAR EXPRESS, VOITURE-RESTAURANT, VOITURE-SALON BAR, CHANNEL BELLE, CENTURY COMET and
-ALPENGLOW PANORAMA; the car names are Texan (Magnolia, Bluebonnet, Mariposa, Paloma). The colour
-traditions are the real ones (blue and gold sleeping cars, umber and cream parlour cars, two-tone grey
-streamliner, red Alpine train). While this was being built, `main` dropped the "game's own designs only"
-rule from `AGENTS.md`; the names here can be changed to the real ones in `src/luxury.js` if the owner
-wants that.
+**Names and paint.** The brief first asked for the game's own names and crest; while this was being built the
+owner lifted that rule (`AGENTS.md`, PR 1) and asked for the real trains, so the four were renamed and
+relettered. What is real: the names, the company lettering, the colours, the car names and engine numbers.
+What is only close: the two crests are simplified drawings (a crowned WL monogram in an oval between two
+rearing shapes; a quartered shield with crest, supporters and scroll), not copies of the artwork; the lettering
+is in Georgia, not the companies' own letter forms; the Glacier Express has no company logo.
 
 **Not like the real thing, on purpose or for lack of support:**
-- The sleeping cars have berths either side of a middle aisle. A real European sleeping car has a corridor
+- The sleeping cars have berths either side of a middle aisle. A real Wagons-Lits car has a corridor
   down one side; the game's walk-in cars only support a middle aisle.
-- The panorama train's engine is the game's modern electric engine, not a Swiss metre-gauge box-cab.
-- European trains use buffers and screw couplings in the picture; the game couples them like any other.
+- The Glacier Express engine is the game's modern electric engine, not a Swiss metre-gauge engine, and the
+  train runs on the game's one gauge.
+- The Golden Arrow's Pullmans carry the names of the 1951 cars behind a 1920s engine.
+- European trains show buffers and screw couplings; the game couples them like any other.
+- All cars are 15 m long (a real one is 20 to 26 m), like everything else in the game.
 
-Pictures: `bosphorus-*.jpg`, `belle-*.jpg`, `comet-*.jpg`, `alpenglow-*.jpg` (lab), and `game-*.jpg` (in the game).
+Pictures: `orient-*.jpg`, `arrow-*.jpg`, `century-*.jpg`, `glacier-*.jpg` (lab), and `game-*.jpg` (in the game).
 
 ## Checks
 
