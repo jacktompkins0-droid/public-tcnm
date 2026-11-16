@@ -103,6 +103,11 @@ Moving train: [two frames 18 m apart and their difference](gfx-surface-detail/mo
 - Looked at: the steam engine, diesel, coach, rails and ties, an old-west brick building, downtown Austin
   (glass towers, brick shops, street), a timber trestle, by day and at golden hour; steam and trestle at
   night.
+- **After rebasing** onto the main that now holds the other graphics sessions' work (cascaded shadows, night
+  lights, new train parts; commit 35ab18e), the game was loaded once more on Ultra and the lab on Medium:
+  50 of 193 shader programs carry the detail, no WebGL errors (also after switching it off and on), nothing
+  in the console, steam engine and brick wall look as in the pictures. The pictures and timings themselves
+  were taken on the older base.
 
 ## Frame time: not settled
 
