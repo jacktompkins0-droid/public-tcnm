@@ -25,6 +25,7 @@ import {
 import { buildRedFreightLoco, buildRedHopper, buildTNLoco, buildTNCoalHopper, buildTNGrainHopper, buildTNBoxcar } from './stock6.js';
 import { buildGreenLoco, buildGreenHopper } from './stock7.js';
 import { NEW_TRAIN_ROSTER, NY_SPECIAL_ROSTER, buildNySubwayCar } from './stock8.js';
+import { LUXURY_ROSTER } from './luxury.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
 import { buildCookieFactory } from './cookiefactory.js';
@@ -3065,6 +3066,8 @@ const ROSTER = [
     opts: { maxAccel: 1.0, maxBrake: 2.2, maxSpeed: 26 }, cruise: 22,
   },
   // --- brand-new train kinds (stock8.js) ---
+  // --- the great named expresses (luxury.js) ---
+  ...LUXURY_ROSTER,
   ...NEW_TRAIN_ROSTER,
   // --- New York specials (only on the NY spawn pad) ---
   ...NY_SPECIAL_ROSTER,

@@ -187,6 +187,11 @@ if (m === 'human') {
   // triangles per car, shown on the page (stats=1) and kept in LAB.tris
   const tris = built.map((car) => { let n = 0; (car.group || car).traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); });
   window.LAB.tris = tris;
+  if (Q.get('stats') === '2') {      // per mesh, for the first one
+    const rows = [];
+    (built[0].group || built[0]).traverse((o) => { if (o.isMesh && o.geometry) rows.push(Math.round((o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3) + ':' + (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : '') + (o.material.map ? 'map' : '') + (o.material.transparent ? 'glass' : '')); });
+    document.title = rows.join(' ');
+  }
   if (Q.get('stats')) {
     const d = document.createElement('div');
     d.id = 'stats';

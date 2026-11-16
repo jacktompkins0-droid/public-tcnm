@@ -40,7 +40,7 @@ function wheelsetGeo(r, plain = false) {
   const pts = [];
   for (let i = half.length - 1; i >= 0; i--) pts.push(new THREE.Vector2(half[i][0], -half[i][1]));
   for (let i = 1; i < half.length; i++) pts.push(new THREE.Vector2(half[i][0], half[i][1]));
-  const g = new THREE.LatheGeometry(pts, plain ? 24 : 30);
+  const g = new THREE.LatheGeometry(pts, plain ? 20 : 30);
   g.rotateZ(Math.PI / 2);
   // colour: polished tread & flange, darker web, rusty-dark axle
   const p = g.attributes.position;

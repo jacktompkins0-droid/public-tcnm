@@ -351,7 +351,7 @@ export function buildSteamer(o) {
     parts.push({ geo: C(0.2, 0.32, 18), color: IRON, y: yT, z: zT, rx: Math.PI / 2 });
     parts.push({ geo: C(0.165, 0.04, 18), color: LAMP, y: yT, z: zT + 0.17, rx: Math.PI / 2 });
     parts.push({ geo: B(0.44, 0.03, 0.2), color: IRON, y: yT + 0.2, z: zT + 0.1 });
-  } else {
+  } else if (o.headlight !== 'none') {
     parts.push({ geo: C(0.2, 0.3, 18), color: IRON, y: yLamp, z: zSmoke + 0.2, rx: Math.PI / 2 });
     parts.push({ geo: C(0.165, 0.04, 18), color: LAMP, y: yLamp, z: zSmoke + 0.36, rx: Math.PI / 2 });
     parts.push({ geo: B(0.44, 0.03, 0.2), color: IRON, y: yLamp + 0.2, z: zSmoke + 0.3 });          // visor
