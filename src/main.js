@@ -55,7 +55,7 @@ import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes,
 import { createConnectors } from './connectors.js';
 import { initWorld, addTerrainTrack, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
-import { updateCulling, cullStats } from './gfx/cull.js';
+import { updateCulling, cullStats, guardVisibilityPass } from './gfx/cull.js';
 import { createAutoSpawner } from './spawner.js';
 import { createTraffic, followCap, tailOnTable } from './traffic.js';
 import { layoutAustinYard, layoutHoustonYard, buildYardScenery } from './yards.js';
@@ -849,6 +849,9 @@ const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
 // photoreal sky, image-based lighting, haze, soft shadows and post-processing (gfx/realism.js)
 const gfx = initRealism({ renderer, scene, camera, sun });
+// the occlusion pass saves and restores every object's `visible`: it must not write the far-culler's
+// "too far" back as a permanent "hidden" (things a long way off at any moment vanished for the whole visit)
+guardVisibilityPass(gfx.gtao);
 const clouds = buildClouds();
 scene.add(clouds);
 
