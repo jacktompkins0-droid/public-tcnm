@@ -386,7 +386,9 @@ function buildMainStreet(scene) {
 // 2. BRIDAL VEIL FALLS — stone cliff, white cascades, mist, powerhouse hut
 // =============================================================================
 function buildFalls(scene, puffs) {
-  const CX = -3782, CZ = -1238;
+  // (20 m south of where it first stood: the yard lead ran through its north wing and the main line
+  // brushed the wing's corner)
+  const CX = -3782, CZ = -1218;
   const YAW_C = 1.4466;            // local +z faces back up the canyon toward town
   const g0 = heightAt(CX, CZ);
   const topY = g0 + 36;

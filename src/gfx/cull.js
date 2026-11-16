@@ -24,12 +24,27 @@ let cursor = 0, scanClock = 0;
 let BYPASS = false;
 export function setCullBypass(v) { BYPASS = !!v; }
 
+// A render pass that saves every object's `visible`, hides some, draws, and writes the saved values
+// back (the ambient-occlusion pass does) must save the game's own flag. If it saved the combined
+// value it would write "hidden" back into every object that was merely too far at that moment, and
+// those objects would stay hidden for good, even after you walk up to them.
+let RAW = false;
+export function guardVisibilityPass(pass) {
+  if (!pass || typeof pass.overrideVisibility !== 'function' || pass.__cullGuarded) return;
+  const save = pass.overrideVisibility;
+  pass.overrideVisibility = function (...args) {
+    RAW = true;
+    try { return save.apply(this, args); } finally { RAW = false; }
+  };
+  pass.__cullGuarded = true;
+}
+
 function adopt(o) {
   o.__vis = o.visible;
   o.__far = false;
   Object.defineProperty(o, 'visible', {
     configurable: true, enumerable: true,
-    get() { return this.__vis && (BYPASS || !this.__far); },
+    get() { return this.__vis && (RAW || BYPASS || !this.__far); },
     set(v) { this.__vis = v; },
   });
 }

@@ -124,7 +124,8 @@ export function buildSpyHq(scene) {
   // sandy/rocky island ring (visual) above the raised pad
   const island = [];
   island.push({ geo: CYL(95, 1.6, 24), color: SAND, x: CX, y: baseY - 0.2, z: CZ });
-  island.push({ geo: CYL(78, 0.7, 22), color: 0x3a4a34, x: CX, y: baseY + 0.25, z: CZ });
+  // (its top sits 15 cm above the sand's: at the same height the two flickered in stripes)
+  island.push({ geo: CYL(78, 0.7, 22), color: 0x3a4a34, x: CX, y: baseY + 0.4, z: CZ });
   // wooden dock sticking south into the gulf so boats can pull up
   island.push({ geo: B(8, 0.4, 28), color: 0x6e4a30, x: CX, y: baseY + 0.5, z: CZ + 70 });
   island.push({ geo: B(9, 0.25, 1.2), color: 0x5a3a24, x: CX, y: baseY + 0.75, z: CZ + 84 });

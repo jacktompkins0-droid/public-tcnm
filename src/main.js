@@ -55,7 +55,7 @@ import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes,
 import { createConnectors } from './connectors.js';
 import { initWorld, addTerrainTrack, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
-import { updateCulling, cullStats } from './gfx/cull.js';
+import { updateCulling, cullStats, guardVisibilityPass } from './gfx/cull.js';
 import { createAutoSpawner } from './spawner.js';
 import { createTraffic, followCap, tailOnTable } from './traffic.js';
 import { layoutAustinYard, layoutHoustonYard, buildYardScenery } from './yards.js';
@@ -390,7 +390,9 @@ const spurs = [...SPURS, TT_LEAD].map(def => {
   const table = new OpenTrack(pts, 1024, false, { minRadius: def.minRadius || SPUR_RADIUS, fixed });
   const sp = {
     ...def, table, sJMain: sJ,
-    sJSpur: table.closestS(def.junction[0], def.junction[1]),
+    // the switch is on the lead-in, in the first half. (The Harbor loop comes back past its own switch on
+    // the way out, and the plain nearest-point search picked that second pass: 16 m of rail, no way in.)
+    sJSpur: table.closestSIn(def.junction[0], def.junction[1], 0, table.L / 2),
     joinAt: null, viewEnd: table.L,
   };
   if (sJoinMain != null) {
@@ -400,7 +402,7 @@ const spurs = [...SPURS, TT_LEAD].map(def => {
     sp.joinAt = { s: table.closestS(_v1.x, _v1.z), mainS: wrap(sJoinMain - 40, tableWB.L) };
     tableWB.posAt(sJoinMain - 120, _v1);
     let endS = table.closestS(_v1.x, _v1.z);
-    if (endS <= sp.sJSpur) endS = table.closestSAfter(sp.sJSpur + 1, _v1.x, _v1.z);
+    if (endS < table.L / 2) endS = table.closestSAfter(table.L / 2, _v1.x, _v1.z);   // the merge is in the second half
     sp.viewEnd = Math.min(table.L, Math.max(sp.sJSpur + 8, endS + 15));
   }
   return sp;
@@ -849,6 +851,9 @@ const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
 // photoreal sky, image-based lighting, haze, soft shadows and post-processing (gfx/realism.js)
 const gfx = initRealism({ renderer, scene, camera, sun });
+// the occlusion pass saves and restores every object's `visible`: it must not write the far-culler's
+// "too far" back as a permanent "hidden" (things a long way off at any moment vanished for the whole visit)
+guardVisibilityPass(gfx.gtao);
 const clouds = buildClouds();
 scene.add(clouds);
 
@@ -10355,10 +10360,12 @@ function frame() {
   } else if (mode === 'walk') {
     rig.moveBasis(camFwd);
     moveDir.set(0, 0, 0);
-    if (keys.has('KeyW')) { moveDir.x += camFwd.x; moveDir.z += camFwd.z; }
-    if (keys.has('KeyS')) { moveDir.x -= camFwd.x; moveDir.z -= camFwd.z; }
-    if (keys.has('KeyA')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
-    if (keys.has('KeyD')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
+    // (the arrow keys walk too, as the key list on the loading screen says)
+    const walkBack = keys.has('KeyS') || keys.has('ArrowDown');
+    if (keys.has('KeyW') || keys.has('ArrowUp')) { moveDir.x += camFwd.x; moveDir.z += camFwd.z; }
+    if (walkBack) { moveDir.x -= camFwd.x; moveDir.z -= camFwd.z; }
+    if (keys.has('KeyA') || keys.has('ArrowLeft')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
+    if (keys.has('KeyD') || keys.has('ArrowRight')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
     if (moveDir.lengthSq() > 1) moveDir.normalize();
     player.updateWalk(dt, moveDir.x, moveDir.z, keys.has('Space'), keys.has('ShiftLeft') || keys.has('ShiftRight'));
     arkansasFx.updateElevator(dt, player);
@@ -10374,7 +10381,9 @@ function frame() {
         toast('🪂 Perfect landing!');
       }
     }
-    if (moveDir.lengthSq() > 0.001) rig.follow(dt, player.facing + Math.PI, 0.32, 2.2);
+    // (not while walking back: the walker has turned to face the camera, so swinging the camera round behind
+    // them turns "back" with it, and with the mouse still they spun on the spot instead of walking)
+    if (moveDir.lengthSq() > 0.001 && !walkBack) rig.follow(dt, player.facing + Math.PI, 0.32, 2.2);
   } else if (mode === 'atv' && dsFx) {
     const yaw = dsFx.drive(dt, keys);
     if (yaw != null) rig.follow(dt, yaw + Math.PI, 0.28, 2);

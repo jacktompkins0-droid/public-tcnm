@@ -33,7 +33,7 @@ const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, 
 const SITES = [
   { name: 'San Antonio Glass House',   x: 100,   z: 850,   yaw: 0.4 },
   { name: 'Austin Sky Villa',          x: 2520,  z: 420,   yaw: -0.5 },
-  { name: 'Bandera Glass Estate',      x: 1100,  z: -280,  yaw: 0.2 },
+  { name: 'Bandera Glass Estate',      x: 1050,  z: -310,  yaw: 0.2 },   // (was 1100, -280: on the Lone Star Farm spur)
   { name: 'Sandy Pier Glass House',    x: 2350,  z: 100,   yaw: 1.0 },
   { name: 'Houston Hobby Villa',       x: 2300,  z: 1080,  yaw: 0.5 },
   { name: 'Galveston Glass Mansion',   x: 2420,  z: 1550,  yaw: 1.3 },
