@@ -24,7 +24,7 @@ const BIG_MAP = ['🗺 BIG', 'KeyM', false, { shiftKey: true }];   // Shift+M = 
 const LAYOUTS = {
   walk: [
     ['E', 'KeyE'], ['🔦', 'KeyF'], ['JUMP', 'Space', true], ['RUN', 'ShiftLeft', 'toggle'],
-    ['MAP', 'KeyM'], BIG_MAP, ['AIR', 'KeyP'], ['🌀', 'KeyG'], ['🎂', 'KeyK'], ['👁 UI', 'KeyU'],
+    ['MAP', 'KeyM'], BIG_MAP, ['AIR', 'KeyP'], ['🌀', 'KeyG'], ['🏃 TAG', 'KeyT'], ['🎂', 'KeyK'], ['👁 UI', 'KeyU'],
   ],
   drive: [
     ['E', 'KeyE'], ['▲', 'KeyW'], ['▼', 'KeyS'], ['BRAKE', 'Space', true],

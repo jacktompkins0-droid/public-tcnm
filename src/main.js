@@ -137,6 +137,7 @@ import { buildSleeperBerth } from './sleeperberth.js';
 import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildTaxi, inTaxiArea } from './taxi.js';
 import { createTaxiMap } from './taximap.js';
+import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
 import { buildFanZone } from './fanzone.js';
 import { TEAMS as COTA_TEAMS } from './cotarace.js';
@@ -8238,6 +8239,12 @@ const timeWarp = createTimeWarp({
   setSky: (m) => weatherFx.setSky(m),
 });
 
+// 🏃 tag (src/tag.js): T on foot opens it. During a round you stay on foot inside the ring.
+const tagGame = createTagGame({
+  scene, camera, player, toast, getMode: () => mode, warm: warmTerrain,
+  isMP: IS_MP, me: { id: MP_SESSION.playerId, name: MP_SESSION.profileName }, remotes: () => remoteAvatars,
+});
+
 let sTapAt = 0;
 let dTapAt = 0;
 window.addEventListener('keydown', (e) => {
@@ -8269,6 +8276,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') { hideCharacterMenu(); charPosing = false; rig.wantDist = 8; }
     return;
   }
+  if (tagGame.onKeyDown(e)) return;   // 🏃 T opens tag; during a round it blocks teleports, rides and resizing
 
   // ⛳ golf owns every key while you're on the course
   if (mode === 'golf') { golfGame.onKeyDown(e.code); return; }
@@ -10377,6 +10385,7 @@ function frame() {
     if (keys.has('KeyA') || keys.has('ArrowLeft')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
     if (keys.has('KeyD') || keys.has('ArrowRight')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
     if (moveDir.lengthSq() > 1) moveDir.normalize();
+    if (tagGame.frozen()) moveDir.set(0, 0, 0);   // 🏃 just tagged: stand still for the count
     player.updateWalk(dt, moveDir.x, moveDir.z, keys.has('Space'), keys.has('ShiftLeft') || keys.has('ShiftRight'));
     arkansasFx.updateElevator(dt, player);
     // are we standing on a train roof? (carried along with it below, after the
@@ -10428,6 +10437,7 @@ function frame() {
     }
   }
 
+  tagGame.update(dt);   // 🏃 the ring, the bot, who is "it"
   if (mode === 'golf') golfGame.update(dt);
   if (mode === 'kart') kartGame.update(dt);
   if (mode === 'car') carGame.update(dt);
@@ -11362,6 +11372,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
+  tag: tagGame,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames
