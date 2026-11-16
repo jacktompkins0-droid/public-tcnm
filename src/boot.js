@@ -100,7 +100,7 @@ function createRoomScreen(hostName) {
         placeholder="Sam&#10;Alex&#10;Riley">${escapeHtml(hostName)}</textarea>
     </label>
     <div class="boot-actions col">
-      <button type="button" class="boot-btn gold" data-act="go">Create room &amp; play</button>
+      <button type="button" class="boot-btn gold" data-act="go">Create room & play</button>
       <button type="button" class="boot-btn ghost" data-act="back">← Back</button>
     </div>
     <p id="mp-err" class="boot-err" hidden></p>
@@ -135,7 +135,7 @@ function joinRoomScreen(profileName) {
         autocomplete="off" spellcheck="false" />
     </label>
     <div class="boot-actions col">
-      <button type="button" class="boot-btn gold" data-act="go">Join &amp; play</button>
+      <button type="button" class="boot-btn gold" data-act="go">Join & play</button>
       <button type="button" class="boot-btn ghost" data-act="back">← Back</button>
     </div>
     <p id="mp-err" class="boot-err" hidden></p>
@@ -190,7 +190,7 @@ function startSolo() {
   window.__TCNM_SESSION__ = { mode: 'solo' };
   hideBoot();
   STATUS('Laying track across four states…');
-  import('./main.js').catch((e) => {
+  import('./main.js').then(() => import('./luggage.js')).then((m) => m.startLuggageTracker()).catch((e) => {
     STATUS('⚠ Could not start the game: ' + (e && e.message ? e.message : e), true);
   });
 }
@@ -207,6 +207,8 @@ async function startMultiplayer(session) {
   STATUS(`Multiplayer room ${session.code} — loading shared world…`);
   try {
     await import('./main.js');
+    const luggage = await import('./luggage.js');
+    luggage.startLuggageTracker();
   } catch (e) {
     STATUS('⚠ Could not start multiplayer: ' + (e && e.message ? e.message : e), true);
   }
@@ -214,7 +216,7 @@ async function startMultiplayer(session) {
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    '&': '&', '<': '<', '>': '>', '"': '"', "'": '&#39;',
   }[c]));
 }
 function escapeAttr(s) {
