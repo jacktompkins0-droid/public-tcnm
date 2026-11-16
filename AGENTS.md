@@ -45,6 +45,10 @@ All in `src/`. A car builder returns
 | Small parts: couplers, underbody, grab irons, steps, louvres, fans, horns | `couplerParts`, `underbodyParts`, `grabParts`, `stepParts`, `louvreParts`, `roofFanParts`, `hornParts` | `gfx/trainkit.js` |
 | A side wall painted as a picture (windows, stripes, numbers, dirt) | `addPaintedSides(group, spec, halfWidth)` | `coachkit.js` |
 
+How trains move (weight, traction, brakes, slack, curves) is in `src/trainphysics.js`, with node tests in
+`dev/test-trainphysics.mjs`; read `docs/train-physics.md` before changing it. A car's weight comes from its kind and
+length; set `kind` (`loco`, `steam`, `tender`, `freight`, `passenger`) or `mass` (kg) on a car that is guessed wrong.
+
 To add a train: pick the builder for its type, choose colours, add it to `ROSTER` in `src/main.js`
 (or the `T` table in `src/stock8.js`) as `{ id, name, desc, color, make: () => [engine, cars…], opts, cruise }`.
 The old way (a list of `B(w, h, d)` boxes merged with `bodyMesh`) is what the overhaul removed. Do
