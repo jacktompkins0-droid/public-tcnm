@@ -1,6 +1,7 @@
 # Train physics
 
-Branch `claude/train-physics`, on top of the ten-car D&S branch (`claude/ds-ten-cars`, PR 14).
+Branch `claude/train-physics`. It was cut from the ten-car D&S branch (`claude/ds-ten-cars`, PR 14); that has since been
+merged into `main`, and this branch is rebased on `main` with the ten-car trains in it.
 
 Trains have weight now. The player's train is driven by a real model of traction, brakes, coupler slack and
 curves; trains the game drives itself keep their timetables and get the look of it. A setting switches the whole
@@ -147,6 +148,9 @@ cruising speed, so **a train you drive is faster flat out than before, and takes
   frames, twice each): Simple 15.3 and 25.1 ms, Realistic 17.0 and 18.1 ms; the game logic alone 2.96 and 3.33 ms
   in Simple against 3.01 and 3.43 ms in Realistic. The physics costs about 0.1 ms; the rest is noise from the
   machine (other games were running on it).
+- **After rebasing on `main`** (which by then had the ten-car trains and tag mode merged): the quick driving run, the
+  wet-rail run and the derailing run gave the same numbers, and two more D&S game days with the physics on ran with no
+  train held and no rescue (nothing nearer than 3.4 m to another train in that run).
 - Console clean in every run.
 
 ## Not tested, or known
