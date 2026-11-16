@@ -181,7 +181,7 @@ export function buildDsRail() {
   const rA = { x: -dA.z, z: dA.x };                 // to the right, looking into town
   const silAt = (a, lat = 0, y = ySil) => [A[0] + dA.x * a + rA.x * lat, y, A[2] + dA.z * a + rA.z * lat];
   const WYE_R = 75, A_S1 = 90, A_S2 = A_S1 + 2 * WYE_R, TAIL = 175;
-  const A_THROAT = A_S2 + 64, A_CURVE = A_THROAT + 46, CURVE_R = 110, CURVE_TURN = 58 * Math.PI / 180, STREET = 200;
+  const A_THROAT = A_S2 + 64, A_CURVE = A_THROAT + 46, CURVE_R = 110, CURVE_TURN = 58 * Math.PI / 180, STREET = 250;
   const silMain = (a0, a1) => { const out = [], n = Math.max(1, Math.round(Math.abs(a1 - a0) / STEP)); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); out.push(silAt(a, 0, lerp(A[1], ySil, sm(0, 70, a)))); } return out; };
   // the two legs of the wye, each from its switch round to the foot of the tail
   const wyeLeg = (aSw, sgn) => { const out = [], n = Math.round(Math.PI / 2 * WYE_R / STEP); for (let i = 0; i <= n; i++) { const t = Math.PI / 2 * i / n; out.push(silAt(aSw + sgn * WYE_R * Math.sin(t), WYE_R * (1 - Math.cos(t)))); } return out; };
