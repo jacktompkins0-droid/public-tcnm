@@ -70,6 +70,14 @@ for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, el
 truck, bus); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
 `setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
 
+## Light aeroplanes
+
+`src/gfx/lightplane.js`: `buildLightPlane({ type, color, accent, ...options })` for every small plane (types `high`, `low`,
+`utility`, `twin`, `biplane`, `jet`, `delta`, `wing`; options for stripes, floats, tanks and so on are listed at the top of
+the file). `src/airports.js` is the list of planes: a new one is one line there. Look at it in
+`dev/lab.html?m=lp&k=<types>&v=q|side|front|rear|top`, or `?m=lp&all=1` for every plane the game makes. Never build a plane
+from boxes.
+
 ## Factories, warehouses, hangars
 
 `src/gfx/shed.js`: `buildShed({ w, d, eave, roof: 'sawtooth' | 'gable' | 'flat', doors, windows, sign })`. The car factory in

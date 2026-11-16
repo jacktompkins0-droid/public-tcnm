@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32, clamp, lerp } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
 import { wedgeGeo } from './shapes.js';
+import { buildRoadCar, roadCarFleet } from './gfx/roadcar.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 10) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -104,22 +105,9 @@ function buildStand(scene, wx, wz, yaw, length, rows, gy, rng) {
   addBlocker(bx, bz, yaw, length / 2 + 1, depth / 2, gy + height);
 }
 
-// a crushable junk car — ONE merged mesh, origin at ground so scale.y flattens it
-function junkCar(color) {
-  const w = 1.9, len = 4.4;
-  const parts = [
-    { geo: B(w, 0.95, len), color, y: 0.95 },
-    { geo: B(w * 0.92, 0.8, len * 0.5), color: 0x3a3f46, y: 1.7, z: -0.2 },
-    { geo: B(w * 0.86, 0.5, len * 0.46), color: 0x6f7886, y: 1.72, z: -0.2 },
-    { geo: B(w, 0.2, 0.5), color: 0x5a4030, y: 1.45, z: len * 0.42 },
-  ];
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    parts.push({ geo: CYL(0.5, 0.5, 0.42, 8), color: DARK, x: sx * (w / 2), y: 0.5, z: sz * (len / 2 - 0.7), rz: Math.PI / 2 });
-  }
-  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
-  m.castShadow = true;
-  return m;
-}
+// a crushable junk car from the shared road vehicle builder (gfx/roadcar.js): a sedan, its origin on the ground so
+// scale.y flattens it
+function junkCar(color) { return buildRoadCar({ type: 'sedan', color, static: true, lod: true }); }
 
 // a monster truck: a Group (body mesh + 4 spinnable wheel meshes), origin at the
 // ground contact so it sits on the floor and pitches about its wheels.
@@ -210,21 +198,12 @@ export function buildMonsterArena(scene) {
   addBlocker(CX - 24, CZ, 0, 6, 8, gy + LIP_Y);
   addBlocker(CX + 24, CZ, 0, 6, 8, gy + LIP_Y);
 
-  // center jump-pile: a junk-car stack + a school bus the trucks soar over
+  // center jump-pile: a yellow bus with two wrecked cars stacked on its roof, which the trucks soar over
+  // (gfx/roadcar.js; the bus is 3.1 m tall, so the wrecks sit on it)
   {
-    const parts = [
-      // school bus
-      { geo: B(3.0, 2.4, 9.0), color: 0xf2b800, x: CX, y: gy + 1.2, z: CZ - 1 },
-      { geo: B(3.04, 0.7, 9.04), color: 0x2a2a2e, x: CX, y: gy + 2.2, z: CZ - 1 },
-      { geo: B(3.06, 1.0, 7.2), color: 0x8fd0e6, x: CX, y: gy + 1.5, z: CZ - 1 }, // windows
-      // stacked wrecks on top
-      { geo: B(2.0, 1.2, 4.4), color: 0x9e3b2e, x: CX - 0.5, y: gy + 3.0, z: CZ + 2.0, ry: 0.3 },
-      { geo: B(2.0, 1.1, 4.2), color: 0x356a8a, x: CX + 0.6, y: gy + 4.0, z: CZ + 1.4, ry: -0.4 },
-    ];
-    // bus wheels
-    for (const sx of [-1, 1]) for (const bz of [-3, 3]) parts.push({ geo: CYL(0.6, 0.6, 0.45, 8), color: DARK, x: CX + sx * 1.5, y: gy + 0.6, z: CZ - 1 + bz, rz: Math.PI / 2 });
-    scene.add(staticMesh(parts));
-    addBlocker(CX, CZ, 0, 2.4, 5.0, gy + 4.5);
+    scene.add(roadCarFleet('bus', [{ x: CX, y: gy, z: CZ - 1, yaw: 0, color: 0xf2b800 }]));
+    scene.add(roadCarFleet('sedan', [{ x: CX - 0.2, y: gy + 3.12, z: CZ + 1.4, yaw: 0.3, color: 0x9e3b2e }, { x: CX + 0.2, y: gy + 3.12, z: CZ - 3.6, yaw: -0.4 + Math.PI, color: 0x356a8a }]));
+    addBlocker(CX, CZ - 1, 0, 1.5, 5.6, gy + 4.6);
   }
 
   // crush lane: a row of cars (south of the jump lane) the crusher truck flattens
