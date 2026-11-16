@@ -1525,6 +1525,10 @@ export function updateTerrainStream(x, z) {
   }
 }
 
+// for the ground cover and the ground maps (gfx/groundcover.js, gfx/groundmap.js)
+export { zoneColor as groundColorAt, nearestTrack as nearestTrackAt };
+export function terrainGroup() { return stream ? stream.group : null; }
+
 // Build the tiles under a teleport right away so you don't fall into a hole.
 export function warmTerrain(x, z) {
   if (!stream) return;

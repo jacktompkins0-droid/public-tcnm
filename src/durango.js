@@ -8,7 +8,7 @@ import { createSpeeders, TURNTABLE_R, STALL_FROM, STALL_TO } from './dsspeeders.
 import { buildDsTowns } from './dstowns.js';
 import * as K from './gfx/oldwest.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
-import { makeWaterMaterial } from './gfx/water.js';
+import { makeWaterMaterial, riverFlowMaterial, addRiverFlow } from './gfx/water.js';
 import { heightAt, meshHeightAt, addBlocker, resolveBlockers, addInterior, addTerrainHole } from './world.js';
 import { buildDsMineRide } from './dsmine.js';
 
@@ -614,7 +614,7 @@ function buildDsRiverFx(scene, rv) {
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setIndex(idx);
     g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, water);
+    const m = new THREE.Mesh(addRiverFlow(g), riverFlowMaterial(water));   // ripples run downstream, faster where it is steep
     m.receiveShadow = true;
     scene.add(m);
     return m;

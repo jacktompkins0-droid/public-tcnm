@@ -159,6 +159,18 @@ export function broadleafGeometry(seed = 1, { height = 3.2, spread = 3.4, dark =
   return merge(geos);
 }
 
+// --- a stone for the ground cover (gfx/groundcover.js): half a metre across, lumpy, sunk a little ---
+export function rockGeometry(seed = 5) {
+  const g = blob(0.5, 1, seed, 0.62, 0.36);
+  g.translate(0, 0.14, 0);
+  paint(g, (x, y, z, nx, ny) => {
+    const n = noise3(x * 3.1 + seed, y * 3.1, z * 3.1), m = noise3(x * 9.0, y * 9.0 + seed, z * 9.0);
+    return _c.setRGB(1, 0.98, 0.95).multiplyScalar(0.62 + 0.3 * n + 0.14 * m + 0.14 * ny);
+  });
+  g.computeBoundingSphere();
+  return g;
+}
+
 // --- shared material: wind + per-instance tint --------------------------------
 export const TREE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
 TREE_MAT.envMapIntensity = 0.55;

@@ -3,7 +3,7 @@
 // The terrain already carves the riverbed and dips the bay floor (world.js);
 // this module only adds water surfaces and the floating/standing things.
 import * as THREE from 'three';
-import { makeWaterMaterial } from './gfx/water.js';
+import { makeWaterMaterial, riverFlowMaterial, addRiverFlow } from './gfx/water.js';
 import { buildGantryCrane } from './gfx/crane.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { SITES } from './route.js';
@@ -60,7 +60,7 @@ export function buildRiverAndBay(scene, riverTrack) {
   geo.setAttribute('normal', new THREE.BufferAttribute(norms, 3));
   geo.setIndex(idx);
   geo.computeBoundingSphere();
-  const riverMesh = new THREE.Mesh(geo, WATER_MAT);
+  const riverMesh = new THREE.Mesh(addRiverFlow(geo), riverFlowMaterial(WATER_MAT));   // ripples run downstream
   riverMesh.receiveShadow = true;
   scene.add(riverMesh);
 
