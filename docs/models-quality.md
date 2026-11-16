@@ -246,13 +246,86 @@ side runs from 25 to 108 m, Bandera Regional has hollows 5 to 13 m deep north an
 hilltop field has a mountain against one corner. Each needs its own box in `FIELD_LEVELS`, checked against the
 railways and water beside it.
 
-### 6. What is left
+### 6. Light aircraft (second job, branch `claude/models-quality-2`): done
 
-Everything else in table B, in that order. The next two, with the builder each should use:
+New shared builder **`src/gfx/lightplane.js`**: `buildLightPlane({ type, color, accent, ...options })` returns
+`{ group, prop, props }` as the old builders did. Types, each patterned on real light aircraft of its kind and at
+real size: `high` (four-seat high-wing single, 8.3 m long, 11 m span, struts, fixed gear), `low` (low-wing single,
+7.4 m, dihedral), `utility` (big single turboprop with a cargo pod, 11.5 m), `twin` (high-wing twin turboprop,
+14.5 m), `biplane` (open-cockpit radial biplane on a tailwheel, 7.6 m), `jet` (light business jet, 12.9 m: swept
+wing, T-tail, two rear engines), `delta` (needle-nosed delta, 24 m) and `wing` (flying wing). Each has a lofted
+fuselage, airfoil wings and tail, a clear cabin with seats and a panel inside, a propeller with a spinner and
+twisted blades, gear with wheel pants or floats, a beacon. Options paint stripes, tips, a checker or rainbow band,
+crosses, a light bar, a belly tank, spray bars, floats, a tailwheel. Bodies of one type and paint share geometry.
+`gfx/airliner.js` now exports its `wingPanel`, `tint`, `mergeColored` and `enginePod` for it.
 
-1. The country airfields' aeroplanes, terminal and the Air Depot (`airports.js`): a light-aircraft builder is
-   needed (not `gfx/airliner.js`, which is for jets); the Air Depot can use `buildShed` with `open`.
-2. New York's Grand Central and Penn Station, and Houston Union Station: a station hall builder is still to be
-   written.
+All 59 planes in `src/airports.js` (3 branded jets, 44 in the catalogue, 15 to buy or win) are now one-line calls
+to it; the file went from about 1,730 lines to about 800. Names, cruise speeds, the propeller hand-back, the
+brand on the jets' fins and the nav lights (`attachPlaneLights` measures the body) work as before.
 
-Also left from table A: the Durango bus and the one-off props listed above.
+| Model lab | Before | After |
+|---|---|---|
+| Triangles, 48 planes / all 59 | 30,890 (about 640 each) | 143,476 for 59 (about 2,430 each) |
+| Meshes per plane | 1.7 | 2.5 (body, glass, propellers) |
+
+Triangles went up about four times, about 11 MB more geometry if every one of the 59 is built at once.
+
+**The Air Depot** (in `airports.js`) had 44 planes on an 8 m by 10 m grid inside a 92 m hangar; at real size their
+wings crossed. The hangar is now `buildShed` (open toward the flight line, lit windows), the apron is 216 m wide,
+and the planes stand in four rows of ten at 21 m spacing with the four largest spots inside the hangar. The
+hangar floor, flight line and runway are registered as standing surfaces.
+
+Checked: the lab (all 59, by type, close up, from behind, on floats); in the game at Bandera Regional by day and
+night and at the Air Depot; a plane taken up with `startManualFlight` (the game went into flight mode with the
+new model). Pictures: `img/models/planes-before.jpg`, `planes-after-1.jpg`, `planes-after-2.jpg`, `lp-types.jpg`,
+`lp-a.jpg`, `lp-c.jpg`, `lp-bandera-gate.jpg`, `lp-depot-top.jpg`, `final-bandera-day.jpg`, `final-bandera-night.jpg`.
+
+Not checked: flying each type by hand, take-off and landing, the ambient traffic planes in the air, bought planes
+arriving at the depot, the seaplanes on water. Known: taking a plane other than the first from an airfield puts
+it at the gate on top of the one already standing there (that placing is in `main.js` and was the same before,
+but the bigger models make it plain). The "Concorde" is 24 m, not the real 62 m, so that it fits the fields.
+
+### 7. The three other uneven airfields: looked into, none could be levelled the Aspen way
+
+Heights were measured on a 20 m grid over each field, with every railway within 10 m marked.
+
+- **Telluride Mesa Strip**: a railway runs in a gorge 26 to 28 m below the field, diagonally under the apron and
+  the runway's south end. Levelling would bury it. The strip needs moving. Two rail-free sites were found by
+  scanning: (-4800, -1600), on a mesa 400 m north at about 100 m with 14 m of relief (but 250 m from Jack's road
+  and the Durango & Silverton line, which another session is changing), and the plain about 1 km south around
+  (-4900, -3000), 5 m of relief. Not moved: it is the owner's call where the airfield goes.
+- **Bandera Regional**: the hollows are a railway's own cuttings. A line passes under the runway in a tunnel
+  (rail 16.5 m below the field) and comes up either side; the land shaping rightly keeps those cuttings open, so a
+  `FIELD_LEVELS` box was tried and had no effect (taken out again). The runway and apron slabs bridge the cuttings.
+  Fixing it means moving the field or that line.
+- **Jack's hilltop field**: the runway, apron, hangar, tower and terminal already stand on level ground (within
+  1 m); the mountain starts beyond the terminal. Nothing needed, nothing changed.
+
+Pictures: `img/models/lvl-bandera-before-plan.jpg`, `lvl-telluride-before-south.jpg`, `lvl-jack-before-south.jpg`.
+
+### 8. Monster arena props
+
+The five crush-lane cars and the jump pile (a yellow bus with two wrecks on its roof) come from `gfx/roadcar.js`
+(the cars still flatten when the crusher runs over them: the group is scaled). Looked at once by day.
+
+### 9. Last load, and a console error seen on some loads
+
+After the final rebase the game was loaded again: 240 shader programs, none failing, no console errors, frame
+step 15 ms at Bandera Regional (one reading; other sessions were idle by then, so it is not a comparison).
+On three of the six loads before that, one frame at start-up logged `THREE.WebGLProgram: Shader Error ... VALIDATE_STATUS
+false` with an empty log and `Cannot read properties of null (reading 'trim')`, after which the game ran and drew
+normally. The identical code then loaded clean, and one load of plain `main` was clean. An empty program log is
+what the browser gives when the graphics context is in trouble, and the test page was running off screen with
+the machine under load, so it is probably not a shader in this branch; but it was not seen on `main`, so it is
+recorded here rather than ruled out.
+
+### 10. What is left
+
+- Table B from rank 4 down (New York's stations and harbour, Houston Union Station and port, the Hill Country
+  towns, the line-side towns, the four factories, the film set, Telluride, the coast, the ski towns, Wimberley,
+  Fort Sentinel, and the rest). A station hall builder is still to be written. None of these was started in this
+  job: the aircraft and the airfield findings took the session.
+- The country airfields' walk-in terminal with its shops and box clerks, and the Aspen lodge.
+- Table A: the Durango bus (not touched: the Durango files are another session's), the salt works dump truck, the
+  Gruene vintage pickup, the museum and army trucks, the film-set trailer.
+- Telluride Mesa Strip and Bandera Regional need moving off their railways (section 7).
