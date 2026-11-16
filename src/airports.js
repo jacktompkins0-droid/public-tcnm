@@ -10,6 +10,10 @@ import { heightAt, addWalkable, addBlocker } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { roadCarFleet } from './gfx/roadcar.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
+import { buildShed, buildControlTower } from './gfx/shed.js';
+import { groundMaterial, GROUND_TILE } from './gfx/city.js';
+import { makeRig, dressRig } from './gfx/human.js';
+import { addNightWindow } from './nightlife.js';
 
 // --- shared palette & helpers ------------------------------------------------
 const ASPHALT = 0x33343a;
@@ -1197,28 +1201,9 @@ function airportParts() {
   // windsock pole
   parts.push({ geo: B(0.9 * S, 0.5, 0.9 * S), color: CONCRETE, x: -11 * S, y: 0.25, z: 30 * S });
   parts.push({ geo: C(0.12, 8.5, 8), color: SILVER, x: -11 * S, y: 4.5, z: 30 * S });
-  // control tower (taller on the big field)
-  const TX = 40 * S, TZ = -22 * S;
-  for (const lx of [-1.6, 1.6]) {
-    for (const lz of [-1.6, 1.6]) {
-      parts.push({ geo: B(0.4, 11, 0.4), color: STEEL, x: TX + lx, y: 5.5, z: TZ + lz });
-    }
-  }
-  parts.push({ geo: B(5.4, 0.35, 5.4), color: DARK, x: TX, y: 11.2, z: TZ });
-  parts.push({ geo: B(4.4, 1.2, 4.4), color: CREAM, x: TX, y: 12.0, z: TZ });
-  parts.push({ geo: taperBoxGeo(4.4, 4.4, 5.0, 5.0, 1.4), color: GLASS, x: TX, y: 13.4, z: TZ });
-  parts.push({ geo: taperBoxGeo(5.2, 5.2, 4.0, 4.0, 0.45), color: DARK, x: TX, y: 14.3, z: TZ });
-  parts.push({ geo: C(0.06, 2.0, 6), color: SILVER, x: TX, y: 15.4, z: TZ });
-  parts.push({ geo: B(0.28, 0.28, 0.28), color: 0xd1342a, x: TX, y: 16.5, z: TZ });
-  // big open hangar
-  const HX = 42 * S, HZ = 0;
-  parts.push({ geo: B(16 * S, 0.35, 18 * S), color: 0x7e8084, x: HX, y: 0.15, z: HZ });
-  parts.push({ geo: B(15 * S, 7.0, 0.6), color: HANGAR_RED, x: HX, y: 3.5, z: HZ + 9 * S });
-  parts.push({ geo: B(15 * S, 7.0, 0.6), color: HANGAR_RED, x: HX, y: 3.5, z: HZ - 9 * S });
-  parts.push({ geo: B(0.6, 7.0, 19 * S), color: HANGAR_RED, x: HX + 8 * S, y: 3.5, z: HZ });
-  parts.push({ geo: roofGeo(20 * S, 5.5, 16 * S, 10), color: SILVER, x: HX, y: 7.0, z: HZ, ry: Math.PI / 2 });
-  parts.push({ geo: B(2.0, 2.0, 2.0), color: 0x8a6543, x: HX + 4, y: 1.2, z: HZ + 6 });
-  parts.push({ geo: B(1.4, 1.4, 1.4), color: 0xa07b50, x: HX + 2, y: 0.9, z: HZ + 7 });
+  // (the control tower and the hangar are built in buildAirports from gfx/shed.js)
+  parts.push({ geo: B(2.0, 2.0, 2.0), color: 0x8a6543, x: 42 * S + 4, y: 1.3, z: 6 });
+  parts.push({ geo: B(1.4, 1.4, 1.4), color: 0xa07b50, x: 42 * S + 2, y: 1.0, z: 7 });
   // fuel drums
   parts.push({ geo: C(0.7, 1.6, 10), color: DRUM_RED, x: 32 * S, y: 0.8, z: -16 * S });
   parts.push({ geo: C(0.7, 1.6, 10), color: SILVER, x: 33.5 * S, y: 0.8, z: -16.5 * S });
@@ -1451,6 +1436,24 @@ export function buildAirports(scene, airports) {
     field.matrixAutoUpdate = false;
     field.updateMatrix();
     scene.add(field);
+    // the runway and apron surfaces: real asphalt and concrete (gfx/city.js) laid on the slabs
+    for (const [lx, lz, w, d, kind, tint] of [[0, 0, 14 * S, 90 * S, 'asphalt', 0x55585e], [9 * S, 0, 5 * S, 10 * S, 'paving', 0xa9aaa6], [24 * S, 0, 22 * S, 28 * S, 'paving', 0xa9aaa6]]) {
+      const g = new THREE.PlaneGeometry(w, d, Math.ceil(w / 12), Math.ceil(d / 12)); g.rotateX(-Math.PI / 2); g.translate(lx, 0.256, lz);
+      const P = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(P.count * 3), c = new THREE.Color(tint);
+      for (let k = 0; k < P.count; k++) { uv.setXY(k, P.getX(k) / GROUND_TILE[kind], P.getZ(k) / GROUND_TILE[kind]); col.set([c.r, c.g, c.b], k * 3); }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.Mesh(g, groundMaterial(kind)); m.receiveShadow = true; m.position.set(ap.x, gy, ap.z); m.rotation.y = yaw; scene.add(m);
+    }
+    // the hangar: a steel-framed shed open toward the apron, doors slid back; the control tower
+    {
+      const shed = buildShed({ w: 16 * S, d: 18 * S, eave: 7, roof: 'gable', rise: 5, bay: 6, wall: HANGAR_RED, trim: 0xe4e2da, roofColor: 0xc9ced3, plinth: 0.3, open: 'left', seed: 40 + i, windows: { sill: 4.2, h: 1.4 } });
+      const [hx, hz] = lw(ap.x, ap.z, yaw, 42 * S, 0);
+      shed.group.position.set(hx, gy, hz); shed.group.rotation.y = yaw; scene.add(shed.group);
+      for (const l of shed.lights) { const [x, z] = lw(hx, hz, yaw, l.x, l.z); addNightWindow(x, gy + l.y, z, yaw + l.yaw, l.w, l.h, 0xffe2b0); }
+      const tower = buildControlTower({ h: 11 });
+      const [tx, tz] = lw(ap.x, ap.z, yaw, 40 * S, -22 * S);
+      tower.group.position.set(tx, gy + 0.2, tz); tower.group.rotation.y = yaw - Math.PI / 2; scene.add(tower.group);
+    }
 
     // solid ground under the WHOLE field — runway, hangar, terminal, and tower
     if (ap.earth) {
@@ -1485,7 +1488,8 @@ export function buildAirports(scene, airports) {
     const [bwx, bwz] = lw(ap.x, ap.z, yaw, 42 * S + 8 * S, 0);
     addBlocker(bwx, bwz, yaw, 0.4, 9.5 * S, gy + 7);
     const [twx, twz] = lw(ap.x, ap.z, yaw, 40 * S, -22 * S);
-    addBlocker(twx, twz, yaw, 2.4, 2.4, gy + 14);
+    addBlocker(twx, twz, yaw, 2.2, 2.2, gy + 16);
+    { const [ux, uz] = lw(ap.x, ap.z, yaw, 40 * S - 2.6, -22 * S); addBlocker(ux, uz, yaw, 2.2, 2.7, gy + 3.3); }   // the hut at its foot
     const [dmx, dmz] = lw(ap.x, ap.z, yaw, 33 * S, -16.5 * S);
     addBlocker(dmx, dmz, yaw, 2.5, 2.2, gy + 1.8);
 
@@ -1546,17 +1550,8 @@ export function buildAirports(scene, airports) {
     });
 
     // the pilot: a friendly crew member by the gate who books your flight
-    const pilot = staticMesh([
-      { geo: B(0.32, 0.8, 0.36), color: 0x35415c, y: 0.78 },                 // legs
-      { geo: B(0.84, 1.0, 0.46), color: 0xffffff, y: 1.78 },                 // white shirt
-      { geo: B(0.9, 0.5, 0.5), color: 0xff8c1a, y: 1.62 },                   // hi-vis vest
-      { geo: B(0.26, 0.85, 0.3), color: 0xffffff, x: -0.55, y: 1.7 },        // arms
-      { geo: B(0.26, 0.85, 0.3), color: 0xffffff, x: 0.55, y: 1.7 },
-      { geo: B(0.62, 0.58, 0.58), color: 0xf0c49a, y: 2.6 },                 // head
-      { geo: B(0.66, 0.24, 0.62), color: 0x1d3f8f, y: 2.95 },                // pilot cap
-      { geo: B(0.7, 0.1, 0.3), color: 0x1d3f8f, y: 2.84, z: 0.44 },          // brim
-      { geo: B(0.5, 0.36, 0.06), color: 0xead9b0, y: 1.9, z: 0.3, rx: -0.4 },// clipboard
-    ]);
+    const pilot = new THREE.Group();
+    { const rig = makeRig(); dressRig(rig, { shirt: 0xffffff, pants: 0x232a3c, skin: [0xf0c49a, 0xa9744f, 0xe0b184][i % 3], shoes: 0x1a1a1e, hatStyle: 'cap', hatColor: 0x1d3f8f, hair: 0x2a2018 }); pilot.add(rig.root); pilot.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
     const [cwx, cwz] = lw(ap.x, ap.z, yaw, 20 * S, -8 * S);
     pilot.position.set(cwx, gy + 0.26, cwz);
     pilot.rotation.y = yaw + Math.PI / 2;

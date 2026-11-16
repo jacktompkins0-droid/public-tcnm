@@ -191,12 +191,47 @@ No console errors. Pictures: `img/models/scud-before-top.jpg`, `scud-before-stre
 at). Known: the staff car park has no drive joining it to a road; the cypresses and hedges are still cones and
 boxes; you cannot walk into the works. Frame time not compared (same reason as above).
 
-### 4. What is left
+### 4. Country airfields: hangar, control tower, pavements, pilot (rank B3, buildings done; planes not)
+
+`gfx/shed.js` gained two things: `open: '<side>'` on `buildShed` (that wall is left out, the hall is hollow, the
+door leaves stand slid back: a hangar) and `buildControlTower({ h })` (a hut, a round concrete shaft, a walkway
+with a rail, a leaning glass cab, a roof with aerials). In `airports.js`, at every country airfield:
+
+- the three-wall red box with an arched lid is now a steel-framed hangar from `buildShed` (48 m by 54 m, gable
+  roof, open toward the apron, window strips, windows lit at night); same floor, same wall blockers;
+- the cab on four stilts is now `buildControlTower`; its blocker follows the shaft and the hut;
+- the runway, taxiway and apron have real asphalt and concrete surfaces (`groundMaterial`) laid on the old slabs;
+- the pilot by the gate is a real figure from `gfx/human.js` (white shirt, dark trousers, cap) in place of nine boxes.
+
+| View at Bandera Regional (same camera, same base build) | Before | After |
+|---|---|---|
+| From above: draw calls / triangles | 920 / 3,711,810 | 970 / 3,759,056 |
+| Hangar from the apron | 805 / 3,242,546 | 805 / 3,226,908 |
+| Tower | 786 / 3,532,176 | 810 / 3,550,177 |
+
+Each airfield costs about 6 more draw calls (hangar 2, tower 2, three pavements, less the old single mesh's
+parts) and one figure. No console errors on three loads, the last on the newest `main`. Pictures:
+`img/models/air-before-*.jpg`, `air-after-*.jpg`, `air-after-pilot.jpg`, `air-night-top.jpg`, `air-aspen-top.jpg`.
+
+Looked at: Bandera Regional by day and night, Aspen by day. Not looked at: the other airfields (same code), the
+figure close up, walking into the hangar.
+
+Known, and not from this change:
+- **Aspen / Sardy Field stands half inside a hill**: the land is not levelled there, so the tower shows only its
+  cab and one side of the hangar is buried (the old tower and hangar were buried the same way). It needs the
+  land levelled as the big airports have (`airfieldBlend` in `world.js`).
+- On a build without commit 873fc3f ("Stop far objects vanishing for good"), a small separate thing such as the
+  tower disappeared after the player went more than about 2.4 km away and came back. `main` has that fix.
+
+Not converted here: the forty or so box aeroplanes (they need a light-aircraft builder), the walk-in terminal
+with its shops and box clerks, the Aspen lodge, the Air Depot hangar, the fuel drums and windsock.
+
+### 5. What is left
 
 Everything else in table B, in that order. The next two, with the builder each should use:
 
-1. The three country airfields (`airports.js`): `buildShed` with a gable roof for the hangars; the box
-   planes need a light-aircraft builder (not `gfx/airliner.js`, which is for jets).
+1. The country airfields' aeroplanes, terminal and the Air Depot (`airports.js`): a light-aircraft builder is
+   needed (not `gfx/airliner.js`, which is for jets); the Air Depot can use `buildShed` with `open`.
 2. New York's Grand Central and Penn Station, and Houston Union Station: a station hall builder is still to be
    written.
 

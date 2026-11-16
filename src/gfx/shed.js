@@ -10,6 +10,7 @@
 //   doors: [{ side: 'front' | 'back' | 'left' | 'right', at, w, h, kind: 'roller' | 'glass' | 'dock' }]  (at: metres from the middle of that wall)
 //   windows: { sill, h }   a strip of windows on every wall (left out where a door is)
 //   sign: { side, at, y, w, h, color, disc }   a plain coloured panel with a disc (the game's own emblem, no lettering)
+//   open: 'left' | ...   that wall is left out and the hall is hollow, with its doors slid back (a hangar)
 //   lights: where a wall lamp or lit window is, in the group's own coordinates: { x, y, z, yaw, w, h }
 // Everything is merged into two meshes (the structure and the glass).
 import * as THREE from 'three';
@@ -28,7 +29,7 @@ function triGeo(x0, y0, x1, y1, x2, y2, t = 0.2) {
 
 export function buildShed(o = {}) {
   const { w = 48, d = 24, eave = 9, roof = 'sawtooth', teeth = Math.max(2, Math.round(w / 9)), bay = 6, wall = 0xe6e8ea, trim = 0x4a5057, roofColor = 0xc9ced3,
-    doors = [], windows = { sill: 5.2, h: 1.8 }, sign = null, seed = 1, plinth = 0.7, rise = 3.2 } = o;
+    doors = [], windows = { sill: 5.2, h: 1.8 }, sign = null, seed = 1, plinth = 0.7, rise = 3.2, open = null } = o;
   const rng = mulberry32(seed);
   const parts = [], glass = [], lights = [];
   const P = (geo, color, x, y, z, r = {}) => parts.push({ geo, color, x, y, z, ...r });
@@ -43,12 +44,23 @@ export function buildShed(o = {}) {
   // a box on a wall: wide along the wall, tall, thick outward
   const onWall = (W, list, color, u, y, n, bw, bh, bt) => { const [x, yy, z] = W.at(u, n, y); list.push({ geo: B(bw, bh, bt), color, x, y: yy, z, ry: W.yaw }); };
 
-  // the hall itself, on its plinth (the plinth goes well into the ground, for sloping sites)
-  P(B(w, eave, d), wall, 0, eave / 2, 0);
+  // the hall itself, on its plinth (the plinth goes well into the ground, for sloping sites).
+  // open: that whole wall is left out and the hall is hollow (a hangar): thin walls, the floor is the plinth's top.
+  if (!open) P(B(w, eave, d), wall, 0, eave / 2, 0);
+  else {
+    if (open !== 'front') P(B(w, eave, 0.3), wall, 0, eave / 2, hd - 0.15); if (open !== 'back') P(B(w, eave, 0.3), wall, 0, eave / 2, -hd + 0.15);
+    if (open !== 'right') P(B(0.3, eave, d), wall, hw - 0.15, eave / 2, 0); if (open !== 'left') P(B(0.3, eave, d), wall, -hw + 0.15, eave / 2, 0);
+  }
   P(B(w + 0.24, plinth + 2.4, d + 0.24), CONC, 0, plinth / 2 - 1.2, 0);
 
   for (const [side, W] of Object.entries(WALLS)) {
     const mine = doors.filter((dr) => dr.side === side), nb = Math.max(1, Math.round(W.len / bay)), step = W.len / nb;
+    if (side === open) {                                   // the open side: a deep header beam, end columns, the door leaves slid back
+      onWall(W, parts, trim, 0, eave - 0.6, 0.1, W.len + 0.4, 1.2, 0.3);
+      for (const k of [-1, 1]) { onWall(W, parts, trim, k * W.len / 2, eave / 2, 0.06, 0.5, eave, 0.3); for (let j = 0; j < 2; j++) onWall(W, parts, j ? 0xd9dcdf : wall, k * (W.len / 2 - W.len / 12 - j * 0.6), (eave - 1.2) / 2, 0.3 + j * 0.22, W.len / 6, eave - 1.2, 0.14); }
+      onWall(W, parts, STEEL, 0, 0.04 + plinth, 0.5, W.len, 0.06, 0.5);                                                // the door track
+      continue;
+    }
     const blocked = (u0, u1, y0, y1) => mine.some((dr) => u1 > dr.at - dr.w / 2 - 0.5 && u0 < dr.at + dr.w / 2 + 0.5 && y0 < (dr.kind === 'dock' ? 1.2 : 0) + dr.h + 0.5 && y1 > 0);
     // columns, and a downpipe on every other one
     for (let i = 0; i <= nb; i++) {
@@ -136,4 +148,29 @@ export function buildShed(o = {}) {
   const body = new THREE.Mesh(mergeParts(parts), PART_MAT); body.castShadow = true; body.receiveShadow = true; group.add(body);
   if (glass.length) group.add(new THREE.Mesh(mergeParts(glass), SHED_GLASS));
   return { group, lights, top, footprint: { halfW: hw + 0.3, halfD: hd + 0.3 } };
+}
+
+// a small airfield's control tower: a hut at the foot, a round concrete shaft, a walkway with a rail, a glass cab
+// that leans out, a roof with aerials and a mast. h = the height of the cab's floor. Origin at the foot.
+export function buildControlTower({ h = 11, color = 0xd9d6cc, trim = 0x4a5057 } = {}) {
+  const parts = [], glass = [];
+  const P = (geo, c, x, y, z, r = {}) => parts.push({ geo, color: c, x, y, z, ...r });
+  const cyl = (rt, rb, hh, seg = 20) => new THREE.CylinderGeometry(rt, rb, hh, seg);
+  P(cyl(1.7, 1.9, h, 24), color, 0, h / 2, 0);
+  P(B(5.2, 3.0, 4.2), color, 0, 1.5, 2.6); P(B(5.5, 0.25, 4.5), trim, 0, 3.1, 2.6); P(B(1.0, 2.1, 0.1), trim, 1.2, 1.05, 4.72); P(B(1.6, 1.0, 0.1), GLASS, -1.0, 1.7, 4.72);   // the hut, its door and window
+  for (let y = 3.5; y < h - 1.5; y += 2.6) P(B(0.5, 0.9, 0.1), GLASS, 0, y, -1.82);                             // stair windows
+  P(cyl(3.5, 2.0, 0.9, 24), color, 0, h - 0.45, 0); P(cyl(3.7, 3.7, 0.16, 24), trim, 0, h + 0.08, 0);          // the flare under the cab, the walkway
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; P(cyl(0.035, 0.035, 1.05, 6), trim, Math.sin(a) * 3.6, h + 0.68, Math.cos(a) * 3.6); }
+  { const rail = new THREE.TorusGeometry(3.6, 0.04, 6, 36); rail.rotateX(Math.PI / 2); P(rail, trim, 0, h + 1.2, 0); const mid = new THREE.TorusGeometry(3.6, 0.025, 6, 36); mid.rotateX(Math.PI / 2); P(mid, trim, 0, h + 0.7, 0); }
+  P(cyl(2.5, 2.5, 0.9, 24), color, 0, h + 0.6, 0);                                                                // the sill under the glass
+  glass.push({ geo: cyl(3.0, 2.5, 2.0, 24), color: GLASS, x: 0, y: h + 2.05, z: 0 });
+  for (let k = 0; k < 8; k++) { const a = (k + 0.5) / 8 * Math.PI * 2, lean = Math.atan2(0.5, 2.0); P(cyl(0.06, 0.06, Math.hypot(2.0, 0.5), 6), trim, Math.sin(a) * 2.77, h + 2.05, Math.cos(a) * 2.77, { rx: Math.cos(a) * lean, rz: -Math.sin(a) * lean }); }
+  P(cyl(1.9, 1.9, 0.9, 16), 0x3a3f45, 0, h + 1.5, 0);                                                             // the desks inside
+  P(cyl(3.4, 3.2, 0.3, 24), trim, 0, h + 3.2, 0); P(cyl(2.6, 3.3, 0.35, 24), color, 0, h + 3.5, 0);              // the roof
+  P(cyl(0.06, 0.08, 2.2, 8), STEEL, 0, h + 4.75, 0); P(cyl(0.03, 0.03, 1.6, 6), STEEL, 1.2, h + 4.4, 0.6); P(cyl(0.03, 0.03, 1.2, 6), STEEL, -1.0, h + 4.2, -0.9);
+  P(B(0.9, 0.5, 0.12), STEEL, -1.4, h + 4.0, 1.0, { ry: 0.6 });                                                   // a radar plate
+  const group = new THREE.Group();
+  const body = new THREE.Mesh(mergeParts(parts), PART_MAT); body.castShadow = true; group.add(body);
+  group.add(new THREE.Mesh(mergeParts(glass), SHED_GLASS));
+  return { group, top: h + 5.85 };
 }
