@@ -1,6 +1,6 @@
 // cars.js — DRIVABLE STREET CARS. A handful of cars sit parked along the
 // highway — a bright "#1" racer and a row of wedge-nosed supercars outside
-// Scuderia Motors. Walk up in walk mode, press E to get in, and actually DRIVE
+// Scuderia Ferrari. Walk up in walk mode, press E to get in, and actually DRIVE
 // on the road network with forgiving, kid-friendly arcade physics. Press E
 // again to get out and the car stays parked wherever you left it (GTA-style).
 //

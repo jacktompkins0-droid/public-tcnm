@@ -170,14 +170,34 @@ the hall's own triangle count was not measured separately.) No console errors. P
 `factory-after-street.jpg`, `factory-after-front.jpg`, `factory-after-east.jpg`, `factory-night-top.jpg`.
 Known: one box truck stands in front of a dock rather than backed up to it; you cannot walk into the hall.
 
-### 3. What is left
+### 3. Scuderia (rank B2, done; renamed Scuderia Ferrari at the owner's request)
 
-Everything else in table B, in that order. The next three, with the builder each should use:
+`scuderia.js`: the red box hall is now `buildShed` (26 m by 15 m, three saw-teeth, rosso walls with white
+steelwork, a glazed entrance under a canopy, roller doors on the west and back walls, a window strip, lit
+windows at night), with the tricolore band and the lettered board over the entrance. New: a paved forecourt
+from the doors to the test strip (`groundMaterial('paving')`, laid on the lawn), and an asphalt staff car park
+east of the showroom with six marked bays and five cars (only built if no rail is within 16 m). Kept as they
+were: the glass showroom (its four cars were already replaced), the test strip, the pylon, hedges and cypresses.
+The blocker is the same footprint. Signs, the map name and the loading message now say Scuderia Ferrari; the
+place keeps its old discovery key, so players who had found it still have it (one wiring line in `main.js`).
 
-1. Scuderia Motors (`scuderia.js`): `buildShed` for the works, the existing glass showroom kept.
-2. The three country airfields (`airports.js`): `buildShed` with a gable roof for the hangars; the box
+| View (same camera, same load settings) | Before | After |
+|---|---|---|
+| From above: draw calls / triangles | 930 / 3,469,080 | 940 / 3,477,614 |
+| From the test strip at eye height | 1,137 / 3,733,912 | 1,145 / 3,741,422 |
+
+No console errors. Pictures: `img/models/scud-before-top.jpg`, `scud-before-street.jpg`, `scud-after-top.jpg`,
+`scud-after-street.jpg`, `scud-after-east.jpg`, `scud-night-top.jpg` (the night picture was saved but not looked
+at). Known: the staff car park has no drive joining it to a road; the cypresses and hedges are still cones and
+boxes; you cannot walk into the works. Frame time not compared (same reason as above).
+
+### 4. What is left
+
+Everything else in table B, in that order. The next two, with the builder each should use:
+
+1. The three country airfields (`airports.js`): `buildShed` with a gable roof for the hangars; the box
    planes need a light-aircraft builder (not `gfx/airliner.js`, which is for jets).
-3. New York's Grand Central and Penn Station, and Houston Union Station: a station hall builder is still to be
+2. New York's Grand Central and Penn Station, and Houston Union Station: a station hall builder is still to be
    written.
 
 Also left from table A: the Durango bus and the one-off props listed above.

@@ -1,17 +1,20 @@
-// scuderia.js — SCUDERIA MOTORS: an Italian-style supercar works (the game's own make) on the Texas
+// scuderia.js — SCUDERIA FERRARI: an Italian-style supercar works on the Texas
 // grass at [1180, 520]. Sits ~150m+ south of the Raceway Spur end and 25-46m
 // north of the highway [1300,580]->[950,540] (clear of the 14m rail / 20m road
 // minimums; every piece stays at z <= 540 near this stretch). A rosso-corsa
-// factory hall with a white roof band and glass entrance, an all-glass showroom
+// steel-framed works hall with a saw-tooth roof and glass entrance (gfx/shed.js), an all-glass showroom
 // wing with four display supercars (one yellow), a tall yellow shield pylon
-// with the works' own mark (three black chevrons) and 'SCUDERIA MOTORS' lettering, and
+// with the works' own mark (three black chevrons) and 'SCUDERIA FERRARI' lettering, and
 // a dark test strip with checkered curbs where one red supercar shuttles up
 // and down all day. Chunky merged vertex-color geometry — one mesh per object.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addBlocker } from './world.js';
+import { heightAt, addBlocker, railsNear } from './world.js';
 import { wedgeGeo, taperBoxGeo } from './shapes.js';
 import { roadCarFleet, buildRoadCar } from './gfx/roadcar.js';
+import { buildShed } from './gfx/shed.js';
+import { groundMaterial, GROUND_TILE } from './gfx/city.js';
+import { addNightWindow } from './nightlife.js';
 
 // --- module-level shared materials (never created in loops or update) --------
 const GLASS_MAT = new THREE.MeshLambertMaterial({
@@ -92,46 +95,34 @@ function pushCypress(parts, x, z) {
 }
 
 // =============================================================================
-// THE FACTORY HALL — rosso corsa walls, white roof band, glass entrance with a
-// tricolore band and lettered board over the doors. Front faces the highway.
+// THE WORKS — a steel-framed hall from the shared builder (gfx/shed.js) in rosso corsa with white steelwork and
+// a saw-tooth roof: a glazed entrance under a canopy facing the highway, a roller door for the cars on the west
+// wall and one at the back, a strip of windows under the eave. Over the entrance, the tricolore band and the
+// lettered board.
 // =============================================================================
-function buildHall(scene, glassParts) {
+function buildHall(scene) {
   const hx = 1172, hz = 508;
-  const g = heightAt(hx, hz);
-  const parts = [
-    // red hall (sunk a touch into the lawn) + white band + white roof slab
-    { geo: new THREE.BoxGeometry(26, 7.6, 15), color: ROSSO, y: 3.2 },
-    { geo: new THREE.BoxGeometry(26.6, 0.9, 15.6), color: WHITE, y: 7.0 },
-    { geo: taperBoxGeo(26.2, 15.2, 22, 11.5, 1.3), color: WHITE, y: 8.1 },
-    // slim red rooftop intake fin, very Maranello
-    { geo: new THREE.BoxGeometry(6, 1.0, 2.2), color: ROSSO, x: -6, y: 9.2, z: -2 },
-    // tinted ribbon windows high on the west & back walls
-    { geo: new THREE.BoxGeometry(0.18, 1.5, 11), color: TINT, x: -13.04, y: 5.5 },
-    { geo: new THREE.BoxGeometry(20, 1.5, 0.18), color: TINT, y: 5.5, z: -7.54 },
-    // glass entrance: dark recess behind the pane + white frame & mullions
-    { geo: new THREE.BoxGeometry(8, 4.4, 0.25), color: 0x1d2126, y: 2.1, z: 7.4 },
-    { geo: new THREE.BoxGeometry(0.55, 5.4, 0.7), color: WHITE, x: -4.3, y: 2.2, z: 7.6 },
-    { geo: new THREE.BoxGeometry(0.55, 5.4, 0.7), color: WHITE, x: 4.3, y: 2.2, z: 7.6 },
-    { geo: new THREE.BoxGeometry(8.05, 0.5, 0.7), color: WHITE, y: 4.6, z: 7.6 },
-    { geo: new THREE.BoxGeometry(0.16, 4.3, 0.2), color: WHITE, x: -1.35, y: 2.15, z: 7.66 },
-    { geo: new THREE.BoxGeometry(0.16, 4.3, 0.2), color: WHITE, x: 1.35, y: 2.15, z: 7.66 },
-    // Italian flag-stripe band over the entrance
-    { geo: new THREE.BoxGeometry(2.7, 0.52, 0.16), color: FLAG_GREEN, x: -2.7, y: 5.1, z: 7.58 },
-    { geo: new THREE.BoxGeometry(2.7, 0.52, 0.16), color: WHITE, y: 5.1, z: 7.58 },
-    { geo: new THREE.BoxGeometry(2.7, 0.52, 0.16), color: FLAG_RED, x: 2.7, y: 5.1, z: 7.58 },
-    // entry step
-    { geo: new THREE.BoxGeometry(9, 0.3, 1.6), color: 0xd6cfc0, y: 0.15, z: 8.3 },
-  ];
-  const hall = staticMesh(parts);
-  hall.position.set(hx, g, hz);
-  scene.add(hall);
-  addBlocker(hx, hz, 0, 13.2, 7.7, g + 8.8);
-
-  // the entrance pane lives in the one shared glass mesh (world coords)
-  glassParts.push({ geo: new THREE.BoxGeometry(8, 4.4, 0.16), color: 0xffffff, x: hx, y: g + 2.15, z: hz + 7.64 });
-
-  const sign = letterSign('SCUDERIA MOTORS', 6.5, 1.0, 0.16, '#f5f1e4', '#c01d16', 0xd9d4c8);
-  sign.position.set(hx, g + 6.0, hz + 7.62);
+  const g = heightAt(hx, hz) + 0.05;
+  const shed = buildShed({
+    w: 26, d: 15, eave: 7, roof: 'sawtooth', teeth: 3, rise: 2.2, bay: 5.2, wall: ROSSO, trim: 0xe9e6dc, roofColor: 0xe4e2da, seed: 1172,
+    windows: { sill: 5.0, h: 1.2 },
+    doors: [
+      { side: 'front', at: 0, w: 7.6, h: 3.6, kind: 'glass' },
+      { side: 'left', at: 0, w: 4.4, h: 3.8, kind: 'roller' }, { side: 'back', at: 6, w: 4.4, h: 3.8, kind: 'roller' },
+    ],
+  });
+  shed.group.position.set(hx, g, hz);
+  scene.add(shed.group);
+  for (const l of shed.lights) addNightWindow(hx + l.x, g + l.y, hz + l.z, l.yaw, l.w, l.h, 0xffe2b0);
+  addBlocker(hx, hz, 0, 13.2, 7.7, g + 9.4);
+  // the tricolore band and the board over the canopy
+  const parts = [];
+  for (const [x, c] of [[-2.7, FLAG_GREEN], [0, WHITE], [2.7, FLAG_RED]]) parts.push({ geo: new THREE.BoxGeometry(2.7, 0.4, 0.12), color: c, x, y: 4.62, z: 7.72 });
+  const band = staticMesh(parts);
+  band.position.set(hx, g, hz);
+  scene.add(band);
+  const sign = letterSign('SCUDERIA FERRARI', 6.5, 1.0, 0.16, '#f5f1e4', '#c01d16', 0xd9d4c8);
+  sign.position.set(hx, g + 5.65, hz + 7.75);
   scene.add(sign);
 }
 
@@ -244,7 +235,7 @@ function buildStrip(scene) {
 // =============================================================================
 // THE SHIELD PYLON — tall concrete column, yellow shield with a tricolore top,
 // the works' own mark, three black chevrons (poking through both
-// faces), and the lettered 'SCUDERIA MOTORS' board lower down.
+// faces), and the lettered 'SCUDERIA FERRARI' board lower down.
 // =============================================================================
 function buildPylon(scene) {
   const px = 1148, pz = 537.5;     // ~25m from the highway centerline
@@ -270,7 +261,7 @@ function buildPylon(scene) {
   scene.add(mesh);
   addBlocker(px, pz, 0, 0.9, 0.9, g + 14.3);
 
-  const board = letterSign('SCUDERIA MOTORS', 5.8, 1.25, 1.3, '#141414', '#f2c41a', 0x141414);
+  const board = letterSign('SCUDERIA FERRARI', 5.8, 1.25, 1.3, '#141414', '#f2c41a', 0x141414);
   board.position.set(px, g + 7.5, pz);
   scene.add(board);
 }
@@ -280,15 +271,23 @@ function buildPylon(scene) {
 // =============================================================================
 function buildGrounds(scene) {
   const parts = [];
-  // paver walk from the factory door toward the test strip, and a short one
-  // to the showroom door
-  for (let i = 0; i < 5; i++) {
-    const z = 517 + i * 1.95;
-    parts.push({ geo: new THREE.BoxGeometry(2.4, 0.18, 1.55), color: 0xd9d2c0, x: 1172, y: heightAt(1172, z) + 0.07, z });
-  }
-  for (let i = 0; i < 2; i++) {
-    const z = 517 + i * 1.95;
-    parts.push({ geo: new THREE.BoxGeometry(2.0, 0.18, 1.55), color: 0xd9d2c0, x: 1193, y: heightAt(1193, z) + 0.07, z });
+  // a paved forecourt from the two doors down to the test strip, and an asphalt staff car park east of the
+  // showroom with six bays (cars from gfx/roadcar.js). Both lie on the lawn, just above it.
+  const pave = (x0, z0, x1, z1, kind, tint, lift) => {
+    const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.ceil((x1 - x0) / 6), Math.ceil((z1 - z0) / 6)); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+    const P = g.attributes.position, uv = g.attributes.uv, col = new Float32Array(P.count * 3), c = new THREE.Color(tint);
+    for (let i = 0; i < P.count; i++) { P.setY(i, heightAt(P.getX(i), P.getZ(i)) + lift); uv.setXY(i, P.getX(i) / GROUND_TILE[kind], P.getZ(i) / GROUND_TILE[kind]); col.set([c.r, c.g, c.b], i * 3); }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, groundMaterial(kind)); m.receiveShadow = true; scene.add(m);
+  };
+  pave(1159, 515.7, 1201, 526.4, 'paving', 0xcfc8b8, 0.09);
+  const PX0 = 1203.5, PZ0 = 500, BAY = 2.8, NB = 6;
+  if (!railsNear(PX0 + 5, PZ0 + NB * BAY / 2, 16).length) {
+    pave(PX0 - 1.5, PZ0 - 1, PX0 + 11.5, PZ0 + NB * BAY + 1, 'asphalt', 0x62656b, 0.09);
+    const cars = [], kinds = ['sedan', 'suv', 'sedan', 'coupe', 'pickup', 'sedan'], cols = [0x8a8f96, 0x1d1f24, 0xe9e9e6, 0xb3161c, 0x23324a, 0x5b6068];
+    for (let i = 0; i <= NB; i++) { const z = PZ0 + i * BAY; parts.push({ geo: new THREE.BoxGeometry(5.2, 0.02, 0.12), color: 0xe9e9e2, x: PX0 + 2.6, y: heightAt(PX0 + 2.6, z) + 0.105, z }); }
+    for (let i = 0; i < NB; i++) if (i !== 3) { const z = PZ0 + (i + 0.5) * BAY, x = PX0 + 2.7; cars.push([kinds[i], { x, y: heightAt(x, z) + 0.09, z, yaw: -HALF_PI, color: cols[i] }]); }
+    for (const k of new Set(cars.map((c) => c[0]))) scene.add(roadCarFleet(k, cars.filter((c) => c[0] === k).map((c) => c[1])));
   }
   // hedges flanking the entrance walk, the showroom door and the west wall
   hedgeRun(parts, 1161, 518.6, 1169, 518.6);
@@ -305,7 +304,7 @@ function buildGrounds(scene) {
 // =============================================================================
 export function buildScuderia(scene) {
   const glassParts = [];
-  buildHall(scene, glassParts);
+  buildHall(scene);
   buildShowroom(scene, glassParts);
   const stripTop = buildStrip(scene);
   buildPylon(scene);
@@ -349,7 +348,7 @@ export function buildScuderia(scene) {
 
   return {
     places: [
-      { name: 'Scuderia Motors', x: 1180, z: 520, kind: 'secret' },
+      { name: 'Scuderia Ferrari', x: 1180, z: 520, kind: 'secret', key: 'place:Scuderia Motors' },   // (the old name's key: players who found it keep it)
     ],
     update,
   };
