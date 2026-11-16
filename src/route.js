@@ -974,20 +974,33 @@ export const FLAT_PADS = [
   { x: -3550, z: -1210, r: 130, y: 51 }, // Telluride box canyon floor
   { x: -4350, z: -780, r: 100, y: 40 },  // Durango
   { x: -4292, z: -1040, r: 52, y: 46 },  // Durango yard — open station ground only
-  { x: -4326, z: -1086, r: 125, y: 45.8 }, // the turning loop round the Durango depot…
-  { x: -4425, z: -1100, r: 100, y: 45.8 }, // …and the two legs out to its switch
-  { x: -4510, z: -1122, r: 90, y: 45.8 },
-  { x: -4590, z: -1142, r: 80, y: 45.8 },
-  { x: -4655, z: -1168, r: 60, y: 46 },
-  { x: -4716, z: -1196, r: 105, y: 46.4 }, // the Durango depot, on the single line above the loop…
-  { x: -4745, z: -1206, r: 110, y: 46.6 }, // …and the town running up the line from it
+  // The Durango & Silverton's loop and yard are level, at the height of the line at the loop switch (47.1). The switch
+  // stands 220 m further up the line than it did (so ten-car trains fit the lead and the yard tracks), and the
+  // depot and town, which are laid out from it, moved up the line with it.
+  { x: -4326, z: -1086, r: 125, y: 47.1 }, // the turning loop…
+  { x: -4425, z: -1100, r: 100, y: 47.1 }, // …and the two legs out to its switch, with the yard tracks between them
+  { x: -4510, z: -1122, r: 90, y: 47.1 },
+  { x: -4590, z: -1142, r: 80, y: 47.1 },
+  { x: -4655, z: -1168, r: 60, y: 47.1 },
+  { x: -4716, z: -1196, r: 105, y: 47.1 },
+  { x: -4745, z: -1206, r: 110, y: 47.1 },
   { x: -4800, z: -1244, r: 115, y: 47.1 },
-  { x: -4857, z: -1284, r: 115, y: 47.6 },
-  { x: -4905, z: -1317, r: 90, y: 48.0 },
+  { x: -4690, z: -1250, r: 80, y: 47.1 },  // the engine house and its tracks, outside the lead
+  { x: -4600, z: -1225, r: 70, y: 47.1 },
+  { x: -4510, z: -1200, r: 70, y: 47.1 },
+  { x: -4420, z: -1175, r: 60, y: 47.1 },
+  { x: -4840, z: -1300, r: 90, y: 47.3 },  // the single line from the switch to the platform
+  { x: -4881, z: -1312, r: 115, y: 47.6 }, // the Durango depot and its 150 m platform…
+  { x: -4923, z: -1342, r: 115, y: 47.9 },
+  { x: -4961, z: -1371, r: 115, y: 48.2 }, // …and the town running up the line from it
+  { x: -5002, z: -1400, r: 115, y: 48.5 },
+  { x: -5042, z: -1430, r: 115, y: 48.8 },
+  { x: -5083, z: -1458, r: 100, y: 49.1 },
+  { x: -5116, z: -1498, r: 60, y: 49.4 },
   { x: -4185, z: -983, r: 180, y: 46 },  // Durango town — flat Main Avenue, clear of the tunnels
   // the Durango & Silverton's yard, halts and Silverton (laid out by dsrail.js)
-  { x: -4496, z: -1160, r: 52, y: 45.8 }, // Durango engine house tracks
-  { x: -4436, z: -1158, r: 52, y: 45.8 },
+  { x: -4496, z: -1160, r: 52, y: 47.1 }, // Durango yard
+  { x: -4436, z: -1158, r: 52, y: 47.1 },
   { x: -4376, z: -1156, r: 52, y: 45.8 },
   { x: -4547, z: -1134, r: 50, y: 45.8 }, // Durango yard tracks inside the loop
   { x: -4487, z: -1132, r: 50, y: 45.8 },
@@ -1040,7 +1053,7 @@ export const FLAT_PADS = [
   { x: -13714, z: -3900, r: 100, y: 88.0 },
   { x: -13742, z: -3965, r: 100, y: 88.0 },
   { x: -13769, z: -4029, r: 100, y: 88.0 },
-  { x: -4904, z: -1359, r: 17, y: 47.9 }, // durango: the track cars' turntable
+  { x: -5143, z: -1524, r: 17, y: 49.6 }, // durango: the track cars' turntable
   { x: -6500, z: -1988, r: 78, y: 90 },   // Jack's Mansion: the level top above Jack's Station
   { x: -6500, z: -1968, r: 26, y: 88.6 }, // …and the hollow its swimming pool sits in (hidden under the terrace)
   { x: -6200, z: -1700, r: 170, y: 96 },  // Jack's airfield: runway and apron (north of the railway that runs past at z -1830)

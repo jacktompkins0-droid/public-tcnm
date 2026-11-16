@@ -22,6 +22,10 @@ const mix = (a, b, t) => {
   const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255, br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
   return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
 };
+// Cars built with the same options share one set of merged meshes: a ten-car train of the same coach holds its
+// geometry once, not ten times.
+const sharedGeo = new Map();
+const shared = (key, make) => { let g = sharedGeo.get(key); if (!g) { g = make(); sharedGeo.set(key, g); } return g; };
 const HW = 1.25, Y0 = 1.1, Y1 = 3.12, FLOOR = 1.22, CEIL = 3.08;
 
 function sideSpec(o, zb) {
@@ -180,10 +184,11 @@ export function buildWoodCoach(o) {
     seats.push({ x: s * 0.78, z });
   }
   inner.push({ geo: C(0.2, 0.75, 12), color: 0x15171a, x: 0.9, y: FLOOR + 0.4, z: zb - 1.0 });
-  const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
+  const gk = 'coach|' + JSON.stringify(o);
+  const body = new THREE.Mesh(shared(gk + '|body', () => mergeParts(parts)), TRAIN_MAT);
   body.castShadow = true;
-  group.add(body, new THREE.Mesh(mergeParts(inner), INTERIOR_MAT));
-  group.add(new THREE.Mesh(mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.78, zb * 2 - 0.8), color: 0xffffff, x: s * (HW - 0.03), y: 2.43 }))), COACH_GLASS));
+  group.add(body, new THREE.Mesh(shared(gk + '|inner', () => mergeParts(inner)), INTERIOR_MAT));
+  group.add(new THREE.Mesh(shared(gk + '|glass', () => mergeParts([1, -1].map((s) => ({ geo: B(0.03, 0.78, zb * 2 - 0.8), color: 0xffffff, x: s * (HW - 0.03), y: 2.43 })))), COACH_GLASS));
   const tz = o.bogieSpacing / 2;
   addRealBogie(group, wheels, tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
   addRealBogie(group, wheels, -tz, 0.36, { style: 'heritage', wheelbase: 1.7 });
@@ -243,7 +248,7 @@ export function buildOpenAirCar(o) {
     parts.push({ geo: B(0.44, 0.08, zb * 2 - 1.2), color: 0x8a6242, x: s * 0.3, y: FLOOR + 0.44 });
     for (let z = -zb + 1.0; z < zb - 0.9; z += 0.7) seats.push({ x: s * 0.3, z });
   }
-  const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
+  const body = new THREE.Mesh(shared('open|' + JSON.stringify(o), () => mergeParts(parts)), TRAIN_MAT);
   body.castShadow = true;
   group.add(body);
   const tz = o.bogieSpacing / 2;

@@ -268,3 +268,89 @@ held and had to be let by (two rescues on the first day).
   curve (the bend under the walk was 3.3 degrees over the train); stepping off from a platform with E while
   moving; touch controls; the popcorn looked at in the hand; the yard looked at in a picture with the longer
   trains standing in it; a saved game from before the change loading with the longer trains.
+
+## Part 4. Ten-car Durango & Silverton trains (track lengthened)
+
+Branch `claude/ds-ten-cars`. Every D&S passenger train is now ten cars: nine coaches with the concession car among
+them (the steam train's last car is the open-air one). Steam train 140 m (was 104), diesel trains 134 m (was 50).
+
+### What limited a ten-car train, and what was done
+
+| Limit | Before | Needed | Now | How |
+|---|---|---|---|---|
+| Durango yard lead (three made-up trains stand on it nose to tail, short of the yard switches) | 303 m long, 225 m usable | 140 + 134 + 140 m and two gaps: 424 m usable | 515 m long, 425 m usable | the loop switch moved 220 m up the line (`SWITCH_BACK` 300 -> 520 in `src/dsrail.js`) |
+| Yard tracks' clear stretches (track 1 to 5) | 206 / 167 / 129 / 90 / 52 m | 119 m for a set of ten cars, 138 m with its diesel, 170 m on track 3 with the repair train | 394 / 345 / 297 / 248 / 200 m | they lie between the loop's two legs, so they grew with the lead |
+| Durango platform | 70 m | 140 m | 150 m | `PLAT_OUT` 132 -> 202, platform model 150 m (`src/dstowns.js`) |
+| Tail of the Silverton wye (a whole train stands on it to turn) | 135 m | 148 m | 175 m | `TAIL` in `src/dsrail.js`; open ground, trees only |
+| Silverton street tracks (a train stands at the far end; its head must clear the turnouts to tracks 2 and 3) | 200 m (track 3: 153 m) | 244 m | 250 m (track 3: 203 m) | `STREET` in `src/dsrail.js` |
+| Passing tracks at Rockwood, Cascade, Needleton | 231 m | 140 m train | unchanged | they were long enough; the halts were not touched |
+| Halt platforms | 36 m | - | unchanged | flag stops, as on the real line; the train overhangs them |
+
+### Why the switch moved rather than the loop
+
+The turning loop cannot grow where it stands: another railway runs 28 m east of the loop's circle, and the depot
+and town began right at the switch on the west. But the depot, the platform, the town with its bus loop, the
+track cars' spur and turntable, the engine house and the yard buildings are all laid out from the switch, so moving
+the switch up the line carried the whole station and town 220 m (and a further 35 m for the longer platform) up
+the valley onto open ground, and left the room behind for the longer lead and yard. Nothing was run through a
+building.
+
+**Moved or adjusted** (all in the wake of the two constants):
+- Durango depot, platform, town, bus loop, track-car spur and turntable: 255 m up the line (laid out from the switch).
+- Engine house, water tank, coal, sand house, yard office: 220 m west with the switch.
+- The loop and yard are level at the height of the line at the switch, which is now 47.1 (was 45.8), so the whole
+  yard is 1.3 m higher. Ground pads in `src/route.js`: the loop, legs and yard pads raised to 47.1, four added
+  under the engine house side, the depot and town pads moved to the new site (heights following the rail), the
+  turntable pad moved.
+- The mountain road from Eagle Pass (the driverless bus) ended behind the old depot. It now carries on beside the
+  yard's arriving leg to the foot of Main Avenue at the new depot; its second hand-set point moved 21 m out so it no
+  longer runs on the arriving leg, and its heights follow the raised yard (`via` in `src/main.js`, one line).
+- Silverton: the street, its buildings and the whole town are laid out from the end of the street tracks, so they
+  moved 50 m up the valley with the longer tracks.
+
+### The dispatcher
+
+`src/dsops.js`: the four sets of coaches are ten each; the standing places on the lead are 40 m (was 28: the two
+legs are closer together near the switch than they were, so the first train stands further up), 185 m and 324 m.
+Nothing in `grant`, `holdUp` or `holdDown` was changed.
+
+### Checks
+
+- `node --check`: `dsrail.js`, `dsops.js`, `dstowns.js`, `route.js`, `main.js`, `woodcoach.js`.
+- **The railroad run fast for four and a half game days (36,000 s), the sky moving with it:** no train held, no
+  rescue, no warning, no car put somewhere it had not rolled to (checked every quarter second), nothing nearer than
+  4.0 m to another train. Days began at 8,883 / 15,843 / 22,883 / 30,563 s; on `main` they began at 7,943 / 15,443 /
+  23,123 / 30,623 s: the first night runs 15 minutes late (the special and the early train both ran) and the
+  next nights make it up, as the dispatcher is written to do. Meets still happen: in the timeline (one line every
+  ten minutes) a train stands in a passing track in 6 lines of 60, among them the early train held in the Rockwood
+  passing track while the morning's trains go up past it, and the steam train passing the Silverton train at
+  Rockwood and Cascade.
+- The first try, before the Silverton streets were lengthened, had one rescue: the freight engine held behind a
+  ten-car train whose head stood on the turnout to street track 3. That is what the longer street tracks fix.
+- **Looked at in the game** (`ds10-*.jpg`): the Durango yard from above by day and night and from the side; the
+  platform at platform height by day and night with the ten-car train; the train from above; the depot with the
+  road end; a meet at Rockwood from above and from the side; Silverton from above and down the street. Console
+  clean in every run.
+- **Walked the ten-car train while it ran** (boarded with E at the platform, held W): coach 1 through every end
+  platform and drop plate to the open-air car at the back, ten cars, the train doing 6 to 11.5 m/s; popcorn at the
+  counter (car 6); back again by night. Pictures `ds10-walk-*.jpg`.
+- **Every roster train still builds:** 310 entries, 1,331 cars, no failure.
+- **Frame time at Durango station**, the steam train loading at the platform, camera at platform height beside the
+  engine (average of 60 frames, headless Chrome): `main` 17.0 ms by day, 10.6 ms by night; this branch 17.3 ms by
+  day, 11.5 ms by night. The train went from 95,954 to 128,426 triangles.
+- **Memory:** identical wooden coaches now share one set of merged meshes (`woodcoach.js`), so the 27 extra
+  coaches add no body geometry of their own. Heap after loading and building every roster train: 1.7 GB in the test
+  browser. The first-frame load figure was not measured.
+
+### Not tested, or known
+
+- Nothing was looked at on a real screen; all pictures are from the headless browser.
+- Near the loop switch, where the two legs come together, a train arriving and the freight leaving pass 4.0 m apart
+  centre to centre (4.8 m on `main`): the legs now meet at a narrower angle. About 1.5 m between the cars.
+- The bus was not ridden to its new stop, and the track cars were only run in the fast runs (no warning), not
+  watched at their moved turntable.
+- A saved game whose player stood in old Durango or old Silverton will wake up in the yard or the street.
+- The town was looked at from above only, not walked at street level; the ground pads under it were set by
+  measure from the line and not checked building by building.
+- Silverton's mine and its waste rock sit where they were; the town is now 50 m nearer them. Seen from above only.
+- The halts' platforms are still 36 m.
