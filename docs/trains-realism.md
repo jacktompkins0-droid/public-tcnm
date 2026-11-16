@@ -180,3 +180,91 @@ low enough to see over, with the gauges on it (`game-steam-cab-after.jpg`). This
   train). The heap after spawning all four was 1.3 GB in the test browser; the loading peak was not measured.
 - The lamps glow by day as well as by night (see "Lamps").
 
+
+## Part 3. Old coaches and the Durango & Silverton (added by the owner during the work)
+
+### Walking the train across the end platforms
+
+`src/woodcoach.js`. The end door of a wooden coach now stands open (the door is swung back inside), and the
+car's walk-in area runs out through the doorway, over the platform and onto a drop plate above the coupler
+that meets the next car's. `interior.gangway` is true, so the game's own car-to-car step (`switchCar`) carries
+you over. `interior.halfWAt(z)` gives the room to each side at each point: 0.28 m in the aisle, 0.24 m in the
+doorway, about 1 m on the platform (you can stand at the rail), 0.3 m on the plate; the player is kept inside
+that, so there is no falling off. A chain hangs down each side of the plate and across the top of each set
+of steps. The open-air car got a gateway in each end wall, plates and chains, and is walk-through too.
+
+This uses the game's inside-a-car walking (the player rides in the car's own frame, so curves, grades and
+speed need nothing extra), not the roof decks in `world.js` that the request pointed at: those work in world
+space and would have needed the platform floors added to them and the player carried along. Shared files
+changed: **one line in `src/player.js`** (`halfWAt`), nothing in `world.js`.
+
+The parked Hamilton car at Lamy is the same builder, so its end doors are open now too.
+
+Not done: the engine and tender have no walkway (walking forward from the first coach says so); at the last
+car you can stand on the drop plate with nothing beyond it; the round-end observation car of the
+streamlined trains has no open platform and was left alone; no gate to open or close.
+
+### Concession car
+
+`buildWoodCoach({ kind: 'snack' })`: a counter down one side with a brass rail, the serving hatch's posts and
+header, two shelves of bottles, boxes, cups and pies behind it, a popcorn machine, a jar, pie plates and a till
+on the counter, three hanging lamps, a standing ledge with four stools across the aisle, a menu board, a few
+coach seats at each end, CONCESSION CAR on the letterboard; walk-through from platform to platform.
+`buildSnackCar`, `buildOldSnackCar`, `buildDSSnackCar`.
+
+Standing at the counter, **F** gives a box of popcorn (new item `snack_popcorn` in `src/items.js`, three lines in
+`src/main.js`); it goes into the backpack and the hand like the other items. The prompt line says so.
+
+Where one runs: every D&S passenger train (in the middle of its coaches), and these menu trains: Bluebonnet
+Limited, the heritage steam train of three coaches, the Durango train, the Jupiter train, the old-west train of
+three old coaches. Not changed: the many themed and timetable trains that mix one or two of these coaches
+with other cars (their lengths are tied to sidings and stops), and the museum's display train.
+
+### Longer D&S trains
+
+"The diesel steam train in Durango" was read as the D&S passenger trains, diesel and steam.
+
+| Train | before | after |
+|---|---|---|
+| Steam train (No. 481) | engine, tender, 4 cars: 68 m | engine, tender, 7 cars (5 coaches, concession car, open-air car): **104 m** |
+| Diesel train (Diesel 101) | engine, 2 coaches: 38 m | engine, 3 cars: **50 m** |
+| Early train (Diesel 103) | engine, 2 coaches: 38 m | engine, 3 cars: **50 m** |
+| Second steam train / night special | engine, tender, 3 coaches: 56 m | same length, the middle car is now the concession car |
+
+What sets the limit (measured in the game), and why not ten cars:
+- **The tail of the Silverton wye is 135 m.** A whole train stands on it to turn, so the most is an engine,
+  tender and 8 cars (116 m). Ten cars need a tail of about 165 m.
+- **The yard lead at Durango** holds the three made-up trains nose to tail between its foot (28 m from the
+  switch) and the yard switches (253 m). With 7 + 3 + 3 cars they now stand 7 m apart (104 + 50 + 56 m), where
+  they stood 19 m apart. The diesel and second steam trains' standing places moved (115 -> 139 m, 170 -> 196 m).
+- **Yard track 5** (Diesel 103's) runs clear of track 4 for only 52 m; engine plus three coaches takes 53.5 m,
+  so the last coach stands 1.7 m into where the tracks begin to draw together. In the run nothing came
+  nearer than 5 m to another train.
+- The passing tracks (231 m), Silverton's street tracks (153 to 200 m) and yard tracks 2 to 4 (90 to 167 m
+  clear) have room to spare. The Durango platform is 70 m, so the steam train overhangs it at both ends.
+
+To go to ten cars: lengthen the wye tail to about 165 m and the lead by about 40 m (or keep only two trains
+made up on it). Neither was done; the yard was not rebuilt.
+
+One change to the dispatcher besides the numbers: an engine coming out to stand on the lead now stops 4 m
+short of the train ahead instead of 12 m (`drive(…, { gap: 4 })` in `makeUp`). Without it the engines were
+held and had to be let by (two rescues on the first day).
+
+### Checks for Part 3
+
+- **The railroad run fast for four and a half game days (36,000 s), on `main` and on this branch, the sky
+  moving with it:** on this branch no train held, no rescue, no warning, no car put somewhere it had not
+  rolled to (checked every quarter second), nothing nearer than 4.98 m to another train (4.82 m on `main`),
+  and each day began within 40 s of the same moment as on `main` (7,923 / 15,423 / 23,103 / 30,583 s).
+- **Ridden in the game:** boarded the steam train with E at the Durango platform (9 vehicles, 104 m), let
+  it leave, then held W: coach 1, platform, plate, coach 2 … concession car … to the far end of the open-air
+  car at the back, in one go, while the train went from 6 to 11.5 m/s up a 1 % grade round a bend. Stopped at
+  the counter, pressed F, the popcorn was saved as the held item. By night walked back forward to the counter
+  and out onto a platform as the train slowed into Rockwood. Console clean. Pictures: `ds-walk-*.jpg`.
+- Lab pictures of the open doorway, the platforms and the counter: `ds-*-lab.jpg`, `ds-snack-car-outside.jpg`.
+- All 310 roster trains were built before the snack cars went into five of them; those five were not built
+  again in that check (the D&S and lab runs built every car type involved).
+- **Not tested:** the diesel trains ridden (same cars); the second steam train's day; walking on a sharp
+  curve (the bend under the walk was 3.3 degrees over the train); stepping off from a platform with E while
+  moving; touch controls; the popcorn looked at in the hand; the yard looked at in a picture with the longer
+  trains standing in it; a saved game from before the change loading with the longer trains.
