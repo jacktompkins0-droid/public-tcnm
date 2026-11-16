@@ -165,7 +165,7 @@ keeps free for it (`austin.js`).
 | From the lot at eye height | 510 / 3,090,132 | 521 / 3,061,520 |
 
 (Triangle totals move by a few per cent between loads with traffic and trains, so the difference is within noise;
-the hall itself is about 2,300 triangles more than the old one.) No console errors. Pictures:
+the hall's own triangle count was not measured separately.) No console errors. Pictures:
 `img/models/factory-before-top.jpg`, `factory-before-street.jpg`, `factory-after-top.jpg`,
 `factory-after-street.jpg`, `factory-after-front.jpg`, `factory-after-east.jpg`, `factory-night-top.jpg`.
 Known: one box truck stands in front of a dock rather than backed up to it; you cannot walk into the hall.
