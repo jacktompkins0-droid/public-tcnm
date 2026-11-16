@@ -8,7 +8,7 @@
 // rods, and a main rod that really runs from the crank pin to a crosshead sliding
 // in its guides (train.js moves it: see rods[].main).
 import * as THREE from 'three';
-import { couplerParts, addRealBogie } from './gfx/trainkit.js';
+import { couplerParts, addRealBogie, markerLampParts, brakeGearParts, bufferParts, screwCouplingParts } from './gfx/trainkit.js';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT } from './gfx/materials.js';
 import { mergeParts } from './util.js';
 import { sweepGeo } from './coachkit.js';
@@ -139,8 +139,76 @@ function litBoard(text, w, h) {
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
 }
 
+// Walschaerts valve gear on one side of one set of drivers, moving in time with the wheels:
+//   return crank (fixed to the main crank pin, turns with the wheel) -> eccentric rod -> expansion link rocking
+//   on its trunnion -> radius rod -> combination lever, whose foot is swung by the crosshead through the union link.
+// The eccentric rod is a normal entry in `rods` (train.js moves it like a main rod, its far end sliding at the
+// height of the link's foot); everything else follows those two moving points each time the link is drawn.
+const gearGeo = new Map();
+const gbox = (w, h, d, dy = 0) => {
+  const k = [w, h, d, dy].join('|');
+  if (!gearGeo.has(k)) { const g = new THREE.BoxGeometry(w, h, d); if (dy) g.translate(0, dy, 0); gearGeo.set(k, g); }
+  return gearGeo.get(k);
+};
+function addValveGear(group, rods, parts, { side, r, crank, phase, mainZ, mainWheel, cross, yCyl, rc, lc, zCyl, zG0, yRun }) {
+  const xg = side * (GAUGE + 0.43);
+  const e = crank * 0.42, rho = 0.3;
+  const yV = yCyl + rc + 0.14;                               // valve spindle height
+  const yL = Math.max(yV - 0.02, r + rho + 0.06), zL = (mainZ + zG0) / 2 + 0.1, yF = yL - rho;
+  const zT0 = zCyl - lc / 2 - 0.22, yBot = yCyl - 0.3, Lc = yV - yBot, Lr = Math.hypot(zT0 - zL, yV - (yL - 0.6 * rho)), Lu = zT0 - (zG0 + 0.55);
+  const mk = (geo) => { const m = new THREE.Mesh(geo, ROD_MAT); m.castShadow = true; group.add(m); return m; };
+  // return crank: on the main wheel, from the crank pin to the eccentric pin a quarter turn behind it
+  {
+    const len = Math.hypot(e, crank), arm = new THREE.Mesh(gbox(0.05, 0.09, len + 0.1), ROD_MAT);
+    arm.position.set(side * 0.38, e / 2, crank / 2);
+    arm.rotation.x = -Math.atan2(e, -crank);
+    mainWheel.add(arm);
+  }
+  // eccentric rod (moved by train.js), its front end at the foot of the link
+  const Le = Math.hypot(zL - mainZ, r - yF);
+  const foot = new THREE.Object3D();
+  foot.position.set(xg, yF, zL);
+  group.add(foot);
+  const ecc = mk(gbox(0.045, 0.085, Le));
+  ecc.position.set(xg, (r + yF) / 2, mainZ + (zL - mainZ) / 2);
+  rods.push({ mesh: ecc, baseY: r, baseZ: mainZ, phase: phase - Math.PI / 2, crank: e, r, sync: true, main: { len: Le, y: yF, cross: foot } });
+  // expansion link, radius rod, combination lever, union link
+  const link = mk(gbox(0.06, rho * 1.85, 0.12, -rho * 0.08));
+  link.position.set(xg - side * 0.06, yL, zL);
+  const radius = mk(gbox(0.04, 0.07, Lr));
+  radius.position.x = xg - side * 0.12;
+  const lever = mk(gbox(0.04, Lc, 0.07, -Lc / 2));
+  lever.position.x = xg - side * 0.01;
+  const union = mk(gbox(0.035, 0.05, 1));
+  union.position.x = xg - side * 0.01;
+  const pose = () => {
+    const sw = Math.max(-0.75, Math.min(0.75, (foot.position.z - zL) / rho));
+    link.rotation.x = -Math.asin(sw);
+    const yD = yL - 0.6 * rho * Math.sqrt(1 - sw * sw), zD = zL + 0.6 * (foot.position.z - zL);
+    const dy = yV - yD, dz = Math.sqrt(Math.max(0.01, Lr * Lr - dy * dy));
+    radius.position.y = (yD + yV) / 2; radius.position.z = zD + dz / 2; radius.rotation.x = -Math.asin(dy / Lr);
+    const zT = zD + dz;
+    const sl = Math.max(-0.8, Math.min(0.8, (cross.position.z + Lu - zT) / Lc));
+    lever.position.y = yV; lever.position.z = zT; lever.rotation.x = -Math.asin(sl);
+    const by = yV - Lc * Math.sqrt(1 - sl * sl), bz = zT + Lc * sl, cy = yBot, cz = cross.position.z + 0.02;
+    const d = Math.hypot(by - cy, bz - cz) || 0.01;
+    union.position.y = (by + cy) / 2; union.position.z = (bz + cz) / 2; union.scale.z = d; union.rotation.x = -Math.asin((by - cy) / d);
+  };
+  pose();
+  link.onBeforeRender = pose;
+  // what holds it: the motion bracket and link trunnion, the valve spindle and its guide, the lifting arm
+  parts.push({ geo: B(0.07, yRun - r - 0.1, 0.12), color: IRON2, x: xg - side * 0.2, y: (yRun + r) / 2 + 0.05, z: zL });
+  parts.push({ geo: B(0.3, 0.07, 0.12), color: IRON2, x: xg - side * 0.12, y: Math.min(yRun - 0.04, yL + rho + 0.02), z: zL });
+  parts.push({ geo: C(0.045, 0.2, 10), color: STEEL, x: xg - side * 0.06, y: yL, z: zL, rz: Math.PI / 2 });
+  parts.push({ geo: C(0.025, zCyl - lc * 0.45 - zT0 + 0.1, 6), color: STEEL, x: xg - side * 0.12, y: yV, z: (zT0 + zCyl - lc * 0.45) / 2, rx: Math.PI / 2 });
+  parts.push({ geo: B(0.1, 0.12, 0.1), color: IRON2, x: xg - side * 0.12, y: yV, z: zT0 + 0.14 });
+}
+
 /*
  o = {
+   gear: false            no outside valve gear (engines from before it was used)
+   bell: false, euro: { beam: colour, lamps: [[x, y], …], deflectors: { h, len } }   a European engine: side buffers and a
+                          screw coupling instead of a pilot, lamps on the buffer beam, smoke deflector plates
    length, bogieSpacing,
    rB: boiler radius, yB: boiler centre height, zSmoke: front of the smokebox, zCab: front wall of the cab,
    drivers: { r, zs: [z of each axle], crank, main: index of the axle the main rod drives },   (or sets: [drivers, drivers] for an articulated engine)
@@ -204,6 +272,24 @@ export function buildSteamer(o) {
     });
     // the tall bright housing on the front of the nose, with two headlights one above the other
     const BRIGHT = 0xc4c8ce, yC = yB + 0.02, hh = 0.64, zPod = zSmoke + NL - 0.3;
+    if (SH.fin) {
+      // the art-deco front: one headlight in the middle of the nose and a crest running up over it and back along the boiler
+      const F = SH.fin, yL0 = yB + 0.34, zl = nose.zAt(yL0), top = yB + R + (F.h || 0.3), zEnd = zSmoke - (F.len || 2.6);
+      parts.push({ geo: C(0.24, 0.16, 24), color: BRIGHT, y: yL0, z: zl - 0.03, rx: Math.PI / 2 });
+      parts.push({ geo: C(0.19, 0.18, 24), color: LAMP, y: yL0, z: zl - 0.025, rx: Math.PI / 2 });
+      const sh = new THREE.Shape();
+      const zf = zSmoke + NL;
+      sh.moveTo(zEnd, yB + R - 0.05);
+      sh.lineTo(zEnd + 0.5, top);
+      sh.lineTo(zSmoke + 0.1, top);
+      sh.quadraticCurveTo(zf - 0.05, top - 0.05, zf + 0.04, yB + 0.72);
+      sh.lineTo(zf + 0.02, yB + 0.62);
+      sh.lineTo(zSmoke, yB + R - 0.3);
+      sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.09, bevelEnabled: false, curveSegments: 10 });
+      g.translate(0, 0, -0.045); g.rotateY(-Math.PI / 2);
+      parts.push({ geo: g, color: F.color ?? BRIGHT });
+    } else {
     const sup = (t, q) => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(t), q)), 1 / q);
     const podRows = [];
     for (let i = 0; i <= 16; i++) { const t = -1 + 2 * i / 16, k = Math.max(0.03, sup(t, 3.4)); podRows.push({ y: yC + hh * t, w: 0.27 * k, L: 0.52 * k, n: 3 }); }
@@ -218,6 +304,7 @@ export function buildSteamer(o) {
       const { p, n } = nose.normalAt(yB + 0.44, sd * 0.78);
       parts.push({ geo: new THREE.SphereGeometry(1, 12, 8), color: BRIGHT, x: p.x + n.x * 0.03, y: p.y + n.y * 0.03, z: p.z - 0.04, sx: 0.085, sy: 0.085, sz: 0.2 });
       parts.push({ geo: new THREE.SphereGeometry(0.05, 10, 8), color: LAMP, x: p.x + n.x * 0.03, y: p.y + n.y * 0.03, z: p.z + 0.13 });
+    }
     }
     // three lit number boards along the brow: one in the middle, one angled out each side
     if (SH.browY) {
@@ -246,6 +333,10 @@ export function buildSteamer(o) {
   parts.push({ geo: CT(rB * 0.5, rB * 0.74, 0.1, 24), color: col.smokebox, y: yB, z: zSmoke + 0.08, rx: Math.PI / 2 });
   for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; parts.push({ geo: B(0.05, 0.05, 0.06), color: IRON2, x: Math.cos(a) * rB * 0.72, y: yB + Math.sin(a) * rB * 0.72, z: zSmoke + 0.07 }); }
   parts.push({ geo: B(0.34, 0.2, 0.04), color: col.trim, y: yB, z: zSmoke + 0.15 });
+  parts.push({ geo: C(0.035, 0.34, 8), color: STEEL, x: -0.02, y: yB - rB * 0.2, z: zSmoke + 0.16, rz: 0.9 });                     // the door's locking bar and dart handle
+  for (const k of [-0.25, 0.25]) parts.push({ geo: B(rB * 0.5, 0.05, 0.05), color: IRON2, x: -rB * 0.55, y: yB + k, z: zSmoke + 0.1 });   // hinge straps
+  for (const sx of [-1, 1]) parts.push({ geo: C(0.12, 0.025, 16), color: col.trim, x: sx * (rB + 0.035), y: yB - 0.05, z: zSmoke - sbLen * 0.5, rz: Math.PI / 2 });   // builder's plates
+  if (!o.euro && o.headlight !== 'box') for (const sx of [-1, 1]) markerLampParts(parts, sx * rB * 0.74, yB + rB * 0.74, zSmoke + 0.0, 1, 0xfff2bf, IRON);   // class lamps
   // headlight
   const yLamp = o.headlight === 'box' ? yB + rB + 0.34 : yB + rB * 0.62;
   if (o.headlight === 'box') {
@@ -306,8 +397,10 @@ export function buildSteamer(o) {
     parts.push({ geo: new THREE.SphereGeometry(d.r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), color: c, y: yTop + d.h - 0.08, z: d.z, sy: 0.7 });
   }
   const zBell = o.bellZ != null ? o.bellZ : zStack - 0.9;
-  if (!SH) {
+  if (!SH && o.bell !== false) {
     parts.push({ geo: CT(0.07, 0.17, 0.24, 14), color: col.trim, y: yTop + 0.36, z: zBell });
+    parts.push({ geo: C(0.02, 0.2, 6), color: IRON2, y: yTop + 0.22, z: zBell });                      // clapper
+    parts.push({ geo: B(0.03, 0.03, 0.3), color: IRON2, x: 0.22, y: yTop + 0.4, z: zBell - 0.13 });    // the arm the bell cord pulls
     for (const s of [-1, 1]) parts.push({ geo: B(0.04, 0.4, 0.04), color: IRON2, x: s * 0.2, y: yTop + 0.2, z: zBell });
     parts.push({ geo: B(0.44, 0.04, 0.04), color: IRON2, y: yTop + 0.4, z: zBell });
   }
@@ -315,6 +408,24 @@ export function buildSteamer(o) {
   const zWh = zCab + fbLen * 0.5, yUp = o.casing ? (o.casing.h || 0.23) - 0.12 : 0;                        // on top of the casing, where there is one
   parts.push({ geo: C(0.05, 0.3, 10), color: col.trim, x: 0.25, y: yTop + 0.22 + yUp, z: zWh });           // whistle
   for (const k of [-0.12, 0.12]) parts.push({ geo: C(0.06, 0.24, 10), color: col.trim, x: -0.15, y: yTop + 0.2 + yUp, z: zWh + k });   // safety valves
+  parts.push({ geo: CT(0.065, 0.05, 0.1, 10), color: col.trim, x: 0.25, y: yTop + 0.4 + yUp, z: zWh });    // the whistle's bell
+  parts.push({ geo: B(0.02, 0.02, 0.26), color: STEEL, x: 0.25, y: yTop + 0.3 + yUp, z: zWh - 0.12 });     // and its lever, toward the cab
+  if (!SH && o.headlight !== 'box') {
+    // turbo-generator for the lights, on the boiler just ahead of the cab, with its exhaust pipe
+    parts.push({ geo: C(0.13, 0.34, 12), color: IRON2, x: -0.42, y: yTop + 0.06, z: zCab + 0.5, rz: Math.PI / 2 });
+    parts.push({ geo: C(0.03, 0.4, 6), color: IRON2, x: -0.55, y: yTop + 0.28, z: zCab + 0.5 });
+  }
+  if (!SH) {
+    for (const sx of [-1, 1]) {
+      // feed-water pipe from the injector under the cab to the check valve on the boiler side, in copper
+      const zChk = zSmoke - sbLen - 0.5, xp = sx * (rB + 0.3);
+      parts.push({ geo: C(0.028, zChk - zCab + 0.3, 6), color: 0x9a5f3a, x: xp, y: yRun - 0.09, z: (zChk + zCab) / 2 - 0.15, rx: Math.PI / 2 });
+      parts.push({ geo: C(0.028, rB * 0.5, 6), color: 0x9a5f3a, x: sx * (rB + 0.16), y: yRun + rB * 0.18, z: zChk, rz: sx * 0.6 });
+      parts.push({ geo: C(0.07, 0.14, 10), color: col.trim, x: sx * (rB + 0.02), y: yB - 0.02, z: zChk, rz: Math.PI / 2 });        // check valve
+      parts.push({ geo: C(0.08, 0.3, 10), color: col.trim, x: sx * (cabW - 0.25), y: yRun - 0.42, z: zCab + 0.1, rx: Math.PI / 2 });   // injector
+      parts.push({ geo: C(0.025, 0.5, 6), color: 0x9a5f3a, x: sx * (cabW - 0.25), y: yRun - 0.66, z: zCab + 0.02 });              // its overflow pipe
+    }
+  }
 
   // --- handrails, running boards, air pump and tanks ---
   for (const s of [-1, 1]) {
@@ -380,6 +491,27 @@ export function buildSteamer(o) {
   parts.push({ geo: B(1.3, 1.5, 0.3), color: IRON, y: yFloor + 0.8, z: zCab - 0.2 });                                                        // backhead
   parts.push({ geo: sweepGeo([[cabW + 0.14, yEave], [cabW - 0.2, yEave + 0.2], [0, yRoof], [-(cabW - 0.2), yEave + 0.2], [-(cabW + 0.14), yEave]], zCabBack - 0.45, zCab + 0.12, inside), color: col.roof });
   parts.push({ geo: B(0.6, 0.06, 0.6), color: col.roof, y: yRoof + 0.02, z: (zCab + zCabBack) / 2 });                                        // roof vent
+  {
+    // in the cab, seen through the windows and from the tender: fire door with the fire showing round it, gauges,
+    // the throttle, water glass, the two seats, and grab rails by the doorway
+    const zb = zCab - 0.36;
+    parts.push({ geo: C(0.24, 0.05, 16), color: IRON2, y: yFloor + 0.5, z: zb, rx: Math.PI / 2 });
+    parts.push({ geo: B(0.36, 0.035, 0.02), color: 0xfff2bf, y: yFloor + 0.3, z: zb - 0.005 });
+    parts.push({ geo: B(0.035, 0.3, 0.02), color: 0xfff2bf, x: 0.2, y: yFloor + 0.5, z: zb - 0.005 });
+    for (const [gx, gy] of [[-0.3, 1.3], [0.05, 1.42], [0.36, 1.3]]) {
+      parts.push({ geo: C(0.085, 0.04, 14), color: col.trim, x: gx, y: yFloor + gy, z: zb - 0.01, rx: Math.PI / 2 });
+      parts.push({ geo: C(0.065, 0.045, 14), color: 0xe8e4d6, x: gx, y: yFloor + gy, z: zb - 0.012, rx: Math.PI / 2 });
+    }
+    parts.push({ geo: B(0.7, 0.04, 0.05), color: STEEL, x: 0.25, y: yFloor + 1.1, z: zb - 0.08, rz: 0.25 });                      // throttle lever
+    parts.push({ geo: C(0.02, 0.3, 6), color: 0xcfe6f2, x: -0.5, y: yFloor + 1.0, z: zb - 0.03 });                                // water glass
+    parts.push({ geo: C(0.03, 0.7, 6), color: col.trim, x: 0.55, y: yFloor + 0.75, z: zb - 0.12 });                               // brake stand
+    for (const sx of [-1, 1]) {
+      parts.push({ geo: B(0.42, 0.1, 0.42), color: 0x5a3324, x: sx * (cabW - 0.3), y: yFloor + 0.55, z: zCabBack + 0.55 });
+      parts.push({ geo: B(0.34, 0.5, 0.1), color: IRON2, x: sx * (cabW - 0.3), y: yFloor + 0.28, z: zCabBack + 0.55 });
+      parts.push({ geo: C(0.02, 1.2, 6), color: STEEL, x: sx * (cabW + 0.05), y: yFloor + 0.7, z: zCabBack - 0.02 });             // grab rail at the doorway
+      parts.push({ geo: B(0.1, 0.03, 0.5), color: 0x5a3324, x: sx * (cabW + 0.04), y: winY - winH / 2 - 0.02, z: (zCab + zCabBack) / 2 + 0.42 });   // arm rest on the window sill
+    }
+  }
 
   // --- cylinders, guides, wheels, rods (one driver set, or two for an articulated engine) ---
   for (const set of sets) {
@@ -387,6 +519,7 @@ export function buildSteamer(o) {
     const zCyl = set.zCyl != null ? set.zCyl : zF + r + 1.05;
     const yCyl = r + 0.02, rc = set.rc || 0.33, lc = 1.25;
     const mainZ = set.zs[set.main != null ? set.main : Math.min(1, set.zs.length - 1)];
+    const mainWheels = {};
     for (const side of [-1, 1]) {
       const x = side * (GAUGE + 0.3);
       parts.push({ geo: C(rc, lc, 18), color: col.boiler, x, y: yCyl, z: zCyl, rx: Math.PI / 2 });
@@ -397,15 +530,16 @@ export function buildSteamer(o) {
       const zG0 = zCyl - lc / 2 - 1.15, zG1 = zCyl - lc / 2 - 0.05;
       for (const k of [-0.13, 0.13]) parts.push({ geo: B(0.07, 0.05, zG1 - zG0), color: STEEL, x, y: yCyl + k, z: (zG0 + zG1) / 2 });
       parts.push({ geo: B(0.08, 0.7, 0.08), color: IRON2, x: x - side * 0.05, y: yCyl + 0.4, z: zG0 + 0.05 });
-      // a little of the valve gear: link, radius rod, combination lever
-      parts.push({ geo: B(0.05, 0.44, 0.1), color: STEEL, x: x + side * 0.02, y: yCyl + 0.62, z: zG0 - 0.3, rx: 0.2 });
-      parts.push({ geo: B(0.04, 0.05, zCyl - zG0 + 0.2), color: STEEL, x: x + side * 0.02, y: yCyl + rc + 0.16, z: (zCyl + zG0) / 2 - 0.25 });
-      parts.push({ geo: B(0.04, 0.5, 0.05), color: STEEL, x: x + side * 0.06, y: yCyl + 0.22, z: zG1 - 0.35, rx: -0.15 });
+      if (o.gear === false) {
+        // engines without outside valve gear: just the valve rod from the rocker to the chest
+        parts.push({ geo: B(0.04, 0.05, zCyl - zG0 + 0.2), color: STEEL, x: x + side * 0.02, y: yCyl + rc + 0.16, z: (zCyl + zG0) / 2 - 0.25 });
+      }
 
       // drivers: quartered, so the two sides start a quarter turn apart
       const phase = side > 0 ? 0 : Math.PI / 2;
       for (const z of set.zs) {
         const w = new THREE.Mesh(driverWheel(r, crank, side, set.style), wheelMat);
+        if (z === mainZ) mainWheels[side] = w;
         w.position.set(side * GAUGE, r, z);
         w.rotation.x = phase;
         w.castShadow = true;
@@ -430,11 +564,16 @@ export function buildSteamer(o) {
       group.add(mr);
       const cross = new THREE.Mesh(mergeParts([
         { geo: B(0.14, 0.2, 0.3), color: 0xffffff },
+        { geo: B(0.05, 0.34, 0.08), color: 0xffffff, x: side * 0.12, y: -0.17 },       // drop arm for the union link
         { geo: C(0.035, 1.3, 8), color: 0xffffff, z: 0.75, rx: Math.PI / 2 },
       ]), ROD_MAT);
       cross.position.set(side * (GAUGE + 0.3), yCyl, mainZ + len);
       group.add(cross);
       rods.push({ mesh: mr, baseY: r, baseZ: mainZ, phase, crank, r, sync: true, main: { len, y: yCyl, cross } });
+      if (o.gear !== false) addValveGear(group, rods, parts, { side, r, crank, phase, mainZ, mainWheel: mainWheels[side], cross, yCyl, rc, lc, zCyl, zG0, yRun });
+      // cylinder drain cocks, and a sand pipe down to the rail ahead of the main driver
+      for (const k of [-0.4, 0.4]) parts.push({ geo: C(0.02, 0.16, 6), color: col.trim, x, y: yCyl - rc - 0.06, z: zCyl + k });
+      if (!o.skirt) parts.push({ geo: C(0.022, yRun - 0.2, 6), color: IRON2, x: side * (GAUGE - 0.02), y: yRun / 2 + 0.1, z: mainZ + r + 0.1, rx: -0.12 });
     }
     // brake shoes and sand pipes between the drivers
     for (const z of set.zs) for (const side of [-1, 1]) parts.push({ geo: B(0.1, 0.3, 0.1), color: IRON2, x: side * GAUGE, y: r * 0.9, z: z - r - 0.07, rx: 0.3 });
@@ -461,8 +600,9 @@ export function buildSteamer(o) {
   // --- front: pilot beam, pilot, steps, coupler ---
   let pilotShell = null;
   const zBeam = zSmoke + (o.frontOverhang != null ? o.frontOverhang : 0.75);
+  const EU = o.euro;
   if (o.pilot !== 'apron') {
-    parts.push({ geo: B(2.5, 0.3, 0.2), color: o.pilot === 'cow' ? col.cab : IRON, y: 1.02, z: zBeam });
+    parts.push({ geo: B(2.5, EU ? 0.42 : 0.3, 0.2), color: EU ? (EU.beam ?? 0xa3231c) : o.pilot === 'cow' ? col.cab : IRON, y: EU ? 1.06 : 1.02, z: zBeam });
     parts.push({ geo: B(1.9, 0.05, zBeam - zSmoke + 0.1), color: IRON2, y: 1.2, z: (zBeam + zSmoke) / 2 });
   }
   if (o.pilot === 'cow') {
@@ -484,6 +624,18 @@ export function buildSteamer(o) {
       cols: 28, zc: zP, paint: (y) => face(y), lid: P.deck ?? IRON,
     });
     parts.push({ geo: B(hw * 2 - 0.3, yD - 0.45, 0.06), color: IRON, y: (yD + 0.45) / 2, z: zP + 0.03 });      // closes the back of it
+  } else if (EU) {
+    // no pilot: guard irons ahead of the leading wheels, lamps on the beam, smoke deflectors beside the smokebox
+    for (const sx of [-1, 1]) parts.push({ geo: B(0.06, 0.75, 0.1), color: IRON, x: sx * GAUGE, y: 0.5, z: zBeam - 0.12, rx: -0.2 });
+    for (const [lx, ly] of EU.lamps || []) markerLampParts(parts, lx, ly, zBeam + 0.16, 1, 0xfff2bf, IRON);
+    if (EU.deflectors) {
+      const D = EU.deflectors, zd = zSmoke - (D.len || 1.6) / 2 + 0.25;
+      for (const sx of [-1, 1]) {
+        parts.push({ geo: B(0.04, D.h, D.len || 1.6), color: col.boiler, x: sx * (rB + 0.36), y: yRun + D.h / 2, z: zd });
+        parts.push({ geo: B(0.04, 0.3, D.len || 1.6), color: col.boiler, x: sx * (rB + 0.29), y: yRun + D.h + 0.12, z: zd, rz: sx * 0.5 });
+        for (const k of [-0.5, 0.5]) parts.push({ geo: B(0.34, 0.03, 0.03), color: IRON2, x: sx * (rB + 0.18), y: yRun + D.h * 0.8, z: zd + k });   // stays to the smokebox
+      }
+    }
   } else {
     const sh = new THREE.Shape();
     sh.moveTo(-1.22, 0); sh.lineTo(1.22, 0); sh.lineTo(0.95, -0.66); sh.lineTo(-0.95, -0.66); sh.closePath();
@@ -497,7 +649,8 @@ export function buildSteamer(o) {
     parts.push({ geo: B(0.2, 0.2, 0.3), color: IRON2, y: 0.92, z: zc + 0.12 });
     parts.push({ geo: B(0.3, 0.26, 0.16), color: IRON, y: 0.92, z: zc + 0.3 });
     parts.push({ geo: B(0.1, 0.26, 0.12), color: IRON2, x: 0.13, y: 0.92, z: zc + 0.4 });
-  } else couplerParts(parts, zBeam + 0.1, 1, { y: 0.92 });
+  } else if (EU) { bufferParts(parts, zBeam + 0.1, 1, { y: 1.06 }); screwCouplingParts(parts, zBeam + 0.1, 1, { y: 1.02 }); }
+  else couplerParts(parts, zBeam + 0.1, 1, { y: 0.92 });
   couplerParts(parts, zCabBack - 0.42, -1, { y: 0.92 });
 
   const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
@@ -508,6 +661,11 @@ export function buildSteamer(o) {
     m.position.set(f.x, f.y, f.z);
     m.rotation.y = f.yaw;
     group.add(m);
+  }
+  if (o.number && !SH) {
+    const n = label(o.number, '#16171a', 0.32, 0.12);
+    n.position.set(0, yB, zSmoke + 0.175);
+    group.add(n);
   }
   if (o.number) {
     for (const s of [-1, 1]) {
@@ -568,6 +726,17 @@ export function buildSteamTender(o) {
   parts.push({ geo: C(0.1, 0.04, 14), color: LAMP, y: yTop - 0.3, z: z0 - 0.16, rx: Math.PI / 2 });
   couplerParts(parts, L / 2 - 0.3, 1, { y: 0.92 });
   couplerParts(parts, -L / 2 + 0.3, -1, { y: 0.92 });
+  if (o.buffers) bufferParts(parts, z0 - 0.02, -1, { y: 1.06, reach: 0.42 });
+  brakeGearParts(parts, { y: 0.8, z: 0, reach: o.bogieSpacing * 0.7 });
+  for (const s of [-1, 1]) {
+    parts.push({ geo: C(0.02, 1.3, 6), color: STEEL, x: s * (HW + 0.04), y: 1.9, z: z1 + 0.02 });                     // grab rails at the cab end
+    parts.push({ geo: C(0.02, z1 - z0 - 0.3, 6), color: STEEL, x: s * (HW + 0.03), y: yTop - 0.12, z: (z0 + z1) / 2, rx: Math.PI / 2 });   // handrail along the tank
+    markerLampParts(parts, s * (HW - 0.2), yTop - 0.75, z0 - 0.09, -1, 0xb3261e, IRON);                               // red markers on the back
+    parts.push({ geo: B(0.4, 0.04, 0.3), color: STEEL, x: s * (HW - 0.2), y: 0.72, z: z0 + 0.2 });                     // rear corner steps
+    parts.push({ geo: B(0.4, 0.04, 0.3), color: STEEL, x: s * (HW - 0.2), y: 1.0, z: z0 + 0.2 });
+  }
+  parts.push({ geo: B(0.9, 0.3, 0.45), color: IRON2, x: -0.3, y: yTop + 0.15, z: z0 + 0.4 });                          // tool box behind the water hatch
+  parts.push({ geo: C(0.03, 0.12, 6), color: STEEL, x: 0.24, y: yTop + 0.16, z: z0 + 0.9 });                           // hatch handle
   const body = new THREE.Mesh(mergeParts(parts), TRAIN_MAT);
   body.castShadow = true;
   group.add(body);
@@ -617,7 +786,7 @@ export const buildJupiter = () => buildSteamer({
   drivers: { r: 0.78, zs: [-1.9, -0.15], main: 1, zCyl: 2.75, rc: 0.3 },
   lead: { r: 0.36, zs: [2.3, 3.2] },
   stack: 'balloon', domes: [{ z: 1.3, r: 0.34, h: 0.5, brass: true }, { z: -1.2, r: 0.38, h: 0.55, brass: true }], bellZ: 0.1,
-  headlight: 'box', pilot: 'cow', colors: { boiler: 0x4a6a8a, cab: 0x9e2b25, wheels: 'red', smokebox: 0x1b1c1f }, number: '60',
+  headlight: 'box', pilot: 'cow', gear: false, colors: { boiler: 0x4a6a8a, cab: 0x9e2b25, wheels: 'red', smokebox: 0x1b1c1f }, number: '60',
 });
 export const buildJupiterTender = () => buildSteamTender({ length: 5.8, bogieSpacing: 3.2, color: 0x9e2b25, stripe: [BRASS, 1.8, 1.88], load: 'wood', number: '60', height: 2.5 });
 

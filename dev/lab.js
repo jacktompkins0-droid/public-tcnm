@@ -10,6 +10,15 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
+{
+  // a plain sky-and-ground picture for polished metal to reflect (the game has its own)
+  const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+  const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 32);
+  gr.addColorStop(0, '#dfeaf7'); gr.addColorStop(0.48, '#b9c8d8'); gr.addColorStop(0.52, '#8d8a7c'); gr.addColorStop(1, '#5a574e');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 32);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  scene.environment = new THREE.PMREMGenerator(renderer).fromEquirectangular(t).texture;
+}
 scene.background = new THREE.Color(0x9fb1c4);
 scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x6b6257, 1.5));
 const sun = new THREE.DirectionalLight(0xfff1dd, 2.6);

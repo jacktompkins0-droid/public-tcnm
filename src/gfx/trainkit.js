@@ -380,3 +380,27 @@ export function stepParts(parts, s, x, yTop, z, n = 3, color = IRON2) {
   }
   for (const dz of [-0.33, 0.33]) parts.push({ geo: B(0.04, n * 0.3, 0.04), color, x: s * (x + 0.18), y: yTop - n * 0.15, z: z + dz });
 }
+
+// European side buffers on a buffer beam or car end: guide, stem and round head. reach: how far the heads stand out
+export function bufferParts(parts, zEnd, e, { x = 0.87, y = 1.06, reach = 0.48, color = IRON } = {}) {
+  for (const s of [-1, 1]) {
+    parts.push({ geo: B(0.3, 0.3, 0.06), color, x: s * x, y, z: zEnd + e * 0.03 });
+    parts.push({ geo: C(0.1, reach * 0.55, 12), color, x: s * x, y, z: zEnd + e * reach * 0.3, rx: Math.PI / 2 });
+    parts.push({ geo: C(0.065, reach * 0.5, 10), color: STEELC, x: s * x, y, z: zEnd + e * reach * 0.72, rx: Math.PI / 2 });
+    parts.push({ geo: C(0.22, 0.05, 18), color, x: s * x, y, z: zEnd + e * (reach - 0.025), rx: Math.PI / 2 });
+  }
+}
+
+// the hook and screw coupling that goes with buffers, with the brake and steam-heat hoses beside it
+export function screwCouplingParts(parts, zEnd, e, { y = 1.02 } = {}) {
+  parts.push({ geo: B(0.34, 0.4, 0.06), color: IRON2, y, z: zEnd + e * 0.03 });                                     // draw plate
+  parts.push({ geo: B(0.07, 0.14, 0.26), color: IRON, y, z: zEnd + e * 0.16 });                                     // hook shank
+  parts.push({ geo: B(0.07, 0.22, 0.08), color: IRON, y: y + 0.05, z: zEnd + e * 0.3 });                            // hook
+  for (const s of [-1, 1]) parts.push({ geo: B(0.03, 0.05, 0.36), color: STEELC, x: s * 0.07, y: y - 0.16, z: zEnd + e * 0.2, rx: e * 0.9 });   // the hanging link
+  parts.push({ geo: C(0.03, 0.26, 6), color: STEELC, y: y - 0.3, z: zEnd + e * 0.1, rz: Math.PI / 2 });             // screw and its tommy bar
+  parts.push({ geo: C(0.02, 0.2, 5), color: STEELC, x: 0.1, y: y - 0.38, z: zEnd + e * 0.1 });
+  for (const s of [-1, 1]) {
+    parts.push({ geo: C(0.035, 0.44, 6), color: RUBBER, x: s * 0.4, y: y - 0.2, z: zEnd + e * 0.12, rx: -e * 0.6 });
+    parts.push({ geo: C(0.05, 0.06, 6), color: s > 0 ? 0xb3261e : 0xd9c23c, x: s * 0.4, y: y - 0.02, z: zEnd + e * 0.02, rx: Math.PI / 2 });
+  }
+}
