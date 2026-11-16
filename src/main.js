@@ -145,6 +145,7 @@ import { buildBulletLounge } from './bulletlounge.js';
 import { buildMining } from './mining.js';
 import { ITEM_CATALOG, makeHeldItem, initItemBar, setItemBar } from './items.js';
 import { Train, emitSmoke } from './train.js';
+import { PHYS, curveSpeeds } from './trainphysics.js';
 import { SmokePool } from './gfx/smoke.js';
 import { NpcController } from './npc.js';
 import { startDurango } from './durango.js';
@@ -174,7 +175,7 @@ import {
   trackerArrow,
 } from './hud.js';
 import { buildBrassShop, BRASS_CATALOG, buildGoldCastleConsist, buildBakeryBigBoy, buildFlourLocal, buildOvenExpress, buildBunLocal } from './brassshop.js';
-import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn } from './audio.js';
+import { ensureAudio, dieselHorn, steamWhistle, birthdayHorn, patrioticHorn, couplerClank, railClack } from './audio.js';
 import { buildBirthdayConsist, buildBirthdayFx, setBirthdayText, getBirthdayText } from './birthday.js';
 import { buildAmerica250Consist, buildAmerica250Fx, isAmerica250Season } from './america250.js';
 import { buildUsgpConsist, isUsgpSeason, updateUsgpLights } from './usgp.js';
@@ -4201,6 +4202,7 @@ let lastMpTrainSync = 0;
 
 function placeConsist(name, cars, def, table, sFront) {
   const train = new Train(name, table, cars, sFront, def.opts || { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 18 });
+  train.cruise = def.cruise || null;          // (the physics sets the engine's power from it)
   train.addToScene(scene);
   const entry = { train, def, controller: null };
   trains.push(entry);
@@ -8399,7 +8401,10 @@ window.addEventListener('keydown', (e) => {
       train.throttleNotch = 0;
       toast('EMERGENCY BRAKE!');
     }
-    if (e.code === 'KeyR') {
+    if (e.code === 'KeyR' && train.derailed) {
+      train.rerail();
+      toast('Back on the rails. Mind the curves!');
+    } else if (e.code === 'KeyR') {
       if (Math.abs(train.v) < 0.5) {
         train.reverse = !train.reverse;
         toast(train.reverse ? 'Reverser: BACKWARD' : 'Reverser: FORWARD');
@@ -9853,6 +9858,23 @@ const sunOffset = new THREE.Vector3(-180, 300, 120);
 // so the roof feels solid underfoot and you don't slip off the edge too easily.
 const CAR_HALF_W = 1.45;
 
+// What you hear and are told on the train you are driving or riding: couplers knocking as the slack runs in and
+// out, the wheels over the rail joints, wheel slip, a curve taken too fast.
+let _feelJoint = 0, _feelSlip = false, _feelRoughAt = 0;
+function trainFeel(train, dt) {
+  if (PHYS.mode !== 'realistic' || !train.fx) return;
+  if (train.knock > 0.22) couplerClank(Math.min(1, train.knock * 1.2));
+  const j = Math.floor(train.odo / 12);
+  if (j !== _feelJoint) { _feelJoint = j; if (Math.abs(train.v) > 1.5) railClack(Math.min(1, Math.abs(train.v) / 18)); }
+  if (train.slipping && !_feelSlip) toast('⚠ Wheel slip! Ease off the power, or hold F for sand.', 3200);
+  _feelSlip = train.slipping;
+  if (train.rough > 0.6 && performance.now() - _feelRoughAt > 9000 && mode === 'drive') {
+    _feelRoughAt = performance.now();
+    toast(PHYS.derail ? '⚠ Too fast for this curve. Slow down or the train will come off!' : '⚠ Too fast for this curve: a rough ride.', 3200);
+  }
+}
+Train.onDerail = (train) => { toast('💥 Off the rails! That curve was taken far too fast. Press R to put the train back.', 8000); couplerClank(1); };
+
 // Keep the player planted on a rolling car: apply that car's rigid motion (this
 // frame's translation + yaw) to the player's world position, so a moving train
 // no longer slides out from under them. player.onTrainCar is set in the walk
@@ -10493,11 +10515,15 @@ function frame() {
   traffic.refresh(trains, dt);
   updateYards(dt);
   updateYielding(dt);
+  Train.wet = weatherFx.state.raining ? 1 : weatherFx.state.snowing ? 0.7 : 0;      // wet rail: less grip
   for (const e of trains) {
     const train = e.train;
     const _yours = (mode === 'drive' && e === activeEntry)
       || (player.riding && train.cars.includes(player.riding))
       || (player.onTrainCar && train.cars.includes(player.onTrainCar));
+    // the full physics (slack, lean, ride) only for your train and the ones near enough to see it on
+    { const lp = train.cars[0].group.position, dx = lp.x - camera.position.x, dz = lp.z - camera.position.z; train.physOn = !e.mpRemote && (_yours || dx * dx + dz * dz < 350 * 350); }
+    if (_yours && _ti === _twSteps.length - 1) trainFeel(train, realDt);
     if (_yours && _ti !== _twSteps.length - 1) continue;
     const dt = _yours ? realDt : _twSteps[_ti];
     // Friend trains: pose comes from the network — don't double-simulate physics
@@ -10550,13 +10576,15 @@ function frame() {
       e.controller.update(dt, byTable.get(train.table));
     } else if (mode === 'drive' && e === activeEntry) {
       train.brake = keys.has('Space') ? 1 : 0;
+      train.engBrake = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 1 : 0;       // the engine's own brake
+      train.sand = keys.has('KeyF');                                                   // sand under the wheels
       train.drive(dt);
       train.spinWheels(dt);
       if (driveCam === 'chase' && Math.abs(train.v) > 1) {
         rig.follow(dt, train.loco.group.rotation.y + (train.v >= 0 ? Math.PI : 0), 0.24, 1.5);
       }
     } else if (Math.abs(train.v) > 0.005 || train.throttleNotch > 0) {
-      train.brake = 0;
+      train.brake = 0; train.engBrake = 0; train.sand = false;
       train.drive(dt); // a runaway keeps rolling with whatever throttle it had!
       train.spinWheels(dt);
     }
@@ -11074,6 +11102,12 @@ function frame() {
     }
     const lim = speedLimitFor(train);
     if (lim && train.speedMph() > lim + 2) parts.push(`⚠ SPEED LIMIT ${lim} — slow down!`);
+    if (PHYS.mode === 'realistic' && train.fx) {
+      if (train.derailed) parts.push('💥 Derailed. R puts the train back on the rails');
+      else if (train.slipping) parts.push('⚠ WHEEL SLIP: ease off, or hold F for sand');
+      else if (train.rough > 0.05) parts.push(`⚠ Curve: comfortable at ${Math.round(curveSpeeds(train.fx.kappa[0]).comfy * 2.237)} mph`);
+      if (train.consist && train.consist.cyl[train.cars.length - 1] > 0.05 && !keys.has('Space') && !train.emergency) parts.push('brakes releasing…');
+    }
     const ahead = junctionAhead(train, 600);
     if (ahead) parts.push(`J — ${ahead.junction.name} (${Math.round(ahead.dist)}m): ${ahead.junction.state === 'branch' ? '➜ ' + ahead.junction.branchLabel : 'MAIN'}`);
     if (!ttSpinning && activeEntry && Math.hypot(train.loco.group.position.x - turntableFx.x, train.loco.group.position.z - turntableFx.z) < turntableFx.radius + 2.5) {
@@ -11341,6 +11375,35 @@ showHowTo(0);
   btn.className = 'hud-tool';
   btn.onclick = () => showHowTo(0);
   (document.getElementById('hud-tools') || document.body).appendChild(btn);
+}
+{
+  // Train physics: Realistic (weight, wheel slip, brakes that take time, coupler slack, curve speed) or Simple (as the
+  // game always was). Remembered. Realistic is the default, with derailing switched off: a young driver gets the heavy
+  // feel and the warnings, and a curve taken too fast gives a rough ride, not a wreck, unless they ask for wrecks.
+  try { const m = localStorage.getItem('tcnm_train_physics'); if (m === 'simple' || m === 'realistic') PHYS.mode = m; PHYS.derail = localStorage.getItem('tcnm_train_derail') === '1'; } catch (e) { /* no storage */ }
+  const btn = document.createElement('button'), btn2 = document.createElement('button');
+  btn.type = btn2.type = 'button'; btn.className = btn2.className = 'hud-tool';
+  const show = () => {
+    btn.textContent = '🚂 Train physics: ' + (PHYS.mode === 'realistic' ? 'Realistic' : 'Simple');
+    btn2.textContent = '💥 Derailing: ' + (PHYS.derail ? 'On' : 'Off');
+    btn2.style.display = PHYS.mode === 'realistic' ? '' : 'none';
+  };
+  btn.onclick = () => {
+    PHYS.mode = PHYS.mode === 'realistic' ? 'simple' : 'realistic';
+    try { localStorage.setItem('tcnm_train_physics', PHYS.mode); } catch (e) { /* no storage */ }
+    if (PHYS.mode === 'simple') for (const e of trains) { if (e.train.derailed) e.train.rerail(); e.train.dropFx(); e.train.place(); }
+    show();
+    toast(PHYS.mode === 'realistic' ? 'Train physics: Realistic. Trains have weight: start gently, brake early, mind the curves.' : 'Train physics: Simple. Trains drive as they always did.', 4500);
+  };
+  btn2.onclick = () => {
+    PHYS.derail = !PHYS.derail;
+    try { localStorage.setItem('tcnm_train_derail', PHYS.derail ? '1' : '0'); } catch (e) { /* no storage */ }
+    show();
+    toast(PHYS.derail ? 'Derailing is on: far too fast round a curve and the train comes off. R puts it back.' : 'Derailing is off: too fast round a curve is only a rough ride.', 4500);
+  };
+  show();
+  const tools = document.getElementById('hud-tools') || document.body;
+  tools.appendChild(btn); tools.appendChild(btn2);
 }
 {
   // Graphics quality: Ultra → High → Medium (reloads the game to apply)

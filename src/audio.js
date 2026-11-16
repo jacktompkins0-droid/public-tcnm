@@ -137,3 +137,26 @@ export function crossingBell(gain = 1) {
     o.stop(t + 0.42);
   }
 }
+
+// a short burst of filtered noise: the body of a knock or a click
+let _noise = null;
+function thud(gain, freq, q, dur, when = 0) {
+  if (!ctx || ctx.state !== 'running' || gain <= 0.005) return;
+  if (!_noise) { _noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate); const d = _noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = ctx.currentTime + when, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = _noise; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f); f.connect(g); g.connect(ctx.destination);
+  src.start(t); src.stop(t + dur + 0.02);
+}
+// couplers knocking as the slack runs in or out (gain 0..1 from how hard). Like the crossing bell, it never
+// wakes the sound system by itself.
+export function couplerClank(gain = 1) {
+  thud(0.16 * gain, 240, 1.2, 0.22);
+  thud(0.07 * gain, 1900, 5, 0.09);
+}
+// the two axles of a truck over a rail joint: click-click (gain 0..1 from the speed)
+export function railClack(gain = 1) {
+  thud(0.05 * gain, 520, 2.5, 0.07);
+  thud(0.045 * gain, 480, 2.5, 0.07, 0.09);
+}

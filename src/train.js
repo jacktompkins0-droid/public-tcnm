@@ -2,10 +2,12 @@
 import * as THREE from 'three';
 import { showNow } from './gfx/cull.js';
 import { clamp, wrap } from './util.js';
+import { PHYS, consistSpec, Consist, bodyLean, curveSpeeds, roughness, ride } from './trainphysics.js';
 
 const COUPLER_GAP = 1.0;
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3();
-const _tan = new THREE.Vector3();
+const _tan = new THREE.Vector3(), _t2 = new THREE.Vector3();
+const smooth01 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Train {
   // cars: array of stock builder results (index 0 = front)
@@ -36,7 +38,144 @@ export class Train {
     }
     this.length = total - gap;
     this.driverAngle = 0;
+    // --- the physics (trainphysics.js). main.js sets physOn for the train you drive or ride and the ones near you;
+    // every other train stays on the plain model, which costs nothing.
+    this.physOn = false;
+    this.cruise = opts.cruise ?? null;
+    this.consist = null;          // each car's speed, each coupler's stretch, each brake (made when first needed)
+    this.fx = null;               // per car: slack offset, lean, pitch, bounce (what place() adds to the pose)
+    this.engBrake = 0;            // the engine's own brake, 0..1
+    this.sand = false;
+    this.brakeCmd = 0;            // the train brake handle, eased toward `brake`
+    this.derailed = null;
+    this.knock = 0;               // the hardest coupler knock this frame (m/s) and which coupler: for sound and the jolt
+    this.knockAt = -1;
+    this.slipping = false;
+    this.rough = 0;               // 0..1: how far over a curve's comfortable speed
+    this.odo = 0;                 // metres run
+    this.clock = 0;
     this.place();
+  }
+
+  // ---------------------------------------------------------------- physics
+  physics() {
+    if (!this.consist || this.consist.spec.n !== this.cars.length) {
+      const opts = { maxAccel: this.maxAccel, maxBrake: this.maxBrake, maxSpeed: this.maxSpeed };
+      const spec = consistSpec(this.cars, opts, this.cruise, this._cal || null);
+      this._cal = spec.cal;                              // the engine keeps its pull and power when cars are added
+      if (this.consist) this.consist.setSpec(spec); else this.consist = new Consist(spec, this.v);
+      const n = this.cars.length;
+      this.fx = { back: new Float32Array(n), lean: new Float32Array(n), pitch: new Float32Array(n), bounce: new Float32Array(n), grade: new Array(n).fill(0), kappa: new Array(n).fill(0), over: 0 };
+    }
+    return this.consist;
+  }
+  // the slope and the curve under every car (grade: + = uphill toward the front; kappa: 1 / radius, + = turning left)
+  sampleTrack() {
+    const fx = this.fx, T = this._track, L = T.L;
+    for (let i = 0; i < this.cars.length; i++) {
+      let s = this.sFront - this.carOffsets[i];
+      if (!T.open) s = wrap(s, L); else s = clamp(s, 0.5, L - 0.5);
+      T.tanAt(s, _tan);
+      fx.grade[i] = _tan.y;
+      const a = T.open ? Math.max(0.2, s - 5) : wrap(s - 5, L), b = T.open ? Math.min(L - 0.2, s + 5) : wrap(s + 5, L);
+      T.tanAt(a, _t2); const ya = Math.atan2(_t2.x, _t2.z);
+      T.tanAt(b, _t2); let d = Math.atan2(_t2.x, _t2.z) - ya;
+      if (d > Math.PI) d -= Math.PI * 2; else if (d < -Math.PI) d += Math.PI * 2;
+      fx.kappa[i] = d / 10;
+    }
+  }
+  // lean on curves, sway and bounce on the springs, the nose dipping under the brakes: small, and eased so nothing snaps
+  poseFx(dt, slackGain) {
+    const c = this.consist, fx = this.fx, n = this.cars.length, k = Math.min(1, dt * 5);
+    this.clock += dt; this.odo += Math.abs(this.v) * dt;
+    let rough = 0;
+    for (let i = 0; i < n; i++) {
+      const vi = c.v[i], kap = fx.kappa[i];
+      const r = ride(this.clock, this.odo - this.carOffsets[i], vi, i * 1.7);
+      const rg = roughness(vi, kap); if (rg > rough) rough = rg;
+      const shake = rg * rg;
+      const lean = -Math.sign(kap) * bodyLean(vi, kap) + r.roll + shake * 0.012 * Math.sin(this.clock * 11 + i * 2.3);
+      fx.lean[i] += (lean - fx.lean[i]) * k;
+      const acc = i === 0 ? c.acc : c.acc * 0.5;
+      fx.pitch[i] += (clamp(-acc * 0.004, -0.012, 0.012) + r.pitch - fx.pitch[i]) * k;
+      fx.bounce[i] = r.bounce + shake * 0.012 * Math.sin(this.clock * 13 + i);
+      fx.back[i] = c.back[i] * slackGain;
+    }
+    this.rough = rough;
+    this.knock = c.impact * slackGain; this.knockAt = c.impactAt;
+    // a hard knock is a jolt you can see: the car behind the coupler nods
+    if (this.knock > 0.2 && c.impactAt + 1 < n) fx.pitch[c.impactAt + 1] += Math.min(0.02, this.knock * 0.012);
+    this.slipping = c.slip;
+  }
+  // a train the game drives, near you: the head keeps the speed it was given; the cars follow through their couplers
+  follow(dt) {
+    const c = this.physics();
+    if (Math.abs(this.v) < 0.01 && Math.abs(c.v[c.v.length - 1]) < 0.01 && !this._fxLive) return;
+    this.sampleTrack();
+    c.step(dt, { lead: this.v, dir: 1, grade: this.fx.grade, kappa: this.fx.kappa });
+    // (no slack at yard speeds: the dispatcher couples and parks by the cars' places)
+    this.poseFx(dt, smooth01(1, 4, Math.abs(this.v)));
+    this._fxLive = Math.abs(this.v) > 0.01;
+  }
+  // back to the plain pose (the train is far away again, or physics was switched to Simple)
+  dropFx() {
+    if (!this.fx) return;
+    this.fx.back.fill(0); this.fx.lean.fill(0); this.fx.pitch.fill(0); this.fx.bounce.fill(0);
+    this.knock = 0; this.slipping = false; this.rough = 0; this._fxLive = false;
+    if (this.consist) this.consist.setSpeed(this.v);
+  }
+  // off the rails: the cars tip over and the train stops. rerail() puts it back.
+  derail(side) {
+    this.derailed = { t: 0, side: side || 1 };
+    this.throttleNotch = 0; this.emergency = false;
+    if (Train.onDerail) Train.onDerail(this);
+  }
+  rerail() {
+    this.derailed = null; this.v = 0;
+    if (this.consist) { this.consist.setSpeed(0); this.consist.e.fill(0); }
+    this.dropFx(); this.place();
+  }
+
+  // the driven train, Realistic: weight, traction and slip, brakes that take time, slack, curve speed
+  driveReal(dt) {
+    const c = this.physics(), fx = this.fx;
+    if (this.derailed) {
+      const d = this.derailed; d.t += dt;
+      this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), 7 * dt);
+      c.setSpeed(this.v);
+      for (let i = 0; i < this.cars.length; i++) {
+        const go = smooth01(i * 0.12, i * 0.12 + 1.1, d.t), tip = d.side * (0.55 + 0.3 * ((i * 37) % 10) / 10);
+        fx.lean[i] = tip * go; fx.pitch[i] = 0; fx.bounce[i] = -0.18 * go;
+      }
+      this.advance(dt);
+      return;
+    }
+    this.sampleTrack();
+    // the brake handle: Space eases it on and off rather than snapping it
+    this.brakeCmd += clamp((this.brake || 0) - this.brakeCmd, -dt * 2.5, dt * 1.6);
+    const dir = this.reverse ? -1 : 1;
+    c.step(dt, {
+      notch: this.throttleNotch, dir, brake: this.brakeCmd, engBrake: this.engBrake, emergency: !!this.emergency,
+      grade: fx.grade, kappa: fx.kappa, wet: Train.wet, sand: this.sand,
+      noRollback: true,
+    });
+    // the line's speed limit for this train, as before
+    const top = dir > 0 ? this.maxSpeed : this.maxSpeed * 0.6;
+    if (Math.abs(c.v[0]) > top) { const f = top / Math.abs(c.v[0]); for (let i = 0; i < c.v.length; i++) c.v[i] *= f; }
+    this.v = c.v[0];
+    if (this.emergency && Math.abs(this.v) < 0.05) { this.v = 0; c.setSpeed(0); this.emergency = false; }
+    this.poseFx(dt, 1);
+    // too fast round a curve: rough first, and well beyond that it comes off (if the player has derailing switched on)
+    if (PHYS.derail) {
+      let over = 0, side = 1;
+      for (let i = 0; i < this.cars.length; i++) {
+        const sp = curveSpeeds(fx.kappa[i]).derail;
+        if (Math.abs(c.v[i]) > sp) { over = 1; side = -Math.sign(fx.kappa[i]) || 1; break; }      // it goes over toward the outside of the curve
+      }
+      fx.over = over ? fx.over + dt : 0;
+      if (fx.over > 0.35) { fx.over = 0; this.derail(side); }
+    }
+    this.advance(dt);
   }
 
   get loco() { return this.cars[0]; }
@@ -112,6 +251,8 @@ export class Train {
 
   // physics for the player-driven train
   drive(dt) {
+    if (PHYS.mode === 'realistic') return this.driveReal(dt);
+    if (this.fx && (this._fxLive || this.derailed)) { this.derailed = null; this.dropFx(); }
     // emergency stop: from any speed to zero in about 5 seconds
     if (this.emergency) {
       const dec = Math.max(this.emDecel || 1.5, 1.5);
@@ -155,7 +296,8 @@ export class Train {
   place() {
     for (let i = 0; i < this.cars.length; i++) {
       const car = this.cars[i];
-      const center = this.sFront - this.carOffsets[i];
+      const fx = this.fx;
+      const center = this.sFront - this.carOffsets[i] - (fx ? fx.back[i] : 0);
       const bs = car.bogieSpacing / 2;
       this.pointAt(center + bs, _a);
       this.pointAt(center - bs, _b);
@@ -165,15 +307,22 @@ export class Train {
       // flipped = the consist was spun on a turntable: same track spot, facing back
       car.group.rotation.y = Math.atan2(_dir.x, _dir.z) + (this.flipped ? Math.PI : 0);
       car.group.rotation.x = (this.flipped ? 1 : -1) * Math.asin(clamp(_dir.y, -1, 1));
-      car.group.rotation.z = 0;
+      if (fx) {
+        // the physics' small motions: lean (roll about the car's own length), pitch, bounce
+        car.group.rotation.z = fx.lean[i] * (this.flipped ? -1 : 1);
+        car.group.rotation.x += fx.pitch[i];
+        car.group.position.y += fx.bounce[i];
+      } else car.group.rotation.z = 0;
     }
     this.spinWheels(0);
   }
 
   spinWheels(dt) {
-    if (dt > 0) this.driverAngle += (this.v * dt) / 0.62;
+    const slip = this.consist && this.slipping ? this.consist.slipV * (this.reverse ? -1 : 1) : 0;
+    if (dt > 0) this.driverAngle += ((this.v + slip) * dt) / 0.62;
     for (const car of this.cars) {
-      for (const w of car.wheels) w.mesh.rotation.x += (this.v * (dt || 0)) / w.r;
+      const vw = car.isLoco ? this.v + slip : this.v;
+      for (const w of car.wheels) w.mesh.rotation.x += (vw * (dt || 0)) / w.r;
       if (car.rods) {
         for (const rod of car.rods) {
           if (rod.sync) {
@@ -199,6 +348,8 @@ export class Train {
   }
 
   update(dt) {
+    if (this.physOn && PHYS.mode === 'realistic' && !this.derailed) this.follow(dt);
+    else if (this._fxLive) this.dropFx();
     this.advance(dt);
     this.spinWheels(dt);
   }
@@ -222,6 +373,8 @@ export class Train {
 
   speedMph() { return Math.abs(this.v) * 2.237; }
 }
+Train.wet = 0;            // how wet the rail is, 0..1 (main.js reads the weather)
+Train.onDerail = null;    // main.js: tell the player, offer to put it back
 
 // --- smoke ------------------------------------------------------------------
 const MAX_PUFFS = 320;
