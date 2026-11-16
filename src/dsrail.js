@@ -14,7 +14,7 @@ import { OpenTrack, TrackTable } from './track.js';
 const STEP = 3;
 export const LOOP_R = 54;
 const RAIL = { x: -4281.4, z: -1055.2 };          // a fixed point on the Durango loop (its east side)
-const SWITCH_BACK = 300;                          // Durango's loop switch, metres up the surveyed line from its old end
+const SWITCH_BACK = 500;                          // Durango's loop switch, metres up the surveyed line from its old end
 export const PLAT_IN = 62, PLAT_OUT = 132;        // Durango platform: where an engine's nose stands arriving / leaving, metres up the line from the switch
 export const DS_PLATFORM = (PLAT_IN + PLAT_OUT) / 2;
 const GAUGE_GAP = 5;                              // parallel tracks are this far apart
@@ -180,7 +180,7 @@ export function buildDsRail() {
   const A = at(sA), dA = dirAt(sA), ySil = DS_POINTS[DS_POINTS.length - 1][1];
   const rA = { x: -dA.z, z: dA.x };                 // to the right, looking into town
   const silAt = (a, lat = 0, y = ySil) => [A[0] + dA.x * a + rA.x * lat, y, A[2] + dA.z * a + rA.z * lat];
-  const WYE_R = 75, A_S1 = 90, A_S2 = A_S1 + 2 * WYE_R, TAIL = 135;
+  const WYE_R = 75, A_S1 = 90, A_S2 = A_S1 + 2 * WYE_R, TAIL = 175;
   const A_THROAT = A_S2 + 64, A_CURVE = A_THROAT + 46, CURVE_R = 110, CURVE_TURN = 58 * Math.PI / 180, STREET = 200;
   const silMain = (a0, a1) => { const out = [], n = Math.max(1, Math.round(Math.abs(a1 - a0) / STEP)); for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); out.push(silAt(a, 0, lerp(A[1], ySil, sm(0, 70, a)))); } return out; };
   // the two legs of the wye, each from its switch round to the foot of the tail
