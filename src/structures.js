@@ -249,7 +249,7 @@ export function buildYardAndIndustries(scene, table, stations) {
     { geo: new THREE.BoxGeometry(1.0, 0.8, 6), color: 0x8a8a92, y: 12, z: 0, x: 2.5, rz: 0.5 },
   ];
   const elevator = staticMesh(elevatorParts);
-  trackSide(table, bandera.s + 130, 12, elevator);
+  trackSide(table, bandera.s + 130, 22, elevator);   // (22 m out: yard track 1 runs 12 m from the main here)
   scene.add(elevator);
   {
     // main elevator tower + the two silos beside it (local +x)
@@ -269,7 +269,7 @@ export function buildYardAndIndustries(scene, table, stations) {
     { geo: new THREE.BoxGeometry(4.5, 0.3, 0.3), color: 0x8a8a92, x: -2.4, y: 5.2 },
   ];
   const oil = staticMesh(oilParts);
-  trackSide(table, cactus.s + 120, 13, oil);
+  trackSide(table, cactus.s + 120, 21, oil);   // (21 m out: yard track 2 runs 12 m from the main here)
   scene.add(oil);
   {
     const yaw = oil.rotation.y, c = Math.cos(yaw), sN = Math.sin(yaw);
@@ -290,7 +290,7 @@ export function buildYardAndIndustries(scene, table, stations) {
   }
   gableRoof(tippleParts, 8, 6, 12, 0x3f3f44);
   const tipple = staticMesh(tippleParts);
-  trackSide(table, eagle.s + 130, 18, tipple);
+  trackSide(table, eagle.s + 130, 21, tipple);   // (21 m out: its lean-to stood on yard track 3, 12 m from the main)
   scene.add(tipple);
 
   const logParts = [
