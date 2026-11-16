@@ -7,7 +7,7 @@ what was tested and what is still wrong; read the end of it too.
 The goal the owner set: **"more GTA feel, not Roblox."** Things should have real shapes, real sizes,
 real colours and small details, and they should not glitch.
 
-## The seven rules
+## The six rules
 
 1. **Real size, in metres.** One unit is one metre. A coach is about 2.9 m wide and 3.9 m tall, a door
    2 m, a storey 3.5 m, a road lane 3.5 m, standard gauge 1.435 m. Look the real thing up before
@@ -18,15 +18,11 @@ real colours and small details, and they should not glitch.
 3. **Shape first, then paint, then small parts.** Curved things are curved (lofted or swept shapes,
    16 or more sides on anything round). Paint is laid on in bands or as a drawn side picture. Then add
    the small parts that make it read as real: handrails, steps, couplers, lights, vents, door lines.
-4. **The game's own designs only.** Real shapes and real types are fine (an end-cab switcher, a 4-6-4
-   steam engine, a grand prix car). Do **not** copy a real company's or team's paint scheme, logo or
-   name lettering, a film's or show's vehicle, or a known character. Teams, drivers and railroads in
-   the game are made up. Numbers only on engines.
-5. **Nothing floats, sinks or overlaps.** Put things on the ground with the height functions below,
+4. **Nothing floats, sinks or overlaps.** Put things on the ground with the height functions below,
    level the ground under buildings, keep buildings off the rails, and give anything solid a blocker.
-6. **Keep it fast.** Merge static parts into one mesh, share materials, instance repeated things, and
+5. **Keep it fast.** Merge static parts into one mesh, share materials, instance repeated things, and
    let far things be culled. Count triangles (a four-car train is about 60,000).
-7. **Look at it before saying it is done.** Render it, open the picture, fix what looks wrong, and write
+6. **Look at it before saying it is done.** Render it, open the picture, fix what looks wrong, and write
    down honestly what was and was not tested. Never report something as working that was only written.
 
 ## Trains
@@ -157,7 +153,6 @@ All in `src/world.js`.
 ## Do not
 
 - Do not touch the live site or the `main` branch without the owner. Work goes on `realism-overhaul`.
-- Do not add real logos, real company or team names on vehicles, or copies of real paint schemes.
 - Do not put passwords, keys or personal details in the code.
 - Do not use `Math.random()` for layout (the world must be the same every time it loads).
 - Do not leave a thing half-wired. If it is in the code but untested, say so in `docs/OVERHAUL.md`.
