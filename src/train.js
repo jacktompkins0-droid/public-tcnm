@@ -136,17 +136,22 @@ export class Train {
     this.dropFx(); this.place();
   }
 
+  // a derailed train's cars going over, one after another (also used for a friend's train in multiplayer)
+  tipPose(dt) {
+    this.physics();
+    const d = this.derailed, fx = this.fx; d.t += dt;
+    for (let i = 0; i < this.cars.length; i++) {
+      const go = smooth01(i * 0.12, i * 0.12 + 1.1, d.t), tip = d.side * (0.55 + 0.3 * ((i * 37) % 10) / 10);
+      fx.lean[i] = tip * go; fx.pitch[i] = 0; fx.bounce[i] = -0.18 * go; fx.back[i] = 0;
+    }
+  }
   // the driven train, Realistic: weight, traction and slip, brakes that take time, slack, curve speed
   driveReal(dt) {
     const c = this.physics(), fx = this.fx;
     if (this.derailed) {
-      const d = this.derailed; d.t += dt;
       this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), 7 * dt);
       c.setSpeed(this.v);
-      for (let i = 0; i < this.cars.length; i++) {
-        const go = smooth01(i * 0.12, i * 0.12 + 1.1, d.t), tip = d.side * (0.55 + 0.3 * ((i * 37) % 10) / 10);
-        fx.lean[i] = tip * go; fx.pitch[i] = 0; fx.bounce[i] = -0.18 * go;
-      }
+      this.tipPose(dt);
       this.advance(dt);
       return;
     }

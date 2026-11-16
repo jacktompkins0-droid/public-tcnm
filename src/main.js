@@ -4971,6 +4971,7 @@ function mpShareLocalTrain(entry, force) {
     rev: !!entry.train.reverse,
     flip: !!entry.train.flipped,
     thr: entry.train.throttleNotch | 0,
+    der: entry.train.derailed ? entry.train.derailed.side : 0,      // off the rails (and which way it went over)
     opts: {
       maxAccel: entry.train.maxAccel,
       maxBrake: entry.train.maxBrake,
@@ -5061,6 +5062,9 @@ function mpApplyRemotePose(entry, data) {
   entry.train.reverse = !!data.rev;
   entry.train.flipped = !!data.flip;
   entry.train.throttleNotch = data.thr | 0;
+  // a friend's train that has come off the rails lies on its side here too, and stands up again when they re-rail it
+  if ((data.der | 0) && !entry.train.derailed) entry.train.derailed = { t: 0, side: data.der | 0 };
+  else if (!(data.der | 0) && entry.train.derailed) entry.train.rerail();
   // Rebuild if car count / recipes changed (coupled or uncoupled)
   const want = (data.cars || []).map(c => c && (c.id || c.kind + (c.i ?? ''))).join('|');
   const have = entry.train.cars.map(c => c.recipe && (c.recipe.id || c.recipe.kind + (c.recipe.i ?? ''))).join('|');
@@ -10528,6 +10532,7 @@ function frame() {
     const dt = _yours ? realDt : _twSteps[_ti];
     // Friend trains: pose comes from the network — don't double-simulate physics
     if (e.mpRemote) {
+      if (train.derailed) { train.tipPose(dt); train.place(); }
       train.spinWheels(dt);
       emitSmoke(smoke, train, dt, Math.abs(train.v) > 0.5 || train.throttleNotch > 0);
       continue;
