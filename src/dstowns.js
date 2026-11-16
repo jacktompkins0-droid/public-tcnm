@@ -111,7 +111,7 @@ export function buildDsTowns(scene, rail, env) {
       const Ld = 44, dd = 7.5;
       S.box(F, 0, -0.85, 0, Ld + 0.2, 1.7, dd + 0.2, 0xffffff, 0, 'stone');
       K.depot(S, F, { len: Ld, d: dd, centre: true, name: 'DURANGO', pal: RR, seed: 12 });
-      K.platform(S, Site.sub(F, 0, -(SUB + DECK), dd / 2 + 2.0), 70, 4.0, { h: SUB + DECK });
+      K.platform(S, Site.sub(F, 0, -(SUB + DECK), dd / 2 + 2.0), 150, 4.0, { h: SUB + DECK });      // long enough for a ten-car train
       // the walk along the back, on the town side, with steps down to the street
       S.box(F, 0, -0.45, -dd / 2 - 1.3, Ld + 2, 0.9, 2.6, 0xb5a488, 0, 'boards');
       for (const sx of [-6, 6.5]) for (let k = 0; k < 3; k++) S.box(F, sx, -0.15 - k * 0.27, -dd / 2 - 2.8 - k * 0.34, 3.2, 0.27, 0.34, 0xa89678, 0, 'boards');

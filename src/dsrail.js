@@ -14,8 +14,8 @@ import { OpenTrack, TrackTable } from './track.js';
 const STEP = 3;
 export const LOOP_R = 54;
 const RAIL = { x: -4281.4, z: -1055.2 };          // a fixed point on the Durango loop (its east side)
-const SWITCH_BACK = 500;                          // Durango's loop switch, metres up the surveyed line from its old end
-export const PLAT_IN = 62, PLAT_OUT = 132;        // Durango platform: where an engine's nose stands arriving / leaving, metres up the line from the switch
+const SWITCH_BACK = 520;                          // Durango's loop switch, metres up the surveyed line from its old end
+export const PLAT_IN = 62, PLAT_OUT = 202;        // Durango platform: where an engine's nose stands arriving / leaving, metres up the line from the switch
 export const DS_PLATFORM = (PLAT_IN + PLAT_OUT) / 2;
 const GAUGE_GAP = 5;                              // parallel tracks are this far apart
 
