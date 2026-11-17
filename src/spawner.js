@@ -89,9 +89,32 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
       if (typeof saved.pick === 'string') st.pick = saved.pick;
     }
   } catch (e) { /* first visit, or storage is off */ }
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+  const save = () => {
+    try {
+      const live = jobs.filter(j => j.on).map(j => ({
+        on: j.on, made: j.made, total: j.total, timer: j.timer, waiting: j.waiting,
+        waited: j.waited, warned: j.warned, yard: j.yard, gap: j.gap, pick: j.pick,
+      }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ ...st, jobs: live }));
+    } catch (e) { /* ignore */ }
+  };
 
   const jobs = [];   // up to 5 at once. Starting another one does not stop or delete the old ones.
+  // Restore any automations that were running last time the page was open
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (saved && Array.isArray(saved.jobs)) {
+      for (const j of saved.jobs) {
+        if (j && j.on && j.made < j.total) {
+          jobs.push({
+            on: true, made: +j.made || 0, total: +j.total || 1, timer: +j.timer || 0,
+            waiting: !!j.waiting, waited: +j.waited || 0, warned: !!j.warned,
+            yard: j.yard || st.yard, gap: +j.gap || st.gap, pick: j.pick || '',
+          });
+        }
+      }
+    }
+  } catch (e) { /* ignore bad saved data */ }
   const MAX_JOBS = 5;
 
   const style = document.createElement('style');
@@ -180,7 +203,7 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
   function fillPick() {
     const list = roster();
     pickEl.innerHTML = '<option value="">🎲 A mix of every train</option>' +
-      list.map((d) => `<option value="${d.id}">${String(d.name).replace(/</g, '&lt;')}</option>`).join('');
+      list.map((d) => `<option value="${d.id}">${String(d.name).replace(/</g, '<')}</option>`).join('');
     if (st.pick && !list.some((d) => d.id === st.pick)) st.pick = '';
     pickEl.value = st.pick;
   }
@@ -270,7 +293,7 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
     if (p === 'yard') { fillKinds(); paintYard(); } else paint();
   }
   function fillKinds() {
-    const esc = (t) => String(t).replace(/</g, '&lt;');
+    const esc = (t) => String(t).replace(/</g, '<');
     const list = yard ? yard.kinds() : [];
     ycKind.innerHTML = '<option value="any">Every train I spawned</option>' +
       '<option value="passenger">Passenger trains</option><option value="freight">Freight trains</option>' +
@@ -313,11 +336,13 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
       ? `🚦 Room for ${total} more trains. Sending them from the ${yardLabel(st.yard)}, one every ${fmtGap(st.gap)}.${extra}`
       : `🚦 Sending ${total} ${total === 1 ? 'train' : 'trains'} from the ${yardLabel(st.yard)}, one every ${fmtGap(st.gap)}.${extra}`, 4500);
     paintStatus();
+    save();
     close();
   }
   function stop() {
     if (!jobs.some((j) => j.on)) return;
     jobs.length = 0;
+    save();
     toast('🚦 Spawner stopped. Trains already out stay on the rails.');
     paintStatus();
   }
@@ -350,17 +375,20 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
           job.on = false;
           toast(`✅ All ${job.total} trains are out of the ${yardLabel(job.yard)}. They stay on the rails.`, 4500);
           jobs.splice(i, 1);
+          save();
         }
         shownSec = -1;
       } else if (res && res.why === 'full') {
         job.on = false;
         toast(`The railroad is full. This one stopped after ${job.made} of ${job.total}. The other trains stay.`, 4500);
         jobs.splice(i, 1);
+        save();
         shownSec = -1;
       } else if (res && res.why === 'none') {
         job.on = false;
         toast('No train fits that yard track. Pick another train.', 4500);
         jobs.splice(i, 1);
+        save();
         shownSec = -1;
       } else {
         job.waiting = true;
@@ -397,10 +425,9 @@ export function createAutoSpawner({ yards, roster, trySpawn, removeAll, countOut
     set(opts) {            // for tests and the console
       if (opts.count != null) st.count = clampN(Math.round(opts.count), 1, SPAWN_MAX_COUNT);
       if (opts.gap != null) st.gap = clampN(Math.round(opts.gap), SPAWN_MIN_GAP, SPAWN_MAX_GAP);
-      if (opts.yard && yards.some((y) => y.key === opts.yard)) st.yard = opts.yard;
-      if (opts.pick != null) st.pick = opts.pick;
-      save();
-      if (isOpen()) paint();
+      if (opts.yard != null && yards.some((y) => y.key === opts.yard)) st.yard = opts.yard;
+      if (opts.pick != null) st.pick = String(opts.pick);
+      save(); paint();
     },
   };
 }
