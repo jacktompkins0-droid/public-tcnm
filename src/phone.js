@@ -61,9 +61,24 @@ export function initPhone() {
       // basic ticket present (full proximity check to be wired to amenity system)
       if (hasBookedTicket()) {
         presentTicket();
+      } else if (hasLoungeAccess()) {
+        presentLounge();
       }
     }
+    if (phoneOpen && e.code === 'KeyB' && !e.repeat) {
+      showLoungeTicket();
+    }
   });
+}
+
+function presentLounge() {
+  if (!hasLoungeAccess()) {
+    toast?.('Staff: Lounge access requires 10+ badges, 20+ badges, or a hard-to-get badge. Press B on your phone.', 5000);
+    return false;
+  }
+  const names = { '10': '10-Badge Lounge', '20': '20-Badge Lounge', 'hard': 'Special Badge Lounge' };
+  toast?.(`Phone presented. Welcome to the ${names[getLoungeTier()]}. Enjoy your stay.`, 4000);
+  return true;
 }
 
 function bookFlight() {
@@ -97,3 +112,55 @@ export function presentTicket() {
   clearTicket();
   return true;
 }
+
+// --- badge lounges ---
+const BADGE_KEY = 'tcnm_badges';
+
+function getBadgeData() {
+  try {
+    const raw = localStorage.getItem(BADGE_KEY);
+    return raw ? JSON.parse(raw) : { earned: {}, stats: {} };
+  } catch { return { earned: {}, stats: {} }; }
+}
+
+function badgeCount() {
+  const data = getBadgeData();
+  return Object.keys(data.earned || {}).length;
+}
+
+function hasHardBadge() {
+  const data = getBadgeData();
+  const hard = ['ds-silverton', 'spawn-50', 'waterfall', 'nyc', 'cota'];
+  return hard.some(id => data.earned && data.earned[id]);
+}
+
+let hasLoungeTicket = false;
+let loungeTier = null; // '10', '20', 'hard'
+
+function checkLoungeAccess() {
+  const count = badgeCount();
+  const hard = hasHardBadge();
+  if (count >= 20) { hasLoungeTicket = true; loungeTier = '20'; return '20'; }
+  if (count >= 10) { hasLoungeTicket = true; loungeTier = '10'; return '10'; }
+  if (hard) { hasLoungeTicket = true; loungeTier = 'hard'; return 'hard'; }
+  hasLoungeTicket = false;
+  loungeTier = null;
+  return null;
+}
+
+export function hasLoungeAccess() { return hasLoungeTicket; }
+export function getLoungeTier() { return loungeTier; }
+
+function showLoungeTicket() {
+  const tier = checkLoungeAccess();
+  if (!tier) {
+    toast?.('No lounge access. Earn more badges (10+, 20+, or hard ones like Silverton, Yardmaster, etc.).', 5000);
+    return;
+  }
+  const names = { '10': '10-Badge Lounge', '20': '20-Badge Lounge', 'hard': 'Special Badge Lounge' };
+  toast?.(`🎟 Lounge ticket ready: ${names[tier]}. Present your phone at the lounge entrance.`, 4000);
+}
+
+// extend key handler
+const originalHandler = window._phoneKeyHandler;
+// we'll re-bind or add to existing

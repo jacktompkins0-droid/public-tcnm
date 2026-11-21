@@ -259,6 +259,21 @@ export function buildTerminal(o) {
     }
     sign(group, 'SECURITY CHECKPOINT', '#1d2738', '#ffffff', 9, 1.1, SX + 0.25, FLOOR + 4.8, 0, Math.PI / 2, { lit: true, sub: 'Present ticket · Gates' });
     spots.amenities.push({ x: SX + 2, z: 0, kind: 'security', label: '🛂 Press E — present ticket at security' });
+
+  // ---- special badge lounges (unique floorplan extensions) ----
+  // 10-badge lounge
+  box(12, 0.3, 10, 0x2a3a5a, AX + 30, FLOOR + 0.2, 40);
+  box(0.3, 3.5, 10, 0x1a2a4a, AX + 24, FLOOR + 1.8, 40);
+  box(12, 0.3, 0.3, 0x1a2a4a, AX + 30, FLOOR + 1.8, 45);
+  spots.amenities.push({ x: AX + 26, z: 40, kind: 'lounge10', label: '🛋️ Press E — present phone for 10-Badge Lounge' });
+  // 20-badge lounge (more exclusive, different shape)
+  box(10, 0.3, 8, 0x3a2a1a, AX + 30, FLOOR + 0.2, -40);
+  box(0.3, 4.0, 8, 0x2a1a0a, AX + 25, FLOOR + 2.0, -40);
+  spots.amenities.push({ x: AX + 26, z: -40, kind: 'lounge20', label: '🛋️ Press E — present phone for 20-Badge Lounge' });
+  // hard-badge special lounge
+  box(8, 0.3, 8, 0x1a3a2a, AX + 45, FLOOR + 0.2, 0);
+  box(0.3, 3.8, 8, 0x0a2a1a, AX + 41, FLOOR + 1.9, 0);
+  spots.amenities.push({ x: AX + 43, z: 0, kind: 'loungehard', label: '🛋️ Press E — present phone for Special Badge Lounge' });
   }
 
   // ---- CHECK-IN: four islands, each with desks both sides and a bag belt down the middle ----
