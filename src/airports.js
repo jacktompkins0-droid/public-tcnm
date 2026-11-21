@@ -315,19 +315,23 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
       x: TX - 10 + i * 1.6, y: 4.35, z: TZ - 0.5 + j * 1.6,
     });
   }
-  // shelves of brick boxes — up to 15 visible items on display
+  // high-quality LEGO display shelves with up to 15 items
   const brickCols = [0xc8102e, 0x0055bf, 0x00852b, 0xf2c12e, 0xf37021, 0x9b59b6, 0x1abc9c, 0xe67e22, 0x3498db, 0x2ecc71, 0xe74c3c, 0xf1c40f, 0x8e44ad, 0x16a085, 0xd35400];
+  // shelf supports
+  for (const sx of [-1, 1]) parts.push({ geo: B(0.12, 2.2, 0.12), color: 0x3a3a40, x: TX - 10.5 + sx * 3.2, y: 1.5, z: TZ + 4.0 });
+  for (let row = 0; row < 3; row++) parts.push({ geo: B(6.8, 0.08, 0.9), color: 0x5a5a62, x: TX - 10.5, y: 0.55 + row * 0.7, z: TZ + 4.0 });
   for (let i = 0; i < 15; i++) {
-    const col = brickCols[i % brickCols.length];
+    const col = brickCols[i];
     const row = Math.floor(i / 5);
     const colIdx = i % 5;
-    const y = 0.8 + row * 0.65;
-    parts.push({ geo: B(0.85, 0.5, 0.85), color: col, x: TX - 10.5 + colIdx * 1.3, y, z: TZ + 4.0 });
+    const y = 0.75 + row * 0.7;
+    // product box with slight variation
+    parts.push({ geo: B(0.75, 0.42, 0.7), color: col, x: TX - 12.2 + colIdx * 1.25, y, z: TZ + 4.0 });
+    // small stud detail on top of some
+    if (i % 3 === 0) parts.push({ geo: C(0.18, 0.08, 6), color: 0xf2c12e, x: TX - 12.2 + colIdx * 1.25, y: y + 0.28, z: TZ + 4.0 });
   }
-  // extra display table with mixed items
-  for (let i = 0; i < 5; i++) {
-    parts.push({ geo: B(0.6, 0.4, 0.6), color: brickCols[i], x: TX - 6.5 + i * 0.9, y: 1.1, z: TZ + 1.5 });
-  }
+  // glass front for the display case
+  parts.push({ geo: B(7.0, 2.1, 0.06), color: 0x9fd8f0, x: TX - 10.5, y: 1.6, z: TZ + 3.4 });
   // counter + clerk
   parts.push({ geo: B(3.2, 1.1, 1.2), color: 0xf2c12e, x: TX - 7.5, y: 0.9, z: TZ - 0.5 });
   parts.push(
@@ -343,23 +347,34 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     parts.push({ geo: B(1.1, 1.4, 0.1), color: 0x9fd8f0, x: vx, y: 1.7, z: TZ + 6.05 });
     parts.push({ geo: B(0.5, 0.35, 0.15), color: DARK, x: vx, y: 0.7, z: TZ + 6.05 });
   }
-  // ---- car vending machine ----
-  parts.push({ geo: B(2.2, 2.8, 1.2), color: 0x1a3a5c, x: TX + 10, y: 1.6, z: TZ + 6.8 });
-  parts.push({ geo: B(1.8, 1.6, 0.12), color: 0x59f0ff, x: TX + 10, y: 1.9, z: TZ + 6.2 }); // display window
-  parts.push({ geo: B(0.8, 0.4, 0.15), color: DARK, x: TX + 10, y: 0.6, z: TZ + 6.2 }); // coin slot
-  // mini car display inside
-  parts.push({ geo: B(1.2, 0.5, 0.7), color: 0xd93b2f, x: TX + 10, y: 1.7, z: TZ + 6.9 });
-  parts.push({ geo: C(0.25, 0.12, 8), color: 0x1a1a1d, x: TX + 9.5, y: 1.45, z: TZ + 6.7, rz: Math.PI/2 });
-  parts.push({ geo: C(0.25, 0.12, 8), color: 0x1a1a1d, x: TX + 10.5, y: 1.45, z: TZ + 6.7, rz: Math.PI/2 });
+  // ---- high-quality car vending machine ----
+  parts.push({ geo: B(2.4, 3.0, 1.3), color: 0x1a3a5c, x: TX + 10, y: 1.7, z: TZ + 6.8 }); // body
+  parts.push({ geo: B(2.5, 0.15, 1.4), color: 0x2a4a6c, x: TX + 10, y: 3.2, z: TZ + 6.8 }); // top trim
+  parts.push({ geo: B(2.0, 1.8, 0.08), color: 0x7fd4ff, x: TX + 10, y: 2.0, z: TZ + 6.15 }); // glass front
+  parts.push({ geo: B(1.8, 0.06, 0.06), color: CHROME, x: TX + 10, y: 1.15, z: TZ + 6.15 }); // window frame bottom
+  parts.push({ geo: B(0.9, 0.5, 0.12), color: 0x2a2a30, x: TX + 10, y: 0.55, z: TZ + 6.15 }); // payment panel
+  parts.push({ geo: B(0.25, 0.12, 0.05), color: 0x3ddc84, x: TX + 9.7, y: 0.7, z: TZ + 6.1 }); // green button
+  parts.push({ geo: B(0.25, 0.12, 0.05), color: 0xd93b2f, x: TX + 10.3, y: 0.7, z: TZ + 6.1 }); // red button
+  // detailed mini car on turntable inside
+  parts.push({ geo: C(0.6, 0.08, 16), color: 0x3a3a40, x: TX + 10, y: 1.45, z: TZ + 6.9 }); // turntable
+  parts.push({ geo: B(1.1, 0.35, 0.55), color: 0xd93b2f, x: TX + 10, y: 1.75, z: TZ + 6.9 }); // body
+  parts.push({ geo: B(0.5, 0.28, 0.5), color: 0x2a2a30, x: TX + 10, y: 1.95, z: TZ + 6.75 }); // cabin
+  for (const wx of [-0.45, 0.45]) for (const wz of [-0.22, 0.22])
+    parts.push({ geo: C(0.18, 0.08, 8), color: 0x1a1a1d, x: TX + 10 + wx, y: 1.52, z: TZ + 6.9 + wz, rz: Math.PI/2 });
+  parts.push({ geo: B(0.15, 0.08, 0.08), color: 0xffdd00, x: TX + 9.55, y: 1.8, z: TZ + 6.65 }); // headlight
 
-  // ---- LEGO vending machine ----
-  parts.push({ geo: B(1.8, 2.6, 1.0), color: 0xc8102e, x: TX - 2, y: 1.5, z: TZ + 6.8 });
-  parts.push({ geo: B(1.4, 1.4, 0.1), color: 0xf2c12e, x: TX - 2, y: 1.8, z: TZ + 6.3 }); // yellow window
-  parts.push({ geo: B(0.6, 0.3, 0.12), color: DARK, x: TX - 2, y: 0.55, z: TZ + 6.3 });
-  // brick stacks visible in window
-  for (let b = 0; b < 6; b++) {
-    parts.push({ geo: B(0.35, 0.25, 0.35), color: [0xf2c12e, 0x0055bf, 0x00852b][b%3], x: TX - 2.3 + (b%3)*0.4, y: 1.5 + Math.floor(b/3)*0.35, z: TZ + 6.9 });
+  // ---- high-quality LEGO vending machine ----
+  parts.push({ geo: B(2.0, 2.8, 1.15), color: 0xc8102e, x: TX - 2, y: 1.6, z: TZ + 6.8 });
+  parts.push({ geo: B(2.1, 0.12, 1.25), color: 0xf2c12e, x: TX - 2, y: 3.0, z: TZ + 6.8 }); // yellow top
+  parts.push({ geo: B(1.6, 1.5, 0.07), color: 0xf2c12e, x: TX - 2, y: 1.9, z: TZ + 6.25 }); // yellow glass frame
+  parts.push({ geo: B(1.4, 1.3, 0.05), color: 0x7fd4ff, x: TX - 2, y: 1.9, z: TZ + 6.2 }); // glass
+  parts.push({ geo: B(0.7, 0.4, 0.1), color: 0x2a2a30, x: TX - 2, y: 0.5, z: TZ + 6.2 }); // slot panel
+  // spiral racks with bricks inside
+  for (let s = 0; s < 3; s++) {
+    parts.push({ geo: C(0.08, 1.2, 8), color: 0x5a5a62, x: TX - 2.5 + s * 0.5, y: 1.7, z: TZ + 6.85, rx: Math.PI/2 });
+    for (let b = 0; b < 3; b++) parts.push({ geo: B(0.28, 0.2, 0.28), color: [0xf2c12e, 0x0055bf, 0x00852b][(s+b)%3], x: TX - 2.5 + s * 0.5, y: 1.3 + b * 0.35, z: TZ + 6.9 });
   }
+  parts.push({ geo: B(0.2, 0.1, 0.04), color: 0x3ddc84, x: TX - 1.6, y: 0.6, z: TZ + 6.15 }); // dispense light
 
   // ---- arcade cabinets ----
   const arcCols = [0xd93b2f, 0x1f78d1, 0xf2b211, 0x8a4bd6];

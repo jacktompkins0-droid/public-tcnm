@@ -356,13 +356,17 @@ export function buildTerminal(o) {
     pr.position.set(ins(1.4 - 0.125), FLOOR + 1.42, zc); pr.rotation.y = face; detail.add(pr);
   }, 1);
   shop(50, 60, 'BRICK TOYS', 0xf2c12e, '#c8102e', 'lego', '🧱 Press E — Brick Toys', (ins, zc) => {
-    // 15 visible brick boxes on display shelves
+    // high-quality shelves with 15 items
     const cols = [0xc8102e, 0x2a5bd7, 0xf2c12e, 0x2e9e4f, 0xe67e22, 0x9b59b6, 0x1abc9c, 0xf39c12, 0x3498db, 0x2ecc71, 0xe74c3c, 0xf1c40f, 0x8e44ad, 0x16a085, 0xd35400];
+    for (let row = 0; row < 3; row++) box(6.5, 0.06, 0.8, 0x5a5a62, ins(8.2), FLOOR + 0.4 + row * 0.65, zc);
     for (let k = 0; k < 15; k++) {
       const row = Math.floor(k / 5);
       const col = k % 5;
-      box(0.55, 0.38, 0.7, cols[k], ins(8.2) + (col - 2) * 0.75, FLOOR + 0.25 + row * 0.5, zc - 1.5 + (row % 2) * 0.4);
+      box(0.62, 0.36, 0.65, cols[k], ins(8.2) + (col - 2) * 1.15, FLOOR + 0.58 + row * 0.65, zc);
+      if (k % 4 === 0) P(CYL(0.12, 0.06, 6), 0xf2c12e, ins(8.2) + (col - 2) * 1.15, FLOOR + 0.8 + row * 0.65, zc);
     }
+    // glass front
+    glass.push({ geo: B(0.04, 1.9, 6.2), color: 0xffffff, x: ins(7.4), y: FLOOR + 1.2, z: zc });
   });
   // toy shop (mini trains) and gift shop (mini planes): what you take goes in your backpack
   const shelfToys = (ins, zc, cols) => {
@@ -403,13 +407,17 @@ export function buildTerminal(o) {
   // vending and an arcade corner, a kids play area
   for (let k = 0; k < 3; k++) { box(0.9, 1.9, 0.8, [0xc0392b, 0x1f78d1, 0x2e7d46][k], SX - 0.6, FLOOR + 0.95, -64 - k * 1.0); box(0.04, 1.2, 0.6, 0x9fd8f0, SX - 1.07, FLOOR + 1.1, -64 - k * 1.0); }
   spots.amenities.push({ x: SX - 2.4, z: -65, kind: 'vending', label: '🥤 Press E — vending machine' });
-  // car vending machine
-  box(2.0, 2.6, 1.1, 0x1a3a5c, SX - 0.5, FLOOR + 1.3, -58);
-  box(1.6, 1.4, 0.1, 0x59f0ff, SX - 1.05, FLOOR + 1.5, -58);
+  // high-quality car vending machine
+  box(2.3, 2.9, 1.2, 0x1a3a5c, SX - 0.5, FLOOR + 1.45, -58);
+  box(2.1, 1.6, 0.07, 0x7fd4ff, SX - 1.1, FLOOR + 1.7, -58);
+  box(0.8, 0.4, 0.08, 0x2a2a30, SX - 0.5, FLOOR + 0.4, -57.5);
+  box(0.2, 0.1, 0.04, 0x3ddc84, SX - 0.2, FLOOR + 0.55, -57.45);
   spots.amenities.push({ x: SX - 2.2, z: -58, kind: 'carvend', label: '🚗 Press E — car vending machine' });
-  // LEGO vending machine
-  box(1.6, 2.4, 0.9, 0xc8102e, SX - 0.5, FLOOR + 1.2, -52);
-  box(1.2, 1.2, 0.08, 0xf2c12e, SX - 1.0, FLOOR + 1.4, -52);
+  // high-quality LEGO vending machine
+  box(1.9, 2.7, 1.05, 0xc8102e, SX - 0.5, FLOOR + 1.35, -52);
+  box(1.7, 0.1, 1.1, 0xf2c12e, SX - 0.5, FLOOR + 2.7, -52);
+  box(1.5, 1.4, 0.06, 0xf2c12e, SX - 1.05, FLOOR + 1.6, -52);
+  box(1.3, 1.2, 0.04, 0x7fd4ff, SX - 1.08, FLOOR + 1.6, -52);
   spots.amenities.push({ x: SX - 2.2, z: -52, kind: 'legovend', label: '🧱 Press E — LEGO vending machine' });
   for (let k = 0; k < 3; k++) { box(0.9, 1.8, 0.9, 0x2b2f36, SX - 0.6, FLOOR + 0.9, -70 - k * 1.3); lights.push({ geo: B(0.04, 0.5, 0.7), color: [0xff4fd8, 0x3de0ff, 0xffd23b][k], x: SX - 1.07, y: FLOOR + 1.3, z: -70 - k * 1.3 }); }
   spots.amenities.push({ x: SX - 2.6, z: -71.3, kind: 'arcade', label: '🕹 Press E — airport arcade' });
