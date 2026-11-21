@@ -250,7 +250,7 @@ export function labPlanes() { return [{ make: () => buildBizJet('netjets'), name
 // --- airport ground layout (all local coords, +Z along the runway) -------------
 // S = 3: every field is ~3× the original strip so there's room for a real
 // terminal, LEGO store, vending, arcade, and a bigger apron & hangar.
-const S = 3;
+const S = 6; // doubled for larger airports
 
 function airportParts() {
   const parts = [];
@@ -315,11 +315,18 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
       x: TX - 10 + i * 1.6, y: 4.35, z: TZ - 0.5 + j * 1.6,
     });
   }
-  // shelves of brick boxes
+  // shelves of brick boxes — up to 15 visible items on display
+  const brickCols = [0xc8102e, 0x0055bf, 0x00852b, 0xf2c12e, 0xf37021, 0x9b59b6, 0x1abc9c, 0xe67e22, 0x3498db, 0x2ecc71, 0xe74c3c, 0xf1c40f, 0x8e44ad, 0x16a085, 0xd35400];
+  for (let i = 0; i < 15; i++) {
+    const col = brickCols[i % brickCols.length];
+    const row = Math.floor(i / 5);
+    const colIdx = i % 5;
+    const y = 0.8 + row * 0.65;
+    parts.push({ geo: B(0.85, 0.5, 0.85), color: col, x: TX - 10.5 + colIdx * 1.3, y, z: TZ + 4.0 });
+  }
+  // extra display table with mixed items
   for (let i = 0; i < 5; i++) {
-    const col = [0xc8102e, 0x0055bf, 0x00852b, 0xf2c12e, 0xf37021][i];
-    parts.push({ geo: B(0.9, 0.55, 0.9), color: col, x: TX - 10 + i * 1.35, y: 1.0, z: TZ + 4.2 });
-    parts.push({ geo: B(0.9, 0.55, 0.9), color: col, x: TX - 10 + i * 1.35, y: 1.6, z: TZ + 4.2 });
+    parts.push({ geo: B(0.6, 0.4, 0.6), color: brickCols[i], x: TX - 6.5 + i * 0.9, y: 1.1, z: TZ + 1.5 });
   }
   // counter + clerk
   parts.push({ geo: B(3.2, 1.1, 1.2), color: 0xf2c12e, x: TX - 7.5, y: 0.9, z: TZ - 0.5 });
@@ -336,6 +343,24 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     parts.push({ geo: B(1.1, 1.4, 0.1), color: 0x9fd8f0, x: vx, y: 1.7, z: TZ + 6.05 });
     parts.push({ geo: B(0.5, 0.35, 0.15), color: DARK, x: vx, y: 0.7, z: TZ + 6.05 });
   }
+  // ---- car vending machine ----
+  parts.push({ geo: B(2.2, 2.8, 1.2), color: 0x1a3a5c, x: TX + 10, y: 1.6, z: TZ + 6.8 });
+  parts.push({ geo: B(1.8, 1.6, 0.12), color: 0x59f0ff, x: TX + 10, y: 1.9, z: TZ + 6.2 }); // display window
+  parts.push({ geo: B(0.8, 0.4, 0.15), color: DARK, x: TX + 10, y: 0.6, z: TZ + 6.2 }); // coin slot
+  // mini car display inside
+  parts.push({ geo: B(1.2, 0.5, 0.7), color: 0xd93b2f, x: TX + 10, y: 1.7, z: TZ + 6.9 });
+  parts.push({ geo: C(0.25, 0.12, 8), color: 0x1a1a1d, x: TX + 9.5, y: 1.45, z: TZ + 6.7, rz: Math.PI/2 });
+  parts.push({ geo: C(0.25, 0.12, 8), color: 0x1a1a1d, x: TX + 10.5, y: 1.45, z: TZ + 6.7, rz: Math.PI/2 });
+
+  // ---- LEGO vending machine ----
+  parts.push({ geo: B(1.8, 2.6, 1.0), color: 0xc8102e, x: TX - 2, y: 1.5, z: TZ + 6.8 });
+  parts.push({ geo: B(1.4, 1.4, 0.1), color: 0xf2c12e, x: TX - 2, y: 1.8, z: TZ + 6.3 }); // yellow window
+  parts.push({ geo: B(0.6, 0.3, 0.12), color: DARK, x: TX - 2, y: 0.55, z: TZ + 6.3 });
+  // brick stacks visible in window
+  for (let b = 0; b < 6; b++) {
+    parts.push({ geo: B(0.35, 0.25, 0.35), color: [0xf2c12e, 0x0055bf, 0x00852b][b%3], x: TX - 2.3 + (b%3)*0.4, y: 1.5 + Math.floor(b/3)*0.35, z: TZ + 6.9 });
+  }
+
   // ---- arcade cabinets ----
   const arcCols = [0xd93b2f, 0x1f78d1, 0xf2b211, 0x8a4bd6];
   for (let i = 0; i < 4; i++) {
@@ -423,6 +448,8 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
   return [
     spot(TX - 7.5, TZ - 1.5, 'lego', '🧱 Press E — LEGO Store!'),
     spot(TX + 3, TZ + 5.5, 'vending', '🥤 Press E — vending machine'),
+    spot(TX + 10, TZ + 6.2, 'carvend', '🚗 Press E — car vending machine'),
+    spot(TX - 2, TZ + 6.2, 'legovend', '🧱 Press E — LEGO vending machine'),
     spot(TX + 3, TZ - 4.5, 'arcade', '🕹 Press E — play the airport arcade'),
     spot(TX + 8.5, TZ + 0.2, 'cafe', '☕ Press E — airport café'),
   ];

@@ -148,7 +148,7 @@ function citySign(city) {
 }
 
 // hub scale — fields are ~3× the original so the terminal, shops and apron fit
-const BS = 3;
+const BS = 6; // doubled for larger airports
 
 // gate Z positions along the terminal front (local coords) — 6 gates for a busy ramp
 const GATE_Z = [-60, -36, -12, 12, 36, 60].map((z) => z * BS);
