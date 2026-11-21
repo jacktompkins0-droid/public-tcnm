@@ -151,14 +151,15 @@ function citySign(city) {
 const BS = 6; // doubled for larger airports
 
 // gate Z positions along the terminal front (local coords) — 6 gates for a busy ramp
-const GATE_Z = [-60, -36, -12, 12, 36, 60].map((z) => z * BS);
+// ~18-22 gates, unique spacing per hub later; base set of 20 positions
+const GATE_Z = Array.from({length: 20}, (_, i) => (-95 + i * 10)).map((z) => z * BS);
 
 // --- walk-in terminal geometry (local coords) --------------------------------
 // The terminal is a hollow building you walk through: a LANDSIDE hall (entrance,
 // check-in, baggage) on the +X side, a SECURITY partition in the middle, and an
 // AIRSIDE concourse (gate lounges) on the apron side that opens onto the gates.
 const TERM = {
-  FX: 112.5 * BS, H: 12, ZL: 62 * BS,
+  FX: 112.5 * BS, H: 12, ZL: 110 * BS, // longer for ~20 gates
   AX: 101.5 * BS, SX: 112.5 * BS, BX: 123.5 * BS,
 };
 const BRIDGE_CAB_X = TERM.AX - 31.5;        // the jet bridge cabs' line (terminal.js)

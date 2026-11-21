@@ -190,7 +190,9 @@ function startSolo() {
   window.__TCNM_SESSION__ = { mode: 'solo' };
   hideBoot();
   STATUS('Laying track across four states…');
-  import('./main.js').then(() => import('./luggage.js')).then((m) => m.startLuggageTracker()).catch((e) => {
+  import('./main.js').then(() => import('./luggage.js')).then((m) => m.startLuggageTracker()).then(() => {
+    import('./phone.js').then((p) => p.initPhone());
+  }).catch((e) => {
     STATUS('⚠ Could not start the game: ' + (e && e.message ? e.message : e), true);
   });
 }

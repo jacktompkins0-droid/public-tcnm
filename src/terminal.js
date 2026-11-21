@@ -257,7 +257,8 @@ export function buildTerminal(o) {
       spots.lanes.push({ x: SX, z });
       block(SX + 4.5, z + 1.35, 4.5, 0.5, FLOOR + 1.2);
     }
-    sign(group, 'SECURITY CHECKPOINT', '#1d2738', '#ffffff', 9, 1.1, SX + 0.25, FLOOR + 4.8, 0, Math.PI / 2, { lit: true, sub: 'All passengers  ·  Gates 1 – 6' });
+    sign(group, 'SECURITY CHECKPOINT', '#1d2738', '#ffffff', 9, 1.1, SX + 0.25, FLOOR + 4.8, 0, Math.PI / 2, { lit: true, sub: 'Present ticket · Gates' });
+    spots.amenities.push({ x: SX + 2, z: 0, kind: 'security', label: '🛂 Press E — present ticket at security' });
   }
 
   // ---- CHECK-IN: four islands, each with desks both sides and a bag belt down the middle ----
