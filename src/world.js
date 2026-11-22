@@ -643,12 +643,13 @@ export function fieldLevelBlend(x, z, f) {
 const _airCS = new Map();
 export function airfieldBlend(x, z, a) {
   const dx = x - a.x, dz = z - a.z;
-  if (dx * dx + dz * dz > 640 * 640) return 0;
+  if (dx * dx + dz * dz > 854 * 854) return 0;
   let cs = _airCS.get(a); if (!cs) { cs = [Math.cos(a.yaw), Math.sin(a.yaw)]; _airCS.set(a, cs); }
   const lx = dx * cs[0] - dz * cs[1], lz = dx * cs[1] + dz * cs[0];
   // two boxes: the runway and taxiway strip (full length), and the apron, terminal and curb road (shorter)
+  // sized for BS = 4 (bigairports.js). At the old BS = 3 these were 640 / -55..105 / 345 and 100..405 / 255.
   const az = Math.abs(lz);
-  const d = Math.min(Math.hypot(Math.max(-55 - lx, lx - 105, 0), Math.max(az - 345, 0)), Math.hypot(Math.max(100 - lx, lx - 405, 0), Math.max(az - 255, 0)));
+  const d = Math.min(Math.hypot(Math.max(-73 - lx, lx - 140, 0), Math.max(az - 460, 0)), Math.hypot(Math.max(133 - lx, lx - 540, 0), Math.max(az - 340, 0)));
   return d >= 80 ? 0 : 1 - smoothstep(0, 80, d);
 }
 

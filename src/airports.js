@@ -250,18 +250,17 @@ const PLANE_CATALOG = [
 export function labPlanes() { return [{ make: () => buildBizJet('netjets'), name: 'NetJets Jet' }, { make: () => buildBizJet('nicholas'), name: 'Nicholas Air Jet' }, { make: () => buildBizJet('jack'), name: "Jack's Jet" }, ...PLANE_CATALOG, ...Object.values(BUYABLE_PLANES)]; }
 
 // --- airport ground layout (all local coords, +Z along the runway) -------------
-// S = 3: every field is ~3× the original strip so there's room for a real
-// terminal, LEGO store, vending, arcade, and a bigger apron & hangar.
-const S = 3;
+// S = 4: a third bigger than the fitted 3× strip. Bandera stays at 3 — the Gold Tunnel runs under that runway.
+const S = 4;
 
-function airportParts() {
+function airportParts(S) {
   const parts = [];
   // runway slab (~270 × 42)
   parts.push({ geo: B(14 * S, 0.5, 90 * S), color: ASPHALT, y: 0 });
   parts.push({ geo: B(0.35 * S, 0.06, 86 * S), color: WHITE, x: 6.5 * S, y: 0.27 });
   parts.push({ geo: B(0.35 * S, 0.06, 86 * S), color: WHITE, x: -6.5 * S, y: 0.27 });
   for (let k = 0; k < 27; k++) {
-    parts.push({ geo: B(0.55 * S, 0.06, 3.4 * S), color: WHITE, y: 0.27, z: -108 + k * 8 });
+    parts.push({ geo: B(0.55 * S, 0.06, 3.4 * S), color: WHITE, y: 0.27, z: (-108 + k * 8) * (S / 3) });
   }
   for (const ze of [-41.5 * S, 41.5 * S]) {
     for (const sx of [-5.1, -1.7, 1.7, 5.1]) {
@@ -535,11 +534,12 @@ export function buildAirports(scene, airports) {
   const amenities = []; // Press-E spots: LEGO store, vending, arcade, café
 
   airports.forEach((ap, i) => {
+    const S = ap.id === 'bandera' ? 3 : 4;
     const gy = heightAt(ap.x, ap.z);
     const yaw = ap.yaw;
 
     // one merged static mesh per airfield, oriented by yaw
-    const field = staticMesh(airportParts());
+    const field = staticMesh(airportParts(S));
     field.position.set(ap.x, gy, ap.z);
     field.rotation.y = yaw;
     field.matrixAutoUpdate = false;

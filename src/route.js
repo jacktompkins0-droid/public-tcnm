@@ -731,15 +731,15 @@ export const TUNNELS = [
 
 // little airports — fly between them to cross the map in style.
 // Positions are chosen so each runway strip stays clear of tracks, stations,
-// towns, mesas, farms, and other airports (checked against densified rail +
-// landmark keep-outs). Private strip ≈ 42×270 m; leave ~30 m+ free around it.
+// towns, mesas, farms, and other airports. The strips are a third bigger than
+// the old 42×270 m fields. Bandera stays the old size: the Gold Tunnel runs under it.
 export const AIRPORTS = [
   // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
-  { id: 'sa', name: 'San Antonio Field', x: 80, z: 760, yaw: 0.3 },
+  { id: 'sa', name: 'San Antonio Field', x: 40, z: 780, yaw: 0.3 },
   { id: 'austin', name: 'Austin Municipal', x: 2250, z: 620, yaw: -0.6 },
   // (moved 370 m north on to the mesa top: at its old place, -4680 -1980, the Utah main line ran in a gorge 27 m under its apron)
   { id: 'telluride', name: 'Telluride Mesa Strip', x: -4760, z: -1620, yaw: 1.2 },
-  { id: 'aspen', name: 'Aspen / Sardy Field', x: -520, z: 2140, yaw: 0, jet: 'nicholas', fbo: true },
+  { id: 'aspen', name: 'Aspen / Sardy Field', x: -540, z: 2140, yaw: 0, jet: 'nicholas', fbo: true },
   // north of the main line, west of Bandera Junction — clear of farm spur / Crayola
   // (old 1150,-350 sat on the farm spur; 800,-200 sat on the main line)
   { id: 'bandera', name: 'Bandera Regional', x: 900, z: 90, yaw: 1.3, jet: 'netjets' },
@@ -747,8 +747,8 @@ export const AIRPORTS = [
   // moved north of the shore line: its old spot is where the main line now
   // runs up the east side of Austin
   { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2480, z: -310, yaw: 1.2, jet: 'nicholas' },
-  { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1700, yaw: 1.8 },
-  { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1250, yaw: 0.4 },
+  { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1580, yaw: 1.8 },
+  { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1290, yaw: 0.4 },
   { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
   { id: 'spaceport', name: 'Spaceport Airfield', x: 40, z: 2500, yaw: 0 },
   // private strip a mile due north of Jack's Sky Mansion
@@ -760,18 +760,16 @@ export const AIRPORTS = [
 // BIG public airports — the big cities plus the two mountain resorts. NPC
 // airliners fly between these on their own; you can't pilot them, but you can
 // RIDE along as a passenger. Kept apart from the little private fields above
-// (different network). Big runway ≈ 90×660 m — the three Texas hubs used to
-// sit on top of each other between San Antonio and Houston. They are split
-// now: San Antonio stays by that city, Austin–Bergstrom is east of Austin on
-// the coastal plain, and Houston Gulf Gateway is west of Galveston Bay.
+// (different network). Big runway is a third bigger than the old ≈ 90×660 m.
+// The three Texas hubs stay split: San Antonio by that city, Austin–Bergstrom east of Austin, Houston west of the bay.
 // Country airfields whose land is levelled beyond the round pad under the runway (FLAT_PADS): the apron, hangar,
 // tower and terminal side. In the airfield's own frame (x across toward the apron, z along the runway), level at y
 // inside the box and fading out over `fade` metres. Aspen's box stops 30 m short of the railway on the hill behind
 // the hangar, so that line keeps its own ground.
 export const FIELD_LEVELS = [
-  { id: 'aspen', x: -520, z: 2140, yaw: 0, y: 16, x0: -30, x1: 152, z0: -150, z1: 150, fade: 28 },
+  { id: 'aspen', x: -540, z: 2140, yaw: 0, y: 16, x0: -40, x1: 200, z0: -190, z1: 190, fade: 28 },
   // Telluride Mesa Strip: a gently domed mesa top (86 to 109 m) made level at 103
-  { id: 'telluride', x: -4760, z: -1620, yaw: 1.2, y: 103, x0: -30, x1: 152, z0: -150, z1: 150, fade: 30 },
+  { id: 'telluride', x: -4760, z: -1620, yaw: 1.2, y: 103, x0: -40, x1: 210, z0: -200, z1: 200, fade: 30 },
   // Bandera Regional: the Gold Tunnel passes 16 m under the runway. A tunnel's roof is narrower than the cutting a
   // railway digs for itself, which left a trench 8 m deep either side of the bore, right across the field.
   // tunnelUnder: beside a tunnel's covered length the land inside this box is put back level (world.js).
@@ -782,7 +780,7 @@ export const PUBLIC_AIRPORTS = [
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
   { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
   { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3800, z: -3000, yaw: 1.1,    y: 16.0 },   // south of town, clear of Jack's Airport
-  { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 1980,  yaw: 0.0,    y: 72.0 },
+  { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 2070,  yaw: 0.0,    y: 72.0 },
 ];
 
 // Junctions live at shared control points so routes line up exactly there.
@@ -1070,23 +1068,23 @@ export const FLAT_PADS = [
   { x: -5975, z: -1700, r: 110, y: 95 },  // …and the rise east of it, which stood in the way of a plane coming in to land
   { x: -6300, z: -1622, r: 72, y: 96 },   // …and the Jack Line's hall beside the terminal
   { x: -13092, z: -3867, r: 17, y: 87.1 }, // silverton: the track cars' turntable
-  { x: 80, z: 760, r: 160, y: 8 },       // San Antonio Field — west of the theme park
-  { x: 2250, z: 620, r: 160, y: 1.6 },   // Austin Municipal
-  { x: -4760, z: -1620, r: 160, y: 103 }, // Telluride Mesa Strip — on the mesa top, clear of every railway by 80 m
-  { x: -520, z: 2140, r: 160, y: 16 },   // Aspen / Sardy Field — east of the ski town
+  { x: 40, z: 780, r: 210, y: 8 },       // San Antonio Field — west of the theme park
+  { x: 2250, z: 620, r: 210, y: 1.6 },   // Austin Municipal
+  { x: -4760, z: -1620, r: 210, y: 103 }, // Telluride Mesa Strip — on the mesa top, clear of every railway by 80 m
+  { x: -540, z: 2140, r: 190, y: 16 },   // Aspen / Sardy Field — east of the ski town
   { x: 60, z: 1180, r: 120, y: 9 },      // Fort Sentinel (military base)
   { x: 760, z: -560, r: 70, y: 3.2 },    // Crayola Factory — south of the main line, clear of the farm
   { x: 900, z: 90, r: 160, y: 2.5 },     // Bandera Regional
-  { x: 2480, z: -310, r: 160, y: 1.6 },  // Sandy Pier Seaside (moved north of the shore line with its airfield)
-  { x: -150, z: -1700, r: 160, y: 10.5 },// Pinewood Bush Strip
+  { x: 2480, z: -310, r: 210, y: 1.6 },  // Sandy Pier Seaside (moved north of the shore line with its airfield)
+  { x: -150, z: -1580, r: 210, y: 10.5 },// Pinewood Bush Strip
   { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
-  { x: 2030, z: 1250, r: 170, y: 4.5 },  // Houston Hobby Airport
-  { x: 2150, z: 1720, r: 170, y: 5.0 },  // Galveston Field
+  { x: 2030, z: 1290, r: 220, y: 4.5 },  // Houston Hobby Airport
+  { x: 2150, z: 1720, r: 220, y: 5.0 },  // Galveston Field
   { x: 1580, z: 1980, r: 220, y: 3.2 },  // Houston Gulf Gateway
   { x: 3520, z: 700, r: 220, y: 2.0 },   // Austin–Bergstrom
   { x: 1250, z: 1450, r: 200, y: 7.5 },  // San Antonio International
   { x: -4100, z: -2300, r: 300, y: 54 }, // Telluride Regional — south of town, clear of the mine
-  { x: -1300, z: 1980, r: 340, y: 72 },  // Aspen Mountain Regional
+  { x: -1300, z: 2070, r: 420, y: 72 },  // Aspen Mountain Regional
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
   { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town

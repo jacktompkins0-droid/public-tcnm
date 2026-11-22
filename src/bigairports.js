@@ -149,8 +149,8 @@ function citySign(city) {
   return mesh;
 }
 
-// hub scale — fields are ~3× the original so the terminal, shops and apron fit
-const BS = 3;
+// hub scale — a third bigger than the fitted fields, still clear of the railway
+const BS = 4;
 
 // gate Z positions along the terminal front (local coords) — 6 gates for a busy ramp
 const GATE_Z = [-60, -36, -12, 12, 36, 60].map((z) => z * BS);
@@ -339,7 +339,7 @@ function bigFieldParts() {
   parts.push({ geo: B(0.5 * BS, 0.06, 212 * BS), color: WHITE, x: 14 * BS, y: 0.27 });
   parts.push({ geo: B(0.5 * BS, 0.06, 212 * BS), color: WHITE, x: -14 * BS, y: 0.27 });
   for (let k = 0; k < 60; k++) {
-    parts.push({ geo: B(0.7 * BS, 0.06, 5.5 * BS), color: WHITE, y: 0.27, z: -285 + k * 9.5 });
+    parts.push({ geo: B(0.7 * BS, 0.06, 5.5 * BS), color: WHITE, y: 0.27, z: (-285 + k * 9.5) * (BS / 3) });
   }
   for (const ze of [-104 * BS, 104 * BS]) {
     for (const sx of [-9, -5.4, -1.8, 1.8, 5.4, 9]) {

@@ -23,7 +23,7 @@ export function buildAlpineTram(scene) {
   const points = [
     [-3800, -3000],  // Telluride hub
     [-3000, -2000],  // mid / private airport area
-    [-1300, 1980],   // Aspen hub
+    [-1300, 2070],   // Aspen hub
   ];
 
   const trains = [];
