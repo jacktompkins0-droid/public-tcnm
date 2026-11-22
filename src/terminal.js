@@ -477,28 +477,54 @@ export function buildTerminal(o) {
   }
   spots.amenities.push({ x: AX + 22, z: 55, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
 
-  // ---- huge model railroad shop (about half the size of the SA underground) ----
-  // shop shell ~30 x 20
-  box(30, 4.5, 20, 0x2a2a32, AX + 50, FLOOR + 2.3, 40);
-  box(28, 0.1, 18, 0x3a3a42, AX + 50, FLOOR + 0.05, 40); // floor
-  // 1/8 scale trains on display pedestals
+  // ---- high-quality model railroad shop ----
+  // shop shell with glass front and lighting
+  box(32, 5.0, 22, 0x1e1e26, AX + 50, FLOOR + 2.5, 40);
+  box(30, 0.12, 20, 0x2c2c34, AX + 50, FLOOR + 0.06, 40);
+  box(28, 0.08, 0.08, 0xf2c12e, AX + 50, FLOOR + 4.6, 40); // ceiling light strip
+  // glass display front
+  glass.push({ geo: B(0.06, 3.2, 18), color: 0xffffff, x: AX + 34, y: FLOOR + 1.8, z: 40 });
+
+  // 1/8 scale steam locomotives with better shape
   for (let i = 0; i < 3; i++) {
-    const cols = [0xc8102e, 0x1f78d1, 0xf2c12e];
-    box(4.5, 1.6, 1.4, cols[i], AX + 40 + i * 6, FLOOR + 1.2, 32); // loco body
-    box(2.2, 1.2, 1.2, 0x2a2a30, AX + 42.5 + i * 6, FLOOR + 1.0, 32); // tender/car
-    P(CYL(0.45, 0.2, 8), 0x1a1a1d, AX + 39.5 + i * 6, FLOOR + 0.4, 32.5, 0, 0, Math.PI/2);
-    P(CYL(0.45, 0.2, 8), 0x1a1a1d, AX + 43.5 + i * 6, FLOOR + 0.4, 32.5, 0, 0, Math.PI/2);
+    const cols = [0xc8102e, 0x1a3a6a, 0xf2c12e];
+    const bx = AX + 38 + i * 7;
+    // boiler
+    P(CYL(0.55, 3.2, 12), cols[i], bx, FLOOR + 1.35, 30);
+    // cab
+    box(1.4, 1.6, 1.3, 0x2a2a30, bx + 1.8, FLOOR + 1.5, 30);
+    // smokestack
+    P(CYL(0.18, 0.6, 8), 0x1a1a1d, bx - 0.8, FLOOR + 1.9, 30);
+    // driving wheels with flanges
+    for (const wx of [-1.2, 0, 1.2]) {
+      P(CYL(0.42, 0.12, 10), 0x1a1a1d, bx + wx, FLOOR + 0.45, 30.55, 0, 0, Math.PI/2);
+      P(CYL(0.28, 0.08, 8), 0x3a3a40, bx + wx, FLOOR + 0.45, 30.55, 0, 0, Math.PI/2);
+    }
+    // tender
+    box(2.4, 1.3, 1.2, 0x2a2a30, bx + 3.6, FLOOR + 1.1, 30);
+    // pedestal
+    box(6.5, 0.15, 2.2, 0x4a4a52, bx + 1.5, FLOOR + 0.2, 30);
   }
-  // N-scale layout of the game (large table)
-  box(16, 0.4, 10, 0x5a4a32, AX + 52, FLOOR + 0.8, 46); // table
-  box(14, 0.08, 8, 0x3a5a3a, AX + 52, FLOOR + 1.05, 46); // green base
-  // tiny track lines
-  for (let k = 0; k < 6; k++) box(12, 0.02, 0.08, 0x8a8a8a, AX + 52, FLOOR + 1.1, 43 + k * 1.2);
-  box(0.08, 0.02, 6, 0x8a8a8a, AX + 46, FLOOR + 1.1, 46);
-  box(0.08, 0.02, 6, 0x8a8a8a, AX + 58, FLOOR + 1.1, 46);
-  // tiny buildings
-  for (let b = 0; b < 5; b++) box(0.6, 0.4, 0.5, 0xdfe3ea, AX + 48 + b * 1.8, FLOOR + 1.3, 44);
-  spots.amenities.push({ x: AX + 50, z: 40, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 trains & N-scale layout)' });
+
+  // high-quality N-scale layout
+  box(18, 0.5, 12, 0x4a3a28, AX + 54, FLOOR + 0.9, 48); // wood table
+  box(16, 0.1, 10, 0x2e5a32, AX + 54, FLOOR + 1.2, 48); // scenery base
+  // mainline track with ties
+  for (let k = 0; k < 8; k++) {
+    box(14, 0.015, 0.06, 0x6a6a6a, AX + 54, FLOOR + 1.28, 44 + k * 1.1);
+    for (let t = 0; t < 12; t++) box(0.04, 0.02, 0.25, 0x5a4030, AX + 48 + t * 1.1, FLOOR + 1.26, 44 + k * 1.1);
+  }
+  // mountains / hills
+  P(CYL(2.2, 0.8, 16), 0x6a7a5a, AX + 50, FLOOR + 1.6, 46);
+  P(CYL(1.6, 0.6, 12), 0x5a6a4a, AX + 58, FLOOR + 1.5, 50);
+  // tiny stations and buildings with roofs
+  for (let b = 0; b < 4; b++) {
+    box(0.8, 0.5, 0.6, 0xe8e6e1, AX + 49 + b * 2.2, FLOOR + 1.45, 45);
+    box(0.9, 0.12, 0.7, 0x8a4a32, AX + 49 + b * 2.2, FLOOR + 1.75, 45);
+  }
+  // river
+  box(3, 0.04, 8, 0x4a90c8, AX + 56, FLOOR + 1.22, 47);
+  spots.amenities.push({ x: AX + 50, z: 40, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
 
   // ---- sleep pods ----
   for (let i = 0; i < 4; i++) {
