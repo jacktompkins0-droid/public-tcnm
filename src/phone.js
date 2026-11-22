@@ -33,6 +33,14 @@ export function initPhone() {
     overlay.style.zIndex = '9999';
     overlay.style.display = 'none';
   }
+  // always-visible open button (works on touch and desktop)
+  const btn = document.createElement('button');
+  btn.id = 'phone-open-btn';
+  btn.textContent = '📱';
+  btn.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9000;width:56px;height:56px;border-radius:50%;background:#007aff;color:#fff;font-size:28px;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer;';
+  btn.addEventListener('click', () => togglePhone());
+  btn.addEventListener('touchend', (e) => { e.preventDefault(); togglePhone(); });
+  document.body.appendChild(btn);
   const home = document.getElementById('phone-home');
   const flights = document.getElementById('phone-flights');
 
@@ -51,20 +59,25 @@ export function initPhone() {
 
   document.getElementById('book-btn').addEventListener('click', bookFlight);
 
+  function togglePhone() {
+    phoneOpen = !phoneOpen;
+    if (overlay) {
+      overlay.style.display = phoneOpen ? 'flex' : 'none';
+      overlay.style.zIndex = '9999';
+    }
+    if (phoneOpen && home) {
+      home.style.display = 'grid';
+      if (flights) flights.style.display = 'none';
+    }
+  }
+  window.__tcnm_togglePhone = togglePhone;
+
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyO' && !e.repeat) {
+    const isO = e.code === 'KeyO' || e.key === 'o' || e.key === 'O';
+    if (isO && !e.repeat) {
       e.preventDefault();
       e.stopPropagation();
-      phoneOpen = !phoneOpen;
-      if (overlay) {
-        overlay.style.display = phoneOpen ? 'flex' : 'none';
-        overlay.style.zIndex = '9999';
-      }
-      if (phoneOpen && home) {
-        home.style.display = 'grid';
-        if (flights) flights.style.display = 'none';
-      }
-      console.log('Phone toggled:', phoneOpen);
+      togglePhone();
     }
     if (phoneOpen && e.code === 'KeyF' && !e.repeat) {
       bookFlight();
