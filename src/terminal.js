@@ -459,19 +459,23 @@ export function buildTerminal(o) {
   box(7, 0.08, 7, 0x6fc3df, AX + 12, FLOOR + 0.04, 70); for (let k = 0; k < 6; k++) box(0.8, 0.8, 0.8, [0xff6fb5, 0xf2c12e, 0x3de0ff][k % 3], AX + 10 + (k % 3) * 1.6, FLOOR + 0.48, 68 + (k > 2) * 2.6);
   spots.amenities.push({ x: AX + 12, z: 70, kind: 'play', label: '🧸 Press E — kids play area' });
 
-  // ---- RC car racing track ----
-  box(14, 0.08, 10, 0x2a2a30, AX + 22, FLOOR + 0.04, 55);
+  // ---- special mini F1 RC shop & track ----
+  box(16, 3.2, 12, 0x1a1a22, AX + 22, FLOOR + 1.6, 55); // shop shell
+  box(14, 0.08, 10, 0x2a2a30, AX + 22, FLOOR + 0.04, 55); // track
   box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 50);
   box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 60);
   box(0.3, 0.04, 8, 0xf2c12e, AX + 16, FLOOR + 0.1, 55);
   box(0.3, 0.04, 8, 0xf2c12e, AX + 28, FLOOR + 0.1, 55);
-  // little RC cars
-  for (let i = 0; i < 3; i++) {
-    box(0.6, 0.2, 0.35, [0xd93b2f, 0x1f78d1, 0xf2c12e][i], AX + 18 + i * 2, FLOOR + 0.15, 53);
-    P(CYL(0.12, 0.06, 6), 0x1a1a1d, AX + 18 + i * 2 - 0.2, FLOOR + 0.08, 53.1, 0, 0, Math.PI/2);
-    P(CYL(0.12, 0.06, 6), 0x1a1a1d, AX + 18 + i * 2 + 0.2, FLOOR + 0.08, 53.1, 0, 0, Math.PI/2);
+  // mini F1 RC cars (low, wide, with wings)
+  for (let i = 0; i < 4; i++) {
+    const cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46];
+    box(0.9, 0.18, 0.4, cols[i], AX + 17 + i * 2.2, FLOOR + 0.14, 53);
+    box(0.7, 0.06, 0.5, 0x1a1a1d, AX + 17 + i * 2.2, FLOOR + 0.22, 53); // rear wing
+    box(0.3, 0.04, 0.35, 0x1a1a1d, AX + 17 + i * 2.2 + 0.25, FLOOR + 0.2, 53); // front wing
+    P(CYL(0.1, 0.05, 6), 0x2a2a30, AX + 17 + i * 2.2 - 0.3, FLOOR + 0.07, 53.15, 0, 0, Math.PI/2);
+    P(CYL(0.1, 0.05, 6), 0x2a2a30, AX + 17 + i * 2.2 + 0.3, FLOOR + 0.07, 53.15, 0, 0, Math.PI/2);
   }
-  spots.amenities.push({ x: AX + 22, z: 55, kind: 'rccars', label: '🏎️ Press E — race RC cars' });
+  spots.amenities.push({ x: AX + 22, z: 55, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
 
   // ---- sleep pods ----
   for (let i = 0; i < 4; i++) {
