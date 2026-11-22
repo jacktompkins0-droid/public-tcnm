@@ -36,9 +36,10 @@ export function initPhone() {
       if (app.dataset.app === 'flights') {
         home.style.display = 'none';
         flights.style.display = 'block';
-        // populate sample flights
+        // populate flights from current hub list (live-capable)
         const list = document.getElementById('flight-list');
-        list.innerHTML = '<p>Austin → Houston · Gate 12 · SkyAir · 14:30</p><p>Houston → Dallas · Gate 7 · StarJet · 15:15</p>';
+        const flights = getAvailableFlights();
+        list.innerHTML = flights.map(f => `<p data-flight="${f.id}">${f.from} → ${f.to} · Gate ${f.gate} · ${f.airline} · ${f.time}</p>`).join('');
       }
     });
   });
@@ -86,16 +87,17 @@ function bookFlight() {
     toast?.('You already have a ticket. Present it at security.', 3000);
     return;
   }
+  const flights = getAvailableFlights();
+  const chosen = flights[0]; // first available; later pick by click
   hasTicket = true;
   currentTicket = {
-    from: 'Current Airport',
-    to: 'Destination',
-    gate: 12,
-    airline: 'SkyAir',
-    time: '14:30'
+    from: chosen.from,
+    to: chosen.to,
+    gate: chosen.gate,
+    airline: chosen.airline,
+    time: chosen.time
   };
-  toast?.('✈ Ticket booked! Gate 12 · SkyAir. Present at security check-in.', 4000);
-  // close phone or stay
+  toast?.(`✈ Ticket booked! ${chosen.from} → ${chosen.to} · Gate ${chosen.gate} · ${chosen.airline} · ${chosen.time}. Present at security.`, 5000);
 }
 
 export function hasBookedTicket() { return hasTicket; }
@@ -171,3 +173,34 @@ function showLoungeTicket() {
 // extend key handler
 const originalHandler = window._phoneKeyHandler;
 // we'll re-bind or add to existing
+
+
+const HUBS = [
+  { id: 'hub_austin', city: 'AUSTIN' },
+  { id: 'hub_houston', city: 'HOUSTON' },
+  { id: 'hub_sa', city: 'SAN ANTONIO' },
+  { id: 'hub_telluride', city: 'TELLURIDE' },
+  { id: 'hub_aspen', city: 'ASPEN' },
+];
+
+let flightId = 1;
+function getAvailableFlights() {
+  const now = new Date();
+  const flights = [];
+  for (let i = 0; i < 6; i++) {
+    const from = HUBS[Math.floor(Math.random() * HUBS.length)];
+    let to = HUBS[Math.floor(Math.random() * HUBS.length)];
+    while (to.id === from.id) to = HUBS[Math.floor(Math.random() * HUBS.length)];
+    const gate = 1 + Math.floor(Math.random() * 20);
+    const airlines = ['SkyAir', 'StarJet', 'Gulf Express', 'Mountain Air', 'Texas Wings'];
+    const airline = airlines[Math.floor(Math.random() * airlines.length)];
+    const mins = 15 + Math.floor(Math.random() * 120);
+    const dep = new Date(now.getTime() + mins * 60000);
+    const time = dep.toTimeString().slice(0, 5);
+    flights.push({ id: flightId++, from: from.city, to: to.city, gate, airline, time, status: 'On Time' });
+  }
+  return flights;
+}
+
+// expose for live board sync later
+window.__tcnm_getFlights = getAvailableFlights;
