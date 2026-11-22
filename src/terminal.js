@@ -477,6 +477,29 @@ export function buildTerminal(o) {
   }
   spots.amenities.push({ x: AX + 22, z: 55, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
 
+  // ---- huge model railroad shop (about half the size of the SA underground) ----
+  // shop shell ~30 x 20
+  box(30, 4.5, 20, 0x2a2a32, AX + 50, FLOOR + 2.3, 40);
+  box(28, 0.1, 18, 0x3a3a42, AX + 50, FLOOR + 0.05, 40); // floor
+  // 1/8 scale trains on display pedestals
+  for (let i = 0; i < 3; i++) {
+    const cols = [0xc8102e, 0x1f78d1, 0xf2c12e];
+    box(4.5, 1.6, 1.4, cols[i], AX + 40 + i * 6, FLOOR + 1.2, 32); // loco body
+    box(2.2, 1.2, 1.2, 0x2a2a30, AX + 42.5 + i * 6, FLOOR + 1.0, 32); // tender/car
+    P(CYL(0.45, 0.2, 8), 0x1a1a1d, AX + 39.5 + i * 6, FLOOR + 0.4, 32.5, 0, 0, Math.PI/2);
+    P(CYL(0.45, 0.2, 8), 0x1a1a1d, AX + 43.5 + i * 6, FLOOR + 0.4, 32.5, 0, 0, Math.PI/2);
+  }
+  // N-scale layout of the game (large table)
+  box(16, 0.4, 10, 0x5a4a32, AX + 52, FLOOR + 0.8, 46); // table
+  box(14, 0.08, 8, 0x3a5a3a, AX + 52, FLOOR + 1.05, 46); // green base
+  // tiny track lines
+  for (let k = 0; k < 6; k++) box(12, 0.02, 0.08, 0x8a8a8a, AX + 52, FLOOR + 1.1, 43 + k * 1.2);
+  box(0.08, 0.02, 6, 0x8a8a8a, AX + 46, FLOOR + 1.1, 46);
+  box(0.08, 0.02, 6, 0x8a8a8a, AX + 58, FLOOR + 1.1, 46);
+  // tiny buildings
+  for (let b = 0; b < 5; b++) box(0.6, 0.4, 0.5, 0xdfe3ea, AX + 48 + b * 1.8, FLOOR + 1.3, 44);
+  spots.amenities.push({ x: AX + 50, z: 40, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 trains & N-scale layout)' });
+
   // ---- sleep pods ----
   for (let i = 0; i < 4; i++) {
     const pz = 50 + i * 4.5;
