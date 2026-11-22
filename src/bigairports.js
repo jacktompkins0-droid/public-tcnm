@@ -636,6 +636,50 @@ export function buildPublicAirports(scene, hubs) {
     amenities.push({ x: ux, z: uz, r: 6, kind: 'saunder', label: '⬇️ Press E — San Antonio underground shops & playground', airport: sa.name });
   }
 
+  // Houston above-ground tram to 5 remote terminals (Skyway-style)
+  const houston = hubs.find(h => h.id === 'hub_houston');
+  if (houston) {
+    const gy = heightAt(houston.x, houston.z);
+    const yaw = houston.yaw;
+    const [hx, hz] = lw(houston.x, houston.z, yaw, 60, 0);
+    // main station platform
+    const stationParts = [
+      { geo: B(16, 0.4, 8), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
+      { geo: B(14, 3, 0.3), color: 0xdfe3ea, x: 0, y: 1.8, z: 3.5 },
+    ];
+    const station = staticMesh(stationParts);
+    station.position.set(hx, gy, hz);
+    station.rotation.y = yaw;
+    scene.add(station);
+    amenities.push({ x: hx, z: hz, r: 5, kind: 'houstontram', label: '🚊 Press E — Houston Skyway tram to remote terminals', airport: houston.name });
+    // 5 remote terminals along the airfield
+    for (let i = 0; i < 5; i++) {
+      const lz = -40 + i * 20;
+      const [rx, rz] = lw(houston.x, houston.z, yaw, 140, lz);
+      const termParts = [
+        { geo: B(18, 0.4, 10), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
+        { geo: B(16, 4, 0.4), color: 0xdfe3ea, x: 0, y: 2.2, z: 4.5 },
+        { geo: B(4, 1, 0.1), color: 0x1a3a6a, x: -5, y: 2.5, z: 4.8 },
+        { geo: B(4, 1, 0.1), color: 0x1a3a6a, x: 5, y: 2.5, z: 4.8 },
+      ];
+      const tmesh = staticMesh(termParts);
+      tmesh.position.set(rx, gy, rz);
+      tmesh.rotation.y = yaw;
+      scene.add(tmesh);
+    }
+    // simple above-ground tram cars (2 of them shuttling)
+    for (let t = 0; t < 2; t++) {
+      const car = new THREE.Mesh(mergeParts([
+        { geo: B(6, 2.2, 2), color: 0xf4f6f8, y: 1.2 },
+        { geo: B(5.5, 1.2, 1.8), color: 0x9fd8f0, y: 1.8 },
+      ]), PART_MAT);
+      const [cx, cz] = lw(houston.x, houston.z, yaw, 100, -20 + t * 40);
+      car.position.set(cx, gy + 1, cz);
+      car.rotation.y = yaw;
+      scene.add(car);
+    }
+  }
+
   // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
   // Travel time ~45 seconds. Airplane pictures on remote terminal sides.
   const telluride = hubs.find(h => h.id === 'hub_telluride');
