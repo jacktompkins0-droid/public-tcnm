@@ -46,9 +46,17 @@ export function buildControllers(scene, airports) {
   });
 
   function offerHelp(fromName) {
-    const gate = 1 + Math.floor(Math.random() * 20);
-    const dests = ['Houston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];
-    const dest = dests[Math.floor(Math.random() * dests.length)];
+    const live = window.__tcnm_liveFlights || [];
+    let gate = 1 + Math.floor(Math.random() * 20);
+    let dest = 'Houston';
+    if (live.length) {
+      const f = live[Math.floor(Math.random() * live.length)];
+      gate = f.gate || gate;
+      dest = f.to || dest;
+    } else {
+      const dests = ['Houston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];
+      dest = dests[Math.floor(Math.random() * dests.length)];
+    }
     return {
       from: fromName,
       help: 'clearance',

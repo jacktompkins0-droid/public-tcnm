@@ -627,9 +627,24 @@ export function buildPublicAirports(scene, hubs) {
       mesh.rotation.y = yaw;
       scene.add(mesh);
     }
-    // station at main terminal
+    // station at main terminal + escalator down (Austin-style)
     const [sx, sz] = lw(telluride.x, telluride.z, yaw, 50, 0);
-    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — airport subway to remote gates', airport: telluride.name });
+    // escalator entrance structure
+    const escParts = [
+      { geo: B(6, 0.3, 8), color: 0x8e9095, x: 0, y: 0.15, z: 0 },
+      { geo: B(4, 3.5, 0.4), color: 0xdfe3ea, x: 0, y: 2, z: 3.5 },
+      { geo: B(0.4, 3.5, 7), color: 0xdfe3ea, x: -2.5, y: 2, z: 0 },
+      { geo: B(0.4, 3.5, 7), color: 0xdfe3ea, x: 2.5, y: 2, z: 0 },
+      // escalator steps visual
+      { geo: B(3, 0.2, 5), color: 0x5a5a62, x: 0, y: 0.5, z: -1, rx: -0.4 },
+    ];
+    const escMesh = staticMesh(escParts);
+    escMesh.position.set(sx, gy, sz);
+    escMesh.rotation.y = yaw;
+    scene.add(escMesh);
+    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — escalator to airport subway', airport: telluride.name });
+    // underground platform marker
+    amenities.push({ x: sx, z: sz, r: 4, kind: 'subwayboard', label: '🚇 Press E — board subway to remote gates', airport: telluride.name, y: gy - 12 });
   }
 
   return {

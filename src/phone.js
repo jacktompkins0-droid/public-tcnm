@@ -114,11 +114,19 @@ export function presentTicket() {
   // mark as boarded and schedule a simple flight teleport to another hub
   window.__tcnm_boarded = { ...t, time: Date.now() };
   clearTicket();
-  // simple destination hop (full plane animation later)
+  // simple destination hop to another hub
   setTimeout(() => {
+    const hubs = [
+      { id: 'hub_austin', x: 3520, z: 700 },
+      { id: 'hub_houston', x: 1580, z: 1980 },
+      { id: 'hub_sa', x: 1250, z: 1450 },
+      { id: 'hub_telluride', x: -4200, z: -3400 },
+      { id: 'hub_aspen', x: -1300, z: 1980 },
+    ];
+    const dest = hubs[Math.floor(Math.random() * hubs.length)];
+    window.__tcnm_teleport = { x: dest.x, z: dest.z, y: 20 };
     toast?.('✈ Arrived at destination. Welcome!', 4000);
-    // player position will be set by the main loop if it watches __tcnm_boarded
-  }, 3000);
+  }, 2500);
   return true;
 }
 
