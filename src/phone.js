@@ -25,7 +25,21 @@ const PHONE_HTML = `
 </div>
 `;
 
+function ensurePhoneButton() {
+  if (document.getElementById('phone-open-btn')) return;
+  const btn = document.createElement('button');
+  btn.id = 'phone-open-btn';
+  btn.textContent = '📱 Phone';
+  btn.style.cssText = 'position:fixed;bottom:80px;right:16px;z-index:10000;padding:12px 16px;border-radius:24px;background:#007aff;color:#fff;font-size:16px;font-weight:700;border:none;box-shadow:0 4px 16px rgba(0,0,0,0.5);cursor:pointer;';
+  btn.addEventListener('click', () => { if (window.__tcnm_togglePhone) window.__tcnm_togglePhone(); });
+  btn.addEventListener('touchend', (e) => { e.preventDefault(); if (window.__tcnm_togglePhone) window.__tcnm_togglePhone(); });
+  document.body.appendChild(btn);
+}
+if (document.body) ensurePhoneButton();
+else document.addEventListener('DOMContentLoaded', ensurePhoneButton);
+
 export function initPhone() {
+  ensurePhoneButton();
   if (document.getElementById('phone-overlay')) return; // already inited
   document.body.insertAdjacentHTML('beforeend', PHONE_HTML);
   const overlay = document.getElementById('phone-overlay');
@@ -73,7 +87,7 @@ export function initPhone() {
   window.__tcnm_togglePhone = togglePhone;
 
   window.addEventListener('keydown', (e) => {
-    const isO = e.code === 'KeyO' || e.key === 'o' || e.key === 'O';
+    const isO = e.code === 'KeyK' || e.key === 'k' || e.key === 'K';
     if (isO && !e.repeat) {
       e.preventDefault();
       e.stopPropagation();

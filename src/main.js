@@ -1,4 +1,5 @@
 import { initPhone, presentTicket, hasBookedTicket } from "./phone.js";
+initPhone();
 // Before adding to this game, read AGENTS.md at the top of the repository: how to build trains, cities,
 // terrain and people at this quality, and how to test them.
 // main.js — TCNM Railway: init, game loop, modes (walk / ride / drive),
