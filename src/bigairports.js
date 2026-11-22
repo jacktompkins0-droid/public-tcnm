@@ -150,18 +150,17 @@ function citySign(city) {
 }
 
 // hub scale — fields are ~3× the original so the terminal, shops and apron fit
-const BS = 6; // doubled for larger airports
+const BS = 3;
 
 // gate Z positions along the terminal front (local coords) — 6 gates for a busy ramp
-// ~18-22 gates, unique spacing per hub later; base set of 20 positions
-const GATE_Z = Array.from({length: 20}, (_, i) => (-95 + i * 10)).map((z) => z * BS);
+const GATE_Z = [-60, -36, -12, 12, 36, 60].map((z) => z * BS);
 
 // --- walk-in terminal geometry (local coords) --------------------------------
 // The terminal is a hollow building you walk through: a LANDSIDE hall (entrance,
 // check-in, baggage) on the +X side, a SECURITY partition in the middle, and an
 // AIRSIDE concourse (gate lounges) on the apron side that opens onto the gates.
 const TERM = {
-  FX: 112.5 * BS, H: 12, ZL: 110 * BS, // longer for ~20 gates
+  FX: 112.5 * BS, H: 12, ZL: 62 * BS,
   AX: 101.5 * BS, SX: 112.5 * BS, BX: 123.5 * BS,
 };
 const BRIDGE_CAB_X = TERM.AX - 31.5;        // the jet bridge cabs' line (terminal.js)
@@ -594,7 +593,7 @@ export function buildPublicAirports(scene, hubs) {
     }
   }
 
-  const controllers = buildControllers(scene, hubs);
+  const controllers = buildControllers(scene, hubs, 123.5 * BS + 30);
   amenities.push(...controllers.getSpots());
   const alpineTram = buildAlpineTram(scene);
   amenities.push(...alpineTram.getSpots());
@@ -646,7 +645,8 @@ export function buildPublicAirports(scene, hubs) {
   if (houston) {
     const gy = heightAt(houston.x, houston.z);
     const yaw = houston.yaw;
-    const [hx, hz] = lw(houston.x, houston.z, yaw, 60, 0);
+    const landX = 123.5 * BS + 48;
+    const [hx, hz] = lw(houston.x, houston.z, yaw, landX, 0);
     // main station platform
     const stationParts = [
       { geo: B(16, 0.4, 8), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
@@ -659,8 +659,8 @@ export function buildPublicAirports(scene, hubs) {
     amenities.push({ x: hx, z: hz, r: 5, kind: 'houstontram', label: '🚊 Press E — Houston Skyway tram to remote terminals', airport: houston.name });
     // 5 remote terminals along the airfield
     for (let i = 0; i < 5; i++) {
-      const lz = -40 + i * 20;
-      const [rx, rz] = lw(houston.x, houston.z, yaw, 140, lz);
+      const lz = -80 + i * 40;
+      const [rx, rz] = lw(houston.x, houston.z, yaw, landX + 36, lz);
       const termParts = [
         { geo: B(18, 0.4, 10), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
         { geo: B(16, 4, 0.4), color: 0xdfe3ea, x: 0, y: 2.2, z: 4.5 },
@@ -678,7 +678,7 @@ export function buildPublicAirports(scene, hubs) {
         { geo: B(6, 2.2, 2), color: 0xf4f6f8, y: 1.2 },
         { geo: B(5.5, 1.2, 1.8), color: 0x9fd8f0, y: 1.8 },
       ]), PART_MAT);
-      const [cx, cz] = lw(houston.x, houston.z, yaw, 100, -20 + t * 40);
+      const [cx, cz] = lw(houston.x, houston.z, yaw, landX + 16, -30 + t * 60);
       car.position.set(cx, gy + 1, cz);
       car.rotation.y = yaw;
       scene.add(car);
@@ -695,8 +695,8 @@ export function buildPublicAirports(scene, hubs) {
     const trackY = gy - 12;
     const remoteGates = [];
     for (let i = 0; i < 10; i++) {
-      const lz = -80 + i * 18;
-      const [rx, rz] = lw(telluride.x, telluride.z, yaw, 180, lz);
+      const lz = -180 + i * 42;
+      const [rx, rz] = lw(telluride.x, telluride.z, yaw, 123.5 * BS + 84, lz);
       remoteGates.push({ x: rx, z: rz, y: gy, gate: i + 11 });
       // remote terminal pad with airplane pictures on the sides
       const parts = [

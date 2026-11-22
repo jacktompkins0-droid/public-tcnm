@@ -23,13 +23,13 @@ function controllerMesh() {
   return m;
 }
 
-export function buildControllers(scene, airports) {
+export function buildControllers(scene, airports, sideX = 48) {
   const controllers = [];
   airports.forEach((ap, i) => {
     // place near the terminal or tower side
     const yaw = ap.yaw || 0;
     const c = Math.cos(yaw), s = Math.sin(yaw);
-    const lx = 40, lz = 10;
+    const lx = sideX, lz = 8 + (i % 4) * 6;
     const wx = ap.x + lx * c + lz * s;
     const wz = ap.z - lx * s + lz * c;
     const gy = heightAt(wx, wz);

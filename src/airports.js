@@ -252,7 +252,7 @@ export function labPlanes() { return [{ make: () => buildBizJet('netjets'), name
 // --- airport ground layout (all local coords, +Z along the runway) -------------
 // S = 3: every field is ~3× the original strip so there's room for a real
 // terminal, LEGO store, vending, arcade, and a bigger apron & hangar.
-const S = 6; // doubled for larger airports
+const S = 3;
 
 function airportParts() {
   const parts = [];
@@ -317,29 +317,12 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
       x: TX - 10 + i * 1.6, y: 4.35, z: TZ - 0.5 + j * 1.6,
     });
   }
-  // high-quality LEGO display shelves with up to 15 items
-  const brickCols = [0xc8102e, 0x0055bf, 0x00852b, 0xf2c12e, 0xf37021, 0x9b59b6, 0x1abc9c, 0xe67e22, 0x3498db, 0x2ecc71, 0xe74c3c, 0xf1c40f, 0x8e44ad, 0x16a085, 0xd35400];
-  // shelf supports
-  for (const sx of [-1, 1]) parts.push({ geo: B(0.12, 2.2, 0.12), color: 0x3a3a40, x: TX - 10.5 + sx * 3.2, y: 1.5, z: TZ + 4.0 });
-  for (let row = 0; row < 3; row++) parts.push({ geo: B(6.8, 0.08, 0.9), color: 0x5a5a62, x: TX - 10.5, y: 0.55 + row * 0.7, z: TZ + 4.0 });
-  for (let i = 0; i < 15; i++) {
-    const col = brickCols[i];
-    const row = Math.floor(i / 5);
-    const colIdx = i % 5;
-    const y = 0.75 + row * 0.7;
-    // product box with slight variation
-    parts.push({ geo: B(0.75, 0.42, 0.7), color: col, x: TX - 12.2 + colIdx * 1.25, y, z: TZ + 4.0 });
-    // small stud detail on top of some
-    if (i % 3 === 0) parts.push({ geo: C(0.18, 0.08, 6), color: 0xf2c12e, x: TX - 12.2 + colIdx * 1.25, y: y + 0.28, z: TZ + 4.0 });
-  }
-  // glass front for the display case
-  parts.push({ geo: B(7.0, 2.1, 0.06), color: 0x9fd8f0, x: TX - 10.5, y: 1.6, z: TZ + 3.4 });
   // counter + clerk
-  parts.push({ geo: B(3.2, 1.1, 1.2), color: 0xf2c12e, x: TX - 7.5, y: 0.9, z: TZ - 0.5 });
+  parts.push({ geo: B(3.2, 1.1, 1.2), color: 0xf2c12e, x: TX - 7.5, y: 0.9, z: TZ - 2.6 });
   parts.push(
-    { geo: B(0.32, 0.8, 0.34), color: 0x2c3550, x: TX - 7.5, y: 0.7, z: TZ + 0.6 },
-    { geo: B(0.74, 0.9, 0.44), color: 0xc8102e, x: TX - 7.5, y: 1.55, z: TZ + 0.6 },
-    { geo: B(0.52, 0.52, 0.52), color: 0xf0c49a, x: TX - 7.5, y: 2.22, z: TZ + 0.6 },
+    { geo: B(0.32, 0.8, 0.34), color: 0x2c3550, x: TX - 7.5, y: 0.7, z: TZ - 3.5 },
+    { geo: B(0.74, 0.9, 0.44), color: 0xc8102e, x: TX - 7.5, y: 1.55, z: TZ - 3.5 },
+    { geo: B(0.52, 0.52, 0.52), color: 0xf0c49a, x: TX - 7.5, y: 2.22, z: TZ - 3.5 },
   );
   // ---- vending machine bank (center) ----
   const vendCols = [0xc0392b, 0x2e6da4, 0x27ae60, 0x8e44ad];
@@ -377,17 +360,6 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     for (let b = 0; b < 3; b++) parts.push({ geo: B(0.28, 0.2, 0.28), color: [0xf2c12e, 0x0055bf, 0x00852b][(s+b)%3], x: TX - 2.5 + s * 0.5, y: 1.3 + b * 0.35, z: TZ + 6.9 });
   }
   parts.push({ geo: B(0.2, 0.1, 0.04), color: 0x3ddc84, x: TX - 1.6, y: 0.6, z: TZ + 6.15 }); // dispense light
-
-  // ---- mini F1 RC shop ----
-  parts.push({ geo: B(7, 2.4, 5), color: 0x1a1a22, x: TX - 2, y: 1.3, z: TZ - 7.5 });
-  parts.push({ geo: B(5.5, 0.05, 3.5), color: 0x2a2a30, x: TX - 2, y: 0.12, z: TZ - 7.5 });
-  parts.push({ geo: B(4.5, 0.03, 0.12), color: 0xf2c12e, x: TX - 2, y: 0.16, z: TZ - 6.2 });
-  parts.push({ geo: B(4.5, 0.03, 0.12), color: 0xf2c12e, x: TX - 2, y: 0.16, z: TZ - 8.8 });
-  // mini F1 cars
-  parts.push({ geo: B(0.7, 0.15, 0.3), color: 0xb8121c, x: TX - 2.5, y: 0.2, z: TZ - 7.5 });
-  parts.push({ geo: B(0.5, 0.05, 0.4), color: 0x1a1a1d, x: TX - 2.5, y: 0.28, z: TZ - 7.5 });
-  parts.push({ geo: B(0.7, 0.15, 0.3), color: 0x1f78d1, x: TX - 1.2, y: 0.2, z: TZ - 7.5 });
-  parts.push({ geo: B(0.5, 0.05, 0.4), color: 0x1a1a1d, x: TX - 1.2, y: 0.28, z: TZ - 7.5 });
 
   // ---- arcade cabinets ----
   const arcCols = [0xd93b2f, 0x1f78d1, 0xf2b211, 0x8a4bd6];
@@ -486,7 +458,6 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     spot(TX + 10, TZ + 6.2, 'carvend', '🚗 Press E — car vending machine'),
     spot(TX - 2, TZ + 6.2, 'legovend', '🧱 Press E — LEGO vending machine'),
     spot(TX + 3, TZ - 4.5, 'arcade', '🕹 Press E — play the airport arcade'),
-    spot(TX - 2, TZ - 7.5, 'minif1', '🏎️ Press E — race mini F1 RC cars'),
     spot(TX + 8.5, TZ + 0.2, 'cafe', '☕ Press E — airport café'),
     spot(TX + 4, TZ - 7, 'sleeppod', '🛌 Press E — enter sleep pod'),
     spot(TX + 7, TZ - 7, 'sleeppod', '🛌 Press E — enter sleep pod'),

@@ -21,7 +21,7 @@ function tramCar() {
 export function buildAlpineTram(scene) {
   // route: Telluride airport -> private airfield -> Aspen
   const points = [
-    [-4200, -3400],  // Telluride hub
+    [-3800, -3000],  // Telluride hub
     [-3000, -2000],  // mid / private airport area
     [-1300, 1980],   // Aspen hub
   ];

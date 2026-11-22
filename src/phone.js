@@ -1,281 +1,145 @@
-// phone.js — full-screen phone UI overlay for booking flights (press O to open, F to book)
+// phone.js — book a real gate flight. Tap the Phone button.
+// K stays the Birthday Train. Booking takes you to that airport's door.
 import { toast } from './hud.js';
 
-let phoneOpen = false;
-let hasTicket = false;
-let currentTicket = null; // { from, to, gate, airline, time }
+let open = false;
+let root = null;
+let picked = null;
 
-const PHONE_HTML = `
-<div id="phone-overlay" style="display:none; position:fixed; inset:0; background:#111; z-index:1000; color:#fff; font-family:sans-serif;">
-  <div style="max-width:420px; margin:40px auto; background:#1c1c1e; border-radius:36px; height:80vh; overflow:hidden; position:relative; box-shadow:0 0 40px #000;">
-    <div style="height:40px; background:#000; display:flex; align-items:center; justify-content:center; font-size:14px;">9:41</div>
-    <div id="phone-home" style="padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:16px;">
-      <div class="app" data-app="flights" style="background:#007aff; border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:48px;">✈</div>
-      <div class="app" style="background:#34c759; border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:48px;">📞</div>
-      <div class="app" style="background:#ff9500; border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:48px;">🗺️</div>
-      <div class="app" style="background:#ff3b30; border-radius:18px; aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:48px;">📷</div>
-    </div>
-    <div id="phone-flights" style="display:none; padding:20px;">
-      <h2>Book Flight</h2>
-      <p>Press F to book the next available flight</p>
-      <div id="flight-list"></div>
-      <button id="book-btn" style="margin-top:20px; padding:12px 24px; background:#007aff; color:#fff; border:none; border-radius:12px;">Book Selected</button>
-    </div>
-  </div>
-</div>
-`;
+function cityOf(id) {
+  const T = window.TCNM;
+  if (id === 'ny') return 'NEW YORK';
+  const hub = T && T.bigAirportsFx && T.bigAirportsFx.byId[id];
+  return hub ? hub.city : 'the airport';
+}
 
-function ensurePhoneButton() {
+function flightNo(fromId, toId, gateIdx) {
+  const ids = ((window.TCNM && window.TCNM.PUBLIC_AIRPORTS) || []).map((h) => h.id);
+  const a = Math.max(0, ids.indexOf(fromId));
+  const b = Math.max(0, ids.indexOf(toId));
+  return 'TC' + (101 + a * 40 + b * 7 + (gateIdx || 0));
+}
+
+function departures() {
+  const T = window.TCNM;
+  if (!T || !T.airliners) return [];
+  const rows = [];
+  for (const f of T.airliners) {
+    if (f.phase !== 'park' || f.waitT !== Infinity) continue;
+    if (f.role !== 'gate' && f.role !== 'ny_to') continue;
+    rows.push({
+      fromId: f.atId,
+      toId: f.toId,
+      gateIdx: f.gateIdx || 0,
+      gate: (f.gateIdx || 0) + 1,
+      from: cityOf(f.atId),
+      to: cityOf(f.toId),
+      no: flightNo(f.atId, f.toId, f.gateIdx),
+      name: (f.plane && f.plane.userData && f.plane.userData.planeName) || 'Airliner',
+    });
+  }
+  rows.sort((a, b) => a.from.localeCompare(b.from) || a.gate - b.gate);
+  return rows;
+}
+
+function goTo(row) {
+  const T = window.TCNM;
+  const info = T && T.bigAirportsFx && T.bigAirportsFx.byId[row.fromId];
+  if (!T || !T.player || !info) {
+    toast('That airport is not ready yet. Try again in a moment.', 4000);
+    return;
+  }
+  const spot = info.terminalFront || info.crew;
+  T.player.spawn(spot.x, spot.z);
+  T.player.vel && T.player.vel.set(0, 0, 0);
+  window.__tcnm_ticket = row;
+  closePhone();
+  toast(`✈ ${row.no} booked, ${row.from} to ${row.to}. You are at the terminal. Hand in a suitcase at BAG DROP, walk through SECURITY, then press E at Gate ${row.gate}.`, 9000);
+}
+
+function paint() {
+  if (!root) return;
+  const list = root.querySelector('#phone-flights');
+  const rows = departures();
+  if (!rows.length) {
+    list.innerHTML = '<p class="ph-empty">No flights are boarding right now. Stand at a big airport and open the phone again.</p>';
+    return;
+  }
+  if (!picked || !rows.some((r) => r.no === picked.no && r.gate === picked.gate)) picked = rows[0];
+  list.innerHTML = rows.map((r) => {
+    const on = picked && picked.no === r.no && picked.fromId === r.fromId && picked.gate === r.gate;
+    return `<button type="button" class="ph-row${on ? ' on' : ''}" data-no="${r.no}" data-from="${r.fromId}" data-gate="${r.gate}">
+      <b>${r.no}</b> ${r.from} → ${r.to}<br><span>Gate ${r.gate} · ${r.name} · NOW BOARDING</span>
+    </button>`;
+  }).join('');
+  list.querySelectorAll('.ph-row').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      picked = rows.find((r) => r.no === btn.dataset.no && r.fromId === btn.dataset.from && String(r.gate) === btn.dataset.gate) || null;
+      paint();
+    });
+  });
+}
+
+function closePhone() {
+  open = false;
+  if (root) root.style.display = 'none';
+}
+
+function togglePhone() {
+  open = !open;
+  if (!root) return;
+  root.style.display = open ? 'flex' : 'none';
+  if (open) paint();
+}
+
+function ensurePhone() {
   if (document.getElementById('phone-open-btn')) return;
   const btn = document.createElement('button');
   btn.id = 'phone-open-btn';
+  btn.type = 'button';
   btn.textContent = '📱 Phone';
-  btn.style.cssText = 'position:fixed;bottom:80px;right:16px;z-index:10000;padding:12px 16px;border-radius:24px;background:#007aff;color:#fff;font-size:16px;font-weight:700;border:none;box-shadow:0 4px 16px rgba(0,0,0,0.5);cursor:pointer;';
-  btn.addEventListener('click', () => { if (window.__tcnm_togglePhone) window.__tcnm_togglePhone(); });
-  btn.addEventListener('touchend', (e) => { e.preventDefault(); if (window.__tcnm_togglePhone) window.__tcnm_togglePhone(); });
+  btn.style.cssText = 'position:fixed;bottom:88px;right:16px;z-index:10000;padding:12px 16px;border-radius:24px;background:#007aff;color:#fff;font:700 16px sans-serif;border:none;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;';
+  btn.addEventListener('click', (e) => { e.stopPropagation(); togglePhone(); });
   document.body.appendChild(btn);
+
+  root = document.createElement('div');
+  root.id = 'phone-overlay';
+  root.style.cssText = 'display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);align-items:center;justify-content:center;font-family:sans-serif;color:#fff;';
+  root.innerHTML = `
+    <div style="width:min(420px,92vw);height:min(640px,86vh);background:#1c1c1e;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #000;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#000;">
+        <b>Book a flight</b>
+        <button type="button" id="phone-close" style="background:#333;color:#fff;border:none;border-radius:12px;padding:6px 10px;">Close</button>
+      </div>
+      <div id="phone-flights" style="flex:1;overflow:auto;padding:12px;"></div>
+      <button type="button" id="phone-book" style="margin:12px;padding:14px;border:none;border-radius:14px;background:#007aff;color:#fff;font:700 16px sans-serif;">Book this flight</button>
+    </div>`;
+  document.body.appendChild(root);
+  const style = document.createElement('style');
+  style.textContent = '#phone-flights .ph-row{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:2px solid #333;background:#2c2c2e;color:#fff;font:600 15px sans-serif;cursor:pointer}#phone-flights .ph-row.on{border-color:#007aff;background:#123}#phone-flights .ph-row span{font-weight:500;color:#c7c7cc;font-size:13px}#phone-flights .ph-empty{color:#c7c7cc;line-height:1.4}';
+  document.head.appendChild(style);
+  root.querySelector('#phone-close').addEventListener('click', closePhone);
+  root.querySelector('#phone-book').addEventListener('click', () => { if (picked) goTo(picked); });
+  root.addEventListener('click', (e) => { if (e.target === root) closePhone(); });
 }
-if (document.body) ensurePhoneButton();
-else document.addEventListener('DOMContentLoaded', ensurePhoneButton);
 
 export function initPhone() {
-  ensurePhoneButton();
-  if (document.getElementById('phone-overlay')) return; // already inited
-  document.body.insertAdjacentHTML('beforeend', PHONE_HTML);
-  const overlay = document.getElementById('phone-overlay');
-  if (overlay) {
-    overlay.style.zIndex = '9999';
-    overlay.style.display = 'none';
-  }
-  // always-visible open button (works on touch and desktop)
-  const btn = document.createElement('button');
-  btn.id = 'phone-open-btn';
-  btn.textContent = '📱';
-  btn.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9000;width:56px;height:56px;border-radius:50%;background:#007aff;color:#fff;font-size:28px;border:none;box-shadow:0 4px 12px rgba(0,0,0,0.4);cursor:pointer;';
-  btn.addEventListener('click', () => togglePhone());
-  btn.addEventListener('touchend', (e) => { e.preventDefault(); togglePhone(); });
-  document.body.appendChild(btn);
-  const home = document.getElementById('phone-home');
-  const flights = document.getElementById('phone-flights');
-
-  document.querySelectorAll('.app').forEach(app => {
-    app.addEventListener('click', () => {
-      if (app.dataset.app === 'flights') {
-        home.style.display = 'none';
-        flights.style.display = 'block';
-        // populate flights from current hub list (live-capable)
-        const list = document.getElementById('flight-list');
-        const flights = getLiveFlights();
-        list.innerHTML = flights.map(f => `<p data-flight="${f.id}">${f.from} → ${f.to} · Gate ${f.gate} · ${f.airline} · ${f.time}</p>`).join('');
-      }
-    });
-  });
-
-  document.getElementById('book-btn').addEventListener('click', bookFlight);
-
-  function togglePhone() {
-    phoneOpen = !phoneOpen;
-    if (overlay) {
-      overlay.style.display = phoneOpen ? 'flex' : 'none';
-      overlay.style.zIndex = '9999';
-    }
-    if (phoneOpen && home) {
-      home.style.display = 'grid';
-      if (flights) flights.style.display = 'none';
-    }
-  }
+  ensurePhone();
   window.__tcnm_togglePhone = togglePhone;
-
   window.addEventListener('keydown', (e) => {
-    const isO = e.code === 'KeyK' || e.key === 'k' || e.key === 'K';
-    if (isO && !e.repeat) {
-      e.preventDefault();
-      e.stopPropagation();
-      togglePhone();
-    }
-    if (phoneOpen && e.code === 'KeyF' && !e.repeat) {
-      bookFlight();
-    }
-    if (!phoneOpen && e.code === 'KeyE' && !e.repeat) {
-      // prefer amenity system; this is fallback when near an airport
-      if (hasBookedTicket()) {
-        presentTicket();
-      } else if (hasLoungeAccess()) {
-        presentLounge();
-      }
-    }
-    if (phoneOpen && e.code === 'KeyB' && !e.repeat) {
-      showLoungeTicket();
-    }
+    if (!open) return;
+    if (e.code === 'Escape') { closePhone(); e.stopPropagation(); e.preventDefault(); }
   }, true);
 }
 
-function presentLounge() {
-  if (!hasLoungeAccess()) {
-    toast?.('Staff: Lounge access requires 10+ badges, 20+ badges, or a hard-to-get badge. Press B on your phone.', 5000);
-    return false;
-  }
-  const names = { '10': '10-Badge Lounge', '20': '20-Badge Lounge', 'hard': 'Special Badge Lounge' };
-  toast?.(`Phone presented. Welcome to the ${names[getLoungeTier()]}. Enjoy your stay.`, 4000);
-  return true;
+export function hasBookedTicket() {
+  return !!window.__tcnm_ticket;
 }
-
-function bookFlight() {
-  if (hasTicket) {
-    toast?.('You already have a ticket. Present it at security.', 3000);
-    return;
-  }
-  const flights = getLiveFlights();
-  const chosen = flights[0]; // first available; later pick by click
-  hasTicket = true;
-  currentTicket = {
-    from: chosen.from,
-    to: chosen.to,
-    gate: chosen.gate,
-    airline: chosen.airline,
-    time: chosen.time
-  };
-  toast?.(`✈ Ticket booked! ${chosen.from} → ${chosen.to} · Gate ${chosen.gate} · ${chosen.airline} · ${chosen.time}. Present at security.`, 5000);
-}
-
-export function hasBookedTicket() { return hasTicket; }
-export function getTicket() { return currentTicket; }
-export function clearTicket() { hasTicket = false; currentTicket = null; }
-
+export function getTicket() { return window.__tcnm_ticket || null; }
+export function clearTicket() { window.__tcnm_ticket = null; }
 export function presentTicket() {
-  if (!hasTicket) {
-    toast?.('Staff: You need to book a flight first. Press O to open your phone, then F to book.', 5000);
-    return false;
-  }
-  const t = currentTicket || {};
-  toast?.(`Ticket accepted. Boarding ${t.airline || 'flight'} to ${t.to || 'destination'} at Gate ${t.gate || '?'}. Enjoy your flight!`, 5000);
-  // mark as boarded and schedule a simple flight teleport to another hub
-  window.__tcnm_boarded = { ...t, time: Date.now() };
-  clearTicket();
-  // simple destination hop to another hub
-  setTimeout(() => {
-    const hubs = [
-      { id: 'hub_austin', x: 3520, z: 700 },
-      { id: 'hub_houston', x: 1580, z: 1980 },
-      { id: 'hub_sa', x: 1250, z: 1450 },
-      { id: 'hub_telluride', x: -4200, z: -3400 },
-      { id: 'hub_aspen', x: -1300, z: 1980 },
-    ];
-    const dest = hubs[Math.floor(Math.random() * hubs.length)];
-    window.__tcnm_teleport = { x: dest.x, z: dest.z, y: 20 };
-    toast?.('✈ Arrived at destination. Welcome!', 4000);
-  }, 2500);
+  const t = getTicket();
+  if (!t) { toast('Book a flight on your phone first.', 4000); return false; }
+  toast(`${t.no} is booked. Gate ${t.gate} to ${t.to}. Go through SECURITY, then press E.`, 5000);
   return true;
-}
-
-// --- badge lounges ---
-const BADGE_KEY = 'tcnm_badges';
-
-function getBadgeData() {
-  try {
-    const raw = localStorage.getItem(BADGE_KEY);
-    return raw ? JSON.parse(raw) : { earned: {}, stats: {} };
-  } catch { return { earned: {}, stats: {} }; }
-}
-
-function badgeCount() {
-  const data = getBadgeData();
-  return Object.keys(data.earned || {}).length;
-}
-
-function hasHardBadge() {
-  const data = getBadgeData();
-  const hard = ['ds-silverton', 'spawn-50', 'waterfall', 'nyc', 'cota'];
-  return hard.some(id => data.earned && data.earned[id]);
-}
-
-let hasLoungeTicket = false;
-let loungeTier = null; // '10', '20', 'hard'
-
-function checkLoungeAccess() {
-  const count = badgeCount();
-  const hard = hasHardBadge();
-  if (count >= 20) { hasLoungeTicket = true; loungeTier = '20'; return '20'; }
-  if (count >= 10) { hasLoungeTicket = true; loungeTier = '10'; return '10'; }
-  if (hard) { hasLoungeTicket = true; loungeTier = 'hard'; return 'hard'; }
-  hasLoungeTicket = false;
-  loungeTier = null;
-  return null;
-}
-
-export function hasLoungeAccess() { return hasLoungeTicket; }
-export function getLoungeTier() { return loungeTier; }
-
-function showLoungeTicket() {
-  const tier = checkLoungeAccess();
-  if (!tier) {
-    toast?.('No lounge access. Earn more badges (10+, 20+, or hard ones like Silverton, Yardmaster, etc.).', 5000);
-    return;
-  }
-  const names = { '10': '10-Badge Lounge', '20': '20-Badge Lounge', 'hard': 'Special Badge Lounge' };
-  toast?.(`🎟 Lounge ticket ready: ${names[tier]}. Present your phone at the lounge entrance.`, 4000);
-}
-
-// extend key handler
-const originalHandler = window._phoneKeyHandler;
-// we'll re-bind or add to existing
-
-
-const HUBS = [
-  { id: 'hub_austin', city: 'AUSTIN' },
-  { id: 'hub_houston', city: 'HOUSTON' },
-  { id: 'hub_sa', city: 'SAN ANTONIO' },
-  { id: 'hub_telluride', city: 'TELLURIDE' },
-  { id: 'hub_aspen', city: 'ASPEN' },
-];
-
-let flightId = 1;
-function getAvailableFlights() {
-  const now = new Date();
-  const flights = [];
-  for (let i = 0; i < 6; i++) {
-    const from = HUBS[Math.floor(Math.random() * HUBS.length)];
-    let to = HUBS[Math.floor(Math.random() * HUBS.length)];
-    while (to.id === from.id) to = HUBS[Math.floor(Math.random() * HUBS.length)];
-    const gate = 1 + Math.floor(Math.random() * 20);
-    const airlines = ['SkyAir', 'StarJet', 'Gulf Express', 'Mountain Air', 'Texas Wings'];
-    const airline = airlines[Math.floor(Math.random() * airlines.length)];
-    const mins = 15 + Math.floor(Math.random() * 120);
-    const dep = new Date(now.getTime() + mins * 60000);
-    const time = dep.toTimeString().slice(0, 5);
-    flights.push({ id: flightId++, from: from.city, to: to.city, gate, airline, time, status: 'On Time' });
-  }
-  return flights;
-}
-
-// expose for live board sync later
-window.__tcnm_getFlights = getAvailableFlights;
-
-
-// shared live flights store (can be updated by the airliner loop)
-window.__tcnm_liveFlights = window.__tcnm_liveFlights || [];
-
-export function setLiveFlights(flights) {
-  window.__tcnm_liveFlights = flights || [];
-}
-
-export function getLiveFlights() {
-  if (window.__tcnm_liveFlights && window.__tcnm_liveFlights.length) {
-    return window.__tcnm_liveFlights;
-  }
-  // fallback to generated
-  return getAvailableFlights();
-}
-
-
-export function boardTransport(kind, dest) {
-  if (kind === 'subway' || kind === 'houstontram' || kind === 'tram') {
-    toast?.('Boarding… travel time about 45 seconds.', 3000);
-    setTimeout(() => {
-      if (dest) window.__tcnm_teleport = dest;
-      toast?.('Arrived.', 2500);
-    }, 2000);
-    return true;
-  }
-  return false;
 }
