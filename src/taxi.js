@@ -95,21 +95,61 @@ export function buildTaxi(scene, env) {
   P(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 16), DARK, 0, 1.87, -0.1); P(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), TEAL, 0, 2.01, -0.1);   // sensor pod
   for (const s of [-1, 1]) for (const z of [2.3, -2.3]) P(B(0.1, 0.08, 0.08), DARK, s * 0.8, 0.86, z);   // corner sensors
   P(B(1.72, 0.3, 0.4), TRIM, 0, 0.94, 1.08); P(B(0.62, 0.3, 0.04), 0x16323a, 0, 1.14, 0.89, -0.25);
-  // video screen on the dashboard
-  const video = document.createElement('video');
-  video.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
-  video.crossOrigin = 'anonymous';
-  video.loop = true;
-  video.muted = true;
-  video.playsInline = true;
-  video.play().catch(() => {});
-  const videoTex = new THREE.VideoTexture(video);
-  videoTex.colorSpace = THREE.SRGBColorSpace;
-  const screenMat = new THREE.MeshBasicMaterial({ map: videoTex });
-  const screen = new THREE.Mesh(B(0.7, 0.4, 0.02), screenMat);
-  screen.position.set(0, 1.2, 0.82);
-  screen.rotation.x = -0.3;
+  // navigation display on the dashboard
+  const navCanvas = document.createElement('canvas');
+  navCanvas.width = 512; navCanvas.height = 288;
+  const navCtx = navCanvas.getContext('2d');
+  const navTex = new THREE.CanvasTexture(navCanvas);
+  navTex.colorSpace = THREE.SRGBColorSpace;
+  const screenMat = new THREE.MeshBasicMaterial({ map: navTex });
+  const screen = new THREE.Mesh(B(0.85, 0.48, 0.02), screenMat);
+  screen.position.set(0, 1.22, 0.8);
+  screen.rotation.x = -0.28;
   car.add(screen);
+
+  // ambient music
+  const music = new Audio('https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3');
+  music.loop = true;
+  music.volume = 0.35;
+  let musicStarted = false;
+  function startMusic() {
+    if (musicStarted) return;
+    music.play().then(() => { musicStarted = true; }).catch(() => {});
+  }
+
+  function updateNavDisplay() {
+    const dest = T.destName || 'Destination';
+    const speed = Math.round((T.v || 0) * 3.6);
+    navCtx.fillStyle = '#0a1628';
+    navCtx.fillRect(0, 0, 512, 288);
+    // header
+    navCtx.fillStyle = '#f2c12e';
+    navCtx.font = 'bold 28px sans-serif';
+    navCtx.fillText('NAV', 20, 36);
+    navCtx.fillStyle = '#ffffff';
+    navCtx.font = '22px sans-serif';
+    navCtx.fillText(dest, 20, 72);
+    // surroundings map-ish
+    navCtx.strokeStyle = '#3a5a8a';
+    navCtx.lineWidth = 2;
+    navCtx.strokeRect(20, 90, 300, 160);
+    navCtx.fillStyle = '#2fd0c4';
+    navCtx.beginPath();
+    navCtx.arc(170, 170, 8, 0, Math.PI * 2);
+    navCtx.fill();
+    navCtx.fillStyle = '#f2c12e';
+    navCtx.fillRect(250, 140, 12, 12);
+    // info
+    navCtx.fillStyle = '#9fd8f0';
+    navCtx.font = '18px sans-serif';
+    navCtx.fillText('Speed: ' + speed + ' km/h', 340, 120);
+    navCtx.fillText('Surroundings: clear', 340, 150);
+    navCtx.fillText('ETA: ~' + Math.max(1, Math.round(40 - speed / 2)) + ' min', 340, 180);
+    navTex.needsUpdate = true;
+  }
+  // call updateNavDisplay from the taxi update loop later
+  car.userData.updateNav = updateNavDisplay;
+  car.userData.startMusic = startMusic;
   for (const s of [-1, 1]) { P(B(0.56, 0.14, 0.56), SEAT, s * 0.42, 0.56, 0.3); P(B(0.56, 0.66, 0.12), SEAT, s * 0.42, 0.93, 0.02, -0.12); P(B(0.3, 0.2, 0.1), SEAT, s * 0.42, 1.35, -0.03); }   // front seats
   P(B(1.6, 0.14, 0.56), SEAT, 0, 0.56, -0.95); P(B(1.6, 0.66, 0.12), SEAT, 0, 0.93, -1.25, -0.14);   // rear bench
   P(B(0.3, 0.16, 1.2), TRIM, 0, 0.5, 0.3);                                              // centre console
@@ -186,6 +226,8 @@ export function buildTaxi(scene, env) {
   const gateDown = () => crossingSpots.some((c) => c.active && (c.city || c.road === 'airport-road') && Math.hypot(c.x - T.x, c.z - T.z) < 26 &&
     (c.x - T.x) * Math.sin(T.yaw) + (c.z - T.z) * Math.cos(T.yaw) > 5);
   function update(dt, aboard) {
+    if (car.userData.updateNav) car.userData.updateNav();
+    if (aboard && car.userData.startMusic) car.userData.startMusic();
     if (T.state === 'idle') return;
     if (T.state === 'coming' || T.state === 'driving') {
       const tgt = T.pts[T.k];
