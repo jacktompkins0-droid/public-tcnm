@@ -88,13 +88,28 @@ export function buildTaxi(scene, env) {
   // shell you see from inside. Inside: a dashboard with a screen and no steering wheel, two front seats and a
   // rear bench. Front is +z.
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  const WHITE = 0xf4f5f6, TEAL = 0x2fd0c4, DARK = 0x1b1d21, SEAT = 0x3a4250, TRIM = 0x2a2e35;
-  const car = buildRoadCar({ type: 'suv', color: WHITE, hollow: true, stripe: TEAL });
+  const GOLD = 0xd4a017, TEAL = 0x2fd0c4, DARK = 0x1b1d21, SEAT = 0x3a4250, TRIM = 0x2a2e35;
+  const car = buildRoadCar({ type: 'suv', color: GOLD, hollow: true, stripe: 0xf2c12e });
   const p = [], P = (geo, color, x, y, z, rx = 0) => p.push({ geo, color, x, y, z, rx });
   P(B(1.72, 0.06, 3.9), DARK, 0, 0.31, -0.2);                                           // floor
   P(new THREE.CylinderGeometry(0.2, 0.26, 0.18, 16), DARK, 0, 1.87, -0.1); P(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16), TEAL, 0, 2.01, -0.1);   // sensor pod
   for (const s of [-1, 1]) for (const z of [2.3, -2.3]) P(B(0.1, 0.08, 0.08), DARK, s * 0.8, 0.86, z);   // corner sensors
-  P(B(1.72, 0.3, 0.4), TRIM, 0, 0.94, 1.08); P(B(0.62, 0.3, 0.04), 0x16323a, 0, 1.14, 0.89, -0.25); P(B(0.56, 0.24, 0.02), TEAL, 0, 1.145, 0.865, -0.25);   // dashboard and its screen
+  P(B(1.72, 0.3, 0.4), TRIM, 0, 0.94, 1.08); P(B(0.62, 0.3, 0.04), 0x16323a, 0, 1.14, 0.89, -0.25);
+  // video screen on the dashboard
+  const video = document.createElement('video');
+  video.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+  video.crossOrigin = 'anonymous';
+  video.loop = true;
+  video.muted = true;
+  video.playsInline = true;
+  video.play().catch(() => {});
+  const videoTex = new THREE.VideoTexture(video);
+  videoTex.colorSpace = THREE.SRGBColorSpace;
+  const screenMat = new THREE.MeshBasicMaterial({ map: videoTex });
+  const screen = new THREE.Mesh(B(0.7, 0.4, 0.02), screenMat);
+  screen.position.set(0, 1.2, 0.82);
+  screen.rotation.x = -0.3;
+  car.add(screen);
   for (const s of [-1, 1]) { P(B(0.56, 0.14, 0.56), SEAT, s * 0.42, 0.56, 0.3); P(B(0.56, 0.66, 0.12), SEAT, s * 0.42, 0.93, 0.02, -0.12); P(B(0.3, 0.2, 0.1), SEAT, s * 0.42, 1.35, -0.03); }   // front seats
   P(B(1.6, 0.14, 0.56), SEAT, 0, 0.56, -0.95); P(B(1.6, 0.66, 0.12), SEAT, 0, 0.93, -1.25, -0.14);   // rear bench
   P(B(0.3, 0.16, 1.2), TRIM, 0, 0.5, 0.3);                                              // centre console
