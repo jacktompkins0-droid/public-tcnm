@@ -14,6 +14,7 @@ import { buildShed, buildControlTower } from './gfx/shed.js';
 import { groundMaterial, GROUND_TILE } from './gfx/city.js';
 import { makeRig, dressRig } from './gfx/human.js';
 import { buildLightPlane } from './gfx/lightplane.js';
+import { buildControllers } from './controllers.js';
 import { addNightWindow } from './nightlife.js';
 
 // --- shared palette & helpers ------------------------------------------------
@@ -828,5 +829,6 @@ export function buildAirports(scene, airports) {
     return group;
   }
 
-  return { byId, fleets, amenities, update, buyPlane, addBoughtPlanes, makeTrafficPlane };
+  const controllers = buildControllers(scene, airports);
+  return { byId, fleets, amenities, update, buyPlane, addBoughtPlanes, makeTrafficPlane, controllers };
 }

@@ -14,6 +14,7 @@ import { heightAt, addWalkable, addBlocker } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
+import { buildControllers } from './controllers.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { TEAMS } from './cotarace.js';
 
@@ -592,8 +593,10 @@ export function buildPublicAirports(scene, hubs) {
     }
   }
 
+  const controllers = buildControllers(scene, hubs);
   return {
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
+    controllers,
     liveries: LIVERIES, types: AIRLINER_TYPES,
   };
 }
