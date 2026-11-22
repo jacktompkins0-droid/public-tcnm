@@ -15,6 +15,7 @@ import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
 import { buildControllers } from './controllers.js';
+import { buildAlpineTram } from './alpinetram.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { TEAMS } from './cotarace.js';
 
@@ -595,6 +596,7 @@ export function buildPublicAirports(scene, hubs) {
 
   const controllers = buildControllers(scene, hubs);
   amenities.push(...controllers.getSpots());
+  const alpineTram = buildAlpineTram(scene);
 
   // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
   const telluride = hubs.find(h => h.id === 'hub_telluride');
@@ -630,7 +632,7 @@ export function buildPublicAirports(scene, hubs) {
 
   return {
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
-    controllers,
+    controllers, alpineTram,
     liveries: LIVERIES, types: AIRLINER_TYPES,
   };
 }

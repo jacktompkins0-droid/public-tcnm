@@ -781,7 +781,7 @@ export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
   { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
-  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3800, z: -3000, yaw: 1.1,    y: 16.0 },   // moved south off the railway that ran under its runway
+  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -4200, z: -3400, yaw: 1.1,    y: 18.0 },   // moved further outside town for larger airfield + alpine tram
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 1980,  yaw: 0.0,    y: 72.0 },
 ];
 
