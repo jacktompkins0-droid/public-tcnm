@@ -459,6 +459,20 @@ export function buildTerminal(o) {
   box(7, 0.08, 7, 0x6fc3df, AX + 12, FLOOR + 0.04, 70); for (let k = 0; k < 6; k++) box(0.8, 0.8, 0.8, [0xff6fb5, 0xf2c12e, 0x3de0ff][k % 3], AX + 10 + (k % 3) * 1.6, FLOOR + 0.48, 68 + (k > 2) * 2.6);
   spots.amenities.push({ x: AX + 12, z: 70, kind: 'play', label: '🧸 Press E — kids play area' });
 
+  // ---- RC car racing track ----
+  box(14, 0.08, 10, 0x2a2a30, AX + 22, FLOOR + 0.04, 55);
+  box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 50);
+  box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 60);
+  box(0.3, 0.04, 8, 0xf2c12e, AX + 16, FLOOR + 0.1, 55);
+  box(0.3, 0.04, 8, 0xf2c12e, AX + 28, FLOOR + 0.1, 55);
+  // little RC cars
+  for (let i = 0; i < 3; i++) {
+    box(0.6, 0.2, 0.35, [0xd93b2f, 0x1f78d1, 0xf2c12e][i], AX + 18 + i * 2, FLOOR + 0.15, 53);
+    P(CYL(0.12, 0.06, 6), 0x1a1a1d, AX + 18 + i * 2 - 0.2, FLOOR + 0.08, 53.1, 0, 0, Math.PI/2);
+    P(CYL(0.12, 0.06, 6), 0x1a1a1d, AX + 18 + i * 2 + 0.2, FLOOR + 0.08, 53.1, 0, 0, Math.PI/2);
+  }
+  spots.amenities.push({ x: AX + 22, z: 55, kind: 'rccars', label: '🏎️ Press E — race RC cars' });
+
   // ---- sleep pods ----
   for (let i = 0; i < 4; i++) {
     const pz = 50 + i * 4.5;
