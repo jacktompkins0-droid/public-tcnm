@@ -569,6 +569,27 @@ export function buildPublicAirports(scene, hubs) {
     for (let i = 0; i < propSpinners.length; i++) {
       propSpinners[i].mesh.rotation.z += dt * propSpinners[i].speed;
     }
+    // push current airliner state to the phone live store (simple snapshot)
+    if (window.__tcnm_liveFlights) {
+      const live = [];
+      for (const id in fleets) {
+        const list = fleets[id] || [];
+        for (let j = 0; j < list.length; j++) {
+          const g = list[j];
+          if (!g || !g.userData) continue;
+          live.push({
+            id: id + '-' + j,
+            from: id.replace('hub_', '').toUpperCase(),
+            to: 'HUB',
+            gate: (j % 20) + 1,
+            airline: g.userData.airline || 'Air',
+            time: 'Live',
+            status: 'On Ramp'
+          });
+        }
+      }
+      window.__tcnm_liveFlights = live;
+    }
   }
 
   return {
