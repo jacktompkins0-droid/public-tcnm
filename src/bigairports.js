@@ -595,6 +595,39 @@ export function buildPublicAirports(scene, hubs) {
 
   const controllers = buildControllers(scene, hubs);
   amenities.push(...controllers.getSpots());
+
+  // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
+  const telluride = hubs.find(h => h.id === 'hub_telluride');
+  if (telluride) {
+    const gy = heightAt(telluride.x, telluride.z);
+    const yaw = telluride.yaw;
+    // simple underground track points under the airfield
+    const trackY = gy - 12;
+    const remoteGates = [];
+    for (let i = 0; i < 10; i++) {
+      const lz = -80 + i * 18;
+      const [rx, rz] = lw(telluride.x, telluride.z, yaw, 180, lz);
+      remoteGates.push({ x: rx, z: rz, y: gy, gate: i + 11 });
+      // remote terminal pad with airplane pictures on the sides
+      const parts = [
+        { geo: B(20, 0.4, 12), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
+        { geo: B(18, 4, 0.4), color: 0xdfe3ea, x: 0, y: 2.2, z: 5.5 },
+        // airplane silhouettes on the side walls
+        { geo: B(4, 1.2, 0.1), color: 0x1a3a6a, x: -6, y: 2.5, z: 5.8 },
+        { geo: B(4, 1.2, 0.1), color: 0x1a3a6a, x: 6, y: 2.5, z: 5.8 },
+        { geo: B(1.5, 0.4, 0.08), color: 0xf2c12e, x: -6, y: 2.6, z: 5.85 },
+        { geo: B(1.5, 0.4, 0.08), color: 0xf2c12e, x: 6, y: 2.6, z: 5.85 },
+      ];
+      const mesh = staticMesh(parts);
+      mesh.position.set(rx, gy, rz);
+      mesh.rotation.y = yaw;
+      scene.add(mesh);
+    }
+    // station at main terminal
+    const [sx, sz] = lw(telluride.x, telluride.z, yaw, 50, 0);
+    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — airport subway to remote gates', airport: telluride.name });
+  }
+
   return {
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
     controllers,
