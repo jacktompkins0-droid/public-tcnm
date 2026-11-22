@@ -28,6 +28,7 @@ const CREAM = 0xf0e6c8;
 const GLASS = 0x9fd8f0;
 const WOOD = 0x5b4632;
 const SILVER = 0xd2d4d8;
+const CHROME = 0xc9ced4;
 const ORANGE = 0xf07818;
 const HANGAR_RED = 0xb04a32;
 const DRUM_RED = 0xc23b22;
