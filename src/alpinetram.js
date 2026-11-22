@@ -48,5 +48,12 @@ export function buildAlpineTram(scene) {
     }
   }
 
-  return { update, trains, points };
+  function getSpots() {
+    return [
+      { x: points[0][0], z: points[0][1], r: 6, kind: 'tram', label: '🚡 Press E — board alpine tram to Aspen' },
+      { x: points[2][0], z: points[2][1], r: 6, kind: 'tram', label: '🚡 Press E — board alpine tram to Telluride' },
+    ];
+  }
+
+  return { update, trains, points, getSpots };
 }

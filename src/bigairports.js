@@ -597,8 +597,10 @@ export function buildPublicAirports(scene, hubs) {
   const controllers = buildControllers(scene, hubs);
   amenities.push(...controllers.getSpots());
   const alpineTram = buildAlpineTram(scene);
+  amenities.push(...alpineTram.getSpots());
 
   // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
+  // Travel time ~45 seconds. Airplane pictures on remote terminal sides.
   const telluride = hubs.find(h => h.id === 'hub_telluride');
   if (telluride) {
     const gy = heightAt(telluride.x, telluride.z);
