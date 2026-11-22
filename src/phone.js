@@ -1,4 +1,4 @@
-// phone.js — full-screen phone UI overlay for booking flights (press P to open, F to book)
+// phone.js — full-screen phone UI overlay for booking flights (press O to open, F to book)
 import { toast } from './hud.js';
 
 let phoneOpen = false;
@@ -47,7 +47,7 @@ export function initPhone() {
   document.getElementById('book-btn').addEventListener('click', bookFlight);
 
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyP' && !e.repeat) {
+    if (e.code === 'KeyO' && !e.repeat) {
       phoneOpen = !phoneOpen;
       overlay.style.display = phoneOpen ? 'block' : 'none';
       if (phoneOpen) {
@@ -106,7 +106,7 @@ export function clearTicket() { hasTicket = false; currentTicket = null; }
 
 export function presentTicket() {
   if (!hasTicket) {
-    toast?.('Staff: You need to book a flight first. Press P to open your phone, then F to book.', 5000);
+    toast?.('Staff: You need to book a flight first. Press O to open your phone, then F to book.', 5000);
     return false;
   }
   const t = currentTicket || {};
