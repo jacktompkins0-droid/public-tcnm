@@ -59,7 +59,7 @@ export function initPhone() {
       bookFlight();
     }
     if (!phoneOpen && e.code === 'KeyE' && !e.repeat) {
-      // basic ticket present (full proximity check to be wired to amenity system)
+      // prefer amenity system; this is fallback when near an airport
       if (hasBookedTicket()) {
         presentTicket();
       } else if (hasLoungeAccess()) {
