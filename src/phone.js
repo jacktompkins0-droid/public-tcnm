@@ -38,7 +38,7 @@ export function initPhone() {
         flights.style.display = 'block';
         // populate flights from current hub list (live-capable)
         const list = document.getElementById('flight-list');
-        const flights = getAvailableFlights();
+        const flights = getLiveFlights();
         list.innerHTML = flights.map(f => `<p data-flight="${f.id}">${f.from} → ${f.to} · Gate ${f.gate} · ${f.airline} · ${f.time}</p>`).join('');
       }
     });
@@ -87,7 +87,7 @@ function bookFlight() {
     toast?.('You already have a ticket. Present it at security.', 3000);
     return;
   }
-  const flights = getAvailableFlights();
+  const flights = getLiveFlights();
   const chosen = flights[0]; // first available; later pick by click
   hasTicket = true;
   currentTicket = {
@@ -204,3 +204,19 @@ function getAvailableFlights() {
 
 // expose for live board sync later
 window.__tcnm_getFlights = getAvailableFlights;
+
+
+// shared live flights store (can be updated by the airliner loop)
+window.__tcnm_liveFlights = window.__tcnm_liveFlights || [];
+
+export function setLiveFlights(flights) {
+  window.__tcnm_liveFlights = flights || [];
+}
+
+export function getLiveFlights() {
+  if (window.__tcnm_liveFlights && window.__tcnm_liveFlights.length) {
+    return window.__tcnm_liveFlights;
+  }
+  // fallback to generated
+  return getAvailableFlights();
+}
