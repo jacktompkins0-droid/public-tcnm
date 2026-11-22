@@ -5,9 +5,10 @@ import { toast } from './hud.js';
 import { ITEM_CATALOG } from './items.js';
 
 const SLOTS = 100;
-let slots = new Array(SLOTS).fill(null); // item id or null
+let slots = new Array(SLOTS).fill(null);
 let searcherOpen = false;
 let inputBuffer = '';
+let overlay = null;
 
 function nextSlot() {
   for (let i = 0; i < SLOTS; i++) if (!slots[i]) return i;
@@ -30,38 +31,74 @@ export function getSlot(n) {
   return slots[n - 1];
 }
 
+function ensureOverlay() {
+  if (overlay) return overlay;
+  overlay = document.createElement('div');
+  overlay.id = 'backpack-searcher';
+  overlay.style.cssText = `
+    position:fixed; inset:0; background:rgba(8,12,20,0.78); z-index:250;
+    display:none; align-items:center; justify-content:center;
+    font-family:'Segoe UI',Verdana,sans-serif; color:#fff;
+    backdrop-filter:blur(4px);
+  `;
+  overlay.addEventListener('pointerdown', (e) => e.stopPropagation());
+  document.body.appendChild(overlay);
+  return overlay;
+}
+
 function renderSearcher() {
-  let el = document.getElementById('backpack-searcher');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'backpack-searcher';
-    el.style.cssText = `position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;
-      display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#fff;`;
-    document.body.appendChild(el);
+  const el = ensureOverlay();
+  if (!searcherOpen) {
+    el.style.display = 'none';
+    return;
   }
-  const preview = inputBuffer ? (getSlot(parseInt(inputBuffer, 10)) || 'empty') : '';
-  const name = preview && ITEM_CATALOG[preview] ? ITEM_CATALOG[preview].name : preview;
+  el.style.display = 'flex';
+  const n = parseInt(inputBuffer, 10);
+  const id = inputBuffer ? getSlot(n) : null;
+  const spec = id && ITEM_CATALOG[id];
+  const name = spec ? spec.name : (id ? id : (inputBuffer ? 'empty' : ''));
+  const emoji = spec?.emoji || (id ? '📦' : '');
+  // show a few nearby slots for context
+  let nearby = '';
+  if (n >= 1 && n <= SLOTS) {
+    for (let i = Math.max(1, n - 2); i <= Math.min(SLOTS, n + 2); i++) {
+      const sid = getSlot(i);
+      const sn = sid && ITEM_CATALOG[sid] ? ITEM_CATALOG[sid].name : (sid || '—');
+      const mark = i === n ? '▸ ' : '  ';
+      nearby += `<div style="opacity:${i===n?1:0.55};font-size:13px;">${mark}${i}: ${sn}</div>`;
+    }
+  }
   el.innerHTML = `
-    <div style="background:#1c1c1e;padding:24px;border-radius:16px;min-width:320px;text-align:center;">
-      <h2>🎒 Backpack</h2>
-      <p>Type a slot number (1–100)</p>
-      <div style="font-size:32px;margin:12px 0;letter-spacing:4px;">${inputBuffer || '—'}</div>
-      <div style="opacity:0.8;min-height:24px;">${name ? 'Slot ' + inputBuffer + ': ' + name : ''}</div>
-      <p style="font-size:13px;margin-top:16px;">Enter to grab · Esc to close</p>
+    <div style="background:#1c1c1e;padding:28px 32px;border-radius:20px;min-width:340px;
+      box-shadow:0 12px 40px rgba(0,0,0,0.5);text-align:center;border:1px solid rgba(255,255,255,0.08);">
+      <div style="font-size:28px;margin-bottom:4px;">🎒</div>
+      <h2 style="margin:0 0 6px;font-size:20px;">Backpack</h2>
+      <p style="margin:0 0 14px;opacity:0.7;font-size:14px;">Type a slot (1–100)</p>
+      <div style="font-size:40px;letter-spacing:6px;font-weight:700;min-height:48px;">${inputBuffer || '—'}</div>
+      <div style="margin:10px 0;font-size:18px;min-height:28px;">${emoji} ${name}</div>
+      <div style="text-align:left;margin:12px auto;max-width:220px;">${nearby}</div>
+      <p style="font-size:12px;opacity:0.55;margin-top:14px;">Enter to grab · Esc to close · Backspace to edit</p>
     </div>`;
-  el.style.display = searcherOpen ? 'flex' : 'none';
 }
 
 export function initBackpack() {
   window.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
     if (e.code === 'Digit1' && !e.repeat && !searcherOpen) {
       searcherOpen = true;
       inputBuffer = '';
       renderSearcher();
       e.preventDefault();
+      e.stopPropagation();
       return;
     }
     if (!searcherOpen) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
     if (e.code === 'Escape') {
       searcherOpen = false;
       renderSearcher();
@@ -69,10 +106,14 @@ export function initBackpack() {
     }
     if (e.code === 'Enter') {
       const n = parseInt(inputBuffer, 10);
+      if (!n || n < 1 || n > SLOTS) {
+        toast?.('Enter a number from 1 to 100.', 2000);
+        return;
+      }
       const id = getSlot(n);
       if (id) {
-        toast?.(`Grabbed ${ITEM_CATALOG[id]?.name || id} from slot ${n}.`, 2500);
-        // equip hook can be added here
+        const spec = ITEM_CATALOG[id];
+        toast?.(`Grabbed ${spec?.name || id} from slot ${n}.`, 2500);
         window.__tcnm_equip = id;
       } else {
         toast?.(`Slot ${n} is empty.`, 2000);
@@ -86,12 +127,15 @@ export function initBackpack() {
       renderSearcher();
       return;
     }
-    if (e.key >= '0' && e.key <= '9' && inputBuffer.length < 3) {
-      inputBuffer += e.key;
+    if (e.key >= '0' && e.key <= '9') {
+      if (inputBuffer.length >= 3) return;
+      const next = inputBuffer + e.key;
+      const val = parseInt(next, 10);
+      if (val > SLOTS) return; // don't allow over 100
+      inputBuffer = next;
       renderSearcher();
     }
-  });
+  }, true); // capture so it feels immediate
 }
 
-// expose for purchases
 window.__tcnm_addToBackpack = addToBackpack;
