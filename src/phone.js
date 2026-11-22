@@ -26,8 +26,13 @@ const PHONE_HTML = `
 `;
 
 export function initPhone() {
+  if (document.getElementById('phone-overlay')) return; // already inited
   document.body.insertAdjacentHTML('beforeend', PHONE_HTML);
   const overlay = document.getElementById('phone-overlay');
+  if (overlay) {
+    overlay.style.zIndex = '9999';
+    overlay.style.display = 'none';
+  }
   const home = document.getElementById('phone-home');
   const flights = document.getElementById('phone-flights');
 
@@ -48,12 +53,18 @@ export function initPhone() {
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyO' && !e.repeat) {
+      e.preventDefault();
+      e.stopPropagation();
       phoneOpen = !phoneOpen;
-      overlay.style.display = phoneOpen ? 'block' : 'none';
-      if (phoneOpen) {
-        home.style.display = 'grid';
-        flights.style.display = 'none';
+      if (overlay) {
+        overlay.style.display = phoneOpen ? 'flex' : 'none';
+        overlay.style.zIndex = '9999';
       }
+      if (phoneOpen && home) {
+        home.style.display = 'grid';
+        if (flights) flights.style.display = 'none';
+      }
+      console.log('Phone toggled:', phoneOpen);
     }
     if (phoneOpen && e.code === 'KeyF' && !e.repeat) {
       bookFlight();
@@ -69,7 +80,7 @@ export function initPhone() {
     if (phoneOpen && e.code === 'KeyB' && !e.repeat) {
       showLoungeTicket();
     }
-  });
+  }, true);
 }
 
 function presentLounge() {
