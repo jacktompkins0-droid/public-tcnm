@@ -599,6 +599,43 @@ export function buildPublicAirports(scene, hubs) {
   const alpineTram = buildAlpineTram(scene);
   amenities.push(...alpineTram.getSpots());
 
+  // San Antonio second-level underground: food, shops, toys, F1 merch, playground
+  const sa = hubs.find(h => h.id === 'hub_sa');
+  if (sa) {
+    const gy = heightAt(sa.x, sa.z);
+    const yaw = sa.yaw;
+    const [ux, uz] = lw(sa.x, sa.z, yaw, 40, 0);
+    // underground floor and walls
+    const underParts = [
+      { geo: B(60, 0.4, 40), color: 0x6a6e76, x: 0, y: -8, z: 0 },
+      { geo: B(60, 4, 0.4), color: 0xdfe3ea, x: 0, y: -6, z: 19 },
+      { geo: B(0.4, 4, 40), color: 0xdfe3ea, x: -29, y: -6, z: 0 },
+      { geo: B(0.4, 4, 40), color: 0xdfe3ea, x: 29, y: -6, z: 0 },
+    ];
+    // 4 toy stores
+    for (let i = 0; i < 4; i++) {
+      underParts.push({ geo: B(8, 3, 6), color: 0x2a5bd7, x: -20 + i * 12, y: -6.5, z: 8 });
+      underParts.push({ geo: B(7, 0.3, 5), color: 0xf2c12e, x: -20 + i * 12, y: -4.8, z: 8 });
+    }
+    // San Antonio souvenir shop with special train
+    underParts.push({ geo: B(12, 3.2, 7), color: 0xc8102e, x: 10, y: -6.4, z: -6 });
+    underParts.push({ geo: B(6, 1.2, 1.5), color: 0xf2c12e, x: 10, y: -5.5, z: -4 }); // special SA train display
+    // 5 F1 shops with team merch
+    const f1cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46, 0x8e44ad];
+    for (let i = 0; i < 5; i++) {
+      underParts.push({ geo: B(7, 3, 5), color: f1cols[i], x: -18 + i * 9, y: -6.5, z: -12 });
+      underParts.push({ geo: B(6, 0.8, 0.3), color: 0xffffff, x: -18 + i * 9, y: -5, z: -9.5 }); // merch shelves
+    }
+    // SA Superliner playground
+    underParts.push({ geo: B(14, 0.3, 10), color: 0x6fc3df, x: 20, y: -7.8, z: 10 });
+    for (let k = 0; k < 6; k++) underParts.push({ geo: B(1.2, 1.2, 1.2), color: [0xff6fb5, 0xf2c12e, 0x3de0ff][k%3], x: 16 + (k%3)*2.5, y: -7, z: 8 + (k>2)*3 });
+    const underMesh = staticMesh(underParts);
+    underMesh.position.set(ux, gy, uz);
+    underMesh.rotation.y = yaw;
+    scene.add(underMesh);
+    amenities.push({ x: ux, z: uz, r: 6, kind: 'saunder', label: '⬇️ Press E — San Antonio underground shops & playground', airport: sa.name });
+  }
+
   // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
   // Travel time ~45 seconds. Airplane pictures on remote terminal sides.
   const telluride = hubs.find(h => h.id === 'hub_telluride');
