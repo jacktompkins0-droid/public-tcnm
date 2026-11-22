@@ -192,6 +192,7 @@ function startSolo() {
   STATUS('Laying track across four states… preparing airports, trams & subways…');
   import('./main.js').then(() => import('./luggage.js')).then((m) => m.startLuggageTracker()).then(() => {
     import('./phone.js').then((p) => p.initPhone());
+    import('./backpack.js').then((b) => b.initBackpack());
   }).catch((e) => {
     STATUS('⚠ Could not start the game: ' + (e && e.message ? e.message : e), true);
   });
