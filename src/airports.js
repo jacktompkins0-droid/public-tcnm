@@ -395,6 +395,13 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     { geo: B(0.9, 0.45, 0.5), color: 0x2a4d7a, x: TX + 8.5, y: 1.55, z: TZ + 2.2 }, // apron
     { geo: B(0.52, 0.52, 0.52), color: 0xf0c49a, x: TX + 8.5, y: 2.22, z: TZ + 2.2 },
   );
+  // sleep pods
+  for (let i = 0; i < 2; i++) {
+    parts.push({ geo: B(2.0, 1.5, 1.3), color: 0x2a3a5a, x: TX + 4 + i * 3, y: 0.9, z: TZ - 7 });
+    parts.push({ geo: B(1.6, 0.08, 1.0), color: 0x9fd8f0, x: TX + 4 + i * 3, y: 1.55, z: TZ - 7 });
+    parts.push({ geo: B(0.25, 0.3, 0.25), color: 0x3ddc84, x: TX + 3.3 + i * 3, y: 0.4, z: TZ - 7 });
+  }
+
   // seating
   for (const [sx, sz] of [[TX + 6, TZ - 3], [TX + 9, TZ - 3], [TX + 6, TZ - 5.5], [TX + 9, TZ - 5.5]]) {
     parts.push({ geo: B(1.2, 0.45, 1.2), color: 0x3a5a7a, x: sx, y: 0.65, z: sz });
@@ -468,6 +475,8 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     spot(TX - 2, TZ + 6.2, 'legovend', '🧱 Press E — LEGO vending machine'),
     spot(TX + 3, TZ - 4.5, 'arcade', '🕹 Press E — play the airport arcade'),
     spot(TX + 8.5, TZ + 0.2, 'cafe', '☕ Press E — airport café'),
+    spot(TX + 4, TZ - 7, 'sleeppod', '🛌 Press E — enter sleep pod'),
+    spot(TX + 7, TZ - 7, 'sleeppod', '🛌 Press E — enter sleep pod'),
   ];
 }
 

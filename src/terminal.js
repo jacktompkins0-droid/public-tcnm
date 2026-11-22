@@ -459,6 +459,15 @@ export function buildTerminal(o) {
   box(7, 0.08, 7, 0x6fc3df, AX + 12, FLOOR + 0.04, 70); for (let k = 0; k < 6; k++) box(0.8, 0.8, 0.8, [0xff6fb5, 0xf2c12e, 0x3de0ff][k % 3], AX + 10 + (k % 3) * 1.6, FLOOR + 0.48, 68 + (k > 2) * 2.6);
   spots.amenities.push({ x: AX + 12, z: 70, kind: 'play', label: '🧸 Press E — kids play area' });
 
+  // ---- sleep pods ----
+  for (let i = 0; i < 4; i++) {
+    const pz = 50 + i * 4.5;
+    box(2.2, 1.6, 1.4, 0x2a3a5a, AX + 8, FLOOR + 0.8, pz);
+    box(1.8, 0.08, 1.1, 0x9fd8f0, AX + 8, FLOOR + 1.5, pz); // glass lid
+    box(0.3, 0.4, 0.3, 0x3ddc84, AX + 7.2, FLOOR + 0.4, pz); // status light
+    spots.amenities.push({ x: AX + 8, z: pz, kind: 'sleeppod', label: '🛌 Press E — enter sleep pod' });
+  }
+
   // ---- the grand prix show car on a turning stand in the middle of the concourse ----
   const show = { x: AX + 16, z: 0 };
   {
