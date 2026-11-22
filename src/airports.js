@@ -830,5 +830,6 @@ export function buildAirports(scene, airports) {
   }
 
   const controllers = buildControllers(scene, airports);
+  amenities.push(...controllers.getSpots());
   return { byId, fleets, amenities, update, buyPlane, addBoughtPlanes, makeTrafficPlane, controllers };
 }

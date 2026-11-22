@@ -46,10 +46,15 @@ export function buildControllers(scene, airports) {
   });
 
   function offerHelp(fromName) {
+    const gate = 1 + Math.floor(Math.random() * 20);
+    const dests = ['Houston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];
+    const dest = dests[Math.floor(Math.random() * dests.length)];
     return {
       from: fromName,
       help: 'clearance',
-      message: 'Controller: You are cleared for departure. Contact tower on frequency.',
+      gate,
+      dest,
+      message: `Controller: Cleared to Gate ${gate} for ${dest}. Contact tower when ready.`,
     };
   }
 
@@ -62,5 +67,14 @@ export function buildControllers(scene, airports) {
     }
   }
 
-  return { update, controllers, offerHelp };
+  function getSpots() {
+    return controllers.map(c => ({
+      x: c.x, z: c.z, r: 4.5,
+      kind: 'controller',
+      label: '🎧 Press E — talk to airport controller',
+      airport: c.name,
+    }));
+  }
+
+  return { update, controllers, offerHelp, getSpots };
 }

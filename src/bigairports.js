@@ -594,6 +594,7 @@ export function buildPublicAirports(scene, hubs) {
   }
 
   const controllers = buildControllers(scene, hubs);
+  amenities.push(...controllers.getSpots());
   return {
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
     controllers,
