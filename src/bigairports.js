@@ -417,6 +417,7 @@ export function buildPublicAirports(scene, hubs) {
 
     // ---- the passenger terminal (src/terminal.js): check-in, security, shops, gates, baggage claim ----
     const team = HUB_TEAMS[hub.id] || TEAMS[i % TEAMS.length];
+    const layout = ['linear', 'pier', 'satellite', 'circular'][i % 4]; // unique floorplan per hub
     const air = [0, 1, 2, 3].map((k) => LIVERIES[(i * 3 + k * 2) % 12]);
     // Built the first time you come near (or the game needs it): five terminals at once cost about 250 MB
     // while loading, and you can only be in one.
@@ -424,7 +425,7 @@ export function buildPublicAirports(scene, hubs) {
     const ensure = () => {
       if (T) return T;
       const term = buildTerminal({
-        AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17,
+        AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
       });

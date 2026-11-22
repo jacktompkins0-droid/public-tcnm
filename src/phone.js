@@ -107,8 +107,10 @@ export function presentTicket() {
     toast?.('Staff: You need to book a flight first. Press P to open your phone, then F to book.', 5000);
     return false;
   }
-  toast?.('Ticket accepted. You may proceed to your gate. Enjoy your flight!', 4000);
-  // TODO: trigger boarding / fly to destination
+  const t = currentTicket || {};
+  toast?.(`Ticket accepted. Boarding ${t.airline || 'flight'} to ${t.to || 'destination'} at Gate ${t.gate || '?'}. Enjoy your flight!`, 5000);
+  // mark as boarded — actual plane ride / teleport can hook here
+  window.__tcnm_boarded = { ...t, time: Date.now() };
   clearTicket();
   return true;
 }

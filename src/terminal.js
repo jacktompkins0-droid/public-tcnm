@@ -152,7 +152,11 @@ function mergeColored(geos) {
 // ---------------------------------------------------------------- the terminal
 // o = { AX, SX, BX, ZL, gatesZ, city, team: { name, c, style, helmet, number }, airlines: [names], seed }
 export function buildTerminal(o) {
-  const { AX, SX, BX, ZL, gatesZ, city } = o;
+  const { AX, SX, BX, ZL, gatesZ, city, layout = 'linear' } = o;
+  // unique floorplan variations
+  const isPier = layout === 'pier';
+  const isSatellite = layout === 'satellite';
+  const isCircular = layout === 'circular';
   const group = new THREE.Group();
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;     // signs, people, belts: only drawn when you are near
   const rng = mulberry32(o.seed || 7);
@@ -165,6 +169,18 @@ export function buildTerminal(o) {
 
   // ---- floor: polished terrazzo with darker bands; carpet in the gate lounges ----
   box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
+  // unique floorplan elements
+  if (isPier) {
+    // pier extension toward apron
+    box(18, 0.3, 40, 0x8a9098, AX - 12, 0.15, 0);
+  } else if (isSatellite) {
+    // central satellite blob
+    P(CYL(22, 0.3, 32), 0x7a8088, mid, 0.15, 20);
+  } else if (isCircular) {
+    // circular concourse ring
+    P(CYL(28, 0.3, 40), 0x6a7078, mid, 0.15, -10);
+    P(CYL(16, 0.3, 32), 0x5a6068, mid, 0.15, -10);
+  }
   for (let z = -ZL + 6; z < ZL; z += 12) box(BX - AX, 0.012, 0.25, 0xb7b2a8, mid, FLOOR + 0.003, z);
   box(0.4, 0.012, len, 0xa9a399, SX - 6, FLOOR + 0.003, 0);
   for (const gz of gatesZ) box(18, 0.02, 30, CARPET, AX + 10.5, FLOOR + 0.008, gz);
