@@ -466,14 +466,25 @@ export function buildTerminal(o) {
   box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 60);
   box(0.3, 0.04, 8, 0xf2c12e, AX + 16, FLOOR + 0.1, 55);
   box(0.3, 0.04, 8, 0xf2c12e, AX + 28, FLOOR + 0.1, 55);
-  // mini F1 RC cars (low, wide, with wings)
+  // high-detail mini F1 RC cars
   for (let i = 0; i < 4; i++) {
     const cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46];
-    box(0.9, 0.18, 0.4, cols[i], AX + 17 + i * 2.2, FLOOR + 0.14, 53);
-    box(0.7, 0.06, 0.5, 0x1a1a1d, AX + 17 + i * 2.2, FLOOR + 0.22, 53); // rear wing
-    box(0.3, 0.04, 0.35, 0x1a1a1d, AX + 17 + i * 2.2 + 0.25, FLOOR + 0.2, 53); // front wing
-    P(CYL(0.1, 0.05, 6), 0x2a2a30, AX + 17 + i * 2.2 - 0.3, FLOOR + 0.07, 53.15, 0, 0, Math.PI/2);
-    P(CYL(0.1, 0.05, 6), 0x2a2a30, AX + 17 + i * 2.2 + 0.3, FLOOR + 0.07, 53.15, 0, 0, Math.PI/2);
+    const cx = AX + 17 + i * 2.2;
+    // chassis
+    box(1.0, 0.12, 0.42, cols[i], cx, FLOOR + 0.12, 53);
+    // cockpit
+    box(0.35, 0.14, 0.28, 0x1a1a1d, cx - 0.05, FLOOR + 0.22, 53);
+    // rear wing with endplates
+    box(0.75, 0.05, 0.55, 0x1a1a1d, cx - 0.35, FLOOR + 0.26, 53);
+    box(0.04, 0.18, 0.12, 0x1a1a1d, cx - 0.35, FLOOR + 0.2, 53.22);
+    box(0.04, 0.18, 0.12, 0x1a1a1d, cx - 0.35, FLOOR + 0.2, 52.78);
+    // front wing
+    box(0.35, 0.03, 0.4, 0x1a1a1d, cx + 0.35, FLOOR + 0.16, 53);
+    // wheels with tires
+    for (const wx of [-0.32, 0.32]) for (const wz of [-0.16, 0.16]) {
+      P(CYL(0.11, 0.06, 8), 0x1a1a1d, cx + wx, FLOOR + 0.08, 53 + wz, 0, 0, Math.PI/2);
+      P(CYL(0.06, 0.04, 6), 0x3a3a40, cx + wx, FLOOR + 0.08, 53 + wz, 0, 0, Math.PI/2);
+    }
   }
   spots.amenities.push({ x: AX + 22, z: 55, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
 
@@ -493,8 +504,11 @@ export function buildTerminal(o) {
     P(CYL(0.55, 3.2, 12), cols[i], bx, FLOOR + 1.35, 30);
     // cab
     box(1.4, 1.6, 1.3, 0x2a2a30, bx + 1.8, FLOOR + 1.5, 30);
-    // smokestack
+    // smokestack and dome
     P(CYL(0.18, 0.6, 8), 0x1a1a1d, bx - 0.8, FLOOR + 1.9, 30);
+    P(CYL(0.22, 0.35, 8), cols[i], bx + 0.3, FLOOR + 1.75, 30);
+    // headlight
+    P(CYL(0.12, 0.08, 8), 0xf2c12e, bx - 1.4, FLOOR + 1.2, 30);
     // driving wheels with flanges
     for (const wx of [-1.2, 0, 1.2]) {
       P(CYL(0.42, 0.12, 10), 0x1a1a1d, bx + wx, FLOOR + 0.45, 30.55, 0, 0, Math.PI/2);
@@ -526,12 +540,21 @@ export function buildTerminal(o) {
   box(3, 0.04, 8, 0x4a90c8, AX + 56, FLOOR + 1.22, 47);
   spots.amenities.push({ x: AX + 50, z: 40, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
 
-  // ---- sleep pods ----
+  // ---- high-quality sleep pods ----
   for (let i = 0; i < 4; i++) {
     const pz = 50 + i * 4.5;
-    box(2.2, 1.6, 1.4, 0x2a3a5a, AX + 8, FLOOR + 0.8, pz);
-    box(1.8, 0.08, 1.1, 0x9fd8f0, AX + 8, FLOOR + 1.5, pz); // glass lid
-    box(0.3, 0.4, 0.3, 0x3ddc84, AX + 7.2, FLOOR + 0.4, pz); // status light
+    // base and shell
+    box(2.4, 0.3, 1.6, 0x1a2a4a, AX + 8, FLOOR + 0.2, pz);
+    box(2.2, 1.4, 1.4, 0x2a3a5a, AX + 8, FLOOR + 0.95, pz);
+    // curved-style glass lid (segmented)
+    box(1.9, 0.06, 1.2, 0x9fd8f0, AX + 8, FLOOR + 1.65, pz);
+    box(1.6, 0.04, 1.0, 0x7fd4ff, AX + 8, FLOOR + 1.7, pz);
+    // interior pillow and mattress
+    box(1.4, 0.12, 0.9, 0xe8e6e1, AX + 8, FLOOR + 0.45, pz);
+    box(0.4, 0.15, 0.35, 0xf0f0f0, AX + 7.4, FLOOR + 0.55, pz);
+    // status light and control panel
+    box(0.25, 0.35, 0.2, 0x3ddc84, AX + 7.1, FLOOR + 0.5, pz);
+    box(0.4, 0.15, 0.08, 0x2a2a30, AX + 8.8, FLOOR + 0.7, pz);
     spots.amenities.push({ x: AX + 8, z: pz, kind: 'sleeppod', label: '🛌 Press E — enter sleep pod' });
   }
 
