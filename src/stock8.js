@@ -12,6 +12,7 @@ import { buildFUnitIn, buildCoachIn } from './superchief.js';
 import { buildSteamIn, buildTenderIn } from './steamer.js';
 import { buildBoxcar, buildCoveredHopper, buildTankCar, buildFlatCar, buildCaboose, buildGondola, buildLogCar, buildWellCar, buildOpenHopper } from './freightcars.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail, buildSpeedElectric } from './gfx/speedtrain.js';
+import { buildHarborFreightConsist } from './harborfreight.js';
 
 const BLACK = 0x232326;
 const DARK = 0x3a3a3e;
@@ -914,6 +915,11 @@ const NY = {
       buildThemeCaboose({ body: 0xfccc0a, cupola: 0x1a1a1e, roof: 0x1a1a1e }),
     ],
     opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 14 }, cruise: 11,
+  },
+  harborfreight: {
+    id: 'harborfreight', name: 'Harbor Freight Train', desc: 'Teal switcher and three container cars', color: '#00a8a8',
+    make: () => buildHarborFreightConsist(),
+    opts: { maxAccel: 0.6, maxBrake: 1.5, maxSpeed: 14 }, cruise: 10,
   },
 };
 
