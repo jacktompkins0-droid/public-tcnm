@@ -619,7 +619,12 @@ export function buildPublicAirports(scene, hubs) {
     }
     // San Antonio souvenir shop with special train
     underParts.push({ geo: B(12, 3.2, 7), color: 0xc8102e, x: 10, y: -6.4, z: -6 });
-    underParts.push({ geo: B(6, 1.2, 1.5), color: 0xf2c12e, x: 10, y: -5.5, z: -4 }); // special SA train display
+    // special San Antonio train display (locomotive + cars)
+    underParts.push({ geo: B(2.2, 1.4, 1.2), color: 0xc8102e, x: 8, y: -5.6, z: -4 });
+    underParts.push({ geo: B(1.4, 1.0, 1.0), color: 0xf2c12e, x: 10.2, y: -5.4, z: -4 });
+    underParts.push({ geo: B(1.8, 0.9, 1.1), color: 0x1a3a6a, x: 12.2, y: -5.5, z: -4 });
+    underParts.push({ geo: C(0.35, 0.2, 8), color: 0x2a2a30, x: 8.5, y: -6.2, z: -4.4, rz: Math.PI/2 });
+    underParts.push({ geo: C(0.35, 0.2, 8), color: 0x2a2a30, x: 11.5, y: -6.2, z: -4.4, rz: Math.PI/2 });
     // 5 F1 shops with team merch
     const f1cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46, 0x8e44ad];
     for (let i = 0; i < 5; i++) {

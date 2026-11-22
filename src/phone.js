@@ -228,3 +228,16 @@ export function getLiveFlights() {
   // fallback to generated
   return getAvailableFlights();
 }
+
+
+export function boardTransport(kind, dest) {
+  if (kind === 'subway' || kind === 'houstontram' || kind === 'tram') {
+    toast?.('Boarding… travel time about 45 seconds.', 3000);
+    setTimeout(() => {
+      if (dest) window.__tcnm_teleport = dest;
+      toast?.('Arrived.', 2500);
+    }, 2000);
+    return true;
+  }
+  return false;
+}

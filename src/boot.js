@@ -189,7 +189,7 @@ function waitingRoom(session, allowedList) {
 function startSolo() {
   window.__TCNM_SESSION__ = { mode: 'solo' };
   hideBoot();
-  STATUS('Laying track across four states…');
+  STATUS('Laying track across four states… preparing airports, trams & subways…');
   import('./main.js').then(() => import('./luggage.js')).then((m) => m.startLuggageTracker()).then(() => {
     import('./phone.js').then((p) => p.initPhone());
   }).catch((e) => {
