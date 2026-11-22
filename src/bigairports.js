@@ -656,7 +656,8 @@ export function buildPublicAirports(scene, hubs) {
     station.position.set(hx, gy, hz);
     station.rotation.y = yaw;
     scene.add(station);
-    amenities.push({ x: hx, z: hz, r: 5, kind: 'houstontram', label: '🚊 Press E — Houston Skyway tram to remote terminals', airport: houston.name });
+    const houstonStops = [{ x: hx, z: hz, name: 'the main terminal' }];
+    amenities.push({ x: hx, z: hz, r: 5, kind: 'houstontram', label: '🚊 Press E — Houston Skyway tram to remote terminals', airport: houston.name, stops: houstonStops, hop: 0 });
     // 5 remote terminals along the airfield
     for (let i = 0; i < 5; i++) {
       const lz = -80 + i * 40;
@@ -671,6 +672,7 @@ export function buildPublicAirports(scene, hubs) {
       tmesh.position.set(rx, gy, rz);
       tmesh.rotation.y = yaw;
       scene.add(tmesh);
+      houstonStops.push({ x: rx, z: rz, name: `remote terminal ${i + 1}` });
     }
     // simple above-ground tram cars (2 of them shuttling)
     for (let t = 0; t < 2; t++) {
@@ -728,9 +730,8 @@ export function buildPublicAirports(scene, hubs) {
     escMesh.position.set(sx, gy, sz);
     escMesh.rotation.y = yaw;
     scene.add(escMesh);
-    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — escalator to airport subway', airport: telluride.name });
-    // underground platform marker
-    amenities.push({ x: sx, z: sz, r: 4, kind: 'subwayboard', label: '🚇 Press E — board subway to remote gates', airport: telluride.name, y: gy - 12 });
+    const subwayStops = [{ x: sx, z: sz, name: 'the main terminal' }, ...remoteGates.map((g) => ({ x: g.x, z: g.z, name: `gate ${g.gate}` }))];
+    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — ride the airport subway', airport: telluride.name, stops: subwayStops, hop: 0 });
   }
 
   return {

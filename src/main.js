@@ -162,7 +162,7 @@ import {
   initSpawnMenu, setMenuLists, showSpawnMenu, hideSpawnMenu, spawnMenuOpen,
   initTeleportMenu, showTeleportMenu, hideTeleportMenu, teleportMenuOpen,
   initResetButton, initSkyButton, initHangarButton, initStoreButton, initPhotoMode, initHideUi,
-  setCoins, setKeys, setJob, showStoreMenu, hideStoreMenu, storeMenuOpen,
+  setCoins, setKeys, setJob, showStoreMenu, hideStoreMenu, storeMenuOpen, initPromoBox,
   showKeypad, hideKeypad, keypadOpen, keypadKey,
   initAirMap, setAirMapVisible, airMapVisible, updateAirMap,
   initDamagePanel, showDamage, hideDamage, updateDamage,
@@ -1577,6 +1577,7 @@ initSkyButton(() => weatherFx.state.skyMode, () => {
 });
 initHangarButton(() => openHangarMenu());
 initStoreButton(() => openStore());
+initPromoBox(applyPromo);
 // Photo Mode: hide the HUD and grab a clean PNG of the 3D view for a postcard
 const photoMode = initPhotoMode(() => {
   gfx.render(0);
@@ -3756,24 +3757,36 @@ const SHOP = [
 function isOwned(it) {
   return it.kind === 'train' ? unlocked.has(it.id) : boughtPlanes.has(it.id);
 }
+let promoFree = false;
+try { promoFree = localStorage.getItem('tcnm_promo') === 'bono'; } catch (e) { /* keep charging */ }
+function shopPrice(n) { return promoFree ? 0 : n; }
+function applyPromo(code) {
+  const c = String(code || '').trim().toLowerCase();
+  if (c !== 'bono') { toast('That promo code does not work.', 3500); return; }
+  promoFree = true;
+  try { localStorage.setItem('tcnm_promo', 'bono'); } catch (e) { /* this visit only */ }
+  toast('🎟 Promo BONO is on. Every coin price in the shops is free.', 5500);
+  if (storeMenuOpen()) openStore();
+}
 function openStore() {
-  showStoreMenu(SHOP.map(it => ({ ...it, owned: isOwned(it) })), coins, buyItem);
+  showStoreMenu(SHOP.map(it => ({ ...it, cost: shopPrice(it.cost), owned: isOwned(it) })), coins, buyItem, { promoOn: promoFree });
 }
 function buyItem(id) {
   const it = SHOP.find(s => s.id === id);
   if (!it || isOwned(it)) return;
-  if (coins < it.cost) { toast(`🪙 You need ${it.cost - coins} more coins for the ${it.name}!`, 4000); return; }
-  addCoins(-it.cost);
+  const price = shopPrice(it.cost);
+  if (coins < price) { toast(`🪙 You need ${price - coins} more coins for the ${it.name}!`, 4000); return; }
+  addCoins(-price);
   if (it.kind === 'train') {
     unlocked.add(it.id);
     try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
     refreshMenus();
-    toast(`🎉 You bought the ${it.name}! Spawn it from any station's yellow circle.`, 6000);
+    toast(price ? `🎉 You bought the ${it.name}! Spawn it from any station's yellow circle.` : `🎉 The ${it.name} is yours, free with BONO! Spawn it from any yellow circle.`, 6000);
   } else {
     boughtPlanes.add(it.id);
     try { localStorage.setItem('tcnm_planes', JSON.stringify([...boughtPlanes])); } catch (e) {}
     airportsFx.buyPlane(it.id);
-    toast(`🎉 You bought the ${it.name}! It's at the Air Depot — tap 🛫 Hangar to send it.`, 6500);
+    toast(price ? `🎉 You bought the ${it.name}! It's at the Air Depot — tap 🛫 Hangar to send it.` : `🎉 The ${it.name} is yours, free with BONO! It's at the Air Depot.`, 6500);
   }
   openStore();   // re-render with the new owned/coin state
 }
@@ -3819,6 +3832,7 @@ function openKeyShop(focusId) {
     unit: '🔑',
     focus: id,
     onPreview: previewBrass,
+    promoOn: promoFree,
   });
 }
 
@@ -9489,47 +9503,97 @@ function scanInteractions() {
               try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
               refreshMenus();
               toast('🧱 Welcome to Brick Toys! The brick train is unlocked in the spawn menu!', 7000);
-            } else if (coins >= 5) {
-              addCoins(-5);
-              toast('🧱 You bought a giant brick set! (−5🪙)', 5500);
+            } else if (shopPrice(5) === 0 || coins >= 5) {
+              addCoins(-shopPrice(5));
+              toast(promoFree ? '🧱 You got a giant brick set! Free with BONO.' : '🧱 You bought a giant brick set! (−5🪙)', 5500);
             } else {
-              toast('🧱 Brick Toys: train unlocked! Sets cost 5🪙.', 5000);
+              toast('🧱 Brick Toys: train unlocked! Sets cost 5🪙. Or put BONO in the Store promo box.', 5000);
             }
           } else if (a.kind === 'vending') {
-            if (coins >= 1) {
-              addCoins(-1);
+            if (coins >= shopPrice(1)) {
+              addCoins(-shopPrice(1));
               const snacks = ['soda 🥤', 'chips 🥔', 'candy bar 🍫', 'trail mix 🥜', 'juice box 🧃'];
-              toast(`🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]} (−1🪙)`, 4000);
-            } else toast('🥤 The machine wants 1🪙 — go deliver some freight!', 3500);
+              toast(promoFree ? `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]}. Free with BONO.` : `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]} (−1🪙)`, 4000);
+            } else toast('🥤 The machine wants 1🪙 — go deliver some freight, or put BONO in the Store.', 3500);
+          } else if (a.kind === 'carvend') {
+            if (coins >= shopPrice(2)) {
+              addCoins(-shopPrice(2));
+              const cars = ['a red toy coupe', 'a white toy truck', 'a yellow toy van'];
+              toast(`🚗 The machine drops ${cars[Math.floor(Math.random() * cars.length)]}.${promoFree ? ' Free with BONO.' : ' (−2🪙)'}`, 4500);
+            } else toast('🚗 The car machine wants 2🪙.', 3500);
+          } else if (a.kind === 'legovend') {
+            if (!unlocked.has('lego')) {
+              unlocked.add('lego');
+              try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
+              refreshMenus();
+              toast('🧱 The LEGO machine unlocks the brick train in the spawn menu!', 6000);
+            } else if (coins >= shopPrice(2)) {
+              addCoins(-shopPrice(2));
+              toast(promoFree ? '🧱 A bag of bricks drops out. Free with BONO.' : '🧱 A bag of bricks drops out. (−2🪙)', 4000);
+            } else toast('🧱 The LEGO machine wants 2🪙.', 3500);
           } else if (a.kind === 'arcade') {
             // open the Aspen lodge Pac-Man mini-game from the airport arcade
             aspenArcade.open();
             toast('🕹 Airport arcade — clear the maze!', 3000);
           } else if (a.kind === 'cafe') {
-            if (coins >= 2) {
-              addCoins(-2);
-              toast('☕ Fresh coffee and a warm cookie! (−2🪙) Ready for your next flight.', 4500);
-            } else toast('☕ The café needs 2🪙 — hop a freight job and come back!', 3500);
+            if (coins >= shopPrice(2)) {
+              addCoins(-shopPrice(2));
+              toast(promoFree ? '☕ Fresh coffee and a warm cookie! Free with BONO.' : '☕ Fresh coffee and a warm cookie! (−2🪙) Ready for your next flight.', 4500);
+            } else toast('☕ The café needs 2🪙 — hop a freight job, or put BONO in the Store.', 3500);
           } else if (a.kind === 'toys' || (a.kind === 'gift' && a.hubId)) {
             const list = a.kind === 'toys' ? ['toy_steam', 'toy_diesel', 'toy_bullet'] : ['toy_jet', 'toy_prop', 'toy_jumbo'];
             const id = list.find((t) => !inventory.includes(t));
             if (!id) toast(a.kind === 'toys' ? '🚂 You have all three mini trains! They are in your backpack 🎒 (the bar at the bottom).' : '✈ You have all three mini planes! They are in your backpack 🎒 (the bar at the bottom).', 5500);
             else { giveItem(id, true); toast(`🎒 ${ITEM_CATALOG[id].emoji} ${ITEM_CATALOG[id].name}, free! It is in your backpack. Tap it on the bar at the bottom to hold it.`, 6500); }
           } else if (a.kind === 'gift') {
-            if (coins >= 3) {
-              addCoins(-3);
+            if (coins >= shopPrice(3)) {
+              addCoins(-shopPrice(3));
               const gifts = ['a mini plane toy 🛩', 'a TCNM keychain 🔑', 'a city mug ☕', 'a sticker pack ✨', 'a plush luggage tag 🧳'];
-              toast(`🎁 You bought ${gifts[Math.floor(Math.random() * gifts.length)]}! (−3🪙)`, 4500);
-            } else toast('🎁 Gift shop souvenirs cost 3🪙 — deliver freight and come back!', 3500);
+              toast(`🎁 You got ${gifts[Math.floor(Math.random() * gifts.length)]}!${promoFree ? ' Free with BONO.' : ' (−3🪙)'}`, 4500);
+            } else toast('🎁 Gift shop souvenirs cost 3🪙 — or put BONO in the Store.', 3500);
           } else if (a.kind === 'news') {
-            if (coins >= 1) {
-              addCoins(-1);
-              toast('📰 You grabbed a comic & a cold juice box! (−1🪙)', 4000);
+            if (coins >= shopPrice(1)) {
+              addCoins(-shopPrice(1));
+              toast(promoFree ? '📰 You grabbed a comic & a cold juice box! Free with BONO.' : '📰 You grabbed a comic & a cold juice box! (−1🪙)', 4000);
             } else toast('📰 The newsstand wants 1🪙 for a comic.', 3000);
           } else if (a.kind === 'info') {
             toast('ℹ Check in and BAG DROP are this way, then SECURITY, then Gates 1 to 6. Flights are on the DEPARTURES board.', 7000);
           } else if (a.kind === 'play') {
             toast('🧸 Kids play corner! Soft blocks, a ball, and a little plane ride (pretend). Have fun!', 4500);
+          } else if (a.kind === 'sleeppod') {
+            weatherFx.advance(1600);
+            toast('🛌 You nap in the pod. The clock jumps ahead. Climb out when you are ready.', 5000);
+          } else if (a.kind === 'minif1') {
+            const you = ['red', 'blue', 'yellow'][Math.floor(Math.random() * 3)];
+            toast(`🏎️ Your ${you} mini F1 takes the last corner and wins the little race!`, 4500);
+          } else if (a.kind === 'modellayout') {
+            if (!inventory.includes('toy_steam')) {
+              giveItem('toy_steam', true);
+              toast('🚂 The shopkeeper hands you a mini steam engine. It is in your backpack.', 6000);
+            } else toast('🚂 The N-scale layout is running. Your mini steam engine is already in your backpack.', 5000);
+          } else if (a.kind === 'lounge10' || a.kind === 'lounge20' || a.kind === 'loungehard') {
+            const need = a.kind === 'lounge10' ? 10 : 20;
+            const got = badgesFx ? badgesFx.list.filter((b) => badgesFx.earned(b.id)).length : 0;
+            if (got >= need) toast(`🛋️ Welcome in. You have ${got} badges. The chairs are yours until your flight.`, 5000);
+            else toast(`🛋️ This lounge needs ${need} badges. You have ${got}. Press I to see them.`, 5000);
+          } else if (a.kind === 'security') {
+            if (suitcase.state === 'carry') toast('🛂 "You can\'t take that big suitcase through here. Hand it in at BAG DROP first."', 5500);
+            else { screened = true; toast('🛂 *beep* — CLEARED! ✓ Head to your gate.', 4500); }
+          } else if (a.kind === 'controller') {
+            const desk = (bigAirportsFx.controllers && bigAirportsFx.controllers.offerHelp) || (airportsFx.controllers && airportsFx.controllers.offerHelp);
+            const help = desk ? desk(a.airport || 'the tower') : null;
+            toast(help ? `🎧 ${help.message}` : '🎧 Tower is busy. Try the departures board.', 6000);
+          } else if (a.kind === 'saunder') {
+            if (packShirt('city:SAN ANTONIO') === false) toast('⬇️ Downstairs: toy stores, F1 shops, a souvenir train, and a playground. You already have the San Antonio shirt.', 6000);
+          } else if ((a.kind === 'houstontram' || a.kind === 'subway' || a.kind === 'subwayboard') && a.stops && a.stops.length) {
+            a.hop = ((a.hop || 0) + 1) % a.stops.length;
+            const s = a.stops[a.hop];
+            player.spawn(s.x, s.z);
+            player.vel.set(0, 0, 0);
+            const ride = a.kind === 'houstontram' ? 'Skyway' : 'subway';
+            toast(`🚇 ${ride} to ${s.name}. Press E again for the next stop.`, 4500);
+          } else {
+            toast('Nothing happens.', 2000);
           }
         },
       };

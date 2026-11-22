@@ -92,6 +92,11 @@ export function initHud() {
       <div class="menu-card">
         <div class="menu-head"><span id="store-title">🛒 Train & Plane Store</span><span id="store-coins" class="menu-btn dir" style="pointer-events:none">🪙 0</span></div>
         <div id="store-list"></div>
+        <div id="store-promo" style="display:flex;gap:8px;align-items:center;padding:10px 4px 0;">
+          <input id="store-promo-in" type="text" maxlength="24" autocomplete="off" placeholder="Promo code" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #3a5280;background:#0e1828;color:#fff;font:600 15px 'Segoe UI',Verdana,sans-serif;">
+          <button id="store-promo-go" class="menu-btn" type="button">Apply</button>
+        </div>
+        <div id="store-promo-note" style="display:none;padding:6px 2px 0;font:700 13px 'Segoe UI',Verdana,sans-serif;color:#8fd18a;">Promo BONO is on. Every coin price is free.</div>
         <div class="menu-foot">
           <button id="store-unlock" class="menu-btn dir" style="display:none">Unlock</button>
           <button id="store-close" class="menu-btn">✕ Close</button>
@@ -779,6 +784,8 @@ export function showStoreMenu(items, balance, onBuy, opts = {}) {
     </button>`;
   }).join('');
   paintStoreUnlock();
+  const note = document.getElementById('store-promo-note');
+  if (note) note.style.display = opts.promoOn ? 'block' : 'none';
   document.getElementById('store-menu').style.display = 'flex';
   if (document.exitPointerLock) document.exitPointerLock();
 }
@@ -791,6 +798,18 @@ function paintStoreUnlock() {
   const it = storeItems.find((row) => row.id === storeFocus);
   if (!it) { b.textContent = 'Pick a train'; return; }
   b.textContent = it.owned ? `${it.name} is yours` : (it.tag || `Unlock ${it.name} · ${storeUnit} ${it.cost}`);
+}
+
+export function initPromoBox(onApply) {
+  const go = document.getElementById('store-promo-go');
+  const input = document.getElementById('store-promo-in');
+  if (!go || !input || !onApply) return;
+  const run = (e) => { e.preventDefault(); e.stopPropagation(); onApply(input.value); };
+  go.addEventListener('click', run);
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter') run(e);
+  });
 }
 
 export function hideStoreMenu() { document.getElementById('store-menu').style.display = 'none'; }
