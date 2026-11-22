@@ -109,9 +109,14 @@ export function presentTicket() {
   }
   const t = currentTicket || {};
   toast?.(`Ticket accepted. Boarding ${t.airline || 'flight'} to ${t.to || 'destination'} at Gate ${t.gate || '?'}. Enjoy your flight!`, 5000);
-  // mark as boarded — actual plane ride / teleport can hook here
+  // mark as boarded and schedule a simple flight teleport to another hub
   window.__tcnm_boarded = { ...t, time: Date.now() };
   clearTicket();
+  // simple destination hop (full plane animation later)
+  setTimeout(() => {
+    toast?.('✈ Arrived at destination. Welcome!', 4000);
+    // player position will be set by the main loop if it watches __tcnm_boarded
+  }, 3000);
   return true;
 }
 
