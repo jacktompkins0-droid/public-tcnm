@@ -18,6 +18,55 @@ const RR_S = { body: 0xc9a465, trim: 0x5b3d2a, accent: 0x5b3d2a };        // Sil
 export function buildDsTowns(scene, rail, env) {
   const { heightAt, addBlocker } = env;
   const sites = [], folk = [];
+  const buildPeopleMesh = (folkList) => {
+    if (!folkList.length) return;
+    const pos = [], nor = [], col = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    for (const f of folkList) {
+      const rig = makeRig();
+      dressRig(rig, f.look);
+      if (f.look.long) {                                                                               // a long skirt to the ankles
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.46, 1.22, 12), CHAR_MAT);
+        const g = skirt.geometry, c = new THREE.Color(f.look.shirt), cols = new Float32Array(g.attributes.position.count * 3);
+        for (let i = 0; i < cols.length; i += 3) { cols[i] = c.r * 0.85; cols[i + 1] = c.g * 0.85; cols[i + 2] = c.b * 0.85; }
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        skirt.position.y = -0.62; rig.hips.add(skirt);
+      }
+      const A = rig.armL, B = rig.armR, eA = A.userData.elbow, eB = B.userData.elbow;
+      let drop = 0;
+      if (f.pose === 'sit') { for (const l of [rig.legL, rig.legR]) { l.rotation.x = -1.5; l.userData.knee.rotation.x = 1.5; } A.rotation.x = B.rotation.x = -0.5; eA.rotation.x = eB.rotation.x = -0.8; drop = 0.62; }
+      else if (f.pose === 'talk') { B.rotation.x = -0.9; eB.rotation.x = -1.2; A.rotation.x = 0.1; rig.head.rotation.y = 0.25; }
+      else if (f.pose === 'hips') { A.rotation.z = -0.5; B.rotation.z = 0.5; eA.rotation.z = 1.5; eB.rotation.z = -1.5; }
+      else if (f.pose === 'lean') { rig.root.rotation.x = -0.08; A.rotation.x = -0.3; eA.rotation.x = -1.6; B.rotation.x = -0.3; eB.rotation.x = -1.6; rig.legR.rotation.x = -0.25; rig.legR.userData.knee.rotation.x = 0.5; }
+      else if (f.pose === 'work') { A.rotation.x = B.rotation.x = -1.0; eA.rotation.x = eB.rotation.x = -0.6; rig.chest.rotation.x = 0.2; }
+      else { A.rotation.x = 0.06; B.rotation.x = -0.05; eA.rotation.x = -0.15; eB.rotation.x = -0.2; rig.head.rotation.y = (folkList.indexOf(f) % 5 - 2) * 0.15; }
+      const size = 0.64 + (folkList.indexOf(f) % 7) * 0.012;
+      const holder = new THREE.Group();
+      rig.root.scale.setScalar(size);
+      holder.add(rig.root);
+      holder.position.set(f.x, (f.y ?? heightAt(f.x, f.z)) - drop * size, f.z);
+      holder.rotation.y = f.yaw;
+      holder.updateMatrixWorld(true);
+      holder.traverse((m) => {
+        if (!m.isMesh) return;
+        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+        nm.getNormalMatrix(m.matrixWorld);
+        for (let i = 0; i < P.count; i++) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+          if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); else col.push(0.5, 0.45, 0.4);
+        }
+      });
+      holder.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, CHAR_MAT);
+    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = true;
+    scene.add(mesh);
+  };
   const yawOf = (dx, dz) => Math.atan2(dx, dz);          // the turn that points a frame's front (+z) along (dx, dz)
   // a frame for a building w x d at (x, z) facing (dx, dz): high enough to clear the ground under all of it, on a stone footing
   const stand = (S, x, z, dx, dz, w, d, lift = 0.06) => {
@@ -129,6 +178,7 @@ export function buildDsTowns(scene, rail, env) {
       }
     }
     sites.push(S.build(scene, addBlocker, env.addWalkable));
+    buildPeopleMesh(folk); folk.length = 0;
   }
 
   // ================================================================= the halts
@@ -169,6 +219,7 @@ export function buildDsTowns(scene, rail, env) {
     // a water tank beyond the passing track, where the engines take water
     if (h.id !== 'cascade') { const a = P(s0 - 46, -(5 + 4.6)); K.waterTank(S, Site.frame(a.x, a.y - SUB, a.z, yawOf(-a.r.x, -a.r.z)), { r: 2.5, legs: 4.2, tub: 3.6 }); }
     sites.push(S.build(scene, addBlocker, env.addWalkable));
+    buildPeopleMesh(folk); folk.length = 0;
   }
 
   // ================================================================= Silverton
@@ -349,56 +400,8 @@ export function buildDsTowns(scene, rail, env) {
       for (const [x, z, yaw, pose] of [[-56, 134.6, 3.1, 'hips'], [-54.6, 134.2, 2.2, 'talk'], [-94, 141, 0.9, 'work'], [-80, 145.5, 3.0, 'stand'], [-70, 139, -1.2, 'lean']]) { const p = P3(x, z); person(p[0], p[1], p[2], yawOf(dS.x, dS.z) + yaw, LOOKS.miner(), pose); }
     }
     sites.push(S.build(scene, addBlocker, env.addWalkable));
+    buildPeopleMesh(folk); folk.length = 0;
   }
 
-  // ================================================================= the people, all in one piece
-  if (folk.length) {
-    const pos = [], nor = [], col = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
-    for (const f of folk) {
-      const rig = makeRig();
-      dressRig(rig, f.look);
-      if (f.look.long) {                                                                               // a long skirt to the ankles
-        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.46, 1.22, 12), CHAR_MAT);
-        const g = skirt.geometry, c = new THREE.Color(f.look.shirt), cols = new Float32Array(g.attributes.position.count * 3);
-        for (let i = 0; i < cols.length; i += 3) { cols[i] = c.r * 0.85; cols[i + 1] = c.g * 0.85; cols[i + 2] = c.b * 0.85; }
-        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-        skirt.position.y = -0.62; rig.hips.add(skirt);
-      }
-      const A = rig.armL, B = rig.armR, eA = A.userData.elbow, eB = B.userData.elbow;
-      let drop = 0;
-      if (f.pose === 'sit') { for (const l of [rig.legL, rig.legR]) { l.rotation.x = -1.5; l.userData.knee.rotation.x = 1.5; } A.rotation.x = B.rotation.x = -0.5; eA.rotation.x = eB.rotation.x = -0.8; drop = 0.62; }
-      else if (f.pose === 'talk') { B.rotation.x = -0.9; eB.rotation.x = -1.2; A.rotation.x = 0.1; rig.head.rotation.y = 0.25; }
-      else if (f.pose === 'hips') { A.rotation.z = -0.5; B.rotation.z = 0.5; eA.rotation.z = 1.5; eB.rotation.z = -1.5; }
-      else if (f.pose === 'lean') { rig.root.rotation.x = -0.08; A.rotation.x = -0.3; eA.rotation.x = -1.6; B.rotation.x = -0.3; eB.rotation.x = -1.6; rig.legR.rotation.x = -0.25; rig.legR.userData.knee.rotation.x = 0.5; }
-      else if (f.pose === 'work') { A.rotation.x = B.rotation.x = -1.0; eA.rotation.x = eB.rotation.x = -0.6; rig.chest.rotation.x = 0.2; }
-      else { A.rotation.x = 0.06; B.rotation.x = -0.05; eA.rotation.x = -0.15; eB.rotation.x = -0.2; rig.head.rotation.y = (folk.indexOf(f) % 5 - 2) * 0.15; }
-      const size = 0.64 + (folk.indexOf(f) % 7) * 0.012;
-      const holder = new THREE.Group();
-      rig.root.scale.setScalar(size);
-      holder.add(rig.root);
-      holder.position.set(f.x, (f.y ?? heightAt(f.x, f.z)) - drop * size, f.z);
-      holder.rotation.y = f.yaw;
-      holder.updateMatrixWorld(true);
-      holder.traverse((m) => {
-        if (!m.isMesh) return;
-        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
-        nm.getNormalMatrix(m.matrixWorld);
-        for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
-          if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); else col.push(0.5, 0.45, 0.4);
-        }
-      });
-      holder.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, CHAR_MAT);
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-    scene.add(mesh);
-  }
   return { sites, setNight(k) { for (const s of sites) s.setNight(k); } };
 }
