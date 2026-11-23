@@ -15,7 +15,7 @@
 // so a kart Group with rotation.y = heading points its +z (nose) down the track.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
-import { heightAt, addBlocker } from './world.js';
+import { heightAt, addBlocker, addWalkable } from './world.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -271,6 +271,8 @@ function buildBuilding(scene) {
   addBlocker(CX, CZ + HZ, 0, HX, 0.8, WALL_H);
   addBlocker(CX, CZ - HZ, 0, HX, 0.8, WALL_H);
   addBlocker(CX + HX, CZ, 0, 0.8, HZ, WALL_H);
+  // solid track surface
+  addWalkable(CX, CZ, 0, HX, HZ, FLOOR);
   for (const sgn of [1, -1]) {
     addBlocker(CX - HX, CZ + sgn * (DOOR + westLen / 2), 0, 0.8, westLen / 2, WALL_H);
   }
