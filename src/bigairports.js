@@ -482,7 +482,7 @@ export function buildPublicAirports(scene, hubs) {
       const [gx, gpz] = lw(hub.x, hub.z, yaw, 90 * BS * 0.95, gz);
       return { x: gx, z: gpz, yaw: yaw + Math.PI / 2 };
     });
-    const [tfx, tfz] = lw(hub.x, hub.z, yaw, 60 * BS * 0.9, 0);
+    const [tfx, tfz] = lw(hub.x, hub.z, yaw, TERM.BX + 10, 0); // just outside landside entrance doors
     const [cwx, cwz] = lw(hub.x, hub.z, yaw, 72 * BS * 0.9, -4 * BS);
     const [secx, secz] = lw(hub.x, hub.z, yaw, SX, 0);
     const [r0x, r0z] = lw(hub.x, hub.z, yaw, 0, -110 * BS);
