@@ -10,9 +10,9 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Route points for Seward–Anchorage–Fairbanks mainline + Whittier branch.
 - Terrain helpers for mountains (Denali, Kenai, Chugach), snow cover, forests, flats.
 - Off-grid places: Denali Overlook, remote cabin, glacier edge.
-- Dispatcher ops skeleton (alaskaops.js) modeled on dsops.js: keys, units, routines, radio.
+- Dispatcher ops (alaskaops.js) with single-line keys, generator routines, radio, and yardmaster messages.
 - ARR stock: SD70MAC (wide-cab modern 6-axle blue/gold), GP40-2, passenger coaches/domes, special cars (wells, hoppers).
-- Ship interface stub for off-map arrivals that drop cars on port sidings.
+- Ship interface: receiveCarsFromShip places cars on port sidings for ARR pickup.
 
 ## Route.js integration (prepared)
 - ALASKA_POINTS and ALASKA_WHITTIER_POINTS exported as world-offset coordinates.
@@ -20,21 +20,26 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - WORLD bounds expanded (maxX 22000, minZ -15000) to contain the region.
 - clampPlayableXZ extended with an Alaska pocket so the player can travel there without being snapped back.
 
+## Dispatcher now includes
+- Denali Star passenger routine (Anchorage → Talkeetna → Denali → Fairbanks) with key grants and stops.
+- Coastal freight routine (Seward port exchange → Anchorage).
+- Ship-to-siding car drop that creates ARR freight blocks for later pickup.
+- Scheduled starts and collision-preventing keys.
+
 ## Still required in main.js / world.js
 - Create TrackTable for the Alaska main and Whittier branch from the new points.
 - Call createAlaskaOps and tick it in the game loop, supplying spawn and ARR consist helpers.
 - Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
 - Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
-- Add port meshes and ship spawn that call ops.receiveCarsFromShip.
-- Full yard switching at Anchorage and ports.
+- Add port meshes and random ship spawn that call ops.receiveCarsFromShip.
+- Full yard switching details at Anchorage and ports.
 - Load-on-fly / culling for performance.
 
 ## Next steps
-1. Push the route.js changes and wire the TrackTable + ops tick in main.js.
-2. Expand dispatcher routines for freight + passenger with full key/block logic.
-3. Port scenery (cranes, docks) and random ship spawn.
-4. Denali views, tree density, and snow particles.
-5. Bug-check movement, collisions, and keys.
+1. Wire TrackTable + ops tick into main.js and push the route.js changes.
+2. Add port scenery and ship spawn logic.
+3. Denali views, tree density, and snow particles.
+4. Bug-check movement, collisions, and keys.
 
 Branch: alaska-beta
 Date: 2026-11-23
