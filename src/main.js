@@ -5785,7 +5785,7 @@ function launchAirliner(f) {
         contrail: makeContrail(), rotT: 18 + hi * 4 + g * 7,
       };
       parkAirliner(f, hubId);
-      f.waitT = Infinity;            // a gate jet only leaves when you board it
+      f.waitT = 900;            // gate jet waits ~15 real min then leaves (missable)
       airliners.push(f);
     }
   });
@@ -6040,7 +6040,7 @@ function updateAirliners(dt) {
       }
       // decide what this jet does next
       if (f.role === 'gate') {
-        if (arr === f.homeId) { f.waitT = Infinity; }       // home again — wait for a rider
+        if (arr === f.homeId) { f.waitT = 600; }       // home again — wait for a rider
         else { f.toId = f.homeId; f.waitT = 4; }            // deadhead back home empty
       } else if (f.role !== 'ny_to' && f.role !== 'ny_from') {
         f.toId = otherHub(arr); f.waitT = 4 + Math.random() * 5;  // sky fleet keeps moving
