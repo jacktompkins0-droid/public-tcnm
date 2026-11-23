@@ -20,7 +20,7 @@
 // One golf "world unit" ≈ one yard, so the on-screen "yards to pin" is literal.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
-import { heightAt, addBlocker } from './world.js';
+import { heightAt, addBlocker, addWalkable } from './world.js';
 import { SITES } from './route.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -304,6 +304,10 @@ function buildClubhouse(scene) {
   scene.add(mesh(parts));
   addBlocker(cx, cz, 0, 13, 8, g + 6);
   addBlocker(cx - 15, cz + 1, 0, 5.5, 5, g + 5);
+  // solid floors and veranda so the player does not fall through
+  addWalkable(cx, cz, 0, 13, 7.5, g + 2.1);          // main floor above stone base
+  addWalkable(cx, cz - 9, 0, 12, 2.5, g + 3.2);       // veranda
+  addWalkable(cx - 15, cz + 1, 0, 5, 4.5, g + 2.1);   // wing floor
 
   // a starter's podium out front — walk up & press E here to tee off
   const sx = cx, sz = cz - 14, sg = heightAt(sx, sz);

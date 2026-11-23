@@ -14,7 +14,7 @@
 // that main.js drives while mode === 'operate'.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
-import { heightAt, addBlocker } from './world.js';
+import { heightAt, addBlocker, addWalkable } from './world.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 10) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -94,6 +94,12 @@ function buildGround(scene) {
     }
   }
   scene.add(staticMesh(parts, false));
+  // solid cleared ground the player stands on
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gz = -2; gz <= 2; gz++) {
+      addWalkable(CX + gx * 11, CZ + gz * 11, 0, 5.5, 5.5, BASE + 0.12);
+    }
+  }
 }
 
 // phase 1: a poured slab on the east end with the steel depot frame rising on it
@@ -171,6 +177,8 @@ function buildDepotFrame(scene) {
 
   // solid bits the player shouldn't walk through
   addBlocker(dx, dz + HZ - 0.7, 0, HX - 1, 0.4, BASE + 6);    // back clad wall
+  // solid foundation slab the player stands on
+  addWalkable(dx, dz, 0, HX + 0.8, HZ + 0.8, slabY + 0.15);
   for (const [px, pz] of cols) addBlocker(px, pz, 0, 0.5, 0.5, BASE + 6);
 
   return { x: dx, z: dz };
@@ -204,6 +212,12 @@ function buildPit(scene) {
     parts.push({ geo: B(0.05, 0.9, 0.05), color: REBAR, x: px - HX + 3, y: floorY + 0.45, z: pz + j });  // a few starter bars
   }
   scene.add(staticMesh(parts, false));
+  // solid cleared ground the player stands on
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gz = -2; gz <= 2; gz++) {
+      addWalkable(CX + gx * 11, CZ + gz * 11, 0, 5.5, 5.5, BASE + 0.12);
+    }
+  }
 
   // spoil mounds (the dug-out dirt) heaped on the north berm
   const mounds = [];
@@ -307,6 +321,12 @@ function buildFence(scene) {
     if (x < x1 && Math.abs(x + 1.5 - (CX + 4)) > 4) panel(x + 1.5, z1, 3, true);
   }
   scene.add(staticMesh(parts, false));
+  // solid cleared ground the player stands on
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gz = -2; gz <= 2; gz++) {
+      addWalkable(CX + gx * 11, CZ + gz * 11, 0, 5.5, 5.5, BASE + 0.12);
+    }
+  }
 }
 
 // =============================================================================
