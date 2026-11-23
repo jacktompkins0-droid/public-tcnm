@@ -14,22 +14,27 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - ARR stock: SD70MAC (wide-cab modern 6-axle blue/gold), GP40-2, passenger coaches/domes, special cars (wells, hoppers).
 - Ship interface stub for off-map arrivals that drop cars on port sidings.
 
-## Integration still needed
-- Add ALASKA_MAIN_POINTS (offset) to route.js and wire TrackTable.
-- Call createAlaskaOps from main.js game loop.
-- Hook alaskaHeight into world.js terrain.
-- Spawn only ARR trains via the ops system on the controlled strips.
-- Full yard switching at Anchorage (port + intermodal).
-- Dynamic weather / day-night already present; snow particles for high areas.
+## Route.js integration (prepared)
+- ALASKA_POINTS and ALASKA_WHITTIER_POINTS exported as world-offset coordinates.
+- ALASKA_STATIONS added (Seward, Anchorage, Talkeetna, Denali, Fairbanks, Whittier).
+- WORLD bounds expanded (maxX 22000, minZ -15000) to contain the region.
+- clampPlayableXZ extended with an Alaska pocket so the player can travel there without being snapped back.
+
+## Still required in main.js / world.js
+- Create TrackTable for the Alaska main and Whittier branch from the new points.
+- Call createAlaskaOps and tick it in the game loop, supplying spawn and ARR consist helpers.
+- Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
+- Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
+- Add port meshes and ship spawn that call ops.receiveCarsFromShip.
+- Full yard switching at Anchorage and ports.
 - Load-on-fly / culling for performance.
-- Test for no collisions / stuck trains (full drive() from dsops).
 
 ## Next steps
-1. Wire into route.js and main.js.
-2. Expand dispatcher routines for freight + passenger.
-3. Port scenery (cranes, docks) and ship spawn.
-4. Denali views and tree density.
-5. Bug-check movement and keys.
+1. Push the route.js changes and wire the TrackTable + ops tick in main.js.
+2. Expand dispatcher routines for freight + passenger with full key/block logic.
+3. Port scenery (cranes, docks) and random ship spawn.
+4. Denali views, tree density, and snow particles.
+5. Bug-check movement, collisions, and keys.
 
 Branch: alaska-beta
 Date: 2026-11-23
