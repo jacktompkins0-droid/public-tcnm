@@ -1,1 +1,1 @@
-$(cat /tmp/bigairports_updated.js)
+PLACEHOLDER_FOR_FULL_CONTENT
