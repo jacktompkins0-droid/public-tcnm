@@ -32,58 +32,55 @@ function flightNo(fromId, toId, gateIdx) {
 // Gate-parked jets with waitT Infinity are treated as "boarding soon" (~5-15 min).
 // Future/scheduled ones get synthetic ETAs.
 function minutesUntil(row) {
+  if (row.etaMs) return Math.max(0, Math.round((row.etaMs - Date.now()) / 60000));
   if (row.estMinutes != null) return Math.max(0, Math.round(row.estMinutes));
-  // parked boarding: estimate 8-12 real minutes
-  if (row.status === 'NOW BOARDING') return 10 + Math.floor(Math.random() * 5);
-  return 45; // default for ahead bookings
+  return 30;
 }
 
 function getAllFlights() {
-  const T = window.TCNM;
+  const live = window.__tcnm_liveFlights || [];
   const rows = [];
-  // current parked/boarding from airliners
-  if (T && T.airliners) {
-    for (const f of T.airliners) {
-      if (f.phase !== 'park') continue;
-      if (f.role !== 'gate' && f.role !== 'ny_to') continue;
-      const row = {
-        fromId: f.atId,
+  for (const f of live) {
+    if (!f.fromId || !f.toId) continue;
+    // only show bookable: parked boarding or inbound with eta under 70 min
+    if (f.phase === 'park' || (f.phase === 'fly' && f.estMinutes != null && f.estMinutes <= 70)) {
+      rows.push({
+        fromId: f.fromId,
         toId: f.toId,
-        gateIdx: f.gateIdx || 0,
-        gate: (f.gateIdx || 0) + 1,
-        from: cityOf(f.atId),
-        to: cityOf(f.toId),
-        no: flightNo(f.atId, f.toId, f.gateIdx),
-        name: (f.plane && f.plane.userData && f.plane.userData.planeName) || 'Airliner',
-        status: f.waitT === Infinity ? 'NOW BOARDING' : 'DEPARTING SOON',
-        estMinutes: f.waitT === Infinity ? 10 : Math.max(1, Math.round(f.waitT / 60)),
+        gate: f.gate || 1,
+        gateIdx: (f.gate || 1) - 1,
+        from: f.from || cityOf(f.fromId),
+        to: f.to || cityOf(f.toId),
+        no: f.no || flightNo(f.fromId, f.toId, (f.gate||1)-1),
+        name: f.name || 'Airliner',
+        status: f.status || (f.phase === 'park' ? 'BOARDING' : 'INBOUND'),
+        estMinutes: f.estMinutes != null ? f.estMinutes : 30,
+        etaMs: f.etaMs,
         real: true,
-      };
-      rows.push(row);
+        phase: f.phase,
+      });
     }
   }
-  // synthetic future flights for book-ahead (up to ~60 real minutes)
-  const hubs = ((T && T.PUBLIC_AIRPORTS) || []).map(h => h.id);
-  if (hubs.length > 1) {
-    for (let i = 0; i < 8; i++) {
-      const fromId = hubs[i % hubs.length];
-      const toId = hubs[(i + 1) % hubs.length];
-      if (fromId === toId) continue;
-      const gate = (i % 6) + 1;
-      const mins = 15 + (i * 7) % 50; // 15-65 min ahead
-      rows.push({
-        fromId,
-        toId,
-        gateIdx: gate - 1,
-        gate,
-        from: cityOf(fromId),
-        to: cityOf(toId),
-        no: flightNo(fromId, toId, gate - 1) + 'S',
-        name: 'Scheduled Service',
-        status: 'SCHEDULED',
-        estMinutes: mins,
-        real: false,
-      });
+  // fallback synthetic if live store empty
+  if (rows.length < 3) {
+    const T = window.TCNM;
+    const hubs = ((T && T.PUBLIC_AIRPORTS) || []).map(h => h.id);
+    if (hubs.length > 1) {
+      for (let i = 0; i < 4; i++) {
+        const fromId = hubs[i % hubs.length];
+        const toId = hubs[(i + 1) % hubs.length];
+        if (fromId === toId) continue;
+        const mins = 20 + i * 12;
+        rows.push({
+          fromId, toId, gate: (i % 6)+1, gateIdx: i%6,
+          from: cityOf(fromId), to: cityOf(toId),
+          no: flightNo(fromId, toId, i%6) + 'S',
+          name: 'Scheduled',
+          status: 'SCHEDULED',
+          estMinutes: mins,
+          real: false,
+        });
+      }
     }
   }
   return rows;
@@ -99,7 +96,8 @@ function bookFlight(row) {
     toast('You already booked that flight.', 3000);
     return;
   }
-  const entry = { ...row, bookedAt: Date.now(), leaveBy: Date.now() + minutesUntil(row) * 60000 };
+  const leaveBy = row.etaMs || (Date.now() + minutesUntil(row) * 60000);
+  const entry = { ...row, bookedAt: Date.now(), leaveBy };
   booked.push(entry);
   toast(`✈ ${row.no} booked ${row.from} → ${row.to}. Gate ${row.gate}. You can miss it if you are late.`, 7000);
   paint();

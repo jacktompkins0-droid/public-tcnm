@@ -5770,6 +5770,11 @@ function launchAirliner(f) {
   const { path, marks } = buildAirlinerPath(f.plane, f.fromId, f.toId, destGate);
   f.path = path; f.marks = marks; f.s = 0; f.v = 0; f.phase = 'fly';
   f._depDone = false; f._arrDone = false; f._hdg = undefined;  // re-arm ATC + pose smoothing
+  // Estimate arrival time for book-ahead (real ms). Average ~70 m/s effective.
+  const avgSpeed = 70;
+  const durationSec = path.L / avgSpeed;
+  f.etaMs = Date.now() + durationSec * 1000;
+  f.flightDurationSec = durationSec;
 }
 
 // build the fleet: several ready gate jets per hub + a busy high-flying sky fleet
@@ -5954,6 +5959,43 @@ function updateContrail(f) {
   c.line.geometry.attributes.position.needsUpdate = true;
 }
 
+
+// Push rich flight data (including ETAs) for the phone booking system
+function updateLiveFlightsStore() {
+  const live = [];
+  const now = Date.now();
+  for (const f of airliners) {
+    if (!f.plane) continue;
+    const fromCity = f.fromId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.fromId] && bigAirportsFx.byId[f.fromId].city) || f.fromId;
+    const toCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || f.toId;
+    let status = 'unknown';
+    let estMinutes = 999;
+    if (f.phase === 'park') {
+      status = f.waitT === Infinity ? 'BOARDING' : 'ON RAMP';
+      estMinutes = f.waitT === Infinity ? 12 : Math.max(1, Math.round(f.waitT / 60));
+    } else if (f.phase === 'fly' && f.etaMs) {
+      status = 'INBOUND';
+      estMinutes = Math.max(0, Math.round((f.etaMs - now) / 60000));
+    }
+    live.push({
+      id: (f.plane.uuid || Math.random()).toString().slice(0,8),
+      fromId: f.fromId || f.atId,
+      toId: f.toId,
+      from: fromCity,
+      to: toCity,
+      gate: (f.gateIdx != null ? f.gateIdx + 1 : (f.destGateIdx != null ? f.destGateIdx + 1 : 1)),
+      no: f.toId === 'ny' ? 'TC900' : flightNo(f.fromId || f.atId, f.toId, f.gateIdx || 0),
+      name: (f.plane.userData && f.plane.userData.planeName) || 'Airliner',
+      status,
+      estMinutes,
+      etaMs: f.etaMs || null,
+      phase: f.phase,
+      real: true,
+    });
+  }
+  window.__tcnm_liveFlights = live;
+}
+
 function updateAirliners(dt) {
   for (const f of airliners) {
     if (f.phase === 'park') {
@@ -6051,6 +6093,7 @@ function updateAirliners(dt) {
     poseFlightPlaneSmooth(f, dt);
     updateContrail(f);
   }
+  updateLiveFlightsStore();
 }
 
 // board the ready gate jet at a hub — ride it to its posted city
