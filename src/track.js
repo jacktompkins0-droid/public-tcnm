@@ -118,6 +118,7 @@ export class TrackTable {
   }
 
   // nearest track sample within maxR; returns { d, y, s } or null
+  // Now refined to the exact closest point on the continuous polyline for accurate y/d on slopes.
   nearest(x, z, maxR = 80) {
     const cells = Math.ceil(maxR / GRID_CELL);
     const cx = Math.floor(x / GRID_CELL), cz = Math.floor(z / GRID_CELL);
@@ -134,9 +135,15 @@ export class TrackTable {
       }
     }
     if (bi < 0) return null;
-    const d = Math.sqrt(best);
+    // Refine to the closest point on the nearby segments so y follows the slope
+    // instead of snapping to a discrete sample (which left vehicles floating on hills).
+    const s = refineS(this, bi, x, z);
+    const out = new THREE.Vector3();
+    this.posAt(s, out);
+    const dx = out.x - x, dz = out.z - z;
+    const d = Math.hypot(dx, dz);
     if (d > maxR) return null;
-    return { d, y: this.py[bi], s: this.cum[bi], x: this.px[bi], z: this.pz[bi] };
+    return { d, y: out.y, s, x: out.x, z: out.z };
   }
 
   // find s of the closest point to (x, z) — used to anchor stations

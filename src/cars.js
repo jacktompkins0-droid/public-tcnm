@@ -602,8 +602,29 @@ function createGame(ctx, env) {
         }
       } else {
         const ny = nearestRoad(roadTables, g.pos.x, g.pos.z);
-        g.roadY = stunt ? ground : (ny ? ny.y : ground);
-        g.pitch = 0;
+        // Stick to the road's elevation only when actually near its surface.
+        // Using a distant road's y left vehicles floating at an invisible height
+        // when cresting hills (the road elevation was extended invisibly).
+        // Roadster is unaffected because its flight path and parking usually
+        // sample heightAt directly; ordinary cars/trucks hit this path.
+        const CLOSE = ASPHALT_EDGE + 8; // ~ road width + a little shoulder
+        const onRoad = ny && ny.d <= CLOSE;
+        g.roadY = stunt ? ground : (onRoad ? ny.y : ground);
+        // Gentle pitch to match the local slope so the vehicle doesn't look level while climbing/descending
+        if (!stunt && onRoad && ny.table) {
+          const ahead = 6;
+          ny.table.posAt(ny.s + ahead, _np);
+          const slope = (_np.y - ny.y) / ahead;
+          g.pitch = clamp(-Math.atan(slope), -0.4, 0.4);
+        } else if (!stunt) {
+          const ahead = 4;
+          const fx = Math.sin(g.heading), fz = Math.cos(g.heading);
+          const yAhead = heightAt(g.pos.x + fx * ahead, g.pos.z + fz * ahead) + 0.12;
+          const slope = (yAhead - g.roadY) / ahead;
+          g.pitch = clamp(-Math.atan(slope), -0.35, 0.35);
+        } else {
+          g.pitch = 0;
+        }
         g.roll = 0;
       }
     }
