@@ -14,6 +14,11 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - ARR stock: SD70MAC (wide-cab modern 6-axle blue/gold), GP40-2, passenger coaches/domes, special cars (wells, hoppers).
 - Ship interface: receiveCarsFromShip places cars on port sidings for ARR pickup.
 
+## Integration helper (new)
+- src/alaska-integration.js exports setupAlaska() which builds the TrackTables, constructs the rail host object, and returns the ops instance.
+- Also exports spawnRandomShip(ops) for off-map vessel arrivals that drop cars.
+- Ready to be called from main.js init and the frame loop.
+
 ## Route.js integration (prepared)
 - ALASKA_POINTS and ALASKA_WHITTIER_POINTS exported as world-offset coordinates.
 - ALASKA_STATIONS added (Seward, Anchorage, Talkeetna, Denali, Fairbanks, Whittier).
@@ -27,17 +32,17 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Scheduled starts and collision-preventing keys.
 
 ## Still required in main.js / world.js
-- Create TrackTable for the Alaska main and Whittier branch from the new points.
-- Call createAlaskaOps and tick it in the game loop, supplying spawn and ARR consist helpers.
+- Import and call setupAlaska after track tables are declared; store the returned ops.
+- Call ops.tick(dt) inside the frame loop (alongside dsFx.update).
 - Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
 - Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
-- Add port meshes and random ship spawn that call ops.receiveCarsFromShip.
+- Add port meshes and call spawnRandomShip on a timer.
 - Full yard switching details at Anchorage and ports.
 - Load-on-fly / culling for performance.
 
 ## Next steps
-1. Wire TrackTable + ops tick into main.js and push the route.js changes.
-2. Add port scenery and ship spawn logic.
+1. Wire setupAlaska + ops.tick into main.js and push the prepared route.js changes.
+2. Add port scenery and timed ship spawn.
 3. Denali views, tree density, and snow particles.
 4. Bug-check movement, collisions, and keys.
 
