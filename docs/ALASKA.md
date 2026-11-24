@@ -14,10 +14,16 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - ARR stock: SD70MAC (wide-cab modern 6-axle blue/gold), GP40-2, passenger coaches/domes, special cars (wells, hoppers).
 - Ship interface: receiveCarsFromShip places cars on port sidings for ARR pickup.
 
-## Integration helper (new)
+## Integration helper
 - src/alaska-integration.js exports setupAlaska() which builds the TrackTables, constructs the rail host object, and returns the ops instance.
 - Also exports spawnRandomShip(ops) for off-map vessel arrivals that drop cars.
-- Ready to be called from main.js init and the frame loop.
+
+## Main.js wiring (ready)
+- src/alaska-main-wiring.txt contains the exact snippets:
+  - Import setupAlaska and spawnRandomShip.
+  - Call startAlaska() after other track tables.
+  - Call alaskaFx.ops.tick(dt) inside frame().
+  - Add a 45-second ship timer that calls spawnRandomShip.
 
 ## Route.js integration (prepared)
 - ALASKA_POINTS and ALASKA_WHITTIER_POINTS exported as world-offset coordinates.
@@ -31,18 +37,17 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Ship-to-siding car drop that creates ARR freight blocks for later pickup.
 - Scheduled starts and collision-preventing keys.
 
-## Still required in main.js / world.js
-- Import and call setupAlaska after track tables are declared; store the returned ops.
-- Call ops.tick(dt) inside the frame loop (alongside dsFx.update).
+## Still required
+- Apply the snippets from alaska-main-wiring.txt into main.js and push the prepared route.js.
 - Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
 - Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
-- Add port meshes and call spawnRandomShip on a timer.
+- Add port meshes.
 - Full yard switching details at Anchorage and ports.
 - Load-on-fly / culling for performance.
 
 ## Next steps
-1. Wire setupAlaska + ops.tick into main.js and push the prepared route.js changes.
-2. Add port scenery and timed ship spawn.
+1. Apply the main.js wiring and push route.js.
+2. Add port scenery and confirm ship spawn.
 3. Denali views, tree density, and snow particles.
 4. Bug-check movement, collisions, and keys.
 
