@@ -1,12 +1,15 @@
 // alaska-integration.js — drop-in hooks for main.js
-// Import this after route.js and track.js are available.
-// Call setupAlaska(scene, trains, spawn, makeARR*) once during init,
-// then alaskaOps.tick(dt) inside the frame loop.
+// Builds TrackTables from alaska.js points (offset applied here so route.js stays unchanged for now).
 
-import { ALASKA_POINTS, ALASKA_WHITTIER_POINTS } from './route.js';
+import { ALASKA_ORIGIN, ALASKA_MAIN_POINTS, WHITTIER_POINTS } from './alaska.js';
 import { TrackTable } from './track.js';
 import { createAlaskaOps } from './alaskaops.js';
 import { makeARRLoco, makeARRPassenger, makeARRFreight } from './alaska-stock.js';
+
+const offset = ([x, y, z]) => [ALASKA_ORIGIN[0] + x, y, ALASKA_ORIGIN[2] + z];
+
+export const ALASKA_POINTS = ALASKA_MAIN_POINTS.map(offset);
+export const ALASKA_WHITTIER_POINTS = WHITTIER_POINTS.map(offset);
 
 export function setupAlaska(scene, trains, hostSpawn) {
   const MAIN_RADIUS = 100;
@@ -14,7 +17,7 @@ export function setupAlaska(scene, trains, hostSpawn) {
   const tableWhittier = new TrackTable(ALASKA_WHITTIER_POINTS, 4096, { minRadius: MAIN_RADIUS });
 
   // Simple siding proxies (full yards later)
-  const sewardPort = tableAlaska;      // placeholder: use main near Seward
+  const sewardPort = tableAlaska;
   const sewardSiding = tableAlaska;
   const anchorageMain = tableAlaska;
   const whittierSiding = tableWhittier;
@@ -24,7 +27,7 @@ export function setupAlaska(scene, trains, hostSpawn) {
     sewardPort,
     sewardSiding,
     whittierSiding,
-    talkeetna: tableAlaska,   // s-values filled by closestS later
+    talkeetna: tableAlaska,
     denali: tableAlaska,
     fairbanks: tableAlaska,
   };
@@ -37,18 +40,13 @@ export function setupAlaska(scene, trains, hostSpawn) {
     makeARRFreight,
     random: Math.random,
     onRadio: (line) => {
-      // Optional: mirror D&S radio UI later
       console.log('[ARR]', line.who, line.text);
     },
   });
 
-  // Build track meshes (re-use existing helper if desired)
-  // buildTrackMeshes(scene, [tableAlaska, tableWhittier], ...);
-
   return { ops, tableAlaska, tableWhittier, rail };
 }
 
-// Example ship spawn (call periodically or from a timer)
 export function spawnRandomShip(ops) {
   const ports = ['seward', 'whittier'];
   const port = ports[Math.floor(Math.random() * ports.length)];
