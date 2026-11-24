@@ -244,6 +244,93 @@ function buildCarousel() {
   }
   const group = new THREE.Group();
   group.add(base); group.add(belt);
+
+  // === Underground levels for all big airports: solid cement floors, activities, moving walkways ===
+  // Ensures no falling through, proper walkable cement, lots to do (plane trains, trains, F1, cars), and speed-boost walkways.
+  function buildUnderground(hub, gy, yaw) {
+    const underY = -10; // relative height for underground floor
+    const floorY = gy + underY;
+    const [cx, cz] = lw(hub.x, hub.z, yaw, 50, 0); // center under terminal area
+    const halfW = 40, halfL = 50; // large underground footprint
+
+    // Solid cement floor visual + walkable so you never fall
+    const floorParts = [
+      { geo: B(halfW * 2, 0.5, halfL * 2), color: CONCRETE, x: 0, y: underY, z: 0 }, // thick cement
+      { geo: B(halfW * 2 + 2, 0.2, halfL * 2 + 2), color: 0x5a5e66, x: 0, y: underY - 0.3, z: 0 }, // base
+    ];
+    // Ceiling to prevent seeing through or falling from above improperly
+    floorParts.push({ geo: B(halfW * 2, 0.4, halfL * 2), color: 0x4a4e56, x: 0, y: underY + 6, z: 0 });
+
+    // Walls
+    floorParts.push({ geo: B(halfW * 2, 6, 0.5), color: 0xdfe3ea, x: 0, y: underY + 3, z: halfL });
+    floorParts.push({ geo: B(halfW * 2, 6, 0.5), color: 0xdfe3ea, x: 0, y: underY + 3, z: -halfL });
+    floorParts.push({ geo: B(0.5, 6, halfL * 2), color: 0xdfe3ea, x: halfW, y: underY + 3, z: 0 });
+    floorParts.push({ geo: B(0.5, 6, halfL * 2), color: 0xdfe3ea, x: -halfW, y: underY + 3, z: 0 });
+
+    // Activities: plane train display (model planes on a train)
+    for (let i = 0; i < 3; i++) {
+      floorParts.push({ geo: B(4, 0.8, 1.5), color: 0x2a5bd7, x: -15 + i * 10, y: underY + 1, z: 15 }); // train cars
+      floorParts.push({ geo: B(2.5, 0.6, 2), color: 0xf2c12e, x: -15 + i * 10, y: underY + 1.6, z: 15 }); // plane model on top
+    }
+    // Train activity: model railroad layout
+    floorParts.push({ geo: B(20, 0.3, 12), color: 0x6fc3df, x: 10, y: underY + 0.5, z: -10 }); // layout base
+    for (let k = 0; k < 8; k++) {
+      floorParts.push({ geo: B(1, 0.4, 0.3), color: 0xc8102e, x: 4 + (k%4)*3, y: underY + 0.8, z: -14 + Math.floor(k/4)*4 });
+    }
+    // F1 themed: show cars and merch
+    const f1cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46];
+    for (let i = 0; i < 4; i++) {
+      floorParts.push({ geo: B(3, 0.6, 1.5), color: f1cols[i], x: -20 + i * 8, y: underY + 0.8, z: -20 }); // F1 cars
+      floorParts.push({ geo: B(4, 2, 0.3), color: 0xffffff, x: -20 + i * 8, y: underY + 2, z: -22 }); // merch wall
+    }
+    // Car activities: model cars and a small display
+    for (let i = 0; i < 5; i++) {
+      floorParts.push({ geo: B(2.2, 0.5, 1), color: [0xc8102e, 0x1f78d1, 0xf2c12e, 0x2a2a30, 0x6fc3df][i], x: 15, y: underY + 0.7, z: -25 + i * 4 });
+    }
+
+    // Moving walkways (straight escalators): visual belts with arrows
+    const walkways = [];
+    for (let i = 0; i < 3; i++) {
+      const wz = -30 + i * 20;
+      floorParts.push({ geo: B(30, 0.15, 1.8), color: 0x2a2a30, x: 0, y: underY + 0.1, z: wz }); // belt
+      floorParts.push({ geo: B(28, 0.05, 0.3), color: 0xf2c12e, x: 0, y: underY + 0.2, z: wz }); // yellow arrow strip
+      walkways.push({ x: cx, z: cz + wz, halfW: 15, halfL: 0.9, boost: 0.1 }); // 0.1 mile faster
+    }
+
+    const underMesh = staticMesh(floorParts);
+    underMesh.position.set(cx, gy, cz);
+    underMesh.rotation.y = yaw;
+    scene.add(underMesh);
+
+    // Proper walkable cement floor covering the whole underground
+    addWalkable(cx, cz, yaw, halfW, halfL, floorY + 0.25);
+
+    // Escalator entrance from ground level (visual + amenity to enter)
+    const [ex, ez] = lw(hub.x, hub.z, yaw, 30, 10);
+    const escParts = [
+      { geo: B(4, 0.3, 6), color: CONCRETE, x: 0, y: 0.15, z: 0 },
+      { geo: B(3, 0.2, 4), color: 0x5a5a62, x: 0, y: 0.4, z: -0.5, rx: -0.35 }, // steps
+    ];
+    const esc = staticMesh(escParts);
+    esc.position.set(ex, gy, ez);
+    esc.rotation.y = yaw;
+    scene.add(esc);
+    amenities.push({ x: ex, z: ez, r: 4, kind: 'underground', label: '⬇️ Press E — enter underground level (shops, trains, F1, cars, moving walkways)', airport: hub.name, underY: floorY });
+
+    // Register moving walkways for speed boost (main.js can query window.__tcnm_walkways or similar)
+    if (!window.__tcnm_walkways) window.__tcnm_walkways = [];
+    for (const w of walkways) {
+      window.__tcnm_walkways.push({ ...w, yaw, boost: 0.1 }); // +0.1 mile/h when on it
+    }
+  }
+
+  // Build underground for every big hub (enhances SA and adds for others)
+  for (const hub of hubs) {
+    const gy = heightAt(hub.x, hub.z);
+    const yaw = hub.yaw;
+    buildUnderground(hub, gy, yaw);
+  }
+
   return { group, belt };
 }
 
