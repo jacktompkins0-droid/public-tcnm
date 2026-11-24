@@ -13,6 +13,7 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Dispatcher ops (alaskaops.js) with single-line keys, generator routines, radio, and yardmaster messages.
 - ARR stock: SD70MAC (wide-cab modern 6-axle blue/gold), GP40-2, passenger coaches/domes, special cars (wells, hoppers).
 - Ship interface: receiveCarsFromShip places cars on port sidings for ARR pickup.
+- Basic port scenery (alaska-ports.js): docks and crane placeholders at Seward and Whittier.
 
 ## Integration helper
 - src/alaska-integration.js exports setupAlaska() which builds the TrackTables, constructs the rail host object, and returns the ops instance.
@@ -25,11 +26,12 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
   - Call alaskaFx.ops.tick(dt) inside frame().
   - Add a 45-second ship timer that calls spawnRandomShip.
 
-## Route.js integration (prepared)
+## Route.js integration (prepared locally)
 - ALASKA_POINTS and ALASKA_WHITTIER_POINTS exported as world-offset coordinates.
 - ALASKA_STATIONS added (Seward, Anchorage, Talkeetna, Denali, Fairbanks, Whittier).
 - WORLD bounds expanded (maxX 22000, minZ -15000) to contain the region.
 - clampPlayableXZ extended with an Alaska pocket so the player can travel there without being snapped back.
+- Ready to push once main.js wiring is applied.
 
 ## Dispatcher now includes
 - Denali Star passenger routine (Anchorage → Talkeetna → Denali → Fairbanks) with key grants and stops.
@@ -41,13 +43,13 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Apply the snippets from alaska-main-wiring.txt into main.js and push the prepared route.js.
 - Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
 - Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
-- Add port meshes.
+- Call buildAlaskaPorts from main.js.
 - Full yard switching details at Anchorage and ports.
 - Load-on-fly / culling for performance.
 
 ## Next steps
 1. Apply the main.js wiring and push route.js.
-2. Add port scenery and confirm ship spawn.
+2. Call buildAlaskaPorts and confirm ship spawn.
 3. Denali views, tree density, and snow particles.
 4. Bug-check movement, collisions, and keys.
 
