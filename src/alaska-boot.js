@@ -5,6 +5,7 @@
 
 import { setupAlaska, spawnRandomShip } from './alaska-integration.js';
 import { buildAlaskaPorts } from './alaska-ports.js';
+import { buildAlaskaScenery } from './alaska.js';
 import { shouldBlockNonARR, isInAlaska, alaskaTerrainHeight, alaskaSnowFactor } from './alaska-filters.js';
 
 let alaskaFx = null;
@@ -14,7 +15,8 @@ export function startAlaskaRegion(scene, trains, spawnFn) {
   if (alaskaFx) return alaskaFx;
   alaskaFx = setupAlaska(scene, trains, spawnFn);
   buildAlaskaPorts(scene, alaskaFx.rail);
-  console.log('[Alaska] Region started: TrackTables, ops, ports ready.');
+  buildAlaskaScenery(scene);
+  console.log('[Alaska] Region started: TrackTables, ops, ports, and scenery ready.');
   return alaskaFx;
 }
 

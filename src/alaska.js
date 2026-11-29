@@ -82,10 +82,48 @@ export const ALASKA_OFFGRID = [
 ];
 
 export function buildAlaskaScenery(scene, host) {
-  // Placeholder: mountains, snow patches, trees will be added via world.js hooks
-  // and gfx systems. Full implementation expands this.
   const group = new THREE.Group();
   group.name = 'alaska-scenery';
+  group.position.set(ALASKA_ORIGIN[0], 0, ALASKA_ORIGIN[2]);
+
+  // Denali massif marker / viewpoint peak (stylized)
+  const denali = new THREE.Mesh(
+    new THREE.ConeGeometry(420, 90, 12),
+    new THREE.MeshLambertMaterial({ color: 0xe8f0f8, flatShading: true })
+  );
+  denali.position.set(40, 45, 4600);
+  denali.castShadow = true;
+  group.add(denali);
+
+  // Snow band on the peak
+  const snowCap = new THREE.Mesh(
+    new THREE.ConeGeometry(180, 28, 10),
+    new THREE.MeshLambertMaterial({ color: 0xffffff })
+  );
+  snowCap.position.set(40, 78, 4600);
+  group.add(snowCap);
+
+  // Remote cabin (off-grid)
+  const cabin = new THREE.Group();
+  const walls = new THREE.Mesh(new THREE.BoxGeometry(6, 3.2, 5), new THREE.MeshLambertMaterial({ color: 0x5a3a28 }));
+  walls.position.y = 1.6;
+  cabin.add(walls);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), new THREE.MeshLambertMaterial({ color: 0x2a2018 }));
+  roof.position.y = 4.1;
+  roof.rotation.y = Math.PI / 4;
+  cabin.add(roof);
+  cabin.position.set(200, 12, 3000);
+  group.add(cabin);
+
+  // Glacier edge (simple ice plane)
+  const glacier = new THREE.Mesh(
+    new THREE.PlaneGeometry(280, 160),
+    new THREE.MeshLambertMaterial({ color: 0xc8e8f0, transparent: true, opacity: 0.85 })
+  );
+  glacier.rotation.x = -Math.PI / 2;
+  glacier.position.set(500, 30.2, -2800);
+  group.add(glacier);
+
   scene.add(group);
   return { group };
 }

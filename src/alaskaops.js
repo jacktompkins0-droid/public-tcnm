@@ -117,12 +117,23 @@ export function createAlaskaOps(host) {
     say('Yardmaster', 'Coastal freight arrived Anchorage yard.');
   }
 
+  // Northbound coal / mixed freight: Healy area → Fairbanks
+  function* healyFreight() {
+    const engine = mkBlock('hf-loco', 'ARR SD70MAC 4022', 'loco', host.makeARRLoco('4022'));
+    const cars = mkBlock('hf-cars', 'Healy coal', 'freight', host.makeARRFreight(['hopper', 'hopper', 'hopper', 'box']));
+    const u = mkUnit([engine, cars], rail.denali, 80);
+    say('Dispatcher', 'Healy freight ready north of Denali.');
+    if (!grant(u, 'denali', 'fairbanks')) { yield* wait(25); }
+    yield* drive(u, rail.fairbanks, V.line);
+    say('Yardmaster', 'Healy freight arrived Fairbanks.');
+  }
+
   // Ship drop: place cars on a port siding for later pickup
   function receiveCarsFromShip(port, carSpecs) {
     const cars = host.makeARRFreight(carSpecs || ['well', 'hopper']);
-    const blk = mkBlock(`ship-${port}-${now}`, `Ship cars at ${port}`, 'freight', cars);
+    const blk = mkBlock(`ship-${port}-${Math.floor(now)}`, `Ship cars at ${port}`, 'freight', cars);
     const siding = port === 'seward' ? rail.sewardSiding : rail.whittierSiding;
-    mkUnit([blk], siding, 20);
+    mkUnit([blk], siding, 20 + Math.random() * 30);
     say('Yardmaster', `Ship unloaded ${cars.length} cars at ${port}. Set on siding for pickup.`);
   }
 
@@ -130,9 +141,12 @@ export function createAlaskaOps(host) {
     now += dt;
     DT = dt;
     for (const s of [...scripts]) s.next();
-    // Schedules
-    if (Math.floor(now) % 2400 === 0 && scripts.length < 4) scripts.push(denaliStar());
-    if (Math.floor(now) % 1800 === 600 && scripts.length < 4) scripts.push(coastalFreight());
+    // Schedules — keep a modest number of trains on the line
+    if (scripts.length < 5) {
+      if (Math.floor(now) % 2400 === 0) scripts.push(denaliStar());
+      else if (Math.floor(now) % 1800 === 600) scripts.push(coastalFreight());
+      else if (Math.floor(now) % 2100 === 900) scripts.push(healyFreight());
+    }
   }
 
   return { tick, receiveCarsFromShip, units, say, grant, release };
