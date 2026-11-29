@@ -15,17 +15,20 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Ship interface: receiveCarsFromShip places cars on port sidings for ARR pickup.
 - Basic port scenery (alaska-ports.js): docks and crane placeholders at Seward and Whittier.
 
+## Modular filters (new)
+- src/alaska-filters.js exports:
+  - isInAlaska(x, z)
+  - shouldBlockNonARR(x, z, trainName) — return true to prevent non-ARR trains from spawning on the Alaska strips.
+  - alaskaTerrainHeight(x, z, base) — height override for the pocket.
+  - alaskaSnowFactor(x, z) and alaskaForestDensity(x, z).
+- These can be called from the general spawner or world height function with a single if, keeping main.js and world.js changes minimal.
+
 ## Single entry point
-- src/alaska-boot.js exports:
-  - startAlaskaRegion(scene, trains, spawnFn) — builds TrackTables, starts ops, builds ports.
-  - tickAlaskaRegion(dt) — advances the dispatcher and runs the 45-second ship timer.
-- main.js needs only two lines:
-  - import { startAlaskaRegion, tickAlaskaRegion } from './alaska-boot.js';
-  - startAlaskaRegion(scene, trains, spawnTrain);   // once after other tables
-  - tickAlaskaRegion(dt);                           // inside frame()
+- src/alaska-boot.js exports startAlaskaRegion and tickAlaskaRegion.
+- main.js needs only two lines to start and tick the region.
 
 ## Integration
-- alaska-integration.js now offsets the points itself, so the region can run without a full route.js rewrite.
+- alaska-integration.js offsets the points itself, so the region can run without a full route.js rewrite.
 - WORLD bounds and clampPlayableXZ pocket are still recommended for free travel, but the tracks and ops work independently.
 
 ## Dispatcher now includes
@@ -35,18 +38,19 @@ Initial foundation for the Alaska beta map/region in TCNM Railway.
 - Scheduled starts and collision-preventing keys.
 
 ## Still required
-- Add the two import/call lines to main.js.
-- Restrict the general spawner so non-ARR trains do not appear on Alaska tracks.
-- Hook alaskaHeight / alaskaSnow into terrain generation for the pocket.
+- Add the two import/call lines to main.js (or have the other person do it).
+- Call shouldBlockNonARR from the general spawner (one if).
+- Call alaskaTerrainHeight from the world height function when in the pocket.
 - Expand WORLD and clampPlayableXZ when free travel is needed.
 - Full yard switching details at Anchorage and ports.
 - Load-on-fly / culling for performance.
 
 ## Next steps
-1. Add the two lines to main.js.
+1. Wire the two boot calls and the one spawner filter (low conflict).
 2. Confirm only ARR trains appear and ships drop cars correctly.
 3. Hook terrain/snow helpers and expand the playable pocket.
 4. Bug-check movement, collisions, and keys.
 
 Branch: alaska-beta
-Date: 2026-11-24
+Date: 2026-11-29
+Note: Another person is also working on Alaska — changes stay in alaska-*.js files to avoid conflicts.
