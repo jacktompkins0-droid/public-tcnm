@@ -561,3 +561,542 @@ Updated at each tested milestone.
 A game of tag on foot against a bot (easy, medium, hard) or with friends in a room; T opens it. The rules,
 the code map, what was tested and what was not are in `docs/tag-mode.md`. Pure parts are tested by
 `node dev/tag-test.mjs`. Not tested by real hands or on a touch screen: all play was scripted.
+
+## v34: Durango & Silverton: the Silverton train, and the jams
+
+- **Silverton train** (`svc.mixed`, `silvertonService` in `src/dsops.js`): No. 486 with a coach, two freight cars and
+  a caboose (the cars that used to stand as a display on Silverton's extra siding). It lives on a Silverton
+  station track. Each morning it comes down through the day's trains, is turned by the loop at Durango, goes
+  straight back up through them again, turns on the wye and stands for the night.
+- **Night order changed**: the special goes first; the early train leaves behind it and waits in the passing
+  track at Needleton until the special has come down past (`svc.early.holdUp`).
+- **Jams found by a stress test and fixed** (random time steps, random requests, run for days):
+  - a train coming down held "above the town" for the platform while the train at the platform needed that
+    stretch to leave: now a train comes down the last stretch only when the platform track is free, and a train
+    takes the platform to go up only when nothing is coming down that stretch (`takePlat`);
+  - the halt next to each terminus never holds two trains waiting to get into it;
+  - a train arriving at Durango waits on the loop while the third train's place on the lead is taken (it used
+    to stop behind it with its tail across the engine-house switch, and the switcher could not get out);
+  - the freight is not put at the foot of the lead until the Silverton train has gone back up.
+- **Safety net**: a train held behind something for two and a half minutes is let by (`rescues` counts them).
+- Tested: 28 game days at random step sizes with random special / third requests: no jam, no rescue.
+  Only in the log, not in pictures: where each train stops was not looked at on screen.
+
+## v35: the real cause of the Durango yard jam
+
+- Reported from play: the steam train was uncoupled, the diesel stopped on the loop, and the switcher never
+  finished. Cause: `checkTransfers()` in `src/main.js` applies an end-of-track bumper to every train, 5 m short of
+  the end of an open track. The yardmaster sends coaches to 3 m from the end of a yard track, so in the real game
+  they stopped 2 m short for ever, the job never ended, and every train behind waited. Durango & Silverton
+  trains are now left out of that rule (`if (e.dsAi) continue;`).
+- Why the tests missed it: `dsFx.skip()` and the stress test run only the railroad's own clock, not the game's
+  frame loop, so the bumper never ran. **Test the D&S with `TCNM.step()` as well as `skip()`.**
+- Tested in the real frame loop with the player standing in the Durango yard, from afternoon into the night:
+  steam put away, diesel put away, special made up, early train being made up, no train let by.
+  Not run for a whole day in the frame loop (it is slow in the test browser).
+
+## v36: arriving trains go in first, the morning train waits
+
+Jack saw trains blocked outside Durango by the morning train.
+
+- A train that has reached Rockwood on its way down now gets the Durango
+  platform before a train that wants to load there (`downWaiting`, `takePlat`),
+  as long as the yard lead has room to put it away (`leadFull`).
+- The old `holdDown` rule (arrivals held back) is gone.
+- A train is only let into the last stretch to Durango when the platform and
+  the leg are free and the lead has room. Into Silverton only when a station
+  track is free.
+- The yardmaster no longer takes a job off the list and then finds the lead
+  taken; it picks a job whose train already holds the lead first.
+- Tested: random stress test, 3 seeds, 28 game days, no jam, 0 "let by"
+  rescues. Real frame loop with the player in the Durango yard, evening to the
+  next midday (64 x 1300 steps): no jam, 0 rescues.
+
+## v37: Jack's Mansion, part 1 (station, stair, house, pool, golden train)
+
+New file `src/jackmansion.js`. On the level top above the D&S, about 2.5 km up the line from Durango
+(before Rockwood), house at x -6500, z -1990.
+
+- **Jack's Station** on the line (`rail.jackS` in `dsrail.js`): platform, shelter, signs. Every passenger train
+  stops there for 20 s both ways (`jackStop` in `dsops.js`; the freight does not).
+- A 90-step stair from the platform up the mountainside to the front walk.
+- **The house**: one floor, glass front and back, white and red (the game's own scheme). Hall, train room,
+  work room (line map on the wall, ten blank screens), game room (the Pac-Man machine works), bedroom, garage.
+- Behind: terrace and swimming pool (in a hollow cut by a flat pad), slide, the **golden train** (the real engine
+  and two-level coach models with every part gold), helipad, treehouse with a stair.
+- Tested: three random stress runs (5.6, 9.4 and 9.4 game days): 54 / 89 / 92 stops at Jack's Station, no jam,
+  0 rescues. A train seen stopped at the platform in the real frame loop. Floor heights read back on the stair,
+  the house, the terrace, the pool, the helipad and the treehouse. Pictures looked at from outside and inside.
+- Not tested: walking it by hand with the keys (only heights were read back); night-time look.
+- Not built yet: the little railway with its three trains and switches, Jack's airfield and jet, the subway,
+  the red driverless minivan and its road, the live screens / radio / schedule in the work room, a helicopter.
+  The Silverton train is a mixed train, so its coach may not stand right at the shelter.
+
+## v38: Jack's airfield, helmet statue, the Jack Line subway, COTA cars no longer vanish
+
+- **Jack's airfield** (`AIRPORTS` id `jack`, x -6200, z -1700, in the valley north-east of the mansion and north of
+  the railway that passes at z -1830): the standard private field, with only Jack's jet (red, white band, light blue
+  line; `buildBizJet('jack')`), `only: true` and `noTraffic: true` so ambient planes never use it. It is in every
+  private airport's "Fly to" list. Six flat pads level it, one lowers the rise east of the runway.
+- **Helmet statue** (`buildHelmet` in `jackmansion.js`): a 7 m racing helmet on a plinth by the apron, and a small one
+  in the mansion hall. Jack's colours (red, white, light blue) and his number 16; the game's own pattern, no real
+  helmet, name or logo copied. The same stripe now runs over the house roof and down the front walk.
+- **The Jack Line** (`buildJackSubway`): a black-and-gold hall beside the house and one beside the airfield terminal,
+  381 m of ribbed tunnel 34 m down (under the railway and the runway), one capsule car. An "eye" ride like the mine
+  train; it lets you off by itself at the far end. If the car is at the other end, E calls it.
+- **COTA**: race car bodies are marked `noCull`. The far-object culler hid a body beyond about 670 m while the
+  wheels (one instanced mesh, never culled) stayed, so a car showed as four wheels.
+- Tested: subway ridden both ways with the game's own `boardRide` in the frame loop (player let off outside each
+  hall); a flight Telluride to Jack's field lands, with no step under the ground within 900 m of the field; COTA
+  bodies 0 of 80 meshes hidden with the player 16 km away; pictures of the field, statue, halls, tunnel and roof.
+- Not found: Jack also says D&S trains "occasionally disappear". Watching every D&S car's hide flags in the frame
+  loop for 2,100 game seconds from Durango showed none hidden. Not reproduced; cause unknown.
+- Not tested: flying the jet by hand; the subway at night; walking into the halls with the keys.
+- First try put the field on top of that railway (hangar missing), and the subway hall on the runway end. Both moved.
+
+## v39: the little railway at Jack's Mansion
+
+New file `src/jackrail.js`: a 1/8-scale ride-on railway (you sit on the cars), 1,288 m of track, 13 switches.
+
+- **Home loop** round the estate (566 m) with two passing sidings and four stops (Front Door, Subway, Golden Train,
+  Helipad). **Shed** with three tracks off the front straight. **Mountain line** from Mansion Halt (by the front
+  walk) down to the foot of the hill behind Jack's Station: five legs at 8 %, traced along the hillside from the
+  terrain itself, with four switchbacks (the train runs onto a tail, the switch turns, it comes out down the next leg).
+- Track is a small graph (edges, and nodes with `att[0]` the single end, `att[1]` main, `att[2]` branch). A train is
+  a chain of edges and a head distance, so it can run either way through switches.
+- Trains (the real builders at 1/8): **little Superliner** drives itself round the loop and calls at the stops;
+  **little Shunter** with two flat cars drives itself up and down the mountain; **little Charger** with a flat car
+  is driven by the rider (W / S, A / D to pick the switch ahead, X straight on). E beside any of them to ride.
+  A train stops if another is close ahead.
+- Tested: 3,000 s of running with no jump in any train's position, the Shunter through every leg and tail to
+  Mansion Halt and back, the Superliner round every loop edge; no edge steeper than 12 % or more than 0.6 m off the
+  ground; the Charger boarded with `boardRide` and driven with real key events out of the shed and round the loop;
+  pictures of the hillside, the shed, the Shunter and a rider.
+- Not tested: the sidings and shed tracks B and C under a driven train; two trains meeting; night; the name boards'
+  facing. The Superliner and Shunter cannot be driven by hand (by design, so they always know their way).
+- Known: the foot of the Mountain line is about 35 m east of the big station's platform, on the valley floor (a
+  short walk, no paved path yet). The rider sits tall on the tiny cars, as on a real ride-on railway.
+
+## v40: Jack's road and the red driverless minivan
+
+New file `src/jackroad.js`. A 1.9 km road up the D&S valley floor, 13 m to the house side of the track, from the
+west end of Durango (past the last building on the track side of Main Avenue) to the foot of the hill at Jack's
+Station. The valley floor is level there already, so nothing is graded.
+
+- At the gorge the D&S crosses on its trestle (s 1236 to 1308) the road keeps its level and crosses on its own
+  timber bridge, with bents that never stand on the line along the gorge floor. (The first version followed the
+  ground down into the gorge and crossed that line on the level. Jack asked for no crossing without a crossing.)
+- Durango stays 1880s: the stop there is a plank walk, a shingled wooden shelter and a painted board, the turning
+  loop and the first 150 m are gravel with no painted lines. The Jack's Station stop is the modern red and white one.
+- The minivan (`buildVan`): a sleek one-box body swept from a side outline, red with a white band and a light blue
+  line, a sensor on the roof, no driver. It shuttles between the stops by itself (25 s at each). E beside the road
+  calls it to you (it waits 90 s). Aboard, A sends it to Durango and D to Jack's Station; it lets you off at a stop.
+- Tested: 4,735 points over the full width of the road: no track within 5 m at road level, no blocker on it. The van
+  ridden end to end with `boardRide` (98 s), never more than 0.6 m from the track's level; called to the middle.
+- Not tested: the A / D keys by hand; night. Cars cannot use it as a road table yet (you can still drive on it).
+- The road does not climb to the house: it ends at the station, where the stair and the little train take over.
+
+## v41: the work room comes alive, hologram table, gold grand prix car, little-line crossings
+
+- **Work room** (`src/jackwork.js`): twelve live screens, each a second camera rendered to a small target, one about
+  every third of a second while someone is in the room: Austin, Houston, the Austin and Houston yards, Bandera,
+  Durango, Silverton, Telluride, Eagle Pass, Lamy, a road crossing in Austin, Jack's Station. Each camera stands
+  beside the nearest track and looks along it. Far ground is not kept in memory, so each site has a stand-in sheet
+  made from `heightAt` (5 m near the track, 27 m beyond), shown only for its own picture. `setCullBypass` in
+  `gfx/cull.js` lets that picture draw things hidden for being far from the player; hidden distant trains near the
+  site are shown for it. The room's own walls are left out of the picture (a screen in its own picture is a GL
+  feedback loop).
+  Walls: the D&S map with every train on it, the map of every line with every train, the radio log, the schedule,
+  the yard tracks and sidings. All redrawn from the live dispatcher while someone is near.
+- **Hologram table**: 660 m of downtown Austin at 1:213 in light: 370 building footprints at their real heights
+  (from `BLOCKERS`), the rails as dots (from `railsNear`), and every train that is really there as bars that move.
+- **Gold grand prix car** on a turning stand on the front lawn (`buildF1Car`, every part gold).
+- **Jack's jet** now stands in its hangar (it was out at the gate), and a saved game can no longer move it to
+  another field when it loads.
+- **Little railway**: the Home loop now swells outward where the real main line runs far from its middle, and its
+  stops are the real main-line stations at their real bearings (Bandera, Cactus Flats, Eagle Pass, Rio Verde,
+  Telluride, Durango, Austin). The Mountain line is named as the D&S (Durango at the foot, Jack's, Rockwood,
+  Cascade, Needleton at the switchbacks, Silverton at the top). Wherever it runs over a paved walk or drive it has a
+  plank crossing with crossbucks (three places). It is checked at build time against full-size track: none within
+  3 m at its own height.
+- Tested: all twelve cameras shot (about 17 ms each here) and looked at; maps, radio, schedule drawn from live data;
+  hologram built (370 buildings, 2,813 rail dots, 3 cars at the time); the little trains for 2,000 s on the new loop
+  with no jump, no edge over 12 %; three crossings found, no full-size track hit.
+- Not tested: frame rate in the room on a slow computer; night. The Silverton screen shows mostly pale town ground.
+  Jack reported he "couldn't see the plane or gold train": both draw here; the jet's move to the hangar and the
+  saved-game fix are the only causes found.
+
+## v42: no switchbacks, rails on the cameras, automatic doors
+
+- **Mountain line** (`jackrail.js`): the four switchbacks are gone (Jack asked). It is one run of 599 m at 10 %:
+  from Silverton halt (now west of the front walk) it slants west down the hillside, traced from the land's own
+  slope, makes a half-circle on the valley floor and comes back east beside the big railway to a little platform
+  at the west end of Jack's Station, with four steps up onto the big platform. Nine switches remain on the layout.
+- **Work-room cameras**: the game lays rails and ties only near the player, so far cameras saw a plain brown bed
+  ("brown but no track"). Each camera's stand-in now has its own rails, ties and bed as instanced boxes on every
+  track within 190 m (130 to 2,627 three-metre steps per site). Camera view shortened to 420 m: with a 1,300 m view
+  twelve cameras sent enough of far-off cities to the graphics card to crash the test browser.
+  `setTrackLodPins` was added to `track.js` and then not used (keeping real track detail at twelve places cost too
+  much memory); it is harmless and left in.
+- **Automatic doors**: glass leaves at the front and back doorways slide apart within 5 m of the player and close.
+- Tested: mountain edge no steeper than 10 %, never more than 0.1 m off the ground, Shunter there and back for
+  800 s with no jump; all twelve cameras shot and looked at (rails in each); doors seen open; the foot seen.
+- Not tested: memory on Jack's computer with the work room in use (the test browser crashed three times before the
+  view was shortened, and held after); night.
+
+## v44: the live site becomes the base again; loading memory, planes, terminals, cable car, controllers, harbor freight
+
+**Where this starts.** By 29 November the live site (tcnm-railway.vercel.app) had moved well past v42: tag mode, train
+physics, time warp, backpack, phone, luggage, luxury expresses, new road cars and light planes, ground cover, night
+lights, rain and snow, cascaded shadows, and more, none of it in the repo and none of it in this log. Branch
+`live-base` is v42 with a copy of the live site (taken 29 Nov) laid over it; this log keeps both histories. v43 (wet
+streets, branch `realism-overhaul`, never pushed) is **not** in this line: the live rain code (`gfx/precip.js`) replaced
+what it hooked into. The real train and company names on the luxury trains stay: the owner's decision (family game).
+
+- **Loading no longer sends the whole world to the graphics card** (`src/main.js`, "Warming up the graphics card").
+  The warm-up drew every object once with nothing left out, which uploaded about 0.8 GB of shapes and 1.3 GB of
+  pictures in one frame. The live site crashed the test browser at that step every time. It now calls
+  `renderer.compile()`: shaders are made ready, models and pictures go up as they first come into view.
+- **Terminals are lazy again** (`src/bigairports.js`). `updateWithProps(dt)` wrapped `update(dt, viewer)` and dropped
+  `viewer`, so with no viewer every big terminal was built on the first frame and never hidden. It passes it on now.
+- **Planes no longer stop in the air** (`advanceFlight`, `poseFlightPlaneSmooth` in `src/main.js`). An arrival that had
+  to wait for the runway was held at the approach fix at speed 0: a plane hanging still, for up to 53 s in the test.
+  It now flies level circles to the left from that point (about 20 s each, flown higher on the far side where the
+  land is high), finishes the circle it is on when cleared, and carries on.
+- **Planes no longer go under the ground.** Flight paths are smooth curves through a few points, and the curve dipped
+  before the climb: up to 7.5 m under the runway for every airliner on its take-off run, 25 m for light planes at
+  San Antonio Field, Sardy Field and Jack's Airport, and through a hill in flight on Houston to Spaceport (35 m).
+  The wheels are now never lower than the ground, and once clear of the runway a plane keeps a margin (up to 30 m)
+  over the land under it and just ahead, eased in.
+- **The Alpine Tram is a cable car** (`src/alpinetram.js`, rewritten). It was five boxes sliding 1 m above the ground
+  in a straight line with no track, through whatever was there; its `update` was never called, so it never moved, and
+  its "Press E" did nothing. Now: two stations, 15 steel towers (17 to 53 m) placed on the high points of the land,
+  two cables, five cabins that go round. Towers are moved off railways and out of buildings, and raised until the
+  cabins clear the ground, rails and roofs by 9 m (`report` on the returned object has the numbers). E at a station
+  takes you to the other one. The stations stand past the end of each terminal's curb (Telluride's +z end, Aspen's
+  -z end): from anywhere beside a terminal the straight line to the other airport crosses that airport's own runway.
+- **Airport controllers are people** (`src/controllers.js`): the shared rig at real size in a high-visibility top.
+  They were 3 m figures of ten boxes. Their `update` was never called either; it is now (both airport modules).
+- **Harbor Freight Train** (`src/harborfreight.js`): `buildRoadDiesel` with the cab at the end and three
+  `buildFlatCar` container cars, in the same teal and orange. It was 24 stacked boxes.
+- **Tested:** `node --check` on every changed file. Loads in the test browser in about 33 s with no console errors
+  (the live site crashes there). A five-place tour (Austin, Austin-Bergstrom, the Telluride tram station, Houston,
+  Jack's Mansion) with no error and no crash. All 32 planes run for 9 game minutes without drawing: none still in the
+  air for 3 s, none more than 0.8 m under the ground, 16 holding circles flown. Looked at in pictures: a tram tower
+  and the line over a railway, both stations, a controller beside the player, the harbor freight in the model lab.
+- **Not tested:** on a real graphics card or a tablet; a holding circle watched in a picture; riding a plane through a
+  hold; the cabins seen moving (only placed); night; the first sight of a big object after loading (it now uploads
+  then, which may cost a short hitch). The tram line crosses the line of each runway about 800 m and 1,100 m past its
+  end at 20 to 40 m up: a landing plane could pass through the cable. The stations are a 300 m walk from the
+  terminal doors. The test browser still crashed sometimes when standing near Telluride Regional before the
+  terminal fix; after it, three visits held.
+- **Found and not fixed (needs the owner):**
+  1. **Jack's Airport (`jacks`, x -3950 z -3329) stands on Telluride Regional's apron.** Its centre is 225 m inside
+     the hub's apron box and both are levelled at y 16. About 950 m of the little railway `jacksrail.js` runs across
+     the hub's airfield. A search found level, clear sites about 2.1 km from the Sky Mansion (for example x -4400
+     z -3900, or x -2500 z -3300); none nearer.
+  2. **`jacksrail.js` crosses full-size track on the level in two places** (near x -4103 z -2251 and x -3793
+     z -2335), with no crossing, and has one step of 44 % where it meets a levelled pad.
+  3. `jacksrail.js` (Sky Mansion) and `jackrail.js` (Jack's Mansion, v39) are different railways with nearly the
+     same name.
+  4. The second container on every `buildFlatCar` container car is always blue.
+
+## v45: Jack's Airport moved off Telluride Regional; the Sky Mansion's little railway bridges the big line
+
+- **Jack's Airport** (`JACKS_AIRPORT_AT` in `src/route.js`, the one place its position is written) moved from
+  x -3950 z -3329 to **x -2500 z -3300**, 2.1 km south-east of the Sky Mansion. At the old place its centre was 225 m
+  inside Telluride Regional's apron and the two fields were levelled into each other. The new ground is level (4 m of
+  relief over the pad), 753 m from Telluride Regional's field, 500 m from any railway, 700 m from any other airfield,
+  with no building on it. The airfield entry, the level pad, the teleport and the little railway all read that one
+  constant. The Sky Mansion is ringed by full-size track, and no clear site is nearer.
+- **The little railway at the Sky Mansion** (`src/jacksrail.js`) is re-laid to the new airport: 5.4 km. It crossed
+  full-size track on the level twice with nothing there. Wherever it meets a full-size line it now climbs at 4 % to
+  6.5 m over the rails on a 44 m girder bridge with two piers (two bridges, near x -3556 z -2387 and x -3059
+  z -2432). Heights are evened out so nothing is steeper than 5 % (one step was 44 %). The loop round the airport is
+  216 m in radius, not 200: the hangar's back wall stands at exactly 200 m and the line ran inside it for 40 m.
+  The returned object has a `report` (length, bridges, steepest).
+- **Tested:** loads with no console errors. Walking the whole little line every 2 m against the finished world: no
+  full-size track within 3 m at less than 5.5 m below it (nine samples pass over, at the two bridges), none of it on
+  a big airport's field (nearest 126 m), none inside a building, steepest 5.6 %. A bridge, the new airport and
+  Telluride Regional's terminal looked at in pictures. Five-place tour with no error. Planes for 9 game minutes: none
+  still in the air, none under the ground, none within 58 m of the Alpine Tram's cable (22 holding circles flown).
+- **Not tested:** driving a little train round the loop (they stand until someone drives them; four were placed and sat
+  0.7 m or less off the ground); night; a real graphics card.
+- **Known:** under each bridge the game also builds its own full-size timber trestle bents beside the girder bridge,
+  so the bridge is part steel and part timber. The little line is still a full "terrain track", so the land is graded
+  for it 22 m wide like a real railway, including the ramps to the bridges. The Alpine Tram stations are still a
+  300 m walk from the terminal doors. `node --check` on a `.js` file here does not catch module syntax errors (it
+  passed a doubled comma in an import that stopped the game loading): copy to `.mjs` first, or load the game.
+
+## v46: Houston, step 1 of the airport rebuild: twenty gates, Concourse B, the Skyway
+
+The owner's airport plan is long (see "Asked for, not built yet" in `docs/PROJECT-NOTES.md`). Houston is being done
+in full first; this is its layout.
+
+- **Twenty gates** (`gatePlan` in `src/bigairports.js`). Terminal A has ten (A1 to A10), 48 m apart, for aeroplanes up
+  to 45 m in span. **Concourse B** (`src/concourse.js`, new) is a satellite 552 m long standing on the apron between
+  the terminal and the taxiway, gates on the taxiway side: eight narrow (B2 to B9) and a wide one at each end (B1,
+  B10) for the big jets. Every other big airport keeps its six gates through the same code (`plan.gates`).
+  Each gate has `maxSpan`; `freeGate` in `main.js` asks `gateFits`, so a wide jet never takes a narrow gate.
+- **Taxi routes** (`taxiIn` / `taxiOut` on the airport, used by `buildAirlinerPath`). Aeroplanes went in a straight
+  line between runway and gate; with Concourse B in the way they now use a cross taxiway at z -320 and the lane
+  behind Concourse B (x 303). New paving and yellow lines for all of it.
+- **The Skyway** (`src/skyway.js`, new): an elevated people mover from a station outside Terminal A's glass (a new
+  door at the middle of the concourse, a short glass link) to a station in the middle of Concourse B. The guideway
+  is 13.5 m up so aeroplanes taxi under it. Each station has two levels joined by an escalator you walk up and a
+  lift (E), a bay for the car with platforms either side behind glass screens that shut when the car is away.
+  The car runs every half minute; E on the platform boards it, and you step out by yourself at the other end.
+  It replaces a platform, five slabs on the curb road and two white boxes that never moved.
+- **Upper floors are INTERIOR zones, not walkables** (`addInterior`): a walkable lifts everyone under it to its
+  height. Zones that only touch leave a crack you fall through; they overlap a little. Amenities can now carry `y`
+  (only offered on that floor) and `use(ctx)` (their own action), and a ride's `board` may carry `y`.
+- **Flying aeroplanes stay above airport buildings** (`obstacleTop`). The test found light planes landing at
+  Galveston Field coming in through Houston's Terminal A at 4 to 13 m: the two fields are 590 m apart.
+- **Tested:** loads with no console errors. Both escalators walked up and down by the game's own floor function
+  (0.3 to 14.3 m and back), lobby stays at 0.3 under the platform. A ride taken from Terminal A: boarded, carried,
+  set down on the platform at 14.3 m. All aeroplanes for 6 to 9 game minutes, three runs: none inside Concourse B,
+  a Skyway pier or the terminal, no wide jet at a narrow gate, none still in the air or under the ground. Looked at
+  in pictures: the airport from above, the apron lane with the Skyway over it, Concourse B inside and out, a station
+  lobby, both platforms with the car in.
+- **Not tested:** walked by hand with the keys; the camera inside the stations; boarding an aeroplane at a B gate;
+  an aeroplane watched taxiing the new route in a picture (only its positions were checked); night; frame rate.
+- **Known:** San Antonio International (624 m away) and Galveston Field (590 m) are too close to Houston: San
+  Antonio's terminal roof shows at the edge of Houston's apron. Airports need spreading out before any is made
+  larger. Aeroplanes still turn round on the spot at the gate (no push-back). Concourse B's shop bays hold planters
+  and benches until the shops are built. The city sign on Terminal A's glass moved 72 m along to clear the Skyway.
+
+## v47: Houston, step 2: eleven stores with a cart and a checkout; the backpack by slot number
+
+- **Stores** (`src/shop.js`, new; placed in Concourse B's bays by `src/concourse.js`). Eleven open-fronted shops along
+  the back of Concourse B, nearest the Skyway first: F1 Hobby Shop (ten mini grand prix cars, the real car model at
+  1:14, free), Paddock Club (team shirts and caps), Pit Wall Memorabilia, Whistle Stop (trains), Jetway Models
+  (aeroplanes), Poster Gallery, Page & Platform (books), RC Raceway, Target, Runway News, and the Card Desk. 10 to 16
+  things each, 149 in all. Each has a lit sign, one long shelf with every product on a riser over a price rail, two
+  shelves of stock above, a counter with a till, an apple-shaped pay pad and a clerk.
+- **Buying.** E in front of a product puts it in the cart (a list shows top right). E at the counter opens the
+  checkout: the list (✕ takes a thing out), the total, a promo box, and how to pay: coins, Apple Pay, or any credit
+  card you own. Every way spends coins, or nothing with the promo code on. Walk out without paying and the things go
+  back on the shelf. What you buy goes into the backpack. Each thing bought is a point (`tcnm_points`), for rewards.
+- **Promo code:** any code beginning BONO now works (it was exactly "bono").
+- **Train shop:** fifteen trains, at most ten in a cart. The train in front of you is built from the real train at
+  small scale and stood on the stand over the shelf. Buying one that is locked unlocks it; every one gives a model.
+- **Credit cards** (Card Desk): five team cards, three train cards, six airline cards. A card in the backpack or on
+  the item bar appears as a way to pay at every checkout.
+- **Backpack** (`src/backpack.js`, rewritten): 1 opens it, type a slot 1 to 100. A full slot shows the thing and E
+  takes it out into your hand; an empty slot takes what you are holding with E. It is remembered between visits
+  (`tcnm_backpack`). The old one forgot everything on reload and its "grab" did nothing.
+- **Time check.** Measured at six places (the game's own work for a frame without drawing, and what one frame draws):
+  Austin street 14.8 ms / 1,804 draw calls; Austin's big airport 10.0 ms / 725; Houston Terminal A 14.7 ms / 684;
+  Concourse B at the shops 10.6 ms / 491; Houston apron 11.2 ms / 629. The stores first cost 780 draw calls
+  (Terminal A was 1,504): every product on show is now baked into one mesh per store and every price is on one
+  strip, which brought Houston under Austin's airport. Times are from a two-core test machine with no graphics
+  card: use them to compare places, not as frame rates.
+- **Tested:** loads with no console errors. By script: three shirts into the cart, paid with coins (500 to 425), in
+  the backpack; a card bought with Apple Pay and owned; BONO16 typed at the checkout makes a 120-coin train free;
+  the backpack box opened with 1, a cola taken out of slot 1 and put back. Looked at in pictures: the Paddock
+  Club, the hobby shop's shelf, the train shop with a train on its stand.
+- **Not tested:** by hand with the keys and mouse; the checkout panel on a touch screen; the cart list beside the
+  game's other panels; what the held things look like in the hand; night.
+- **Known:** the stores are only in Concourse B. Terminal A still has its older shops (E gives a free thing). Posters
+  are a rolled tube, not a picture. The lower shop level (lift, slide, escalator), Walmart, the Tesla booth and the
+  model layouts are not built. Rewards only count points so far.
+
+## v48: the real 2026 grid at the circuit; every airport sells its own trains, planes and grand prix cars; the fan zone rebuilt as stalls
+
+Asked for on 30 Nov 2026: different trains, planes and F1 cars for sale at different airports; the cars at COTA to
+be the real cars with their real names, liveries and drivers, and to be for sale, with classics (mainly Ferrari,
+and Ayrton Senna's cars); then, mid-work: more to do at COTA, clearer where to buy shirts, every booth selling
+models and die-cast (mostly things you can only get there), and custom hats that say F1.
+
+- **The grid** (`src/cotarace.js`): `TEAMS` is now the eleven real teams of 2026 with `car` (the car's name) and
+  `drivers` ([name, three-letter code, number]); `DRIVERS` is made from it (22). From the FIA entry list:
+  McLaren MCL40 (Norris 1, Piastri 81), Ferrari SF-26 (Leclerc 16, Hamilton 44), Red Bull RB22 (Verstappen 3,
+  Hadjar 6), Mercedes W17 (Russell 63, Antonelli 12), Aston Martin AMR26 (Alonso 14, Stroll 18), Williams FW48
+  (Albon 23, Sainz 55), Alpine A526 (Gasly 10, Colapinto 43), Haas VF-26 (Ocon 31, Bearman 87), Racing Bulls
+  VCARB 03 (Lawson 30, Lindblad 41), Audi R26 (Hulkenberg 27, Bortoleto 5), Cadillac MAC-26 (Perez 11, Bottas 77).
+  A new season is an edit to that one table. Liveries are each team's two main colours on the game's car model
+  (three paint layouts): the right colours, not sponsor-for-sponsor copies.
+- **T Racing** (Houston's own team) is no longer in `TEAMS`: `T_RACING` is exported beside it and Houston's fan zone
+  and airport show car use that. The airports' show cars pick teams by name, not by position in the list.
+- **The circuit for eleven teams** (`src/cota.js`): eleven garages in the same 480 m pit building (`GPITCH`), pit
+  boxes and grid slots for 22, the garage signs say team and car ("ASTON MARTIN · AMR26"), the timing board lists
+  22. `checkClear()` reports nothing too near the track. `cotaFx.at(a, n)` added for checks.
+- **What every airport sells** (`src/shop.js`): three lists, `CARS`, `TRAINS`, `JETS`, and each store picks from
+  them by key, so the same car bought in Austin or Aspen is the same thing in the backpack.
+  - Cars: the 22 cars of the grid (40 coins) by real name and driver, and 31 classics (80 to 150): fourteen
+    Ferraris from the 156 of 1961 to the SF-25 (F2004, F2002, F1-2000, SF-23, SF90, SF70H, F2007, F138, 412 T2,
+    641, 126C2, 312T), seven of Senna's cars (McLaren MP4/4, MP4/5B, MP4/6, Lotus 97T, 99T, Toleman TG184,
+    Williams FW16) and ten others. Each has its driver's number on it.
+  - `HUB_STORES`: Austin has four stores (COTA Grid Garage: all 22; Scuderia Classics: the Ferraris; a train shop;
+    a plane shop), San Antonio, Telluride and Aspen three each (cars, trains, planes), all with different stock.
+    Houston's train and plane shops have their own selection and a twelfth store, Legends Garage (Senna's cars,
+    Cadillac and Haas, some Ferraris). 41 trains are for sale across the five airports.
+  - The stores at the other four airports stand along the airside wall north of the old shops (`terminal.js`
+    takes `stores` and `buildStore`).
+- **The fan zone** (`src/cota.js`, the block that starts at `FZ`): the eleven team stands were blank boxes with the
+  counter turned the wrong way (a bar sticking out of the front). They are now open booths: back wall, roof,
+  counter, a sign with team and car, someone serving. Each sells that team's race-day shirt, pit cap, flag, both
+  drivers' 1:43 die-cast cars and both drivers' mini helmets. `stall()` builds any of them.
+  - **SHIRTS & HATS**: the old black box is a proper shop with a sign on posts above the roof that can be read
+    from across the plaza, and RACE SHIRTS next door. Ten hats: four F1 caps with F1 on the front in raised
+    letters, an F1 bucket hat, two cowboy hats, three more caps. Eight shirts. The free Lights Out shirt is still
+    handed over at the left end of the hat counter.
+  - Tents: Die-Cast Garage (ten classics at 1:43), Track Souvenirs (tyres, flags, a kerb piece...), Trophies &
+    Toys, the Autograph Tent (a free signed photo of a driver you do not have yet, 22 to collect), the Pit Stop
+    Challenge (E four times; under 2.5 s wins 10 coins and, the first time, Pit Crew Gloves) and Reaction Lights
+    (press E when the lights go out; under 450 ms wins 10 coins and, the first time, a medal). The four food
+    trucks each sell three things.
+  - 135 things to buy in the fan zone, none of them sold at the airports. `cotaFx.amenities` is offered by
+    main.js's E prompt within 320 m of the plaza; the cart and checkout are the airports' own.
+  - Nothing new is a floor: walls and counters are blockers only, and every prompt point is at the plaza's one
+    level (checked: all 158 at the same height).
+- **Time check and what it found.**
+  - Arriving at the circuit, every frame took about 70 ms of game work for many seconds (65 ms in v47 too). The
+    cause was the far ground: two whole terrain tiles were built EVERY frame, and a tile (6,400 points) takes 100
+    to 200 ms there. Tiles are now worked out a few milliseconds a frame (`beginTile` / `stepTile` /
+    `finishTile` in `world.js`; 10 ms while many wait, 4 ms otherwise). The ground under you is still built at
+    once. Same place, same measure: 25 ms, and 10 ms once the ring is filled.
+  - Terminals were built for every big airport within 2.4 km; from the start point that was three at once, with
+    nobody at any of them. Now 1.9 km (one). 
+  - The car models on the stores' shelves were a dozen meshes each (Austin's two car stores: 600 draw calls). Their
+    painted parts are baked into one mesh per store (`productBaker`).
+  - Measured: fan zone 25 ms / 242 draw calls; Austin terminal at the stores 9.5 ms / 852; Houston Concourse B
+    12 ms / 342. (A two-core test machine with no graphics card: compare places, do not read as frame rates.)
+- **Tested:** loads with no console errors. Fifteen minutes of racing with 22 cars: lights, pit stops, overtakes,
+  two retirements, no errors. Bought by script with coins: Leclerc's SF-26, the F2004 and the Tesla train in
+  Austin; an F1 cap and Leclerc's die-cast at the circuit; three autographs; the pit stop game paid out. Houston's
+  earlier store test and the plane traffic check pass. Looked at in pictures: garages, grid, the Austin and Aspen
+  stores, the hat counter, a team stand, a tent, a food truck.
+- **Not tested:** by hand with keys and mouse; Reaction Lights beyond a jump start (it needs real waiting);
+  San Antonio's stores in a picture; night. **Telluride's terminal could only be photographed once**: with three
+  terminals built at the start the test browser ran out of memory there (it did in v47 too); with the 1.9 km
+  change it loads.
+- **Known:** the middle of the plaza is still open paving. Hats and shirts are things you hold and keep, not
+  clothes that change how you look (only the free Lights Out shirt does that). Classic cars use the same body
+  shape as today's cars in their old colours. Austin's terminal draws 852 calls, most of it the older shops.
+
+## v49: Aspen's airport moved off the mesa; the Snowmass Railway, a little train up to Aspen
+
+Asked for on 30 Nov 2026: move Aspen's airport away from Aspen, with "a train that takes inspo from the Lego set
+train that runs up and down from there", small and cosy, that you can walk about in, and nothing like "the Houston
+train". He said afterwards that the Houston train he did not like is the **Skyway people mover**.
+
+- **The airport** (`src/route.js`, `PUBLIC_AIRPORTS` and `FLAT_PADS`): Aspen Mountain Regional moved from
+  x -1300 z 2070 (y 72, on a pad that made a mesa against the town's south edge) to x -1300 **z 3500, y 14**, on the
+  open plain 1.4 km further south. Nothing else was at the new site (checked: no rails, flat ground at 12 to 14 m).
+  The old pad is gone, so the land south of the town now falls to the plain as it does on the other sides.
+  The cable car to Aspen follows the airport by itself (its ends come from the airport's position).
+- **The Snowmass Railway** (`src/aspenline.js`, new): a "dog bone": two tracks 8 m apart with a turning loop
+  (30 m radius) at each end, 3.9 km round, so a train keeps going round and never backs up. From the mesa by Aspen
+  (rail at 72.6 m) down to the airport (14.9 m): 58 m, steepest 4.4 %, one slow S on the way. It runs down the east
+  side of the airport 60 m outside the levelled field and 100 m east of the cable car station; the bottom platform
+  is about 90 m from the terminal's front. The ground forms its own bank under the line (rails within 0.74 m of the
+  ground everywhere), so there are no trestles.
+  - An island platform between the two tracks at each end, on 105 m of level track: timber deck, yellow edges, a
+    red-roofed shelter, a bench, lamps, name boards (ASPEN, ASPEN AIRPORT).
+  - **Two trains** (`src/main.js`, by the Pecos ore train): a small 2-4-0 steam engine (No. 1 green with a red
+    cab, No. 2 blue with a yellow cab, red wheels, brass domes), a short tender, and three 8.6 m wooden coaches in
+    red, blue (the snack car) and yellow, with open end platforms. The coaches are the walk-through kind
+    (`interior`), so you can go in, walk the aisle and step across to the next car. 43 m long, 8 m/s (18 mph),
+    30 s at each platform. One starts at each end.
+  - It is on the map (green line).
+- **Tested:** loads with no console errors. Measured on the built track: 3,924 m, steepest 4.4 %, tightest curve
+  29 m. Five game minutes: each train ran 2 km, stopped 30 s at the right platform, stayed 1.9 km apart, did not
+  derail. Planes and the cable car check pass with the airport in its new place. Looked at in pictures: the top
+  end by Aspen, the middle of the climb, the bottom loop by the terminal, both platforms with a train.
+- **Not tested:** boarding and walking through the coaches by hand (the coaches are the same builder as the
+  walk-through wooden coaches elsewhere); a full lap; night. The test browser ran out of memory several times at
+  Aspen's airport when asked for more than one picture: one at a time works.
+- **Known:** the platforms' name boards are small. The top platform is about 200 m from Aspen's own station, across
+  open ground with no path yet. The bank the line climbs on is bare (no trees or snow of its own). Telluride's
+  airport has not been moved and its diesel train is not built.
+
+## v50: Telluride's airport moved south; the Telluride Airport Railway; the D&S townsfolk no longer drawn from everywhere
+
+- **The airport** (`src/route.js`): Telluride Regional moved from x -3800 z -3000 to **x -4000, z -4500**, yaw -1.5708
+  (runway east-west, terminal front facing north), on flat plain 3.3 km south of the town (it was 1.8 km). The
+  cable car between the two mountain airports follows it by itself (7.9 km now, 19 towers, lowest clearance 9 m).
+- **The Telluride Airport Railway** (`src/tellurideline.js`, new; same "dog bone" as Aspen's): 6.4 km round, steepest
+  3.3 %, tightest curve 30 m. From an island platform in front of the terminal it runs north up the plain, crosses
+  **over** the Utah main line on a timber trestle (10.5 m above its rails; `TRESTLES` in `route.js`), passes 290 m
+  west of the Sky Mansion's little railway and 125 m south of the Durango & Silverton, and ends at a platform
+  240 m south of Telluride. It crosses no other track (checked along the whole line) and no road.
+  - Stops in the order asked for: **Airport, Telluride, Durango Halt (on the way back), Airport.** Durango Halt is
+    below the hill the Durango yard stands on, about 1 km from Durango itself: the D&S, the yard and five other
+    lines lie between, so the train goes by Durango and does not go into it.
+  - Two trains: a D&S diesel (`buildDsDiesel`), two orange wooden coaches, the concession car and the open-air
+    car. All walk-through. 62 m, 11 m/s (25 mph), 30 s at each platform. Platforms are old-style: timber, shingle
+    shelter, lamp posts.
+- **Found by the time check: the D&S townsfolk.** Every person in the Durango & Silverton's towns was merged into
+  ONE mesh of 1.8 million triangles that asked never to be skipped, so it was drawn (with its shadow) from
+  everywhere in the world. They are now one mesh for each 300 m square, shown within 1.1 km (`dstowns.js`).
+  At Telluride's airport a frame drew 8.5 million triangles; now 3.1 million. This helps every place in the game.
+  A general guard at the end of loading (`main.js`) lets the camera skip any other giant mesh it is not facing.
+- Terminals are built within 1.5 km (was 1.9): at 1.9 the start point still built San Antonio's.
+- **Tested:** loads with no console errors. Fourteen game minutes: both trains made the stops in the right order,
+  30 s each, 2.8 km apart, no derailment. Planes and cable car check pass. Looked at in pictures: the trestle over
+  the Utah main, the Telluride platform with a train, Durango Halt, the airport platform with a train in front of
+  the terminal, and Silverton's street with its people still there.
+- **Not tested:** boarding and walking the coaches by hand; night; the walk from the Telluride platform into town
+  (240 m, across the D&S and the Utah line, no path or footbridge yet).
+- **Known:** Telluride's airport still draws about 2,070 separate things a frame (Aspen's 330): not yet looked
+  into. Silverton's people alone are 700,000 triangles when you are there. An old levelled pad at x -4100 z -2300
+  (y 54, labelled Telluride Regional in `FLAT_PADS`) is left as it was: the new line runs in a cutting across it.
+
+## v51: train cars more than 2 km away are not drawn
+
+Michael (1 Dec): "find out the problem and fix it", taken to mean the last thing left open in v50: Telluride's
+airport drew about 2,070 separate things a frame against Aspen's 330.
+
+- **The cause** (counted call by call for one frame): not the airport. From its platform you look north at the
+  Durango yard and Telluride, 2.7 km away, and every car of every train standing there was drawn. A train's meshes
+  were exempt from the "too far to see" rule in `gfx/cull.js`, and a yard of trains is hundreds of meshes: about
+  1,100 of the frame's 1,964 draw calls were cars one or two pixels high.
+- **The fix** (`gfx/cull.js` `registerFarCar` / `updateFarCars`, called from `Train.addToScene`): a car is not drawn
+  beyond 2,000 m and comes back at 1,790 m. It is judged by where its group is this frame and only while the
+  group is in the scene, so the old reason for the exemption (a car lifted into another train being judged by
+  where it used to stand) does not apply. It uses the same private "too far" flag as everything else, so game
+  code that shows and hides cars, and the work-room cameras (which bypass it), are untouched.
+- **Measured at Telluride's airport platform:** 1,964 draw calls to 877; 3.1 million triangles to 2.2 million.
+- **Tested:** standing far from every line, 79 of 82 trains are flagged far and their meshes report hidden;
+  standing beside one, it is not flagged and none of its meshes is hidden. The Durango yard seen from 200 m in a
+  picture still has its trains. Loads with no console errors.
+- **Not tested:** by hand; night (a far train's headlight glow is a separate thing and was not looked at).
+- **Known:** Jack's Mansion's work room and little railway (about 60 calls) are also drawn from 2.7 km: left alone.
+
+## v52: footpaths from the two top platforms into Telluride and Aspen; D&S townsfolk shown within 750 m
+
+Michael (1 Dec): "fix the problems that need fixing". Taken as the open items from v49 to v51 that were real gaps.
+
+- **`src/footpath.js`** (new): `buildFootpath(scene, a, b, { toA, toB, bend })` lays a 2.2 m gravel path on the drawn
+  ground between two points, puts timber boards down wherever it crosses a railway, and stands a finger post at each end.
+- **Telluride:** from the east end of the Airport Railway's platform up to Telluride's own station, 275 m, climbing
+  23 m, boards over the lines it crosses (4 board sections). Posts: "TELLURIDE 300 m" and "AIRPORT RAILWAY".
+- **Aspen:** from the north end of the Snowmass Railway's top platform to Aspen's station, 205 m (7 board sections:
+  it goes through the turning loop and over Aspen's own track). Posts: "ASPEN 200 m" and "AIRPORT RAILWAY".
+- **D&S townsfolk** are now shown within 750 m (was 1.1 km): Silverton's alone are 700,000 triangles.
+- **Tested:** loads with no console errors; both paths looked at in pictures, end to end.
+- **Not tested:** walked by hand. **Known:** the Telluride path's steepest few metres are very steep (it goes
+  straight up a railway bank); it is draped on the ground, not graded. No footbridges.
+- **Not fixable from here:** GitHub (the old repo is archived; see PROJECT-NOTES).
+
+## Merge: v44 to v52 brought into `jacktompkins0-droid/tcnm-railway` `main` (1 December 2026)
+
+The live game's code now lives in **`jacktompkins0-droid/tcnm-railway`** (the old `techno-tnb` repo is archived).
+
+- The v52 zip was built on this repo's commit `3225911` (the BONO promo code). It was committed on top of that as
+  branch `v52-from-live`, then merged into `main` so nothing Grok added afterwards is lost: flight booking with
+  ETAs and missable departures (`phone.js`, `main.js`), vehicles no longer floating on hills (`cars.js`, `track.js`),
+  underground levels at the big airports and the spawn outside the landside doors (`bigairports.js`), solid floors
+  at the construction site, golf clubhouse and karting track.
+- **Conflicts, and how they were settled:**
+  - `src/bigairports.js`: kept both, our `pts` helper and Grok's spawn point `TERM.BX + 10`.
+  - `src/dstowns.js`: Grok's "startup crash fix" (`194b747`) had replaced the whole file with an empty stub, so the
+    live game had **no Durango depot, halts or Silverton**. Took v52's file, which does the same townsfolk speed-up
+    (local groups, shown within 750 m) and returns `{ sites, setNight }` as before. Callers (`durango.js`) unchanged.
+- **Tested:** every changed file passes a module syntax check; the game loads in 24 s with no console errors and runs
+  30 frames; with drawing off, standing at Durango (about 17,000 objects, towns present) and at Aspen's airport runs
+  with no errors.
+- **Not tested / known:** the test browser (software graphics) runs out of memory at random points on every build,
+  the unmerged v52 zip and Grok's `main` included; Telluride's airport was not reached in the merged build for that
+  reason. Grok's new features were not played by hand.

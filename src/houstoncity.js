@@ -10,7 +10,7 @@ import { buildTower, buildBlock, groundMaterial, GROUND_TILE } from './gfx/city.
 import { buildSpeedElectric, buildSpeedCar } from './gfx/speedtrain.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { makeRig, dressRig } from './gfx/human.js';
-import { TEAMS } from './cotarace.js';
+import { T_RACING } from './cotarace.js';
 import { addLamp } from './gfx/nightlights.js';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
 import { heightAt, meshHeightAt, addBlocker } from './world.js';
@@ -171,7 +171,7 @@ export function buildHoustonDowntown(scene) {
   placeTram();
 
   // ---- the T Racing fan zone ----
-  const tm = TEAMS.find((t) => t.name === 'T Racing') || TEAMS[TEAMS.length - 1], SIL = tm.c[0], RED = tm.c[1];
+  const tm = T_RACING, SIL = tm.c[0], RED = tm.c[1];
   const fy = gy(fcx, fcz) + 0.1;
   group.add(patch(fx0, fz0, fx1, fz1, 'paving', 0.09, 0x8f8c88));
   { // the show car on a round stand in the middle

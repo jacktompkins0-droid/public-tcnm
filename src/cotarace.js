@@ -17,25 +17,26 @@
 
 const VTOP = 91, ALAT = 31, BRAKE = 40, ACC = 13.5, PIT_V = 22, LANE_V = 3.2;
 const STEP = 2;                                   // metres between samples of the circuit
+// The grid is the real one: the eleven teams of the 2026 season, their cars' names, their colours and their drivers
+// with their own numbers (the owner's choice, 30 Nov 2026: "the same livery and name as the real F1 cars and same
+// drivers"). From the FIA entry list for 2026. A new season means editing this one table.
+//   c: base colour and accent; style: which of the three paint layouts (gfx/f1car.js); helmet: the first driver's helmet
 export const TEAMS = [
-  // c: base colour and accent; style: which of the three paint layouts (gfx/f1car.js); helmet: the drivers' helmets
-  { name: 'Rosso Veloce', c: [0xb8121c, 0xf2f2f2], style: 0, helmet: 0xf5d000 },
-  { name: 'Argento GP', c: [0xb9bfc7, 0x00a19b], style: 1, helmet: 0x101214 },
-  { name: 'Aurora Racing', c: [0x16224f, 0xe63b2e], style: 2, helmet: 0xf5d000 },
-  { name: 'Arancia Motorsport', c: [0xff7a00, 0x1a1a1c], style: 1, helmet: 0x29a8e0 },
-  { name: 'Verde Corse', c: [0x0b5e45, 0xc9d400], style: 0, helmet: 0xf2f2f2 },
-  { name: 'Lone Star Racing', c: [0xf2f2f2, 0xbf0a30], style: 2, helmet: 0x16224f },
-  { name: 'Hill Country GP', c: [0x5a2f8f, 0xf0f0f0], style: 1, helmet: 0xff7a00 },
-  { name: 'Comet Racing', c: [0x161616, 0xffd400], style: 0, helmet: 0xffd400 },
-  { name: 'Bluebonnet Racing', c: [0x2a5bd7, 0xf2f2f2], style: 2, helmet: 0xe63b2e },
-  { name: 'T Racing', c: [0xc4c9cf, 0xd4141e], style: 2, helmet: 0xd4141e },   // Houston's team: silver and red
+  { name: 'McLaren', car: 'MCL40', c: [0xff8000, 0x17181b], style: 1, helmet: 0xd9e021, drivers: [['Lando Norris', 'NOR', 1], ['Oscar Piastri', 'PIA', 81]] },
+  { name: 'Ferrari', car: 'SF-26', c: [0xdc0000, 0xf4f4f4], style: 0, helmet: 0xdc0000, drivers: [['Charles Leclerc', 'LEC', 16], ['Lewis Hamilton', 'HAM', 44]] },
+  { name: 'Red Bull', car: 'RB22', c: [0x1e2a5a, 0xdb0a40], style: 2, helmet: 0x1e2a5a, drivers: [['Max Verstappen', 'VER', 3], ['Isack Hadjar', 'HAD', 6]] },
+  { name: 'Mercedes', car: 'W17', c: [0xc8ccd0, 0x00a19b], style: 1, helmet: 0x101214, drivers: [['George Russell', 'RUS', 63], ['Kimi Antonelli', 'ANT', 12]] },
+  { name: 'Aston Martin', car: 'AMR26', c: [0x00594f, 0xcedc00], style: 0, helmet: 0x0090ff, drivers: [['Fernando Alonso', 'ALO', 14], ['Lance Stroll', 'STR', 18]] },
+  { name: 'Williams', car: 'FW48', c: [0x0a3fb5, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Alex Albon', 'ALB', 23], ['Carlos Sainz', 'SAI', 55]] },
+  { name: 'Alpine', car: 'A526', c: [0x0090ff, 0xff87bc], style: 1, helmet: 0xff87bc, drivers: [['Pierre Gasly', 'GAS', 10], ['Franco Colapinto', 'COL', 43]] },
+  { name: 'Haas', car: 'VF-26', c: [0xf2f2f2, 0xe6002b], style: 2, helmet: 0xe6002b, drivers: [['Esteban Ocon', 'OCO', 31], ['Oliver Bearman', 'BEA', 87]] },
+  { name: 'Racing Bulls', car: 'VCARB 03', c: [0xf4f4f4, 0x1634cb], style: 0, helmet: 0x1634cb, drivers: [['Liam Lawson', 'LAW', 30], ['Arvid Lindblad', 'LIN', 41]] },
+  { name: 'Audi', car: 'R26', c: [0xb9bfc7, 0xf50537], style: 1, helmet: 0xf2f2f2, drivers: [['Nico Hulkenberg', 'HUL', 27], ['Gabriel Bortoleto', 'BOR', 5]] },
+  { name: 'Cadillac', car: 'MAC-26', c: [0x17181b, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Sergio Perez', 'PER', 11], ['Valtteri Bottas', 'BOT', 77]] },
 ];
-export const DRIVERS = [
-  ['Tomás Rivera', 'RIV'], ['Lena Vogel', 'VOG'], ['Kai Lindqvist', 'LIN'], ['Ruby Castell', 'CAS'], ['Mateo Cruz', 'CRU'],
-  ['Felix Brandt', 'BRA'], ['Aya Mori', 'MOR'], ['Noah Whitfield', 'WHI'], ['Jules Fontaine', 'FON'], ['Sam Okafor', 'OKA'],
-  ['Jake Holloway', 'HOL'], ['Diego Salas', 'SAL'], ['Hana Ito', 'ITO'], ['Oliver Graves', 'GRA'], ['Leo Marchetti', 'MAR'],
-  ['Zoe Hartmann', 'HAR'], ['Caleb Dunn', 'DUN'], ['Ivan Sokol', 'SOK'], ['Rafael Ortiz', 'ORT'], ['Finn Gallagher', 'GAL'],
-];
+// Houston's own team (the owner's invention): silver and red. It has the fan zone downtown and the airport's show car.
+export const T_RACING = { name: 'T Racing', car: 'TR-26', c: [0xc4c9cf, 0xd4141e], style: 2, helmet: 0xd4141e };
+export const DRIVERS = TEAMS.flatMap((t) => t.drivers);
 const TYRES = {
   S: { name: 'soft', grip: 1.0, wear: 0.24, col: '#e8322b' },
   M: { name: 'medium', grip: 0.988, wear: 0.16, col: '#f2c12e' },
@@ -94,8 +95,8 @@ export function createRace(track, opts = {}) {
 
   // ---- the cars ----
   let rng = mulberry(opts.seed ?? 7);
-  const cars = DRIVERS.map(([name, code], i) => ({
-    name, code, teamIndex: Math.floor(i / 2), team: TEAMS[Math.floor(i / 2)].name, colors: TEAMS[Math.floor(i / 2)].c, num: [16, 55, 44, 63, 1, 11, 4, 81, 14, 18, 23, 2, 10, 31, 27, 20, 77, 24, 22, 3][i],
+  const cars = DRIVERS.map(([name, code, num], i) => ({
+    name, code, teamIndex: Math.floor(i / 2), team: TEAMS[Math.floor(i / 2)].name, colors: TEAMS[Math.floor(i / 2)].c, num,
     x: 0, y: 0, z: 0, yaw: 0, steer: 0, wheel: 0,
   }));
   const R = { cars, corners, laps: LAPS, L, events: [], state: 'grid', timer: 0, lights: 0, flag: 'green', vsc: 0, clock: 0, lap: 0, podium: null, raceNo: 0, profile: V, curvature: K };

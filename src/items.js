@@ -11,7 +11,7 @@ const HALF = Math.PI / 2;
 // little wheels along both sides of a toy (z positions), axle across x
 const toyWheels = (zs, r, y, x, color = 0x17181b) => zs.flatMap((z) => [-1, 1].map((s) => ({ geo: CY(r, r, 0.03, 12), color, x: s * x, y, z, rz: HALF })));
 // a toy jet: body along z, nose +z
-const toyJet = (body, tail, engines = 2) => () => bodyMesh([
+export const toyJet = (body, tail, engines = 2) => () => bodyMesh([
   { geo: CY(0.07, 0.07, 0.62, 14), color: body, y: 0.3, rx: HALF },
   { geo: new THREE.SphereGeometry(0.07, 14, 10), color: body, y: 0.3, z: 0.31, sz: 1.9 },
   { geo: new THREE.ConeGeometry(0.07, 0.22, 14), color: body, y: 0.315, z: -0.42, rx: -HALF },

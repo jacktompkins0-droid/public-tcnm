@@ -22,7 +22,7 @@ const TERRAZZO = 0xd8d4cc, CARPET = 0x51617a, WOOD = 0xb8875a, SEAT = 0x2c5f8f, 
 
 // ---------------------------------------------------------------- signs (cached canvas textures)
 const texCache = new Map();
-function signTex(text, bg, fg, w = 1024, h = 160, font = 'bold 96px "Segoe UI", Verdana, sans-serif', sub = null) {
+export function signTex(text, bg, fg, w = 1024, h = 160, font = 'bold 96px "Segoe UI", Verdana, sans-serif', sub = null) {
   const key = [text, bg, fg, w, h, font, sub].join('|');
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -38,7 +38,7 @@ function signTex(text, bg, fg, w = 1024, h = 160, font = 'bold 96px "Segoe UI", 
   texCache.set(key, t);
   return t;
 }
-function sign(group, text, bg, fg, w, h, x, y, z, ry, { lit = false, font, sub, px } = {}) {
+export function sign(group, text, bg, fg, w, h, x, y, z, ry, { lit = false, font, sub, px } = {}) {
   const tex = signTex(text, bg, fg, px || 1024, Math.max(64, Math.round((px || 1024) * h / w)), font, sub);
   const mat = lit ? new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }) : new THREE.MeshLambertMaterial({ map: tex });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
@@ -72,7 +72,7 @@ export function shirtPrintTex(kind, text, sub) {
 }
 
 // a line of boxes between two points (for struts, rails and jet-bridge tunnels)
-function between(parts, a, b, w, h, color) {
+export function between(parts, a, b, w, h, color) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz);
   const ry = Math.atan2(dx, dz), rx = -Math.atan2(dy, Math.hypot(dx, dz));
   const g = B(w, h, len);
@@ -162,6 +162,7 @@ export function buildTerminal(o) {
   const blockers = [], walkables = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (AX + BX) / 2;
+  const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
 
   // ---- floor: polished terrazzo with darker bands; carpet in the gate lounges ----
   box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
@@ -210,7 +211,7 @@ export function buildTerminal(o) {
     box(0.3, 0.5, len, DSTEEL, x, FLOOR + 0.25, 0);
   };
   const doorZ = gatesZ.map((gz) => gz - 8);
-  facade(AX, doorZ.map((z) => [z - 1.6, z + 1.6, 2.9]), -1);                                    // airside: a door to each jet bridge
+  facade(AX, [...doorZ.map((z) => [z - 1.6, z + 1.6, 2.9]), ...(o.extraDoors || [])], -1);                                    // airside: a door to each jet bridge
   const entrances = [-150, -96, 44, 100, 156];
   facade(BX, entrances.map((z) => [z - 2.4, z + 2.4, 3.0]), 1);                                // landside: sliding-door entrances
   for (const z of entrances) for (const s of [-1, 1]) { box(0.25, 3.0, 0.12, CHROME, BX, FLOOR + 1.5, z + s * 2.4); box(0.08, 2.8, 1.15, 0x8fb5c8, BX + 0.25, FLOOR + 1.45, z + s * 1.2); }   // door frames, doors slid open
@@ -403,6 +404,9 @@ export function buildTerminal(o) {
   shop(-24, -14, 'NEWS & BOOKS', 0x2b2f36, '#ffffff', 'news', '📰 Press E — newsstand', (ins, zc) => {
     for (let k = 0; k < 3; k++) box(0.5, 2.0, 2.4, WOOD, ins(8.4), FLOOR + 1.0, zc - 3 + k * 3);
   });
+  // the stores with a cart and a checkout (shop.js), along the same wall north of the old shops: o.stores, 16 m each
+  // (o.buildStore is shop.js's builder, handed in because shop.js already imports this file)
+  const stores = (o.stores || []).map((def, k) => o.buildStore(def, { x0: SX - 5.7, x1: SX - 0.15, z0: 94 + k * 17, z1: 110 + k * 17 }, { group, P, box, block, lights, ceil, glass }));
   // food court: counters along the wall with lit menus, tables and chairs in front
   [['TACOS', 0xe8432f], ['PIZZA', 0x2e7d46], ['BURGERS', 0xd9811a], ['COFFEE', 0x6b4a2c]].forEach(([n, c], k) => {
     const zc = -30 - k * 7;
@@ -572,13 +576,13 @@ export function buildTerminal(o) {
     // the gate desk with its screen, and the sign over the door
     box(1.2, 1.05, 3.2, 0xe8e6e1, AX + 3.4, FLOOR + 0.53, dz + 4.2); box(1.25, 0.05, 3.25, 0x2b2f36, AX + 3.4, FLOOR + 1.08, dz + 4.2);
     box(0.1, 2.6, 0.1, DSTEEL, AX + 3.4, FLOOR + 2.4, dz + 5.6); box(0.08, 1.2, 2.0, 0x10161c, AX + 3.45, FLOOR + 3.9, dz + 5.6);
-    sign(group, 'GATE ' + (gi + 1), '#10161c', '#ffd23b', 1.9, 0.9, AX + 3.4, FLOOR + 4.05, dz + 5.6, Math.PI / 2, { lit: true });
-    sign(group, 'GATE ' + (gi + 1), '#f2c12e', '#1d2738', 3.0, 0.9, AX + 0.25, FLOOR + 3.5, dz, Math.PI / 2, { lit: true });
+    sign(group, 'GATE ' + GL(gi), '#10161c', '#ffd23b', 1.9, 0.9, AX + 3.4, FLOOR + 4.05, dz + 5.6, Math.PI / 2, { lit: true });
+    sign(group, 'GATE ' + GL(gi), '#f2c12e', '#1d2738', 3.0, 0.9, AX + 0.25, FLOOR + 3.5, dz, Math.PI / 2, { lit: true });
     block(AX + 3.4, dz + 4.2, 0.6, 1.6, FLOOR + 1.1);
     spots.gateDoors.push({ x: AX + 1.6, z: dz, gate: gi });
     // a big gate number hanging over the lounge
-    sign(group, String(gi + 1), '#f2c12e', '#1d2738', 1.6, 1.6, AX + 16, FLOOR + 7.5, gz, Math.PI / 2, { lit: true, px: 256 });
-    sign(group, String(gi + 1), '#f2c12e', '#1d2738', 1.6, 1.6, AX + 16, FLOOR + 7.5, gz, -Math.PI / 2, { lit: true, px: 256 });
+    sign(group, GL(gi), '#f2c12e', '#1d2738', 1.6, 1.6, AX + 16, FLOOR + 7.5, gz, Math.PI / 2, { lit: true, px: 256 });
+    sign(group, GL(gi), '#f2c12e', '#1d2738', 1.6, 1.6, AX + 16, FLOOR + 7.5, gz, -Math.PI / 2, { lit: true, px: 256 });
     box(0.06, 3, 0.06, DSTEEL, AX + 16, FLOOR + 9.8, gz);
     // charging posts and planters between the lounges
     box(0.35, 1.1, 0.35, 0x2b2f36, AX + 15.5, FLOOR + 0.55, gz + 16); lights.push({ geo: B(0.36, 0.06, 0.36), color: 0x3de0ff, x: AX + 15.5, y: FLOOR + 1.12, z: gz + 16 });
@@ -611,7 +615,7 @@ export function buildTerminal(o) {
     const legX = cabX + 4.5, legZ = cabZ - 1.0;
     for (const s of [-1, 1]) box(0.35, yCab + 0.2, 0.35, 0x8a8f96, legX, (yCab + 0.2) / 2, legZ + s * 1.0);
     box(0.6, 0.5, 2.6, 0xf2c12e, legX, 0.55, legZ); for (const s of [-1, 1]) P(CYL(0.42, 0.42, 0.35, 14), BLACK, legX, 0.42, legZ + s * 1.1, 0, 0, Math.PI / 2);
-    sign(group, 'GATE ' + (gatesZ.indexOf(gz) + 1), '#f2c12e', '#1d2738', 2.2, 0.7, rx + 7, yRot + 3.5, dz - 1.52, Math.PI, {});
+    sign(group, 'GATE ' + GL(gatesZ.indexOf(gz)), '#f2c12e', '#1d2738', 2.2, 0.7, rx + 7, yRot + 3.5, dz - 1.52, Math.PI, {});
     // a walkable floor up the fixed tunnel (in short steps)
     for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; walkables.push({ x: AX - (AX - rx - 2) * t, z: dz, hw: (AX - rx - 2) / 12 + 0.05, hl: 1.2, top: yIn + FLOOR + (yRot - yIn) * t }); }
     for (const s of [-1, 1]) block(AX - (AX - rx) / 2, dz + s * 1.5, (AX - rx) / 2, 0.15, yRot + 3.5);
@@ -720,6 +724,7 @@ export function buildTerminal(o) {
     }
   }
   return {
+    stores,
     group, blockers, walkables, spots, bridges, show, update,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },

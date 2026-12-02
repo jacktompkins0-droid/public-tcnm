@@ -1,6 +1,6 @@
 // train.js — train consists that follow the track, simple physics, smoke
 import * as THREE from 'three';
-import { showNow } from './gfx/cull.js';
+import { showNow, registerFarCar } from './gfx/cull.js';
 import { clamp, wrap } from './util.js';
 import { PHYS, consistSpec, Consist, bodyLean, curveSpeeds, roughness, ride } from './trainphysics.js';
 
@@ -367,6 +367,7 @@ export class Train {
       // standing a long way off a moment ago, and its place in the world is worked out only when it is drawn).
       car.group.traverse((o) => { if (o.isMesh) { o.__noCull = true; o.userData.noCull = true; } });
       showNow(car.group);
+      registerFarCar(car.group);          // …except more than 2 km off, where a car is a pixel or two (gfx/cull.js)
     }
   }
 

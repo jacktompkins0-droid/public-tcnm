@@ -82,10 +82,38 @@ function scan(scene) {
 // call once a frame with the camera's world position
 // a whole train (or anything else) is drawn again at once: clears the "too far" flag on every mesh under it
 export function showNow(root) {
-  root.traverse((o) => { if (o.isMesh && o.__far) o.__far = false; });
+  root.traverse((o) => { if (o.isMesh && o.__far) o.__far = false; if (o.__isFar) o.__isFar = false; });
+}
+
+// ---- whole trains, a very long way off ----
+// A train's meshes are never in the list above (see train.js). But a yard full of standing trains is hundreds of
+// separate meshes, and from 2.7 km away (Telluride's airport looking at the Durango yard) they were most of what a
+// frame drew: 1,960 draw calls, for cars a pixel or two high. A car registered here is not drawn beyond FAR_CAR
+// metres. It is judged by where its group IS this frame, and only while that group is really in the scene, so a
+// car lifted out and put into another train is never judged by where it used to stand.
+const FAR_CAR = 2000;
+const CARS = [];
+let carCursor = 0;
+export function registerFarCar(group) { if (!group.__farCar) { group.__farCar = true; group.__isFar = false; CARS.push(group); } }
+function setCarFar(group, far) {
+  group.__isFar = far;
+  group.traverse((o) => { if (!o.isMesh) return; if (!Object.getOwnPropertyDescriptor(o, 'visible') || !('__vis' in o)) adopt(o); o.__far = far; });
+}
+function updateFarCars(scene, cx, cy, cz) {
+  const n = CARS.length;
+  for (let k = Math.min(n, 60); k > 0; k--) {
+    carCursor = carCursor % n;
+    const g = CARS[carCursor++];
+    let top = g; while (top.parent) top = top.parent;
+    if (top !== scene) { if (g.__isFar) setCarFar(g, false); continue; }            // not in the world just now: drawn as soon as it is put back
+    const e = g.matrixWorld.elements, d = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz);
+    if (g.__isFar) { if (d < FAR_CAR / HYST) setCarFar(g, false); }
+    else if (d > FAR_CAR) setCarFar(g, true);
+  }
 }
 
 export function updateCulling(scene, cam, dt) {
+  if (CARS.length) updateFarCars(scene, cam.x, cam.y, cam.z);
   scanClock -= dt;
   if (scanClock <= 0) { scanClock = 2.5; scan(scene); }
   const n = LIST.length;

@@ -733,6 +733,11 @@ export const TUNNELS = [
 // Positions are chosen so each runway strip stays clear of tracks, stations,
 // towns, mesas, farms, and other airports. The strips are a third bigger than
 // the old 42×270 m fields. Bandera stays the old size: the Gold Tunnel runs under it.
+// Where Jack's Airport stands (its runway, its levelled pad, the far end of the little railway from the Sky Mansion).
+// It was at x -3950, z -3329: its centre 225 m inside Telluride Regional's apron, the two fields levelled into each
+// other, and 950 m of the little railway across the big airport. This is the nearest level ground that is 750 m
+// clear of Telluride Regional, 500 m from any railway and 700 m from any other airfield, with no building on it.
+export const JACKS_AIRPORT_AT = { x: -2500, z: -3300, y: 14 };
 export const AIRPORTS = [
   // SE of Fort Sentinel / SA city, clear of the mesa cluster + Hill Country loop
   { id: 'sa', name: 'San Antonio Field', x: 40, z: 780, yaw: 0.3 },
@@ -751,8 +756,8 @@ export const AIRPORTS = [
   { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1290, yaw: 0.4 },
   { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
   { id: 'spaceport', name: 'Spaceport Airfield', x: 40, z: 2500, yaw: 0 },
-  // private strip a mile due north of Jack's Sky Mansion
-  { id: 'jacks', name: "Jack's Airport", x: -3950, z: -3329, yaw: 0, earth: 230 },
+  // private strip 2.1 km south-east of Jack's Sky Mansion (JACKS_AIRPORT_AT below says why it is there)
+  { id: 'jacks', name: "Jack's Airport", x: JACKS_AIRPORT_AT.x, z: JACKS_AIRPORT_AT.z, yaw: 0, earth: 230 },
   // Jack's own field, in the valley north-east of Jack's Mansion: his jet only, and no ambient planes use it
   { id: 'jack', name: "Jack's Airfield", x: -6200, z: -1700, yaw: -Math.PI / 2, jet: 'jack', only: true, noTraffic: true },
 ];
@@ -779,8 +784,12 @@ export const PUBLIC_AIRPORTS = [
   { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
   { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
   { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
-  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -3800, z: -3000, yaw: 1.1,    y: 16.0 },   // south of town, clear of Jack's Airport
-  { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 2070,  yaw: 0.0,    y: 72.0 },
+  // (1 Dec 2026: moved from x -3800 z -3000 to the plain 3.3 km south of the town, runway east-west, terminal front
+  //  facing north. The Telluride Airport Railway, tellurideline.js, runs from its front up to Telluride.)
+  { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -4000, z: -4500, yaw: -1.5708, y: 16.0 },
+  // (30 Nov 2026: moved 1.4 km south, off the mesa and down onto the plain, at the owner's wish. It stood against the
+  //  town's south edge at z 2070, y 72. The little Snowmass Railway, aspenline.js, climbs from here up to Aspen.)
+  { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 3500,  yaw: 0.0,    y: 14.0 },
 ];
 
 // Junctions live at shared control points so routes line up exactly there.
@@ -1084,7 +1093,7 @@ export const FLAT_PADS = [
   { x: 3520, z: 700, r: 220, y: 2.0 },   // Austin–Bergstrom
   { x: 1250, z: 1450, r: 200, y: 7.5 },  // San Antonio International
   { x: -4100, z: -2300, r: 300, y: 54 }, // Telluride Regional — south of town, clear of the mine
-  { x: -1300, z: 2070, r: 420, y: 72 },  // Aspen Mountain Regional
+  { x: -1300, z: 3500, r: 420, y: 14 },  // Aspen Mountain Regional (moved south onto the plain, 30 Nov 2026)
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
   { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
@@ -1108,7 +1117,7 @@ export const FLAT_PADS = [
   { x: 1540, z: -560, r: 48, y: 2.4 },   // Cookie Factory — south of the fairgrounds
   { x: 7620, z: 4080, r: 280, y: 18 },  // Billings — street, grain elevator, horse pasture, depot
   // Jack's Airport. The flat middle covers the runway, hangar, terminal, and the little loop.
-  { x: -3950, z: -3329, r: 480, y: 16 },
+  { x: JACKS_AIRPORT_AT.x, z: JACKS_AIRPORT_AT.z, r: 480, y: JACKS_AIRPORT_AT.y },
 ];
 
 // lakes up in the northwoods — terrain dips under them, water on top
@@ -1160,6 +1169,7 @@ export const TRESTLES = [
   { x: 1305, z: -545, r: 50, depth: 5 },    // North Star river bridge (east)
   { x: 1080, z: -575, r: 50, depth: 5 },    // North Star river bridge (west)
   { x: -1928, z: -262, r: 40, depth: 8, floor: 24 },  // High Line over the Telluride return
+  { x: -4235, z: -2212, r: 45, depth: 9, floor: 32.4 },  // the Telluride Airport Railway over the Utah main line (tellurideline.js)
   // Galveston Bay causeways — keep the bay water under the bridges (suppress fill)
   { x: 3170, z: 1630, r: 65, depth: 5 },   // east causeway
   { x: 3150, z: 1735, r: 65, depth: 5 },

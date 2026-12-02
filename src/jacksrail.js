@@ -1,10 +1,17 @@
-// jacksrail.js — Jack's 1/8 scale railway.
-// A closed loop from the mansion, a mile north to Jack's Airport, around the
-// whole field, and back. The real trains are shrunk to 1/8 so you sit on them.
+// jacksrail.js — Jack's 1/8 scale railway at the Sky Mansion. (Not jackrail.js: that is the little railway at
+// Jack's Mansion on the Durango & Silverton.)
+// A closed loop: round the Sky Mansion, 2.1 km south-east to Jack's Airport, round the whole field, and back.
+// The real trains are shrunk to 1/8 so you sit on them.
+//
+// The Sky Mansion stands inside a ring of full-size railway, so both runs to the airport have to get across it.
+// They go OVER, on a girder bridge each: the little line climbs at 4 % to 6.5 m above the big rails and comes
+// down again. It used to cross them on the level at two places with nothing there. The line's heights are also
+// evened out so no step is steeper than 5 % (one was 44 %).
 import * as THREE from 'three';
 import { TrackTable } from './track.js';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable } from './world.js';
+import { heightAt, addWalkable, railsNear } from './world.js';
+import { JACKS_AIRPORT_AT } from './route.js';
 import { buildDaylightLoco, buildDaylightTender, buildDaylightCoach } from './stock5.js';
 import { buildAiroCar } from './stock.js';
 import { buildCharger } from './charger.js';
@@ -14,8 +21,8 @@ import { buildOreLoco } from './stock2.js';
 
 const SCALE = 1 / 8;
 const MX = -3950, MZ = -1720;
-const AX = -3950, AZ = -3329;
-const RM = 130, RA = 200;
+const AX = JACKS_AIRPORT_AT.x, AZ = JACKS_AIRPORT_AT.z;
+const RM = 130, RA = 216;   // (RA was 200: the back wall of the airport hangar stands at exactly 200 m, and the line ran along inside it)
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 function arc(cx, cz, r, a0, a1, n) {
@@ -130,7 +137,7 @@ function flatbed() {
   return { group, wheels, length: 12, bogieSpacing: 6.4, topY: 1.6 };
 }
 
-function platform(scene, x, z, title) {
+function platform(scene, x, z, title, yaw = 0) {
   const g = new THREE.Group();
   const deck = new THREE.Mesh(mergeParts([
     { geo: B(3.2, 0.28, 8), color: 0x8a5a32, y: 0.2 },
@@ -161,43 +168,107 @@ function platform(scene, x, z, title) {
   g.add(post);
   const y = heightAt(x, z);
   g.position.set(x, y, z);
+  g.rotation.y = yaw;
   scene.add(g);
-  addWalkable(x, z, 0, 1.6, 4, y + 0.36);
+  addWalkable(x, z, yaw, 1.6, 4, y + 0.36);
 }
 
+const CLEAR = 6.5;          // little rails this far above the big rails on a bridge (a full-size train is 4.7 m tall)
+const RAMP = 0.04;         // the climb up to a bridge
+const MAX_GRADE = 0.05;    // nowhere steeper than this
+const STEP = 10;           // metres between the points the line is laid through
+
 export function buildJacksRailway(scene) {
-  const west0 = [MX - RM, MZ];
-  const west1 = [AX - RA, AZ];
-  const east1 = [AX + RA, AZ];
-  const east0 = [MX + RM, MZ];
+  // ---- the route on the map: a circle round each end, joined by two straight runs ----
+  const d = Math.hypot(AX - MX, AZ - MZ), ux = (AX - MX) / d, uz = (AZ - MZ) / d, px = -uz, pz = ux;   // u: mansion to airport, p: to its left
+  const th = Math.atan2(uz, ux);
   const raw = chain([
-    arc(MX, MZ, RM, 0, Math.PI, 14),
-    line(west0[0], west0[1], west1[0], west1[1], 90),
-    arc(AX, AZ, RA, Math.PI, Math.PI * 2, 18),
-    line(east1[0], east1[1], east0[0], east0[1], 90),
+    arc(MX, MZ, RM, th + Math.PI / 2, th + Math.PI * 1.5, 26),                    // round the back of the mansion
+    line(MX - px * RM, MZ - pz * RM, AX - px * RA, AZ - pz * RA, STEP),           // out
+    arc(AX, AZ, RA, th - Math.PI / 2, th + Math.PI / 2, 40),                      // round the far side of the field
+    line(AX + px * RA, AZ + pz * RA, MX + px * RM, MZ + pz * RM, STEP),           // home
   ]);
   if (raw.length > 2) {
     const a = raw[0], b = raw[raw.length - 1];
     if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 3) raw.pop();
   }
-  const points = raw.map(([x, z]) => [x, heightAt(x, z) + 0.35, z]);
-  const table = new TrackTable(points, 4096);
+  const n = raw.length;
+  const dist = (i, j) => Math.hypot(raw[i][0] - raw[j][0], raw[i][1] - raw[j][1]);
+
+  // ---- heights: the land, a bridge over every full-size line, then no step steeper than MAX_GRADE ----
+  const y = raw.map(([x, z]) => heightAt(x, z) + 0.35);
+  const bridges = [];
+  for (let i = 0; i < n; i++) {
+    let hit = null;
+    for (const r of railsNear(raw[i][0], raw[i][1], STEP * 0.75)) if (!hit || r.d < hit.d) hit = r;
+    if (!hit) continue;
+    const last = bridges[bridges.length - 1];
+    if (last && i - last.i < 8) { if (hit.d < last.d) { last.i = i; last.d = hit.d; last.railY = hit.y; } continue; }
+    bridges.push({ i, d: hit.d, railY: hit.y });
+  }
+  for (const br of bridges) {                                                    // lift the line over: level for 20 m each side, then the ramps
+    const top = br.railY + CLEAR;
+    for (let k = -Math.ceil(240 / STEP); k <= Math.ceil(240 / STEP); k++) {
+      const i = ((br.i + k) % n + n) % n, away = Math.max(0, Math.abs(k) * STEP - 20);
+      y[i] = Math.max(y[i], top - away * RAMP);
+    }
+  }
+  for (let pass = 0; pass < 3; pass++) {                                         // fill the dips until every step is gentle (twice round the loop)
+    for (let k = 0; k < 2 * n; k++) { const i = k % n, j = (i + n - 1) % n; y[i] = Math.max(y[i], y[j] - MAX_GRADE * dist(i, j)); }
+    for (let k = 2 * n; k > 0; k--) { const i = k % n, j = (i + 1) % n; y[i] = Math.max(y[i], y[j] - MAX_GRADE * dist(i, j)); }
+  }
+  const points = raw.map(([x, z], i) => [x, y[i], z]);
+  const table = new TrackTable(points, 8192);
   const rails = new THREE.Group();
   const g = SCALE;
   rails.add(ribbon(table, 0, 1.75 * g, -0.05, 0.08, 0x6b5336));
   rails.add(ribbon(table, -0.45 * g, 0.07 * g, 0.02, 0.04, 0x8a8a92));
   rails.add(ribbon(table, 0.45 * g, 0.07 * g, 0.02, 0.04, 0x8a8a92));
   scene.add(rails);
-  platform(scene, MX + 6, MZ + RM + 4, "JACK'S RAILWAY");
-  platform(scene, AX + 6, AZ + RA + 4, "JACK'S AIRPORT");
+
+  // ---- the bridges: a plate-girder deck 44 m long on two concrete piers, clear of the big track's bed ----
+  const parts = [];
+  for (const br of bridges) {
+    const [bx, bz] = raw[br.i], j = (br.i + 1) % n, len = dist(br.i, j) || 1;
+    const tx = (raw[j][0] - bx) / len, tz = (raw[j][1] - bz) / len, yaw = Math.atan2(tx, tz);
+    const deckY = y[br.i] - 0.06, baseY = br.railY - 0.9;
+    const put = (geo, color, along, across, yy) => parts.push({ geo, color, x: bx + tx * along + tz * across, y: yy, z: bz + tz * along - tx * across, ry: yaw });
+    put(B(1.5, 0.12, 44), 0x4b4f55, 0, 0, deckY - 0.06);                          // deck plate
+    for (const s of [-1, 1]) {
+      put(B(0.14, 0.9, 44), 0x2f4a3a, 0, s * 0.82, deckY - 0.45);                 // plate girders, railway green
+      put(B(0.05, 0.05, 44), 0x2a2e33, 0, s * 0.82, deckY + 0.95);                // handrail
+      for (let a = -21; a <= 21; a += 3) put(B(0.05, 0.95, 0.05), 0x2a2e33, a, s * 0.82, deckY + 0.47);
+      for (let a = -20; a <= 20; a += 4) put(B(0.03, 0.8, 0.2), 0x243a2d, a, s * 0.9, deckY - 0.45);   // stiffeners on the girders
+    }
+    for (const a of [-11, 11]) {                                                  // piers, 11 m either side of the big track
+      const h = deckY - 0.9 - baseY;
+      put(B(1.9, h, 1.1), 0xb9b6ae, a, 0, baseY + h / 2);
+      put(B(2.3, 0.3, 1.5), 0xa9a69e, a, 0, deckY - 1.05);
+    }
+  }
+  if (parts.length) {
+    const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
+    m.castShadow = true; m.receiveShadow = true;
+    scene.add(m);
+  }
+
+  // platforms on the outside of each end circle, lying along the track there
+  const endYaw = Math.atan2(px, pz);
+  platform(scene, MX - ux * (RM + 4), MZ - uz * (RM + 4), "JACK'S RAILWAY", endYaw);
+  platform(scene, AX + ux * (RA + 4), AZ + uz * (RA + 4), "JACK'S AIRPORT", endYaw);
+
+  let steepest = 0, lowestOver = Infinity;
+  for (let i = 0; i < n; i++) steepest = Math.max(steepest, Math.abs(y[(i + 1) % n] - y[i]) / (dist(i, (i + 1) % n) || 1));
+  for (const br of bridges) lowestOver = Math.min(lowestOver, y[br.i] - br.railY);
+  const report = { length: Math.round(table.L), bridges: bridges.map((br) => ({ x: Math.round(raw[br.i][0]), z: Math.round(raw[br.i][1]), over: +(y[br.i] - br.railY).toFixed(1) })), steepest: +steepest.toFixed(3), lowestOver: +lowestOver.toFixed(1) };
 
   function spawn(placeConsist) {
     const opts = { maxAccel: 0.9, maxBrake: 1.8, maxSpeed: 11, couplerGap: 0.1 };
     const jobs = [
-      { name: 'Daylight Special', cars: () => [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach()].map(shrinkCar), at: [MX, MZ + RM] },
-      { name: 'Siemens Charger', cars: () => [buildCharger(), buildAiroCar()].map(shrinkCar), at: [AX + RA, AZ] },
-      { name: 'Amtrak Superliner', cars: () => [buildGenesis(), buildSuperliner()].map(shrinkCar), at: [AX, AZ - RA] },
-      { name: 'Shunter', cars: () => [buildOreLoco(), flatbed(), flatbed(), flatbed()].map(shrinkCar), at: [AX - RA, AZ] },
+      { name: 'Daylight Special', cars: () => [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach()].map(shrinkCar), at: [MX - ux * RM, MZ - uz * RM] },
+      { name: 'Siemens Charger', cars: () => [buildCharger(), buildAiroCar()].map(shrinkCar), at: [AX + px * RA, AZ + pz * RA] },
+      { name: 'Amtrak Superliner', cars: () => [buildGenesis(), buildSuperliner()].map(shrinkCar), at: [AX + ux * RA, AZ + uz * RA] },
+      { name: 'Shunter', cars: () => [buildOreLoco(), flatbed(), flatbed(), flatbed()].map(shrinkCar), at: [AX - px * RA, AZ - pz * RA] },
     ];
     for (const job of jobs) {
       const cars = job.cars();
@@ -211,5 +282,5 @@ export function buildJacksRailway(scene) {
       entry.train.v = 0;
     }
   }
-  return { table, spawn };
+  return { table, spawn, report };
 }

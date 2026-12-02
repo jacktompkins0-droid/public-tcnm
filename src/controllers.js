@@ -1,26 +1,22 @@
 // controllers.js — airport controllers who help airplanes, modeled like train dispatchers.
 // Stand near terminals/towers, offer flight help, idle animation.
 import * as THREE from 'three';
-import { mergeParts, PART_MAT } from './util.js';
-import { heightAt } from './world.js';
+import { meshHeightAt } from './world.js';
+import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 
-const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b], HAIR = [0x1a1a1e, 0x6b3a1e, 0x3a2a1c];
 
-function controllerMesh() {
-  const m = new THREE.Mesh(mergeParts([
-    { geo: B(0.32, 0.8, 0.36), color: 0x2a3a5a, y: 0.78 },                 // legs
-    { geo: B(0.84, 1.0, 0.46), color: 0x1a3a6a, y: 1.78 },                 // shirt
-    { geo: B(0.9, 0.55, 0.48), color: 0xf2c12e, y: 1.7 },                  // high-vis vest
-    { geo: B(0.7, 0.12, 0.5), color: 0xffffff, y: 1.95 },                  // reflective
-    { geo: B(0.26, 0.85, 0.3), color: 0x1a3a6a, x: -0.55, y: 1.7 },
-    { geo: B(0.26, 0.85, 0.3), color: 0x1a3a6a, x: 0.55, y: 1.7 },
-    { geo: B(0.58, 0.55, 0.55), color: 0xf0c49a, y: 2.55 },                // head
-    { geo: B(0.65, 0.18, 0.65), color: 0x2a2a30, y: 2.85 },                // cap
-    { geo: B(0.4, 0.3, 0.06), color: 0xead9b0, y: 1.9, z: 0.3, rx: -0.3 }, // clipboard
-    { geo: B(0.08, 0.5, 0.08), color: 0x5a5a62, y: 2.2, z: 0.15 },         // radio mic
-  ]), PART_MAT);
-  m.castShadow = true;
-  return m;
+// A controller is the shared person (gfx/human.js) at real size, in a high-visibility top and a dark cap.
+// It was a 3 m figure of ten boxes; AGENTS.md: never build a person from boxes.
+function controllerFigure(i) {
+  const rig = makeRig();
+  dressRig(rig, { shirt: 0xd8e021, pants: 0x232a3a, skin: SKIN[i % 4], hair: HAIR[i % 3], shoes: 0x1c1c20, hatStyle: 'cap', hatColor: 0x1d2433, shortSleeve: false });
+  rig.root.scale.setScalar(0.63 + (i % 3) * 0.015);
+  const g = new THREE.Group();
+  g.add(rig.root);
+  g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+  animateHuman(rig, { speed: 0 }, 0);
+  return { group: g, rig };
 }
 
 export function buildControllers(scene, airports, sideX = 48) {
@@ -32,15 +28,15 @@ export function buildControllers(scene, airports, sideX = 48) {
     const lx = sideX, lz = 8 + (i % 4) * 6;
     const wx = ap.x + lx * c + lz * s;
     const wz = ap.z - lx * s + lz * c;
-    const gy = heightAt(wx, wz);
+    const gy = meshHeightAt(wx, wz);
 
-    const mesh = controllerMesh();
-    mesh.position.set(wx, gy, wz);
-    mesh.rotation.y = yaw + Math.PI;
-    scene.add(mesh);
+    const fig = controllerFigure(i);
+    fig.group.position.set(wx, gy, wz);
+    fig.group.rotation.y = yaw + Math.PI;
+    scene.add(fig.group);
     controllers.push({
       name: ap.name || ap.city || 'Airport',
-      x: wx, z: wz, mesh, baseY: gy, phase: i * 1.3,
+      x: wx, z: wz, mesh: fig.group, rig: fig.rig, baseYaw: yaw + Math.PI, phase: i * 1.3,
       airport: ap,
     });
   });
@@ -70,8 +66,9 @@ export function buildControllers(scene, airports, sideX = 48) {
   function update(dt) {
     t += dt;
     for (const c of controllers) {
-      c.mesh.position.y = c.baseY + Math.abs(Math.sin(t * 1.05 + c.phase)) * 0.04;
-      c.mesh.rotation.y += Math.sin(t * 0.4 + c.phase) * 0.001;
+      if (!c.mesh.visible) continue;
+      animateHuman(c.rig, { speed: 0 }, dt);                               // stands and breathes
+      c.mesh.rotation.y = c.baseYaw + Math.sin(t * 0.4 + c.phase) * 0.35;  // looks about
     }
   }
 
