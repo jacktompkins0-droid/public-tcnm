@@ -15,8 +15,7 @@ import {
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
   WIMBERLEY_POINTS, UTAH_MAIN_POINTS, PACIFIC_POINTS, WYOMING_POINTS, MONTANA_POINTS, EAGLE_BYPASS_POINTS,
-  PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ,
-} from './route.js';
+  PUBLIC_AIRPORTS, RIVER_POINTS, ZONES, WORLD, clampPlayableXZ, JACKS_AIRPORT_AT } from './route.js';
 import {
   buildHudson, buildHudsonTender, buildHudsonCoach, buildHEBLoco, buildHEBReefer, buildProduceCar,
   buildYellowLoco, buildYellowCoach,
@@ -26,7 +25,10 @@ import { buildRedFreightLoco, buildRedHopper, buildTNLoco, buildTNCoalHopper, bu
 import { buildGreenLoco, buildGreenHopper } from './stock7.js';
 import { NEW_TRAIN_ROSTER, NY_SPECIAL_ROSTER, buildNySubwayCar } from './stock8.js';
 import { LUXURY_ROSTER } from './luxury.js';
-import { buildSnackCar, buildOldSnackCar, buildDSSnackCar } from './woodcoach.js';
+import { buildSnackCar, buildOldSnackCar, buildDSSnackCar, buildWoodCoach } from './woodcoach.js';
+import { buildSteamer, buildSteamTender } from './steamer.js';
+import { ASPEN_LINE_POINTS, ASPEN_LINE, buildAspenLine } from './aspenline.js';
+import { TELLURIDE_LINE_POINTS, TELLURIDE_LINE, buildTellurideLine } from './tellurideline.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
 import { buildCookieFactory } from './cookiefactory.js';
@@ -36,7 +38,9 @@ import {
   buildLegoLoco, buildLegoBrickCar, buildLegoCoach, buildLegoCaboose, buildLegoConsist,
 } from './legostock.js';
 import { buildAirports } from './airports.js';
-import { buildPublicAirports } from './bigairports.js';
+import { buildPublicAirports, setShopLabels } from './bigairports.js';
+import { installShopItems, createShopping, SHOP_ITEMS } from './shop.js';
+import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
 import { buildTelluride } from './telluride.js';
@@ -286,6 +290,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.3, 4800);
 
 const _v1 = new THREE.Vector3();
+const _v3 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
 
 // --- tracks: mains, branches, spurs, yards ---------------------------------------
@@ -321,6 +326,8 @@ const tableSilverton = dsLay.main;                                 // Durango & 
 const tableHeritage = rail(HERITAGE_POINTS, 30, 2048);                 // Telluride Heritage Railroad
 const tableNorthstar = rail(NORTHSTAR_POINTS);                         // North Star Loop
 const tablePecos = rail(PECOS_POINTS, 90);                             // Pecos Valley Railway (standalone)
+const tableAspenLine = rail(ASPEN_LINE_POINTS, 24, 4096);               // the Snowmass Railway: Aspen's airport up to Aspen (aspenline.js)
+const tableTellurideLine = rail(TELLURIDE_LINE_POINTS, 24, 8192);      // the Telluride Airport Railway (tellurideline.js)
 const tableGulf2 = rail(GULF2_POINTS, 90);                             // Houston–Galveston Railway (standalone)
 const tableTrolley = rail(TROLLEY_POINTS, 16, 2048);                   // Galveston Island Trolley
 const tableAspen = rail(ASPEN_POINTS, 80);                             // Aspen Snow Line (standalone)
@@ -837,7 +844,7 @@ const mtnRoadPlan = planMtnRoad(tableWB, [tableEB, tableShort, tableHigh, tableS
 initWorld([mtnRoadPlan.table, tableWB, tableEB, tableShort, tableHigh,
   tableWoods, tableSummit, tableCoast, tableSouth, tableTelluride, tableSilverton,
   ...Object.values(dsLay).filter((t) => t !== tableSilverton), tableHeritage,
-  tableNorthstar, tablePecos, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
+  tableNorthstar, tablePecos, tableAspenLine, tableTellurideLine, tableGulf2, tableTrolley, tableAspen, tableHouston2, tableArizona, tableArena, tableSpaceport,
   tableWimberley, tableUtahMain, tablePacific, tableWyoming, tableMontana, tableEagleBypass, aspenBranch.table,
   ...connectors.tables,
   ...spurs.map(s => s.table), ...yards.map(y => y.table), ...eagleYard.map(y => y.table),
@@ -986,7 +993,7 @@ function cotaBoard(show) {
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
   let html = `<div class="h"><span>🏁 COTA GRAND PRIX</span><span>${head}</span></div>`;
   if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
-  html += R.order().slice(0, 20).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
+  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
   const ev = R.events.slice(-2).map((e) => e.text).join('<br>');
   if (ev) html += `<div class="e">${ev}</div>`;
   cotaBoardEl.innerHTML = html;
@@ -1035,6 +1042,10 @@ buildBores(scene);   // lined walk-in tunnels that follow their track (world.js 
 // the standalone railways: the Heritage loop, Pecos Valley & the Grand Canyon Railway
 scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
+scene.add(buildTrackMeshes(tableAspenLine, { closed: true }));
+const aspenLineFx = buildAspenLine(scene);
+scene.add(buildTrackMeshes(tableTellurideLine, { closed: true }));
+const tellurideLineFx = buildTellurideLine(scene);
 // the Houston–Galveston Railway and the Galveston Island Trolley
 scene.add(buildTrackMeshes(tableGulf2, { closed: true }));
 scene.add(buildTrackMeshes(tableTrolley, { closed: true }));
@@ -1116,7 +1127,7 @@ const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null,
 const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
-const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
+const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
 roadsFx.tables.push(mtnRoadFx.table);          // you can drive it like any other road
 const carsFx = buildCars(scene, roadsFx.tables);
 // Phase 4: New York street grid + yellow cabs join the driveable car system
@@ -1777,6 +1788,8 @@ const hideUi = initHideUi();
     // the standalone short lines
     { pts: sample(tableHeritage, 0, tableHeritage.L, 15), color: 'rgba(255,200,120,0.5)', width: 1.5 },
     { pts: sample(tablePecos, 0, tablePecos.L, 20), color: 'rgba(255,170,110,0.5)', width: 1.5 },
+    { pts: sample(tableAspenLine, 0, tableAspenLine.L, 12), color: 'rgba(120,220,140,0.7)', width: 1.5 },
+    { pts: sample(tableTellurideLine, 0, tableTellurideLine.L, 14), color: 'rgba(242,190,90,0.75)', width: 1.5 },
     { pts: sample(tableArizona, 0, tableArizona.L, 20), color: 'rgba(214,120,70,0.6)', width: 1.5 },
     { pts: sample(tableWyoming, 0, tableWyoming.L, 18), color: 'rgba(180,150,90,0.7)', width: 1.5 },
     { pts: sample(tableMontana, 0, tableMontana.L, 16), color: 'rgba(196,164,106,0.8)', width: 1.5 },
@@ -3275,6 +3288,8 @@ const unlocked = new Set(JSON.parse(localStorage.getItem('tcnm_unlocks') || '[]'
 const accessoriesUnlocked = new Set(JSON.parse(localStorage.getItem('tcnm_accessories') || '[]'));
 // free hats are always available
 for (const h of FREE_HAT_STYLES) accessoriesUnlocked.add(h);
+installShopItems(ITEM_CATALOG);   // everything the airport stores sell can be held and kept in the backpack
+reloadBackpack();
 // holdable inventory items (pickaxe, ores, …)
 // Drop unknown ids (e.g. removed catalog entries) so the bar never shows blanks.
 const inventory = (() => {
@@ -3762,7 +3777,7 @@ try { promoFree = localStorage.getItem('tcnm_promo') === 'bono'; } catch (e) { /
 function shopPrice(n) { return promoFree ? 0 : n; }
 function applyPromo(code) {
   const c = String(code || '').trim().toLowerCase();
-  if (c !== 'bono') { toast('That promo code does not work.', 3500); return; }
+  if (!c.startsWith('bono')) { toast('That promo code does not work.', 3500); return; }     // (any code that begins BONO)
   promoFree = true;
   try { localStorage.setItem('tcnm_promo', 'bono'); } catch (e) { /* this visit only */ }
   toast('🎟 Promo BONO is on. Every coin price in the shops is free.', 5500);
@@ -3789,6 +3804,55 @@ function buyItem(id) {
     toast(price ? `🎉 You bought the ${it.name}! It's at the Air Depot — tap 🛫 Hangar to send it.` : `🎉 The ${it.name} is yours, free with BONO! It's at the Air Depot.`, 6500);
   }
   openStore();   // re-render with the new owned/coin state
+}
+
+// ---- the airport stores (shop.js): the cart, the checkout, the backpack ----
+function dropItem(id) {                                    // out of your hand and off the item bar (it has gone into the backpack)
+  const i = inventory.indexOf(id);
+  if (i >= 0) inventory.splice(i, 1);
+  if (heldItemId === id) { heldItemId = null; player.setHeldItem(null, makeHeldItem); }
+  saveInventory(); refreshItemBar();
+}
+initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: dropItem, toast });
+const ownsItem = (id) => inventory.includes(id) || backpackHas(id);
+const shopping = createShopping({
+  toast, getCoins: () => coins, addCoins, promoOn: () => promoFree, applyPromo,
+  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  owns: ownsItem,
+  trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
+  buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
+});
+let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
+const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
+const shopItemLabel =   (item, st) => { shopLook = { item, st }; shopLookT = performance.now(); return `🛒 Press E — put ${item.emoji} ${item.name} in your cart (${shopping.tag(item)})`; };
+const shopTillLabel = (def) => (shopping.cart.length ? `🧾 Press E — pay for ${shopping.cart.length} thing${shopping.cart.length > 1 ? 's' : ''} at ${def.name}` : `🛍️ ${def.name} — press E`);
+setShopLabels(shopItemLabel, shopTillLabel);
+cotaFx.setShopLabels(shopItemLabel, shopTillLabel);      // the circuit's fan-zone stalls sell the same way
+// the train shop shows the very train you are looking at on its stand, built from the real train at small scale
+let shopTrain = null;
+function updateShops() {
+  if (shopping.cart.length && shopWhere && !shopping.open) {
+    player.worldPos(_v1);
+    if (Math.hypot(_v1.x - shopWhere.x, _v1.z - shopWhere.z) > shopWhere.r) shopping.leftStore();
+  }
+  const look = shopLook && performance.now() - shopLookT < 400 ? shopLook : null;
+  const want = look && look.item.train && look.st.standWorld ? look.item.train : null;
+  if (!want) { if (shopTrain && performance.now() - shopLookT > 20000) { scene.remove(shopTrain.g); shopTrain = null; } return; }
+  if (shopTrain && shopTrain.id === want) return;
+  if (shopTrain) scene.remove(shopTrain.g);
+  const def = ROSTER.find((r) => r.id === want), sw = look.st.standWorld;
+  const g = new THREE.Group();
+  if (def) {
+    let cars = []; try { cars = def.make(); } catch (e) { cars = []; }
+    let len = 0; for (const c of cars) len += c.length + 0.6;
+    let z = len / 2;
+    for (const c of cars) { c.group.position.set(0, 0, z - c.length / 2); z -= c.length + 0.6; g.add(c.group); }
+    const k = Math.min(sw.len / Math.max(len, 1), 1 / 16);
+    g.scale.setScalar(k); g.position.set(sw.x, sw.y, sw.z); g.rotation.y = sw.yaw;
+    g.traverse((o) => { o.userData.noCull = true; });
+  }
+  scene.add(g);
+  shopTrain = { id: want, g };
 }
 
 function previewBrass(id) {
@@ -5284,6 +5348,52 @@ const shadowMetroDef = {
     def: { id: 'pecosore', name: 'Pecos Valley Ore', desc: 'Badlands short line', color: '#b05c38', cruise: 9 },
   });
 }
+// the Snowmass Railway: two little bright trains going round between Aspen's airport and Aspen (aspenline.js). A
+// small steam engine and three short wooden coaches with open end platforms: you can walk the whole train.
+for (const [k, look] of [{ boiler: 0x1f9a4a, cab: 0xc8102e, tender: 0xc8102e, number: '1' }, { boiler: 0x0055bf, cab: 0xf2c12e, tender: 0xf2c12e, number: '2' }].entries()) {
+  const engine = buildSteamer({
+    length: 8.2, bogieSpacing: 4.6, rB: 0.72, yB: 2.1, zSmoke: 3.1, zCab: -2.2, cabLen: 1.8, fireLen: 1.3,
+    drivers: { r: 0.6, zs: [-1.2, 0.25], main: 1 }, lead: { r: 0.32, zs: [2.45] },
+    stack: 'capped', domes: [{ z: 1.5, r: 0.3, h: 0.4, brass: true }, { z: 0.1, r: 0.34, h: 0.46, brass: true }],
+    headlight: 'round', pilot: 'cow', gear: false, colors: { boiler: look.boiler, cab: look.cab, wheels: 'red' }, number: look.number,
+  });
+  const tender = buildSteamTender({ length: 4.6, bogieSpacing: 2.6, color: look.tender, stripe: [0xf2c12e, 1.7, 1.78], load: 'coal', number: look.number, height: 2.4 });
+  const coach = (color, number, kind) => buildWoodCoach({ length: 8.6, bogieSpacing: 5.6, color, roof: 0x2a2c30, number, ...(kind ? { kind } : {}) });
+  const cars = [engine, tender, coach(0xc8102e, look.number + '1'), coach(0x0055bf, look.number + '2', 'snack'), coach(0xf2c12e, look.number + '3')];
+  const train = new Train('Snowmass Railway No. ' + look.number, tableAspenLine, cars, 20, { maxSpeed: 10, maxAccel: 0.5, maxBrake: 1.4 });
+  const off = (st, sd) => tableAspenLine.closestS(st.x - st.uz * 4 * sd, st.z + st.ux * 4 * sd);
+  const stops = [
+    { name: 'Aspen', s: off(ASPEN_LINE.top, 1) + train.length / 2 },                  // on the track going down
+    { name: 'Aspen Airport', s: off(ASPEN_LINE.bottom, -1) + train.length / 2 },      // on the track going up, after the loop
+  ];
+  train.sFront = ((stops[k].s - 30) % tableAspenLine.L + tableAspenLine.L) % tableAspenLine.L;      // one starts at each end
+  train.place();
+  train.addToScene(scene);
+  trains.push({
+    train, controller: new NpcController(train, stops, { cruise: 8, dwell: 30 }), permanent: true,
+    def: { id: 'snowmass' + look.number, name: 'Snowmass Railway No. ' + look.number, desc: 'The little train from Aspen\'s airport up to Aspen', color: '#1f9a4a', cruise: 8 },
+  });
+}
+// the Telluride Airport Railway: two trains in Durango & Silverton colours behind a diesel, round and round between
+// the airport and Telluride (tellurideline.js). Airport, Telluride, Durango Halt on the way back, Airport.
+for (const k of [0, 1]) {
+  const cars = [buildDsDiesel(k ? '103' : '102'), buildDSCoach(), buildDSSnackCar(), buildDSOpenAir(), buildDSCoach()];
+  const name = 'Telluride Airport Railway No. ' + (k + 1);
+  const train = new Train(name, tableTellurideLine, cars, 20, { maxSpeed: 13, maxAccel: 0.5, maxBrake: 1.4 });
+  const L = tableTellurideLine.L, off = (st, sd) => tableTellurideLine.closestS(st.x - st.uz * 4 * sd, st.z + st.ux * 4 * sd);
+  const stops = [
+    { name: 'Telluride Airport', s: off(TELLURIDE_LINE.airport, 1) + train.length / 2 },      // on the track going up
+    { name: 'Telluride', s: off(TELLURIDE_LINE.telluride, 1) + train.length / 2 },
+    { name: 'Durango Halt', s: off(TELLURIDE_LINE.durango, -1) + train.length / 2 },          // on the track coming back
+  ];
+  train.sFront = ((stops[k].s - 30) % L + L) % L;
+  train.place();
+  train.addToScene(scene);
+  trains.push({
+    train, controller: new NpcController(train, stops, { cruise: 11, dwell: 30 }), permanent: true,
+    def: { id: 'tellairport' + (k + 1), name, desc: 'Diesel and wooden coaches from Telluride\'s airport up to Telluride', color: '#d9911e', cruise: 11 },
+  });
+}
 // one mine train on each tunnel: Colorado, the woods, the south, and the Ozarks
 for (const ln of arkansasFx.lines) {
   const cars = [buildOreLoco(), buildOreHopper(0), buildOreHopper(1)];
@@ -5680,7 +5790,10 @@ function freeGate(hubId, self) {
     const taken = airliners.some(a => a !== self && (
       (a.phase === 'park' && a.atId === hubId && a.gateIdx === g) ||
       (a.phase === 'fly' && a.toId === hubId && a.destGateIdx === g)));
-    if (!taken) return g;
+    if (taken) continue;
+    const info = bigAirportsFx.byId[hubId];
+    if (self && self.plane && info.gateFits && !info.gateFits(g, self.plane)) continue;   // too wide for this gate
+    return g;
   }
   return -1;
 }
@@ -5708,7 +5821,9 @@ function parkAirliner(f, hubId) {
 }
 
 // airliner ops path: gate → runway → climb → high cruise → approach → gate
-function buildAirlinerPath(plane, fromId, toId, gate) {
+// idx (optional) = { from: the gate it leaves, to: the gate it is going to }: where an airport gives a taxi route
+// for a gate (taxiOut / taxiIn in bigairports.js), the aeroplane follows it and does not cut across the apron.
+function buildAirlinerPath(plane, fromId, toId, gate, idx = {}) {
   const a = bigAirportsFx.byId[fromId], b = bigAirportsFx.byId[toId];
   const aL = Math.hypot(a.runEnd.x - a.runStart.x, a.runEnd.z - a.runStart.z);
   const adx = (a.runEnd.x - a.runStart.x) / aL, adz = (a.runEnd.z - a.runStart.z) / aL;
@@ -5723,19 +5838,25 @@ function buildAirlinerPath(plane, fromId, toId, gate) {
   const mountainous = cruiseY > top + 301;
   const baseClimb = Math.max(a.y + 70, heightAt(cox, coz) + 50, mountainous ? cruiseY - 110 : 0);
   const baseFinal = Math.max(b.y + 95, heightAt(ffx, ffz) + 50, mountainous ? cruiseY - 110 : 0);
+  const taxiOut = (a.taxiOut && idx.from != null) ? a.taxiOut(idx.from) : [];
+  const taxiIn = (b.taxiIn && idx.to != null) ? b.taxiIn(idx.to) : [];
+  const THRESH = [a.runStart.x + adx * 6, a.y + 0.28, a.runStart.z + adz * 6];
+  const TOUCH = [b.runStart.x + bdx * 8, b.y + 0.28, b.runStart.z + bdz * 8], ROLL = [b.runStart.x + bdx * 92, b.y + 0.28, b.runStart.z + bdz * 92];
   const makePts = (lift) => {
     const cy = cruiseY + lift, cly = baseClimb + lift, fy = baseFinal + lift;
     return [
       [plane.position.x, a.y + 0.28, plane.position.z],
-      [a.runStart.x + adx * 6, a.y + 0.28, a.runStart.z + adz * 6],   // line up at the threshold
+      ...taxiOut.map((q) => [q.x, a.y + 0.28, q.z]),
+      THRESH,                                                       // line up at the threshold
       [a.runEnd.x, a.y + 1.4, a.runEnd.z],                          // rotate!
       [cox, cly, coz],
       [cox * 0.6 + ffx * 0.4, cy, coz * 0.6 + ffz * 0.4],
       [cox * 0.3 + ffx * 0.7, cy, coz * 0.3 + ffz * 0.7],
       [ffx, fy, ffz],
       [b.runStart.x - bdx * 150, b.y + 12, b.runStart.z - bdz * 150],
-      [b.runStart.x + bdx * 8, b.y + 0.28, b.runStart.z + bdz * 8],   // touchdown
-      [b.runStart.x + bdx * 92, b.y + 0.28, b.runStart.z + bdz * 92], // roll out
+      TOUCH,                                                         // touchdown
+      ROLL,                                                          // roll out
+      ...taxiIn.map((q) => [q.x, b.y + 0.28, q.z]),
       [gate.x, b.y + 0.28, gate.z],                                  // taxi to the gate
     ];
   };
@@ -5745,11 +5866,11 @@ function buildAirlinerPath(plane, fromId, toId, gate) {
   return {
     path,
     marks: {
-      thresh: path.closestS(pts[1][0], pts[1][2]),
+      thresh: path.closestS(THRESH[0], THRESH[2]),
       rotate: path.closestS(a.runEnd.x, a.runEnd.z),
       final: path.closestS(ffx, ffz),
-      touch: path.closestS(pts[8][0], pts[8][2]),
-      roll: path.closestS(pts[9][0], pts[9][2]),
+      touch: path.closestS(TOUCH[0], TOUCH[2]),
+      roll: path.closestS(ROLL[0], ROLL[2]),
     },
   };
 }
@@ -5767,7 +5888,7 @@ function launchAirliner(f) {
   f.held = false;
   f.destGateIdx = g;                                           // hold this gate for the whole flight
   const destGate = bigAirportsFx.byId[f.toId].gateSpot(g, f.plane);
-  const { path, marks } = buildAirlinerPath(f.plane, f.fromId, f.toId, destGate);
+  const { path, marks } = buildAirlinerPath(f.plane, f.fromId, f.toId, destGate, { from: f.gateIdx, to: g });
   f.path = path; f.marks = marks; f.s = 0; f.v = 0; f.phase = 'fly';
   f._depDone = false; f._arrDone = false; f._hdg = undefined;  // re-arm ATC + pose smoothing
 }
@@ -5793,7 +5914,9 @@ function launchAirliner(f) {
   const SKY = 12;
   for (let i = 0; i < SKY; i++) {
     const plane = bigAirportsFx.makeAirliner(n++);
-    const from = HUB_IDS[i % HUB_IDS.length];
+    let from = HUB_IDS[i % HUB_IDS.length];
+    // start it at a hub with a free gate it fits (a big jet does not fit Houston's narrow gates)
+    for (let k = 0; k < HUB_IDS.length; k++) { const h = HUB_IDS[(i + k) % HUB_IDS.length]; if (freeGate(h, { plane }) >= 0) { from = h; break; } }
     const f = { plane, role: 'sky', homeId: null, toId: otherHub(from), contrail: makeContrail() };
     parkAirliner(f, from);
     f.waitT = 1.2 + i * 1.6;       // stagger the first wave of departures
@@ -6784,6 +6907,7 @@ function boardRide(ride) {
     player.armL.rotation.x = -0.3; player.armR.rotation.x = -0.3;   // holding on
   }
   player.vel.set(0, 0, 0);
+  ride.justArrived = false;
   fairRide = { ride, mount };
   setMode('fairride');
   toast(`${ride.emoji} Riding the ${ride.name}! Hold on tight — press E to hop off.`, 6000);
@@ -6799,6 +6923,7 @@ function exitRide() {
   player.legL.rotation.x = 0; player.legR.rotation.x = 0;
   player.armL.rotation.x = 0; player.armR.rotation.x = 0;
   player.spawn(ride.board.x, ride.board.z + 2);
+  if (ride.board.y != null) player.group.position.y = ride.board.y;      // (a platform that is not on the ground: the Skyway's)
   player.vel.set(0, 0, 0);
   fairRide = null;
   setMode('walk');
@@ -7397,9 +7522,40 @@ function hangarHop(plane, toId) {
 // with the climb/descent, and the airframe BANKS into turns (roll ∝ turn rate).
 // All three angles are damped frame-to-frame so motion never snaps, and the
 // bank washes out to wings-level on the ground. Used by every autonomous flight.
+// How far the wheels sit above the ground on this path (0.28 m for an airliner, 0.6 m for a light plane):
+// read once from where the path starts, which is always a plane standing on its wheels.
+function pathGear(path) {
+  if (path._gear === undefined) { path.posAt(0, _v3); path._gear = clamp(_v3.y - heightAt(_v3.x, _v3.z), 0.2, 1.2); }
+  return path._gear;
+}
 function poseFlightPlaneSmooth(f, dt) {
   f.path.posAt(f.s, _v1);
   f.path.tanAt(f.s, _v2);
+  // HOLDING: an arrival that has to wait for the runway flies a level circle to the left from the hold point
+  // and comes back through it (advanceFlight turns f._orbit). It used to stop dead in the air.
+  if (f._orbit > 0) {
+    const hl = Math.hypot(_v2.x, _v2.z) || 1, tx = _v2.x / hl, tz = _v2.z / hl, nx = tz, nz = -tx;
+    const R = f._orbitR, c = Math.cos(f._orbit), sn = Math.sin(f._orbit);
+    _v1.x += nx * R * (1 - c) + tx * R * sn;
+    _v1.z += nz * R * (1 - c) + tz * R * sn;
+    _v1.y += (f._orbitLift || 0) * (1 - c) / 2;                 // over high ground the far side of the circle is flown higher
+    _v2.set(tx * c + nx * sn, 0, tz * c + nz * sn);
+  }
+  // NEVER BELOW THE GROUND. The path is a smooth curve through a few points, and a smooth curve dips just before
+  // a steep rise: on the take-off run it went up to 7 m under an airliner's runway and 25 m under some light
+  // planes'. In the air a path between two low airfields could also run through a hill that is off the straight
+  // line between them. So: wheels never lower than the ground, and once away from the runway the plane keeps a
+  // margin over the land under it and just ahead of it (growing to 30 m), eased so it climbs, not jumps.
+  const over = (x, z) => Math.max(heightAt(x, z), bigAirportsFx.obstacleTop(x, z));   // the land, or the roof of an airport building standing on it
+  const gnd = over(_v1.x, _v1.z), m = f.marks;
+  let need = 0;
+  if (m && f.s > m.rotate && f.s < m.touch) {
+    const margin = clamp(Math.min((f.s - m.rotate) * 0.12, (m.touch - f.s) * 0.08), 0, 30);
+    f.path.posAt(Math.min(f.path.L, f.s + Math.max(40, (f.v || 0) * 2.5)), _v3);
+    need = Math.max(0, Math.max(gnd, over(_v3.x, _v3.z)) + Math.max(margin, 6) - _v1.y);
+  }
+  f._lift = (f._lift || 0) + (need - (f._lift || 0)) * Math.min(1, dt * (need > (f._lift || 0) ? 2.2 : 0.5));
+  _v1.y = Math.max(_v1.y + f._lift, gnd + pathGear(f.path));
   f.plane.position.copy(_v1);
   const len = _v2.length() || 1;
   const hdg = Math.atan2(_v2.x, _v2.z);
@@ -7413,7 +7569,7 @@ function poseFlightPlaneSmooth(f, dt) {
   f._pitch += (pitch - f._pitch) * k;
   // bank: turn rate (rad/s) → roll, only while airborne; a right turn drops the
   // right wing (negative roll about the +Z nose axis)
-  const aloft = (_v1.y - heightAt(_v1.x, _v1.z)) > 4;
+  const aloft = (_v1.y - gnd) > 4;
   const targetRoll = aloft ? clamp(-(dt > 0 ? dh / dt : 0) * 0.8, -0.55, 0.55) : 0;
   f._roll += (targetRoll - f._roll) * Math.min(1, dt * 2.5);
   f.plane.rotation.set(f._pitch, f._hdg, f._roll);   // group rotation.order is 'YXZ'
@@ -7463,8 +7619,33 @@ function runwayGate(f) {
 // runway separation. Returns true once it reaches the end of the path.
 function advanceFlight(f, dt, tv) {
   const g = runwayGate(f);
-  if (g.holding) tv = Math.min(tv, 6);   // ease down to the hold line instead of freezing at speed
+  const airHold = g.holding && f._depDone;          // waiting for the landing strip, in the air
+  if (g.holding && !airHold) tv = Math.min(tv, 6);  // on the taxiway: ease down to the hold line instead of freezing at speed
   f.v += (tv - f.v) * Math.min(1, dt * 1.5);
+  // An arrival told to wait does not stop: at the hold point it flies level circles until the strip is its own,
+  // finishes the circle it is on, and carries on down the approach from the same point at the same speed.
+  if (f._orbit > 0 || (airHold && f.s + f.v * dt >= g.limit)) {
+    if (!(f._orbit > 0)) {
+      f.s = g.limit;
+      f._orbitR = Math.max(110, f.v * 3.4);         // about a 20 second circle
+      f._orbit = 1e-6;
+      // how much higher the far side must be flown to stay 40 m over the land under the circle
+      f.path.posAt(f.s, _v1); f.path.tanAt(f.s, _v2);
+      const hl = Math.hypot(_v2.x, _v2.z) || 1, tx = _v2.x / hl, tz = _v2.z / hl, nx = tz, nz = -tx, R = f._orbitR;
+      let lift = 0;
+      for (let k = 1; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+        const short = heightAt(_v1.x + nx * R * (1 - c) + tx * R * sn, _v1.z + nz * R * (1 - c) + tz * R * sn) + 40 - _v1.y;
+        if (short > 0) lift = Math.max(lift, short / ((1 - c) / 2));
+      }
+      f._orbitLift = Math.min(lift, 400);
+    }
+    const before = f._orbit;
+    f._orbit += Math.max(f.v, 20) * dt / f._orbitR;
+    const lap = Math.PI * 2;
+    if (!airHold && Math.floor(f._orbit / lap) > Math.floor(before / lap)) { f._orbit = 0; return false; }   // cleared, and back at the hold point
+    return false;
+  }
   f.s = Math.min(f.s + f.v * dt, g.limit);
   return f.s >= f.path.L - 0.4;
 }
@@ -8693,8 +8874,8 @@ initTeleportMenu((name) => {
   }
   if (name === '✈ Jack\'s Airport') {
     hideTeleportMenu();
-    warmTerrain(-3950, -3329);
-    player.spawn(-3920, -3289);
+    warmTerrain(JACKS_AIRPORT_AT.x, JACKS_AIRPORT_AT.z);
+    player.spawn(JACKS_AIRPORT_AT.x + 30, JACKS_AIRPORT_AT.z + 40);
     toast('Jack\'s Airport. The little trains run all the way around it. Walk up and press E.');
     return;
   }
@@ -9470,11 +9651,11 @@ function scanInteractions() {
       if (d < 3.2 && d < bestD) {
         const f = airliners.find((a) => a.phase === 'park' && a.atId === id && a.gateIdx === g.gate && a !== riddenAirliner);
         bestD = d;
-        if (!f) nearestAction = { label: `🚪 Gate ${g.gate + 1} — no plane here right now. Look at the DEPARTURES board.`, go: () => toast('✈ No plane at this gate yet. Try another gate.', 3500) };
+        if (!f) nearestAction = { label: `🚪 Gate ${g.label || g.gate + 1} — no plane here right now. Look at the DEPARTURES board.`, go: () => toast('✈ No plane at this gate yet. Try another gate.', 3500) };
         else {
           const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
           nearestAction = {
-            label: suitcase.state === 'carry' ? `🧳 Gate ${g.gate + 1} — hand in your suitcase at BAG DROP first` : screened ? `✈ Press E — Gate ${g.gate + 1}: board ${f.plane.userData.planeName} to ${destCity}` : `🛂 Gate ${g.gate + 1} — go through SECURITY first`,
+            label: suitcase.state === 'carry' ? `🧳 Gate ${g.label || g.gate + 1} — hand in your suitcase at BAG DROP first` : screened ? `✈ Press E — Gate ${g.label || g.gate + 1}: board ${f.plane.userData.planeName} to ${destCity}` : `🛂 Gate ${g.label || g.gate + 1} — go through SECURITY first`,
             go: () => { if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000); else if (screened) boardAirliner(f); else toast('🛂 Walk through SECURITY before you can board!', 5000); },
           };
         }
@@ -9483,14 +9664,18 @@ function scanInteractions() {
   }
 
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || [])]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : [])]) {
+    if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
       bestD = d;
       nearestAction = {
         label: a.label,
         go: () => {
-          if (a.kind === 'scuderia') {
+          if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
+            a.use({ toast, boardRide, player, addCoins, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+              shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } } });
+          } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
             if (packShirt(id) === false) toast('🏁 You already have both Scuderia shirts, the 16 and the 44!', 4500);
           } else if (a.kind === 'souvenir') {
@@ -9583,6 +9768,10 @@ function scanInteractions() {
             const desk = (bigAirportsFx.controllers && bigAirportsFx.controllers.offerHelp) || (airportsFx.controllers && airportsFx.controllers.offerHelp);
             const help = desk ? desk(a.airport || 'the tower') : null;
             toast(help ? `🎧 ${help.message}` : '🎧 Tower is busy. Try the departures board.', 6000);
+          } else if (a.kind === 'tram' && a.to) {
+            player.spawn(a.to.x, a.to.z);
+            player.vel.set(0, 0, 0);
+            toast(`🚡 You ride the Alpine Tram over the mountains to ${a.to.name}.`, 5000);
           } else if (a.kind === 'saunder') {
             if (packShirt('city:SAN ANTONIO') === false) toast('⬇️ Downstairs: toy stores, F1 shops, a souvenir train, and a playground. You already have the San Antonio shirt.', 6000);
           } else if ((a.kind === 'houstontram' || a.kind === 'subway' || a.kind === 'subwayboard') && a.stops && a.stops.length) {
@@ -10930,6 +11119,8 @@ function frame() {
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
     bigAirportsFx.update(dt, camera.position);
+    if (fairRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }
+    updateShops();   // the Skyway has reached the other station: step out onto the platform
   }
   BB('mine');
   if (nearPlaces(mineFx)) mineFx.update(dt);
@@ -11427,11 +11618,17 @@ window.addEventListener('resize', () => {
 // upload). One render with culling off pushes everything to the card now.
 status('Warming up the graphics card…'); await breathe();
 {
-  const culled = [];
+  // Get every material's shader ready now, so nothing stutters the first time it comes into view.
+  // This used to draw the whole world once with nothing left out, which also sent every model and
+  // every picture in the game to the graphics card at the same moment (about 0.8 GB of shapes and
+  // 1.3 GB of pictures). That one frame was the most memory the game ever used and it crashed the
+  // loader on machines without much. compile() prepares the shaders and sends nothing else: models
+  // and pictures now go to the card as they first come into view.
   gfx.update(0);   // builds the sky reflections first, so materials compile in their final form
-  scene.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-  renderer.render(scene, camera);
-  for (const o of culled) o.frustumCulled = true;
+  // A very big mesh that asks never to be skipped is drawn from everywhere in the world, even with your back to it
+  // (one of 1.8 million triangles, along the whole Durango & Silverton, was): let the camera's view decide for those.
+  scene.traverse((m) => { if (m.isMesh && !m.isInstancedMesh && !m.frustumCulled && m.geometry && m.geometry.attributes.position && m.geometry.attributes.position.count > 400000) { m.geometry.computeBoundingSphere(); m.frustumCulled = true; } });
+  renderer.compile(scene, camera);
 }
 
 document.getElementById('loading').remove();
@@ -11520,7 +11717,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  airTraffic, bigAirportsFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

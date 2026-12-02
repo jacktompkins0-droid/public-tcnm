@@ -768,6 +768,7 @@ export function buildAirports(scene, airports) {
   let t = 0;
   function update(dt) {
     t += dt;
+    controllers.update(dt);
     for (let i = 0; i < socks.length; i++) {
       const s = socks[i];
       s.mesh.rotation.y = s.base + Math.sin(t * 0.7 + s.phase) * 0.55 + Math.sin(t * 2.3 + s.phase * 2) * 0.08;

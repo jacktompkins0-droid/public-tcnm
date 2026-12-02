@@ -9,7 +9,9 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
 import { PTS, at as A, trackY, yawAlong } from './cotalayout.js';
-import { createRace, TEAMS, TYRES } from './cotarace.js';
+import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
+import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBaker, makeOf } from './shop.js';
+const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
@@ -82,12 +84,12 @@ export function buildCota(scene) {
     for (let s = 0; s < L; s += 8) { track.posAt(s, _a); track.tanAt(s, _t); const yaw = Math.atan2(_t.x, _t.z), l = Math.hypot(_t.x, _t.z) || 1, rx = _t.z / l, rz = -_t.x / l; for (const side of [-15.2, 15.2]) parts.push({ geo: B(0.35, 0.03, 8.1), color: 0xeeeeee, x: _a.x + rx * side, y: _a.y + 0.165, z: _a.z + rz * side, ry: yaw }); }
     // the start line, chequered, and the grid boxes
     for (let k = 0; k < 18; k++) for (const r of [0, 1]) { const [x2, z2] = A(-0.6 + r * 1.2, -15.75 + k * 1.75 + 0.875); parts.push({ geo: B(1.75, 0.03, 1.2), color: (k + r) % 2 ? 0x111111 : 0xffffff, x: x2, y: trackY(0) + 0.17, z: z2, ry: YAW }); }
-    for (let slot = 0; slot < 20; slot++) { const a = -(14 + slot * 8.5), lat = slot % 2 ? 3 : -3; const [x, z] = A(a + 2.6, lat); parts.push({ geo: B(2.4, 0.03, 0.3), color: 0xffffff, x, y: trackY(a) + 0.17, z, ry: YAW }); }
+    for (let slot = 0; slot < NT * 2; slot++) { const a = -(14 + slot * 8.5), lat = slot % 2 ? 3 : -3; const [x, z] = A(a + 2.6, lat); parts.push({ geo: B(2.4, 0.03, 0.3), color: 0xffffff, x, y: trackY(a) + 0.17, z, ry: YAW }); }
     group.add(mesh(parts));
   }
 
   // ---- the pit lane: asphalt from the track out to the garages, the pit wall, box marks ----
-  const PIT = { in0: S(-720), in1: S(-580), lim0: S(-620), lim1: S(160), out0: S(170), out1: S(300), lane: 27, boxSide: 6, box: (t, m) => S(-456 + t * 48 + (m ? 9 : -9)) };
+  const PIT = { in0: S(-720), in1: S(-580), lim0: S(-620), lim1: S(160), out0: S(170), out1: S(300), lane: 27, boxSide: 6, box: (t, m) => S(-480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9)) };
   {
     const lat = (s) => { const d = (a, b) => ((b - a) % L + L) % L, sm = (t) => t * t * (3 - 2 * t);
       if (d(PIT.in0, s) <= d(PIT.in0, PIT.in1)) return PIT.lane * sm(d(PIT.in0, s) / d(PIT.in0, PIT.in1));
@@ -99,7 +101,7 @@ export function buildCota(scene) {
     for (let a = -560; a < 160; a += 10) { const [x, z] = A(a + 5, 19.4); wall.push({ geo: B(0.6, 1.1, 10), color: 0xd9dadc, x, y: trackY(a) + 0.55, z, ry: YAW }); }
     for (let a = -560; a <= 160; a += 5) { const [x, z] = A(a, 19.4); wall.push({ geo: B(0.08, 2.8, 0.08), color: 0x777a80, x, y: trackY(a) + 2.5, z, ry: YAW }); }
     for (let a = -560; a < 160; a += 6) { const [x, z] = A(a + 3, PIT.lane + 3.6); wall.push({ geo: B(0.25, 0.03, 4), color: 0xffffff, x, y: trackY(a) + 0.16, z, ry: YAW }); }
-    for (let t = 0; t < 10; t++) for (const m of [0, 1]) { const a = -456 + t * 48 + (m ? 9 : -9), col = TEAMS[t].c[0] === 0x161616 ? 0xffd400 : TEAMS[t].c[0]; for (const [da, dn, w, d] of [[0, 36.2, 6, 0.3], [-2.9, 33, 0.3, 6.4], [2.9, 33, 0.3, 6.4]]) { const [x, z] = A(a + da, dn); wall.push({ geo: B(d, 0.03, w), color: col, x, y: trackY(a) + 0.165, z, ry: YAW }); } }
+    for (let t = 0; t < NT; t++) for (const m of [0, 1]) { const a = -480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9), col = TEAMS[t].c[0] === 0x161616 ? 0xffd400 : TEAMS[t].c[0]; for (const [da, dn, w, d] of [[0, 36.2, 6, 0.3], [-2.9, 33, 0.3, 6.4], [2.9, 33, 0.3, 6.4]]) { const [x, z] = A(a + da, dn); wall.push({ geo: B(d, 0.03, w), color: col, x, y: trackY(a) + 0.165, z, ry: YAW }); } }
     group.add(mesh(wall));
     const fence = new THREE.Mesh(new THREE.PlaneGeometry(720, 2.6), new THREE.MeshLambertMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
     { const [x, z] = A(-200, 19.4); fence.position.set(x, trackY(-200) + 2.4, z); fence.rotation.y = YAW + Math.PI / 2; group.add(fence); }
@@ -116,22 +118,22 @@ export function buildCota(scene) {
     for (const a of [G0, G1]) put(a, nm, B(GN1 - GN0, 11, 0.4), 0xd5d8dc, 5.5);
     put(mid, nm, B(GN1 - GN0 + 1.5, 0.5, len + 1), 0xc4c7cc, 5.4);              // between the floors
     put(mid, nm - 1.5, B(GN1 - GN0 + 5, 0.6, len + 4), 0x2b2d31, 11.2);         // roof
-    for (let t = 0; t < 10; t++) {
-      const a0 = G0 + t * 48, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1];
+    for (let t = 0; t < NT; t++) {
+      const a0 = G0 + t * GPITCH, H2 = GPITCH / 2, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1];
       put(a0 + 0.2, nm, B(GN1 - GN0, 5.4, 0.4), 0xd5d8dc, 2.7);
-      put(a0 + 24, GN1 - 0.4, B(0.2, 4.4, 46), c1, 2.6);
-      put(a0 + 24, GN1 - 0.6, B(0.2, 0.5, 46), c2, 4.5);
-      for (const k of [-15, 0, 15]) put(a0 + 24 + k, GN1 - 1.4, B(1.4, 2.0, 5), 0x55585e, 1.0);
-      for (const k of [-7, 7]) { put(a0 + 24 + k, GN1 + 0.25, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); put(a0 + 24 + k, GN1 - 0.55, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); }
-      put(a0 + 24, GN0 - 0.2, B(0.3, 0.9, 47.2), c1, 4.9);
-      put(a0 + 24, GN0 + 0.2, B(0.15, 2.6, 47), 0x9fc6e8, 8.2);
-      put(a0 + 24, GN0 - 0.1, B(0.2, 0.25, 47.2), c2, 6.9);
+      put(a0 + H2, GN1 - 0.4, B(0.2, 4.4, GPITCH - 2), c1, 2.6);
+      put(a0 + H2, GN1 - 0.6, B(0.2, 0.5, GPITCH - 2), c2, 4.5);
+      for (const k of [-15, 0, 15]) put(a0 + H2 + k, GN1 - 1.4, B(1.4, 2.0, 5), 0x55585e, 1.0);
+      for (const k of [-7, 7]) { put(a0 + H2 + k, GN1 + 0.25, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); put(a0 + H2 + k, GN1 - 0.55, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); }
+      put(a0 + H2, GN0 - 0.2, B(0.3, 0.9, GPITCH - 0.8), c1, 4.9);
+      put(a0 + H2, GN0 + 0.2, B(0.15, 2.6, GPITCH - 1), 0x9fc6e8, 8.2);
+      put(a0 + H2, GN0 - 0.1, B(0.2, 0.25, GPITCH - 0.8), c2, 6.9);
     }
     for (let a = G0; a <= G1; a += 6) put(a, GN0 + 0.1, B(0.35, 2.8, 0.25), 0xd5d8dc, 8.2);
     group.add(mesh(parts));
-    for (let t = 0; t < 10; t++) {
-      const a = G0 + t * 48 + 24, [x, z] = A(a, GN0 - 0.4), light = TEAMS[t].c[0] === 0xf4f4f4 || TEAMS[t].c[0] === 0xbfc5cc;
-      group.add(signMesh(30, 0.8, wordsTex(TEAMS[t].name.toUpperCase(), hex(TEAMS[t].c[0]), light ? '#111' : '#fff', 1024, 64, 'bold 46px "Segoe UI", Verdana, sans-serif'), x, trackY(a) + 4.9, z, YAW - Math.PI / 2));
+    for (let t = 0; t < NT; t++) {
+      const a = G0 + t * GPITCH + GPITCH / 2, [x, z] = A(a, GN0 - 0.4), light = TEAMS[t].c[0] === 0xf4f4f4 || TEAMS[t].c[0] === 0xbfc5cc;
+      group.add(signMesh(30, 0.8, wordsTex(TEAMS[t].name.toUpperCase() + ' · ' + TEAMS[t].car, hex(TEAMS[t].c[0]), light ? '#111' : '#fff', 1024, 64, 'bold 46px "Segoe UI", Verdana, sans-serif'), x, trackY(a) + 4.9, z, YAW - Math.PI / 2));
     }
     { const [x, z] = A(-240, GN0 - 1.6); group.add(signMesh(60, 3.4, wordsTex('CIRCUIT OF THE AMERICAS', '#c8102e', '#ffffff', 1024, 60, 'bold 44px "Segoe UI", Verdana, sans-serif'), x, yb + 13.2, z, YAW - Math.PI / 2)); }
     { const [x, z] = A(mid, GN1); addBlocker(x, z, YAW, 0.4, len / 2, yb + 11); }
@@ -169,8 +171,8 @@ export function buildCota(scene) {
   {
     const parts = [];
     { const [x, z] = A(-230, 76); parts.push({ geo: B(24, 0.06, 560), color: 0xb9bbbf, x, y: trackY(-230) + 0.03, z, ry: YAW }); }
-    for (let t = 0; t < 10; t++) {
-      const a = -456 + t * 48, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], y0 = trackY(a), n = 101;
+    for (let t = 0; t < NT; t++) {
+      const a = -480 + GPITCH / 2 + t * GPITCH, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], y0 = trackY(a), n = 101;
       const P = (da, dn, w, h, d, col, y) => { const [px, pz] = A(a + da, n + dn); parts.push({ geo: B(w, h, d), color: col, x: px, y: y0 + y, z: pz, ry: YAW }); };
       P(0, 0, 22, 4.2, 36, c1, 2.1);
       P(0, -11.05, 0.12, 3.0, 30, 0x9fc6e8, 1.9);
@@ -224,6 +226,29 @@ export function buildCota(scene) {
   }
 
   // ---- the fan zone, beyond the grandstand toward the station ----
+  // what there is to do in the fan zone (main.js offers the nearest with E): the stalls' things and tills, and the games
+  const amenities = [], labels = { item: null, till: null };
+  const games = {
+    // a signed photo of a driver you do not have yet (ctx.owns), until you have all 22
+    autograph(ctx) { const left = COTA_AUTOGRAPHS.filter((p) => !ctx.owns(p.id)); if (!left.length) { ctx.toast('🖊️ You have all 22 signed photos. The whole grid!', 5000); return; }
+      const p = left[Math.floor(Math.random() * left.length)]; ctx.give(p.id); ctx.toast(`🖊️ ${p.name.replace('Signed Photo · ', '')} signed a photo for you! (${23 - left.length} of 22)`, 5000); },
+    // four presses, one a wheel; the clock runs from the first to the fourth
+    pitstop(ctx) { const g = games._pit || (games._pit = { k: 0, t0: 0, best: Infinity }), now = performance.now();
+      if (g.k === 0 || now - g.last > 4000) { g.k = 1; g.t0 = now; g.last = now; ctx.toast('🔧 Front left on! Three to go: press E, E, E!', 2500); return; }
+      g.k++; g.last = now;
+      if (g.k < 4) { ctx.toast(['', '', '🔧 Front right on!', '🔧 Rear left on!'][g.k], 1500); return; }
+      const sec = (now - g.t0) / 1000; g.k = 0; const win = sec < 2.5, first = win && !g.won; if (win) g.won = true; g.best = Math.min(g.best, sec);
+      if (win) ctx.addCoins(10); if (first) ctx.give(COTA_PRIZES[0].id);
+      ctx.toast(win ? `🏁 ${sec.toFixed(2)} seconds: a real pit stop! +10 🪙${first ? ' and a pair of Pit Crew Gloves' : ''}` : `🔧 ${sec.toFixed(2)} seconds. The crews do it in under 2.5: try again.`, 6000); },
+    // five lights come on, then go out after a wait nobody can guess: press when they do
+    lights(ctx) { const g = games._lt || (games._lt = { state: 'idle' }), now = performance.now();
+      if (g.state === 'idle' || (g.state !== 'idle' && now - g.t0 > 12000)) { g.state = 'on'; g.t0 = now; g.out = now + 2600 + Math.random() * 3200; ctx.toast('🔴🔴🔴🔴🔴 Lights on… wait for them to go out, then press E!', 2200);
+        clearTimeout(g.timer); g.timer = setTimeout(() => { if (g.state === 'on') { g.state = 'go'; g.out = performance.now(); ctx.toast('⚫⚫⚫⚫⚫ LIGHTS OUT!', 1500); } }, g.out - now); return; }
+      if (g.state === 'on') { g.state = 'idle'; clearTimeout(g.timer); ctx.toast('🚩 Jump start! Wait for the lights to go out. Press E to try again.', 4000); return; }
+      const ms = Math.round(now - g.out); g.state = 'idle'; const win = ms < 450, first = win && !g.won; if (win) g.won = true;
+      if (win) ctx.addCoins(10); if (first) ctx.give(COTA_PRIZES[1].id);
+      ctx.toast(win ? `🏁 ${ms} ms off the line! +10 🪙${first ? ' and the Lights Out Medal' : ''}` : `🚦 ${ms} ms. A driver takes about 200: press E to go again.`, 6000); },
+  };
   const FZ = { a0: 135, a1: 480, n0: -232, n1: -92 };
   const shop = { a: 300, n: -205 };
   let screen = null;
@@ -231,6 +256,58 @@ export function buildCota(scene) {
     const parts = [], rng = mulberry32(77), spots = [];
     const aM = (FZ.a0 + FZ.a1) / 2, nM = (FZ.n0 + FZ.n1) / 2, y = (a) => trackY(a);
     const P = (a, n, w, h, d, col, yy) => { const [x, z] = A(a, n); parts.push({ geo: B(w, h, d), color: col, x, y: y(a) + yy, z, ry: YAW }); };
+    // ---- stalls ----
+    // A stall is a counter with things on it that you can buy (shop.js: E at a thing puts it in your cart, E at the
+    // till end pays). o: { a, n: its middle, f: which way it faces (+1 toward the track), axis: 'a' (the counter
+    // runs along the straight) or 'n', len, def: the store, roof + wall: colours of a roofed booth, or table: how far
+    // in front of a tent or truck the table stands }. Everything is at the plaza's one level, and the walls and
+    // counters are blockers only: nothing here is a floor, so there is nothing to fall through or get lifted onto.
+    const Y0 = y(aM), fzDetail = new THREE.Group(); group.add(fzDetail); const baker = productBaker(fzDetail);
+    const hex = (c) => '#' + c.toString(16).padStart(6, '0');
+    const frame = (o) => { const ax = o.axis === 'n'; return { ax, pt: (s2, t) => (ax ? [o.a + o.f * t, o.n + s2] : [o.a + s2, o.n + o.f * t]), yawF: ax ? (o.f > 0 ? YAW : YAW + Math.PI) : YAW + o.f * Math.PI / 2 }; };
+    // a box given along the counter (s2), out to the front (t), its length, depth, height and where its bottom is
+    const SB = (fr, s2, t, len, dep, h, col, y0 = 0) => { const [a, n] = fr.pt(s2, t), [x, z] = A(a, n); parts.push({ geo: fr.ax ? B(len, h, dep) : B(dep, h, len), color: col, x, y: Y0 + y0 + h / 2, z, ry: YAW }); };
+    const SBlock = (fr, s2, t, len, dep, top) => { const [a, n] = fr.pt(s2, t), [x, z] = A(a, n); if (fr.ax) addBlocker(x, z, YAW, len / 2, dep / 2, Y0 + top); else addBlocker(x, z, YAW, dep / 2, len / 2, Y0 + top); };
+    const faceYaw = (fr) => { const [x0, z0] = A(...fr.pt(0, 0)), [x1, z1] = A(...fr.pt(0, 1)); return Math.atan2(x1 - x0, z1 - z0); };
+    const SSign = (fr, text, bg, fg, w, h, s2, t, yy, px = 512) => { const [x, z] = A(...fr.pt(s2, t)); fzDetail.add(signMesh(w, h, wordsTex(text, bg, fg, px, Math.round(px * h / w), `bold ${Math.round(px * h / w * 0.62)}px "Segoe UI", Verdana, sans-serif`), x, Y0 + yy, z, fr.yawF, true)); };
+    function stall(o) {
+      const fr = frame(o), { len, def } = o, fy = faceYaw(fr), tb = o.table;          // tb: a bare table this far out; otherwise a roofed booth
+      const ct = tb ?? 2.0;                                                           // the counter's distance out from the middle
+      if (!tb) {
+        footprints.push([o.a, o.n, len / 2 + 0.5, 3.4]);
+        SB(fr, 0, -2.1, len, 0.3, 3.2, o.wall); SBlock(fr, 0, -2.1, len, 0.3, 3.4);                                   // back wall
+        for (const sd of [-1, 1]) { SB(fr, sd * (len / 2 - 0.15), 0, 0.3, 4.2, 3.2, o.wall); SBlock(fr, sd * (len / 2 - 0.15), -0.1, 0.3, 4.0, 3.4); }
+        SB(fr, 0, 0.3, len + 0.8, 5.8, 0.3, o.roof, 3.2);                                                              // roof, out over the counter
+        SB(fr, 0, -1.9, len - 0.8, 0.12, 2.0, 0xf4f4f4, 0.9);                                                          // a light panel on the back wall
+        for (let k = 0; k < 5; k++) SB(fr, -len / 2 + 1.4 + k * (len - 2.8) / 4, -1.8, 1.1, 0.08, 1.3, k % 2 ? def.col : (def.col === 0xf4f4f4 ? 0x17181b : 0xf4f4f4), 1.3);   // shirts hung up behind
+        SSign(fr, def.name, hex(def.col), def.fg, Math.min(len - 0.6, def.name.length * 0.42 + 1.2), 0.8, 0, 3.22, 2.85, 1024);
+        if (o.big) { for (const sd of [-1, 1]) SB(fr, sd * (len / 2 - 1), 0, 0.3, 0.3, 4.6, 0x2b2d31, 3.5); SB(fr, 0, 0, len, 0.3, 3.0, 0xc8102e, 6.3); SSign(fr, o.big, '#c8102e', '#ffffff', len - 0.6, 2.4, 0, 0.17, 7.8, 1024); SSign(fr, o.big, '#c8102e', '#ffffff', len - 0.6, 2.4, 0, -0.17, 7.8, 1024); fzDetail.children[fzDetail.children.length - 1].rotation.y += Math.PI; }
+        spots.push([...(([x, z]) => [x, Y0 + 0.05, z])(A(...fr.pt(len / 2 - 2.2, 0.6))), fy]);                          // someone serving
+      } else SSign(fr, def.name, hex(def.col), def.fg, Math.min(len, def.name.length * 0.42 + 1.2), 0.8, 0, o.signAt ?? 5.06, o.signY ?? 1.75, 1024);
+      SB(fr, 0, ct, len - 0.6, 0.75, 0.95, 0xf4f2ee); SB(fr, 0, ct, len - 0.55, 0.8, 0.05, 0x2b2f36, 0.95); SB(fr, 0, ct + 0.39, len - 0.6, 0.04, 0.5, def.col, 0.25);
+      SBlock(fr, 0, ct, len - 0.6, 0.75, 1.25);
+      footprints.push(fr.ax ? [o.a + o.f * ct / 2, o.n, Math.abs(ct) / 2 + 1, len / 2] : [o.a, o.n + o.f * ct / 2, len / 2, Math.abs(ct) / 2 + 1]);
+      // the things, along the counter, and the till at its far end
+      const s0 = -len / 2 + 0.8, s1 = len / 2 - 2.0, n = def.items.length, pitch = Math.min(1.25, (s1 - s0) / n);
+      const [wx, wz] = A(...fr.pt(0, ct + 2)), where = { def, x: wx, z: wz, r: len / 2 + 9 }, st = { def };
+      def.items.forEach((item, i) => {
+        const s2 = s0 + (i + 0.5) * pitch, [x, z] = A(...fr.pt(s2, ct)), [bx, bz] = A(...fr.pt(s2, ct + 1.05));
+        baker.show(makeOf(item)(), x, Y0 + 1.0, z, fy + (item.look === 'f1' || item.look === 'car' ? Math.PI / 2 : 0), item.look === 'f1' ? 1.5 : 1.25);
+        amenities.push({ x: bx, z: bz, r: 0.95, kind: 'shopitem', item, store: st, get label() { return labels.item ? labels.item(item, st) : `🛒 Press E — ${item.name}`; }, use: (ctx) => ctx.shop.add(item, def, where) });
+      });
+      { const s2 = len / 2 - 1.1, [x, z] = A(...fr.pt(s2, ct)), [bx, bz] = A(...fr.pt(s2, ct + 1.05));
+        SB(fr, s2, ct - 0.05, 0.36, 0.3, 0.26, 0x23262a, 1.0); const [ax2, az2] = A(...fr.pt(s2 + 0.45, ct + 0.1)); parts.push({ geo: new THREE.SphereGeometry(0.075, 14, 10), color: 0xc8ccd0, x: ax2, y: Y0 + 1.09, z: az2 });
+        amenities.push({ x: bx, z: bz, r: 1.5, kind: 'shoptill', store: st, get label() { return labels.till ? labels.till(def) : `🧾 Press E — pay at ${def.name}`; }, use: (ctx) => ctx.shop.checkout(def, where) }); }
+    }
+    // a tent with a game or a give-away: a sign on the tent, a table with some things on show, and one prompt
+    function booth(a, n, f, name, bg, fg, act, showItems) {
+      const o = { a, n, f, len: 8 }, fr = frame(o), fy = faceYaw(fr);
+      SSign(fr, name, bg, fg, Math.min(8.6, name.length * 0.46 + 1.2), 0.9, 0, 5.06, 1.8, 1024);
+      SB(fr, 0, 6.3, 6, 0.75, 0.95, 0xf4f2ee); SB(fr, 0, 6.3, 6.05, 0.8, 0.05, 0x2b2f36, 0.95); SBlock(fr, 0, 6.3, 6, 0.75, 1.25);
+      footprints.push([a, n + f * 3.2, 4, 4.5]);
+      showItems.forEach((item, i) => { const [x, z] = A(...fr.pt(-2 + i * (4 / Math.max(1, showItems.length - 1 || 1)), 6.3)); baker.show(makeOf(item)(), x, Y0 + 1.0, z, fy, 1.3); });
+      const [x, z] = A(...fr.pt(0, 7.5)); amenities.push({ x, z, r: 2.6, kind: act.kind, label: act.label, use: (ctx) => games[act.kind](ctx) });
+    }
     P(aM, nM, FZ.n1 - FZ.n0, 0.06, FZ.a1 - FZ.a0, 0xb3ab9b, 0.03);
     for (let a = FZ.a0 + 10; a < FZ.a1; a += 20) P(a, nM, FZ.n1 - FZ.n0, 0.065, 0.4, 0x9c9586, 0.035);
     for (const n of [FZ.n0, FZ.n1]) P(aM, n, 1.2, 0.08, FZ.a1 - FZ.a0, 0xc8102e, 0.05);
@@ -243,21 +320,32 @@ export function buildCota(scene) {
     // the stage, with a truss and speakers
     { const a = 455, n = -165; P(a, n, 16, 1.4, 30, 0x2b2d31, 0.7); for (const dn of [-14, 14]) for (const da of [-7, 7]) P(a + da, n + dn, 0.5, 9, 0.5, 0x9aa0a8, 4.5); for (const da of [-7, 7]) P(a + da, n, 0.5, 0.5, 28, 0x9aa0a8, 9); P(a + 7.5, n, 0.3, 7, 28, 0x1b2a6b, 5); for (const dn of [-13, 13]) P(a - 4, n + dn, 2, 4, 2, 0x111111, 3.4); footprints.push([a, n, 9, 15]); }
     // a stand per team in its colours, two rows facing a walk between them
-    for (let t = 0; t < 10; t++) {
-      const a = 150 + (t % 5) * 26, n = t < 5 ? -132 : -170, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], f = t < 5 ? -1 : 1;
-      P(a, n, 8, 3, 6, c1, 1.5); P(a, n + f * 3.2, 8, 1.1, 0.6, 0xf4f4f4, 0.55); P(a, n, 9, 0.4, 7, c2, 3.4); P(a, n + f * 3.6, 8.4, 0.9, 0.15, c2, 2.9);
+    for (let t = 0; t < NT; t++) {
+      const a = 150 + (t % 6) * 22, n = t < 6 ? -132 : -170, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], f = t < 6 ? -1 : 1;
+      stall({ a, n, f, len: 9, def: COTA_TEAM_STORES[t], roof: c2, wall: c1 });
       footprints.push([a, n, 4.5, 4.5]);
       for (let k = 0; k < 3; k++) { const [px, pz] = A(a - 2 + k * 2, n + f * 6); spots.push([px, y(a) + 0.05, pz, YAW + (f > 0 ? Math.PI : 0) + Math.PI / 2 * 0]); }
     }
     for (const [a, n, col] of [[380, -132, 0xf2c12e], [405, -132, 0x0ea5e9], [380, -205, 0xe8322b], [405, -205, 0x16a34a]]) { P(a, n, 7, 3.2, 3, col, 1.9); P(a, n, 7.1, 0.6, 3.1, 0xf4f4f4, 3.8); for (const da of [-2.4, 2.4]) P(a + da, n, 0.7, 0.7, 3.1, 0x111111, 0.35); footprints.push([a, n, 4, 2]); }
     for (let k = 0; k < 12; k++) { const a = 340 + (k % 4) * 12, n = -150 - Math.floor(k / 4) * 12; P(a, n, 2.6, 0.08, 1.6, 0x8a6a48, 0.75); P(a, n, 2.6, 0.08, 0.5, 0x8a6a48, 0.45); P(a, n, 0.12, 2.4, 0.12, 0xdddddd, 1.6); P(a, n, 3.2, 0.12, 3.2, k % 2 ? 0xc8102e : 0xf4f4f4, 2.8); }
-    for (let k = 0; k < 20; k++) { const a = FZ.a0 + 6 + k * 18.5; P(a, FZ.n1 - 2, 0.15, 8, 0.15, 0xdddddd, 4); P(a + 0.7, FZ.n1 - 2, 1.3, 1.6, 0.04, TEAMS[k % 10].c[k % 2 ? 1 : 0], 7.1); }
+    for (let k = 0; k < 20; k++) { const a = FZ.a0 + 6 + k * 18.5; P(a, FZ.n1 - 2, 0.15, 8, 0.15, 0xdddddd, 4); P(a + 0.7, FZ.n1 - 2, 1.3, 1.6, 0.04, TEAMS[k % NT].c[k % 2 ? 1 : 0], 7.1); }
     // white marquees with peaked roofs, trees round the edge, poles with strings of lights
     for (const [a, n] of [[175, -205], [205, -205], [235, -222], [330, -222], [440, -120], [440, -210]]) {
       P(a, n, 10, 2.6, 10, 0xf4f4f4, 1.3);
       const [x, z] = A(a, n); parts.push({ geo: new THREE.ConeGeometry(7.6, 3.2, 4), color: 0xffffff, x, y: y(a) + 4.2, z, ry: YAW + Math.PI / 4 });
       footprints.push([a, n, 5.5, 5.5]);
     }
+    // what the tents and trucks are for: a table of things to buy in front of four tents, a game at two, food at the trucks
+    stall({ a: 175, n: -205, f: 1, len: 8, def: COTA_STORES.diecast, table: 6.3 });
+    stall({ a: 440, n: -120, f: -1, len: 8, def: COTA_STORES.souvenirs, table: 6.3 });
+    stall({ a: 440, n: -210, f: 1, len: 8, def: COTA_STORES.trophies, table: 6.3 });
+    [[380, -132], [405, -132], [380, -205], [405, -205]].forEach(([a, n], k) => stall({ a, n, f: -1, axis: 'n', len: 4, def: COTA_STORES.food[k], table: 2.5, signY: 2.2, signAt: 1.58 }));
+    booth(205, -205, 1, 'AUTOGRAPH TENT', '#1d2738', '#ffd23b', { kind: 'autograph', label: '🖊️ Press E — ask for a signed photo (free: collect all 22 drivers)' }, COTA_AUTOGRAPHS.slice(0, 6));
+    booth(235, -222, 1, 'PIT STOP CHALLENGE', '#c8102e', '#ffffff', { kind: 'pitstop', label: '🔧 Press E — Pit Stop Challenge: press E four times, one for each wheel, as fast as you can' }, [COTA_STORES.souvenirs.items[1], COTA_STORES.souvenirs.items[2], COTA_STORES.souvenirs.items[3], COTA_STORES.souvenirs.items[1]]);
+    booth(330, -222, 1, 'REACTION LIGHTS', '#17181b', '#ff3b30', { kind: 'lights', label: '🚦 Press E — Reaction Lights: press E again the moment the lights go out' }, [COTA_PRIZES[1]]);
+    // the shop: hats on the long counter, shirts next door, under the tallest sign in the fan zone
+    stall({ a: shop.a, n: shop.n, f: 1, len: 13, def: COTA_STORES.hats, roof: 0xc8102e, wall: 0x16181c, big: 'SHIRTS & HATS' });
+    stall({ a: shop.a + 14.5, n: shop.n, f: 1, len: 9.5, def: COTA_STORES.shirts, roof: 0xc8102e, wall: 0x16181c });
     for (let a = FZ.a0 + 4; a < FZ.a1; a += 14) for (const n of [FZ.n0 + 3, FZ.n1 - 6]) { if (Math.abs(a - 300) < 16 && n > -100) continue; const [x, z] = A(a, n); parts.push({ geo: new THREE.CylinderGeometry(0.18, 0.25, 2.4, 6), color: 0x6b4f35, x, y: y(a) + 1.2, z }, { geo: new THREE.IcosahedronGeometry(2.2, 0), color: [0x3f6b34, 0x4a7a3c, 0x557f3f][Math.floor(rng() * 3)], x, y: y(a) + 3.6, z }); }
     for (let a = FZ.a0 + 20; a < FZ.a1 - 10; a += 30) for (const n of [-140, -184]) { P(a, n, 0.12, 6, 0.12, 0x444444, 3); }
     // what you can stand on and what is solid: the paved plaza itself, the stage, and every stand, shop, food
@@ -265,21 +353,17 @@ export function buildCota(scene) {
     { const [x, z] = A(aM, nM); addWalkable(x, z, YAW, (FZ.n1 - FZ.n0) / 2, (FZ.a1 - FZ.a0) / 2, y(aM) + 0.06); }
     const solid = (a, n, w, d, top) => { const [x, z] = A(a, n); addBlocker(x, z, YAW, w / 2, d / 2, y(a) + top); addWalkable(x, z, YAW, w / 2, d / 2, y(a) + top); };
     { const [x, z] = A(455, -165); addWalkable(x, z, YAW, 8, 15, y(455) + 1.4); }                              // the stage: step up onto it
-    solid(shop.a, shop.n, 13, 9, 4.4);
-    for (let t = 0; t < 10; t++) solid(150 + (t % 5) * 26, t < 5 ? -132 : -170, 9, 7, 3.6);
     for (const [a, n] of [[380, -132], [405, -132], [380, -205], [405, -205]]) solid(a, n, 7.1, 3.1, 4.1);
     for (const [a, n] of [[175, -205], [205, -205], [235, -222], [330, -222], [440, -120], [440, -210]]) solid(a, n, 10, 10, 2.6);
     { const [x, z] = A(300, -96); addBlocker(x, z, YAW, 0.6, 13, y(300) + 18); }                               // the big screen
     for (let k = 0; k < 16; k++) { const a = FZ.a0 + 18 + rng() * (FZ.a1 - FZ.a0 - 36), n = FZ.n0 + 10 + rng() * (FZ.n1 - FZ.n0 - 20); P(a, n, 0.6, 0.9, 0.6, 0x2e6b3a, 0.45); }
-    // the shop: a little store, its counter toward the plaza, shirts on the wall
-    { const { a, n } = shop; P(a, n, 12, 4, 8, 0x16181c, 2); P(a, n + 4.3, 10, 1.2, 0.6, 0xf4f4f4, 0.6); P(a, n, 13, 0.4, 9, 0xc8102e, 4.2); for (let k = 0; k < 5; k++) P(a - 4 + k * 2, n + 3.9, 1.4, 1.6, 0.1, k % 2 ? 0x111111 : 0xc8102e, 2.6); footprints.push([a, n, 6.5, 4.5]); }
     for (let k = 0; k < 360; k++) { const a = FZ.a0 + 10 + rng() * (FZ.a1 - FZ.a0 - 20), n = FZ.n0 + 8 + rng() * (FZ.n1 - FZ.n0 - 16); if (footprints.some(([fa, fn, ha, hn]) => Math.abs(a - fa) < ha + 1.5 && Math.abs(n - fn) < hn + 1.5)) continue; const [px, pz] = A(a, n); spots.push([px, y(a) + 0.05, pz, rng() * Math.PI * 2]); }
     parts.push(...crowdParts(spots, rng, false));
     group.add(mesh(parts));
+    baker.finish();
     { const pos = []; for (let a = FZ.a0 + 20; a < FZ.a1 - 40; a += 30) for (const n of [-140, -184]) for (let k = 0; k <= 12; k++) { const t = k / 12, [x, z] = A(a + 30 * t, n); pos.push(x, y(a) + 5.6 - Math.sin(t * Math.PI) * 1.2, z); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       group.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe2a0, size: 0.35, toneMapped: false }))); }
-    { const { a, n } = shop, [sx, sz] = A(a, n + 4.62); group.add(signMesh(9, 1.2, wordsTex('LIGHTS OUT SHOP', '#c8102e', '#ffffff', 512, 70, 'bold 46px "Segoe UI", Verdana, sans-serif'), sx, y(a) + 4.9, sz, YAW + Math.PI / 2)); }
     // the gate at the station end
     { const a = 480, n = -164, p2 = []; for (const dn of [-12, 12]) { const [px, pz] = A(a, n + dn); p2.push({ geo: B(1.4, 9, 1.4), color: 0xc8102e, x: px, y: y(a) + 4.5, z: pz, ry: YAW }); } const [gx, gz] = A(a, n); p2.push({ geo: B(26, 2.6, 1.0), color: 0xc8102e, x: gx, y: y(a) + 9.6, z: gz, ry: YAW }); group.add(mesh(p2));
       const [lx, lz] = A(a + 0.55, n); group.add(signMesh(22, 2.0, wordsTex('COTA FAN ZONE', '#c8102e', '#ffffff', 1024, 96, 'bold 70px "Segoe UI", Verdana, sans-serif'), lx, y(a) + 9.6, lz, YAW)); }
@@ -294,10 +378,10 @@ export function buildCota(scene) {
   stripeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); stripeMesh.frustumCulled = false;
   group.add(stripeMesh);
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
-  const NUMS = [16, 55, 44, 63, 1, 11, 4, 81, 14, 18, 23, 2, 10, 31, 27, 20, 77, 24, 22, 3];
+  const NUMS = DRIVERS.map((d) => d[2]);
   const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.traverse((m) => { m.userData.noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far": the wheels are not, and a car showed as four wheels alone)
   // the show car in the fan zone: the red one
-  const show = buildF1Car({ base: TEAMS[0].c[0], accent: TEAMS[0].c[1], style: TEAMS[0].style, helmet: TEAMS[0].helmet, number: 16 }); group.add(show);
+  const FER = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;
   { const disc = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.5, 32), new THREE.MeshLambertMaterial({ color: 0x2b2d31 })); disc.position.set(showAt[0], trackY(230) + 0.25, showAt[1]); group.add(disc); footprints.push([230, -190, 4.5, 4.5]); }
   const placeWheels = (k, x, y, z, yaw, spin, steer, tyreCol) => {
@@ -391,9 +475,10 @@ export function buildCota(scene) {
 
   let screenT = 0;
   return {
-    race, drivers, checkClear,
+    race, drivers, checkClear, at: (a, n) => A(a, n),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
-    shop: (() => { const [x, z] = A(shop.a, shop.n + 6.5); return { x, z }; })(),
+    shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],

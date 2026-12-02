@@ -353,8 +353,13 @@ export function buildDsTowns(scene, rail, env) {
 
   // ================================================================= the people, all in one piece
   if (folk.length) {
-    const pos = [], nor = [], col = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    // The townsfolk are merged by where they stand: one mesh for each 300 m square, shown only within 750 m. They
+    // used to be ONE mesh for the whole railway, never skipped: 1.8 million triangles drawn from everywhere in the
+    // world, facing it or not, with their shadows.
+    const cells = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    let pos, nor, col;
     for (const f of folk) {
+      { const key = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300); let c = cells.get(key); if (!c) cells.set(key, c = { pos: [], nor: [], col: [] }); ({ pos, nor, col } = c); }
       const rig = makeRig();
       dressRig(rig, f.look);
       if (f.look.long) {                                                                               // a long skirt to the ankles
@@ -391,14 +396,18 @@ export function buildDsTowns(scene, rail, env) {
       });
       holder.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, CHAR_MAT);
-    mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false;
-    scene.add(mesh);
+    for (const c of cells.values()) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3));
+      geo.computeBoundingSphere();
+      const ctr = geo.boundingSphere.center.clone(); geo.translate(-ctr.x, -ctr.y, -ctr.z);
+      const mesh = new THREE.Mesh(geo, CHAR_MAT);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.noCull = true;
+      const lod = new THREE.LOD(); lod.position.copy(ctr); lod.addLevel(mesh, 0); lod.addLevel(new THREE.Object3D(), 750);
+      scene.add(lod);
+    }
   }
   return { sites, setNight(k) { for (const s of sites) s.setNight(k); } };
 }

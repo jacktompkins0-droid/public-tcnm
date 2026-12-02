@@ -10,14 +10,17 @@
 // per static object.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable, addBlocker } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
+import { buildConcourse } from './concourse.js';
+import { STORES, HUB_STORES, buildStore } from './shop.js';
+import { buildSkyway, SKY_PL, SKY_FLOOR } from './skyway.js';
 import { buildControllers } from './controllers.js';
 import { buildAlpineTram } from './alpinetram.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
-import { TEAMS } from './cotarace.js';
+import { TEAMS, T_RACING } from './cotarace.js';
 
 // --- shared palette ----------------------------------------------------------
 const ASPHALT = 0x2f3037;
@@ -164,14 +167,37 @@ const TERM = {
   AX: 101.5 * BS, SX: 112.5 * BS, BX: 123.5 * BS,
 };
 const BRIDGE_CAB_X = TERM.AX - 31.5;        // the jet bridge cabs' line (terminal.js)
+
+// ---- HOUSTON: twenty gates. The main terminal (Terminal A) has ten, 48 m apart, for narrow-body aeroplanes. Ten
+// more are at Concourse B, a satellite standing out on the apron between the terminal and the taxiway, with its
+// gates on the taxiway side: eight narrow ones and a wide one at each end for the big jets. The Skyway (an
+// elevated people mover) joins the two. In the airport's own frame (x across the field):
+//   0 runway · 104 taxiway · 214 Concourse B's bridge cabs · 246..270 Concourse B · 303 the taxi lane behind it
+//   · 374 Terminal A's bridge cabs · 406 Terminal A's glass
+// Aeroplanes for Terminal A cannot go straight to their gates any more (Concourse B is in the way): they use the
+// cross taxiway at z = TAXI_S and the lane. See taxiIn / taxiOut below.
+const CONB = { X0: 246, X1: 270, ZL: 276 };
+const LANE_X = 303, TAXIWAY_X = 26 * BS, TAXI_S = -320;
+const SKY_A = { cx: TERM.AX - 13, dock: -1 }, SKY_B = { cx: CONB.X1 - 6, dock: 1 };   // the two Skyway stations
+// a gate: { z, conc, label, cabX (its jet bridge's cab), maxSpan (the widest aeroplane that fits) }
+function gatePlan(hub) {
+  if (hub.id !== 'hub_houston') return { gates: GATE_Z.map((z, k) => ({ z, conc: 'A', label: String(k + 1), cabX: BRIDGE_CAB_X, maxSpan: 99 })) };
+  const gates = [];
+  for (let k = 0; k < 10; k++) gates.push({ z: -216 + 48 * k, conc: 'A', label: 'A' + (k + 1), cabX: BRIDGE_CAB_X, maxSpan: 45 });
+  const narrow = [-168, -120, -72, -24, 24, 72, 120, 168], label = (z) => 'B' + (1 + [-252, ...narrow, 252].indexOf(z));
+  for (const z of narrow) gates.push({ z, conc: 'B', label: label(z), cabX: CONB.X0 - 31.5, maxSpan: 45 });
+  for (const z of [-252, 252]) gates.push({ z, conc: 'B', label: label(z), cabX: CONB.X0 - 31.5, maxSpan: 99, wide: true });   // (last, so small jets fill the others first)
+  return { gates, satellite: true };
+}
 const TOWER = { x: TERM.AX + 26, z: -TERM.ZL - 34 };
 // the grand prix show car in each terminal: Austin has the Scuderia red and white car, Houston the T Racing car
+const team = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
 const HUB_TEAMS = {
-  hub_austin: { ...TEAMS[0], short: 'Scuderia', number: 16 },
-  hub_houston: { ...TEAMS[9], number: 44 },
-  hub_sa: { ...TEAMS[5], number: 7 },
-  hub_telluride: { ...TEAMS[7], number: 22 },
-  hub_aspen: { ...TEAMS[2], number: 3 },
+  hub_austin: { ...team('Ferrari'), short: 'Ferrari', number: 16 },
+  hub_houston: { ...T_RACING, number: 44 },
+  hub_sa: { ...team('McLaren'), number: 1 },
+  hub_telluride: { ...team('Mercedes'), number: 63 },
+  hub_aspen: { ...team('Red Bull'), number: 3 },
 };
 const FLOORC = 0xb9bdc6, WALLC = 0xc6cad1, SEATC = 0x2f6f9e;
 
@@ -332,7 +358,7 @@ function securityMat() {
 }
 
 // --- the big-airport ground + buildings (local coords, +Z along the runway) --
-function bigFieldParts() {
+function bigFieldParts(plan) {
   const parts = [];
   // runway slab (~90 × 660)
   parts.push({ geo: B(30 * BS, 0.5, 220 * BS), color: ASPHALT, y: 0 });
@@ -354,8 +380,25 @@ function bigFieldParts() {
   // the big apron in front of the terminal
   parts.push({ geo: B(78 * BS, 0.5, 120 * BS), color: CONCRETE, x: 67 * BS, y: -0.01 });
   // yellow lead-in lines guiding each gate to the taxiway
-  for (const gz of GATE_Z) {
-    parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
+  if (!plan || !plan.satellite) {
+    for (const gz of GATE_Z) parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
+  } else {
+    // more apron (to the south end, where the lane turns, and north for the big jet at the end of Concourse B)
+    parts.push({ geo: B(78 * BS, 0.5, 100), color: CONCRETE, x: 67 * BS, y: -0.012, z: -289 });
+    parts.push({ geo: B(78 * BS, 0.5, 62), color: CONCRETE, x: 67 * BS, y: -0.012, z: 270 });
+    // the cross taxiway from the runway to the lane, and the way from the taxiway back to the runway's end
+    parts.push({ geo: B(LANE_X + 18, 0.5, 30), color: CONCRETE2, x: (LANE_X + 18) / 2 - 10, y: -0.006, z: TAXI_S });
+    { const ax = TAXIWAY_X, az = -398, bx = 0, bz = -110 * BS + 8, L = Math.hypot(bx - ax, bz - az);
+      parts.push({ geo: B(26, 0.5, L + 20), color: CONCRETE2, x: (ax + bx) / 2, y: -0.006, z: (az + bz) / 2, ry: Math.atan2(bx - ax, bz - az) }); }
+    // yellow taxi lines: the cross taxiway, the lane, and a lead-in to every gate
+    parts.push({ geo: B(LANE_X, 0.06, 0.6), color: YELLOW, x: LANE_X / 2, y: 0.27, z: TAXI_S });
+    parts.push({ geo: B(0.6, 0.06, 216 - TAXI_S), color: YELLOW, x: LANE_X, y: 0.27, z: (216 + TAXI_S) / 2 });
+    for (const g of plan.gates) {
+      if (g.conc === 'A') parts.push({ geo: B(g.cabX - LANE_X - 2, 0.06, 0.6), color: YELLOW, x: (g.cabX + LANE_X) / 2 - 1, y: 0.27, z: g.z });
+      else parts.push({ geo: B(g.cabX - TAXIWAY_X - 2, 0.06, 0.6), color: YELLOW, x: (g.cabX + TAXIWAY_X) / 2 - 1, y: 0.27, z: g.z });
+      // the stop bar and the gate's name painted on the apron
+      parts.push({ geo: B(0.6, 0.06, 6), color: YELLOW, x: g.cabX - 3, y: 0.27, z: g.z });
+    }
   }
   // ---- control tower: a tall concrete shaft with a glass cab, off the landside end of the terminal ----
   {
@@ -378,6 +421,10 @@ function bigFieldParts() {
 }
 
 // --- public entry ------------------------------------------------------------
+// main.js sets these so a prompt can show the price, what is in the cart and whether the promo code is on
+let shopLabel = null, tillLabel = null;
+export function setShopLabels(item, till) { shopLabel = item; tillLabel = till; }
+
 export function buildPublicAirports(scene, hubs) {
   const byId = {};
   const fleets = {};       // id -> [airliner groups parked here] (filled by main.js)
@@ -394,7 +441,8 @@ export function buildPublicAirports(scene, hubs) {
     const { FX, AX, SX, BX, ZL } = TERM;
     const W = (lx, lz) => lw(hub.x, hub.z, yaw, lx, lz);
 
-    const field = staticMesh(bigFieldParts());
+    const plan = gatePlan(hub);
+    const field = staticMesh(bigFieldParts(plan));
     field.position.set(hub.x, gy, hub.z);
     field.rotation.y = yaw;
     field.matrixAutoUpdate = false;
@@ -423,32 +471,98 @@ export function buildPublicAirports(scene, hubs) {
     // Built the first time you come near (or the game needs it): five terminals at once cost about 250 MB
     // while loading, and you can only be in one.
     let T = null;
+    const gatesA = plan.gates.filter((g) => g.conc === 'A'), gatesB = plan.gates.filter((g) => g.conc === 'B');
     const ensure = () => {
       if (T) return T;
       const term = buildTerminal({
-        AX, SX, BX, ZL, gatesZ: GATE_Z, city: hub.city, seed: 101 + i * 17, layout,
+        AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
+        extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
+        city: hub.city, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
+        stores: HUB_STORES[hub.id] || [], buildStore,
       });
       term.group.position.set(hub.x, gy, hub.z);
       term.group.rotation.y = yaw;
       scene.add(term.group);
-      for (const b of term.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top); }
-      for (const w of term.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+      const place = (o2) => {                       // put a built thing's collision into the world (its lists are in the airport's frame)
+        for (const b of o2.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top, b.bot == null ? undefined : gy + b.bot); b.ref = BLOCKERS[BLOCKERS.length - 1]; }
+        for (const w of o2.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+        for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
+      };
+      place(term);
       for (const sp of term.spots.amenities) {
         const [x, z] = W(sp.x, sp.z);
         amenities.push({ x, z, r: 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id });
       }
       const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
-      T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors) };
+      T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors).map((d, k) => ({ ...d, label: gatesA[k].label })) };
+      const wireStores = (list) => {
+    // the stores: E at a product puts it in the cart, E at the counter opens the checkout (shop.js, main.js)
+    for (const st of list) {
+      const [cx, cz] = W(st.center.x, st.center.z), where = { def: st.def, x: cx, z: cz, r: st.half + 6 };
+      for (const pr of st.products) {
+        const [x, z] = W(pr.x, pr.z);
+        amenities.push({ x, z, r: 0.95, kind: 'shopitem', hubId: hub.id, item: pr.item, store: st,
+          get label() { return shopLabel ? shopLabel(pr.item, st) : `🛒 Press E — ${pr.item.name}`; },
+          use: (ctx) => ctx.shop.add(pr.item, st.def, where) });
+      }
+      const [tx, tz] = W(st.till.x, st.till.z);
+      amenities.push({ x: tx, z: tz, r: 1.7, kind: 'shoptill', hubId: hub.id, store: st,
+        get label() { return tillLabel ? tillLabel(st.def) : `🧾 Press E — ${st.def.name}`; },
+        use: (ctx) => ctx.shop.checkout(st.def, where) });
+      if (st.stand) { const [sx, sz] = W(st.stand.x, st.stand.z); st.standWorld = { x: sx, y: gy + st.stand.y, z: sz, yaw, len: st.stand.len }; }
+    }
+      };
+      wireStores(term.stores); T.stores = term.stores;
+      if (plan.satellite) {
+        // ---- Concourse B and the Skyway ----
+        const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES });
+        const sky = buildSkyway({ ends: [SKY_A, SKY_B], z: 0, names: ['Terminal A', 'Concourse B'], stripe: team.base ?? 0xc8102e, piers: [277, 330, 381] });
+        // the glass link from Terminal A's new door to the Skyway station standing just outside its roof
+        const link = [], linkGlass = [];
+        const lx0 = SKY_A.cx + 6, lx1 = AX;
+        link.push({ geo: B(lx1 - lx0, 0.3, 5.4), color: 0xd8d4cc, x: (lx0 + lx1) / 2, y: 0.15, z: 0 }, { geo: B(lx1 - lx0, 0.25, 5.8), color: 0xe6e4de, x: (lx0 + lx1) / 2, y: 3.5, z: 0 });
+        for (const sz of [-1, 1]) { linkGlass.push({ geo: B(lx1 - lx0, 3.1, 0.05), color: 0xffffff, x: (lx0 + lx1) / 2, y: 1.85, z: sz * 2.6 }); for (let x = lx0; x <= lx1 + 0.01; x += (lx1 - lx0) / 3) link.push({ geo: B(0.12, 3.2, 0.12), color: 0x4a4f57, x, y: 1.9, z: sz * 2.6 }); }
+        const lm = staticMesh(link); const lg = new THREE.Mesh(mergeParts(linkGlass), new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.28, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+        lg.renderOrder = 2; lg.userData.noAO = true;
+        sky.group.add(lm, lg);
+        sky.blockers.push({ x: (lx0 + lx1) / 2, z: 2.7, hw: (lx1 - lx0) / 2, hl: 0.15, top: 3.6 }, { x: (lx0 + lx1) / 2, z: -2.7, hw: (lx1 - lx0) / 2, hl: 0.15, top: 3.6 });
+        sky.walkables.push({ x: (lx0 + lx1) / 2, z: 0, hw: (lx1 - lx0) / 2 + 0.2, hl: 2.6, top: 0.3 });
+        for (const g2 of [conc.group, sky.group]) { g2.position.set(hub.x, gy, hub.z); g2.rotation.y = yaw; scene.add(g2); }
+        place(conc); place(sky);
+        T.conc = conc; T.sky = sky;
+        T.gateDoors = T.gateDoors.concat(toW(conc.spots.gateDoors).map((d, k) => ({ ...d, gate: gatesA.length + k })));
+        wireStores(conc.stores);
+        T.stores = conc.stores.concat(term.stores);
+        // the Skyway's prompts: board the car when it is in, and the two lifts
+        const wy = (y) => gy + y;
+        sky.ends.forEach((e, k) => {
+          for (const bp of e.board) {
+            const [x, z] = W(bp.x, bp.z);
+            amenities.push({
+              x, z, r: 3.4, y: wy(SKY_PL), kind: 'skyway', hubId: hub.id,
+              get label() { const st = sky.state; return sky.docked(k) ? `🚝 Press E — ride the Skyway to ${sky.ends[1 - k].name} (leaves in ${Math.ceil(st.wait)} s)` : `🚝 The Skyway is on its way from ${sky.ends[1 - k].name}`; },
+              use: (ctx) => { if (sky.docked(k)) ctx.boardRide(sky.ride); else ctx.toast('🚝 The Skyway car is not here yet. It comes every half a minute.', 3500); },
+            });
+          }
+        });
+        for (const sp of sky.spots) {
+          const [x, z] = W(sp.x, sp.z), [tx, tz] = W(sp.to.x, sp.to.z);
+          amenities.push({ x, z, r: sp.r, y: wy(sp.level ? SKY_PL : SKY_FLOOR), kind: 'skylift', label: sp.label, hubId: hub.id, use: (ctx) => ctx.moveTo(tx, wy(sp.to.y), tz) });
+        }
+        const rb = sky.ride;                         // where you step out: the platform of the station the car is at, in the world
+        Object.defineProperty(sky.ride, 'board', { get() { const st = sky.state, e = sky.ends[st.phase === 'dwell' ? st.at : st.to]; const [x, z] = W(e.board[0].x + 2.5, e.board[0].z); return { x, z: z - 2, y: wy(SKY_PL) }; } });
+        void rb;
+      }
       return T;
     };
-    terminals.push({ hub, gy, W, ensure, get term() { return T && T.term; } });
+    terminals.push({ hub, gy, W, ensure, get term() { return T && T.term; }, get T() { return T; } });
 
     // the city sign, on the glass facing the apron
     const sign = citySign(hub.city);
     sign.scale.set(1.8, 1.8, 1);
-    const [sgx, sgz] = W(AX - 0.4, 0);
+    const [sgx, sgz] = W(AX - 0.4, plan.satellite ? 72 : 0);
     sign.position.set(sgx, gy + 10.4, sgz);
     sign.rotation.y = yaw - Math.PI / 2;
     scene.add(sign);
@@ -478,10 +592,11 @@ export function buildPublicAirports(scene, hubs) {
     scene.add(board.mesh);
 
     // gate positions (where airliners park), nose toward the terminal
-    const gates = GATE_Z.map((gz) => {
-      const [gx, gpz] = lw(hub.x, hub.z, yaw, 90 * BS * 0.95, gz);
-      return { x: gx, z: gpz, yaw: yaw + Math.PI / 2 };
+    const gates = plan.gates.map((g) => {
+      const [gx, gpz] = lw(hub.x, hub.z, yaw, g.cabX - 32.5, g.z);
+      return { x: gx, z: gpz, yaw: yaw + Math.PI / 2, label: g.label };
     });
+    const pts = (list) => list.map(([lx, lz]) => { const [x, z] = W(lx, lz); return { x, z }; });
     const [tfx, tfz] = lw(hub.x, hub.z, yaw, 60 * BS * 0.9, 0);
     const [cwx, cwz] = lw(hub.x, hub.z, yaw, 72 * BS * 0.9, -4 * BS);
     const [secx, secz] = lw(hub.x, hub.z, yaw, SX, 0);
@@ -499,26 +614,48 @@ export function buildPublicAirports(scene, hubs) {
       get gateDoors() { return ensure().gateDoors; }, get terminal() { return ensure().term; },
       // where a given aeroplane parks at gate g: its front left door against the jet bridge's cab
       gateSpot: (g, plane) => {
-        const d = plane && plane.userData.door, gz = GATE_Z[Math.max(0, Math.min(GATE_Z.length - 1, g | 0))];
+        const d = plane && plane.userData.door, G = plan.gates[Math.max(0, Math.min(plan.gates.length - 1, g | 0))];
         if (!d) return gates[g];
-        const [x, z] = W(BRIDGE_CAB_X - d.z, gz + d.side - 2.45);
+        const [x, z] = W(G.cabX - d.z, G.z + d.side - 2.45);
         return { x, z, yaw: yaw + Math.PI / 2 };
       },
       // where you step in from a jet bridge after landing, and the baggage claim hall
       arrivalSpot: (g) => { const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
       toWorld: W,
+      plan,
+      // does this aeroplane fit gate g? (its wings must clear the gates either side)
+      gateFits: (g, plane) => { const sz = plane && plane.userData.size; return !sz || sz.span <= plan.gates[g].maxSpan; },
+      // the way an aeroplane taxis between the runway and gate g (world points, in order), where it cannot go straight
+      taxiIn: !plan.satellite ? null : (g) => { const G = plan.gates[g]; return pts(G.conc === 'A'
+        ? [[42, -324], [TAXIWAY_X, TAXI_S], [LANE_X - 30, TAXI_S], [LANE_X, TAXI_S + 30], [LANE_X, G.z - 34], [LANE_X + 26, G.z]]
+        : [[42, -324], [TAXIWAY_X - 12, TAXI_S + 6], [TAXIWAY_X, G.z - 46], [TAXIWAY_X + 40, G.z]]); },
+      taxiOut: !plan.satellite ? null : (g) => { const G = plan.gates[g]; return pts(G.conc === 'A'
+        ? [[LANE_X + 26, G.z], [LANE_X, G.z - 34], [LANE_X, TAXI_S + 30], [LANE_X - 30, TAXI_S], [TAXIWAY_X + 30, TAXI_S], [TAXIWAY_X, TAXI_S - 34], [TAXIWAY_X - 6, -398]]
+        : [[TAXIWAY_X + 40, G.z], [TAXIWAY_X, G.z - 46], [TAXIWAY_X, TAXI_S - 34], [TAXIWAY_X - 6, -398]]); },
     };
   });
 
   let t = 0;
   function update(dt, viewer) {
     t += dt;
+    controllers.update(dt);
+    alpineTram.update(dt, viewer);
     for (const T of terminals) {
       const d = viewer ? Math.hypot(viewer.x - T.hub.x, viewer.z - T.hub.z) : 0;
-      if (d < 2400) T.ensure();
+      if (d < 1500) T.ensure();      // (was 2400: from the start point that built three terminals nobody was at; 1900 still built one)
       if (!T.term) continue;
       T.term.group.visible = d < 2600;
       T.term.update(dt, d < 650);
+      const X = T.T;
+      if (X && X.sky) {
+        X.conc.group.visible = X.sky.group.visible = d < 2600;
+        X.conc.update(dt, d < 650);
+        X.sky.group.userData.detail.visible = d < 650;
+        if (d < 1500) {
+          X.sky.update(dt);
+          for (const e of X.sky.ends) for (const b of e.gates) if (b.ref) b.ref.topY = b.open ? -1e9 : T.gy + b.top;   // the platform screen doors
+        }
+      }
     }
     for (const s of socks) {
       s.mesh.rotation.y = s.base + Math.sin(t * 0.7 + s.phase) * 0.5 + Math.sin(t * 2.3 + s.phase * 2) * 0.08;
@@ -565,8 +702,8 @@ export function buildPublicAirports(scene, hubs) {
   const propSpinners = [];
   const _prevUpdate = update;
   // wrap update to spin prop airliner blades
-  function updateWithProps(dt) {
-    _prevUpdate(dt);
+  function updateWithProps(dt, viewer) {
+    _prevUpdate(dt, viewer);   // (the viewer was not passed on: with none, every terminal in the game was built on the first frame and never hidden)
     for (let i = 0; i < propSpinners.length; i++) {
       propSpinners[i].mesh.rotation.z += dt * propSpinners[i].speed;
     }
@@ -595,7 +732,15 @@ export function buildPublicAirports(scene, hubs) {
 
   const controllers = buildControllers(scene, hubs, 123.5 * BS + 30);
   amenities.push(...controllers.getSpots());
-  const alpineTram = buildAlpineTram(scene);
+  // The Alpine Tram's two stations stand just past the end of each terminal's curb road, on the end that faces
+  // the other airport (Telluride's +z end, Aspen's -z end). From any spot beside a terminal the straight line to
+  // the other airport runs across that airport's own apron and runway; from these two it clears both fields by
+  // about 270 m and crosses the line of each runway about 800 m and 1,100 m beyond its end.
+  const tramEnd = (id, label, lz) => {
+    const h = hubs.find((q) => q.id === id), c = Math.cos(h.yaw || 0), s2 = Math.sin(h.yaw || 0), lx = 500;
+    return { x: h.x + lx * c + lz * s2, z: h.z - lx * s2 + lz * c, name: label };
+  };
+  const alpineTram = buildAlpineTram(scene, [tramEnd('hub_telluride', 'Telluride', 560), tramEnd('hub_aspen', 'Aspen', -560)]);
   amenities.push(...alpineTram.getSpots());
 
   // San Antonio second-level underground: food, shops, toys, F1 merch, playground
@@ -640,52 +785,8 @@ export function buildPublicAirports(scene, hubs) {
     amenities.push({ x: ux, z: uz, r: 6, kind: 'saunder', label: '⬇️ Press E — San Antonio underground shops & playground', airport: sa.name });
   }
 
-  // Houston above-ground tram to 5 remote terminals (Skyway-style)
-  const houston = hubs.find(h => h.id === 'hub_houston');
-  if (houston) {
-    const gy = heightAt(houston.x, houston.z);
-    const yaw = houston.yaw;
-    const landX = 123.5 * BS + 48;
-    const [hx, hz] = lw(houston.x, houston.z, yaw, landX, 0);
-    // main station platform
-    const stationParts = [
-      { geo: B(16, 0.4, 8), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
-      { geo: B(14, 3, 0.3), color: 0xdfe3ea, x: 0, y: 1.8, z: 3.5 },
-    ];
-    const station = staticMesh(stationParts);
-    station.position.set(hx, gy, hz);
-    station.rotation.y = yaw;
-    scene.add(station);
-    const houstonStops = [{ x: hx, z: hz, name: 'the main terminal' }];
-    amenities.push({ x: hx, z: hz, r: 5, kind: 'houstontram', label: '🚊 Press E — Houston Skyway tram to remote terminals', airport: houston.name, stops: houstonStops, hop: 0 });
-    // 5 remote terminals along the airfield
-    for (let i = 0; i < 5; i++) {
-      const lz = -80 + i * 40;
-      const [rx, rz] = lw(houston.x, houston.z, yaw, landX + 36, lz);
-      const termParts = [
-        { geo: B(18, 0.4, 10), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
-        { geo: B(16, 4, 0.4), color: 0xdfe3ea, x: 0, y: 2.2, z: 4.5 },
-        { geo: B(4, 1, 0.1), color: 0x1a3a6a, x: -5, y: 2.5, z: 4.8 },
-        { geo: B(4, 1, 0.1), color: 0x1a3a6a, x: 5, y: 2.5, z: 4.8 },
-      ];
-      const tmesh = staticMesh(termParts);
-      tmesh.position.set(rx, gy, rz);
-      tmesh.rotation.y = yaw;
-      scene.add(tmesh);
-      houstonStops.push({ x: rx, z: rz, name: `remote terminal ${i + 1}` });
-    }
-    // simple above-ground tram cars (2 of them shuttling)
-    for (let t = 0; t < 2; t++) {
-      const car = new THREE.Mesh(mergeParts([
-        { geo: B(6, 2.2, 2), color: 0xf4f6f8, y: 1.2 },
-        { geo: B(5.5, 1.2, 1.8), color: 0x9fd8f0, y: 1.8 },
-      ]), PART_MAT);
-      const [cx, cz] = lw(houston.x, houston.z, yaw, landX + 16, -30 + t * 60);
-      car.position.set(cx, gy + 1, cz);
-      car.rotation.y = yaw;
-      scene.add(car);
-    }
-  }
+  // (Houston's Skyway is built with its terminal now: see gatePlan and ensure() above. It was a platform, five slabs
+  // on the curb road called remote terminals, and two white boxes that did not move.)
 
   // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
   // Travel time ~45 seconds. Airplane pictures on remote terminal sides.
@@ -734,7 +835,27 @@ export function buildPublicAirports(scene, hubs) {
     amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — ride the airport subway', airport: telluride.name, stops: subwayStops, hop: 0 });
   }
 
+  // The top of any airport building standing at (x, z), or -Infinity: main.js keeps flying aeroplanes above it.
+  // (Light planes landing at Galveston Field came in through Houston's terminal at 4 to 13 m: the two airfields
+  // are 590 m apart. Until one of them is moved, the approach climbs over the roof.)
+  function obstacleTop(x, z) {
+    let top = -Infinity;
+    for (const T of terminals) {
+      const h = T.hub, dx = x - h.x, dz = z - h.z;
+      if (dx * dx + dz * dz > 640 * 640) continue;
+      const c = Math.cos(h.yaw), sn = Math.sin(h.yaw), lx = dx * c - dz * sn, lz = dx * sn + dz * c, az = Math.abs(lz);
+      if (lx > TERM.AX - 9 && lx < TERM.BX + 14 && az < TERM.ZL + 7) top = Math.max(top, T.gy + 17.5);
+      if (Math.hypot(lx - TOWER.x, lz - TOWER.z) < 9) top = Math.max(top, T.gy + 46);
+      if (h.id === 'hub_houston') {
+        if (lx > CONB.X0 - 6 && lx < CONB.X1 + 6 && az < CONB.ZL + 6) top = Math.max(top, T.gy + 10.5);
+        if (lx > CONB.X0 && lx < TERM.AX && az < 16) top = Math.max(top, T.gy + 20);
+      }
+    }
+    return top;
+  }
+
   return {
+    obstacleTop,
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
     controllers, alpineTram,
     liveries: LIVERIES, types: AIRLINER_TYPES,

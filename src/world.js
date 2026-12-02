@@ -1342,7 +1342,10 @@ export function inTerrainHole(x, z, pad = 0) {
   return false;
 }
 
-function makeTile(ix, iz, core) {
+// A tile is 6,400 points of ground, each worked out from every hill, pad and cutting near it: 100 to 200 ms in the
+// busy places. So a tile is built in three parts: begin (the flat sheet), the points (which can be done a few
+// milliseconds at a time over many frames), and finish (normals, rock, the mesh, the trees).
+function beginTile(ix, iz, core) {
   const x0 = WORLD.minX + ix * TILE;
   const z0 = WORLD.minZ + iz * TILE;
   const x1 = Math.min(WORLD.maxX, x0 + TILE);
@@ -1354,7 +1357,12 @@ function makeTile(ix, iz, core) {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  for (let i = 0; i < pos.count; i++) {
+  return { ix, iz, core, x0, z0, x1, z1, geo, pos, colors, cx, cz, i: 0 };
+}
+// works out points until they are all done (true) or `budget` ms have gone (false)
+function stepTile(job, budget) {
+  const { pos, colors, cx, cz } = job, cnt = pos.count, t0 = budget === Infinity ? 0 : performance.now();
+  for (let i = job.i; i < cnt; i++) {
     const x = cx + pos.getX(i), z = cz + pos.getZ(i);
     const h = heightAt(x, z);
     pos.setY(i, h);
@@ -1366,7 +1374,13 @@ function makeTile(ix, iz, core) {
     }
     const v = 0.93 + 0.14 * fbm(x * 0.11 + 31, z * 0.11, 1);
     colors[i * 3] = _out.r * v; colors[i * 3 + 1] = _out.g * v; colors[i * 3 + 2] = _out.b * v;
+    if (budget !== Infinity && (i & 63) === 63 && performance.now() - t0 > budget) { job.i = i + 1; return false; }
   }
+  job.i = cnt;
+  return true;
+}
+function finishTile(job) {
+  const { ix, iz, core, x0, z0, x1, z1, geo, pos, colors, cx, cz } = job;
   geo.computeVertexNormals();
   if (x0 < DSB.x1 && x1 > DSB.x0 && z0 < DSB.z1 && z1 > DSB.z0) {
     // in the Durango & Silverton's mountains, steep ground is bare rock
@@ -1403,8 +1417,8 @@ function makeTile(ix, iz, core) {
   stream.group.add(mesh);
   let trees = null;
   if (!core) trees = tileTrees(ix, iz, x0, z0, x1, z1);
-  stream.tiles.set(tileKey(ix, iz), { mesh, trees, cx, cz, core });
-}
+  stream.tiles.set(tileKey(ix, iz), { mesh, trees, cx, cz, core });}
+function makeTile(ix, iz, core) { const job = beginTile(ix, iz, core); stepTile(job, Infinity); finishTile(job); }
 
 function tileTrees(ix, iz, x0, z0, x1, z1) {
   const rng = mulberry32((ix + 50) * 10007 + (iz + 20) * 97);
@@ -1517,7 +1531,8 @@ export async function buildTerrain(onTick) {
   return group;
 }
 
-// Call each frame with the camera. Builds one new tile, drops far ones.
+let tileJob = null;            // the tile being worked out a little each frame (beginTile / stepTile / finishTile)
+// Call each frame with the camera. Works on the next tile a little, drops far ones.
 export function updateTerrainStream(x, z) {
   if (TERRAIN_HOLES.length) nearHoles(x, z);
   if (!stream) return;
@@ -1526,12 +1541,13 @@ export function updateTerrainStream(x, z) {
   stream.focusZ = z;
   if (jump > 700 * 700) warmDisc(x, z, 1);
   if (!stream.queue.length || jump > 400 * 400) fillQueue(x, z);
-  // a few tiles a frame, closest first, so a station's ground is not still missing when you arrive
-  const burst = jump > 250 * 250 ? 4 : 2;
-  for (let i = 0; i < burst && stream.queue.length; i++) {
-    const job = stream.queue.shift();
-    if (!stream.tiles.has(tileKey(job[0], job[1]))) makeTile(job[0], job[1], false);
-  }
+  // The queued tiles are the ring out to 2.8 km; the ground under and around you is already there (the home tiles,
+  // or warmDisc after a jump). They are built a few milliseconds a frame, closest first: 10 ms while a lot are
+  // waiting (you have just arrived somewhere), 4 ms otherwise. It used to be two whole tiles EVERY frame (four
+  // after a jump), and a tile takes 100 to 200 ms at the circuit: several seconds of frozen frames on arriving.
+  if (tileJob && stream.tiles.has(tileKey(tileJob.ix, tileJob.iz))) tileJob = null;      // (built meanwhile by a jump's warmDisc)
+  while (!tileJob && stream.queue.length) { const job = stream.queue.shift(); if (!stream.tiles.has(tileKey(job[0], job[1]))) tileJob = beginTile(job[0], job[1], false); }
+  if (tileJob && stepTile(tileJob, stream.queue.length > 12 ? 10 : 4)) { finishTile(tileJob); tileJob = null; }
   let dropped = 0;
   for (const [key, tile] of stream.tiles) {
     if (tile.core) continue;
