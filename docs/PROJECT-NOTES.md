@@ -1,6 +1,6 @@
 # TCNM Railway: project notes
 
-Everything needed to pick this work up again. Last updated 1 December 2026, at version v52.
+Everything needed to pick this work up again. Last updated 1 December 2026, at version v52 (merged into the live repo's `main`).
 
 **Read this first (1 Dec):** the live game's code is in **`jacktompkins0-droid/tcnm-railway`**, branch `main`. v44 to v52 were merged into it on 1 Dec on top of Grok's later work (see the last entry in `docs/OVERHAUL.md`). The old `techno-tnb/tcnm-railway` is archived and no longer used. Grok also pushes to this `main`, so always start from the newest `main`, never from an old zip.
 
@@ -13,7 +13,7 @@ Everything needed to pick this work up again. Last updated 1 December 2026, at v
 
 ## Rules that always apply
 
-- **Never touch the live site or the `main` branch.** All work goes on the branch `realism-overhaul`.
+- Work goes on `main` of `jacktompkins0-droid/tcnm-railway` (Michael, 30 Nov: put everything on `main` when a round is done). Grok pushes there too, so pull the newest `main` first and merge, never overwrite.
 - Never type or confirm passwords. Any GitHub "confirm access" step is Michael's.
 - Real names and brands are allowed (Michael, 29 Nov: "game is family game"). The older rule against them no longer applies.
 - Jack's own colours are **red, white and light blue, with the number 16**. Helmet-style stripes are fine; a copy of a real helmet is not.
@@ -25,14 +25,13 @@ Everything needed to pick this work up again. Last updated 1 December 2026, at v
 
 ## Where the code is and how it is handed over
 
-- Repo `techno-tnb/tcnm-railway`, branch `realism-overhaul`. Every version is committed and pushed there.
-- Each version is also zipped as `tcnm-railway-realism-vNN.zip` and sent to Jack for Grok. **The newest zip always contains everything before it.**
+- Repo **`jacktompkins0-droid/tcnm-railway`**, branch `main` (the old `techno-tnb/tcnm-railway` is archived). v44 to v52 were merged into it on 1 Dec as commit `2c7f3ce`.
+- Zips (`tcnm-railway-live-vNN.zip`) were the hand-over while GitHub was out of reach. Now that the repo works, push to `main` instead.
 - Inside the repo, read these first:
   - `AGENTS.md`: how to build at this quality (the seven rules, the shared builders, terrain, how to test).
   - `docs/OVERHAUL.md`: the running log. One entry per version: what was built, what was tested, what was not, what is known to be wrong.
   - `docs/PROJECT-NOTES.md` (this file): the short handover.
-- Commits are made as `techno-tnb` and end with the Claude co-author and session lines.
-- Connecting Vercel to the branch is waiting on Michael.
+- Commits end with the Claude co-author and session lines.
 
 ## How to test (this matters)
 
