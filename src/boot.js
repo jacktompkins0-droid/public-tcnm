@@ -194,7 +194,8 @@ function startSolo() {
     import('./phone.js').then((p) => p.initPhone());
     import('./backpack.js').then((b) => b.initBackpack());
   }).catch((e) => {
-    STATUS('⚠ Could not start the game: ' + (e && e.message ? e.message : e), true);
+    const msg = (e && e.message ? e.message : e) + (e && e.stack ? '\n' + e.stack.split('\n').slice(0, 4).join('\n') : '');
+    STATUS('⚠ Could not start the game: ' + msg, true);
   });
 }
 
