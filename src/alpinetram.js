@@ -1,18 +1,9 @@
 // alpinetram.js — the Alpine Tram: an aerial tramway (cabins hung from a cable on steel towers) between
 // Telluride Regional and Aspen Mountain Regional, 5.7 km over the mountains.
 //
-// It was five white boxes sliding one metre above the ground in a straight line, through whatever stood
-// in the way, with no track under them (and its update was never called, so they did not move). A railway
-// across that country would need a carved bed, bridges and crossings. A cable car needs none: it goes over
-// the rails, the roads and the valleys, which is why real mountain airports and towns are linked this way.
-//
 //   buildAlpineTram(scene, [stationA, stationB]) -> { update(dt, viewer), getSpots(), stations, towers, report }
-// stationA / stationB = { x, z, name }: where the two stations stand (bigairports.js puts each beside its
-// terminal). Everything else is worked out from the land: a tower about every 260 m, moved along the line
-// if it would stand on a railway or in a building, and tall enough that the cable clears the ground, the
-// rails and every roof under it by 9 m.
 import * as THREE from 'three';
-import { mergeParts, PART_MAT } from './util.js';
+import { mergeParts, PART_MAT, B } from './util.js';
 import { heightAt, meshHeightAt, railsNear, BLOCKERS, addBlocker, addWalkable } from './world.js';
 
 const STEEL = 0x8f979f, DARK = 0x2a2e33, CABIN = 0xf2f4f5, BAND = 0xc8102e, GLASS = 0x86b7cf, CONCRETE = 0xb9b6ae;
@@ -24,7 +15,6 @@ const STATION_Y = 5.2;
 const SPEED = 9;
 const CABINS = 5;
 
-const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const C = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const _m = new THREE.Matrix4(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _s = new THREE.Vector3(1, 1, 1);
 
@@ -41,24 +31,16 @@ function beam(parts, ax, ay, az, bx, by, bz, w, color) {
 
 export function buildAlpineTram(scene, stations) {
   if (!stations || stations.length < 2) return { update() {}, getSpots() { return []; } };
-  const A = stations[0], B = stations[1];
-  const dx = B.x - A.x, dz = B.z - A.z;
+  const A = stations[0], stationB = stations[1];
+  const dx = stationB.x - A.x, dz = stationB.z - A.z;
   const total = Math.hypot(dx, dz);
   const ux = dx / total, uz = dz / total;
   const nx = -uz, nz = ux;
   const yaw = Math.atan2(ux, uz);
   const at = (s, side = 0) => [A.x + ux * s + nx * side, A.z + uz * s + nz * side];
 
-  const moved = [];
-  const STEP = 10, N = Math.round(total / STEP);
-  const prof = [];
-  for (let i = 0; i <= N; i++) {
-    const s = (i / N) * total, [x, z] = at(s);
-    prof.push({ s, x, z, top: heightAt(x, z) + CLEAR });
-  }
-
   const supports = [{ s: 0, x: A.x, z: A.z, y: heightAt(A.x, A.z) + STATION_Y, ground: heightAt(A.x, A.z), station: true },
-                    { s: total, x: B.x, z: B.z, y: heightAt(B.x, B.z) + STATION_Y, ground: heightAt(B.x, B.z), station: true }];
+                    { s: total, x: stationB.x, z: stationB.z, y: heightAt(stationB.x, stationB.z) + STATION_Y, ground: heightAt(stationB.x, stationB.z), station: true }];
 
   const cabins = [];
   for (let i = 0; i < CABINS; i++) {
