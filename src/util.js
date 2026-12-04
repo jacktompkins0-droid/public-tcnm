@@ -96,3 +96,18 @@ export function mergeParts(parts) {
 
 // one shared flat-shaded material for all merged-color models
 export const PART_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+
+// Stub for missing export referenced by some modules during v57 merge
+export function recolorGroup(group, color) {
+  // No-op stub to prevent import error; implement properly if recoloring is needed
+  if (!group) return;
+  group.traverse((obj) => {
+    if (obj.isMesh && obj.material) {
+      if (Array.isArray(obj.material)) {
+        obj.material.forEach(m => { if (m.color) m.color.set(color); });
+      } else if (obj.material.color) {
+        obj.material.color.set(color);
+      }
+    }
+  });
+}
