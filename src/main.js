@@ -12630,7 +12630,9 @@ status('Warming up the graphics card…'); await breathe();
 
 document.getElementById('loading').remove();
 frame();
-showHowTo(0);
+// first visit only: "Start" on its last page remembers it (hud.js hideHowTo); the How to play button still opens it
+let howtoSeen = false; try { howtoSeen = localStorage.getItem('tcnm_howto') === '1'; } catch (e) {}
+if (!howtoSeen) showHowTo(0);
 {
   const btn = document.createElement('button');
   btn.type = 'button';

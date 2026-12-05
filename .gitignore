@@ -3,3 +3,5 @@ node_modules/
 .vercel/
 *.log
 /tools-local/
+dev/bugbot/smoke-result.json
+dev/bugbot/.smoke-only.js
