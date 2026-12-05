@@ -1911,3 +1911,56 @@ shop row and the paddock shops (`cota.js`, `cotafans.js`). What was empty: the w
 - **Known:** the park is about 366,000 triangles (the kart tyre walls and eight human rigs are most of it); visitors
   walk fixed routes and do not step round the player; the wheel does not stop to board, you step into whichever
   cabin is lowest; the strollers and staff are always drawn while COTA is near.
+
+## Durango & Silverton: shops in both towns, animals along the line, overlooks, aspens and wildflowers (5 Dec 2026)
+
+- **Shops** (`src/dsshops.js`, shell builder `walkInStore` in `src/gfx/oldwest.js`): four walk-in old-west stores, each
+  a false-front timber building with a porch, a lit plank interior, shelves down both walls, a counter with a clerk and
+  a till. Durango (the side street east of Main Avenue): ANIMAS OUTFITTERS (clothing) and the two-storey D&S DEPOT
+  STORE. Silverton (north side of the main street): SILVERTON CLOTHING CO. and the SILVERTON TRAIN STORE.
+  The train stores sell HO die-cast (K-28 473, K-36 481/486, K-37 493, a coach, the Galloping Goose, a caboose),
+  historical G-scale 1:20.3 models lettered RIO GRANDE as the engines were when built (K-36 480 of 1925, K-28 478 of
+  1923, K-37 493 of 1928, Goose No. 5 of 1933) and N-scale sets ("The Silverton" of the 1950s, a 1940s mixed freight),
+  each only sold in its own town, plus posters, books, mugs and plush. Every model on a shelf is the real game
+  builder (`buildK28`, `buildK36`, `buildK37`, `buildDSCoach`, `buildGoose`, freight cars) scaled down on a length of
+  3 ft gauge track (`dsModel`, shop look `dsmodel`). Each train store has a mini layout of the whole line in the
+  middle of the floor (Durango in HO, Silverton in N): mountains, the Animas gorge, the High Line wall, both towns
+  and two trains. The clothing stores sell tees, hoodies, flannel, caps, a cowboy hat and a bucket hat, worn when
+  bought. Items sell through the same cart and checkout as every other store (`ctx.shop` from `main.js`);
+  `shop.js` only gained `addLook(name, make)`.
+- **Overlaps fixed on the way:** three Durango back-street houses stood with their porches on the rails (5 m from the
+  track centre); moved 11 m back, not deleted. One Silverton street lamp stood in the new clothing store's doorway;
+  moved 6.75 m along.
+- **Animals** (`src/dswildlife.js`, shapes in the new shared `src/gfx/wildlifekit.js`, which also now holds Alaska's
+  moose, bear, caribou, sheep and eagle so both railways use one builder): about 230 animals in 76 groups from Durango
+  to Silverton: elk herds with a bull, mule deer, bighorn sheep on the High Line, mountain goats toward Silverton,
+  black bears (some cinnamon, some with cubs), moose by the river, coyotes, a fox, marmots sitting on rocks, bald
+  eagles and red-tailed hawks circling, and three horses and two burros in Silverton's livery corral. No snakes.
+  Planned from a seed, built when you come within 700 m, hidden beyond 600 m, one instanced mesh per shape.
+- **Views** (`src/dsviews.js`, plants in the new shared `src/gfx/alpine.js`): six timber overlooks (Animas Valley,
+  Rockwood, High Line, Cascade Canyon, Needle Mountains, Silverton), each a plank deck on posts at the rim of the
+  valley side with a rail, two benches, a telescope (E tells you what you are looking at) and a painted board with
+  one true fact; a finger post by the track and stone cairns mark the way up. Their places are searched for, not
+  typed in: the best open rim spot in each stretch of line. About 850 quaking aspens (green and gold, with a far
+  model) in 56 groves and about 500 wildflower patches (columbine, paintbrush, daisies, lupine) fill the meadows.
+- **How nothing overlaps:** `world.js` gained three small exports: `dsMeadow(x, z)` (the same test the pine planter
+  uses, so "in a meadow" means no pine stands there), `wayDist(x, z)` (nearest railway or road) and `dsWetAt`.
+  `durango.js` keeps every blocker in the mountains in a 16 m grid (`land.blocked`). Animals, aspens, flowers, decks
+  and cairns all ask those four things, and keep 470 m clear of Jack's Mansion. Animals also keep out of the groves
+  and off the decks.
+- **Tested** in the loaded game (headless Chromium): no page errors. With everything built at once: 0 of 230 animals
+  within 22 m of a track or road, in the river, under a pine, in a grove, closer than 1.2 m to another, or near
+  Jack's Mansion; 0 of 852 aspens within 22 m of a way, in water or on a pine's spot; 0 flower patches on the track
+  bed. Pictures looked at: all four shops inside and out, each animal kind, all six overlooks from outside and from
+  the rail. Bought one thing in each of the four shops through the real E prompts and the checkout (coins went from
+  2,000 to 1,706, the right sum); the telescope prompt shows. `node --check` on every changed file.
+  Update cost with all built: 0.005 ms a frame; up to 85,000 animal triangles within sight.
+- **Not tested:** by hand at 60 fps; night; a phone; walking up to an overlook on foot (placed by search, pictures
+  taken by moving the camera); Alaska's animals after the move to `wildlifekit.js` were only syntax-checked, not
+  looked at; wearing each bought shirt was not looked at one by one.
+- **Known:** the High Line deck looks across at the far hillside more than down the cliff; the Cascade deck stands
+  about 1 km above the halt (no rim spot nearer was clear), so the waterfall is not in its view; animals stand still;
+  animals only stand in meadows, so thick forest stretches have fewer; one tree of the old Rockwood walking trail
+  stands on a track near x -7550, z -1971 (it was there before this work); the station name "Rattlesnake Flats"
+  (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
+  animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.

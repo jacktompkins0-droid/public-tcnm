@@ -6538,6 +6538,9 @@ dsFx = startDurango({
   river: dsRiver,
   setMode,
   player,
+  // the Durango and Silverton stores (dsshops.js) sell through the same cart and checkout as the airports
+  shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } },
+  shopLabels: { item: (item, st) => shopItemLabel(item, st), till: (def) => shopTillLabel(def) },
 });
 // The time of day is remembered from one visit to the next, and the Durango & Silverton is run forward to
 // it before you arrive: at midday its trains are out on the line, not still waiting to leave. A first visit

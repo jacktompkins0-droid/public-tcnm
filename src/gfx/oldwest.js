@@ -319,7 +319,7 @@ export class Site {
   box(F, cx, cy, cz, w, h, d, col, ry = 0, name = 'paint') {
     const G = ry ? Site.sub(F, cx, cy, cz, ry) : null, ox = G ? 0 : cx, oy = G ? 0 : cy, oz = G ? 0 : cz, T = G || F;
     const x0 = ox - w / 2, x1 = ox + w / 2, y0 = oy - h / 2, y1 = oy + h / 2, z0 = oz - d / 2, z1 = oz + d / 2;
-    const uv = name === 'paint' ? [0, 0, 1, 1] : null;
+    const uv = name === 'paint' || name === 'in:paint' ? [0, 0, 1, 1] : null;
     const q = (a, b, c, e) => this.quad(name, T, a, b, c, e, uv || [0, 0, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / TILE, Math.hypot(e[0] - a[0], e[1] - a[1], e[2] - a[2]) / TILE], col);
     q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
     q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
@@ -340,7 +340,7 @@ export class Site {
     const h = t / 2, P = [];
     for (const [e, f] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.push([sx * h * e + vx * h * f, sy * h * e + vy * h * f, sz * h * e + vz * h * f]);
     const A = P.map((q) => [a[0] + q[0], a[1] + q[1], a[2] + q[2]]), B = P.map((q) => [b[0] + q[0], b[1] + q[1], b[2] + q[2]]);
-    const uv = name === 'paint' ? [0, 0, 1, 1] : [0, 0, t / TILE, len / TILE];
+    const uv = name === 'paint' || name === 'in:paint' ? [0, 0, 1, 1] : [0, 0, t / TILE, len / TILE];
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(name, F, A[i], A[j], B[j], B[i], uv, col); }
     this.quad(name, F, A[3], A[2], A[1], A[0], [0, 0, 1, 1], col); this.quad(name, F, B[0], B[1], B[2], B[3], [0, 0, 1, 1], col);
   }
@@ -420,7 +420,13 @@ export class Site {
       geo.setIndex(o.idx);
       geo.computeBoundingSphere();
       let mat;
-      if (name === 'glow') mat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+      if (name.startsWith('in:')) {
+        // inside a walk-in building: the same surfaces, lit from within (a roof's shadow would leave a room near black)
+        const base = name.slice(3), map = TILED.has(base) ? tileTex(base) : null;
+        mat = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.9, metalness: 0 });
+        mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n\ttotalEmissiveRadiance += diffuseColor.rgb * 0.4;'); };
+        mat.customProgramCacheKey = () => 'oldwest-inlit';
+      } else if (name === 'glow') mat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
       else if (name === 'paint') mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0 });
       else if (name === 'iron') mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.6 });
       else if (name.startsWith('sheet')) { const t = new THREE.CanvasTexture(this.sheets[+name.slice(5)].c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0 }); }
@@ -520,6 +526,7 @@ function porch(S, F, w, z0, depth, o = {}) {
   const n = Math.max(2, Math.round(w / 2.8));
   for (let i = 0; i <= n; i++) {
     const x = -w / 2 + 0.15 + (w - 0.3) * i / n;
+    if (o.gap && Math.abs(x) < o.gap) continue;                                                                  // (keep a doorway clear)
     S.box(F, x, yDeck + (yRoof - 0.6 - yDeck) / 2, z0 + depth - 0.05, 0.13, yRoof - 0.6 - yDeck, 0.13, col);
     for (const sx of [-1, 1]) if ((sx < 0 && i > 0) || (sx > 0 && i < n)) S.beam(F, [x, yRoof - 1.05, z0 + depth - 0.05], [x + sx * 0.42, yRoof - 0.6, z0 + depth - 0.05], 0.07, col);   // little brackets
   }
@@ -995,4 +1002,100 @@ export function fence(S, F, x0, z0, x1, z1, col = 0x7a6a56) {
 }
 // a flat piece of ground in a repeating surface (a dirt street, a yard): corners in the frame, a little above the land
 export function ground(S, F, x0, z0, x1, z1, surf = 'dirt', col = 0xb8a88a, y = 0.03) { S.quad(surf, F, [x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [x0 / TILE, z0 / TILE, x1 / TILE, z1 / TILE], col, true); }
+// A false-front store you can walk into (gfx/oldwest.js's `store` is a shut front with a blocker over all of it).
+// The front has a real doorway with its two doors folded back inside, painted show windows each side, the sign
+// board and cornice; inside: a board floor, plank walls with a dark wainscot, a plank ceiling with hanging lamps.
+// Inside surfaces use the 'in:' kinds, lit from within. F: the middle of the floor plan at the ground, +z the front.
+// o = { w, d, h (room height), floors (1 or 2: how tall the false front is), sign, sub, pal, seed, door, roof }
+// Returns { FL (floor top), H (ceiling), door, inner: { x0, x1, z0, z1 } } in the frame.
+export function walkInStore(S, F, o = {}) {
+  const w = o.w ?? 10, d = o.d ?? 14, h = o.h ?? 4.0, floors = o.floors ?? 1, p = o.pal || PALETTES[0], rng = mulberry32(o.seed ?? 7);
+  const x = w / 2, z = d / 2, T = 0.15, FL = 0.3, H = FL + h, rise = w * 0.22, door = o.door ?? 2.4, doorH = 2.75;
+  const Hf = Math.max(H + rise + 0.7, floors > 1 ? FL + 6.9 : 0), fw = w + 0.24, WOOD = 0xc9ae86, DARK = 0x6e4f34;
+  // the floor and the stone under the porch
+  S.box(F, 0, FL / 2, 0, w, FL, d, 0x8a7a62);
+  S.slab('in:boards', F, [-x + T, FL + 0.004, z - T], [x - T, FL + 0.004, z - T], [x - T, FL + 0.004, -z + T], [-x + T, FL + 0.004, -z + T], 0xb59a72);
+  S.box(F, 0, -0.75, z + 1.4, w + 0.74, 1.5, 2.7, 0xffffff, 0, 'stone');
+  // outside walls and the back gable
+  S.wall('clap', F, x, z, x, -z, 0, H, p.body); S.wall('clap', F, x, -z, -x, -z, 0, H, p.body); S.wall('clap', F, -x, -z, -x, z, 0, H, p.body);
+  S.gable('clap', F, x, -z, -x, -z, H, H + rise, p.body);
+  gableRoof(S, F, w, d, H, rise, { surf: o.roof || (rng() < 0.5 ? 'shingle' : 'tin'), col: rng() < 0.5 ? 0x6e5c4c : 0x8c7a6a, over: 0.3, overFront: -0.1 });
+  // inside walls, a dark wainscot round the room, the ceiling
+  const zi = z - T, xi = x - T;
+  S.wall('in:plank', F, xi, -zi, xi, zi, FL, H, WOOD); S.wall('in:plank', F, -xi, -zi, xi, -zi, FL, H, WOOD); S.wall('in:plank', F, -xi, zi, -xi, -zi, FL, H, WOOD);
+  S.wall('in:plank', F, xi, zi, door / 2, zi, FL, H, WOOD); S.wall('in:plank', F, -door / 2, zi, -xi, zi, FL, H, WOOD); S.wall('in:plank', F, door / 2, zi, -door / 2, zi, FL + doorH, H, WOOD);
+  for (const [cx, cz, ww, dd] of [[xi - 0.02, 0, 0.04, zi * 2], [-xi + 0.02, 0, 0.04, zi * 2], [0, -zi + 0.02, xi * 2, 0.04], [(xi + door / 2) / 2, zi - 0.02, xi - door / 2, 0.04], [-(xi + door / 2) / 2, zi - 0.02, xi - door / 2, 0.04]]) {
+    S.box(F, cx, FL + 0.5, cz, ww, 1.0, dd, DARK, 0, 'in:paint'); S.box(F, cx, FL + 1.03, cz, ww + (ww > 0.1 ? 0 : 0.04), 0.06, dd + (dd > 0.1 ? 0 : 0.04), 0x4e3826, 0, 'in:paint');
+  }
+  S.quad('in:plank', F, [-xi, H - 0.04, -zi], [xi, H - 0.04, -zi], [xi, H - 0.04, zi], [-xi, H - 0.04, zi], [0, 0, w / 4, d / 4], 0xb8a07a);
+  for (let k = 1; k < Math.round(d / 2.4); k++) S.box(F, 0, H - 0.14, -zi + k * 2.4, xi * 2, 0.2, 0.16, DARK, 0, 'in:paint');      // ceiling beams
+  // hanging lamps
+  for (let k = 0; k < Math.max(2, Math.round(d / 5)); k++) for (const sx of w > 9 ? [-w / 4, w / 4] : [0]) {
+    const lz = -zi + (k + 0.5) * (zi * 2) / Math.max(2, Math.round(d / 5));
+    S.box(F, sx, H - 0.55, lz, 0.02, 0.7, 0.02, 0x2e2b28, 0, 'in:paint');
+    S.tube(F, sx, H - 1.05, lz, 0.32, 0.08, 0.2, 0x2f4f3a, 12, 'in:paint'); S.tube(F, sx, H - 1.2, lz, 0.09, 0.09, 0.16, 0xf6e7b8, 8, 'in:paint');
+    S.lamp(F, sx, H - 1.1, lz);
+  }
+  // the doorway: jambs and head through the wall's thickness, the two doors folded back against the inside
+  for (const sx of [-1, 1]) {
+    S.box(F, sx * (door / 2 + 0.06), FL + doorH / 2, z - T / 2 + 0.03, 0.12, doorH, T + 0.2, p.trim);
+    S.box(F, sx * (door / 2 + 0.62), FL + (doorH - 0.1) / 2 + 0.02, zi - 0.05, door / 2, doorH - 0.1, 0.05, p.accent, 0, 'in:paint');
+    S.box(F, sx * (door / 2 + 0.62), FL + doorH * 0.62, zi - 0.08, door / 2 - 0.3, doorH * 0.42, 0.02, 0x2a3640, 0, 'in:paint');
+  }
+  S.box(F, 0, FL + doorH + 0.06, z - T / 2 + 0.03, door + 0.24, 0.12, T + 0.2, p.trim);
+  S.box(F, 0, FL - 0.02, z + 0.02, door, 0.04, T + 0.2, 0x8a7458, 0, 'boards');                                     // the sill
+  // the false front: painted once as a whole, laid on in three pieces round the doorway
+  const yG = Hf - doorH - FL;                                                                                      // (pixels from its top to the shop floor's line, as metres)
+  const paint = (g, W, Hp) => {
+    const lit = [];
+    paintSiding(g, 0, 0, W, Hp, p.body);
+    const corn = 0.62 * PXM; paintCornice(g, 0, 0, W, corn, p);
+    const sy = corn + 0.2 * PXM, sh = 0.85 * PXM;
+    if (o.sign) paintSign(g, W * 0.06, sy, W * 0.88, sh, o.sign, o.signBg ?? p.accent, o.signFg ?? 0xf3e9cf, p.trim);
+    if (o.sub) paintLetters(g, o.sub, W / 2, sy + sh + 0.26 * PXM, W * 0.84, 0.28 * PXM, rgb(p.accent));
+    if (floors > 1) { const n = w > 9 ? 4 : 3, ww = 0.95 * PXM, wh = 1.6 * PXM, wy = sy + sh + 0.6 * PXM; for (let i = 0; i < n; i++) { if (Math.abs(W * (i + 0.5) / n - W / 2) < door * PXM * 0.5) continue; const r = paintWindow(g, W * (i + 0.5) / n - ww / 2, wy, ww, wh, p); if (rng() < 0.7) lit.push(r); } }
+    const yS = Hp - (doorH + FL) * PXM;                                                                            // the shop front band
+    g.fillStyle = rgb(p.trim); g.fillRect(0, yS - 0.24 * PXM, W, 0.2 * PXM);
+    const dw = (door + 0.3) * PXM, x0 = 0.3 * PXM, wl = (W - dw) / 2 - x0 - 0.12 * PXM, top = yS + 0.12 * PXM, bh = 0.66 * PXM, wh = Hp - top - bh - FL * PXM;
+    for (const sx of [0, 1]) {
+      const wx = sx ? W - x0 - wl : x0;
+      g.fillStyle = rgb(p.trim); g.fillRect(wx - 5, top - 5, wl + 10, wh + bh + 8);
+      const gr = g.createLinearGradient(wx, top, wx + wl, top + wh); gr.addColorStop(0, '#34434e'); gr.addColorStop(0.5, '#506272'); gr.addColorStop(1, '#232e36');
+      g.fillStyle = gr; g.fillRect(wx, top, wl, wh);
+      for (let k = 0; k < 7; k++) { const t = rng(); g.fillStyle = t < 0.33 ? 'rgba(200,160,90,0.55)' : t < 0.66 ? 'rgba(150,60,50,0.5)' : 'rgba(210,200,170,0.5)'; g.fillRect(wx + 6 + rng() * (wl - 30), top + wh - 8 - rng() * wh * 0.45, 8 + rng() * 22, 8 + rng() * wh * 0.3); }
+      g.fillStyle = 'rgba(215,228,236,0.16)'; g.beginPath(); g.moveTo(wx + wl * 0.5, top); g.lineTo(wx + wl * 0.72, top); g.lineTo(wx + wl * 0.3, top + wh); g.lineTo(wx + wl * 0.08, top + wh); g.fill();
+      g.fillStyle = rgb(p.trim); g.fillRect(wx + wl / 2 - 1.5, top, 3, wh);
+      g.fillStyle = rgb(p.accent); g.fillRect(wx, top + wh + 4, wl, bh - 4);
+      g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 1.5; g.strokeRect(wx + 6, top + wh + 9, wl - 12, bh - 14);
+      lit.push([wx, top, wl, wh]);
+    }
+    if (o.open !== false) paintLetters(g, 'OPEN', W / 2, yS - 0.5 * PXM, door * PXM * 0.8, 0.3 * PXM, rgb(0xf3e9cf));
+    return lit;
+  };
+  const zF = z + 0.1, key = 'walkin|' + (o.sign || '') + '|' + w + '|' + Hf + '|' + p.body + '|' + (o.seed ?? 7);
+  const piece = (x0, y0, x1, y1) => S.front(F, x0, y0, x1, y1, zF, (g, W, Hp) => {
+    g.save(); g.translate(-(x0 + fw / 2) * PXM, -(Hf - y1) * PXM);
+    const lit = paint(g, fw * PXM, Hf * PXM); g.restore();
+    return lit.map(([lx, ly, lw, lh]) => [lx - (x0 + fw / 2) * PXM, ly - (Hf - y1) * PXM, lw, lh]).filter(([lx, ly, lw, lh]) => lx >= 0 && ly >= 0 && lx + lw <= (x1 - x0) * PXM + 1 && ly + lh <= (y1 - y0) * PXM + 1);
+  }, FRONT_SCALE, key + '|' + x0.toFixed(2) + '|' + y0.toFixed(2));
+  piece(-fw / 2, 0, -door / 2, Hf); piece(door / 2, 0, fw / 2, Hf); piece(-door / 2, FL + doorH, door / 2, Hf);
+  void yG;
+  S.wall('plank', F, x + 0.12, z - 0.02, -x - 0.12, z - 0.02, H - 0.2, Hf, 0x8a7a66);                                 // its back, above the roof
+  for (const sx of [-1, 1]) S.wall('plank', F, sx * (x + 0.12), sx > 0 ? z + 0.1 : z - 0.02, sx * (x + 0.12), sx > 0 ? z - 0.02 : z + 0.1, 0, Hf, hexMix(p.body, 0x000000, 0.12));
+  S.box(F, 0, Hf + 0.05, z + 0.06, w + 0.5, 0.12, 0.34, p.trim);
+  if (o.top === 'step') { S.box(F, 0, Hf + 0.42, z + 0.05, w * 0.5, 0.72, 0.2, p.body); S.box(F, 0, Hf + 0.83, z + 0.06, w * 0.5 + 0.3, 0.1, 0.3, p.trim); }
+  // side windows, a chimney, the porch
+  const nSide = Math.max(1, Math.round(d / 4.5));
+  for (let i = 0; i < nSide; i++) for (const sx of [-1, 1]) if ((i + (sx > 0 ? 1 : 0)) % 2 === 0) sideWindow(S, F, sx * (x + 0.005), 1.1, z - (i + 0.75) * d / (nSide + 0.5), sx * Math.PI / 2, 0.85, 1.6, p, true);
+  chimney(S, F, x * 0.5, -z * 0.5, H + rise * 0.45, 1.6);
+  porch(S, F, w + 0.6, z + 0.1, 2.5, { roofY: Math.min(3.6, FL + doorH + 0.75), roofCol: 0x75614f, post: p.trim, gap: door / 2 + 0.3 });
+  // what is solid: the walls (with the doorway open), and what you stand on: the floor and the porch
+  const seg = (w - door) / 2;
+  S.blocker(F, 0, -z + T / 2, x, T / 2 + 0.05, Hf); for (const sx of [-1, 1]) S.blocker(F, sx * (x - T / 2), 0, T / 2 + 0.05, z, Hf);
+  for (const sx of [-1, 1]) S.blocker(F, sx * (door / 2 + seg / 2), z - T / 2 + 0.03, seg / 2, T / 2 + 0.12, Hf);
+  S.walkable(F, 0, 0, x, z, FL);
+  S.walkable(F, 0, z + 0.1 + 1.25, (w + 0.6) / 2, 1.25, 0.22);
+  return { FL, H, door, inner: { x0: -xi, x1: xi, z0: -zi, z1: zi } };
+}
+
 export { barrel, crate, bench, hitchRail, porch, chimney, stovepipe, gableRoof, shell, sideWindow, paintSign, paintLetters, paintSiding, paintWindow, paintDoor, rgb, PXM, tileTex };
