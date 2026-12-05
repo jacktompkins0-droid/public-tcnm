@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#9fb1c4;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "../src/gfx/three-shim.js" } }</script></head><body>
+<script type="module">
+// model lab for the walk-in cabins: dev/cabin.html?t=0..6&v=aisle|aft|seat|win|lav|door|biz|out|cut&biz=1
+//   (gfx/cabin.js inside gfx/airliner.js, lit like the game's day; 'cut' looks in from outside with the skin hidden)
+import * as THREE from 'three';
+import { buildJetliner, JET_TYPES } from '../src/gfx/airliner.js';
+import { buildCabin } from '../src/gfx/cabin.js';
+const q = new URLSearchParams(location.search), t = +(q.get('t') || 0), v = q.get('v') || 'aisle';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fb8e0);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x6b6150, 1.3));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.4); sun.position.set(-40, 80, 60); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.MeshLambertMaterial({ color: 0x7d8086 })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+for (let k = 0; k < 30; k++) { const b = new THREE.Mesh(new THREE.BoxGeometry(8, 3 + (k % 5) * 3, 8), new THREE.MeshLambertMaterial({ color: 0xb0a898 })); b.position.set(-60 + (k % 6) * 25, 2, -80 + Math.floor(k / 6) * 40); scene.add(b); }
+const livs = [{ id: 'tcnm', name: 'TCNM Airways', body: 0xf2efe6, belly: 0xc9ccd2, cheat: 0x1f4d7a, tail: 0x1f4d7a }, { id: 'sun', name: 'Sunliner', body: 0xf8f5ee, belly: 0xd8d2c4, cheat: 0xf2932e, tail: 0xf2932e }, { id: 'jack', name: 'Jack Air', body: 0xf6f7f9, belly: 0xd0d3d8, cheat: 0xd93b2f, tail: 0xd93b2f }];
+const T = JET_TYPES[t], p = buildJetliner(T.spec, livs[t % 3]); scene.add(p);
+const c = p.userData.cabin;
+const cab = buildCabin(c, { business: q.get('biz') !== '0', seed: 5, mySeat: '20C' }); p.add(cab.group);
+cab.setDoorOpen(q.get('open') === '1'); cab.setLavOpen(q.get('lav') ? 1 : 0);
+const P = cab.plan, f = P.floorY;
+const hum = p.getObjectByName('hump'); if (hum) hum.visible = false;
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 70), innerWidth / innerHeight, 0.05, 3000);
+const ecoRow = P.rows.find((rw) => rw.cls === 'economy') || P.rows[0];
+const seatW = ecoRow ? ecoRow.seats[0] : null;
+const set = {
+  aisle: [[0, f + 1.62, P.door0 - 0.9], [0, f + 1.3, P.zRear]],
+  aft: [[0, f + 1.62, P.zRear + 1.2], [0, f + 1.3, P.zFront]],
+  seat: seatW ? [[P.rows[P.rows.length - 6].seats[1].x, f + 1.16, P.rows[P.rows.length - 6].z0 + 0.2], [P.rows[P.rows.length - 6].seats[1].x, f + 0.9, P.zFront]] : null,
+  win: seatW ? [[seatW.x - 0.05, f + 1.16, ecoRow.z0 + 0.2 - 6], [seatW.x + 3, f + 0.9, ecoRow.z0 - 6.4]] : null,
+  lav: [[0.1, f + 1.6, P.lav.doorZ], [P.lav.x0, f + 0.6, P.lav.z0 + 0.3]],
+  door: [[-0.6, f + 1.6, P.door0 - 0.8], [P.hwF, f + 1.0, P.door0 + 0.3]],
+  biz: [[0, f + 1.62, P.door0 - 0.7], [0, f + 0.9, P.door0 - 6]],
+  front: [[0, f + 1.62, P.door0 - 4], [0, f + 1.4, P.zFront]],
+  out: [[-30, c.cy + 6, 30], [0, c.cy, 0]],
+  cut: [[-6, f + 6, P.door0 - 4], [0, f, P.door0 - 3]],
+}[v];
+if (v === 'cut') p.children.forEach((o) => { if (o !== cab.group) o.visible = false; });
+cam.position.set(...set[0]); cam.lookAt(...set[1]);
+p.updateMatrixWorld(true);
+r.render(scene, cam);
+let tris = 0; cab.group.traverse((o) => { if (o.isMesh) tris += o.geometry.attributes.position.count / 3; });
+window.__done = `${T.typeName} cabin tris ${Math.round(tris)} seats ${P.seats.length} rows ${P.rows.length} biz ${P.business}`;
+</script></body></html>

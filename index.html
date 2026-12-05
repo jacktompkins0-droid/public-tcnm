@@ -519,11 +519,11 @@
       ShiftLeft: ['Shift', [[W, 'run'], [T, 'the engine\'s own brake (quick, engine only)'], ['With M', 'open the Big Map']]],
       KeyE: ['E', [['Everywhere', 'the "do it" key: get on or off a train, start a ride, hop off, leave a plane. The game says "Press E" when there is something to do']]],
       KeyF: ['F', [[W + ' or riding', 'flashlight on or off'], [T, 'sand under the wheels when they slip (hold)'], ['In a sleeper car', 'get into the bed'], [F, 'flaps (hard mode)']]],
-      KeyR: ['R', [[W, 'hop in your roadster'], [T, 'change direction, forward or backward (stop first). After a derailment: put the train back on the rails']]],
+      KeyR: ['R', [[W, 'hop in your roadster'], ['On a security shift', 'pull a bag for a search, or stop a traveller (E clears them)'], [T, 'change direction, forward or backward (stop first). After a derailment: put the train back on the rails']]],
       KeyH: ['H', [[T, 'horn or steam whistle'], [W, 'tells you where the Durango repair train is']]],
       KeyT: ['T', [['On a train', 'autopilot on or off'], [W, 'play tag: against a bot in your own game, or with your friends in multiplayer']]],
       KeyJ: ['J', [[T, 'throw the switch ahead, or spin the turntable'], [F, 'jump out with a parachute']]],
-      KeyX: ['X', [[T, 'emergency brake']]],
+      KeyX: ['X', [[T, 'emergency brake'], [W, 'hold up what is in your hand and turn it round to look at it (E there puts on a shirt or hat)']]],
       KeyC: ['C', [[T, 'step inside or outside the engine'], [R, 'sit down or stand up'], ['At the Vegas race', 'change camera']]],
       KeyV: ['V', [['Everywhere', 'movie cameras: drone, trackside, low shot, then back to normal']]],
       KeyM: ['M', [['Everywhere', 'map on or off. Shift + M opens the Big Map']]],
@@ -547,7 +547,8 @@
       Enter: ['Enter', [['Multiplayer', 'open the chat']]]
     };
     K.ShiftRight = K.ShiftLeft;
-    for (var n = 1; n <= 9; n++) K['Digit' + n] = [String(n), [[W, 'hold the thing in backpack slot ' + n]]];
+    for (var n = 2; n <= 9; n++) K['Digit' + n] = [String(n), [[W, 'hold the thing in backpack slot ' + n]]];
+    K.Digit1 = ['1', [[W, 'open the backpack: type a slot number from 1 to 100 to see what is in it, E takes it out, W puts on a shirt or hat']]];
     var ROWS = [
       ['Escape', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
       ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],

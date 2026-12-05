@@ -62,13 +62,16 @@ function paint() {
   const tabs = root.querySelector('#phone-tabs');
   if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
   const title = root.querySelector('#phone-title');
-  if (title) title.textContent = desk ? `🎫 Ticket desk · ${tk.city(desk)}` : '✈ Flights';
+  if (title) title.textContent = desk ? `🎫 Ticket desk · ${tk.city(desk)}` : '📱 Phone';
   paintWidget();
-  tabs.innerHTML = [['departures', 'Departures'], ['search', 'Find a flight'], ['myflights', `My Flights (${tk.list().length})`]]
+  tabs.innerHTML = [['departures', 'Departures'], ['search', 'Find a flight'], ['myflights', `My Flights (${tk.list().length})`], ...(desk ? [] : [['work', '💼 Work']])]
     .map(([t, nm]) => `<button type="button" class="ph-tab${tab === t ? ' on' : ''}" data-tab="${t}">${nm}</button>`).join('');
   tabs.querySelectorAll('.ph-tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; picked = null; paint(); }));
 
-  if (tab === 'departures') {
+  if (tab === 'work') {                                    // 💼 work a shift at the airport (workmode.js)
+    const W = window.TCNM && window.TCNM.work;
+    if (W) W.paintPhone(content, paint); else content.innerHTML = '<p class="ph-empty">Work is still loading…</p>';
+  } else if (tab === 'departures') {
     const from = desk || depFrom || hereId() || 'hub_austin';
     const rows = tk.timetable({ fromId: from, airline: depAirline || null });
     content.innerHTML = `<div style="padding:12px 12px 4px;">
@@ -174,7 +177,7 @@ function ensurePhone() {
   root.innerHTML = `
     <div style="width:min(440px,94vw);height:min(720px,92vh);background:#1c1c1e;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #000;">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#000;">
-        <b id="phone-title">✈ Flights</b>
+        <b id="phone-title">📱 Phone</b>
         <button type="button" id="phone-close" style="background:#333;color:#fff;border:none;border-radius:12px;padding:6px 10px;">Close</button>
       </div>
       <div id="phone-tabs" style="display:flex;background:#111;border-bottom:1px solid #333;"></div>
@@ -202,6 +205,7 @@ function ensurePhone() {
 export function initPhone() {
   ensurePhone();
   window.__tcnm_togglePhone = togglePhone;
+  window.__tcnm_closePhone = closePhone;
   window.__tcnm_openFlights = openFlights;
   window.addEventListener('keydown', (e) => {
     if (!open) return;

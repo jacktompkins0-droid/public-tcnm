@@ -10,7 +10,7 @@
 // per static object.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS, WALKABLES, INTERIORS } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
@@ -494,13 +494,41 @@ export function buildPublicAirports(scene, hubs) {
         for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
       };
       place(term);
+      // the jet bridges: walk floors, ceilings (for the camera) and walls into the world; they follow each cab up or down
+      const arms = [];
+      const regBridge = (b, gate) => {
+        const jb = b.jb, Rg = { jb, gate, steps: [], walls: [], door: null };
+        for (const s of jb.steps) {
+          const [x, z] = W(s.x, s.z);
+          addWalkable(x, z, yaw + s.yaw, s.hw, s.hl, gy + s.top); const w = WALKABLES[WALKABLES.length - 1];
+          addInterior(x, z, yaw + s.yaw, s.hw + 0.35, s.hl, gy + s.top, gy + s.top + 2.45); const it = INTERIORS[INTERIORS.length - 1];
+          Rg.steps.push({ s, w, it });
+        }
+        const fx = jb.fixed;                                                      // the fixed tunnel from the gate door (its floor is terminal.js's)
+        for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6, [x, z] = W(fx.x0 + (fx.x1 - fx.x0) * t, fx.z), fl = fx.y0 + (fx.y1 - fx.y0) * t; addInterior(x, z, yaw, Math.abs(fx.x1 - fx.x0) / 12 + 0.05, 1.6, gy + fl - 0.2, gy + fl + 2.4); }
+        for (const wl of jb.walls) {
+          const [x, z] = W(wl.x, wl.z);
+          addBlocker(x, z, yaw + wl.yaw, wl.hw, wl.hl, 0, 0); const bl = BLOCKERS[BLOCKERS.length - 1];
+          Rg.walls.push({ wl, bl }); if (wl.door) Rg.door = bl;
+        }
+        Rg.sync = () => {
+          const floorAt = (at) => (at < 0 ? jb.fRot : at > 1.5 ? jb.cabFloor : jb.fRot + (jb.cabFloor - jb.fRot) * at);
+          for (const q of Rg.steps) { q.w.topY = gy + q.s.top; q.it.floorY = gy + q.s.top; q.it.ceilY = gy + q.s.top + 2.45; }
+          for (const q of Rg.walls) { const fl = gy + floorAt(q.wl.at); q.bl.topY = fl + 2.6; q.bl.botY = fl + 2.0; }   // (botY: you can still walk on the apron underneath)
+          Rg.closed = true;
+        };
+        Rg.sync();
+        arms[gate] = Rg;
+      };
+      term.bridges.forEach((b, k) => regBridge(b, k));
       for (const sp of term.spots.amenities) {
         const [x, z] = W(sp.x, sp.z);
         const to = sp.to ? W(sp.to.x, sp.to.z) : null;      // a door: where pressing E puts you (the badge lounges)
-        amenities.push({ x, z, r: sp.to ? 1.6 : 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id, ...(to ? { to: { x: to[0], z: to[1] } } : {}) });
+        amenities.push({ x, z, r: sp.r || (sp.to ? 1.6 : 4.5), kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id,
+          ...(to ? { to: { x: to[0], z: to[1] } } : {}), ...(sp.y != null ? { y: gy + sp.y } : {}), ...(sp.use ? { use: sp.use } : {}) });   // (a spot upstairs: lounges.js)
       }
       const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
-      T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors).map((d, k) => ({ ...d, label: gatesA[k].label })) };
+      T = { arms, term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors).map((d, k) => ({ ...d, label: gatesA[k].label })) };
       const wireStores = (list) => {
     // the stores: E at a product puts it in the cart, E at the counter opens the checkout (shop.js, main.js)
     for (const st of list) {
@@ -519,7 +547,7 @@ export function buildPublicAirports(scene, hubs) {
     }
       };
       wireStores(term.stores); T.stores = term.stores;
-      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); }   // the working baggage system (baggage.js)
+      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
       if (plan.satellite) {
         // ---- Concourse B and the Skyway ----
         const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES, gateBase: gatesA.length });
@@ -536,12 +564,17 @@ export function buildPublicAirports(scene, hubs) {
         sky.walkables.push({ x: (lx0 + lx1) / 2, z: 0, hw: (lx1 - lx0) / 2 + 0.2, hl: 2.6, top: 0.3 });
         for (const g2 of [conc.group, sky.group]) { g2.position.set(hub.x, gy, hub.z); g2.rotation.y = yaw; scene.add(g2); }
         place(conc); place(sky);
+        conc.bridges.forEach((b, k) => regBridge(b, gatesA.length + k));
         T.conc = conc; T.sky = sky;
         // the crowds know the Skyway: its stations' walls, the way in through the link, the lift people come out of and the escalator they go up
         term.crowd.addBlockers(sky.blockers); term.crowd.addRoom(lx0, -2.5, lx1, 2.5); term.crowd.addRoom(...sky.ends[0].crowd.room); term.crowd.setSkyway(sky.ends[0].crowd);
         conc.crowd.addBlockers(sky.blockers); conc.crowd.setSkyway(sky.ends[1].crowd);
         T.gateDoors = T.gateDoors.concat(toW(conc.spots.gateDoors).map((d, k) => ({ ...d, gate: gatesA.length + k })));
         wireStores(conc.stores);
+        for (const ex of conc.extras || []) for (const sp of ex.spots) {      // the model layouts and the RC track beside the stores (storeextras.js)
+          const [x, z] = W(sp.x, sp.z);
+          amenities.push({ x, z, r: sp.r, kind: 'storeextra', hubId: hub.id, get label() { return sp.label; }, use: sp.use });
+        }
         T.stores = conc.stores.concat(term.stores);
         // the Skyway's prompts: board the car when it is in, and the two lifts
         const wy = (y) => gy + y;
@@ -620,6 +653,20 @@ export function buildPublicAirports(scene, hubs) {
       security: { x: secx, z: secz }, board,
       get lanes() { return ensure().lanes; }, get bagdrops() { return ensure().bagdrops; }, get claims() { return ensure().claims; },
       get gateDoors() { return ensure().gateDoors; }, get terminal() { return ensure().term; },
+      // the jet bridges: dock gate g's cab at an aeroplane door whose sill is at world height sill (null: nobody there,
+      // the cab's front is shut). Only once the terminal is built.
+      dockBridge(g, sill) {
+        const Rg = T && T.arms[g]; if (!Rg) return;
+        if (sill != null && Rg.jb.setCab(sill - gy)) Rg.sync();
+        const open = sill != null;
+        if (open !== !Rg.closed) { Rg.closed = !open; Rg.door.topY = open ? -1e9 : gy + Rg.jb.cabFloor + 2.6; }
+      },
+      // where gate g's bridge meets the aeroplane (world): the door point, the spot inside the cab, the cab's floor
+      bridgeAt(g) {
+        const Rg = T && T.arms[g]; if (!Rg) return null;
+        const [dx, dz] = W(Rg.jb.doorAt.x, Rg.jb.doorAt.z), [sx, sz] = W(Rg.jb.stepIn.x, Rg.jb.stepIn.z);
+        return { door: { x: dx, z: dz }, stepIn: { x: sx, z: sz }, floor: gy + Rg.jb.cabFloor, docked: !Rg.closed };
+      },
       get baggage() { return ensure().bags || null; },
       get concourse() { return ensure().conc || null; },
       // where a given aeroplane parks at gate g: its front left door against the jet bridge's cab

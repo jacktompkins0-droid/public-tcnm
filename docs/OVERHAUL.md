@@ -1270,3 +1270,224 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## Work mode at the airports (5 Dec 2026)
+
+`src/workmode.js` (new), small hooks in `baggage.js`, `terminalcrowd.js`, `bigairports.js`, `phone.js`, `main.js`, `index.html`.
+
+- **📱 Phone → 💼 Work** starts a shift at the big airport you are in. Your clothes change to the uniform and come back
+  when the shift ends (Phone → Work → End shift). Coins go through `addCoins`; lifetime totals in `localStorage.tcnm_work`.
+- **Baggage handler** (Galveston Island International only, the airport with `baggage.js`): E at the make-up carousel lifts a
+  bag (a real rounded suitcase hangs from your hand, `buildSuitcase`), its tag names GATE A1, A4 or A9; E at the cart under
+  that gate's sign drops it (3🪙, 5🪙 more for a full cart; the wrong cart says so). E beside a tug in the hall puts you in its
+  driver's seat (`boardRide`, the tug's own driver is hidden): 1🪙 for every bag loaded or unloaded, 8🪙 a trip. While you are
+  on a tug (`api.eager`) the tugs take a jet passing through at any Terminal A gate, not only A6–A10, and do not stop for the
+  camera (the "viewer" was the camera, which sits right behind your tug).
+- **Security officer** (any big airport): a desk with two screens on the staff side of the checkpoint's spare lane (z −3),
+  3.6 m from the officer at the belt's far end, with a blocker. A grey tray with a bag rides the belt into the machine; the
+  X-ray picture (drawn on a canvas, also shown on the desk's screen) has 2–4 everyday things and sometimes one that does not
+  fly (water bottle, scissors, hammer, snow globe, spray can, salsa, wrench). E clears (2🪙), R pulls it for a search (6🪙
+  for a real catch). About one in five is a boarding pass and ID instead (wrong name, or the flight already left). 10🪙 for
+  every 10 in a row. E and R are taken before the game's own keys only while you stand at the desk with a tray waiting.
+- **Travellers' own bags:** at check-in a traveller's roller bag goes onto the scale beside the desk (the crowd figure stops
+  drawing it), onto the belt when the agent is done (75 s at most), along the belt to the hood, down into the hall, along that
+  island's high belt into the collector, round the screening machine, down the chute, onto the make-up carousel, and the
+  tugs' carts take them first. At the claim carousels, a traveller taking a bag removes one from that carousel. Before any
+  traveller has checked a bag in (night), the check-in belts run their old few bags.
+- **All baggage-hall suitcases** are now rounded cases with a zip ridge and a handle (the merch ones keep their pictures, on
+  the lid and both sides, no longer mirrored on the back).
+- **Tested** (headless, island airport, scripted): both shifts start, move you to the post and change clothes; lifting, the
+  wrong cart, the right cart and the pay; the tug ride, two full trips with 52🪙 paid and both tugs back in the hall; six X-ray
+  decisions paid right; travellers' bags at the 07:30 rush from scale to belt to hall (24 on the belts at once, all moving);
+  close-up pictures of the desk, the screen, the tray, a bag on a scale, the belts, the carousel, a carried case and the tug at
+  an aeroplane. No page errors.
+- **Not tested:** by hand with a keyboard or touch; the phone's Work tab clicked (its buttons call the same `start`); a bag
+  reaching the make-up carousel and a cart in one run (seen on the belts and in the hall, not followed to the end); security at
+  the other four airports; night.
+- **Known:** the baggage job is only at the island (item 6 of the brief puts the baggage system at the other airports);
+  nobody walks through the spare lane while you screen, the trays are imaginary travellers; the merch cases still show the
+  picture stretched a little round the rounded corners.
+## Airport Lower Level: shops, F1 Sim Centre, Tesla test drive, APXGP mini (5 Dec 2026)
+
+Built (`src/lowerlevel.js`, wired in `src/main.js`; items in `src/shop.js` `LOWER_STORES`):
+- A shopping hall 7 m under the arrivals plaza across the curb road at Galveston Island International (big Target) and
+  Austin–Bergstrom (Walmart). A glass pavilion on the plaza over a real stair well (37 steps, the ground is opened so you
+  see down into the hall) and a glass lift each end.
+- Hall: 56 x 72 m, a 10 m walk. North side the big store (checkout lanes with clerks, gondola aisles, carts, the buy shelf
+  and till along the back). South side the F1 SIM CENTRE (8 rigs with triple screens, a leaderboard that keeps your best
+  lap in localStorage `tcnm_sim_best`, sim desk), the APXGP shop (free APXGP mini cars no. 7 and 9, shirt, cap, helmet,
+  die-cast) and the TESLA showroom (two cars on plinths, model cars). A full-size APXGP no. 7 on a plinth in the walk.
+- B2 (14 m down, lift in the Tesla showroom): a test track loop; E rides two laps in a Model Y.
+- The APXGP no. 7 mini is also in the terminal's F1 Hobby Shop.
+- Austin: a new `FIELD_LEVELS` entry `austin_plaza` (route.js) levels the land past the curb road (it fell 5 to 10 m there).
+- Galveston's hall is below the Gulf's water level: the sea planes (river.js, `userData.waterY`) are hidden while the camera
+  is inside the hall.
+
+Tested headless (Playwright, both airports): stairs walk down and up step by step (ground height follows every step); lift
+down, walk 2 s on the floor, lift up; sit in a sim rig, the lap finishes after 12 s and you are put back beside the rig;
+lift to B2, the test drive runs two laps (~21 s) and drops you at the platform; the APXGP mini goes in the cart, Apple Pay
+at the till, it is in the backpack. Pictures of every room at both airports looked right after the fixes.
+Not tested: on a real phone/GPU; how the frame rate feels with the hall built (it is built only within 700 m).
+Known: the sim is a timed ride with a canned lap time, not a drivable sim; shoppers in the hall are only the clerks.
+- Follow-up (same day, after Michael tried the preview): seen in the game's full-quality renderer (ultra: shadows, occlusion,
+  bloom), which the first test's plain renders had skipped. Fixed: the sun shone into the hall sideways through the earth
+  (column shadows underground): the slabs now cast shadow and a shadow-only box round the hall and B2 blocks the rest, while
+  the rooms' own parts no longer cast (no acne). The shop glass mirrored the outdoor sky and washed every front out white:
+  low env reflection, clearer glass, steel mullions. Sim rigs: a reclined bucket seat, pedal box, wheel; you sit with your hips
+  on the cushion and hands on the wheel (`ride.armX`, new in boardRide), and three rigs have drivers already. Model Y: you sit
+  in the driver's seat. APXGP shop: a half-size car on a turntable, a helmet case, a team wall. Tesla: Roadster, Cybertruck
+  and Model 3 on plinths, a design desk with a specialist, a Model Y wall.
+## Airport lounges and the train playground (5 December 2026)
+
+`src/lounges.js` (new), `src/loungeitems.js` (new); small changes in `terminal.js`, `items.js`, `bigairports.js`, `main.js`.
+Built into every big terminal (all five airports), in the terminal's own frame.
+
+- **Lounge level:** a mezzanine 5.2 m over the airside concourse along the security wall (x SX-16..SX, z -168..-92), on
+  steel columns, with a glass balustrade. A 30-step stair (17 cm risers, 32 cm treads) comes up at its north end onto an
+  open gallery; off it a reception (board of lounges, receptionist) and three glass-walled lounges:
+  the **Sky Lounge** sponsored by a second team (Austin Williams, island Aston Martin, San Antonio Haas, Telluride Alpine,
+  Aspen Cadillac), opened by having 2,500 coins; the **Paddock Club** of the airport's own team with its show car, 25,000 coins;
+  the **Ten-Hour Club**, only for the `play-10h` badge (the BONO promo cannot open it). Coins are only checked, never taken.
+  Press E at the door; the glass doors slide open for you from then on, and always from inside.
+- Inside each: a bar (E gives a free drink: lemonade, hot chocolate, orange juice, cola, milkshake, one after another), a lit
+  cabinet of free team merchandise (E: the team cap, then a model of the team's car; the Ten-Hour Club gives a gold #16 mini
+  helmet and a T Racing cap), armchairs along the glass, a sofa in front of a big screen showing a race, plants, staff and
+  travellers sitting in the chairs. The Ten-Hour Club has a model railway with a train going round.
+- **Train playground** on the concourse floor south of it (x AX+22..SX, z -234..-172): soft floor with a painted oval of
+  track, fence with two gates and an arch sign, benches with parents, children. A **spiral tube slide** (two turns, 5.2 m)
+  from the gallery's south end into the playground (E at the top; you ride it sitting, about 4.5 s). A **walk-through tunnel**
+  through a little rocky mountain with stone portals. A **display train** on a plinth: D&S-style K-28 No. 478, its tender and
+  wooden coach 257 (the builders' own models); the coach's seats come out on one side and pictures go up on the other, and a
+  boarding platform with steps lets you walk in at one end, down the aisle and out at the other.
+- The old three "badge lounges" (bare slabs) are gone, so **all four security lanes are used** now.
+- **Tested** (headless, scripted, using the player's own `updateWalk`): up the stair onto the gallery; a lounge door stays shut
+  without enough coins and opens with them; walking out of a lounge from inside; the balustrade stops you at the edge; the
+  ground floor under the deck is walkable; the slide ridden top to bottom (271 frames, you are put down in the playground);
+  up the boarding steps, onto the coach, through the aisle and out the other end; through the tunnel; out of the gate.
+  Crowds 5 minutes at the 07:30 rush at Austin and the island: nobody inside anything, nobody in the new areas; people at
+  each of the four security lanes. Pictures of every part at Austin and the island. All five terminals build.
+- **Not tested:** by hand, in a real browser with a GPU; night; the Ten-Hour Club door with a real 10-hour save (the badge
+  check is `badgesFx.earned('play-10h')`); multiplayer; Concourse B (it has no lounge level).
+- **Known:** the lounges are empty of moving people (the crowd only walks the ground floor); the rider on the slide is
+  placed by eye; the model cars in the cabinets are small (about 30 cm, as real 1:18 models).
+## Store extras: model layouts, RC track, posters, rewards, wearing and looking at what you buy (5 Dec 2026)
+
+`src/storeextras.js` and `src/storeplay.js` new; small changes in `shop.js`, `concourse.js`, `bigairports.js`, `backpack.js`,
+`main.js`, `player.js`, `gfx/human.js`, `index.html`.
+
+- **Model railway** in the bay beside Concourse B's train shop: a 15 m O-scale (1:48) table, two tracks round a stadium loop,
+  a mountain with tunnel mouths and a cutting, a town with a station and people, farms, a lake, a road over a level
+  crossing, a painted backdrop. The trains are the game's own models made small and baked (`bake()`): the Super Chief
+  (F unit + three coaches) and a freight (road diesel, boxcars, tank, gondola, caboose), running opposite ways.
+- **Model airport** beside the aeroplane shop: 1:150, runway with drawn markings, taxiway, apron, terminal with six
+  gates and parked jets (`buildJetliner`), tower, hangar, car park. Two jets fly one circuit half a lap apart (taxi,
+  take off, turn over the back, land), so they never meet.
+- **RC track** beside the RC shop: carpet track with kerbs, tyre stacks, start gantry with five lights, a lap-time
+  screen. Three 1:10 cars race; E at the stand lets you drive one (your own RC car's colour if you bought one).
+  While you drive, the stand's key listener swallows W/A/S/D so you stay put.
+- The concourse now gives the train, aeroplane and RC shops the free bay nearest them (`extraFor` in `concourse.js`),
+  so the stores' order along the wall moved a little.
+- **Posters**: the Poster Gallery has 19 posters, 16 framed on its walls. Each picture is drawn by rendering the
+  game's own model (`snapshot()` with the main renderer into a render target), one per frame (`pumpPictures`).
+- **Rewards**: one point a thing bought; Bronze 10 (a card), Silver 25 (golden Super Chief model), Gold 50 (gold
+  T Racing F1 model + 100 coins), Platinum 100 (platinum jumbo jet + 250 coins). Shown in the cart and at checkout.
+- **Backpack** shows a rendered picture of the item; W puts on a shirt or hat from its slot.
+- **X** with something in your hand holds it up in front of the camera (drag or A/D to turn, scroll to zoom, E to
+  wear a shirt or hat). Depth is cleared just before it draws so walls never cut into it.
+- **Wearing**: bought shirts and caps/helmets/hats change your look. Shirt prints (and the old souvenir and Lights Out
+  prints) are now a patch of the chest's own curve (`chestDecalGeometry`), not a flat card; a bought cap has its badge
+  on a patch of the crown's curve.
+- **Tested** (headless, pictures looked at): trains and jets seen moving; RC car driven by script with keys sent to
+  the page body (the player did not move); 12 things bought gave the Bronze reward; shirt and cap worn, front and
+  side pictures; posters with real pictures; X close-ups of an F1 model and a poster; backpack picture and W to wear.
+- **Not done / not tested**: the other four airports' train and aeroplane shops have no layout (their terminals have
+  no free bay); not played by hand; night; frame rate in the concourse with the layouts (the two model trains are
+  about 110,000 triangles, drawn only within 650 m); touch controls for the RC car.
+## v58: COTA — race weekends with qualifying, cars into the garages, fences, bridges, grandstands, the tower
+
+Asked for on 5 Dec 2026 (Michael, dictated): at COTA the big tower, grandstands you can go and sit in, nothing on the
+track, a careful paddock, cars that really pull into the garages, qualifying you can watch, no getting into the pit
+lane or onto the track, proper fences that keep you out, and places to go over the track. (The fan zone shops, sims,
+LEGO store, merch and the paddock's ice cream and helmet shops are a separate piece of work, `src/cotafans.js`.)
+
+- **A race weekend, round and round** (`src/cotarace.js`, still pure, tested with node in `dev/test-cotarace.mjs`):
+  QUALIFYING (every car is pushed out of its garage tail first, drives down the pit lane, an out-lap, one flying lap,
+  an in-lap, into the pit lane and nose first into its garage; best times set the grid; about 12 minutes), a short
+  pause, the cars leave the garages again and drive a lap to their own grid slots (about 3 minutes), the lights, the
+  race (6 laps, as before), a cool-down lap and back into the garages; then the next weekend. `c.gar` is a car on its
+  garage path (`R.garagePath`: a smooth quarter turn from 14 m before the box, then straight into the bay at n 53).
+  A car only leaves its garage when nothing is coming down the box line and the bay next door is not moving; cars
+  in the pit lane treat a car turning in or out as in the way. The pole sitter is announced; the big screen and the
+  timing board show the session, the clock, lap times and gaps, and where each car is (GARAGE, OUT LAP, FLYING LAP,
+  IN LAP, PIT LANE). A driver is not in the paddock while his car is out: he reappears beside it in the garage.
+- **Garages:** the pit-lane asphalt now runs right up to the garage floor and the floor is level with it, so the cars
+  drive in; the drivers' walks go to the garage's back door and stand clear of the car (the old routes used a 48 m
+  garage pitch from the 10-team days and walked through where the cars stand).
+- **Round the lap** (`src/cotacircuit.js`): a concrete wall with a 3.2 m chain-link catch fence on posts down both
+  sides of the whole 9.8 km (33 m from the middle of the track; nearer on the inside of tight bends, 22 m in front of
+  the main grandstand, 42 m round the pit lane; the garage building is the wall in front of the garages, and the gaps
+  at its ends are closed). 933 solid lengths. Six footbridges (red trusses, stairs both ends landing beyond the
+  fences; the old main one had a pier standing in the pit lane). Four more grandstands (Turn 1, Turn 12, Turn 15,
+  back straight) set back so the front row is 40 m from any part of the track, on a solid stepped bowl, a roof and a
+  crowd. In any grandstand, the main one too, E sits you on the row nearest you, looking at the track. The
+  Observation Tower (77 m; the 17 red tubes of the veil; glass lobby; E takes the lift to the deck at 70 m, which is
+  railed in, and back down) stands between the main grandstand and the fan zone at a 80, n -175.
+- **The ground under the paddock, grandstand and fan zone** (`src/world.js`): `flatAt` was applied in the middle of
+  `heightRaw` and something further down pulled the land back to 18 m, so the paddock and fan zone stood 1.3 to
+  2 m above the ground. It is now applied last.
+- **Tested:** two full weekends in node (every car sets a time, every car stops exactly on its grid slot, every car
+  is back in its garage after the race, parked cars stand at n 53, no car comes within 2.6 m of a car on a garage
+  path); in the game: pictures of the tower, the deck from inside, a bridge, its stairs, the fences, the garages
+  with a car being pushed out, two grandstands, the seat view, the qualifying screen; walking into the fence at ten
+  places round the lap (stopped 20–34 m from the track every time), from the paddock toward the pit lane at both
+  ends and at the garages (stopped at n 42 and 65), over the main bridge into the paddock, round the tower deck
+  (stays inside 8.2 m), up a grandstand; `checkClear()` empty.
+- **Not tested:** a whole weekend watched in the game frame by frame; night; how fast it runs on a real graphics card
+  with the fences (one strip mesh, one wall mesh, instanced posts); the seat view in every stand.
+- **Known:** the crowd in the stands is the old low-poly crowd (looks blocky from the seat in front); the race still
+  has the old overlap of side-by-side cars into the tightest bends; the tower's deck has no glass floor.
+## v58: walk-around aeroplanes (cabins, business class, the front toilet, walking down the jet bridge)
+
+- **Built:** every airliner type has a cabin you walk about in, made from the outside's own numbers (windows line up
+  with the outside ones; the lining has real holes for windows and doors). Seat layout by width: 2-2 turboprop, 3-3,
+  2-3-2, 3-3-3, 3-4-3, with business (1-2-1 or 2-2-2) at the front behind a curtain; seated passengers with faces,
+  cabin crew at the doors, bins with row numbers, reading lights, galleys, EXIT signs. Freighters have cargo pallets.
+  The front toilet (right side) opens while parked: toilet, sink, mirror, F flushes; in flight the seat-belt sign
+  keeps it shut. C sits down / stands (you are buckled in below 120 m). Business class is the reward for three flights.
+- **Jet bridges** are now hollow and walkable: fixed tunnel, rotunda, telescoping tunnel and a cab that drives to the
+  height of each aeroplane's own door sill (they were all one height). You board by walking down the bridge into the
+  door; the ticket, bag and security checks are made at the door and turn you back if one is missing. When you land
+  you stand up, walk out of the front door and are on the bridge at the gate.
+- **Tested (headless, pictures):** San Antonio gate 1 to Telluride in a turboprop: walk in, sit, take off, stand at
+  cruise, auto-seated for landing, held at the gate, walk out onto the docked bridge. Lab close-ups of all seven types.
+- **Fixed while testing:** sky through the ceiling near the door of small cabins (standing eye was above the curved
+  lining; the eye now stays 0.24 m under it), heads that looked like empty bowls from behind (open hair cap replaced
+  by a closed shell), the seated eye lower than the other passengers' (1.16 → 1.22 m), the view turning sideways
+  when you sit, crew standing in the toilet corridor, the bridge cab's last walk step above its floor, a stowed tray
+  table sticking out flat, and a faint ghost of the airport over the cabin walls (the ambient-occlusion pass read the
+  land outside through them; it now sits out while you are aboard: `gfx.render(dt, { noAO: true })`).
+- **Not tested:** a Jumbo or Widebody cabin in the game (lab only); night; by hand on a phone; the bridge door is not
+  drawn open on the bridge side; bridge walls use a 2.0 m `botY` so you can still walk on the apron under them.
+- **Known:** cabins are 50k–350k triangles (built only while you are aboard); you can walk into a freighter.
+
+## COTA fan zone row and paddock shops (5 Dec 2026)
+
+- **Built** (`src/cotafans.js`, called once from `cota.js`): a row of four walk-in buildings along the south edge of the
+  fan zone (a 145..285, fronts at n -237, facing in), each a shell (floor slab, walls, glass, canopy, lit fascia) with
+  `shop.js`'s `buildStore` at the back, so they sell through the same cart and checkout as the airports:
+  LEGO STORE · F1 2027 (the eleven 2027 Speed Champions sets 77267–77277 and City sets 60526/60527/60528/60530, with
+  box art drawn by `gfx/f1art.js`; a life-size brick car, build tables), COTA OFFICIAL STORE (a "COTA" tee with each
+  team's car on it, worn as soon as it is paid for: `main.js wearBought`, `SHIRTS['cota:<team>']`), F1 SIM CENTRE
+  (twelve three-screen rigs, leaderboard) and PIT STOP SIM (a garage with a car on its box and eleven crew).
+  In the paddock behind the podium (a 9..44, fronts at n 91, facing the paddock street): HELMET REPLICAS (Pierre Gasly
+  and Isack Hadjar, 1:5, 1:2 and full size, in their 2026 designs) and GABICO (the owner's name: Gabi Bortoleto's and
+  Nico Hulkenberg's ice cream, in Audi's silver and red, with flavours for each of them).
+- **Games** (`src/cotagames.js`): the sim is a lap of COTA at its real length (5,455 m) with braking points worked out
+  from the bends (ideal lap 1:39.5; within 4% wins a trophy); the pit stop sim is a key-per-wheel game (under 3.5 s wins
+  the Golden Wheel Gun). Both draw in a page panel and take the keys while open; Esc leaves.
+- `main.js`: the COTA amenity radius is 700 m (was 320) so the paddock prompts work.
+- **Tested** in the loaded game (headless, Playwright): no page errors; `checkClear()` empty; bought one thing in each
+  new shop through the real E prompts and checkout (all reached the backpack; the tee went on and shows its print);
+  sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
+- **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
+  game takes taps, neither tried on a touch screen).

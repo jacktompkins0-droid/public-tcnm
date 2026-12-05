@@ -3,6 +3,7 @@
 // main.js — TCNM Railway: init, game loop, modes (walk / ride / drive),
 // double-track main + branches + spurs + yards, spawnable trains & cars,
 // autopilot, junctions, teleport, minimap, river/roads/attractions/subway.
+import { createWorkMode } from './workmode.js';
 import { initRealism } from './gfx/realism.js';
 import { facadeBox, facadeMaterial, batchCityStatics } from './gfx/city.js';
 import { GFX, setQuality } from './gfx/settings.js';
@@ -41,7 +42,7 @@ import {
 } from './legostock.js';
 import { buildAirports } from './airports.js';
 import { buildPublicAirports, setShopLabels } from './bigairports.js';
-import { installShopItems, createShopping, SHOP_ITEMS } from './shop.js';
+import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
@@ -116,7 +117,9 @@ import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
 import { buildAirIsland } from './airisland.js';
+import { buildLowerLevel } from './lowerlevel.js';
 import { createTickets } from './tickets.js';
+import { createPlaneCabin } from './planecabin.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
 import { buildJackMansion, buildJackSubway } from './jackmansion.js';
@@ -160,6 +163,9 @@ import { NpcController } from './npc.js';
 import { startDurango } from './durango.js';
 import { buildDsRail, layDsTracks } from './dsrail.js';
 import { buildDsRiver } from './dsriver.js';
+import { setStoreHooks } from './storeextras.js';
+import { initSnapshot, pumpPictures, itemPicture, createInspector, WEAR, shirtPrintCanvas, capLogoCanvas, makePosterFlat } from './storeplay.js';
+import { chestDecalGeometry } from './gfx/human.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
@@ -994,11 +1000,12 @@ function cotaBoard(show) {
   if ((cotaBoardT -= 1 / 60) > 0) return;
   cotaBoardT = 0.25;
   const R = cotaFx.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
-  const head = R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
+  const q = R.isQuali() || R.state === 'togrid';
+  const head = R.state === 'quali' ? 'QUALIFYING ' + cotaFx.clock(Math.max(0, 900 - R.timer)) : R.state === 'parc' ? 'QUALIFYING OVER' : R.state === 'togrid' ? 'TO THE GRID' : R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
-  let html = `<div class="h"><span>🏁 COTA GRAND PRIX</span><span>${head}</span></div>`;
+  let html = `<div class="h"><span>🏁 ${q ? 'COTA QUALIFYING' : 'COTA GRAND PRIX'}</span><span>${head}</span></div>`;
   if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
-  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
+  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'}">${q ? (c.qbest != null ? (k === 0 ? R.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : cotaFx.carWhere(c)) : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'GARAGE' : 'FINISHED') : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
   const ev = R.events.slice(-2).map((e) => e.text).join('<br>');
   if (ev) html += `<div class="e">${ev}</div>`;
   cotaBoardEl.innerHTML = html;
@@ -1007,6 +1014,7 @@ cotaFx.onEvent((text, kind) => {
   player.worldPos(_v1);
   if (Math.hypot(_v1.x - cotaFx.center.x, _v1.z - cotaFx.center.z) > 1900) return;
   if (kind === 'start') toast("🚦 IT'S LIGHTS OUT AND AWAY WE GO!", 5000);
+  else if (kind === 'quali' || kind === 'pole' || kind === 'togrid') toast((kind === 'pole' ? '🏁 ' : '⏱ ') + text, 5000);
   else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
 });
 let cotaRail = null;
@@ -1164,6 +1172,11 @@ const airportsFx = buildAirports(scene, AIRPORTS);
 const bigAirportsFx = buildPublicAirports(scene, PUBLIC_AIRPORTS);
 const airIslandFx = buildAirIsland(scene);                           // Galveston Island International's ferry, subway and plaza (airisland.js)
 bigAirportsFx.amenities.push(...airIslandFx.amenities);
+// the Lower Level under the arrivals plaza: shops, the F1 Sim Centre, Tesla and its test track (lowerlevel.js). Built when you come near.
+const lowerFx = [
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston'), store: 'target' }),
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin'), store: 'walmart' }),
+];
 status('Digging the big mine…'); await breathe();
 const mineFx = buildBigMine(scene);
 status('Hanging the Telluride sign…'); await breathe();
@@ -3339,7 +3352,7 @@ function equipItem(id) {
   refreshItemBar();
   if (heldItemId) {
     const spec = ITEM_CATALOG[heldItemId];
-    toast(`${spec ? spec.emoji : '📦'} Holding ${spec ? spec.name : heldItemId}`, 2500);
+    toast(`${spec ? spec.emoji : '📦'} Holding ${spec ? spec.name : heldItemId} · press X to hold it up and look at it${SHOP_ITEMS[heldItemId] && WEAR[SHOP_ITEMS[heldItemId].look] ? ', E there to put it on' : ''}`, 3500);
   } else {
     toast('Hands empty.', 2000);
   }
@@ -3845,14 +3858,26 @@ function dropItem(id) {                                    // out of your hand a
   if (heldItemId === id) { heldItemId = null; player.setHeldItem(null, makeHeldItem); }
   saveInventory(); refreshItemBar();
 }
-initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: dropItem, toast });
+initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: dropItem, toast, picture: (id) => itemPicture(id, () => makeHeldItem(id)), wearable: (id) => isWearable(id), wear: (id) => wearItem(id) });
 const ownsItem = (id) => inventory.includes(id) || backpackHas(id);
 const shopping = createShopping({
   toast, getCoins: () => coins, addCoins, promoOn: () => promoFree, applyPromo,
-  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); wearBought(id); },
   owns: ownsItem,
   trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
+});
+setStoreHooks({ owns: ownsItem, toast });
+initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
+// 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
+const isWearable = (id) => !!(SHOP_ITEMS[id] && (WEAR[SHOP_ITEMS[id].look] || (SHOP_ITEMS[id].wear && SHIRTS[SHOP_ITEMS[id].wear])));   // (a COTA tee wears as its own print)
+const inspector = createInspector({
+  camera, scene, toast,
+  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : makeHeldItem(id); },
+  name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
+  wearable: isWearable, wear: (id) => wearItem(id),
+  onOpen: () => { if (player.heldMesh) player.heldMesh.visible = false; },
+  onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
 });
 let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
 const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
@@ -6047,6 +6072,87 @@ function gateWaitLabel(f, label, destCity) {
   if (r.why === 'early' && k && String(k.gate) === String(label)) return `🎫 Gate ${label}: your ${k.no} to ${k.to} starts boarding ${ticketsFx.at(ticketsFx.boardsAbs(k))}`;
   return `🎫 Gate ${label}: ${f.plane.userData.planeName} to ${destCity} — ticket holders only`;
 }
+// ✈ walk-in aeroplanes (planecabin.js, gfx/cabin.js): down the jet bridge, through the door, find your seat. The aeroplane
+// leaves once you sit down; after landing you stand up and walk out of the front door onto the bridge. The toilet at the
+// front opens while it is parked. Business Class is the reward for flying: from your third flight on, you sit up front.
+const planeCabin = createPlaneCabin({ toast });
+let cabinArrived = false;                    // landed, parked, waiting for you to walk off
+const _cabV = new THREE.Vector3();
+function flightsFlown() { return +(localStorage.getItem('tcnm_flightsFlown') || 0); }
+function businessEarned() { return flightsFlown() >= 3; }
+// the sill of f's front left door, in the world (where the jet bridge's floor has to be)
+function doorSillWorld(f) {
+  const d = f.plane.userData.door; if (!d) return null;
+  f.plane.updateMatrixWorld(true);
+  return f.plane.localToWorld(_cabV.set(d.side, d.y, d.z)).y;
+}
+// step aboard f at its front door (or, landing straight in, at your seat)
+function enterCabin(f, how = 'door') {
+  if (!f.plane.userData.cabin) { boardAirliner(f); return; }          // (an aeroplane with no walk-in cabin: the old way)
+  const r = ticketsFx.forPlane(f), biz = businessEarned() && !!f.plane.userData.cabin && f.plane.userData.cabin.R > 1.6;
+  const seed = (r.ticket && r.ticket.no ? [...r.ticket.no].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) : 11) >>> 0;
+  if (!planeCabin.enter(f, { business: biz, seed })) { boardAirliner(f); return; }
+  if (player.group.parent) player.group.parent.remove(player.group);
+  f.plane.add(player.group);
+  player.group.position.set(0, 0, 0);
+  player.group.visible = false;
+  player.vel.set(0, 0, 0);
+  riddenAirliner = f;                        // (tickets.js holds the aeroplane for you while you are aboard)
+  f.cabinGo = false; cabinArrived = false;
+  setMode('cabin');
+  const s = planeCabin.mySeat, dest = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '?';
+  toast(s ? `🧑‍✈️ "Welcome aboard ${f.plane.userData.planeName} to ${dest}! You are in ${s.label}${planeCabin.cls === 'business' ? ', Business Class' : ''}: ${s.z0 > planeCabin.plan.door0 - 6 ? 'just down here' : 'down the aisle'}, on the ${s.x > 0 ? 'left' : 'right'}. Take your seat (C) and we will close the doors."` : `🧑‍✈️ "Welcome aboard! Take any seat (C)."`, 8000);
+  if (planeCabin.cls === 'business' && flightsFlown() >= 3 && !localStorage.getItem('tcnm_bizToldDone')) { localStorage.setItem('tcnm_bizToldDone', '1'); setTimeout(() => toast('🥂 You have flown three times with us, so from now on you fly Business Class: the wide seats at the front.', 7000), 8500); }
+}
+// you sat down in a parked aeroplane you have not flown yet: doors closing, off we go
+function departCabin(f) {
+  if (f.cabinGo || cabinArrived || f.phase !== 'park') return;
+  f.cabinGo = true;
+  f.fromId = f.atId;
+  f.pax = true;
+  const usedTicket = ticketsFx.onBoard(f);
+  if (usedTicket) f.toId = usedTicket.toId;
+  if (suitcase.state === 'checked' && suitcase.hub === f.atId) suitcase.flying = true;
+  screened = false;
+  f.waitT = 7;                               // "boarding complete": the doors shut, the bridge pulls back, pushback
+  toast('🔔 "Cabin crew, doors to automatic and cross-check." The doors close.', 5000);
+}
+// walk off the aeroplane: onto its jet bridge if it has one docked, else into the terminal as before
+function exitCabin(f) {
+  const info = bigAirportsFx.byId[f.atId], bz = info && f.gateIdx != null && info.bridgeAt ? info.bridgeAt(f.gateIdx) : null;
+  planeCabin.leave();
+  f.plane.remove(player.group);
+  scene.add(player.group);
+  player.group.visible = true;
+  if (bz && bz.docked) { player.spawn(bz.stepIn.x, bz.stepIn.z); player.group.position.y = bz.floor; }
+  else if (info) { const asp = info.arrivalSpot(f.gateIdx || 0); player.spawn(asp.x, asp.z); }
+  player.vel.set(0, 0, 0);
+  if (riddenAirliner === f) riddenAirliner = null;
+  f.pax = false; f.cabinGo = false;
+  if (cabinArrived) { cabinArrived = false; f.waitT = Math.min(f.waitT, 4); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); if (flightsFlown() === 3) setTimeout(() => toast('🥂 That was your third flight! From your next one, you fly Business Class.', 7000), 2500); }
+  setMode('walk');
+}
+// walking down a jet bridge into the aeroplane's open door is how you board
+let _bridgeWarnT = 0;
+function bridgeBoardCheck() {
+  const p = player.group.position;
+  for (const f of airliners) {
+    if (f.phase !== 'park' || f.gateIdx == null || !f.plane.userData.cabin || f.cabinGo) continue;
+    const info = bigAirportsFx.byId[f.atId]; if (!info || !info.bridgeAt) continue;
+    if (Math.hypot(info.x - p.x, info.z - p.z) > 900) continue;
+    const bz = info.bridgeAt(f.gateIdx); if (!bz || !bz.docked) continue;
+    if (Math.hypot(bz.door.x - p.x, bz.door.z - p.z) > 1.15 || Math.abs(p.y - bz.floor) > 0.9) continue;
+    const no = noBoardingMsg(f);
+    const why = suitcase.state === 'carry' ? '🧳 Hand in your suitcase at BAG DROP before you board.' : !screened ? '🛂 You have to go through SECURITY before you can board.' : no;
+    if (why) {
+      if (performance.now() - _bridgeWarnT > 4000) { _bridgeWarnT = performance.now(); toast(`🧑‍✈️ "Boarding pass, please." ${why}`, 6000); }
+      p.x += (bz.stepIn.x - bz.door.x) * 0.25; p.z += (bz.stepIn.z - bz.door.z) * 0.25;     // (the crew keep you on the bridge)
+      return;
+    }
+    enterCabin(f);
+    return;
+  }
+}
 // what a gate agent says when the aeroplane in front of you is not one you can board
 function noBoardingMsg(f) {
   const r = ticketsFx.forPlane(f);
@@ -6184,8 +6290,19 @@ function updateContrail(f) {
 }
 
 
+let _dockT = 0;
 function updateAirliners(dt) {
   ticketsFx.update(dt, riddenAirliner);
+  // the jet bridges meet whichever aeroplane is parked at their gate, at its own door height (bigairports.js)
+  if ((_dockT -= dt) <= 0) {
+    _dockT = 0.5;
+    for (const id of HUB_IDS) {
+      const A = bigAirportsFx.byId[id]; if (!A || !A.dockBridge) continue;
+      const at = new Map();
+      for (const f of airliners) if (f.phase === 'park' && f.atId === id && f.gateIdx != null && !(f.cabinGo && f.waitT < 5 && planeCabin.plane !== f)) at.set(f.gateIdx, f);
+      for (let g = 0; g < A.gates.length; g++) { const f = at.get(g); A.dockBridge(g, f && !(f.cabinGo && f.waitT < 5) ? doorSillWorld(f) : null); }
+    }
+  }
   for (const f of airliners) {
     if (f.phase === 'park') {
       // a gate jet rotates its posted destination every so often (departures board)
@@ -6197,6 +6314,7 @@ function updateAirliners(dt) {
       if ((f.role === 'ny_to' || f.role === 'ny_from') && f !== riddenAirliner) {
         f.toId = f.role === 'ny_to' ? 'ny' : 'hub_austin';
       }
+      if (planeCabin.plane === f && !f.cabinGo) f.waitT = Math.max(f.waitT, 3);     // you are aboard and not sat down yet (or walking off): it waits for you
       if (f.waitT !== Infinity) {
         f.waitT -= dt;
         if (f.waitT <= 0 && (f.bagHold || f.fuelHold || f.laneHold || (f.paxHold && !f.pax))) f.waitT = 0.3;      // the bags are still going on and the loader is beside the hold: wait for them (baggage.js)
@@ -6216,6 +6334,7 @@ function updateAirliners(dt) {
       if (f.role === 'ny_to' && arr === 'ny') {
         if (f === riddenAirliner) {
           const ny = newYorkFx.airport;
+          if (planeCabin.plane === f) { planeCabin.leave(); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); }   // (New York has no jet bridges: you come out at the terminal)
           scene.add(player.group);
           player.group.visible = true;
           player.spawn(ny.terminalFront.x, ny.terminalFront.z);
@@ -6237,6 +6356,7 @@ function updateAirliners(dt) {
       if (f.role === 'ny_from' && arr === 'hub_austin') {
         if (f === riddenAirliner) {
           const info = bigAirportsFx.byId.hub_austin;
+          if (planeCabin.plane === f) { planeCabin.leave(); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); }
           scene.add(player.group);
           player.group.visible = true;
           { const asp = info.arrivalSpot(f.gateIdx || 0); player.spawn(asp.x, asp.z); }
@@ -6257,7 +6377,10 @@ function updateAirliners(dt) {
         continue;
       }
       parkAirliner(f, arr);
-      if (f === riddenAirliner) {                 // you've landed — step off into the terminal
+      const mine = f === riddenAirliner;
+      if (f === riddenAirliner && planeCabin.plane === f) {     // you've landed in the cabin: it waits at the gate while you get up and walk off
+        cabinArrived = true; f.cabinGo = false;
+      } else if (f === riddenAirliner) {                 // you've landed — step off into the terminal
         const info = bigAirportsFx.byId[arr];
         scene.add(player.group);
         player.group.visible = true;
@@ -6267,6 +6390,9 @@ function updateAirliners(dt) {
         setMode('walk');
         riddenAirliner = null;
         f.pax = false;
+      }
+      if (mine) {
+        const info = bigAirportsFx.byId[arr];
         screened = true;   // you stepped off airside — already past security
         const cx = ticketsFx.onLand(arr);
         const bagMsg = landSuitcase(arr, f, cx);
@@ -6685,7 +6811,7 @@ function openCharacterMenu() {
   setCharacterUnlocks([...accessoriesUnlocked]);
   setCharacterShirts(shirtList());
   showCharacterMenu(look,
-    (newLook) => { Object.assign(look, newLook); player.applyLook(look); applyShirtPrint(); saveLook(); },
+    (newLook) => { Object.assign(look, newLook); syncHatLogo(); player.applyLook(look); applyShirtPrint(); saveLook(); },
     () => { charPosing = false; rig.wantDist = 8; });
 }
 initCharacterMenu();
@@ -6708,8 +6834,8 @@ function setLightsOutShirt(on) {
     const box = new THREE.Box3();
     for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
     const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-    _shirtDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false }));
-    _shirtDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+    _shirtDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
+    void h;
     chest.add(_shirtDecal);
   }
 }
@@ -6722,6 +6848,16 @@ const SHIRTS = {
 };
 for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
 SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
+// shirts bought in the shops: worn from your hand (X, then E), the backpack, or the Character menu once you own one
+for (const x of Object.values(SHOP_ITEMS)) if (x.look === 'shirt') SHIRTS['shop:' + x.id] = { label: `${x.emoji} ${x.name.replace(/ (Team Shirt|Tee)$/, '')}`, color: x.c, shop: x.id, tex: () => { if (!x._tex) { x._tex = new THREE.CanvasTexture(shirtPrintCanvas(x)); x._tex.colorSpace = THREE.SRGBColorSpace; } return x._tex; } };
+// the COTA store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
+for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 COTA ' + t.name.replace('COTA × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
+function wearBought(id) {
+  const x = SHOP_ITEMS[id]; if (!x || !x.wear || !SHIRTS[x.wear]) return;
+  ownedShirts.add(x.wear); saveSuitcase();
+  if (!look.lightsOut && !look.tKit) { if (!look.print) look.shirtBeforePrint = look.shirt; look.print = x.wear; look.shirt = SHIRTS[x.wear].color; player.applyLook(look); applyShirtPrint(); saveLook(); }
+  setTimeout(() => toast(`👕 You are wearing your new ${x.name}. Change shirts any time in 🧍 Character.`, 6000), 2500);
+}
 const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
 let _printDecal = null;
 function applyShirtPrint() {
@@ -6733,13 +6869,43 @@ function applyShirtPrint() {
   const box = new THREE.Box3();
   for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
   const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-  _printDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9 }));
-  _printDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+  _printDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
+  void h;
   chest.add(_printDecal);
 }
-function shirtList() { return [...ownedShirts].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
-if (look.print && !ownedShirts.has(look.print)) look.print = null;
+function shirtList() { return [...ownedShirts, ...Object.keys(SHIRTS).filter((k) => SHIRTS[k].shop && ownsItem(SHIRTS[k].shop))].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
+if (look.print && !ownedShirts.has(look.print) && !(SHIRTS[look.print] && SHIRTS[look.print].shop)) look.print = null;
 applyShirtPrint();
+// 👕🧢 put on a shirt or a hat you bought: its colour, and for a shirt its print, curved round your chest
+function wearItem(id) {
+  const x = SHOP_ITEMS[id], as = x && (x.wear && SHIRTS[x.wear] ? 'cota' : WEAR[x.look]);
+  if (!as) return;
+  if (mode !== 'walk') { toast('🧍 Step off first, then change.', 3000); return; }
+  if (look.tKit || look.lightsOut) { setLightsOutShirt(false); look.lightsOut = false; look.tKit = false; }
+  if (as === 'cota') {                                     // a COTA store tee (shop.js COTA_TEES): its own print, kept in the wardrobe
+    ownedShirts.add(x.wear); saveSuitcase();
+    if (!look.print) look.shirtBeforePrint = look.shirt;
+    look.print = x.wear; look.shirt = SHIRTS[x.wear].color;
+    toast(`👕 You are wearing the ${x.name}. Change back any time in 🧍 Character.`, 4500);
+  } else if (as === 'shirt') {
+    if (!look.print) look.shirtBeforePrint = look.shirt;
+    look.print = 'shop:' + id; look.shirt = x.c;
+    toast(`👕 You are wearing the ${x.name}. Change back any time in 🧍 Character.`, 4500);
+  } else {
+    look.hatStyle = as; look.hatColor = x.c; look.hatItem = id;
+    toast(`${x.emoji} You put on the ${x.name}.`, 4000);
+  }
+  syncHatLogo(); player.applyLook(look); applyShirtPrint(); saveLook();
+}
+// the badge on a bought cap stays while you wear that cap in its own colour (the Character menu can change both)
+const _capLogos = new Map();
+function syncHatLogo() {
+  const x = look.hatItem && SHOP_ITEMS[look.hatItem];
+  const on = x && x.c === look.hatColor && look.hatStyle === 'cap' && ownsItem(x.id);
+  if (on && !_capLogos.has(x.id)) { const t = new THREE.CanvasTexture(capLogoCanvas(x)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _capLogos.set(x.id, t); }
+  player.hatLogo = on ? _capLogos.get(x.id) : null;
+}
+syncHatLogo(); player.applyLook(look);
 // 🧳 your suitcase: new shirts are packed in it; hand it over at bag drop before you fly, then
 // pick it up off the baggage claim belt where you land. Only then do the shirts go in your wardrobe.
 const suitcase = (() => { try { const v = JSON.parse(localStorage.getItem('tcnm_suitcase') || 'null'); if (v && Array.isArray(v.items)) return v; } catch (e) {} return { state: 'none', items: [], hub: null, belt: 0, flying: false }; })();
@@ -6941,7 +7107,8 @@ const touchUI = initTouchUI();
 
 // --- input ---------------------------------------------------------------------
 const keys = new Set();
-let mode = 'walk';            // walk | ride | drive | car
+let mode = 'walk';            // walk | ride | drive | car | cabin (inside an airliner)
+let cabinBase = null, cabinWasSeated = false;         // the airliner's heading last frame (the first-person view turns with it)
 let driveCam = 'chase';       // chase | cab
 // currentPad declared earlier (near refreshMenus) so boot-time menu refresh is safe
 
@@ -6961,6 +7128,8 @@ function setMode(m) {
   if (m === 'berth') { rig.mode = 'cab'; }    // first-person from the pillow, free mouse-look
   if (m === 'bullet') { rig.mode = 'cab'; }   // first-person inside the Bullet Express lounge
   if (m === 'amtrak') { rig.mode = 'cab'; }   // first-person inside the Amtrak lounge
+  if (m === 'cabin') { rig.mode = 'cab'; rig.pitch = 0.05; }   // first-person inside an airliner (planecabin.js)
+  { const near = m === 'cabin' ? 0.06 : 0.3; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } }   // (close to the seats in a cabin)
   if (m === 'golf') { rig.mode = 'chase'; }   // golf drives the camera itself
   if (m === 'kart') { rig.mode = 'chase'; }   // karting drives the camera itself
   if (m === 'f1watch') { rig.mode = 'chase'; } // the Vegas race drives the camera
@@ -6984,6 +7153,12 @@ function exitVegasWatch() {
 
 // --- Six Flags rides: hop onto a moving gondola / horse / coaster car ---------
 let fairRide = null;   // { ride, mount } while you're aboard a ride
+// 💼 work a shift at a big airport (baggage handler or security officer), from the phone's Work tab (workmode.js)
+const workFx = createWorkMode({
+  scene, player, toast, addCoins: (n) => addCoins(n), airports: bigAirportsFx, hubIds: HUB_IDS,
+  clock: () => weatherFx.state.timeOfDay, getMode: () => mode, getRide: () => (fairRide ? fairRide.ride : null),
+  boardRide: (r) => boardRide(r), exitRide: () => exitRide(), closePhone: () => { if (window.__tcnm_closePhone) window.__tcnm_closePhone(); },
+});
 let badgesFx = null;   // badges.js, made on the first frame
 jacksRail.spawn(placeConsist);
 const _bw = new THREE.Vector3();
@@ -7008,7 +7183,7 @@ function boardRide(ride) {
     player.armL.rotation.x = 0; player.armR.rotation.x = 0;
   } else {
     player.legL.rotation.x = -1.5; player.legR.rotation.x = -1.5;   // sitting
-    player.armL.rotation.x = -0.3; player.armR.rotation.x = -0.3;   // holding on
+    player.armL.rotation.x = player.armR.rotation.x = ride.armX != null ? ride.armX : -0.3;   // holding on (or, armX, hands on a wheel)
   }
   player.vel.set(0, 0, 0);
   ride.justArrived = false;
@@ -8614,7 +8789,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyU') { hideUi.toggle(); return; }         // 👁 Hide / show UI
   if (e.code === 'KeyI' && badgesFx) { badgesFx.toggle(); return; }   // 🏅 your badges
   if (e.code === 'KeyZ') { taxiKey(); return; }                       // 🚕 driverless taxi (downtown Austin)
-  if (e.code === 'KeyO') { trainCheck(); return; }                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
+  if (e.code === 'KeyO') { trainCheck(); return; }
+  if (e.code === 'KeyX' && mode === 'walk' && heldItemId && !inspector.open) { inspector.show(heldItemId); return; }   // 🔍 look at what you hold                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
   if (e.code === 'Escape' && badgesFx && badgesFx.isOpen()) { badgesFx.close(); return; }
   if (e.code === 'KeyK') { summonBirthdayTrain(); return; }   // 🎂 Birthday Train
   if (e.code === 'KeyL') { toggleDsRadio(); return; }         // 📻 the Durango & Silverton's radio
@@ -8757,6 +8933,33 @@ window.addEventListener('keydown', (e) => {
         setMode('walk');
         toast(fast ? `Jumped off at ${Math.round(entry.train.speedMph())} mph!` : 'Hopped off!');
       }
+    }
+  } else if (mode === 'cabin') {
+    const f = planeCabin.plane;
+    if (!f) { setMode('walk'); return; }
+    if (e.code === 'KeyC') {
+      if (planeCabin.seated) {
+        const high = f.phase !== 'park' && (f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) < 150;
+        if (high) toast('💺 The seat-belt sign is on while we take off and land. Stay in your seat a little longer.', 4000);
+        else { planeCabin.stand(); rig.pitch = 0.05; }
+      } else {
+        const r = planeCabin.sit();
+        if (!r) return;
+        if (!r.ok) toast(r.msg, 5000);
+        else {
+          rig.yaw = f.plane.rotation.y + Math.PI; rig.pitch = 0.08;
+          if (f.phase === 'park' && !cabinArrived) departCabin(f);
+          else if (f.phase !== 'park') toast(`💺 You sit down in ${r.seat.label}.`, 2500);
+        }
+      }
+    } else if (e.code === 'KeyF') {
+      if (!planeCabin.flush()) toast(planeCabin.inLav ? '' : '🚻 The toilet is at the very front, on the right as you face the cockpit.', 3500);
+    } else if (e.code === 'KeyE') {
+      const dest = f.toId === 'ny' ? 'New York' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '?';
+      const alt = Math.round(Math.max(0, f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) * 3.28);
+      toast(cabinArrived ? `🧑‍✈️ "Thank you for flying with us! The way out is the front door, onto the jet bridge."`
+        : f.phase === 'park' ? `🧑‍✈️ "Welcome aboard! We are going to ${dest}. Your seat is ${planeCabin.mySeat ? planeCabin.mySeat.label : 'any empty one'}: as soon as you sit down, we close the doors."`
+          : `🧑‍✈️ "We are at ${alt} ft on our way to ${dest}. Can I get you a drink? Orange juice coming up!"`, 6000);
     }
   } else if (mode === 'inside') {
     if (e.code === 'KeyT') toggleAutopilot();
@@ -9780,16 +9983,22 @@ function scanInteractions() {
         } else {
           const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
           nearestAction = {
-            label: suitcase.state === 'carry' ? `🧳 Gate ${g.label || g.gate + 1} — hand in your suitcase at BAG DROP first` : !screened ? `🛂 Gate ${g.label || g.gate + 1} — go through SECURITY first` : ticketsFx.forPlane(f).ok ? `✈ Press E — Gate ${g.label || g.gate + 1}: show your boarding pass and board ${f.plane.userData.planeName} to ${destCity}` : gateWaitLabel(f, g.label || g.gate + 1, destCity),
-            go: () => { const no = noBoardingMsg(f); if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000); else if (!screened) toast('🛂 Walk through SECURITY before you can board!', 5000); else if (no) toast(no, 7000); else boardAirliner(f); },
+            label: suitcase.state === 'carry' ? `🧳 Gate ${g.label || g.gate + 1} — hand in your suitcase at BAG DROP first` : !screened ? `🛂 Gate ${g.label || g.gate + 1} — go through SECURITY first` : ticketsFx.forPlane(f).ok ? `✈ Gate ${g.label || g.gate + 1}: ${f.plane.userData.planeName} to ${destCity} is boarding — walk down the jet bridge (E: show your boarding pass)` : gateWaitLabel(f, g.label || g.gate + 1, destCity),
+            go: () => { const no = noBoardingMsg(f); if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000); else if (!screened) toast('🛂 Walk through SECURITY before you can board!', 5000); else if (no) toast(no, 7000); else { const bz = A.bridgeAt && A.bridgeAt(g.gate); if (bz && bz.docked) toast(`🎫 "Thank you, enjoy your flight!" Walk down the jet bridge to the aeroplane door and step in.`, 6000); else enterCabin(f); } },
           };
         }
       }
     }
   }
 
+  // round the COTA lap: the Observation Tower's lifts, and sitting down in a grandstand
+  if (Math.hypot(cotaFx.center.x - _pw.x, cotaFx.center.z - _pw.z) < 2400) for (const a of cotaFx.trackAmenities(_pw.x, _pw.z, _pw.y)) {
+    if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;
+    const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
+    if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
+  }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -9798,7 +10007,7 @@ function scanInteractions() {
         label: a.label,
         go: () => {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
-            a.use({ toast, boardRide, player, addCoins, unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+            a.use({ toast, boardRide, player, addCoins, coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
               shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } } });
           } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
@@ -9989,7 +10198,7 @@ function scanInteractions() {
           else if (no) toast(no, 7000);
           else {
             if (suitcase.state === 'carry') { suitcase.state = 'checked'; suitcase.hub = f.atId; saveSuitcase(); showSuitcase(); }   // New York: no bag drop, the crew put it in the hold
-            boardAirliner(f);
+            enterCabin(f);
           }
         },
       };
@@ -10170,6 +10379,7 @@ function scanInteractions() {
       nearestAction = act;
     }
   }
+  { const wa = workFx.action(); if (wa && wa.d < bestD) { bestD = wa.d; nearestAction = wa; } }   // 💼 on shift at an airport
   setPrompt(nearestAction ? nearestAction.label :
     (!rig.locked && !rig.hasLooked ? 'Walk with WASD — click or drag the screen to look around' : ''));
 }
@@ -10814,6 +11024,7 @@ function frame() {
     if (tagGame.frozen()) moveDir.set(0, 0, 0);   // 🏃 just tagged: stand still for the count
     player.updateWalk(dt, moveDir.x, moveDir.z, keys.has('Space'), keys.has('ShiftLeft') || keys.has('ShiftRight'));
     arkansasFx.updateElevator(dt, player);
+    bridgeBoardCheck();
     // are we standing on a train roof? (carried along with it below, after the
     // trains advance). Uses the deck list from last frame — consistent with the
     // car positions updateWalk just resolved against.
@@ -10841,6 +11052,28 @@ function frame() {
     if (keys.has('KeyD')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
     if (moveDir.lengthSq() > 1) moveDir.normalize();
     player.updateInside(dt, moveDir.x, moveDir.z);
+  } else if (mode === 'cabin' && planeCabin.plane) {
+    // walking about inside an airliner (planecabin.js)
+    const f = planeCabin.plane;
+    rig.moveBasis(camFwd);
+    moveDir.set(0, 0, 0);
+    if (keys.has('KeyW')) { moveDir.x += camFwd.x; moveDir.z += camFwd.z; }
+    if (keys.has('KeyS')) { moveDir.x -= camFwd.x; moveDir.z -= camFwd.z; }
+    if (keys.has('KeyA')) { moveDir.x += camFwd.z; moveDir.z -= camFwd.x; }
+    if (keys.has('KeyD')) { moveDir.x -= camFwd.z; moveDir.z += camFwd.x; }
+    if (moveDir.lengthSq() > 1) moveDir.normalize();
+    const parked = f.phase === 'park';
+    const info = bigAirportsFx.byId[f.atId], bz = parked && info && f.gateIdx != null && info.bridgeAt ? info.bridgeAt(f.gateIdx) : null;
+    const doorOpen = parked && !(f.cabinGo && f.waitT < 5) && !!(bz ? bz.docked : true);
+    if (planeCabin.update(dt, moveDir.x, moveDir.z, { parked, doorOpen }) === 'exit') {
+      if (!cabinArrived && f.cabinGo) { /* the doors are shutting */ }
+      else exitCabin(f);
+    }
+    // take your seat for landing if you are up and about when the aeroplane comes down low
+    if (f.phase !== 'park' && !planeCabin.seated && (f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) < 120) {   // (you can only be up above 150 m, so this is the way down)
+      planeCabin.sitMine(); rig.yaw = f.plane.rotation.y + Math.PI; rig.pitch = 0.08;
+      toast('💺 "Cabin crew, seats for landing." You take your seat.', 4000);
+    }
   } else if (mode === 'inside' && player.riding) {
     // walking around INSIDE a (possibly moving) train car
     rig.moveBasis(camFwd);
@@ -11266,10 +11499,12 @@ function frame() {
   BB('airisland');
   airIslandFx.update(dt, camera.position, fairRide ? fairRide.ride : null);
   if (fairRide && fairRide.ride.justArrived && airIslandFx.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); }
+  for (const l of lowerFx) { l.toast = toast; l.update(dt, camera.position); if (fairRide && fairRide.ride.justArrived && l.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); } }
   BB('airports');
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
     bigAirportsFx.update(dt, camera.position);
+    workFx.update(dt);
     if (fairRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }
     updateShops();   // the Skyway has reached the other station: step out onto the platform
   }
@@ -11421,6 +11656,18 @@ function frame() {
     rig.mode = 'cab';
     car.group.getWorldPosition(focus);
     rig.update(dt, focus, { group: car.group, offset: _v1 });
+  } else if (mode === 'cabin' && planeCabin.plane) {
+    // first person inside the airliner: the view turns with the aeroplane
+    const g = planeCabin.plane.plane, base = g.rotation.y;
+    if (cabinBase != null) { let d = base - cabinBase; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; rig.yaw += d; }
+    else { rig.yaw = base + (planeCabin.seated ? Math.PI : Math.PI * 0.35); rig.pitch = 0.05; }   // (seated: facing forward; just in at the door: looking across and down the aisle)
+    if (planeCabin.seated && !cabinWasSeated) { rig.yaw = base + Math.PI; rig.pitch = 0.05; }   // sitting down (by a key, or buckled in for landing): face the seat in front
+    cabinWasSeated = !!planeCabin.seated;
+    cabinBase = base;
+    planeCabin.eye(_v1);
+    rig.mode = 'cab';
+    g.getWorldPosition(focus);
+    rig.update(dt, focus, { group: g, offset: _v1 });
   } else if (mode === 'bullet') {
     // first-person inside the Bullet Express lounge
     bulletLoungeFx.cabInfo().group.getWorldPosition(focus);
@@ -11453,6 +11700,7 @@ function frame() {
       ? { group: activeEntry.train.loco.group, offset: activeEntry.train.loco.cabPos } : null);
   }
 
+  if (mode !== 'cabin') { cabinBase = null; cabinWasSeated = false; }
   if (insideFP && !(mode === 'inside' && player.riding && player.riding.interior && player.riding.interior.eye)) {
     insideFP = false; insideBase = null; insideCar = null;
     if (mode === 'walk' || mode === 'inside' || mode === 'ride') player.group.visible = true;
@@ -11612,6 +11860,13 @@ function frame() {
         ? `🛫 ${mph} mph — pull ↑ to take off!  ·  ←→ steer · Space brake${flapTxt}`
         : `🛩 Taxiing · ${mph} mph  ·  W faster · ←→ steer · build speed then ↑ to fly${flapTxt} · E hop out`);
     }
+  } else if (mode === 'cabin' && planeCabin.plane) {
+    const f = planeCabin.plane;
+    const mph = Math.round((f.v || 0) * 2.237);
+    const ftAlt = Math.round(Math.max(0, f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) * 3.28);
+    const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] ? bigAirportsFx.byId[f.toId].city : '?');
+    setTrainPanel(f.plane.userData.planeName || 'Airliner', mph, null, false, false);
+    setPrompt(planeCabin.prompt({ parked: f.phase === 'park', arrived: cabinArrived, status: f.phase === 'park' ? '' : `to ${destCity} · ${ftAlt} ft · ${mph} mph` }));
   } else if (mode === 'fly' && riddenAirliner) {
     const f = riddenAirliner;
     const mph = Math.round((f.v || 0) * 2.237);
@@ -11741,6 +11996,7 @@ function frame() {
     updateRemoteAvatars(dt);
   }
 
+  try { inspector.update(dt); pumpPictures(); } catch (e) { /* (a picture that will not draw just stays the painted one) */ }
   } catch (err) { reportFrameError(err); }
 
   // The render itself is guarded too: if it ever throws we log it instead of
@@ -11752,7 +12008,9 @@ function frame() {
       cabRoom.renderViews(renderer, scene, activeEntry.train);
     }
     gfx.update(dt);
-    if (!window.__tcnmNoRender) gfx.render(dt);
+    // inside an aeroplane the ambient-occlusion pass reads the land outside through the cabin walls (a faint ghost
+    // of the airport over the bins), so it sits out while you are aboard
+    if (!window.__tcnmNoRender) gfx.render(dt, mode === 'cabin' ? { noAO: true } : undefined);
     BB('end');
   } catch (err) { reportFrameError(err); }
 }
@@ -11868,7 +12126,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, inspector, wearItem, giveItem, SHOP_ITEMS, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, planeCabin, enterCabin, exitCabin, departCabin, getMode: () => mode, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

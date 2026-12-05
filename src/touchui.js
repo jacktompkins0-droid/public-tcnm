@@ -54,6 +54,7 @@ const LAYOUTS = {
   ],
   fairride: [['E', 'KeyE'], ['MAP', 'KeyM'], BIG_MAP, ['AIR', 'KeyP']],
   inside: [['E', 'KeyE'], ['🛏', 'KeyF'], ['SIT', 'KeyC'], ['DRIVE', 'KeyT'], ['MAP', 'KeyM'], BIG_MAP],
+  cabin: [['SIT', 'KeyC'], ['🚽', 'KeyF'], ['E crew', 'KeyE'], ['MAP', 'KeyM']],
   berth: [['⏰ GET UP', 'KeyE'], ['MAP', 'KeyM'], ['AIR', 'KeyP']],
   // bullet express lounge — E cancels before departure
   bullet: [['E leave', 'KeyE'], ['MAP', 'KeyM'], ['AIR', 'KeyP']],

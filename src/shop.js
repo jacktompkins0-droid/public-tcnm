@@ -17,6 +17,8 @@ import { toyJet } from './items.js';
 import { buildF1Car, F1_PAINT } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
+import { posterTexture } from './storeplay.js';
+import { cotaTeeTex, legoBoxTex } from './gfx/f1art.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -86,6 +88,37 @@ const LOOK = {
   },
 };
 
+// the COTA fan zone and paddock shops (cotafans.js): a tee with a picture on its chest, a LEGO box with its box art,
+// a driver's helmet in his own design, ice cream
+const picMat = new Map();
+const picMesh = (tex, w, h, x, y, z) => { if (!picMat.has(tex)) picMat.set(tex, new THREE.MeshLambertMaterial({ map: tex })); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), picMat.get(tex)); m.position.set(x, y, z); return m; };
+Object.assign(LOOK, {
+  tee: (c, a, o = {}) => () => {                                 // a folded tee with its print on the front
+    const g = new THREE.Group(); g.add(LOOK.shirt(c, c)());
+    if (o.print) g.add(picMesh(o.print(), 0.3, 0.1875, 0, 0.25, 0.027));
+    return g;
+  },
+  legoset: (c, a, o = {}) => () => {                             // a LEGO box standing up, its art on the front
+    const w = o.w ?? 0.26, h = o.h ?? 0.16, d = o.d ?? 0.06;
+    const g = new THREE.Group(); g.add(mesh([{ geo: B(w, h, d), color: 0x10203a, y: h / 2 }, { geo: B(w + 0.002, 0.03, d + 0.002), color: 0xd01012, y: h - 0.015 }]));
+    if (o.art) g.add(picMesh(o.art(), w * 0.98, w * 0.98 * 0.625 > h ? h * 0.98 : w * 0.98 * 0.625, 0, h / 2, d / 2 + 0.002));
+    return g;
+  },
+  // a driver's helmet: shell, his stripes over the top, the visor, the chin; o: { k (size), stripes: [colours], band }
+  drhelmet: (c, a, o = {}) => () => {
+    const r = 0.11 * (o.k ?? 1), S = (pS, pL, tS, tL, col, k = 1) => ({ geo: new THREE.SphereGeometry(r * k, 28, 18, pS, pL, tS, tL), color: col, y: r * 1.05, sz: 1.12 });
+    const parts = [S(0, Math.PI * 2, 0, Math.PI * 0.72, c)];
+    const st = o.stripes || [a], wd = 0.11;
+    st.forEach((col, i) => { const p0 = Math.PI / 2 + (i - st.length / 2) * wd; for (const p of [p0, p0 + Math.PI]) parts.push(S(p, wd, 0, Math.PI * 0.6, col, 1.006)); });
+    if (o.band) parts.push(S(0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.1, o.band, 1.008));
+    parts.push(S(Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.17, 0x1a2030, 1.012));      // visor
+    parts.push({ geo: B(0.13 * (o.k ?? 1), 0.035 * (o.k ?? 1), 0.04 * (o.k ?? 1)), color: o.band ?? a, y: r * 0.32, z: r * 0.95 });   // chin
+    parts.push({ geo: CY(r * 1.25, r * 1.25, 0.012, 24), color: 0x17181b, y: 0.006 });                // display stand
+    return mesh(parts);
+  },
+  cone: (c, a = 0xf4e1c1) => () => mesh([{ geo: CY(0.035, 0.004, 0.12, 16), color: 0xc98d4a, y: 0.06 }, { geo: new THREE.SphereGeometry(0.036, 16, 12), color: c, y: 0.13 }, { geo: new THREE.SphereGeometry(0.03, 14, 10), color: a, y: 0.18 }]),
+  cup: (c, a = 0xffffff) => () => mesh([{ geo: CY(0.045, 0.035, 0.06, 18), color: a, y: 0.03 }, { geo: new THREE.SphereGeometry(0.04, 16, 10, 0, Math.PI * 2, 0, HALF), color: c, y: 0.058 }, { geo: B(0.012, 0.07, 0.004), color: 0xff6fb5, x: 0.02, y: 0.09, rz: -0.3 }]),
+});
 // ------------------------------------------------------------------ the stores
 const F1 = [                                                       // the teams: real ones (the owner's choice) and the game's own
   ['Ferrari', 0xdc0000, 0xfff200], ['McLaren', 0xff8000, 0x17181b], ['Mercedes', 0xc8ccd0, 0x00a19b], ['Red Bull', 0x1e2a5a, 0xdb0a40], ['Williams', 0x005aff, 0xffffff],
@@ -156,10 +189,13 @@ const trainShop = (id, name, list) => ({ id, name, col: 0x1f4d7a, fg: '#f0e6c8',
 const planeShop = (id, name, list) => ({ id, name, col: 0x2a5bd7, fg: '#ffffff', clerk: 0x2a5bd7, blurb: 'Model airliners in the airlines\' colours.', items: list });
 const carShop = (id, name, col, fg, clerk, blurb, list) => ({ id, name, col, fg, clerk, blurb, items: list });
 
+// APXGP, the team from the film "F1" (2025): a black car with gold, Sonny Hayes no. 7 and Joshua Pearce no. 9.
+export const APXGP = { base: 0x141416, accent: 0xc9a227, style: 1, helmet: 0x141416 };
+const APXGP_MINI = [7, 9].map((n) => ({ ...it(`APXGP Mini F1 Car · no. ${n}`, '🏎️', 0, 'f1', APXGP.base, APXGP.accent, { o: { style: APXGP.style, number: n, helmet: n === 7 ? 0x141416 : 0xf4f4f4 } }), id: 'shop_apxgp_mini_' + n, sub: n === 7 ? 'APXGP · Sonny Hayes' : 'APXGP · Joshua Pearce' }));
 export const STORES = [
   { id: 'f1hobby', name: 'F1 HOBBY SHOP', col: 0x17181b, fg: '#ffd23b', clerk: 0xdc0000,
     blurb: 'Mini grand prix cars, free to take.',
-    items: F1.map(([t, c, a], k) => it(`${t} Mini F1 Car`, '🏎️', 0, 'f1', c, a, { o: { style: k % 3, number: [16, 1, 63, 3, 23, 14, 10, 87, 16, 44, 30, 27, 11][k] } })) },
+    items: [...F1.map(([t, c, a], k) => it(`${t} Mini F1 Car`, '🏎️', 0, 'f1', c, a, { o: { style: k % 3, number: [16, 1, 63, 3, 23, 14, 10, 87, 16, 44, 30, 27, 11][k] } })), APXGP_MINI[0]] },
   { id: 'paddock', name: 'PADDOCK CLUB · F1 CLOTHING', col: 0xb8121c, fg: '#ffffff', clerk: 0x17181b,
     blurb: 'Team shirts and caps.',
     items: [...F1.slice(0, 8).map(([t, c, a]) => it(`${t} Team Shirt`, '👕', 25, 'shirt', c, a)), ...F1.slice(0, 8).map(([t, c, a]) => it(`${t} Cap`, '🧢', 15, 'cap', c, a))] },
@@ -173,10 +209,11 @@ export const STORES = [
   carShop('legends', 'LEGENDS GARAGE · GRAND PRIX CARS', 0xf5d000, '#17181b', 0x1f9a4a, 'Ayrton Senna\'s cars, the American teams and some Ferraris.',
     [...cars('mp4_4', 'mp4_5b', 'mp4_6', '97t', '99t', 'tg184', 'fw16', 'mp4_4p', 'fw14b', 'f2004', 'sf23', 'f1_2000', '412t2'), ...grid('Cadillac', 'Haas')]),
   { id: 'posters', name: 'POSTER GALLERY', col: 0x5a2f8f, fg: '#ffffff', clerk: 0x5a2f8f,
-    blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars.',
+    blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars. Hold one and press X to unroll it.',
     items: [['Big Boy', '🚂', 0x23262a], ['Super Chief', '🚂', 0xb3261e], ['Daylight', '🚂', 0xe2582a], ['Texas Eagle', '🚆', 0x1c3d82], ['Durango & Silverton', '🚂', 0xd9a520], ['Lone Star Bullet', '🚄', 0xc9ced4],
       ['Ferrari F1 Car', '🏎️', 0xdc0000], ['McLaren F1 Car', '🏎️', 0xff8000], ['T Racing F1 Car', '🏎️', 0xd4141e], ['Jumbo Jet', '✈️', 0x1f78d1], ['Tesla Roadster', '🚗', 0xe82127], ['Tesla Cybertruck', '🛻', 0x9aa1aa],
-      ['Tesla Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e]]
+      ['Tesla Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e],
+      ['Mercedes F1 Car', '🏎️', 0x00a19b], ['Red Bull F1 Car', '🏎️', 0x1e2a5a], ['Widebody Jet', '✈️', 0x1f4d7a], ['Driverless Shuttle', '🚐', 0x5ec8e8]]
       .map(([n, e, c]) => it(`${n} Poster`, e, 8, 'poster', c, 0xffffff)) },
   { id: 'books', name: 'PAGE & PLATFORM · BOOKS', col: 0x6e4a2f, fg: '#f0e6c8', clerk: 0x46603a,
     blurb: 'Books for the flight.',
@@ -202,6 +239,27 @@ export const STORES = [
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
       it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n }))] },
 ];
+// The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
+// both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
+export const LOWER_STORES = {
+  target: { id: 'target_big', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000, blurb: 'The big Target: toys, games, snacks and things for the trip.',
+    items: [it('LEGO City Passenger Train', '🧱', 40, 'toy', 0xcc0000, 0xf2c12e), it('LEGO Technic Race Car', '🧱', 35, 'toy', 0x17181b, 0xf2c12e), it('Hot Wheels 5-Pack', '🚗', 6, 'car', 0x1f78d1, 0xff7a00), it('Hot Wheels Track Set', '🛤️', 25, 'box', 0xff7a00, 0x1f78d1),
+      it('Thomas Wooden Railway Set', '🚂', 30, 'loco', 0x1f5fd6, 0xc8102e), it('Remote-Control Car', '🚙', 28, 'car', 0xcc0000, 0x17181b), it('Board Game', '🎲', 15, 'box', 0x2e9e4f, 0xffffff), it('Puzzle 500 pieces', '🧩', 10, 'box', 0x5a2f8f, 0xf2c12e),
+      it('Plush Dog', '🐶', 12, 'plush', 0xb8875a, 0x17181b), it('Water Bottle', '💧', 8, 'bottle', 0xcc0000, 0xffffff), it('Backpack', '🎒', 25, 'bag', 0x1f4d7a, 0xcc0000), it('Headphones', '🎧', 30, 'box', 0x17181b, 0xcc0000),
+      it('Popcorn', '🍿', 3, 'bag', 0xf2efe6, 0xcc0000), it('Gummy Worms', '🍬', 3, 'bag', 0xf2c12e, 0xcc0000), it('Lemonade', '🥤', 2, 'can', 0xf2e94e, 0xdfe2e6), it('Bullseye Plush', '🐕', 10, 'plush', 0xf4f4f4, 0xcc0000)] },
+  walmart: { id: 'walmart', name: 'Walmart', col: 0x0071ce, fg: '#ffffff', clerk: 0x0071ce, blurb: 'The Walmart under Austin: toys, snacks, and everything for the trip.',
+    items: [it('Hot Wheels 20-Pack', '🚗', 18, 'car', 0xff7a00, 0x1f78d1), it('Matchbox Airport Set', '✈️', 22, 'box', 0x1f78d1, 0xf2c12e), it('LEGO Creator Train', '🧱', 35, 'toy', 0x0071ce, 0xffc220), it('Toy Freight Train', '🚂', 20, 'loco', 0x23262a, 0xffc220),
+      it('Nerf Blaster', '🔫', 20, 'toy', 0xff7a00, 0x1f78d1), it('Football', '🏈', 12, 'plush', 0x8a5a32, 0xffffff), it('Fishing Rod', '🎣', 25, 'poster', 0x2e9e4f, 0x17181b), it('Camping Lantern', '🏕️', 15, 'can', 0x2e9e4f, 0xffc220),
+      it('Great Value Trail Mix', '🥜', 4, 'bag', 0x0071ce, 0xf2c12e), it('Beef Jerky', '🥩', 6, 'bag', 0x6e4a2f, 0xc8102e), it('Sweet Tea Gallon', '🥤', 3, 'bottle', 0x8a5a32, 0xffffff), it('Tortilla Chips', '🌮', 3, 'bag', 0xf2c12e, 0x2e9e4f),
+      it('Texas Flag', '🏳️', 10, 'flag', 0x002868, 0xbf0a30), it('Cowboy Hat', '🤠', 18, 'cowboy', 0x8a5a32, 0x17181b), it('Phone Charger', '🔌', 8, 'box', 0xf2f2f2, 0x0071ce), it('Travel Pillow', '🛏️', 10, 'plush', 0x5b7a9a, 0x0071ce)] },
+  apxgp: { id: 'apxgp', name: 'APXGP · F1 SIM SHOP', col: 0x141416, fg: '#c9a227', clerk: 0x141416, blurb: 'The APXGP team store and sim racing kit. The mini cars are free.',
+    items: [...APXGP_MINI, it('APXGP Team Shirt', '👕', 25, 'shirt', 0x141416, 0xc9a227), it('APXGP Cap', '🧢', 15, 'cap', 0x141416, 0xc9a227), it('APXGP Replica Helmet', '⛑️', 60, 'helmet', 0x141416, 0xc9a227),
+      it('APXGP Die-Cast 1:43', '🏎️', 30, 'f1', APXGP.base, APXGP.accent, { o: { style: APXGP.style, number: 7, helmet: 0x141416, size: 0.55 } }), it('Sim Racing Gloves', '🧤', 18, 'box', 0x141416, 0xc9a227), it('Sim Wheel Keyring', '🔑', 5, 'can', 0x141416, 0xc9a227),
+      it('Racing Seat Cushion', '💺', 12, 'box', 0x141416, 0xc8102e), it('Lap Time Trophy', '🏆', 20, 'trophy', 0xc9a227, 0x141416)] },
+  tesla: { id: 'tesla', name: 'TESLA', col: 0xf4f4f4, fg: '#e82127', clerk: 0x17181b, blurb: 'Model cars and things from the Tesla showroom. The test drive is down the lift.',
+    items: [it('Model S 1:18', '🚗', 30, 'car', 0xe82127, 0x17181b), it('Model 3 1:18', '🚗', 28, 'car', 0xf4f4f4, 0x17181b), it('Model Y 1:18', '🚙', 28, 'car', 0x1f4d7a, 0x17181b), it('Cybertruck 1:18', '🛻', 35, 'car', 0xc0c4c8, 0x17181b),
+      it('Roadster 1:18', '🏎️', 40, 'car', 0xe82127, 0x17181b), it('Tesla Cap', '🧢', 15, 'cap', 0x17181b, 0xe82127), it('Tesla Mug', '☕', 8, 'mug', 0xf4f4f4, 0xe82127), it('Cybertruck Poster', '🛻', 8, 'poster', 0x9aa1aa, 0xffffff)] },
+};
 // The other airports: three or four stores each along the concourse wall past security, with their own selections.
 export const HUB_STORES = {
   hub_austin: [
@@ -264,11 +322,60 @@ export const COTA_STORES = {
 };
 // the autograph tent's signed photos: one per driver, free, only from the tent
 export const COTA_AUTOGRAPHS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({ ...it(`Signed Photo · ${name}`, '🖊️', 0, 'photo', t.c[0], 0xffffff), id: 'cota_signed_' + code.toLowerCase(), sub: `${t.name} · no. ${num}`, store: 'cota_autographs' })));
-export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }];
-const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food];
-const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...COTA_ALL];
+export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }, { ...it('COTA Sim Champion Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_sim', store: 'cota_prize' }, { ...it('Golden Wheel Gun', '🔧', 0, 'box', 0xd9b13b, BLK), id: 'cota_prize_wheelgun', store: 'cota_prize' }];
+// ---- the fan zone's own stores (cotafans.js builds them): the COTA store, the LEGO store, and in the paddock the
+// helmet replicas and the ice cream shop. The tees are worn: buying one puts it in your wardrobe (main.js, item.wear).
+const teeOf = (t) => { const dk = light(t.c[0]) ? 0x1d1e22 : (t.c[0] === BLK || t.c[0] === 0x1e2a5a || t.c[0] === 0x00594f ? 0xf4f2ec : 0x1d1e22);
+  const shirt = dk, num = t.drivers[0][2];
+  return { ...it(`COTA × ${t.name} Car Tee`, '👕', 25, 'tee', shirt, shirt, { o: { print: () => cotaTeeTex({ name: t.name, car: t.car, c: t.c, helmet: t.helmet, number: num, shirt }) } }), id: 'cota_tee_' + slug(t.name), wear: 'cota:' + slug(t.name), shirt, sub: `COTA exclusive · ${t.car}` }; };
+function light(c) { return ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 > 150; }
+export const COTA_TEES = TEAMS.map(teeOf);
+// LEGO's 2027 Formula 1 sets (out 1 March 2027): the eleven Speed Champions cars, and the four City sets
+const SPEED = { McLaren: 77269, Ferrari: 77267, 'Red Bull': 77268, Mercedes: 77270, 'Aston Martin': 77271, Williams: 77272, Alpine: 77274, Haas: 77275, 'Racing Bulls': 77273, Audi: 77276, Cadillac: 77277 };
+const SPONSOR = { McLaren: 'McLaren Mastercard', 'Red Bull': 'Oracle Red Bull Racing', Mercedes: 'Mercedes-AMG PETRONAS', 'Aston Martin': 'Aston Martin Aramco', Williams: 'Atlassian Williams', Alpine: 'BWT Alpine', Haas: 'TGR Haas', 'Racing Bulls': 'Visa Cash App RB', Audi: 'Audi Revolut' };
+const legoSet = (num, line, title, t, price, size, extra = {}) => ({ ...it(`LEGO ${line} ${num} · ${title}`, '🧱', price, 'legoset', t.c[0], t.c[1],
+  { o: { ...size, art: () => legoBoxTex({ num, line: line.toUpperCase(), title, base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.drivers ? t.drivers[0][2] : null, age: extra.age }) } }), id: 'cota_lego_' + num, sub: `LEGO ${line} · 2027` });
+const TEAM = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
+const LEGO_SETS = [
+  ...TEAMS.map((t) => legoSet(SPEED[t.name], 'Speed Champions', `${SPONSOR[t.name] || t.name} ${t.car} F1 Race Car`, t, 30, { w: 0.26, h: 0.16, d: 0.06 })),
+  legoSet(60526, 'City', 'F1 Alpine & Cadillac Race Cars', TEAM('Alpine'), 20, { w: 0.26, h: 0.19, d: 0.06 }, { age: '5+' }),
+  legoSet(60527, 'City', 'F1 Pit Wall & Williams & Aston Martin Race Cars', TEAM('Williams'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
+  legoSet(60528, 'City', 'F1 Truck with RB22, VCARB & Haas Race Cars', TEAM('Red Bull'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
+  legoSet(60530, 'City', 'F1 Driver with Mercedes-AMG Race Car', TEAM('Mercedes'), 13, { w: 0.2, h: 0.14, d: 0.05 }, { age: '5+' }),
+];
+// the two drivers' helmets in their 2026 designs: Pierre Gasly's block blue with a French tricolour stripe, Isack
+// Hadjar's yellow with purple and black (a nod to Senna's)
+const GAS = { c: 0x1c4fd8, stripes: [0x0a2a8a, 0xffffff, 0xe0202e], band: 0xffffff }, HAD = { c: 0xf5d000, stripes: [0x111111, 0x6b2fb3, 0x111111], band: 0x6b2fb3 };
+const helm = (who, num, d, k, scale, price) => ({ ...it(`${who} ${scale} Helmet`, '⛑️', price, 'drhelmet', d.c, d.stripes[1], { o: { k, stripes: d.stripes, band: d.band } }), sub: `no. ${num} · 2026 design` });
+export const COTA_FAN_STORES = {
+  official: { id: 'cota_official', name: 'COTA OFFICIAL STORE', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Only sold at the circuit: COTA tees with the cars on them (wear them straight away), caps and things for home.',
+    items: [...COTA_TEES, it('COTA Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('COTA Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('COTA Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
+      it('COTA Turn 1 Mug', '☕', 9, 'mug', BLK, 0xc8102e), it('COTA Track Map Keyring', '🔑', 4, 'can', 0xc8102e, 0xdfe2e6)] },
+  lego: { id: 'cota_lego', name: 'LEGO STORE · F1 2027', col: 0xffd500, fg: '#d01012', clerk: 0xd01012, blurb: 'The new LEGO Formula 1 sets for 2027: all eleven Speed Champions cars and the four City sets.', items: LEGO_SETS },
+  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Gasly (Alpine, no. 10) and Isack Hadjar (Red Bull, no. 6): 1:5, 1:2 and full size.',
+    items: [helm('Pierre Gasly', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Gasly', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Gasly', 10, GAS, 1.55, 'Full-Size Replica', 120),
+      helm('Isack Hadjar', 6, HAD, 0.55, '1:5 Mini', 15), helm('Isack Hadjar', 6, HAD, 0.95, '1:2 Mini', 35), helm('Isack Hadjar', 6, HAD, 1.55, 'Full-Size Replica', 120),
+      it('Gasly 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
+  // GABICO: Gabriel "Gabi" Bortoleto's and Nico Hulkenberg's ice cream (the owner's name for it), in Audi's silver and red
+  gelato: { id: 'cota_gelato', name: 'GABICO · GABI & NICO ICE CREAM', col: 0xb9bfc7, fg: '#f50537', clerk: 0xf50537, blurb: 'Gabi Bortoleto (no. 5) and Nico Hulkenberg (no. 27) of Audi: ice cream in the paddock.',
+    items: [it('Gabi 5 Açaí & Banana Cone', '🍦', 4, 'cone', 0x4b1d4f, 0xf2d27a), it('Gabi Brigadeiro Chocolate Cone', '🍦', 4, 'cone', 0x4a2a18, 0x4a2a18), it('Gabi Passion Fruit Sorbet Cup', '🍨', 4, 'cup', 0xf5c518),
+      it('Nico 27 Black Forest Cone', '🍦', 4, 'cone', 0x3a1a1a, 0xc8102e), it('Nico Apple Strudel Cup', '🍨', 4, 'cup', 0xe8c98a), it('Nico Vanilla Cone', '🍦', 3, 'cone', 0xf6edd3, 0xf6edd3),
+      it('Audi Red Cherry Cup', '🍨', 4, 'cup', 0xf50537), it('Silver Arrow Mint Cone', '🍦', 4, 'cone', 0xbfe8d0, 0xb9bfc7), it('GABICO Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x4b1d4f, 0x3a1a1a)] },
+};
+// ------------------------------------------------------------------ rewards for buying enough
+// One point for every thing you buy, anywhere (the stores, the circuit's stalls). At each level you get something
+// that is not sold anywhere, and at the top two some coins too.
+export const REWARDS = [
+  { at: 10, tier: 'Bronze', coins: 0, item: { ...it('Rewards Bronze Card', '💳', 0, 'card', 0xb9682f, 0xf2efe6, { card: true }), id: 'reward_bronze_card', store: 'rewards', sub: 'Rewards · Bronze · 10 things bought' } },
+  { at: 25, tier: 'Silver', coins: 0, item: { ...it('Golden Super Chief Model', '🚂', 0, 'loco', 0xd9b13b, 0x17181b), id: 'reward_gold_chief', store: 'rewards', sub: 'Rewards · Silver · 25 things bought' } },
+  { at: 50, tier: 'Gold', coins: 100, item: { ...it('Gold T Racing F1 Model', '🏎️', 0, 'f1', 0xd9b13b, 0x17181b, { o: { style: 2, number: 16, helmet: 0xd9b13b } }), id: 'reward_gold_f1', store: 'rewards', sub: 'Rewards · Gold · 50 things bought' } },
+  { at: 100, tier: 'Platinum', coins: 250, item: { ...it('Platinum Jumbo Model Jet', '✈️', 0, 'plane', 0xe5e4e2, 0x7a8088), id: 'reward_platinum_jet', store: 'rewards', sub: 'Rewards · Platinum · 100 things bought' } },
+];
+export const nextReward = (pts) => REWARDS.find((r) => r.at > pts) || null;
+const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food, ...Object.values(COTA_FAN_STORES)];
+const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.values(LOWER_STORES), ...COTA_ALL];
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
-export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES].map((x) => [x.id, x]));
+export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES, ...REWARDS.map((r) => r.item)].map((x) => [x.id, x]));
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
 export function installShopItems(CATALOG) {
   for (const x of Object.values(SHOP_ITEMS)) CATALOG[x.id] = { name: x.name, emoji: x.emoji, desc: x.sub ? (x.look === 'f1' ? `Grand prix car model · ${x.sub}` : x.sub) : (ALL_STORES.find((s) => s.id === x.store) || {}).name || 'From the airport shops.', make: makeOf(x) };
@@ -323,6 +430,23 @@ export function productBaker(detail) {
   };
   return { show, finish };
 }
+// ------------------------------------------------------------------ the poster gallery's walls: every poster framed
+// Ten along the back wall over the shelf, three on each side wall; the picture is drawn from the game's own models
+// (storeplay.js posterTexture), so the Super Chief poster is the Super Chief you can buy.
+function posterWalls(def, w, host, detail) {
+  const { x0, back, z0, z1, s0, s1 } = w, list = def.items, PW = 0.7, PH = 1.05;
+  const frame = (x, y, z, ry, item) => {
+    const nx = Math.sin(ry), nz = Math.cos(ry);                                      // (out of the wall)
+    host.P(B(PW + 0.08, PH + 0.08, 0.03), 0x17181b, x, y, z, ry);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: posterTexture(item.name), roughness: 0.5 }));
+    m.position.set(x + nx * 0.017, y, z + nz * 0.017); m.rotation.y = ry; detail.add(m);
+  };
+  const nBack = Math.min(list.length, Math.floor((s1 - s0) / (PW + 0.32)));
+  for (let i = 0; i < nBack; i++) frame(back - 0.11, FLOOR + 2.28, s0 + (i + 0.5) * (s1 - s0) / nBack, -Math.PI / 2, list[i]);
+  let k = nBack;
+  for (const [z, ry] of [[z0 + 0.22, 0], [z1 - 0.22, Math.PI]]) for (let j = 0; j < 3 && k < list.length; j++, k++) frame(x0 + 0.9 + j * 1.05, FLOOR + 2.05, z, ry, list[k]);
+}
+
 // ------------------------------------------------------------------ a shop front in a bay
 // bay: { x0: the open front, x1: the back wall, z0, z1 }.  host: { group, P(geo, color, x, y, z, ry), box(...), block(x, z, hw, hl, top), lights, ceil, glass }
 // Returns { def, products: [{ item, x, z, y }], till: { x, z }, stand: { x, y, z } | null, center, clerk }.
@@ -347,7 +471,7 @@ export function buildStore(def, bay, host) {
   box(0.76, 0.05, s1 - s0 + 0.42, def.col, back - 0.4, FLOOR + 0.975, (s0 + s1) / 2);
   ceil.push({ geo: B(0.03, 1.6, s1 - s0 + 0.4), color: 0xffffff, x: back - 0.03, y: FLOOR + 1.85, z: (s0 + s1) / 2 });
   lights.push({ geo: B(0.05, 0.05, s1 - s0), color: 0xffffff, x: back - 0.06, y: FLOOR + 2.62, z: (s0 + s1) / 2 });
-  for (const y of [1.75, 2.25]) ceil.push({ geo: B(0.42, 0.03, s1 - s0 + 0.3), color: 0xaaa59b, x: back - 0.24, y: FLOOR + y, z: (s0 + s1) / 2 });   // two upper shelves of stock (evenly lit, or their undersides go olive)
+  if (def.id !== 'posters') for (const y of [1.75, 2.25]) ceil.push({ geo: B(0.42, 0.03, s1 - s0 + 0.3), color: 0xaaa59b, x: back - 0.24, y: FLOOR + y, z: (s0 + s1) / 2 });   // two upper shelves of stock (evenly lit, or their undersides go olive)
   const products = [], detail = group.userData.detail || group;
   const { show, finish } = productBaker(detail);
   def.items.forEach((item, i) => {
@@ -356,7 +480,7 @@ export function buildStore(def, bay, host) {
     show(makeOf(item)(), back - 0.42, y + 0.03, z, -Math.PI / 2, 1);
     // the stock on the two shelves above (a grand prix model is many small meshes: the plain little car stands in for it up there)
     const stock = item.look === 'f1' ? LOOK.car(item.c, item.a) : makeOf(item);
-    for (const yy of [1.765, 2.265]) show(stock(), back - 0.24, FLOOR + yy, z, -Math.PI / 2 + (i % 2 ? 0.3 : -0.3), 0.75);
+    if (def.id !== 'posters') for (const yy of [1.765, 2.265]) show(stock(), back - 0.24, FLOOR + yy, z, -Math.PI / 2 + (i % 2 ? 0.3 : -0.3), 0.75);
     products.push({ item, x: back - 1.35, z, y: FLOOR });
   });
   {                                                              // the price rail: every price on one strip along the shelf's edge
@@ -369,6 +493,7 @@ export function buildStore(def, bay, host) {
     rail.scale.y = 0.11 / (Lz * chh / cw); rail.position.set(back - 0.785, FLOOR + 0.93, s0 + Lz / 2); rail.rotation.y = -Math.PI / 2; detail.add(rail);
   }
   finish();
+  if (def.id === 'posters') posterWalls(def, { x0, back, z0, z1, s0, s1 }, host, detail);
   // the counter and the till at the far end, with the apple-shaped pay pad
   const tz = z1 - 2.4, tx = x1 - 2.6;
   box(1.9, 1.0, 0.75, 0xf4f2ee, tx, FLOOR + 0.5, tz); box(1.95, 0.05, 0.8, 0x2b2f36, tx, FLOOR + 1.03, tz); box(1.9, 0.5, 0.04, def.col, tx, FLOOR + 0.6, tz - 0.39);
@@ -397,12 +522,17 @@ export function createShopping(api) {
   const price = (x) => (api.promoOn() ? 0 : x.price);
   const total = () => cart.reduce((s, x) => s + price(x), 0);
   const tag = (x) => (price(x) ? price(x) + '🪙' : 'FREE');
+  function rewardLine(n = 0) {
+    const nx = nextReward(points), after = points + n;
+    if (!nx) return `⭐ Rewards: ${points} points · Platinum, the top level!`;
+    return after >= nx.at ? `⭐ Rewards: paying for these gets you to ${nx.tier}: a free ${nx.item.name}!` : `⭐ Rewards: ${points} points · ${nx.at - after} more thing${nx.at - after > 1 ? 's' : ''} to ${nx.tier} (a free ${nx.item.name})`;
+  }
   function showHud() {
     if (!hud) { hud = document.createElement('div'); hud.style.cssText = 'position:fixed;top:84px;right:14px;z-index:40;background:rgba(12,20,30,.86);color:#fff;font:600 13px "Segoe UI",Verdana,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,210,59,.7);max-width:260px;display:none'; document.body.appendChild(hud); }
     if (!cart.length) { hud.style.display = 'none'; return; }
     hud.style.display = 'block';
     hud.innerHTML = `<div style="font-size:14px;margin-bottom:4px">🛒 ${store ? store.name : 'Cart'}</div>` + cart.slice(-6).map((x) => `<div style="opacity:.9">${x.emoji} ${x.name} <span style="float:right;margin-left:10px">${tag(x)}</span></div>`).join('') +
-      (cart.length > 6 ? `<div style="opacity:.6">…and ${cart.length - 6} more</div>` : '') + `<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:6px;padding-top:5px">${cart.length} item${cart.length > 1 ? 's' : ''} · <b>${total() ? total() + '🪙' : 'FREE'}</b><br><span style="opacity:.7">Pay at the counter by the PAY HERE sign.</span></div>`;
+      (cart.length > 6 ? `<div style="opacity:.6">…and ${cart.length - 6} more</div>` : '') + `<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:6px;padding-top:5px">${cart.length} item${cart.length > 1 ? 's' : ''} · <b>${total() ? total() + '🪙' : 'FREE'}</b><br><span style="opacity:.7">Pay at the counter by the PAY HERE sign.</span><br><span style="color:#ffd23b;font-size:12px">${rewardLine(cart.length)}</span></div>`;
   }
   function add(item, def) {
     if (store && store.id !== def.id && cart.length) { api.toast(`🛒 Pay for your things at ${store.name} first, or walk away to put them back.`, 4500); return; }
@@ -422,9 +552,15 @@ export function createShopping(api) {
     if (t) api.addCoins(-t);
     let trains = 0;
     for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
-    points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
+    const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
+    const won = REWARDS.filter((r) => before < r.at && points >= r.at);
     api.toast(`✅ Paid${t ? ' ' + t + '🪙' : ''} with ${method}. ${cart.length} thing${cart.length > 1 ? 's are' : ' is'} in your backpack (press 1).${trains ? ` 🚂 ${trains} new train${trains > 1 ? 's' : ''}: spawn from any yellow circle.` : ''}`, 7000);
     if (api.onPaid) api.onPaid(t, cart.length);
+    won.forEach((r, k) => setTimeout(() => {
+      api.give(r.item.id); if (r.coins) api.addCoins(r.coins);
+      api.toast(`⭐ REWARDS ${r.tier.toUpperCase()}! You have bought ${r.at} things. Here is a ${r.item.emoji} ${r.item.name}${r.coins ? ` and ${r.coins}🪙` : ''}: it is in your backpack, and nobody sells it.`, 9000);
+      if (api.onReward) api.onReward(r);
+    }, 7200 + k * 9200));
     cart = []; store = null; showHud(); closePanel();
   }
   function openCheckout(def, cards) {
@@ -441,6 +577,7 @@ export function createShopping(api) {
         <div style="font-size:20px;font-weight:700;margin-bottom:2px">🧾 ${def.name}</div><div style="opacity:.6;font-size:13px;margin-bottom:10px">Checkout</div>
         ${cart.map((x, i) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:14px"><span>${x.emoji} ${x.name}</span><span>${tag(x)} <a data-rm="${i}" style="color:#ff8a80;cursor:pointer;margin-left:6px">✕</a></span></div>`).join('')}
         <div style="border-top:1px solid rgba(255,255,255,.2);margin:10px 0 8px;padding-top:8px;font-size:17px;font-weight:700;display:flex;justify-content:space-between"><span>Total</span><span>${t ? t + '🪙' : 'FREE'}</span></div>
+        <div style="font-size:13px;margin-bottom:6px;color:#ffd23b">${rewardLine(cart.length)}</div>
         <div style="font-size:13px;opacity:.75;margin-bottom:8px">You have ${api.getCoins()}🪙${api.promoOn() ? ' · promo code is on: everything is free' : ''}</div>
         ${api.promoOn() ? '' : `<div style="margin-bottom:10px"><input data-promo placeholder="Promo code" style="padding:8px 10px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font:14px inherit;width:150px"> <button data-apply style="${btn};background:#444;color:#fff">Apply</button></div>`}
         <div style="font-size:13px;opacity:.75">Pay with</div>
@@ -459,7 +596,7 @@ export function createShopping(api) {
   }
   return {
     add, clear, openCheckout, price, tag,
-    get cart() { return cart; }, get store() { return store; }, get points() { return points; }, get open() { return !!panel; },
+    get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },
   };

@@ -11,6 +11,7 @@
 // gate (f.bagHold) until the equipment is clear, and the equipment waits while another aeroplane is moving nearby.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp } from './util.js';
+import { mergeGeometries } from '../lib/addons/utils/BufferGeometryUtils.js';
 import { addWalkable, addBlocker } from './world.js';
 import { sign, personParts, mergeColored } from './terminal.js';
 import { CHAR_MAT } from './gfx/human.js';
@@ -91,6 +92,7 @@ function buildTug() {
   wheels(p, 0.6, [0.85, -0.85], 0.3);
   const m = new THREE.Mesh(mergeParts(p), PART_MAT); m.castShadow = true; g.add(m);
   const d = new THREE.Mesh(personGeo(HIVIS, 'sit', -0.25, 0.36, -0.52, 0), CHAR_MAT); g.add(d);
+  g.userData.driver = d;                                                             // (hidden while you drive it: workmode.js)
   const beacon = new THREE.Mesh(CYL(0.07, 0.07, 0.1, 10), new THREE.MeshBasicMaterial({ color: 0xff9a1a })); beacon.position.set(0.55, 1.25, -1.0); g.add(beacon);
   g.userData.beacon = beacon;
   return g;
@@ -365,8 +367,18 @@ export function buildBaggage(o) {
   // ---- every bag you can see: instanced, refilled each frame. Most are plain cases in a dozen colours; one in four
   //      is merch: the red 16, the blue 44, a case with a steam train on it, a red-white-and-blue striped one ----
   const MAXB = 260, MAXS = 70, NSPEC = 4;
-  const bagGeo = B(0.72, 0.42, 0.5);
-  const bagMesh = new THREE.InstancedMesh(bagGeo, new THREE.MeshLambertMaterial(), MAXB);
+  const caseGeo = (() => {                                                            // the plain cases: rounded corners, a zip ridge, a handle on top
+    const w = 0.72, d = 0.5, h = 0.42, r = 0.07, sh = new THREE.Shape(), x0 = -w / 2 + r, x1 = w / 2 - r, z0 = -d / 2 + r, z1 = d / 2 - r;
+    sh.moveTo(x0, -d / 2); sh.lineTo(x1, -d / 2); sh.absarc(x1, z0, r, -Math.PI / 2, 0); sh.lineTo(w / 2, z1); sh.absarc(x1, z1, r, 0, Math.PI / 2);
+    sh.lineTo(x0, d / 2); sh.absarc(x0, z1, r, Math.PI / 2, Math.PI); sh.lineTo(-w / 2, z0); sh.absarc(x0, z0, r, Math.PI, 1.5 * Math.PI);
+    const body = new THREE.ExtrudeGeometry(sh, { depth: h - 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, curveSegments: 4 });
+    body.rotateX(-Math.PI / 2); body.translate(0, -(h - 0.05) / 2, 0);
+    const zip = B(w + 0.03, 0.018, d + 0.03);
+    const handle = new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI); handle.translate(0, h / 2, 0);
+    const parts = [body, zip, handle].map((g) => { g = g.toNonIndexed(); g.deleteAttribute('uv'); return g; });
+    return mergeGeometries(parts);
+  })();
+  const bagMesh = new THREE.InstancedMesh(caseGeo, new THREE.MeshLambertMaterial(), MAXB);
   bagMesh.frustumCulled = false; bagMesh.castShadow = true; bagMesh.count = 0; detail.add(bagMesh);
   const specTex = (() => {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
@@ -388,8 +400,16 @@ export function buildBaggage(o) {
   const specMat = new THREE.MeshLambertMaterial({ map: specTex });
   const specMesh = [];
   for (let d = 0; d < NSPEC; d++) {
-    const g = bagGeo.clone(), uv = g.attributes.uv;                                   // the picture on the big faces, the case colour on the two ends
-    for (let i = 0; i < uv.count; i++) { const face = (i / 4) | 0, big = face >= 2; uv.setXY(i, (d + (big ? 0.05 + uv.getX(i) * 0.9 : 0.02)) / NSPEC, big ? 0.05 + uv.getY(i) * 0.9 : 0.02); }
+    // the same rounded case, with the picture on the lid and the two long sides and the case colour on the ends
+    const g = caseGeo.clone(), pos = g.attributes.position, nor = g.attributes.normal, uvs = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), ny = Math.abs(nor.getY(i)), nz = Math.abs(nor.getZ(i));
+      let u = 0.02, v = 0.02;
+      if (ny > 0.7 && y > 0.15) { u = 0.05 + 0.9 * clamp(x / 0.72 + 0.5, 0, 1); v = 0.05 + 0.9 * clamp(0.5 - z / 0.5, 0, 1); }
+      else if (nz > 0.7) { u = 0.05 + 0.9 * clamp((nor.getZ(i) > 0 ? x : -x) / 0.72 + 0.5, 0, 1); v = 0.05 + 0.9 * clamp(y / 0.42 + 0.5, 0, 1); }
+      uvs[i * 2] = (d + u) / NSPEC; uvs[i * 2 + 1] = v;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     const m = new THREE.InstancedMesh(g, specMat, MAXS); m.frustumCulled = false; m.castShadow = true; m.count = 0; detail.add(m); specMesh.push(m);
   }
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -567,7 +587,7 @@ export function buildBaggage(o) {
     for (const f of planes) {
       if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.pax || now < (f.bagNext || 0)) continue;
       const perm = f.waitT === Infinity;
-      if (!perm && (now - lastTransient < 90 || f.held || f.gateIdx < 5)) continue;     // (a jet that is only passing through is held for its bags only at the near gates)
+      if (!perm && (now - lastTransient < (api.eager ? 20 : 90) || f.held || (f.gateIdx < 5 && !api.eager))) continue;     // (a jet that is only passing through is held for its bags only at the near gates; at any gate while you are on the tug: workmode.js)
       const I = planeInfo(f); if (!I) continue;
       const sc = (perm ? 1000 : 0) + I.pz;
       if (sc > bs) { bs = sc; best = I; }
@@ -669,11 +689,11 @@ export function buildBaggage(o) {
       if (t.phase === 0 && t.t > 0.75) {
         if (isArr) {                                                                  // the arriving bags come down the belt into the carts
           const c = cartWith(t, false);
-          if (c) { t.t = 0; const ci = seq++; c.inbound = (c.inbound || 0) + 1; job.inFlight++; hop(be.inside, be.top, 0.4, 0, ci, () => hop(be.top, be.low, 1.5, 0, ci, () => hop(be.low, slotPos(c, c.bags.length), 0.55, 0.5, ci, () => { c.bags.push(ci); c.inbound--; job.inFlight--; }))); }
+          if (c) { t.t = 0; if (api.onLoad) api.onLoad(t, 'unload'); const ci = seq++; c.inbound = (c.inbound || 0) + 1; job.inFlight++; hop(be.inside, be.top, 0.4, 0, ci, () => hop(be.top, be.low, 1.5, 0, ci, () => hop(be.low, slotPos(c, c.bags.length), 0.55, 0.5, ci, () => { c.bags.push(ci); c.inbound--; job.inFlight--; }))); }
           else if (job.inFlight === 0) t.phase = 1;
         } else {                                                                      // the departing bags go up it into the hold
           const c = cartWith(t, true);
-          if (c) { t.t = 0; const ci = c.bags.pop(), from = slotPos(c, c.bags.length); job.inFlight++; hop(from, be.low, 0.55, 0.5, ci, () => hop(be.low, be.top, 1.5, 0, ci, () => hop(be.top, be.inside, 0.4, 0, ci, () => { job.inFlight--; }))); }
+          if (c) { t.t = 0; if (api.onLoad) api.onLoad(t, 'load'); const ci = c.bags.pop(), from = slotPos(c, c.bags.length); job.inFlight++; hop(from, be.low, 0.55, 0.5, ci, () => hop(be.low, be.top, 1.5, 0, ci, () => hop(be.top, be.inside, 0.4, 0, ci, () => { job.inFlight--; }))); }
           else if (job.inFlight === 0 && t.t > 2.5) t.phase = 1;
         }
       }
@@ -705,7 +725,7 @@ export function buildBaggage(o) {
       t.t += dt;
       if (t.t > 0.7) {
         const c = cartWith(t, false);
-        if (c) { t.t = 0; const ci = seq++, k = c.bags.length + (c.inbound || 0), to = slotPos(c, k); c.inbound = (c.inbound || 0) + 1; hop([clamp(to[0], CAR.cx - CAR.S, CAR.cx + CAR.S), 1.3, CAR.cz + CAR.R], to, 0.7, 0.55, ci, () => { c.bags.push(ci); c.inbound--; }); }
+        if (c) { t.t = 0; const ci = onCar.length ? onCar.shift() : seq++, k = c.bags.length + (c.inbound || 0), to = slotPos(c, k); c.inbound = (c.inbound || 0) + 1; hop([clamp(to[0], CAR.cx - CAR.S, CAR.cx + CAR.S), 1.3, CAR.cz + CAR.R], to, 0.7, 0.55, ci, () => { c.bags.push(ci); c.inbound--; }); }
         else if (total(t) >= NCART * PER) t.state = 'ready';
       }
     }
@@ -713,6 +733,50 @@ export function buildBaggage(o) {
     place(t.obj, t.path, t.s, false);
     for (let k = 0; k < NCART; k++) place(t.carts[k].obj, t.path, t.s - HITCH - PITCH * k, false);
     t.obj.userData.beacon.visible = t.v > 0.3 && ((now * 2.4) % 1) < 0.5;
+  }
+
+  // ---- the travellers' own bags (terminalcrowd.js calls passengerBag): on the scale at the desk, along the belt to the
+  //      hood at its end, down into the hall, along that island's high belt into the collector, round the screening
+  //      machine, down the chute and onto the make-up carousel, where a tug's carts take them ----
+  const checked = [], inHall = [], onCar = [];                                       // { st: scale|belt|drop, desk, i, x, sx, sz, t, ci }; { s, P, cum, ci }; ci
+  let paxSeen = false, taken = 0, takenT = 0;
+  const INLET = [403, 409, 415, 421];
+  const hallPath = (i) => {                                                           // the island's high belt, then the collector from where it joins
+    const x = INLET[i], P = [[x, UP + 0.02, WALLZ], [x, UP + 0.02, COLZ]];
+    let j = 1; while (j < MAINP.length - 1 && !(MAINP[j - 1][2] === COLZ && MAINP[j][2] === COLZ && x >= Math.min(MAINP[j - 1][0], MAINP[j][0]) && x <= Math.max(MAINP[j - 1][0], MAINP[j][0]))) j++;
+    for (let k = j; k < MAINP.length; k++) P.push(MAINP[k]);
+    const cum = [0]; for (let k = 1; k < P.length; k++) cum.push(cum[k - 1] + Math.hypot(P[k][0] - P[k - 1][0], P[k][1] - P[k - 1][1], P[k][2] - P[k - 1][2]));
+    return { P, cum, L: cum[cum.length - 1] };
+  };
+  const HP = ISL.map((_, i) => hallPath(i));
+  function passengerBag(ev, desk, iz, side) {
+    paxSeen = true;
+    if (ev === 'drop') {
+      const i = ISL.indexOf(iz); if (i < 0 || checked.length > 60) return;
+      checked.push({ st: 'scale', desk, i, x: desk.x + 0.7, sx: desk.x + 0.7, sz: iz + side * 1.8, t: 0, ci: seq++ });
+    } else if (ev === 'belt') {
+      const b = checked.find((c) => c.desk === desk && c.st === 'scale'); if (b) { b.st = 'belt'; b.t = 0; }
+    } else if (ev === 'claim') {                                                       // somebody lifted their bag off claim carousel k
+      const k = claims.indexOf(desk); if (k < 0) return;
+      let best = -1; for (let j = 0; j < claimBags.length; j++) if (claimBags[j].k === k && claimBags[j].d > 2 && (best < 0 || claimBags[j].age > claimBags[best].age)) best = j;
+      if (best >= 0) claimBags.splice(best, 1);
+    }
+  }
+  function stepChecked(dt) {
+    for (let j = checked.length - 1; j >= 0; j--) {
+      const b = checked[j]; b.t += dt;
+      if (b.st === 'scale') { if (b.t > 75) { b.st = 'belt'; b.t = 0; } }               // (the traveller was called away: the agent sends it on anyway)
+      else if (b.st === 'belt') { b.x -= dt * 0.55; if (b.x <= IX0 - 0.1) { b.st = 'drop'; b.t = 0; } }
+      else if (b.st === 'drop') { if (b.t > 0.6) { checked.splice(j, 1); inHall.push({ s: 0, i: b.i, ci: b.ci, p: [0, 0, 0], ry: 0 }); } }
+    }
+    for (let j = inHall.length - 1; j >= 0; j--) {
+      const b = inHall[j], H = HP[b.i]; b.s += dt * 1.15;
+      if (b.s >= H.L) { inHall.splice(j, 1); if (onCar.length < 14) onCar.push(b.ci); continue; }
+      let k = 0; while (k < H.P.length - 2 && b.s > H.cum[k + 1]) k++;
+      const a = H.P[k], c = H.P[k + 1], f = (b.s - H.cum[k]) / (H.cum[k + 1] - H.cum[k]);
+      b.p[0] = a[0] + (c[0] - a[0]) * f; b.p[1] = a[1] + (c[1] - a[1]) * f; b.p[2] = a[2] + (c[2] - a[2]) * f; b.ry = Math.atan2(c[0] - a[0], c[2] - a[2]);
+    }
+    if (taken > 0 && (takenT -= dt) <= 0) { taken--; takenT = 25; }
   }
 
   // ---- each frame ----
@@ -731,12 +795,13 @@ export function buildBaggage(o) {
     const near = d < 650;
     detail.visible = near; group.visible = d < 2600;
     viewerL = null;
-    if (viewer && d < 1200) { viewerL = group.worldToLocal(new THREE.Vector3(viewer.x, 0, viewer.z)); }
+    if (viewer && d < 1200 && !api.eager) { viewerL = group.worldToLocal(new THREE.Vector3(viewer.x, 0, viewer.z)); }
     for (const a of planes) if (a.laneHold) a.laneHold = false;
     for (const l of loaders) if (l.job && laneBusy(l.job)) { const g = l.job.gate + 1; for (const a of planes) if (a.phase === 'park' && a.atId === hub.id && a.gateIdx === g) a.laneHold = true; }
     for (const l of loaders) updateLoader(l, dt);
     for (const t of tugs) updateTug(t, dt, d > 1000);
     for (const k of trucks) updateTruck(k, dt);
+    stepChecked(dt);
     // a safety net: never hold an aeroplane for ever
     for (const t of tugs) if (t.job && now - t.job.t0 > 900 && !t.job.dead) { t.job.dead = true; t.job.f.bagHold = false; t.job.f.fuelHold = false; }
     // flights of bags
@@ -747,14 +812,18 @@ export function buildBaggage(o) {
     if (!near) return;
     nb = 0; ns[0] = ns[1] = ns[2] = ns[3] = 0;
     // check-in belts (upstairs), the incline and the carousel: always moving
-    for (let i = 0; i < ISL.length; i++) for (let k = 0; k < 4; k++) { const L = IX1 - IX0 - 1, u = (tt * 0.55 + k * L / 4 + i * 2.3) % L; put(IX1 - 0.5 - u, TF + 1.24, ISL[i], Math.PI / 2 + (k % 2) * 0.2, i * 4 + k); }
+    // check-in: the travellers' own bags, on the scales and riding the belts to the hoods (until a crowd has checked one in, the belts run a few)
+    if (paxSeen) for (const b of checked) { if (b.st === 'scale') put(b.sx, TF + 0.12 + 0.2, b.sz, Math.PI / 2 + 0.15, b.ci); else if (b.st === 'belt') put(b.x, TF + 1.24, ISL[b.i], Math.PI / 2 + (b.ci % 2) * 0.2, b.ci); else if (b.st === 'drop') put(IX0 - 0.55, TF + 1.24 - b.t * 1.4, ISL[b.i], Math.PI / 2, b.ci); }
+    else for (let i = 0; i < ISL.length; i++) for (let k = 0; k < 4; k++) { const L = IX1 - IX0 - 1, u = (tt * 0.55 + k * L / 4 + i * 2.3) % L; put(IX1 - 0.5 - u, TF + 1.24, ISL[i], Math.PI / 2 + (k % 2) * 0.2, i * 4 + k); }
+    for (const b of inHall) put(b.p[0], b.p[1] + 0.25, b.p[2], b.ry + Math.PI / 2, b.ci);
+    for (let k = 0; k < onCar.length; k++) { carPt(tt * 0.022 + (k + 0.5) / Math.max(11, onCar.length + 11) + 0.04, cp); put(cp[0], CAR.y + 0.24, cp[1], -cp[2] + Math.PI / 2, onCar[k]); }
     for (const fl of flows) for (let k = 0; k < fl.n; k++) {
       const sd = (tt * fl.speed + k * fl.L / fl.n) % fl.L; let i = 0; while (i < fl.P.length - 2 && sd > fl.cum[i + 1]) i++;
       const a = fl.P[i], c = fl.P[i + 1], f = (sd - fl.cum[i]) / (fl.cum[i + 1] - fl.cum[i]), dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2];
       put(a[0] + dx * f, a[1] + dy * f + 0.25, a[2] + dz * f, Math.atan2(dx, dz) + Math.PI / 2 + ((k * 5) % 3) * 0.15, fl.seed + k, 0);
     }
     for (const pc of parked) for (let k = 0; k < pc.n; k++) { const sp = slotPos(pc, k); put(sp[0], sp[1], sp[2], pc.obj.rotation.y + Math.PI / 2, pc.seed + k); }
-    for (let k = 0; k < 11; k++) { carPt(tt * 0.022 + k / 11 + (k % 3) * 0.012, cp); put(cp[0], CAR.y + 0.24, cp[1], -cp[2] + Math.PI / 2 + (k % 2) * 0.25, 30 + k); }
+    for (let k = 0; k < 11 - taken; k++) { carPt(tt * 0.022 + k / 11 + (k % 3) * 0.012, cp); put(cp[0], CAR.y + 0.24, cp[1], -cp[2] + Math.PI / 2 + (k % 2) * 0.25, 30 + k); }
     for (const b of arrBags) {
       let i = 0; while (i < AB.length - 2 && b.s > abLen[i + 1]) i++;
       const f = (b.s - abLen[i]) / (abLen[i + 1] - abLen[i]), a = AB[i], c = AB[i + 1];
@@ -773,5 +842,16 @@ export function buildBaggage(o) {
   // start with everything standing where it belongs
   for (const t of tugs) { place(t.obj, t.path, t.s, false); for (let k = 0; k < NCART; k++) place(t.carts[k].obj, t.path, t.s - HITCH - PITCH * k, false); }
 
-  return { group, amenities, update, tugs, loaders, trucks, planeInfo, claimBags, arrBags, get roadOwner() { return roadOwner; } };
+  // (for the baggage job, workmode.js) the hall's carousel, the three sort carts and the bags you can lift and drop, in the hall's frame
+  const api = { group, amenities, update, tugs, loaders, trucks, planeInfo, claimBags, arrBags, get roadOwner() { return roadOwner; },
+    passengerBag, checked, inHall, onCar, onLoad: null, eager: false, F,
+    carousel: { x: CAR.cx, z: CAR.cz, S: CAR.S, R: CAR.R, y: CAR.y },
+    sortCarts: parked.slice(0, 3).map((pc, i) => ({ pc, gate: ['A1', 'A4', 'A9'][i], x: pc.obj.position.x, z: pc.obj.position.z })),
+    bay: { ...BAY }, arr: { ...ARR }, HALL_DOOR,
+    // lift a bag off the make-up carousel (one fewer goes round for a while); a traveller's own bag if there is one
+    takeBag() { if (onCar.length) return onCar.shift(); if (taken >= 8) return -1; taken++; takenT = 25; return seq++; },
+    // put a bag into sort cart k; when it is full a tug's crew takes it away and an empty one is put back
+    dropBag(k) { const sc = parked[k]; if (!sc) return 0; sc.n++; if (sc.n >= PER) { sc.n = PER; setTimeout(() => { sc.n = 0; }, 9000); return 2; } return 1; },
+    bagColor: (ci) => (ci % 4 === 1 ? null : BAGCOL[ci % BAGCOL.length]) };
+  return api;
 }

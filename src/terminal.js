@@ -10,10 +10,12 @@
 //   outside             the curb road, a wavy white roof, six jet bridges, baggage carts, a control tower
 // Everything static is merged into a few meshes. The game's own airlines and teams only.
 import * as THREE from 'three';
+import { buildJetBridge } from './gfx/jetbridge.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
+import { buildLounges } from './lounges.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -145,7 +147,7 @@ export function buildTerminal(o) {
   const parts = [], glass = [], lights = [], dark = [], ceil = [];
   const P = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => parts.push({ geo, color, x, y, z, ry, rx, rz });
   const box = (w, h, d, color, x, y, z, ry = 0) => P(B(w, h, d), color, x, y, z, ry);
-  const blockers = [], walkables = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
+  const blockers = [], walkables = [], interiors = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (AX + BX) / 2;
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
@@ -629,21 +631,13 @@ export function buildTerminal(o) {
   const bridges = [];
   gatesZ.forEach((gz) => {
     const dz = gz - 8, rx = AX - 14, cabX = AX - 31.5, cabZ = gz - 4.0, yIn = FLOOR + 0.0, yRot = 1.6, yCab = 3.0;
-    between(parts, [AX, yIn + 1.6, dz], [rx + 2, yRot + 1.6, dz], 3.0, 3.0, 0xd8dbe0);              // fixed tunnel
-    between(dark, [AX - 0.5, yIn + 1.6, dz], [rx + 2.2, yRot + 1.6, dz], 2.2, 2.4, 0xffffff);      // (its dark inside, seen from the door)
-    P(CYL(2.3, 2.3, 3.2, 20), 0xc9cdd2, rx, yRot + 1.6, dz);                                        // rotunda
-    P(CYL(0.45, 0.6, yRot, 12), 0x8a8f96, rx, yRot / 2, dz);
-    between(parts, [rx - 1.6, yRot + 1.6, dz + 0.4], [cabX + 2.4, yCab + 1.6, cabZ - 0.6], 3.2, 3.2, 0xdfe2e6);   // outer tunnel
-    between(parts, [rx - 8, yRot + 1.75, dz + 1.4], [cabX + 1.2, yCab + 1.55, cabZ - 0.2], 3.0, 2.9, 0xc9cdd2);   // inner tunnel (telescoped out)
-    box(3.4, 3.0, 2.8, 0xb9bec5, cabX, yCab + 1.6, cabZ); box(3.0, 2.6, 0.6, 0x2b2f36, cabX, yCab + 1.6, cabZ + 1.5);   // cab and its rubber canopy
-    const legX = cabX + 4.5, legZ = cabZ - 1.0;
-    for (const s of [-1, 1]) box(0.35, yCab + 0.2, 0.35, 0x8a8f96, legX, (yCab + 0.2) / 2, legZ + s * 1.0);
-    box(0.6, 0.5, 2.6, 0xf2c12e, legX, 0.55, legZ); for (const s of [-1, 1]) P(CYL(0.42, 0.42, 0.35, 14), BLACK, legX, 0.42, legZ + s * 1.1, 0, 0, Math.PI / 2);
     sign(group, 'GATE ' + GL(gatesZ.indexOf(gz)), '#f2c12e', '#1d2738', 2.2, 0.7, rx + 7, yRot + 3.5, dz - 1.52, Math.PI, {});
     // a walkable floor up the fixed tunnel (in short steps)
     for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; walkables.push({ x: AX - (AX - rx - 2) * t, z: dz, hw: (AX - rx - 2) / 12 + 0.05, hl: 1.2, top: yIn + FLOOR + (yRot - yIn) * t }); }
     for (const s of [-1, 1]) block(AX - (AX - rx) / 2, dz + s * 1.5, (AX - rx) / 2, 0.15, yRot + 3.5);
-    bridges.push({ gz, cab: { x: cabX, z: cabZ } });
+    // the bridge itself: hollow, walkable, its cab rising to each aeroplane's door (gfx/jetbridge.js)
+    const jb = buildJetBridge({ AX: AX, dz, rx, cabX, cabZ, yIn: 0.45, yRot }); jb.setCab(yCab + 0.1); group.add(jb.group);
+    bridges.push({ gz, cab: { x: cabX, z: cabZ }, jb });
     // a baggage tug and two carts waiting by the gate, a set of chocks
     const bx = AX - 15.3, bz = gz + 9;     // (clear of the head-of-stand road the working tugs drive, baggage.js)
     box(1.4, 1.0, 2.4, 0xf2c12e, bx, 0.6, bz); box(1.2, 0.6, 1.0, 0x2b2f36, bx, 1.3, bz - 0.4);
@@ -708,6 +702,8 @@ export function buildTerminal(o) {
   for (const z of LANES) { person(SX - 1.2, z - 0.9, -Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e }); person(SX + 2, z + 2.6, Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e, skin: 0x8d5a3b }); }
   gatesZ.forEach((gz) => person(AX + 2.4, gz - 3.8, Math.PI / 2, { ...UNIFORM, shirt: 0x1f4d7a }));
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
+  // ---- the lounge level over the concourse and the train playground (lounges.js) ----
+  const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
@@ -719,6 +715,7 @@ export function buildTerminal(o) {
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
+  avoid.push(...lounges.avoid);
   if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
@@ -740,10 +737,11 @@ export function buildTerminal(o) {
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
     crowd.update(dt, near, ctx);
+    if (near) lounges.update(dt);
   }
   return {
     stores,
-    group, blockers, walkables, spots, bridges, show, update, crowd,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

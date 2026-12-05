@@ -1115,6 +1115,8 @@ export function setHelp(mode) {
     helpEl.innerHTML = `🎢 You're on the ride! Enjoy the spin · <b>E</b> hop off · <b>Mouse</b> look around · <b>Scroll</b> zoom`;
   } else if (mode === 'inside') {
     helpEl.innerHTML = `You're INSIDE the train! <b>WASD</b> walk around · <b>C</b> sit / stand · 🛏 <b>F</b> climb into a sleeper berth · walk through the end doors · <b>E</b> step off · ${common}`;
+  } else if (mode === 'cabin') {
+    helpEl.innerHTML = `✈ You're INSIDE the aeroplane! <b>WASD</b> walk down the aisle · <b>C</b> sit in your seat / stand up (it leaves when you sit) · the toilet is at the front (<b>F</b> flush) while it is parked · <b>E</b> talk to the crew · after landing, walk out of the front door · <b>Mouse</b> look around`;
   } else if (mode === 'berth') {
     helpEl.innerHTML = `🛏 You're in your Texas Eagle SLEEPER BERTH! Lie back & watch the scenery roll by · the screen calls the next stop · <b>Mouse</b> look around · <b>E</b> get up`;
   } else if (mode === 'bullet') {

@@ -567,6 +567,7 @@ export function buildTerminalCrowd(o) {
   const MAXP = o.max || 640;                                 // the most people at once (the busiest minutes of the two rushes)
   const extra = [];                                          // more solid things and rooms, added by whoever builds onto the terminal (bigairports.js)
   const rooms = [];
+  let bagHook = null;                                        // (where the baggage system runs) a bag put on a check-in scale, sent down the belt, or taken off a claim carousel: baggage.js
   let sky = null;                                            // Houston: the Skyway station at the terminal { lift {x, z}, foot {x, z}, head {x, z, y} }
   let C = null, B = null;                                    // the engine, and everything built on it (made the first time somebody is near)
   const parked = [];
@@ -646,7 +647,7 @@ export function buildTerminalCrowd(o) {
       const slot = cl && cl.slots.find((s) => s.free);
       if (slot) {
         slot.free = false; p.free = () => { slot.free = true; };
-        const leave = (q) => { slot.free = true; q.free = null; q.fl |= F_ROLL; q.tag = 'exit'; };           // they have their bag now
+        const leave = (q) => { slot.free = true; q.free = null; q.fl |= F_ROLL; q.tag = 'exit'; if (bagHook) bagHook('claim', cl.c); };           // they have their bag now (and it is off the belt)
         st.push([PATH, P(exitLand.x, exitLand.z, slot.an.x, slot.an.z)], [CALL, tagger('claim')], [GO, slot.x, slot.z], [DWELL, 25 + rng() * 70, slot.yaw], [CALL, leave], [GO, slot.an.x, slot.an.z],
           [PATH, P(slot.an.x, slot.an.z, BX - 1.8, cl.door)], ...outDoor(p, cl.door));
       } else st.push([PATH, P(exitLand.x, exitLand.z, BX - 1.8, exitDoor)], ...outDoor(p, exitDoor));
@@ -832,9 +833,11 @@ export function buildTerminalCrowd(o) {
   // (the two servers: written out here so the step lists above stay readable)
   function deskAt(p, side, desk) {
     desk.by = p; p.tag = 'checkin';
-    const rng = C.rng, done = (q) => { desk.by = null; q.free = null; q.fl &= ~F_ROLL; q.tag = 'security'; };
+    // a traveller with a roller bag puts it on the scale beside the desk; when the agent has tagged it, it goes on the belt
+    const drop = (q) => { if (q.fl & F_ROLL) { q.fl &= ~F_ROLL; q.bagDesk = desk; if (bagHook) bagHook('drop', desk, side.iz, side.s); } };
+    const rng = C.rng, done = (q) => { desk.by = null; q.free = null; q.fl &= ~F_ROLL; q.tag = 'security'; if (q.bagDesk) { q.bagDesk = null; if (bagHook) bagHook('belt', desk); } };
     p.free = () => { desk.by = null; };
-    p.steps.splice(p.si + 1, 0, [GO, desk.x, desk.z], [DWELL, 26 + rng() * 26, desk.yaw], [CALL, done], [PATH, C.nav.path(desk.x, desk.z, SX + 18.7, -10.8)]);
+    p.steps.splice(p.si + 1, 0, [GO, desk.x, desk.z], [CALL, drop], [DWELL, 26 + rng() * 26, desk.yaw], [CALL, done], [PATH, C.nav.path(desk.x, desk.z, SX + 18.7, -10.8)]);
     p.si++;
   }
   function laneAt(p, lane) {
@@ -848,6 +851,7 @@ export function buildTerminalCrowd(o) {
 
   return {
     update,
+    set onBag(f) { bagHook = f; },
     // more solid things on the terminal's floor ([{ x, z, hw, hl, top, bot }]) and more floor ([x0, z0, x1, z1]); call before anyone is near
     addBlockers(list) { extra.push(...list); },
     addRoom(x0, z0, x1, z1) { rooms.push([x0, z0, x1, z1]); },
