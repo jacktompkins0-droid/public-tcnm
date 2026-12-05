@@ -121,6 +121,10 @@ export function layPortTracks(tracks, world) {
     l0: far(mainPt(sA + LOOP.l0, LOOP.gap * side)), l1: far(mainPt(sA + LOOP.l1, LOOP.gap * side)),
     L: routes.Y1.L - w - 0.3, Lrr: routes.RR.L - w - 0.3,
   };
+  // where the road freight gives the timetable's keys back (alaska-portops.js makeLayout): clear of the Whittier
+  // loop's turnout coming in, clear of the Ship Creek loop's turnout going out
+  if (tracks.loops && tracks.loops.whittier) { br.posAt(Math.min(wl, tracks.loops.whittier.sT + 50), _p); long.fr = far([_p.x, _p.y, _p.z]); }
+  if (tracks.loops && tracks.loops.anchorageSouth) long.an = far(mainPt(tracks.loops.anchorageSouth.sT + 45));
   // the tracks to draw: each from its dead end to just past its switch
   const T = PLAN.tracks;
   const loopPts = []; for (let a = LOOP.a0 - 2; a <= LOOP.a1 + 2; a += 2) loopPts.push(mainPt(sA + a, loopLat(a)));
@@ -334,12 +338,17 @@ export function buildBigPort(env) {
 
   // ---------------------------------------------------------------- the controller
   const layout = makeLayout(L.measure, L.long, veh);
-  const KEY = 'blk-seward-anchorage', unit = { name: 'ARR Whittier Turn', where: 'whittier' };
-  let live = false, holding = false;                  // (the hours before the player arrives are run without the radio)
+  // The road freight shares the branch and the main line with the timetable's trains (alaskaops.js): it holds every
+  // key between the port and the Ship Creek loop (alaska-integration.js WHITTIER_TURN_KEYS) from the moment it
+  // leaves one end until its rear is clear of them, asking for all of them at once, as the timetable's trains do.
+  // And it runs on the railway's own clock (ops.attach), so it is where it should be whenever the trains are.
+  const KEYS = (env.tracks && env.tracks.portKeys) || [], unit = { name: 'ARR Whittier Turn', where: 'whittier', held: new Set() };
+  const shared = !!(ops && ops.grant && ops.attach && KEYS.length);
   const line = {
-    free: () => !live || !ops || !ops.keys || !ops.keys.has(KEY) || ops.keys.get(KEY) === unit,
-    take: () => { holding = true; if (live && ops && ops.grant) ops.grant(unit, KEY); },
-    release: () => { holding = false; if (live && ops && ops.release) ops.release(unit, KEY); },
+    // (while it waits, the line is reserved for it: trains not already on it are not let on)
+    free: () => { if (!shared) return true; const f = ops.isFree(unit, KEYS); ops.reserve(unit, f ? null : KEYS); return f; },
+    take: () => { if (shared && !ops.grant(unit, KEYS)) console.warn('[Alaska port] the road freight took the line without its keys'); },
+    release: () => { if (shared) ops.release(unit, KEYS); },
   };
   const port = createPort(layout, { seed: 907, line, crane: { ...CRV, DECK: 6.35 + 0.25 + seaY - TOP, CAR: 1.3 + (L.qY - TOP) } });
   const PS = port.S;
@@ -838,10 +847,10 @@ export function buildBigPort(env) {
     if (want !== panel.shown) showPanel(want);
   }
 
-  // the hours before the player arrives: run without drawing, so the port is found busy (two ships in, a third due)
-  for (let i = 0; i < 6200; i++) port.step(0.5);
-  live = true;
-  if (holding && ops && ops.grant) ops.grant(unit, KEY);
+  // the port runs on the railway's clock from now on (the dispatcher's catch-up brings it to the present with the
+  // trains; the railway starts two hours in, so the port is found busy). Without the dispatcher it runs alone.
+  if (shared) ops.attach((d) => port.step(d));
+  else for (let i = 0; i < 6200; i++) port.step(0.5);
   if (crane && crane.pose) crane.pose(0, -11.75);
   sync(0, null, true);
 
@@ -850,7 +859,7 @@ export function buildBigPort(env) {
   const tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
   return {
     group: G, sites, port, layout, lay: L, veh, hulls, board, panel,
-    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0) port.step(d); sync(d, v); },
+    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0 && !shared) port.step(d); sync(d, v); },
     setNight(k) { night = k; LIT_MAT.emissiveIntensity = 0.15 + 1.7 * k; SHIP_LIT.emissiveIntensity = 1.1 * k; },
     // ---- for tests and the console (TCNM.alaska.port) ----
     schedule: () => port.schedule(),
