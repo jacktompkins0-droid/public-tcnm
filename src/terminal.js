@@ -16,6 +16,7 @@ import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
 import { buildLounges } from './lounges.js';
+import { buildWayfinding } from './wayfinding.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -723,6 +724,11 @@ export function buildTerminal(o) {
   if (o.claimAt) for (const iz of [62, 92, 122, 152]) avoid.push([SX + 6.6, SX + 8.4, iz - 0.9, iz + 0.9]);   // the baggage hoods on the ends of the check-in belts (baggage.js, at the hub that has the baggage system)
   const chairs = [];
   for (const [tx, tz] of tables) { avoid.push([tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3]); for (let a = 0; a < 4; a++) { const ca = a * Math.PI / 2; chairs.push({ x: tx + Math.cos(ca) * 0.85, z: tz + Math.sin(ca) * 0.85, yaw: Math.atan2(-Math.cos(ca), -Math.sin(ca)) }); } }
+  // ---- airport maps, direction signs, adverts, people to talk to, the hanging planes and the grand prix car (wayfinding.js) ----
+  // (after everything else is in blockers/avoid: it checks each spot against them and moves it until it is clear)
+  const way = buildWayfinding({ group, detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL, city, airportName: o.airportName, hubId: o.hubId, team,
+    satellite: !!o.extraDoors, blockers, avoid, spots, claims: spots.claim, lounges, stores: stores.length });
+  avoid.push(...way.avoid);
   const crowd = buildTerminalCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 7) * 31 + 5, AX, SX, BX, ZL, gatesZ, blockers, avoid, lanes: LANES, exitZ: EXIT_Z, entrances,
     islands: [62, 92, 122, 152], islandX: [SX + 8, BX - 7], islandCol, claim: spots.claim, chairs, gateBase: 0 });
 
@@ -738,10 +744,11 @@ export function buildTerminal(o) {
     }
     crowd.update(dt, near, ctx);
     if (near) lounges.update(dt);
+    if (near) way.update(dt, ctx && ctx.viewer);
   }
   return {
     stores,
-    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges, way,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

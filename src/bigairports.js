@@ -480,7 +480,7 @@ export function buildPublicAirports(scene, hubs) {
         AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
         extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
         claimAt: plan.satellite ? [[SX + 13, 226], [SX + 31, 226]] : null, claimBags: plan.satellite ? 3 : 9,   // (beside the baggage hall, at the check-in end: baggage.js feeds them)
-        city: hub.city, seed: 101 + i * 17, layout,
+        city: hub.city, airportName: hub.name, hubId: hub.id, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
         stores: HUB_STORES[hub.id] || [], buildStore,
