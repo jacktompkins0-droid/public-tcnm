@@ -19,6 +19,7 @@ import { TEAMS } from './cotarace.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { posterTexture } from './storeplay.js';
 import { cotaTeeTex, legoBoxTex } from './gfx/f1art.js';
+import { ALL_LOUNGE_PASS_PRICE } from './loungepass.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -241,7 +242,9 @@ export const STORES = [
   { id: 'bank', name: 'CARD DESK · CREDIT CARDS', col: 0x0b5e45, fg: '#ffffff', clerk: 0x0b5e45,
     blurb: 'A card to pay with. Keep it in your backpack and pick it at any checkout.',
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
-      it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n }))] },
+      it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n })),
+      // the pass that opens every airport lounge (loungepass.js); one each, it is not a way to pay
+      it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Ferrari Lounge is free anyway.' })] },
 ];
 // The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
 // both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
@@ -555,6 +558,7 @@ export function createShopping(api) {
     if (item.train && cart.some((x) => x.id === item.id)) { api.toast('🚂 That train is already in your cart.', 3000); return; }
     if (item.train && cart.filter((x) => x.train).length >= 10) { api.toast('🚂 Ten trains is the most you can buy in one go.', 3500); return; }
     if (item.card && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('💳 You already have that card.', 3000); return; }
+    if (item.pass && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('🎫 You already have the All-Lounge Pass. Every lounge door opens for you.', 3500); return; }
     if (cart.length >= 30) { api.toast('🛒 Your cart is full. Pay for these first.', 3000); return; }
     store = def; cart.push(item); showHud();
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
@@ -610,7 +614,7 @@ export function createShopping(api) {
     document.body.appendChild(panel);
   }
   return {
-    add, clear, openCheckout, price, tag,
+    add, clear, openCheckout, pay, price, tag,
     get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },

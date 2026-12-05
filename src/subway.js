@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
 import { addWalkable, addInterior } from './world.js';
+import { addSurfaces, lightbox, AD_KINDS } from './gfx/stationkit.js';
 
 const RAIL_Y = -10.5;
 
@@ -320,15 +321,25 @@ function buildRoom(parent, cx, cz, yawRoom, doorZ, deco) {
   const vendZ = slots.length > 1 ? slots[1] : 16;
   const trashZ = slots.length > 2 ? slots[2] : vendZ + 2.4;
 
+  // textured surfaces (gfx/stationkit.js): polished terrazzo platform with a granite edge and the yellow tactile strip,
+  // white metro tiles on the walls, a metal slat ceiling
+  const surf = { terrazzo: [], granite: [], tactile: [], tile: [], slats: [] };
+  surf.terrazzo.push({ w: 5.1, h: 0.9, d: 34, x: 0.45, y: PLAT_TOP - 0.45 });
+  surf.tactile.push({ w: 0.6, h: 0.9, d: 34, x: -2.4, y: PLAT_TOP - 0.45 });
+  surf.granite.push({ w: 0.3, h: 0.9, d: 34, x: -2.85, y: PLAT_TOP - 0.45 });
+  surf.tile.push({ w: 0.02, h: 4.6, d: ROOM_LEN - 0.4, x: -6.995, y: ROOM_FLOOR + 2.3 });
+  for (const [z0, z1] of [[-18, doorZ - 2.6], [doorZ + 2.6, 18]]) if (z1 - z0 > 0.4) surf.tile.push({ w: 0.02, h: 3.9, d: z1 - z0 - 0.2, x: 2.995, y: PLAT_TOP + 1.95, z: (z0 + z1) / 2 });
+  surf.slats.push({ w: 10.2, h: 0.04, d: ROOM_LEN + 0.2, x: -2.0, y: ROOM_CEIL_Y - 0.02 });
+  addSurfaces(group, surf);
+  // lit adverts on the far wall, seen from the platform and from the train
+  [-12.5, 0, 12.5].forEach((az, i) => lightbox(group, AD_KINDS[(i + Math.round(cx)) % AD_KINDS.length], 1.2, 1.7, -6.93, -6.95, az, Math.PI / 2));
+
   const parts = [
-    // platform slab — its top matches the platform walkable exactly
-    { geo: B(6, 0.9, 34), color: PLATFORM_GRAY, y: PLAT_TOP - 0.45 },
-    { geo: B(0.5, 0.1, 34), color: SAFETY_YELLOW, x: -2.7, y: PLAT_TOP - 0.02 },
     // narrow service ledge on the far side of the track
     { geo: B(0.8, 0.4, ROOM_LEN), color: FLOOR_GRAY, x: -6.6, y: ROOM_FLOOR - 0.2 },
     // far wall
     { geo: B(0.35, 5.2, ROOM_LEN), color: WALL_WHITE, x: -7.18, y: -8.0 },
-    // ceiling
+    // ceiling (its underside is the slat ceiling above)
     { geo: B(10.6, 0.3, ROOM_LEN + 0.7), color: CEIL_WHITE, x: -2.0, y: ROOM_CEIL_Y + 0.15 },
   ];
 
@@ -362,7 +373,9 @@ function buildRoom(parent, cx, cz, yawRoom, doorZ, deco) {
   const colSpots = [];
   for (const colZ of [-14, -7, 7, 14]) {
     if (Math.abs(colZ - doorZ) < 3.5) continue;
-    parts.push({ geo: B(0.55, 4.6, 0.55), color: accent, x: -0.8, y: -7.9, z: colZ });
+    parts.push({ geo: new THREE.CylinderGeometry(0.28, 0.28, 4.1, 24), color: 0xc4cad0, x: -0.8, y: PLAT_TOP + 2.05, z: colZ });   // round steel-clad column
+    parts.push({ geo: new THREE.CylinderGeometry(0.31, 0.31, 0.5, 24), color: accent, x: -0.8, y: PLAT_TOP + 3.05, z: colZ });      // the line's colour band
+    parts.push({ geo: new THREE.CylinderGeometry(0.33, 0.33, 0.1, 24), color: PROP_DARK, x: -0.8, y: PLAT_TOP + 0.05, z: colZ });
     colSpots.push(colZ);
   }
 
