@@ -30,6 +30,22 @@ const HELP = `(() => {
       T.renderer.render(T.scene, T.camera);
       return { tris: T.renderer.info.render.triangles, calls: T.renderer.info.render.calls, night: +T.weatherFx.state.nightness.toFixed(2) };
     },
+    // a port, in its own measure: metres along the quay from its middle, metres out toward the water, height above the quay
+    async port(id, spot, cam, tgt, sky, frames) {
+      if (!T.alaska.fx) await T.alaska.goTo('anchorage');
+      const p = T.alaska.fx.ports[id], c = p.W(cam[0], cam[1]), t = p.W(tgt[0], tgt[1]);
+      window.__tcnmFreeze = false; window.__tcnmDt = 1 / 60;
+      T.weatherFx.setSky(sky || 'day');
+      await T.alaska.goTo(T.alaska.fx.spots[spot]);
+      for (let i = 0; i < (frames || 240); i++) { T.step(); if (i % 20 === 19) await wait(20); }
+      window.__tcnmFreeze = true;
+      T.camera.position.set(c[0], p.top + cam[2], c[1]); T.camera.lookAt(t[0], p.top + tgt[2], t[1]);
+      T.camera.updateMatrixWorld(true); T.settleCull(); T.renderer.render(T.scene, T.camera);
+      await wait(300);
+      T.renderer.render(T.scene, T.camera);
+      const pl = T.player.group.position;
+      return { tris: T.renderer.info.render.triangles, calls: T.renderer.info.render.calls, night: +T.weatherFx.state.nightness.toFixed(2), standsAboveQuay: +(pl.y - p.top).toFixed(2) };
+    },
     // every built town: how near its solid things and its slabs come to any Alaska track, which solid things overlap, what floats
     check() {
       const fx = T.alaska.fx, tables = Object.entries(fx.tracks.lay), out = {};
@@ -76,8 +92,8 @@ const VIEWS = [
   ['talkeetna-main-street', 'talkeetna', [33, 14, 3.2], [33, 90, 2.5]],
   ['denali-park-depot-and-visitor-centre', 'denali', [58, -12, 11], [0, 28, 3]],
   ['denali-park-bus-yard', 'denali', [102, 4, 7], [40, 28, 2.5]],
-  ['healy-coal-loadout', 'healy', [26, 16, 7], [-22, -14, 8]],
-  ['healy-loadout-from-the-west', 'healy', [-70, -40, 9], [-18, -8, 8]],
+  ['healy-coal-loadout', 'healy', [-12, 18, 7], [-62, -14, 8]],
+  ['healy-loadout-from-the-west', 'healy', [-112, -40, 9], [-58, -8, 8]],
   ['fairbanks-depot-platform', 'fairbanks', [-52, -9, 7], [-4, 14, 4]],
   ['fairbanks-depot-car-park-side', 'fairbanks', [40, 70, 8], [-2, 24, 4]],
   ['fairbanks-freight-shed', 'fairbanks', [-262, 12, 8], [-300, -34, 3]],
@@ -86,11 +102,26 @@ const VIEWS = [
 ];
 const NIGHT_VIEWS = new Set(['anchorage-depot-platform', 'anchorage-depot-street-side', 'anchorage-engine-shop', 'talkeetna-depot', 'denali-park-depot-and-visitor-centre', 'healy-coal-loadout', 'fairbanks-depot-car-park-side', 'seward-depot']);
 
+// [name, port, the spot to go to, camera [along, out, height above the quay], target]
+const PORT_VIEWS = [
+  ['seward-port-from-the-water', 'seward', 'Seward dock', [-95, 150, 26], [0, 74, 8]],
+  ['seward-port-quay-and-ship', 'seward', 'Seward dock', [-70, 62, 5], [10, 76, 9]],
+  ['seward-port-dock-tracks', 'seward', 'Seward dock', [-60, -2, 9], [10, 30, 3]],
+  ['whittier-port-from-the-water', 'whittier', 'Whittier dock', [-100, 150, 28], [-10, 60, 10]],
+  ['whittier-port-and-begich-towers', 'whittier', 'Whittier dock', [70, 60, 14], [-30, -30, 14]],
+];
+const PORT_NIGHT = new Set(['seward-port-from-the-water', 'whittier-port-and-begich-towers']);
+
 const steps = [{ name: 'helpers', js: HELP }, { name: 'go', js: `window.TCNM.alaska.goTo('anchorage').then((ok) => ({ ok, stations: window.TCNM.alaska.fx.towns.stations, failed: String(window.TCNM.alaska.failed || '') }))`, wait: 500 }];
 for (const [name, id, cam, tgt] of VIEWS) {
   if (only && !only.includes(id)) continue;
   steps.push({ name, js: `window.__ak.view('${id}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'day')`, shot: name + '.png', wait: 400 });
   if (night && NIGHT_VIEWS.has(name)) steps.push({ name: name + '-night', js: `window.__ak.view('${id}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'night', 120)`, shot: name + '-night.png', wait: 400 });
+}
+for (const [name, id, spot, cam, tgt] of PORT_VIEWS) {
+  if (only && !only.includes(id + '-port')) continue;
+  steps.push({ name, js: `window.__ak.port('${id}', '${spot}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'day')`, shot: name + '.png', wait: 400 });
+  if (night && PORT_NIGHT.has(name)) steps.push({ name: name + '-night', js: `window.__ak.port('${id}', '${spot}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'night', 120)`, shot: name + '-night.png', wait: 400 });
 }
 if (checks) {
   steps.push({ name: 'checks', js: `JSON.stringify(window.__ak.check())` });

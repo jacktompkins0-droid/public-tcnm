@@ -440,11 +440,13 @@ const TOWNS = [
       k.person(46.8, 5.2, y0, 1.6, 5);
     } },
   // ------------------------------------------------------------ Talkeetna
-  { id: 'talkeetna', centre: [20, 50], spot: [-22, 4.6], clear: [[10, 30, 70], [34, 90, 70]],
+  { id: 'talkeetna', centre: [20, 50], spot: [-22, 4.6], clear: [[0, 30, 84], [34, 90, 70]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP, rng = k.rng;
       k.slab(-46, 46, 2.3, 17, TOP, 0x4d4335, { run: 2.5, farRun: 6, farCol: GRAVEL });
       k.paint(-46, 46, 2.3, 2.5, TOP, LINE);
+      // the Denali Star (an engine and four cars, 113 m) stops with its middle at the depot: the platform runs on past both ends
+      platform(k, -64, -46, 7, TOP, 0x4d4335, false); platform(k, 46, 64, 7, TOP, 0x4d4335, false);
       for (const al of [-34, -12, 12, 34]) K.lampPost(S, k.on(al, 5.4, TOP), 0, 0);
       K.depot(S, k.on(0, 11.4, TOP), { len: 15, d: 6.5, name: 'TALKEETNA', pal: ARR_PAL, seed: 33 });
       k.board(-30, 6.4, y0, 'TALKEETNA', 3.8); k.board(30, 6.4, y0, 'TALKEETNA', 3.8);
@@ -499,7 +501,7 @@ const TOWNS = [
       for (const [al, out, turn] of [[-12, 4.8, 0], [-10.8, 5.2, 0.4], [-2, 4.4, 0], [3, 6, 2.6], [4.2, 6.4, -0.8], [18, 4.6, 0.2], [30, 5.2, 0], [14, 24.5, 3.1], [15.4, 24.9, 2.7], [17, 24.5, -2.7], [8, 29, 1.2], [44, 19, -1.6], [47, 19.4, 1.5], [22, 28.5, 3.0]]) k.person(al, out, y0, turn);
     } },
   // ------------------------------------------------------------ Healy: the coal loadout over the mine spur
-  { id: 'healy', side: 1, centre: [-20, -30], spot: [0, 4.4], clear: [[-20, -45, 120], [0, 8, 30]],
+  { id: 'healy', side: 1, centre: [-50, -30], spot: [0, 4.4], clear: [[-60, -45, 125], [0, 8, 30]],
     build(k, S) {
       const y0 = k.pt(0).y, AP = -0.25, yA = y0 + AP, DARK = 0x4f555c, CLAD = 0x8f979e, COAL = 0x17181b;
       // a section house and a short platform on the east side
@@ -507,10 +509,11 @@ const TOWNS = [
       K.railShed(S, k.on(0, 9.2, 0.3), { w: 5.5, d: 4.2, pal: ARR_PAL, sign: 'HEALY' }); K.lampPost(S, k.on(5, 5.6, 0.3), 0, 0);
       k.board(-9, 5.4, y0 + 0.3, 'HEALY', 3);
       // the yard west of the spur
-      k.slab(-52, 12, -8.2, -27, AP, GRAVEL, { run: 3 });
-      // The tipple stands over the spur (5.5 m west of the main): legs clear of both tracks, the bin above, a chute
+      k.slab(-94, -26, -8.2, -27, AP, GRAVEL, { run: 3 });
+      // The tipple stands over the spur (5.5 m west of the main) where the coal train stops (its middle is 59 m south of
+      // the station, so a hopper is under the chute whichever way the train faces): legs clear of both tracks, the bin above, a chute
       // down to the car. In T: +z is toward the main line, x runs along the track.
-      const T = k.on(-20, -5.5, 0);
+      const T = k.on(-60, -5.5, 0);
       for (const [lx, lz] of [[-4, 2.9], [4, 2.9], [-4, -3.6], [4, -3.6]]) { S.box(T, lx, 3.7, lz, 0.5, 8.6, 0.5, DARK, 0, 'iron'); S.box(T, lx, -0.2, lz, 1.0, 0.6, 1.0, 0xa9a69c); S.blocker(T, lx, lz, 0.4, 0.4, 8); }
       for (const lz of [2.9, -3.6]) { S.beam(T, [-4, 0.6, lz], [4, 7.6, lz], 0.2, DARK, 'iron'); S.beam(T, [4, 0.6, lz], [-4, 7.6, lz], 0.2, DARK, 'iron'); }
       S.box(T, 0, 12.5, -0.35, 9, 9, 7.6, CLAD, 0, 'tin'); S.box(T, 0, 8.1, -0.35, 9.3, 0.4, 7.9, DARK, 0, 'iron');                     // the bin, clad in sheet iron
@@ -526,9 +529,9 @@ const TOWNS = [
         G.y = lo - 0.2;
         K.rockPile(S, G, 14, 8.5, COAL, 5); K.rockPile(S, Site.sub(G, 17, 0, -6), 10, 6, COAL, 9); K.rockPile(S, Site.sub(G, -16, 0, 4), 9, 5.5, 0x1f2023, 3);
         S.box(G, 0, 2.2, 7, 3.6, 4.4, 5, 0x6f757c, 0, 'tin'); S.blocker(G, 0, 0, 12, 12, 5); }
-      for (const al of [-46, 6]) k.mast(al, -12, yA, 11, -3.5);
-      k.car('pickup', -34, -15, yA, 'n', 0xe9e9e6); k.car('truck', -44, -20, yA, 'n', 0xc9a227);
-      k.person(-30, -11.5, yA, 0.6, 3); k.person(2, 4.4, y0 + 0.3, 0, 5);
+      for (const al of [-88, -32]) k.mast(al, -12, yA, 11, -3.5);
+      k.car('pickup', -74, -15, yA, 'n', 0xe9e9e6); k.car('truck', -84, -20, yA, 'n', 0xc9a227);
+      k.person(-70, -11.5, yA, 0.6, 3); k.person(2, 4.4, y0 + 0.3, 0, 5);
     } },
   // ------------------------------------------------------------ Fairbanks
   { id: 'fairbanks', centre: [0, 35], spot: [44, 5], clear: [[0, 40, 170], [-300, -30, 85]],
