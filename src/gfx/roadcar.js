@@ -69,7 +69,7 @@ export function setRoadCarNight(n) { NIGHT.value = Math.max(0, Math.min(1, n || 
 //   coupe    Ford Mustang GT         super  Ferrari F8 Tributo              electric  Tesla Model 3
 //   roadster Tesla Roadster (2020 prototype)      suv  Ford Explorer        pickup  Ford F-150 SuperCrew
 //   angular  Tesla Cybertruck        van    Mercedes-Benz Sprinter          truck   Isuzu NPR box truck
-//   bus      New Flyer Xcelsior 35 ft city bus
+//   bus      New Flyer Xcelsior 35 ft city bus     cybercab  Tesla Cybercab (two seats, no wheel)
 // top: the side outline of the top of the body, [z, y] from the back to the front
 // win: side windows [zBack, zFront];  screenF / screenR: where the top surface is glass (windscreen, rear window)
 // kit: which set of small parts and end faces (KITS, further down);  wheel: which rim (WHEELS)
@@ -123,6 +123,17 @@ export const ROADCAR_TYPES = {
     top: [[-2.18, 0.82], [-1.5, 0.9], [-0.55, 1.14], [0.2, 1.16], [1.12, 0.73], [1.8, 0.61], [2.18, 0.49]],
     win: [[-0.5, 0.95]], screenF: [-0.55, 1.12], screenR: [-1.5, -0.55], roofGlass: [-0.6, 0.2], doors: [-0.45, 0.9], mirror: 0.85,
     front: plainEnd, rear: plainEnd, kit: 'roadster', flush: true, rows: 1, seat: { x: 0.38, y: 0.36, z: 0.1 },
+  },
+  // Tesla Cybercab: the two-seat robotaxi with no steering wheel or pedals. A low wedge nose with one light bar across
+  // it, a long glass canopy that runs down into the fastback with no rear window, a short high tail with a light bar
+  // right across it, big aero covers, black cladding low down, cameras instead of mirrors, two butterfly doors.
+  // About 4.45 m long (a foot shorter than a Model Y), lower than a Model 3.
+  cybercab: {
+    L: 4.45, W: 1.86, H: 1.36, clear: 0.15, belt: 0.86, wr: 0.36, ww: 0.24, tumble: 0.4, crown: 0.04, axles: [1.43, -1.4], wheel: 'cab',
+    taperF: 0.22, endF: 0.55, bowF: 0.15, liftF: 0.05, taperR: 0.1, bowR: 0.06, liftR: 0.16, endR: 0.32, hips: [-1.4, 0.02, 0.7],
+    top: [[-2.225, 0.93], [-2.12, 1.0], [-1.55, 1.19], [-0.7, 1.33], [0.15, 1.36], [1.28, 0.87], [1.95, 0.71], [2.225, 0.6]],
+    win: [[-1.6, 1.22]], screenF: [0.15, 1.28], roofGlass: [-1.5, 0.15], roofDark: true, doors: [-1.02, 1.24],
+    front: plainEnd, rear: plainEnd, kit: 'cybercab', flush: true, rows: 1, noWheel: true, seat: { x: 0.4, y: 0.44, z: -0.25 },
   },
   // Ford Explorer
   suv: {
@@ -397,6 +408,7 @@ const WHEELS = {
   pony: { rim: 0.73, n: 5, sw: 0.16, col: 0x26282c, cap: 0x26282c, caliper: 0xc8161c },                // Mustang: five broad dark spokes
   aero: { rim: 0.7, cover: 0x3b3e44, blades: 5, cap: 0x9a9da2 },                                       // Model 3 aero cover
   disc: { rim: 0.7, cover: 0x3b3e44, blades: 5, cap: 0x9a9da2 },
+  cab: { rim: 0.74, cover: 0xb9bcc0, blades: 7, cap: 0x2a2c30 },                                       // Cybercab: a bright smooth aero cover
   turbine: { rim: 0.77, n: 14, sw: 0.05, col: 0x2a2c31, cap: 0x2a2c31, caliper: 0xc8161c },            // Roadster
   cyber: { rim: 0.63, cover: 0x1d1f23, blades: 7, cap: 0x3b3e44 },                                     // Cybertruck's black covers
   six: { rim: 0.62, n: 6, sw: 0.18, col: 0xc9ccd2, cap: 0xc9ccd2 },                                    // F-150: six broad bright spokes
@@ -553,7 +565,7 @@ function cabin(S, sk) {
   t.box(hwC * 2 + 0.06, 0.2, 0.46, DASH, 0, yD - 0.1, zD - 0.2); t.box(hwC * 2, 0.18, 0.2, DASH, 0, yD - 0.28, zD - 0.4);   // dashboard
   if (S.flush && S.kit !== 'super') t.box(0.4, 0.25, 0.02, 0x23405a, 0, yD + 0.02, zD - 0.46, -0.2);              // the big screen
   else t.box(0.36, 0.1, 0.06, 0x101113, S.seat.x, yD + 0.03, zD - 0.3);                                            // instrument hood
-  if (S.kit !== 'taxiless') {
+  if (!S.noWheel) {
     t.add(new THREE.TorusGeometry(0.175, 0.02, 6, 16), 0x0c0d0f, new THREE.Matrix4().makeRotationX(-0.42).setPosition(S.seat.x, yD - 0.06, zD - 0.52));
     t.rod([S.seat.x, yD - 0.06, zD - 0.52], [S.seat.x, yD - 0.16, zD - 0.3], 0.025, 0x0c0d0f, 5);
   }
@@ -722,6 +734,24 @@ function kitElectric(K) {
   if (!K.lod) R.text('TESLA', 0, ry(0.83), 0.04, CHROME);
   R.plate(0, ry(0.58), K.plate);
   R.strip('trim', GRILLE, -0.8 * v, 0.8 * v, [ry(0.0), ry(0.22)], undefined, 0.006); R.sym('trim', 0x8a1016, 0.7 * v, 0.92 * v, [ry(0.27), ry(0.31)]);
+}
+// Tesla Cybercab: one thin light bar right across the nose and one right across the tail, black below, no grille
+function kitCybercab(K) {
+  const { S, F, R, fy, ry, t, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214;
+  F.strip('trim', 0x9a9da2, -0.99 * w, 0.99 * w, [fy(0.8), fy(0.86)]); F.strip('trim', HEAD, -0.97 * w, 0.97 * w, [fy(0.815), fy(0.85)], undefined, 0.011);
+  K.wrap(1, HEAD, 0.3, fy(0.8), fy(0.86));
+  F.strip('trim', CARB, -0.9 * w, 0.9 * w, [fy(0.0), fy(0.3)], undefined, 0.006); F.strip('trim', GRILLE, -0.5 * w, 0.5 * w, [fy(0.08), fy(0.22)], undefined, 0.009);
+  topStrip(S, sk, 'trim', CHROME, -0.04, 0.04, S.z1 - 0.2, S.z1 - 0.185, 0.01); topStrip(S, sk, 'trim', CHROME, -0.012, 0.012, S.z1 - 0.185, S.z1 - 0.1, 0.01);   // the T
+  R.strip('trim', CARB, -0.99 * v, 0.99 * v, [ry(0.72), ry(0.86)]); R.strip('trim', TAIL, -0.97 * v, 0.97 * v, [ry(0.765), ry(0.815)], undefined, 0.011); K.wrap(-1, TAIL, 0.26, ry(0.765), ry(0.815));
+  R.strip('trim', CARB, -0.92 * v, 0.92 * v, [ry(0.0), ry(0.36)], undefined, 0.006);
+  if (!K.lod) R.text('CYBERCAB', 0, ry(0.6), 0.06, CHROME);
+  R.plate(0, ry(0.46), K.plate);
+  K.side('trim', CARB, S.z0 + 0.25, S.z1 - 0.3, S.clear + 0.02, S.clear + 0.2, 0.009, 2);                          // black cladding along the sill
+  for (const s of [1, -1]) {                                                                                        // the side cameras where mirrors would be
+    const z = 1.05, y = S.belt + 0.02, x = sideX(S, z, y);
+    t.box(0.05, 0.05, 0.09, CARB, s * (x + 0.02), y, z);
+  }
+  t.box(0.28, 0.06, 0.16, CARB, 0, S.H + 0.02, 0.35);                                                              // the roof camera pod
 }
 // Tesla Roadster: slits of lamp, a low intake, one thin red line right across the tail
 function kitRoadster(K) {
@@ -902,7 +932,7 @@ function kitBus(K) {
   R.plate(0, 1.72, K.plate);
   R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text('16', 0, 2.62, 0.15, AMBER, 0.014);
 }
-const KITS = { sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
+const KITS = { cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
 
 // ---- putting it together, with a cache ----
 const _parts = new Map();

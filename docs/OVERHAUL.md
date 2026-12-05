@@ -2249,3 +2249,38 @@ Asked for by Michael: "Add a search bar in the teleport menu."
   looks at the average of the last 12 trips (< 600 s) and the worst (< 1800 s) instead of only the last four trips,
   which already touched its 1200 s limit on main.
 - **Not tested:** the park walked round by hand; the river bank behind Fairbanks seen from every side.
+
+
+## COTA next to Austin, the COTA road, police escorts and 10 Cybercabs (Dec 2026)
+
+Asked for: COTA closer to Austin, a road between them, the F1 drivers driven there with police escorts, a driverless
+taxi the player can take there, and 10 driverless taxis other people ride too. Later: make one Cybercab red, and make
+them look more like the real Tesla Cybercab.
+
+- **COTA moved** (`cotalayout.js` `SHIFT = { dx: -6870, dz: -1300 }`, `shift(x, z)`): the whole circuit, hill, flat pad,
+  station and every building moved together as one, about 7 km nearer. Things built from `PTS` or `at(a, n)` follow
+  by themselves; raw world coordinates go through `shift()`. New layout: track x 1483..4760, z -4328..-2020; spawn
+  (2292, -2502). The COTA rail spur now leaves the Utah main at `COTA_JUNCTION` (3147, -1529) in `main.js`.
+- **COTA road** (`route.js` `COTA_ROAD`): two carriageways 4 m either side of a centre line from downtown's north-east
+  corner (2120, 340) north to a paved drop-off beside the fan zone's gate. A bridge takes it over the creek and the
+  Gulf Coast line (`over` bridges can now face any way: `dir: [ux, uz]` in `roads.js`); two gated level crossings over
+  the Utah main and return line are made by the usual road/rail crossing code. Austin's lots keep clear of it.
+- **Drop-off** (`src/cotadropoff.js`, area cotalayout a 488..552, n -196..-136): paving, kerbs, bays, four lamps, a
+  canopy with benches and a COTA board. The road meets its east edge.
+- **Cybercabs** (`gfx/roadcar.js` type `cybercab`, `taxi.js` rewritten): two-seat, no steering wheel, light bars front
+  and back, aero wheel covers, champagne paint; cab 4 is red. 10 cabs roam downtown, the Airport Boulevard and the COTA
+  road, picking up and dropping off riders (seated people you can see). The player calls one with the phone or the
+  taxi key; the nearest free cab comes (or a busy one comes after its fare). Fare is paid through Apple Pay when you get
+  out after more than 60 m. Places include COTA and the Four Seasons. Map shows every cab (red one red, busy ones
+  faded) and a COTA pin.
+- **Police escort** (`src/cotaescort.js`): police, police, three black SUVs, police, lamps flashing, from the hotel
+  stop (1955, 720) up the COTA road and back. Timed by the race weekend (`cotaFx.weekend.driversAt`) when it is there,
+  else 7:30–8:00 AM out and 5:00–5:30 PM back. Cabs keep back from the convoy.
+- **Tested** headless (dev/peek.mjs, a new helper that loads the game once and runs scripts from a queue folder): no
+  page errors; all 10 cabs working after 2 min; a called cab came in 29 s; boarded and rode to COTA (203 s real);
+  escort trip 3.3 km in 156 s each way; escort times on the fallback clock; pictures of the cab outside and inside,
+  a cab with a rider, the bridge, crossings, the drop-off and the convoy in town and on the road.
+  `node dev/overlap-check.mjs` 0 overlaps, 0 page errors; `node dev/test-cotarace.mjs` all passed.
+- **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
+  night.
+- **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
