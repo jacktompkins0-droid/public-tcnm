@@ -1912,7 +1912,7 @@ shop row and the paddock shops (`cota.js`, `cotafans.js`). What was empty: the w
   walk fixed routes and do not step round the player; the wheel does not stop to board, you step into whichever
   cabin is lowest; the strollers and staff are always drawn while COTA is near.
 
-## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026) — STOPPED PART-WAY, see "Not tested"
+## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026)
 
 The owner's rule: by day no gate at the big airports stands empty for more than one minute (read as one real minute of
 play), and the airports should be packed with aeroplanes.
@@ -1947,3 +1947,45 @@ play), and the airports should be packed with aeroplanes.
 - **Known:** nine arrivals circled once at the start of the test waiting for a gate; pushback runs at 5 m/s (fast, to
   keep the swap under a minute); night runs the same traffic as day (gates stay full); Galveston's 20 gates turn over
   slowly because one runway serves them; the jet bridge does not move away for the pushback.
+
+### Busy gates, part 2: merged with main and finished (5 Dec 2026, later)
+
+- **Merged main in** (baggage and fuel trucks at every airport, the lower level, Shop Street, lounges, wayfinding,
+  the overlap check). Only `preload.js`, the imports in `main.js` and this log clashed.
+- **Ground crew among the traffic** (`baggage.js`): the tugs, belt loader and fuel trucks used to wait while ANY
+  aeroplane moved within 150 m of their stand, or while one bound for the next gate was within 1300 m. With the gates
+  busy all day that was always true, so they stood still. Now, for gateops aeroplanes, they wait only for one on
+  this apron that is really moving near the stands (x > 230, within 150 m), being pushed back, or rolling in to
+  this gate or the next one with its gate cleared. They do not start on an aeroplane whose relief is about to roll
+  in (`swapGo`). A passing-through jet gets bags or fuel every 60 s (was 90).
+- **New York jets** are gateops aeroplanes at Austin now (`ops: true`, still `locked`, so never swapped away): the
+  Austin one is pushed back and taxied out like the rest and flies from the line-up point; the one from New York
+  lands, rolls out and is taxied in to a free gate chosen on its approach (it used to fly a straight line from the
+  runway onto its gate, across whatever stood there). `opsHub(f)` in `main.js` says whether a leg ends at one of
+  the five airports (New York's own airport keeps its old way in).
+- **Test kit:** `dev/airport/gatebusy-harness.mjs` serves the repository itself (no web server; `Q=` sets the page
+  query, `TRACE=1` names each blocker's file:line). `gatebusy-measure.js` also counts bag and fuel jobs. In
+  `trips.js` the phone steps open the Airport app first (the phone now starts on its home screen), the gate prompt
+  may say "walk down the jet bridge", and `AT.tBridgeFly()` boards at the bridge door, sits, flies and walks off
+  onto the arrival gate's bridge; `run-trips.mjs` uses it.
+- **Tested** (headless): 45 real minutes of daytime play: 113 departures, 111 arrivals, 118 swaps, the longest any
+  gate stood empty 58 s (Houston/Galveston 44 to 57 s, the others 50 to 58 s), no overlaps closer than 1 m, nothing
+  stuck, nothing under the ground. Night, 15 minutes: the same, no overlaps or stuck aeroplanes. Pictures of
+  Austin and Galveston from above, the stands, the taxiway, a pushback and the ground crew.
+  Trips (`dev/airport/trips.js` steps, run headless): Austin to San Antonio end to end (suitcase, no-ticket refusals,
+  phone booking, boarding pass, bag drop, security, gate, aboard at the bridge door, seated, pushed back by gateops,
+  flown, parked at San Antonio, walked off onto the docked bridge); Austin to New York (pushed back and taxied out by
+  gateops, flown, put out at the New York terminal); New York to Austin (circled once while Austin had no free gate,
+  landed, rolled out, taxied in to gate 6, put out in the terminal, the jet went home to New York). Cost of the
+  ground control: gateops.update about 0.04 ms a frame with 59 airliners (a whole game step is about 12 ms on this
+  machine's software graphics). `node dev/overlap-check.mjs`: nothing new (0 solids, rails, roads, airports).
+- **Not tested:** frame rate on a real graphics card (the 59 airliners are 354,000 triangles in 434 meshes all
+  together; far ones are culled); work mode on the baggage tug among the traffic; a real walk down a jet bridge by
+  the test's 1 m walking grid (it stalls at the sloped tunnel's walls, so the test steps into the bridge cab and
+  walks the last metre; PR 40 walked it by hand); Galveston's B-gate trip (the test could not walk to gate B1, stuck
+  inside the terminal at 2870, 2759: not looked into, and not near anything this work changed).
+- **Known:** the four six-gate airports have only six gates on a big apron, so from above they look less packed
+  than Galveston; more stands (remote stands or a longer pier) would be the next step, not a second runway. The New
+  York jet still descends steeply on its last 400 m into New York (its old path, unchanged). Ground crew jobs are
+  slow (one perm job at the timetable gate can take five minutes), so most aeroplanes come and go without a tug.
+

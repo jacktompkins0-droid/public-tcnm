@@ -25,6 +25,7 @@ await p.route('http://tcnm.local/**', (r) => {
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) return r.fulfill({ status: 404, body: '' });
   r.fulfill({ status: 200, contentType: MIME[f.split('.').pop()] || 'application/octet-stream', body: fs.readFileSync(f) });
 });
+if (process.env.TRACE) await p.addInitScript('window.__tcnmTrace = true;');   // (blockers remember the file:line that made them)
 const t0 = Date.now();
 await p.goto('http://tcnm.local/?' + (process.env.Q || 'gfx=low&fresh'), { waitUntil: 'domcontentloaded' });
 await p.waitForSelector('[data-act=solo]', { timeout: 120000 });
