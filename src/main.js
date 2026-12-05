@@ -7027,7 +7027,7 @@ function boardRide(ride) {
     player.armL.rotation.x = 0; player.armR.rotation.x = 0;
   } else {
     player.legL.rotation.x = -1.5; player.legR.rotation.x = -1.5;   // sitting
-    player.armL.rotation.x = -0.3; player.armR.rotation.x = -0.3;   // holding on
+    player.armL.rotation.x = player.armR.rotation.x = ride.armX != null ? ride.armX : -0.3;   // holding on (or, armX, hands on a wheel)
   }
   player.vel.set(0, 0, 0);
   ride.justArrived = false;

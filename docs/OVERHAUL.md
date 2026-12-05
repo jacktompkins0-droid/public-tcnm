@@ -1293,3 +1293,11 @@ lift to B2, the test drive runs two laps (~21 s) and drops you at the platform; 
 at the till, it is in the backpack. Pictures of every room at both airports looked right after the fixes.
 Not tested: on a real phone/GPU; how the frame rate feels with the hall built (it is built only within 700 m).
 Known: the sim is a timed ride with a canned lap time, not a drivable sim; shoppers in the hall are only the clerks.
+- Follow-up (same day, after Michael tried the preview): seen in the game's full-quality renderer (ultra: shadows, occlusion,
+  bloom), which the first test's plain renders had skipped. Fixed: the sun shone into the hall sideways through the earth
+  (column shadows underground): the slabs now cast shadow and a shadow-only box round the hall and B2 blocks the rest, while
+  the rooms' own parts no longer cast (no acne). The shop glass mirrored the outdoor sky and washed every front out white:
+  low env reflection, clearer glass, steel mullions. Sim rigs: a reclined bucket seat, pedal box, wheel; you sit with your hips
+  on the cushion and hands on the wheel (`ride.armX`, new in boardRide), and three rigs have drivers already. Model Y: you sit
+  in the driver's seat. APXGP shop: a half-size car on a turntable, a helmet case, a team wall. Tesla: Roadster, Cybertruck
+  and Model 3 on plinths, a design desk with a specialist, a Model Y wall.

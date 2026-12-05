@@ -19,7 +19,7 @@ import { sign } from './terminal.js';
 import { buildStore, LOWER_STORES, APXGP } from './shop.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildRoadCar } from './gfx/roadcar.js';
-import { makeRig, dressRig, animateHuman } from './gfx/human.js';
+import { makeRig, dressRig, animateHuman, settleHuman, HIP_Y } from './gfx/human.js';
 import { TEAMS } from './cotarace.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -31,23 +31,32 @@ const WALK = 5;                          // the mall walk is z -5..5
 const TERRAZZO = 0xd9d5cc, WHITE = 0xf1f0ec, STEEL = 0x4a4f57, CHROME = 0xc9ced4, BLACK = 0x17181b, GOLD = 0xc9a227;
 const GLOW = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 const CEIL = new THREE.MeshBasicMaterial({ vertexColors: true });
-const GLASS = new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.26, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+// (envMapIntensity low: under the ground the shop glass must not mirror the bright outdoor sky, which washed every shop front out white)
+const GLASS = new THREE.MeshPhysicalMaterial({ color: 0x9fb8c4, transparent: true, opacity: 0.08, roughness: 0.05, metalness: 0, envMapIntensity: 0.12, side: THREE.DoubleSide, depthWrite: false });
+// a closed box that only throws shadow: round the hall and B2 so a low sun cannot shine in sideways through the earth
+const SHADOW_ONLY = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, shadowSide: THREE.DoubleSide });
+function shadowShell(parent, w, h, d, x, y, z) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), SHADOW_ONLY); m.position.set(x, y, z); m.castShadow = true; m.renderOrder = -1; m.userData.noAO = true; parent.add(m); return m;
+}
 
 // ---------------------------------------------------------------- a frame to build in (a rotated, shifted piece of the hall)
 function makeFrame(parent, ox, oz, th, toWorld, yaw, baseY) {
   const group = new THREE.Group(); group.position.set(ox, 0, oz); group.rotation.y = th; parent.add(group);
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;
-  const S = [], lights = [], ceil = [], glass = [];
+  const S = [], lights = [], ceil = [], glass = [], roof = [];
   const c = Math.cos(th), s = Math.sin(th);
   const toHall = (x, z) => [ox + x * c + z * s, oz - x * s + z * c];
   const F = {
-    group, detail, S, lights, ceil, glass, toHall,
+    group, detail, S, lights, ceil, glass, roof, toHall,
     toW: (x, z) => { const [hx, hz] = toHall(x, z); return toWorld(hx, hz); },
     P: (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => S.push({ geo, color, x, y, z, ry, rx, rz }),
     box: (w, h, d, color, x, y, z, ry = 0) => S.push({ geo: B(w, h, d), color, x, y, z, ry }),
     block: (x, z, hw, hl, top, bot = -0.4) => { const [wx, wz] = F.toW(x, z); addBlocker(wx, wz, yaw + th, hw, hl, baseY + top, baseY + bot); },
     finish() {
+      // Underground, the sun must not get in: the slabs over the rooms (roof) cast shadows and nothing else does, so the
+      // rooms sit evenly in the slab's shadow with no shadow acne on their own walls.
       if (S.length) { const m = new THREE.Mesh(mergeParts(S), PART_MAT); m.receiveShadow = true; group.add(m); }
+      if (roof.length) { const m = new THREE.Mesh(mergeParts(roof), PART_MAT); m.castShadow = true; group.add(m); }
       if (lights.length) group.add(new THREE.Mesh(mergeParts(lights), GLOW));
       if (ceil.length) group.add(new THREE.Mesh(mergeParts(ceil), CEIL));
       if (glass.length) { const g = new THREE.Mesh(mergeParts(glass), GLASS); g.renderOrder = 2; g.userData.noAO = true; group.add(g); }
@@ -58,6 +67,15 @@ function makeFrame(parent, ox, oz, th, toWorld, yaw, baseY) {
 function person(look, scale = 0.63) {
   const rig = makeRig(); dressRig(rig, { shoes: 0x1c1c20, ...look }); rig.root.scale.setScalar(scale);
   const g = new THREE.Group(); g.add(rig.root); animateHuman(rig, { speed: 0 }, 0); return { g, rig };
+}
+// someone sitting (hips on a seat whose top is at y): thighs forward, knees bent, hands forward on a wheel
+function seated(look, scale = 0.63, arms = -1.05) {
+  const p = person(look, scale);
+  p.rig.legL.rotation.x = p.rig.legR.rotation.x = -1.45;
+  p.rig.armL.rotation.x = p.rig.armR.rotation.x = arms;
+  settleHuman(p.rig, 1); settleHuman(p.rig, 1);
+  p.g.position.y = -HIP_Y * scale + 0.04;          // (the group's origin goes where the seat's top is)
+  const g = new THREE.Group(); g.add(p.g); return { g, rig: p.rig };
 }
 // the picture on a sim rig's screens: a grand prix circuit from the cockpit, with the lap timer
 function simScreenTex(seed) {
@@ -99,7 +117,8 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     H.box(wid, 0.3, len, TERRAZZO, xm, 0.15, 0);
     H.box(wid, 0.012, 2 * WALK - 1.2, 0xc9c4b8, xm, FLOOR + 0.006, 0);                                  // the walk's darker band
     for (let x = x0 + 4; x < x1; x += 8) H.box(0.16, 0.014, 2 * WALK - 1.2, 0xb9b3a6, x, FLOOR + 0.008, 0);
-    H.box(wid + 0.6, 0.5, len + 0.6, 0x8e9196, xm, FLOOR + Hh + 0.25, 0);                               // ceiling slab
+    H.roof.push({ geo: B(wid + 0.6, 0.5, len + 0.6), color: 0x8e9196, x: xm, y: FLOOR + Hh + 0.25, z: 0 });   // ceiling slab
+    shadowShell(root, wid + 1.2, Hh + 1.2, len + 1.2, xm, FLOOR + Hh / 2, 0);
     H.ceil.push({ geo: B(wid - 0.4, 0.04, len - 0.4), color: 0xf6f5f1, x: xm, y: FLOOR + Hh - 0.02, z: 0 });
     for (let x = x0 + 3; x < x1; x += 6) H.lights.push({ geo: B(0.3, 0.05, 2 * WALK - 2), color: 0xfff6e0, x, y: FLOOR + Hh - 0.05, z: 0 });
     for (const [wx, wz, ww, wl] of [[xm, z0 - 0.15, wid + 0.6, 0.3], [xm, z1 + 0.15, wid + 0.6, 0.3], [x1 + 0.15, 0, 0.3, len], [x0 - 0.15, (z0 - 1.9) / 2, 0.3, -1.9 - z0], [x0 - 0.15, (z1 + 1.9) / 2, 0.3, z1 - 1.9]]) {
@@ -168,6 +187,7 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
         for (let k = 0; k < 6; k++) S.P(B(0.06, 0.13, 0.42), 0xffc220, -0.28, FLOOR + Hh - 0.8 + Math.cos(k * Math.PI / 3) * 0.32, 1.2 + Math.sin(k * Math.PI / 3) * 0.32, 0, k * Math.PI / 3, 0);
       }
       for (const [za, zb] of [[-HWID, -9], [9, HWID]]) { S.glass.push({ geo: B(0.05, Hh - 1.5, zb - za), color: 0xffffff, x: 0, y: FLOOR + (Hh - 1.5) / 2, z: (za + zb) / 2 }); S.block(0, (za + zb) / 2, 0.1, (zb - za) / 2, FLOOR + Hh); }
+      for (let z = -HWID; z <= HWID + 0.01; z += 3) if (Math.abs(z) >= 9) S.box(0.08, Hh - 1.5, 0.06, STEEL, 0, FLOOR + (Hh - 1.5) / 2, z);
       S.box(DEP, 0.02, 2 * HWID, 0xe9e6de, DEP / 2, FLOOR + 0.012, 0);
       for (let x = 3; x < DEP; x += 4) S.lights.push({ geo: B(0.25, 0.04, 2 * HWID - 2), color: 0xffffff, x, y: FLOOR + Hh - 0.05, z: 0 });
       // checkout lanes inside the doors: belt, register, lane number on a lit pole
@@ -209,13 +229,15 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     const front = (F, half, col, door) => {                                                              // glass shop front with a door gap at [door0, door1]
       F.box(0.4, 1.0, 2 * half, col, 0, FLOOR + Hh - 0.6, 0);
       for (const [za, zb] of [[-half, door[0]], [door[1], half]]) if (zb - za > 0.2) { F.glass.push({ geo: B(0.05, Hh - 1.2, zb - za), color: 0xffffff, x: 0, y: FLOOR + (Hh - 1.2) / 2, z: (za + zb) / 2 }); F.block(0, (za + zb) / 2, 0.1, (zb - za) / 2, FLOOR + Hh); }
+      for (let z = -half; z <= half + 0.01; z += 2.5) if (z < door[0] - 0.05 || z > door[1] + 0.05) F.box(0.08, Hh - 1.2, 0.06, STEEL, 0, FLOOR + (Hh - 1.2) / 2, z);
+      for (const d of door) F.box(0.1, Hh - 1.2, 0.1, STEEL, 0, FLOOR + (Hh - 1.2) / 2, d);
     };
     const DEPS = -(z0) - WALK - 0.8;                                                                      // their depth
     // ---- F1 SIM CENTRE (hall x 1..30) ----
     {
       const F = southFrame(1, 30), half = 14.5;
       front(F, half, BLACK, [-3, 3]);
-      F.box(DEPS, Hh, 0.25, 0x1b1c1f, DEPS / 2, FLOOR + Hh / 2, -half - 0.12); F.block(DEPS / 2, -half - 0.12, DEPS / 2, 0.15, FLOOR + Hh);
+      for (const sz of [-1, 1]) { F.box(DEPS, Hh, 0.25, 0x1b1c1f, DEPS / 2, FLOOR + Hh / 2, sz * (half + 0.12)); F.block(DEPS / 2, sz * (half + 0.12), DEPS / 2, 0.15, FLOOR + Hh); }
       sign(F.group, 'F1 SIM CENTRE', '#141416', '#c9a227', 8, 0.9, -0.23, FLOOR + Hh - 0.6, 0, -Math.PI / 2, { lit: true, px: 2048 });
       F.box(DEPS, 0.02, 2 * half, 0x24262a, DEPS / 2, FLOOR + 0.012, 0);                                  // dark rubber floor
       for (let x = 2; x < DEPS; x += 3) F.lights.push({ geo: B(0.08, 0.04, 2 * half - 2), color: 0xffffff, x, y: FLOOR + Hh - 0.05, z: 0 });
@@ -227,11 +249,15 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
         const x = 7 + r * 9, z = -10.5 + k * 7, id = r * 4 + k;
         // (the driver faces +x, toward the screens)
         F.box(1.8, 0.06, 0.8, 0x8a8f96, x, FLOOR + 0.15, z); for (const sz of [-1, 1]) F.box(1.8, 0.08, 0.06, 0x9aa1aa, x, FLOOR + 0.12, z + sz * 0.38);
-        F.box(0.55, 0.1, 0.5, 0x141416, x - 0.35, FLOOR + 0.42, z); F.box(0.12, 0.75, 0.5, 0x141416, x - 0.68, FLOOR + 0.8, z, 0); F.box(0.1, 0.18, 0.5, id % 2 ? 0xd4141e : GOLD, x - 0.66, FLOOR + 1.05, z);
-        for (const sz of [-1, 1]) F.box(0.5, 0.22, 0.06, 0x141416, x - 0.35, FLOOR + 0.55, z + sz * 0.27);
-        F.P(CY(0.04, 0.04, 0.6, 10), 0x2b2f36, x + 0.35, FLOOR + 0.6, z, 0, 0, 0.6);
-        F.P(new THREE.TorusGeometry(0.15, 0.022, 8, 24), 0x141416, x + 0.2, FLOOR + 0.86, z, Math.PI / 2, 0, 0); F.box(0.03, 0.06, 0.12, GOLD, x + 0.19, FLOOR + 0.86, z);
-        F.box(0.18, 0.04, 0.3, 0x2b2f36, x + 0.7, FLOOR + 0.22, z);
+        // a reclined racing bucket: the pan, the back tilted 20 degrees, side bolsters, a head pad; the pedal box; the wheel on its column
+        const SEAT = id % 2 ? 0xd4141e : GOLD;
+        F.box(0.6, 0.08, 0.5, 0x141416, x - 0.32, FLOOR + 0.43, z); F.box(0.46, 0.18, 0.3, 0x2b2f36, x - 0.32, FLOOR + 0.3, z);
+        F.P(B(0.1, 0.8, 0.5), 0x141416, x - 0.7, FLOOR + 0.82, z, 0, 0, 0.35); F.P(B(0.03, 0.42, 0.18), SEAT, x - 0.64, FLOOR + 0.88, z, 0, 0, 0.35);
+        for (const sz of [-1, 1]) { F.box(0.55, 0.12, 0.07, 0x141416, x - 0.3, FLOOR + 0.52, z + sz * 0.26); F.P(B(0.1, 0.62, 0.07), 0x141416, x - 0.66, FLOOR + 0.8, z + sz * 0.26, 0, 0, 0.35); }
+        F.P(B(0.1, 0.22, 0.26), 0x141416, x - 0.84, FLOOR + 1.27, z, 0, 0, 0.35);
+        F.box(0.36, 0.2, 0.42, 0x2b2f36, x + 0.72, FLOOR + 0.28, z); for (const pz of [-0.12, 0, 0.12]) F.P(B(0.03, 0.16, 0.07), CHROME, x + 0.6, FLOOR + 0.42, z + pz, 0, 0, 0.5);
+        F.P(CY(0.035, 0.035, 0.72, 10), 0x2b2f36, x + 0.42, FLOOR + 0.62, z, 0, 0, 0.75);
+        F.P(new THREE.TorusGeometry(0.14, 0.022, 8, 28), 0x141416, x + 0.2, FLOOR + 0.9, z, Math.PI / 2, 0, -0.35); F.box(0.05, 0.1, 0.16, 0x23262a, x + 0.21, FLOOR + 0.9, z); F.lights.push({ geo: B(0.01, 0.03, 0.1), color: 0x7fe39a, x: x + 0.18, y: FLOOR + 0.93, z });
         F.box(0.08, 1.2, 0.08, 0x2b2f36, x + 1.35, FLOOR + 0.6, z);
         const tex = simScreenTex(id + hub.id.length);
         for (const sz of [-1, 0, 1]) {
@@ -240,8 +266,14 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
           F.box(0.05, 0.58, 0.96, BLACK, x + 1.34 - Math.abs(sz) * 0.2, FLOOR + 1.25, z + sz * 0.88, sz * 0.45);
         }
         F.block(x + 0.2, z, 1.25, 0.55, FLOOR + 1.5);
-        const seat = new THREE.Object3D(); seat.position.set(x - 0.3, FLOOR + 0.4, z); seat.rotation.y = Math.PI / 2; F.group.add(seat);
-        rigs.push({ id, x, z, seat, F });
+        const seat = new THREE.Object3D(); seat.position.set(x - 0.4, FLOOR + 0.47, z); seat.rotation.y = Math.PI / 2; F.group.add(seat);   // (at the cushion's top: the rider's hips go here)
+        // three of the rigs have someone racing in them already
+        const taken = id === 1 || id === 4 || id === 6;
+        if (taken) {
+          const p = seated({ shirt: [0x141416, 0xdc0000, 0x1f78d1][id % 3], pants: 0x232a3a, skin: [0xf0c8a0, 0xc68a5a, 0x8d5a3b][id % 3], hair: [0x1a1a1e, 0x6b3a1e, 0x3a2a1c][id % 3], shortSleeve: true });
+          p.g.position.set(x - 0.34, FLOOR + 0.47, z); p.g.rotation.y = Math.PI / 2; F.detail.add(p.g);
+        }
+        rigs.push({ id, x, z, seat, F, taken });
       }
       // the leaderboard on the back wall
       const lb = document.createElement('canvas'); lb.width = 1024; lb.height = 640; const lbTex = new THREE.CanvasTexture(lb); lbTex.colorSpace = THREE.SRGBColorSpace;
@@ -272,7 +304,8 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
       paintBoard(0);
       for (const r of rigs) {
         const [wx, wz] = r.F.toW(r.x - 1.7, r.z);
-        const ride = { name: `F1 sim (rig ${r.id + 1})`, emoji: '🏎️', mounts: [r.seat], seat: { x: 0, y: 0, z: 0 }, camDist: 3.2, board: { x: wx, z: wz - 2, y: HY }, justArrived: false, t: 0, sim: true };
+        if (r.taken) continue;
+        const ride = { name: `F1 sim (rig ${r.id + 1})`, emoji: '🏎️', mounts: [r.seat], seat: { x: 0, y: -0.86, z: 0.06 }, armX: -1.05, camDist: 3.2, board: { x: wx, z: wz - 2, y: HY }, justArrived: false, t: 0, sim: true };
         rides.push(ride);
         amenities.push({ x: wx, z: wz, y: HY, r: 1.4, kind: 'simrig', hubId: hub.id, label: `🏎️ Press E — race the F1 sim (rig ${r.id + 1}): one lap of COTA in the APXGP car`,
           use: (ctx) => { ride.t = 0; ride.justArrived = false; state.ride = ride; ctx.boardRide(ride); ctx.toast('🏎️ Lights out! One lap of the Circuit of the Americas in the APXGP car…', 5000); } });
@@ -289,23 +322,36 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     {
       const F = southFrame(30, 40), half = 4.8;
       F.box(0.4, 1.0, 2 * half, BLACK, 0, FLOOR + Hh - 0.6, 0);
-      const st = buildStore(LOWER_STORES.apxgp, { x0: 0.4, x1: Math.min(14, DEPS), z0: -half, z1: half }, F);
-      wireStore(st, F); F.finish();
+      const st = buildStore(LOWER_STORES.apxgp, { x0: 0.4, x1: Math.min(11, DEPS), z0: -half, z1: half }, F);
+      wireStore(st, F);
+      // the middle of the shop: a half-size APXGP car on a turntable plinth, a helmet in a glass case, the team wall
+      const mini = buildF1Car({ base: APXGP.base, accent: APXGP.accent, style: APXGP.style, number: 9, helmet: 0xf4f4f4 }); mini.scale.setScalar(0.5); mini.position.set(4.2, FLOOR + 0.36, -1.2); mini.rotation.y = 0.5; F.detail.add(mini);
+      F.P(CY(1.7, 1.75, 0.3, 40), BLACK, 4.2, FLOOR + 0.15, -1.2); F.P(CY(1.72, 1.72, 0.03, 40), GOLD, 4.2, FLOOR + 0.31, -1.2); F.block(4.2, -1.2, 1.5, 1.5, FLOOR + 0.9);
+      F.box(0.5, 1.0, 0.5, BLACK, 4.4, FLOOR + 0.5, 3.2); F.box(0.52, 0.03, 0.52, GOLD, 4.4, FLOOR + 1.0, 3.2); F.glass.push({ geo: B(0.46, 0.46, 0.46), color: 0xffffff, x: 4.4, y: FLOOR + 1.25, z: 3.2 }); F.block(4.4, 3.2, 0.3, 0.3, FLOOR + 1.5);
+      F.P(new THREE.SphereGeometry(0.15, 20, 14), BLACK, 4.4, FLOOR + 1.2, 3.2); F.P(B(0.06, 0.07, 0.2), 0x2b2f36, 4.25, FLOOR + 1.23, 3.2); F.P(B(0.2, 0.025, 0.31), GOLD, 4.42, FLOOR + 1.29, 3.2);
+      sign(F.group, 'APXGP', '#141416', '#c9a227', 4.4, 1.1, 5.0, FLOOR + 2.3, -half + 0.32, 0, { lit: true, px: 1024, sub: 'no. 7 Sonny Hayes · no. 9 Joshua Pearce' });
+      F.finish();
     }
     // ---- TESLA showroom (hall x 40..55.5) with the lift to B2 ----
     {
       const F = southFrame(40, 55.5), half = 7.6;
       front(F, half, 0xf4f4f4, [-2.5, 2.5]);
-      F.box(DEPS, Hh, 0.25, WHITE, DEPS / 2, FLOOR + Hh / 2, half + 0.12); F.block(DEPS / 2, half + 0.12, DEPS / 2, 0.15, FLOOR + Hh);
+      for (const sz of [-1, 1]) { F.box(DEPS, Hh, 0.25, WHITE, DEPS / 2, FLOOR + Hh / 2, sz * (half + 0.12)); F.block(DEPS / 2, sz * (half + 0.12), DEPS / 2, 0.15, FLOOR + Hh); }
+      for (const sz of [-1, 1]) F.ceil.push({ geo: B(DEPS - 0.4, Hh - 0.3, 0.03), color: 0xf6f6f4, x: DEPS / 2, y: FLOOR + Hh / 2, z: sz * (half - 0.02) });
       sign(F.group, 'TESLA', '#f4f4f4', '#e82127', 5.0, 0.8, -0.23, FLOOR + Hh - 0.6, 0, -Math.PI / 2, { lit: true, px: 2048, font: 'bold 120px "Segoe UI", Verdana, sans-serif' });
       F.box(DEPS, 0.02, 2 * half, 0xf7f7f5, DEPS / 2, FLOOR + 0.012, 0);
       for (let x = 2; x < DEPS; x += 3) F.lights.push({ geo: B(0.5, 0.04, 2 * half - 2), color: 0xffffff, x, y: FLOOR + Hh - 0.05, z: 0 });
       F.ceil.push({ geo: B(0.04, Hh - 0.3, 2 * half - 0.4), color: 0xf6f6f4, x: DEPS - 0.06, y: FLOOR + Hh / 2, z: 0 });
       // two cars on show, white plinths
-      [[6.5, -3.6, 0xe82127, 'electric'], [12.5, 3.2, 0xf4f4f4, 'electric']].forEach(([x, z, color, type], k) => {
-        const car = buildRoadCar({ type, color, static: true }); car.position.set(x, FLOOR + 0.12, z); car.rotation.y = k ? 2.4 : 0.6; F.detail.add(car);
+      [[5.5, -3.8, 0xe82127, 'roadster', 0.6], [11.8, 3.3, 0xb9bdc2, 'angular', 2.5], [18.0, -3.6, 0xf4f4f4, 'electric', 0.9]].forEach(([x, z, color, type, ry]) => {
+        const car = buildRoadCar({ type, color, static: true }); car.position.set(x, FLOOR + 0.12, z); car.rotation.y = ry; F.detail.add(car);
         F.P(CY(3.0, 3.0, 0.12, 40), 0xf4f4f4, x, FLOOR + 0.06, z); F.block(x, z, 2.5, 2.5, FLOOR + 1.6);
       });
+      // the design desk and a product specialist; the test-drive wall
+      F.box(2.6, 0.95, 0.8, 0xf4f4f4, 19.5, FLOOR + 0.48, 5.2); F.box(2.65, 0.04, 0.85, 0x17181b, 19.5, FLOOR + 0.97, 5.2); F.block(19.5, 5.2, 1.35, 0.45, FLOOR + 1.1);
+      F.box(0.05, 0.4, 0.6, 0x17181b, 19.4, FLOOR + 1.2, 5.0); F.lights.push({ geo: B(0.01, 0.34, 0.54), color: 0xdfe8f2, x: 19.37, y: FLOOR + 1.2, z: 5.0 });
+      { const p = person({ shirt: 0x17181b, pants: 0x232a3a, skin: 0xe0b184, hair: 0x6b3a1e, shortSleeve: true }); p.g.position.set(19.5, FLOOR, 6.0); p.g.rotation.y = Math.PI; F.detail.add(p.g); }
+      sign(F.group, 'MODEL Y', '#17181b', '#ffffff', 5.0, 1.2, 12.0, FLOOR + 2.6, -half + 0.32, 0, { lit: true, px: 1024, sub: 'book a test drive · lift to B2 at the back' });
       // the shelf of model cars, and the test-drive lift at the back
       const st = buildStore(LOWER_STORES.tesla, { x0: DEPS - 7, x1: DEPS, z0: half - 6.8, z1: half - 0.2 }, F); wireStore(st, F);
       F.glass.push({ geo: B(2.2, Hh, 2.2), color: 0xffffff, x: DEPS - 1.4, y: FLOOR + Hh / 2, z: -half + 1.6 }); F.block(DEPS - 1.4, -half + 1.6, 1.15, 1.15, FLOOR + Hh);
@@ -329,7 +375,8 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     {
       const bx0 = 2, bx1 = 55, bz0 = -36, bz1 = -6, bw = bx1 - bx0, bl = bz1 - bz0, bxm = (bx0 + bx1) / 2, bzm = (bz0 + bz1) / 2, BH = 5.5;
       D.box(bw, 0.3, bl, 0x4a4d52, bxm, 0.15, bzm);
-      D.box(bw + 0.6, 0.5, bl + 0.6, 0x8e9196, bxm, FLOOR + BH + 0.25, bzm);
+      D.roof.push({ geo: B(bw + 0.6, 0.5, bl + 0.6), color: 0x8e9196, x: bxm, y: FLOOR + BH + 0.25, z: bzm });
+      shadowShell(b2, bw + 1.2, BH + 1.2, bl + 1.2, bxm, FLOOR + BH / 2, bzm);
       D.ceil.push({ geo: B(bw - 0.4, 0.04, bl - 0.4), color: 0xd9dadc, x: bxm, y: FLOOR + BH - 0.02, z: bzm });
       for (const [wx, wz, ww, wl] of [[bxm, bz0 - 0.15, bw + 0.6, 0.3], [bxm, bz1 + 0.15, bw + 0.6, 0.3], [bx0 - 0.15, bzm, 0.3, bl], [bx1 + 0.15, bzm, 0.3, bl]]) { D.box(ww, BH, wl, 0x9aa1aa, wx, FLOOR + BH / 2, wz); D.block(wx, wz, ww / 2, wl / 2, FLOOR + BH); }
       for (let x = bx0 + 3; x < bx1; x += 5) D.lights.push({ geo: B(0.3, 0.05, bl - 4), color: 0xeaf6ff, x, y: FLOOR + BH - 0.05, z: bzm });
@@ -355,9 +402,9 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
       const P = (s) => { const n = loop.length - 1, f = ((s % 1) + 1) % 1 * n, i = Math.floor(f), t = f - i, a = loop[i], b = loop[i + 1]; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t, h: Math.atan2(b.x - a.x, b.z - a.z) }; };
       const place = (s) => { const p = P(s); car.position.set(p.x, FLOOR + 0.01, p.z); car.rotation.y = p.h; };
       place(0.5);
-      const seat = new THREE.Object3D(); seat.position.set(0.38, 0.45, 0.1); car.add(seat);
+      const seat = new THREE.Object3D(); seat.position.set(0.38, 0.52, 0.1); car.add(seat);   // (the driver's cushion, roadcar.js 'electric' seat)
       const [sx, sz] = HW(44, -28);
-      const ride = { name: 'Tesla Model Y test drive', emoji: '🚙', mounts: [seat], seat: { x: 0, y: 0, z: 0 }, camDist: 6, board: { x: sx, z: sz, y: B2Y }, justArrived: false, s: 0.5, laps: 0 };
+      const ride = { name: 'Tesla Model Y test drive', emoji: '🚙', mounts: [seat], seat: { x: 0, y: -0.86, z: 0 }, armX: -1.0, camDist: 6, board: { x: sx, z: sz, y: B2Y }, justArrived: false, s: 0.5, laps: 0 };
       rides.push(ride);
       state.testCar = { car, place, ride };
       const [ax, az] = HW(P(0.5).x, P(0.5).z - 1.8);
