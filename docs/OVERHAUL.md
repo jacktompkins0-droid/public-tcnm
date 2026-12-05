@@ -2881,3 +2881,36 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
+
+### Icon of the Seas: the ship model and walk-aboard system (5 Dec 2026, stopped part way)
+
+Michael asked for Royal Caribbean's Icon of the Seas sailing out of Galveston to the game's Alaska (15 minutes each way,
+open sea with oil rigs, your own cabin plus a few corridors walk-in). Work was stopped on his word before it was put in
+the game. What exists:
+- **`src/gfx/iconship.js`**: `buildIconShip()` at true size (364.75 m, 48.5 m beam, bridge wings 65 m, `DY(n)` deck
+  heights, deck 15 pools at 40.5 m). Lofted hull with a painted side (antifouling, boot top, portholes, the blue bow
+  wave, the name), balcony faces at true size, instanced balcony fins, lifeboats, railings. AquaDome (glass + frame,
+  AquaTheater pool, diving towers, waterfall), Chill Island (Royal Bay Pool, Swim & Tonic, Cove Pool, hot tubs,
+  loungers), Thrill Island (Category 6: Pressure Drop, Frightening Bolt, Storm Surge, Hurricane Hunter, Navigator,
+  Storm Chasers; Crown's Edge; FlowRiders; climbing wall; mini golf), the funnel, Surfside (Water's Edge pool,
+  Splashaway Bay). `buildNear()` adds the interiors: Royal Promenade with ten shops and The Pearl, Central Park with
+  trees and four restaurants, Royal Theater, Absolute Zero ice arena with skaters, main dining room, Windjammer,
+  bridge, deck 9/10/12 cabin corridors and your cabin (balcony), crowds. About 75,000 triangles without the interiors.
+  Every walkable floor, ramp and wall is written into a plan (`LAYOUT`, `spots`, `banks` for the elevators).
+- **`src/gfx/vesselplan.js`**: floors (flat or ramps), walls, rooms with doors, a grid; `floorAt`, `resolve`, `camBlocked`.
+- **`src/world.js` / `src/camera.js`**: `addVessel(v)`, a thing you walk about inside while it moves: `groundHeightAt`,
+  `resolveBlockers`, `clearFraction` and `trainCarUnder` ask it (so `carryOnTrain` carries you as it sails), the camera
+  keeps above its decks. Nothing is registered yet, so these do nothing in the game today.
+- **Model lab**: `dev/lab.html?m=icon&v=q|side|top|stern|bow|park|pool|thrill|prom|dome|cabin|ice|theater`.
+- **Tested**: `node --check`; the lab views q, side, stern and top looked at (hull, cabins, dome, funnel, slides,
+  Surfside read right). The game loaded headless with the world.js change and no page errors. Not tested: the
+  interior views, any walking on the plan, the overlap check (nothing in the game changed).
+- **Planned, not built** (notes for whoever carries on): berth at Galveston's Gulf side, ship centre (3290, 2215) bow
+  west, terminal on a pier platform x 3120..3480, z 1990..2189 (ground at z ≤ 1985 is 8 to 9 m high, the sea starts at
+  z 1990); departure reverses to (3950, 2360), pivots, then runs south at x ≈ 4900 (the rail embankment at x 5200 runs
+  from the coast to z 3400, and the Wyoming/Montana loops are embankments out in the Gulf between x 5000 and 8300,
+  z 3300 to 4900), to (7000, 5450) where it crosses to Alaska. Seward berth (16270, -12350) bow south, pier from the
+  shore at z -12465; the freight ship there stands at x 16079. Galveston's runway is x 2560..3440 at z 3150, so the
+  ship must not use the west channel. Schedule idea: Galveston 8:00 AM and PM, Seward 2:00 PM and AM, 900 s each way.
+  Still to do: terminal, phone Cruise app ticket with Apple Pay, boarding gate, schedule and voyage, crossing fade,
+  Seward pier, oil rigs, elevator menu, slide and Crown's Edge rides, LOD switching, wiring into main.js, tests.
