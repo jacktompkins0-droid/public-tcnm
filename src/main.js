@@ -11604,7 +11604,7 @@ function frame() {
     const mph = Math.round((f.v || 0) * 2.237);
     const ftAlt = Math.round(Math.max(0, f.plane.position.y -
       heightAt(f.plane.position.x, f.plane.position.z)) * 3.28);
-    const destCity = bigAirportsFx.byId[f.toId].city;
+    const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] ? bigAirportsFx.byId[f.toId].city : '?');   // (the New York shuttle has no big-airport entry)
     setTrainPanel(f.plane.userData.planeName || 'Airliner', mph, null, false, false);
     setPrompt(f.phase === 'park'
       ? `✈ Boarding — next stop ${destCity}  ·  sit back, the crew will close the doors soon!`
