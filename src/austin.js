@@ -45,6 +45,7 @@ const KEEP = [
   { x0: 1637.5, z0: 372, x1: 1673, z1: 433 },                // station forecourt
   { x0: 1747, z0: 347, x1: 1909, z1: 433 },                  // Capitol grounds
   { x0: 1687, z0: 619, x1: 1733, z1: 657 },                  // Republic Square park
+  { x0: 1923, z0: 671, x1: 1987, z1: 713 },                  // the Four Seasons Hotel's whole block (fourseasons.js)
 ];
 
 const pick = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];

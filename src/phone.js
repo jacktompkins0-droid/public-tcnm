@@ -2,7 +2,8 @@
 //   ✈️ Airport    the Flights app below (Departures, Find a flight, My Flights) and 💼 Work (workmode.js)
 //    Pay        Apple Pay (applepay.js): your Wallet cards, pay for the cart, the latest payments
 //   💼 Work       straight into the Airport app's Work tab
-// window.__tcnm_openApp('airport' | 'pay' | 'work') opens one from elsewhere.
+//   📦 Orders     the Four Seasons concierge: order a Paddock Pass or COTA things, delivered to the hotel mail room
+// window.__tcnm_openApp('airport' | 'pay' | 'work' | 'orders') opens one from elsewhere.
 //
 // The Airport app: book a ticket on the airlines' timetable (tickets.js), with connecting
 // flights when there is no direct one. Booking never moves you; you travel to the airport yourself
@@ -70,13 +71,18 @@ function paint() {
   const tabs = root.querySelector('#phone-tabs');
   const title = root.querySelector('#phone-title');
   if (desk) app = 'airport';
-  if (title) title.innerHTML = desk && tk ? `🎫 Ticket desk · ${esc(tk.city(desk))}` : app === 'home' ? '📱 Phone' : `<button type="button" id="phone-back" style="background:none;border:none;color:#0a84ff;font:600 15px sans-serif;cursor:pointer;padding:0 6px 0 0;">‹ Apps</button> ${app === 'pay' ? 'Apple Pay' : '✈️ Airport'}`;
+  if (title) title.innerHTML = desk && tk ? `🎫 Ticket desk · ${esc(tk.city(desk))}` : app === 'home' ? '📱 Phone' : `<button type="button" id="phone-back" style="background:none;border:none;color:#0a84ff;font:600 15px sans-serif;cursor:pointer;padding:0 6px 0 0;">‹ Apps</button> ${app === 'pay' ? 'Apple Pay' : app === 'orders' ? '📦 Orders' : '✈️ Airport'}`;
   const back = root.querySelector('#phone-back');
   if (back) back.addEventListener('click', () => { app = 'home'; paint(); });
   paintWidget();
   tabs.style.display = app === 'airport' ? 'flex' : 'none';
   content.style.background = '';
   if (app === 'home') { paintHome(content); return; }
+  if (app === 'orders') {                                   // 📦 orders from the Four Seasons concierge, to the hotel mail room (fourseasons.js)
+    const FSx = window.TCNM && window.TCNM.fourSeasons;
+    if (FSx) FSx.paintPhone(content, paint); else content.innerHTML = '<p class="ph-empty">Orders are still loading…</p>';
+    return;
+  }
   if (app === 'pay') {
     const AP = window.TCNM && window.TCNM.applePay;
     if (AP) AP.paintApp(content, paint); else content.innerHTML = '<p class="ph-empty">Apple Pay is still loading…</p>';
@@ -166,6 +172,7 @@ const APPS = [
   { id: 'airport', name: 'Airport', icon: '✈️', bg: 'linear-gradient(160deg,#2f7de1,#0b3d91)' },
   { id: 'pay', name: 'Apple Pay', icon: 'PAY', bg: 'linear-gradient(160deg,#1c1c1e,#000)' },
   { id: 'work', name: 'Work', icon: '💼', bg: 'linear-gradient(160deg,#ff9f0a,#c25e00)' },
+  { id: 'orders', name: 'Orders', icon: '📦', bg: 'linear-gradient(160deg,#3a3f4a,#17181b)' },
 ];
 function paintHome(content) {
   const AP = window.TCNM && window.TCNM.applePay;
@@ -189,7 +196,7 @@ function openApp(id) {
   if (!root) return false;
   desk = null;
   if (id === 'work') { app = 'airport'; tab = 'work'; }
-  else { app = id === 'pay' ? 'pay' : id === 'airport' ? 'airport' : 'home'; if (app === 'airport' && tab === 'work') tab = 'departures'; }
+  else { app = id === 'pay' ? 'pay' : id === 'orders' ? 'orders' : id === 'airport' ? 'airport' : 'home'; if (app === 'airport' && tab === 'work') tab = 'departures'; }
   picked = null; open = true; root.style.display = 'flex';
   paint();
   return true;
@@ -255,7 +262,7 @@ function ensurePhone() {
   root.querySelector('#phone-close').addEventListener('click', closePhone);
   root.addEventListener('click', (e) => { if (e.target === root) closePhone(); });
   // keep the countdowns fresh while it is open
-  setInterval(() => { if (!open) return; paintWidget(); if (app === 'airport' && tab === 'myflights') paint(); }, 5000);
+  setInterval(() => { if (!open) return; paintWidget(); if ((app === 'airport' && tab === 'myflights') || app === 'orders') paint(); }, 5000);
 }
 
 export function initPhone() {
