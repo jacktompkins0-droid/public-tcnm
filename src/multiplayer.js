@@ -16,6 +16,11 @@ const CHAT_LIMIT = 50;
 const CHAT_COOLDOWN_MS = 400;
 const TRAIN_PUBLISH_MS = 120;
 const TRAIN_STALE_MS = 15000;
+// Keeping the traffic small: a pose is sent only when it changed (to the centimetre), otherwise a tiny
+// "still here" every HEARTBEAT_MS; the look and the vehicle go only when they change. A train's cars and
+// paint are sent once (and when they change); after that only where it is on the track.
+const HEARTBEAT_MS = 3000;
+const TRAIN_HEARTBEAT_MS = 4000;
 
 let app = null;
 let db = null;
@@ -34,6 +39,14 @@ let remoteHandler = null;
 let lastPublished = 0;
 let lastChatSend = 0;
 let lastTrainPublish = 0;
+let lastSent = {};                 // the pose fields as last written (publishPose sends only what changed)
+let lastBeat = 0;
+const trainSent = new Map();       // localTrainId -> { full, pose, at }
+const netStats = { poseWrites: 0, poseBytes: 0, trainWrites: 0, trainBytes: 0, since: Date.now() };
+const q2 = (v) => Math.round((+v || 0) * 100) / 100;
+function wrapYaw(a) { a = +a || 0; a = ((a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return Math.round(a * 1000) / 1000; }
+/** How much this player has sent since the room opened (for the test kit and the curious). */
+export function getNetStats() { return { ...netStats, secs: (Date.now() - netStats.since) / 1000 }; }
 
 function ensureFirebase() {
   if (db) return db;
@@ -50,14 +63,24 @@ export function nameKey(name) {
   return normalizeName(name).toLowerCase();
 }
 
+// Room codes and player ids come from the browser's crypto random (they must differ between players,
+// so the game's seeded random is the wrong tool here; nothing in the world uses these).
+function randomInts(n) {
+  const a = new Uint32Array(n);
+  crypto.getRandomValues(a);
+  return a;
+}
+
 function randomCode(len = 5) {
   let s = '';
-  for (let i = 0; i < len; i++) s += CODE_CHARS[(Math.random() * CODE_CHARS.length) | 0];
+  for (const v of randomInts(len)) s += CODE_CHARS[v % CODE_CHARS.length];
   return s;
 }
 
 function randomPlayerId() {
-  return 'p_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  let s = '';
+  for (const v of randomInts(8)) s += (v % 36).toString(36);
+  return 'p_' + s + Date.now().toString(36).slice(-4);
 }
 
 export function loadProfile() {
@@ -163,6 +186,7 @@ export async function createRoom({ hostName, allowedNames, maxPlayers = MAX_PLAY
   playerId = pid;
   profileName = name;
   isHost = true;
+  lastSent = {};
   await armDisconnectCleanup(code, pid);
   postSystemChat(`${name} created the room`).catch(() => {});
   return { code, playerId: pid, isHost: true, profileName: name };
@@ -210,6 +234,7 @@ export async function joinRoom({ code, profileName: pname }) {
   roomCode = c;
   playerId = pid;
   profileName = name;
+  lastSent = {};
   isHost = !!(room.hostId && room.hostId === pid) || nameKey(room.hostName) === nameKey(name);
   await armDisconnectCleanup(c, pid);
   postSystemChat(`${name} joined`).catch(() => {});
@@ -242,24 +267,42 @@ async function armDisconnectCleanup(code, pid) {
  */
 export function publishNetTrain(localTrainId, state) {
   if (!roomCode || !playerId || !localTrainId || !state) return;
-  const now = performance.now();
-  // full publishes (first spawn) skip throttle via state._force
-  if (!state._force && now - lastTrainPublish < TRAIN_PUBLISH_MS) {
-    // still allow; caller may batch — use soft throttle only for high-rate pose
+  lastTrainPublish = performance.now();
+  const now = Date.now();
+  const prev = trainSent.get(localTrainId);
+  const pose = {
+    tk: state.tk, s: q2(state.s), v: q2(state.v), rev: !!state.rev, flip: !!state.flip,
+    thr: state.thr | 0, der: state.der || 0, driving: !!state.driving, riding: !!state.riding,
+  };
+  const poseSig = JSON.stringify(pose);
+  const full = JSON.stringify([state.def, state.cars, state.opts]);
+  const r = netTrainRef(roomCode, playerId, localTrainId);
+  if (state._force || !prev || prev.full !== full) {
+    // the whole train: what it is made of, its paint, how it runs (first time, and when it changes)
+    const payload = { ...state, ...pose, ownerId: playerId, ownerName: profileName, at: now };
+    delete payload._force;
+    trainSent.set(localTrainId, { full, pose: poseSig, at: now });
+    netStats.trainWrites++; netStats.trainBytes += JSON.stringify(payload).length;
+    set(r, payload).catch(() => {});
+    return;
   }
-  lastTrainPublish = now;
-  const payload = { ...state, ownerId: playerId, ownerName: profileName, at: Date.now() };
-  delete payload._force;
-  set(netTrainRef(roomCode, playerId, localTrainId), payload).catch(() => {});
+  // after that, only where it is (and a small "still here" now and then for a train standing still)
+  if (prev.pose === poseSig && now - prev.at < TRAIN_HEARTBEAT_MS) return;
+  const patch = prev.pose === poseSig ? { at: now } : { ...pose, at: now };
+  prev.pose = poseSig; prev.at = now;
+  netStats.trainWrites++; netStats.trainBytes += JSON.stringify(patch).length;
+  update(r, patch).catch(() => {});
 }
 
 export function removeNetTrain(localTrainId) {
   if (!roomCode || !playerId || !localTrainId) return;
+  trainSent.delete(localTrainId);
   set(netTrainRef(roomCode, playerId, localTrainId), null).catch(() => {});
 }
 
 export async function clearMyNetTrains() {
   if (!roomCode || !playerId) return;
+  trainSent.clear();
   try { await set(netTrainsOwnerRef(roomCode, playerId), null); } catch (e) { /* ignore */ }
 }
 
@@ -348,34 +391,40 @@ export function watchPlayers(handler) {
 }
 
 /** Publish local pose. Call from the game loop (throttled inside).
- *  Optional `car: { model, color, name, v }` when driving a street car so friends see it. */
-export function publishPose({ x, y, z, yaw, mode = 'walk', car = null }) {
+ *  Optional `car: { model, color, name }` when driving a street car (kept for players on an older version),
+ *  `look` (the compact outfit, see main.js mpLookPayload) and `veh` (what you are in, mpVehiclePayload).
+ *  Only fields that changed are written; when nothing changed a tiny heartbeat goes every few seconds. */
+export function publishPose({ x, y, z, yaw, mode = 'walk', car = null, look, veh }) {
   if (!roomCode || !playerId) return;
   const now = performance.now();
   if (now - lastPublished < PUBLISH_MS) return;
   lastPublished = now;
-  const payload = {
+  const want = {
     name: profileName,
-    x: +x || 0,
-    y: +y || 0,
-    z: +z || 0,
-    yaw: +yaw || 0,
-    mode: mode || 'walk',
-    updatedAt: Date.now(),
     isHost: !!isHost,
-  };
-  if (car && car.model) {
-    payload.car = {
+    x: q2(x), y: q2(y), z: q2(z),
+    yaw: wrapYaw(yaw),
+    mode: mode || 'walk',
+    car: car && car.model ? {
       model: String(car.model).slice(0, 20),
       color: (car.color | 0) >>> 0,
       name: String(car.name || 'car').slice(0, 40),
-      v: +car.v || 0,
-    };
-  } else {
-    // clear car when you hop out (null write removes the field in update? use empty)
-    payload.car = null;
+    } : null,
+  };
+  if (look !== undefined) want.lk = look || null;
+  if (veh !== undefined) want.vh = veh || null;
+  const fields = {};
+  let changed = false;
+  for (const k in want) {
+    const v = want[k];
+    const sig = v && typeof v === 'object' ? JSON.stringify(v) : v;
+    if (lastSent[k] !== sig) { fields[k] = v; lastSent[k] = sig; changed = true; }
   }
-  update(playerRef(roomCode, playerId), payload).catch(() => { /* transient network blip */ });
+  if (!changed && now - lastBeat < HEARTBEAT_MS) return;
+  lastBeat = now;
+  fields.updatedAt = Date.now();
+  netStats.poseWrites++; netStats.poseBytes += JSON.stringify(fields).length;
+  update(playerRef(roomCode, playerId), fields).catch(() => { lastSent = {}; /* transient network blip: send it all next time */ });
 }
 
 function sanitizeChatText(text) {
@@ -722,6 +771,7 @@ export function attachSessionFromBoot(session) {
   if (!session || session.mode !== 'multiplayer') return null;
   roomCode = session.code;
   playerId = session.playerId;
+  lastSent = {};
   profileName = session.profileName;
   isHost = !!session.isHost;
   ensureFirebase();

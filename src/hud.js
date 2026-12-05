@@ -722,7 +722,13 @@ const clamp01 = (v) => (v > 1 ? 1 : (v > 0 ? v : 0));
 export function setJob(job) {
   if (!jobEl) return;
   if (job) {
-    if (job.spy) {
+    if (job.html) {
+      // a banner that brings its own markup (the Secret Agent job, agentjob.js)
+      jobEl.innerHTML = job.html;
+      jobEl.style.display = 'block';
+      jobEl.style.background = job.danger ? 'rgba(48,12,16,0.9)' : 'rgba(12,20,40,0.88)';
+      jobEl.style.borderColor = job.danger ? 'rgba(255,107,94,0.75)' : 'rgba(61,224,255,0.55)';
+    } else if (job.spy) {
       // multi-part spy dossier: which part you're on, the tracker, the clock,
       // the alarm strikes you have left, plus live detection / upload meters
       const arrow = job.arrow || '↑';
@@ -1825,6 +1831,8 @@ const charHex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
 
 let charShirts = [];   // souvenir shirts you own: [{ id, label, color }]
 export function setCharacterShirts(list) { charShirts = list || []; }
+let charLayers = [];   // team jackets and hoodies you own: [{ id, label, layer }] (teamwear.js)
+export function setCharacterLayers(list) { charLayers = list || []; }
 /** Call from main.js after loading accessory unlocks. */
 export function setCharacterUnlocks(unlockedHatStyles) {
   charUnlockedHats = unlockedHatStyles ? new Set(unlockedHatStyles) : null;
@@ -1883,11 +1891,13 @@ function renderCharMenu() {
     section('Hat / hair', hatBtns) +
     section('Hat / hair color', charSwatches('hatColor')) +
     (charShirts.length ? section('Souvenir shirts', [{ id: '', label: '🚫 Plain' }, ...charShirts].map((sh) => `<button class="char-print" data-id="${sh.id}" data-color="${sh.color ?? ''}" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,0.2);font:600 12px inherit;cursor:pointer;${(charLook.print || '') === sh.id ? 'background:#f2c12e;color:#1d2738;' : 'background:rgba(255,255,255,0.08);color:#fff;'}">${sh.label}</button>`).join('')) : '') +
+    (charLayers.length ? section('Team jackets &amp; hoodies', [{ id: '', label: '🚫 None' }, ...charLayers].map((l) => `<button class="char-layer" data-id="${l.id}" style="padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,0.2);font:600 12px inherit;cursor:pointer;${(charLook.layerItem || '') === l.id ? 'background:#f2c12e;color:#1d2738;' : 'background:rgba(255,255,255,0.08);color:#fff;'}">${l.label}</button>`).join('')) : '') +
     section(shirtLabel, charSwatches('shirt')) +
     section(pantsLabel, charSwatches('pants'));
   el.querySelector('#char-done').onclick = () => { hideCharacterMenu(); if (charOnClose) charOnClose(); };
   el.querySelectorAll('.char-sw').forEach((b) => { b.onclick = () => { charLook[b.dataset.field] = +b.dataset.val; charPush(); }; });
   el.querySelectorAll('.char-print').forEach((b) => { b.onclick = () => { charLook.print = b.dataset.id || null; if (b.dataset.color) charLook.shirt = +b.dataset.color; charPush(); }; });
+  el.querySelectorAll('.char-layer').forEach((b) => { b.onclick = () => { const l = charLayers.find((q) => q.id === b.dataset.id); charLook.layerItem = l ? l.id : null; charLook.layer = l ? { ...l.layer } : null; charPush(); }; });
   el.querySelectorAll('.char-hat').forEach((b) => { b.onclick = () => { charLook.hatStyle = b.dataset.style; charPush(); }; });
   el.querySelectorAll('.char-outfit').forEach((b) => { b.onclick = () => { charLook.outfit = b.dataset.outfit; charPush(); }; });
   el.querySelectorAll('.char-preset').forEach((b) => { b.onclick = () => { Object.assign(charLook, CHAR_PRESETS[+b.dataset.i]); charPush(); }; });

@@ -25,6 +25,7 @@ import { buildF1Car } from './gfx/f1car.js';
 import { cotaTeeTex } from './gfx/f1art.js';
 import { TEAMS } from './cotarace.js';
 import { simLap, pitStopSim } from './cotagames.js';
+import { buildTeamRails } from './teamwear.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -97,6 +98,15 @@ export function storeAtBack(S, def, w, d, ctx) {
   return st;
 }
 
+// the two rails of team jackets and hoodies (teamwear.js) in front of a store's shelf, at x, selling through its till
+export function teamRails(S, st, x, ctx) {
+  const { spots } = buildTeamRails(S, { x, face: 1, floor: FLOOR });
+  const [cx, cz] = S.W(st.center.x, st.center.z), where = { def: st.def, x: cx, z: cz, r: st.half + 8 };
+  for (const sp of spots) {
+    const [wx, wz] = S.W(sp.x, sp.z), item = sp.item;
+    ctx.amenities.push({ x: wx, z: wz, r: 0.6, kind: 'shopitem', item, store: st, get label() { return ctx.labels.item ? ctx.labels.item(item, st) : `🛒 Press E — ${item.name}`; }, use: (c) => c.shop.add(item, st.def, where) });
+  }
+}
 export const person = (S, look, x, z, face, scale = 0.64) => {
   const rig = makeRig(); dressRig(rig, look); rig.root.scale.setScalar(scale);
   const h = new THREE.Group(); h.add(rig.root); h.position.set(x, FLOOR, z); h.rotation.y = face; animateHuman(rig, { speed: 0 }, 0);
@@ -206,7 +216,8 @@ export function buildCotaFans(root, ctx) {
     const a = 193, w = 26, d = 14, S = site(root, a, FRONT, 1);
     shell(S, { w, d, h: 5.0, wall: 0x1d1e22, trim: 0xc8102e, name: 'COTA OFFICIAL STORE', bg: '#c8102e', fg: '#ffffff', floor: 0x8f9298 });
     sign(S.group, 'ONLY AT THE CIRCUIT · TEES WITH THE CARS ON THEM', '#17181b', '#ffffff', 10, 0.55, -0.52, FLOOR + 4.15, 0, -Math.PI / 2, { lit: true, px: 2048 });
-    storeAtBack(S, COTA_FAN_STORES.official, w, d, ctx);
+    const st = storeAtBack(S, COTA_FAN_STORES.official, w, d, ctx);
+    teamRails(S, st, 7.0, ctx);                                   // the teams' jackets and hoodies (teamwear.js)
     // big prints of four of the tees on the side walls, framed
     COTA_TEES.slice(0, 4).forEach((tee, i) => {
       const t = TEAMS[i], sd = i % 2 ? 1 : -1, x = 2.4 + (i >> 1) * 3.4;

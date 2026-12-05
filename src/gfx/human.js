@@ -267,6 +267,73 @@ export function chestDecalGeometry(w = 0.42, h = 0.26, yc = 1.8, lift = 0.012) {
   return g;
 }
 
+// ---- a jacket or hoodie worn over the shirt ------------------------------------------------
+// spec.layer = { kind: 'jacket' | 'hoodie', body, panel, trim }: a second, slightly bigger shell over the chest and
+// long sleeves down to the wrists. A jacket has a stand-up collar, a zip, shoulder and side panels in the team's second
+// colour and trim bands; a hoodie has a hood lying on the back, drawstrings, a pouch pocket and ribbed cuffs and hem.
+// LAYER_CHEST is the shell's shape (design units, tapered cylinder squashed front to back), shared with layerDecalGeometry.
+export const LAYER_CHEST = { y0: 1.45, y1: 2.03, rb: 0.282, rt: 0.332, sz: 0.68 };
+const LAYER_WAIST = { y0: 1.24, y1: 1.5, rb: 0.298, rt: 0.284, sz: 0.7 };
+// a strip of a tapered, squashed cylinder's surface (a panel, a zip, a pocket), a hair proud of it
+function shellStrip(L, th0, thLen, ya, yb, lift = 0.004) {
+  const r = (y) => L.rb + (L.rt - L.rb) * (y - L.y0) / (L.y1 - L.y0) + lift / L.sz;
+  const g = new THREE.CylinderGeometry(r(yb), r(ya), yb - ya, Math.max(2, Math.ceil(thLen / 0.12)), 1, true, th0, thLen);
+  g.scale(1, 1, L.sz); g.translate(0, (ya + yb) / 2, 0);
+  return g;
+}
+function layerChestParts({ kind, body, panel, trim }) {
+  const C = LAYER_CHEST, Wt = LAYER_WAIST, hood = kind === 'hoodie', rib = shade(body, 0.8);
+  const p = [
+    { geo: cyl(C.rt, C.rb, C.y1 - C.y0, 28), color: body, y: (C.y0 + C.y1) / 2, sz: C.sz },
+    { geo: cyl(Wt.rt, Wt.rb, Wt.y1 - Wt.y0, 28), color: body, y: (Wt.y0 + Wt.y1) / 2, sz: Wt.sz },
+    { geo: cyl(Wt.rb + 0.004, Wt.rb + 0.004, 0.06, 28), color: hood ? rib : trim, y: Wt.y0 + 0.03, sz: Wt.sz },        // hem band
+    { geo: sph(0.322), color: hood ? body : panel, y: 1.905, sx: 1.34, sy: 0.52, sz: 0.68 },                             // across the shoulders
+  ];
+  for (const s of [-1, 1]) p.push({ geo: sph(0.142), color: body, x: s * 0.4, y: 1.975, sy: 0.82, sz: 0.98 });
+  p.push({ geo: cyl(0.215, 0.322, 0.11, 28), color: hood ? body : panel, y: 2.055, sz: 0.7 });                          // up to the neck, over the shirt's
+  if (hood) {
+    p.push({ geo: cyl(0.16, 0.2, 0.08, 22), color: rib, y: 2.07, sz: 0.85 });                                           // neckline
+    p.push({ geo: sph(0.23), color: body, y: 2.04, z: -0.19, sx: 1.15, sy: 0.62, sz: 0.62, rx: 0.3 });                  // the hood, lying on the back
+    p.push({ geo: sph(0.17), color: shade(body, 0.62), y: 2.08, z: -0.15, sx: 1.05, sy: 0.4, sz: 0.5, rx: 0.3 });       // its opening
+    for (const s of [-1, 1]) {                                                                                           // drawstrings
+      p.push({ geo: cap(0.009, 0.2), color: trim, x: s * 0.06, y: 1.92, z: 0.234, rx: -0.06 });
+      p.push({ geo: sph(0.016), color: trim, x: s * 0.06, y: 1.8, z: 0.228 });
+    }
+    p.push({ geo: shellStrip(Wt, -0.62, 1.24, 1.3, 1.49, 0.006), color: shade(body, 0.88) });                            // pouch pocket
+    p.push({ geo: shellStrip(Wt, -0.64, 1.28, 1.485, 1.5, 0.008), color: rib });
+  } else {
+    p.push({ geo: cyl(0.152, 0.172, 0.12, 22), color: body, y: 2.1, sz: 0.88 });                                         // stand-up collar
+    p.push({ geo: cyl(0.153, 0.153, 0.02, 22), color: trim, y: 2.16, sz: 0.89 });
+    p.push({ geo: shellStrip(C, -0.022, 0.044, C.y0, 2.0, 0.006), color: shade(body, 0.45) });                           // zip
+    p.push({ geo: shellStrip(Wt, -0.022, 0.044, Wt.y0, C.y0, 0.006), color: shade(body, 0.45) });
+    for (const s of [-1, 1]) {                                                                                           // side panels, under the arms
+      p.push({ geo: shellStrip(C, s * Math.PI / 2 - 0.2, 0.4, C.y0, 1.86), color: panel });
+      p.push({ geo: shellStrip(Wt, s * Math.PI / 2 - 0.2, 0.4, Wt.y0 + 0.06, C.y0), color: panel });
+      p.push({ geo: shellStrip(C, s * Math.PI / 2 + (s > 0 ? -0.27 : 0.2), 0.07, C.y0, 1.86, 0.006), color: trim });    // piping along the panel's front edge
+    }
+  }
+  return p;
+}
+function layerSleeve(kind, body, panel, trim) {
+  const hood = kind === 'hoodie';
+  const upper = [{ geo: cap(0.118, 0.42), color: body, y: -0.27 }];
+  if (!hood) upper.push({ geo: cyl(0.121, 0.121, 0.05, 18), color: trim, y: -0.08 }, { geo: cyl(0.121, 0.121, 0.12, 18), color: panel, y: -0.17 });
+  const fore = [
+    { geo: sph(0.108), color: body },                                                                                   // elbow
+    { geo: cap(0.1, 0.2), color: body, y: -0.17 },
+    { geo: cyl(0.094, 0.094, hood ? 0.08 : 0.05, 18), color: hood ? shade(body, 0.8) : trim, y: hood ? -0.34 : -0.33 },  // cuff
+  ];
+  return { upper, fore };
+}
+// a picture on the front (or the back) of the layer, on its own surface: w across, h up, centred at yc (design units)
+export function layerDecalGeometry(w = 0.4, h = 0.25, yc = 1.78, back = false, lift = 0.008) {
+  const C = LAYER_CHEST, r = (y) => C.rb + (C.rt - C.rb) * (y - C.y0) / (C.y1 - C.y0) + lift / C.sz;
+  const y0 = yc - h / 2, y1 = yc + h / 2, half = Math.asin(Math.min(0.98, (w / 2) / ((r(y0) + r(y1)) / 2)));
+  const g = new THREE.CylinderGeometry(r(y1), r(y0), h, 28, 6, true, (back ? Math.PI : 0) - half, half * 2);
+  g.scale(1, 1, C.sz); g.translate(0, yc - D_WAIST, 0);
+  return g;
+}
+
 // ---- the skeleton ----------------------------------------------------------------------
 //   root                       sway, bob, landing squash (child of the facing group)
 //   ├ hips  (HIP_Y)            pelvis mesh · legL / legR → knee → ankle
@@ -303,12 +370,14 @@ function clearParts(g) {
 }
 function put(group, m, y = 0) { m.position.y = y; group.add(m); return m; }
 
-// (re)dress a rig: spec = { shirt, pants, skin, dress, hair, shoes, hatStyle, hatColor, shortSleeve }
+// (re)dress a rig: spec = { shirt, pants, skin, dress, hair, shoes, hatStyle, hatColor, shortSleeve, layer }
 export function dressRig(rig, spec) {
   const { shirt, pants, skin, dress = false, hair = 0x3a2a1c, shoes = 0x2b2b30, shortSleeve = true } = spec;
   for (const g of [rig.hips, rig.chest, rig.head]) clearParts(g);
   put(rig.hips, pelvisMesh(spec), -D_HIP);
   put(rig.chest, chestMesh(spec), -D_WAIST);
+  const L = spec.layer && (spec.layer.kind === 'jacket' || spec.layer.kind === 'hoodie') ? spec.layer : null;
+  if (L) put(rig.chest, mesh(layerChestParts(L)), -D_WAIST);
   put(rig.head, headMesh({ skin, hair }), -D_NECK);
   put(rig.head, hatMesh(spec.hatStyle || 'none', spec.hatColor ?? hair, hair), -D_NECK);
   if (spec.hatLogo && (spec.hatStyle === 'cap' || spec.hatStyle === 'starcap')) {
@@ -332,6 +401,7 @@ export function dressRig(rig, spec) {
       { geo: sph(0.085), color: skin, y: -0.45, sx: 0.8, sy: 1.15, sz: 1.0 },                 // hand
       { geo: cap(0.022, 0.05), color: skin, x: side * -0.07, y: -0.43, z: 0.03, rz: side * 0.5 }, // thumb
     ]));
+    if (L) { const sl = layerSleeve(L.kind, L.body, L.panel, L.trim); arm.add(mesh(sl.upper)); elbow.add(mesh(sl.fore)); }
   }
   // legs: thigh on the hip, shin on the knee, shoe on the ankle
   const legCol = dress ? skin : pants;

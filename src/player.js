@@ -205,6 +205,7 @@ export class Player {
     dressRig(this.rig, {
       shirt: L.shirt, pants: L.pants, skin: SKIN, dress: isDress, hair,
       shoes: isDress ? L.pants : 0x2b2b30, hatStyle: L.hatStyle, hatColor: L.hatColor, hatLogo: this.hatLogo || null,
+      layer: L.layer || null,                // a team jacket or hoodie over the shirt (teamwear.js)
     });
   }
 
@@ -242,7 +243,7 @@ export class Player {
   // dx, dz: input direction in world space (already camera-relative), len <= 1
   updateWalk(dt, dx, dz, jump, run) {
     const pos = this.group.position;
-    const speed = (run ? RUN : WALK) * this.scale;   // little legs → little steps
+    const speed = (run ? RUN : WALK) * this.scale * (this.speedMul || 1);   // little legs → little steps (speedMul: the agent job's Jet Sneakers)
     const moving = Math.hypot(dx, dz) > 0.01;
 
     // momentum: ease toward the wanted velocity (quicker to stop than to start,

@@ -2601,6 +2601,36 @@ Michael: "every weekend I have to get a new paddock pass delivered". A COTA Padd
 - main.js: passes are kept out of the display rooms (NOT_ON_SHOW), since moving one onto a shelf would take it out of the backpack and the gate could no longer see it.
 - Tested headless: no pass refused; pass for weekend 2 opens the gate; after three nights it is weekend 3, the pass reads "(expired)", the gate refuses with the weekend message, the lounge asks for payment; BONO still opens the gate; a new pass is ordered, picked up (one pass in the backpack) and opens the gate. `node dev/test-cotaweekend.mjs` passes; overlap check 0, no page errors; Four Seasons walk-through unchanged.
 
+## F1 team jackets and hoodies you can buy and wear (5 Dec 2026)
+
+Michael: "lets make there also be f1 jackets and hoodies you can buy." All eleven 2026 teams, with their real names and
+colours (the teams' logos are drawn as their names in type, not copied artwork).
+
+- **Items** (`src/teamwear.js`, registered with `extendShop`): 22 things, a `<Team> 2026 Team Jacket` (85 coins) and a
+  `<Team> 2026 Team Hoodie` (60 coins) per team, ids `teamwear_<team>_jacket|hoodie`. `TEAM_KIT` has each team's full
+  2026 name and the body / panel / trim colours used for the clothes. Folded look (looks `teamjacket`, `teamhoodie`) for
+  the hand, the backpack, counters and shelves.
+- **Where sold:** two clothes rails, TEAM JACKETS and TEAM HOODIES, with a mannequin at the end of each, in the
+  F1 Store on Shop Street (both airports), the COTA Official Store in the fan zone and Paddock Exclusives inside the
+  paddock (`buildTeamRails`; `teamRails` in `cotafans.js`). Each team's stall at the circuit also has its own jacket and
+  hoodie on the counter (spliced into `COTA_TEAM_STORES`). Rails sell through the store's own till, so Apple Pay works
+  as for everything else. The clothes hang fanned out a little so they overlap without touching.
+- **Wearing:** `WEAR` maps both looks to `'layer'`. `gfx/human.js` `dressRig(rig, { …, layer: { kind, body, panel, trim } })`
+  builds a second shell over the chest and long sleeves to the wrists: a jacket has a stand-up collar, zip, shoulder,
+  side and sleeve panels and trim; a hoodie has a hood on the back, drawstrings, a pouch pocket and ribbed cuffs and hem.
+  `layerDecals(chest, item)` adds the front print and the team name across the back (one texture atlas for all 33
+  prints). main.js: `look.layer` / `look.layerItem` (saved with the look), `wearItem` puts one on (E on it again takes it
+  off), buying one puts it on straight away unless you already wear one, the shirt's own print is hidden under it,
+  the Character menu has a "Team jackets & hoodies" row (🚫 None and every one you own). Works over any shirt, a COTA tee
+  or the Lights Out shirt.
+- **Tested** headless: 22 rail spots at the F1 Store, 66 at COTA (22 official, 22 paddock, 2 x 11 stalls); pictures of
+  the rails in all three stores, a team stall's counter, and the player front and back in a McLaren jacket, a Red Bull
+  hoodie and a Mercedes jacket; buying a Ferrari jacket on the F1 Store rail: refused with no coins, paid 85 with
+  Apple Pay, in the backpack, worn at once with both prints, saved in `tcnm_look`; taking it off clears the prints.
+  `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+- **Not tested:** by hand at 60 fps, a phone, multiplayer (other players do not see your jacket), the Character menu row
+  clicked by hand (its code path is the same as wearing from the backpack).
+
 ## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026)
 
 The owner's rule: by day no gate at the big airports stands empty for more than one minute (read as one real minute of
@@ -2684,6 +2714,223 @@ play), and the airports should be packed with aeroplanes.
   York jet still descends steeply on its last 400 m into New York (its old path, unchanged). Ground crew jobs are
   slow (one perm job at the timetable gate can take five minutes), so most aeroplanes come and go without a tug.
 
+### Multiplayer: friends see what you wear and what you are in, with far less traffic (5 Dec 2026)
+
+Builds on PR 72 (team jackets and hoodies), merged into this branch so friends can see them.
+
+- **What friends now see** (`src/main.js` remote avatars, `src/mplook.js` packing): your shirt and trousers colours,
+  dress, hat style and colour, the badge on a shop cap, the printed shirt you wear (airport city shirts, Scuderia
+  16/44, shop and COTA tees), the Lights Out shirt, a team jacket or hoodie with its prints, your size, the item in
+  your hand and your suitcase. Before, every friend was a default figure in a colour made from their name.
+- **What you are in:** a street car (as before), a Cybercab and a go-kart are drawn as a copy with you sitting in it
+  (`GHOSTS`); trains, rides, planes, helicopters, boats, the ATV, bus, golf, digger, cabins and berths show you
+  where you really are (your world position now, not the local one: a friend on a ride used to show up near the
+  middle of the map) with the name tag saying what you are doing ("🚁 Jack · flying a helicopter"). Driving one
+  of your own trains: the tag rides on that train's cab on the friend's screen. Seated avatars sit (legs and arms).
+  A teleport jumps the avatar there instead of gliding across the map. Older copies of the game still see the car.
+- **Traffic** (`src/multiplayer.js`): a pose goes only when it changed (to the centimetre), with a small heartbeat
+  every 3 s; name, host flag, look and vehicle only when they change; a shared train's cars and paint go once,
+  then only where it is, and a train standing still sends a heartbeat every 4 s. Measured with
+  `node dev/test-mpsync.mjs` (Firebase replaced by a recorder, 60 s each), old → new: standing 1007 → 14 B/s,
+  walking 1287 → 427 B/s, driving 1842 → 432 B/s, a moving shared train 5909 → 1081 B/s, a parked one 5955 → 8 B/s.
+  Room codes and player ids use `crypto.getRandomValues` instead of `Math.random()`.
+- **Go-kart seat** (`src/karting.js`): your own driver sat a metre above the kart (feet at 0.5 m, so hips at 1.4 m);
+  now the hips are on the seat at 0.42 m, for any player size. Friends get the same seat.
+- **Test hooks:** `TCNM.mp.sync(list)` (feed fake friends), `TCNM.mp.update(dt)`, `TCNM.mp.avatars`,
+  `TCNM.mp.myPose()` (what you would send), `TCNM.mp.stats()` (bytes sent this session).
+- **Tested:** `node dev/test-mpsync.mjs` (16 checks: packing, unknown ids dropped, no `undefined` written, the
+  traffic numbers). Headless game (peek.mjs, solo, fake friends fed through `TCNM.mp.sync` from `encodeLook` /
+  `vehicleFor`): no page errors; pictures of four walkers (McLaren jacket + badge cap + popcorn, Scuderia 16 shirt
+  + cowboy hat + suitcase at a smaller size, Lights Out dress, a hoodie from behind with its back print), a red
+  Tesla, a Cybercab with the friend sitting inside, a go-kart with the friend in it; leaving the cab puts them back
+  on their feet where it was; a friend who leaves is removed. `myPose()` while walking in a jacket and in a kart.
+  `node dev/overlap-check.mjs`: nothing new (0 solids, rails, roads, airports, no page errors).
+- **Not tested:** two real browsers in one Firebase room (the cloud machine has no Firebase); the train-cab tag on a
+  real shared train; a friend in a plane or helicopter at speed; frame rate with four dressed friends (each
+  friend is one rig, as before, plus at most two small print meshes); my own kart from outside (the camera test
+  could not find a clear view in the karting hall; the seat numbers were checked, and the friend's kart uses them).
+- **Known:** a friend's Cybercab and go-kart are copies, so the real cab on your screen keeps driving its own route;
+  aeroplanes, helicopters and boats are not copied (only the name tag and, where visible, the person); owned F1
+  cars in garages and display shelves are not shared (your friend sees their own); a grown-up in a Cybercab seat
+  nearly touches the glass roof (the cab's own passengers sit the same way).
+
+### Phone Music app with our own F1-style songs (5 Dec 2026)
+
+- **Asked for:** play "the F1 song by Hans" and Charles Leclerc's piano music on the phone. Those recordings are
+  copyrighted, so Michael picked (decision card) **our own songs in that style** instead of the real ones. Nothing
+  here copies a real recording or melody; every song is labelled as TCNM Railway's own.
+- **Built:** 🎵 Music on the phone's home screen (`src/phonemusic.js`, one line in `phone.js`). Four songs in
+  `src/musictracks.js` (pure data, chords per bar and melody strings): *Lights Out* and *Last Lap* (racing themes in a
+  big film-score style: ticking clock, sixteenth-note strings, low brass, big drums, a rise into the last theme) and
+  *Harbour Morning* and *Rain at the Hairpin* (solo piano, left-hand broken chords and a right-hand tune). Every sound
+  is made live with WebAudio on the game's shared AudioContext (`ensureAudio`): no audio files, about 25 KB of code.
+  Noise and the hall echo come from a seeded random. Player: now playing, a bar to tap and jump, ⏮ ⏯ ⏭, repeat,
+  volume (kept in localStorage `tcnm_music_vol`); a song that ends starts the next. Music keeps playing when the
+  phone is shut, and a small ♪ pill above the Phone button shows the song with a ⏸ to stop it.
+- **Hooks:** `window.__tcnm_music` / `TCNM.music`: `play(id|index)`, `pause`, `toggle`, `next`, `prev`, `seek(s)`,
+  `setVolume`, `setRepeat`, `state()`, and `renderOffline(id, secs)` (renders a song into an OfflineAudioContext for tests).
+- **Tested:** `node dev/test-music.mjs` (every chord and note parses, every melody bar is 4 beats, all instruments
+  exist, lengths 1:15 to 1:43). Each song rendered offline in headless Chromium: no NaN, no clipping (peaks 0.48 to
+  0.79), no silent gaps; spectrograms looked at. MP3s of the renders are in the project files (phone-music/).
+  In the game (headless, Playwright): Music icon on the home screen, tap a song plays it, ⏭ goes on, a song
+  that ends starts the next, closing the phone shows the pill, its ⏸ stops the music, volume is saved, no page errors.
+- **Not tested:** how it sounds on real speakers (nobody here could listen), Safari/iPad (WebAudio there needs a tap
+  first, which the phone gives), the music playing alongside the game's other sounds on a real machine.
+## Austin's walk-in shops (5 Dec 2026, branch claude/project-thread-8ydx0l)
+
+The owner: "in Austin I want as many of those shops as possible to be able to actually sell stuff", plus a Formula race
+wear store, a Le Mans diecast store, an arts and crafts store and an F1 painting store whose paintings and posters go up in
+your homes.
+
+- **Which shops:** `austin.js` now picks every street-front lot that can hold a walk-in shop (`shopFront`: not an edge
+  lot, not a tower, a front 8.5 to 30 m wide and at least 10 m deep, not facing the tracks): **209 shops** all over
+  downtown. On those lots the building starts one storey up (`SHOP_STOREY` 4.65 m) and its blocker starts there too; the
+  shop band facade, awnings and signs on the front side are left off (drawn into `NULL_B`, so the seeded random numbers
+  stay in step and every other building in Austin is exactly where it was). The lots are listed in `AUSTIN_SHOP_LOTS`.
+- **The shops** (`src/austinshops.js`): a glass front with a door and stall risers, corner piers, a fascia in the store's
+  colour with its name lit on it, floor, ceiling with light strips, walls with lit linings, blockers, a walkable floor and an
+  interior room. All 209 outsides are 5 merged meshes plus one sign mesh per kind of store (19). The insides
+  (shop.js `buildStore` shelf with prices, till with the Apple Pay pad, clerk; up to 16 display tables with three things on
+  each, every one with its own E prompt) are built for the nearest shop within 70 m, one at a time, and taken down past
+  110 m; their blockers are added the first time only. Paid for through the same cart and checkout as the airports
+  (`applePayFx.checkout`), into the backpack. Hooks: `TCNM.austinShops` (`count`, `byKind`, `find(kind)`, `fitOutNow(i)`,
+  `shops`).
+- **What they sell** (`src/austinstores.js`, 19 stores, about 11 of each round town): FORMULA RACE WEAR (team tees with
+  the F1 logo for 9 teams, 4 driver tees, 6 team caps, gloves, lanyard; tees are worn like every 'shirt'), LE MANS DIECAST
+  (the Shop Street's list, same ids), ARTS & CRAFTS (paint tin, brushes, pencils, Crayola crayons, canvas, easel,
+  sketchbook, clay, yarn, glitter glue, beads, acrylics, origami), F1 ART GALLERY (13 paintings: 8 team cars, Senna,
+  Schumacher, Lauda, COTA Turn 1, Austin skyline; 11 Austin Grand Prix posters), CONGRESS TOY CO., SIXTH STREET MUSIC,
+  LONGHORN WESTERN WEAR, BURNT ORANGE SPORTS, LONE STAR CANDY, CONGRESS AVE BAKERY, BARTON SPRINGS ICE CREAM, BOOKPEOPLE,
+  BLUEBONNET FLOWERS, KEEP AUSTIN WEIRD, GAME ON AUSTIN, AUSTIN MODEL TRAINS, and Austin branches of TEXAS DIECAST, WILD
+  ANIMALS DIECAST and the market. The owner's four are the first four shops on 6th Street nearest Congress Avenue.
+  New looks: painting, canvas, paintset, brushes, pencils, crayons, yarn, clay, easel, guitar, ukulele, ball, boots,
+  bouquet, pot, donut, cupcake, lollipop, jar, kite, bat (a friendly plush one), controller, model. No snakes.
+- **Paintings** are look 'painting' (a framed canvas on a strut, its picture painted on a canvas in brush strokes,
+  seeded) with `hang: true`; the gallery posters are look 'poster' with `hang: true`. The display rooms thread's wall
+  hanging (PR #73) hangs either at the four homes; before that they stand on the display shelves like anything else.
+- **Tested** (headless, dev/peek.mjs): all 209 shops built with no page errors; walked into FORMULA RACE WEAR on 6th
+  Street, E on a shelf item put "Lewis Hamilton No. 44 Tee" in the cart, E at the till opened the Apple Pay sheet; pictures
+  of the front from the pavement, the inside, the street from above, and the insides of LE MANS DIECAST, ARTS & CRAFTS,
+  F1 ART GALLERY, SIXTH STREET MUSIC and BLUEBONNET FLOWERS.
+- **Not tested:** frame rate on a real graphics card with several insides built at once; every one of the 209 shops walked
+  into (only the ones above); the night look of the fronts.
+## COTA: walk-in back of the team garages, a livelier paddock street (5 Dec 2026, branch claude/project-thread-wsk2gh)
+
+The owner asked to "go to the back of the garages and see the data people and the cars, and make the entire paddock
+feel better". New file `src/cotagarages.js` (called from `cotapaddock.js`, which hands it the broadcast picture);
+`cota.js` changed where the garage shell is built.
+
+- **Doorways:** every garage's back wall has two doorways (u = garage middle +/- 7 m, 2.2 x 2.7 m) onto the paddock
+  street; the back wall's blocker is cut round them (`GARAGE_DOORS` etc. exported from `cotagarages.js`). The walls
+  between garages are solid now (they had no blocker). The old dark door panels, the team partition and the grey
+  boxes along the back are gone (replaced by what is below).
+- **Engineering room** (n 58.4..64): a glass wall with a team-coloured dado and doorways in line with the back doors,
+  then two rows of data desks: one at the glass facing the cars, one facing the timing wall on the back wall. Engineers
+  in team shirts with headsets (most seats taken), three screens each: live timing (all 22 cars, sectors, tyres,
+  status), the car's telemetry, the TV. The telemetry page is live from the race: speed / throttle / brake traces
+  sampled five times a second from `c.v`, gear, tyre temperatures, battery, the lap; when the car is in the garage it
+  replays a "last lap" worked out from the circuit's own bends (`lapTrace`). Only the nearest garage's pages are
+  redrawn (0.2 s), the timing wall once a second.
+- **Car bays:** pale epoxy floor with the bays and jack pads painted in team colours, booms with air lines, a screen
+  over each bay, roll cabinets, tool boards, spare front wings, tyre racks in blankets, jacks, wheel guns, a fire
+  extinguisher. Crew of four round each car while it is parked; when it is out they wait at the front. Five animated
+  mechanics walk between the cabinets, racks, cars and glass in the garage you are in. A parked car is solid.
+- **Garage front:** posts and team belts at n 45.1, solid (no walking into the pit lane). The belt in front of a bay
+  is let down while its car drives in or out. E prompts: the engineers (live words from the data) and the mechanics
+  (facts about pit stops, tyres, the wheel).
+- **Fixes found on the way:** the garage floor was one slab at the height of a = -240, so it stood 0.4 m proud at the
+  west end and under the ground at the east end; now one slab per garage at its own height. The paddock street was a
+  single box at one height too (buried east of about a = -200, floating at the west end); it is now a paved strip on
+  the straight's climb (slabs, joints, a drain channel). The Paddock Club floor over the garages now has `under` set,
+  so people walking in the garages below are not lifted onto it.
+- **Paddock street:** the outside of every garage in team colours with door frames, lights, the team's name twice
+  and a TV with the broadcast (not at Williams, where the Paddock Club lift stands); lamps with UNITED STATES GRAND PRIX
+  banners between the garages; olive trees in team planters at every motorhome door; 18 people walking (team staff,
+  guests, media with cameras), crossing now and then; an electric paddock shuttle (Cybercab) going round the street
+  that stops when you are in front of it.
+- **Tested** (headless, swiftshader): walked from the street through a back door, the engineering room and the glass
+  doorway to the car (floor height right, prompts show), stopped at the garage front (n 45.8); a practice session
+  started: belts drop and crews move out as cars leave, live telemetry draws; pictures of every part;
+  `node dev/overlap-check.mjs`: 0 solids, rails, roads, airports (it caught the engineers' desk blockers reaching
+  through the glass: fixed). No page errors.
+- **Not tested:** frame rate on a real graphics card (each garage's inside is about 110,000 triangles, drawn only
+  within 110 m; the 23 new walking people are about 21,000 triangles each and only drawn near you); night; the
+  drivers' new route through the glass doorway was not watched end to end; the shuttle does not stop for the
+  walking people or the drivers (they pass through it).
+- **Known:** the merged people are the low-poly crowd style, so up close they are plain; the garages are wide (43.6 m
+  each, 11 teams over 480 m), so the bays have open floor between them.
+## More display shelves, more to buy, posters on the walls (5 Dec 2026)
+
+Michael: "please make there be more display shelfs as well as more thing to buy", then "posters and painting go in houses".
+
+- **More shelves** (`displayroom.js` rooms; new runs go on the END of each room's list, so what is already on show keeps its place):
+  Jack's Collection gets a third island running north-south between the west wall and the two islands (x HX-47.7,
+  z HZ+18..30) and a low two-row cabinet under the north glass (x HX-49.8..-34.8, kept low for the helipad view): 326 →
+  412 m of shelf. The Sky Mansion gets a second wall unit on the theater's south wall (x CX+13..23.5, z CZ-8.84, east of
+  the lounge's side sofa): 62 → 110 m. Aspen Lodge gets an 18 m unit along the loft's west glass (x CX-25.8, z CZ-28..-10):
+  56 → 124 m. Apartment 44 is too small for more.
+- **Posters and paintings hang on the walls**: `wallRun({ x, y, z, yaw, len, h })` bands passed as `walls` to
+  `addDisplayRoom`; `api.hangs(id)` (main.js: look `poster` or `painting`, or `hang: true` on the item; or a model with
+  `userData.poster` / `userData.hang`) sends a thing to the walls, centred in its band at real size; when the walls are
+  full it goes on a shelf. Jack's: a white gallery wall inside the east glass south of the door (two rows, 7.4 m) and high
+  on the west wall each side of the room's name. Sky Mansion: two rows above both units. Aspen: a cream board on top of
+  each unit (the walls are glass). Apartment 44: one row over the shelves. X / E reach posters up to 3.8 m above you.
+- **More to buy** (`shopmore.js`, so it shows up in the stores, the backpack and the shelves like the rest): F1 STORE adds
+  all eleven 2026 teams' cars at 1:18, the Aston Martin safety car and Mercedes-AMG medical car (1:18), an F1 steering
+  wheel replica and a pit board (two new looks, `f1wheel` and `pitboard`); LE MANS DIECAST adds BMW M Hybrid V8, Lamborghini
+  SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
+  too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
+  Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
+
+
+### Secret Agent job: Gadget Lab, five levels, gadgets, the Glitch Gang (5 Dec 2026)
+
+The owner asked for a secret agent job: pick a level, go and get devices, fight bad guys, in the spirit of spy films
+(but the game's own agency, villains and gadgets, and family-friendly: sleepy darts and arrests, nobody is hurt).
+Michael chose five levels and to build it on Shadow Key, the existing spy island. Finishing missions earns special trains.
+
+- **Built:**
+  - `src/agentlevels.js` (pure rules, no three.js): `LEVELS` (5), `GADGETS` (Stun Watch, Smoke Pen, Chameleon Jacket,
+    Jet Sneakers, EMP Coin), `AGENT_TRAINS`, `planLevel` (seeded layout of devices, patrol loops, cameras, laser rings),
+    `sees` (vision cone), `pickStunTarget` (camera looks along -sin/-cos yaw), `levelPay` (stars: finish, clean sweep,
+    never caught), `unlockedLevels`. Node test: `node dev/test-agentjob.mjs` (11 checks).
+  - `src/agentjob.js`: the **Gadget Lab** on Shadow Key (open-fronted `buildShed` hall, 22 x 12 m, at spy-island
+    centre x+1, z-40, facing the HQ bunker; walls by `addRoomWalls`, floor walkable), a **mission board** (drawn screen,
+    E opens the pick menu: 5 levels, then Agency drop / brief / quit), five **pedestals** with the gadgets under glass.
+    A level: take its new gadget from the glowing pedestal (E), use the board's 🚁 Agency drop (or travel), find the
+    glowing devices (E), dodge or stun the bad guys (C = Stun Watch dart, J = gadget, Shift+J = switch gadget).
+    Bad guys are real `Player` bodies (walls, ground, walk cycle) dressed by `LOOKS`; green → red vision cones; they
+    patrol, half-see you and stop to look, chase (share of a sprint by level), search, and when they catch you march
+    you back to the site's entry (3 catches = mission off). Stunned ones lie down with 💤, then 🚓 ARRESTED and are
+    taken away. Cameras sweep (seen ~1 s = alarm: the gang chases you); level 5 has three blinking laser rings round the
+    vault (tripping one = alarm), opened by the EMP Coin or by putting Count Glitch to sleep. Level 4's boss Fast Freddie
+    Fuse runs from you and tires; Count Glitch needs 3 darts.
+  - Sites (open flat ground, checked against blockers and rails): 1 Shadow Key training yard (3674, 2130); 2 the
+    field between the river and the Austin Passenger Yard (1800, 858); 3 the lawn north of Galveston Island
+    International (3022, 2560); 4 the far west lot at COTA, cotalayout a -680 n -150 (1510, -3124); 5 the Glitch Gang
+    hideout in the Mesa Wells desert (-343, 17). Site props (crates, cameras, lasers, containers) exist only while
+    their level runs; level 5's two containers add blockers then (they stay in the list after the level; harmless).
+  - Special trains in `ROSTER` (locked until earned): `agent_shadowrunner` Shadow Runner (level 2, black/cyan F-unit +
+    3 coaches), `agent_midnight` Midnight Express (level 4, black/gold high-speed set), `agent_shadowkey` Shadow Key
+    Special (level 5, silver A-A F-units + 3 coaches). Level 1 also gives the Official Spy Badge if you lack it.
+  - Small changes elsewhere: `player.speedMul` (Jet Sneakers), `setJob({ html })` banner in `hud.js`, keys C and J in
+    the loading-screen key manual, `tcnm_agent` kept out of multiplayer saves, Gadget Lab always on the G list, a
+    Shadow Key op cannot start during an agent level (and the other way round), spyhq.js palms skip the lab's ground,
+    and the island's walkable moved from +0.4 to +0.75 (the grass top: everyone's feet sank 35 cm into it before).
+  - Hooks: `TCNM.agentJob` (`status()` for a phone list, `start(n, { travel })` (the phone's Missions app: takes you to the pedestal or the site), `abort()`, `mission`, `save`, `grab(i)`, `sleepAll()`,
+    `reset()`); window event `tcnm:agent` { level, stars, coins, train } when a level is finished.
+- **Tested** (headless, dev/peek.mjs scripts): level 1 played through with real keys: board prompt, menu pick,
+  pedestal E, agency drop, bad guys patrol, a C dart puts one to sleep and it is arrested 2 s later, standing in front
+  of one gets you caught and put back at the entry, devices grabbed → +150 coins and the save. Levels 2-5: gadget
+  pedestal, drop, J gadget (smoke used, sneakers speed 1.75, EMP), every bad guy's feet on the ground, cameras and
+  lasers built, level 5 vault prompt, bosses arrested, all five finished, the three trains unlocked and built
+  (51k, 53k, 70k triangles). Pictures of the lab, the board, a bad guy, each site from above and the trains.
+  No page errors. `node dev/test-agentjob.mjs` passes. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports).
+- **Not tested:** a real person playing it with mouse and keyboard (the chase difficulty is a guess); touch controls
+  (C and J have no on-screen buttons yet); night; multiplayer; frame rate on a real graphics card with 8 bad guys.
+- **Known:** the Gadget Lab is dim inside (no lamp, to avoid an extra light in every shader; it has emissive ceiling
+  panels); bad guys walk through the crates (only level 5's containers are solid); there is no getaway car or chase
+  in a vehicle yet; the phone missions list is another thread's (it was told about `status()` and `tcnm:agent`).
 
 ### More gates, Austin crossings (5 Dec 2026, evening)
 
