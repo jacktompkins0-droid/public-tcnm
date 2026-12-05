@@ -450,6 +450,10 @@ export function buildBaggage(o) {
     else if (k.state === 'go') {
       const blocked = k.s <= k.sHold && (movingNear(I) || ((job.hurry || job.released) && f.phase === 'park'));   // (if the aeroplane is leaving, wait on the road until it has gone, then turn round at the stand)
       const lim = blocked ? k.sHold : k.path.L;
+      // Waiting on the road for an aeroplane that is leaving: let it go. (The hold was only dropped by the baggage
+      // job, and when that job had ended first the aeroplane waited for the truck and the truck for the aeroplane,
+      // for ever, with you aboard: Galveston A3, "still at the gate after 25 minutes".)
+      if (blocked && (job.hurry || job.released)) f.fuelHold = false;
       const there = drive(k, dt, lim, k.obj.position.x < ROAD_X - 2.5 ? 2.6 : 7.5) && lim === k.path.L;
       place(k.obj, k.path, k.s, false);
       if (roadOwner === k && k.s > k.sHold + 6 && k.obj.position.x < ROAD_X - 5.5) roadOwner = null;
