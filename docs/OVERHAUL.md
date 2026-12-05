@@ -2882,6 +2882,29 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
 
+## COTA support racing: F3, F2, GT3 and Le Mans (5 Dec 2026, branch claude/project-thread-cqf2ip)
+
+Michael: "make there be a gt3 paddock and a lemans paddock ... lemans at night ... also have f2 and f3". He chose the Le
+Mans flag at 7:50 AM Sunday with all cars in by 8:20 (F1 times unchanged), and a GT3 night race on Sunday night.
+
+- **Where**: a second pit lane, garages and paddock OUTSIDE the back straight (s 4200..5240 along the lap, lat 0..-300;
+  `cotalayout.SUPPORT`, `cotaseries.SUPPORT_PIT_BASE`, `SUPPORT_BAYS`). Garages by series F3, F2, GT3, Le Mans; transporters,
+  GT3 tents per make, Le Mans hospitality units, LMP2 marquee, arches, a big screen. Footbridge at s 5050 widened.
+  Teleport: "COTA GT3 & Le Mans Paddock". Keep other builds out of that area.
+- **Cars**: roadcar.js types `gt3` and `lmp2` (plus existing `hypercar`); f1car.js eras `f2`/`f3` and a `lod` option.
+  Each support car has a full model (within 75 m) and a lod model.
+- **Racing**: cotarace.js generalised (classes with speed factor k, entries, left-side pit lanes, timed races, endurance
+  stops, inAtFinish). New cotaseries.js (entries), cotasupport.js (buildings, cars, makeSupportRaces), timetable
+  `SUPPORT_SCHEDULE` in cotaweekend.js: something every day and Le Mans practice/hyperpole Friday night, Le Mans race
+  Saturday ~7:15 PM to the flag ~7:40-7:50 AM Sunday. Support sessions only start when the F1 cars are all in.
+  Fri -> Sat -> Sun -> Fri already cycles (days % 3), so every game day has racing.
+- **Fix**: the COTA hills used the old (pre-move) points, so most of the track floated up to 26 m in the air. world.js now
+  shapes the hills from `cotalayout.lapNear` and applies them again at the end of heightRaw.
+- Tested: node dev/test-cotarace.mjs, test-cotaweekend.mjs, new test-cotasupport.mjs (3 game days) all pass; overlap
+  check 0, no page errors; in-game pictures of the paddock and a parked F3 car.
+- Not done / known: Le Mans flag falls ~7:40-7:50; at 8:20 up to ~4 cars still on the garage path are put away by hand.
+  Only the F3 car was looked at close up in game; GT3/hypercar/LMP2 models were built but not pictured in game.
+
 
 ### Secret Agent job: Gadget Lab, five levels, gadgets, the Glitch Gang (5 Dec 2026)
 
@@ -2978,6 +3001,36 @@ sell show up properly on the shelves at home.
   train was not opened in a test (it uses the same model as the shelf); each X look-at of a train builds a fresh model and
   does not free its geometry afterwards (small leak per look). The weather's falling snow shows inside the room
   (as it did before). Galveston's Terminal A room still has the old N-scale table. The trains are full detail (not lod).
+## Walmart Houston, Target Austin, die-casts, monster truck stand, gingerbread kits (5 Dec 2026)
+
+- **Asked (Michael, from Jack):** a Walmart with lots of things in Houston and a Target in Austin; ship and GT3
+  die-casts at both and online; monster truck die-casts at the monster truck show and Walmart; gingerbread house
+  and train kits at Target that you build at home, E for each step, then pick 1 of 6 decorations.
+- **src/bigbox.js:** one shared big-box builder (`buildBigBoxStores`). Walmart Supercenter at x 2594..2642,
+  z 1277..1335 (front east, car park to x 2694); Target at x 1800..1842, z 196..268 (front west, car park from
+  x 1748), each on its own levelled lot (route.js FIELD_LEVELS 'walmart', 'target'). Car park with bays, lamps,
+  cart corrals and parked cars; glass vestibules; numbered aisles with department banners; coolers; a bikes and
+  TVs platform; checkout lanes (Walmart 7, Target 12) that pay with Apple Pay; customer service; Starbucks at
+  Target. Products are baked into one mesh per material and filled only within 260 m (shown within 190 m).
+  Hook `TCNM.bigBoxFx` (byId.walmart/target: facings(), lanes; near(x, z); checkClear()).
+- **src/bigboxgoods.js:** what they sell, through `extendShop` (stores 'walmart_houston', 'target_austin'): about
+  670 facings each of real-brand groceries, snacks, toys, LEGO, electronics, sports, clothes, home and school,
+  Target's Holiday aisle; 18 ship die-casts, 14 GT3 die-casts, 11 monster trucks (1:24, and 1:64 for the Monster
+  Jam ones). One 4096 label atlas for all the boxes. `ONLINE_DIECASTS` goes into the Four Seasons Orders app
+  (fourseasons.js `addOnlineItems`), charged as Walmart.com or Target.com and delivered to the mail room.
+- **src/monsterstand.js:** Monster Truck Merch stand just outside the arena's ring railway (x 2930..2942,
+  z 1170..1178, open to the north): the 11 trucks, tees, a cap, foam finger, ear defenders.
+- **src/gingerbread.js:** Target's Gingerbread House Kit and Train Kit. At any home with display shelves, E starts
+  the build (the kit is used up), E for each of 8 steps, then 1-6 picks Candy Canes, Gumdrops, Snowy Icing,
+  Peppermints, Rainbow Sprinkles or Fairy Lights. The finished house or train (`ginger_<kind>_<deco>`) goes to the
+  backpack and onto the shelves like anything else. Progress saved in localStorage `tcnm_ginger`; Esc stops and
+  keeps your place. Hook `TCNM.gingerFx`.
+- **Tested headless:** bought the house kit at Target with E, paid at a lane with Apple Pay, built it at Jack's
+  Collection, picked Snowy Icing, unpacked it onto the shelves; ordered a Porsche 911 GT3 R 1:18 online (in the
+  Orders list). Pictures of both stores and the stand. `node dev/overlap-check.mjs`: 0 solids, rails, roads,
+  airports, page errors.
+- **Not tested:** frame rate on a real graphics card inside the stores; the 1:64 trucks' look up close; walking
+  the full car park by hand.
 
 ## Jack's Collection Mansion: rooms for everything you buy, and an F1 Hall with a car lift (5 Dec 2026)
 

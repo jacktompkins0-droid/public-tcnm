@@ -78,6 +78,7 @@ export function buildCircuitExtras(group, o) {
       if (rmin < 1e8) d = Math.min(d, Math.max(19, rmin * 0.72));
       if (side < 0 && inArc(s, sA(-470), sA(60))) d = 22;                                  // the main grandstand
       if (side > 0 && inArc(s, pit.in0 - 40, pit.out1 + 30)) d = 42;                      // round the pit lane
+      if (side < 0 && o.pit2 && inArc(s, o.pit2.in0 - 40, o.pit2.out1 + 30)) d = 42;      // round the support pit lane on the back straight (cotasupport.js)
       raw[i] = d;
     }
     const sm = new Float64Array(N);                                     // smoothed (a moving minimum, then an average)
@@ -89,6 +90,7 @@ export function buildCircuitExtras(group, o) {
   const skipFence = (side, i) => {
     const s = i * ds;
     if (side > 0 && inArc(s, sA(o.garage.a0 + 1), sA(o.garage.a1 - 1))) return true;          // the garages are the wall here
+    if (side < 0 && o.garage2 && inArc(s, o.garage2.s0 + 1, o.garage2.s1 - 1)) return true;   // the support garages too
     const [x, z] = fenceAt(side, i);
     return nearTrack(x, z, s, 120) < 19;                                // it would stand on (or right by) another part of the track
   };
@@ -152,6 +154,7 @@ export function buildCircuitExtras(group, o) {
     posts.matrixAutoUpdate = false; group.add(posts);
     // where the fence meets the garage building's ends, close the gap
     for (const a of [o.garage.a0, o.garage.a1]) { const [x, z] = A(a, 42.5); addBlocker(x, z, o.YAW, 2.6, 0.5, o.trackY(a) + WALL_H + MESH_H); fences.blockers++; }
+    if (o.garage2) for (const s of [o.garage2.s0, o.garage2.s1]) { const f = frame(s); addBlocker(f.x - f.nx * 42.5, f.z - f.nz * 42.5, Math.atan2(f.tx, f.tz), 2.6, 0.5, f.y + WALL_H + MESH_H); fences.blockers++; }
   }
 
   const footprints = [];          // [x, z, radius] of what stands beside the track, for the check
