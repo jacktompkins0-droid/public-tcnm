@@ -61,8 +61,9 @@ if (!has('quick')) {
   const out = path.join(here, 'bugbot', 'smoke-result.json');
   try { fs.rmSync(out); } catch (e) {}
   const smoke = arg('only') ? (() => { const f = path.join(here, 'bugbot', '.smoke-only.js'); fs.writeFileSync(f, `window.__bugbotOnly = ${JSON.stringify(arg('only'))};\n` + fs.readFileSync(path.join(here, 'bugbot', 'smoke.js'), 'utf8')); return f; })() : path.join(here, 'bugbot', 'smoke.js');
-  const r = spawnSync(process.execPath, [path.join(here, 'peek.mjs'), smoke, '--out', out], { cwd: root, encoding: 'utf8', timeout: 40 * 60 * 1000, stdio: ['ignore', 'pipe', 'inherit'] });
+  const r = spawnSync(process.execPath, [path.join(here, 'peek.mjs'), smoke, '--out', out], { cwd: root, encoding: 'utf8', timeout: 40 * 60 * 1000, stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, PEEK_LOG: '[bugbot]' } });
   if (!fs.existsSync(out)) add([{ check: 'game', file: 'index.html', line: 0, level: 'bug', msg: `the game did not load headless (exit ${r.status})` }]);
+  else if (/crashed/.test(fs.readFileSync(out, 'utf8'))) add([{ check: 'game', file: 'page', line: 0, level: 'bug', msg: 'the page crashed during the visit (see the [bugbot] lines above for the last place and JS heap)' }]);
   else {
     const res = JSON.parse(fs.readFileSync(out, 'utf8'));
     for (const e of res.pageErrors || []) add([{ check: 'game', file: 'page', line: 0, level: 'bug', msg: 'page error: ' + String(e).slice(0, 300) }]);

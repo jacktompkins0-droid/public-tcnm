@@ -106,7 +106,11 @@ export function connect(url) {
         const p = pending.get(msg.id); pending.delete(msg.id);
         if (!p) return;
         if (msg.error) p.rej(new Error(p.method + ': ' + msg.error.message)); else p.res(msg.result);
-      } else if (handlers.has(msg.method)) for (const fn of handlers.get(msg.method)) fn(msg.params);
+      } else {
+        // a crashed page (often out of memory) never answers: fail every waiting call instead of hanging for ever
+        if (msg.method === 'Inspector.targetCrashed') { for (const p of pending.values()) p.rej(new Error(p.method + ': the page crashed (out of memory?)')); pending.clear(); }
+        if (handlers.has(msg.method)) for (const fn of handlers.get(msg.method)) fn(msg.params);
+      }
     };
   });
 }

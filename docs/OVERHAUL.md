@@ -2977,6 +2977,12 @@ safe fixes went in.
   are effects and game luck, not layout, so the world still loads the same; the bot lists them as warnings.
   `src/multiplayer.js` must keep its real random (room codes, player ids). Keys E, W, S, X and others are read in several
   files; each is guarded by its own mode, listed as warnings.
+- **Memory, found on the newest main (with PRs #78 to #85):** visiting every teleport place one after another in one
+  session, the headless page grew from 2.5 GB of JS heap at the start to about 3.4 GB and the tab was killed for memory
+  (5.5 GB) at the Walmart in Houston. The Walmart on its own is fine (heap 2.5 to 3.0 GB). So places that were built stay
+  in memory after you leave; nothing was changed here (speed and memory work belongs to the speed thread, which had
+  closed). The bot now notices a crashed page (Inspector.targetCrashed in dev/perf/cdp.mjs) instead of hanging, and logs
+  the JS heap at every step.
 - **Not tested:** multiplayer rooms with two players, touch controls, a real graphics card.
 ### Working model railways and model airports at the four mainland airports (5 Dec 2026)
 

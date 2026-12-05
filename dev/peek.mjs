@@ -25,13 +25,13 @@ try {
   for (let i = 0; i < 100 && !list; i++) { await sleep(200); try { list = await (await fetch(`http://127.0.0.1:${DEBUG}/json/list`)).json(); } catch (e) {} }
   const t = list && list.find((x) => x.type === 'page');
   const page = await connect(t.webSocketDebuggerUrl);
-  await page.send('Page.enable'); await page.send('Runtime.enable'); await page.send('Fetch.enable', { patterns: [{ urlPattern: 'https://www.gstatic.com/*' }] });
+  await page.send('Page.enable'); await page.send('Runtime.enable'); await page.send('Inspector.enable').catch(() => {}); await page.send('Fetch.enable', { patterns: [{ urlPattern: 'https://www.gstatic.com/*' }] });
   const FB = ['initializeApp', 'getDatabase', 'ref', 'set', 'get', 'onValue', 'push', 'update', 'remove', 'onDisconnect', 'serverTimestamp', 'runTransaction', 'off', 'query', 'orderByChild', 'limitToLast', 'onChildAdded', 'onChildRemoved', 'onChildChanged', 'child', 'goOffline', 'goOnline']
     .map((n) => `export const ${n} = (...a) => (${JSON.stringify(n)} === 'get' || ${JSON.stringify(n)} === 'set' || ${JSON.stringify(n)} === 'update' || ${JSON.stringify(n)} === 'remove' || ${JSON.stringify(n)} === 'runTransaction' ? Promise.resolve({ val: () => null, exists: () => false }) : (${JSON.stringify(n)}.startsWith('on') ? () => {} : { remove() {}, set() {}, key: 'k' }));`).join('\n');
   page.on('Fetch.requestPaused', (p) => page.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript' }, { name: 'Access-Control-Allow-Origin', value: '*' }], body: Buffer.from(FB).toString('base64') }).catch(() => {}));
   const errors = [];
   page.on('Runtime.exceptionThrown', (p) => errors.push(p.exceptionDetails.exception?.description || p.exceptionDetails.text));
-  page.on('Runtime.consoleAPICalled', (p) => { if (process.env.PEEK_LOG) console.error('[page]', p.args.map((a) => a.value ?? a.description).join(' ')); });
+  page.on('Runtime.consoleAPICalled', (p) => { if (!process.env.PEEK_LOG) return; const t = p.args.map((a) => a.value ?? a.description).join(' '); if (process.env.PEEK_LOG === '1' || t.includes(process.env.PEEK_LOG)) console.error('[page]', t); });
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__tcnmTrace = true;' });
   for (let i = 0; i < 100; i++) { try { if ((await fetch(`http://127.0.0.1:${PORT}/index.html`)).ok) break; } catch (e) {} await sleep(200); }
   log('loading the game');

@@ -9,8 +9,10 @@ window.addEventListener('error', (e) => errors.push('error: ' + (e.error && e.er
 window.addEventListener('unhandledrejection', (e) => errors.push('promise: ' + String(e.reason && e.reason.stack || e.reason).slice(0, 400)));
 const tick = (n = 4, render = false) => { window.__tcnmDt = 1 / 30; window.__tcnmNoRender = !render; for (let i = 0; i < n; i++) { T.scene.updateMatrixWorld(true); T.step(); } window.__tcnmNoRender = false; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const mb = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0;
 async function check(what, fn) {
   const before = errors.length;
+  console.log('[bugbot] ' + what + ' · JS heap ' + mb() + ' MB');
   try { const r = await fn(); steps.push({ what, ok: errors.length === before, note: r === undefined ? undefined : r, err: errors.slice(before) }); }
   catch (e) { steps.push({ what, ok: false, err: [String(e && e.stack || e).slice(0, 500), ...errors.slice(before)] }); }
 }
