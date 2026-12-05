@@ -722,7 +722,13 @@ const clamp01 = (v) => (v > 1 ? 1 : (v > 0 ? v : 0));
 export function setJob(job) {
   if (!jobEl) return;
   if (job) {
-    if (job.spy) {
+    if (job.html) {
+      // a banner that brings its own markup (the Secret Agent job, agentjob.js)
+      jobEl.innerHTML = job.html;
+      jobEl.style.display = 'block';
+      jobEl.style.background = job.danger ? 'rgba(48,12,16,0.9)' : 'rgba(12,20,40,0.88)';
+      jobEl.style.borderColor = job.danger ? 'rgba(255,107,94,0.75)' : 'rgba(61,224,255,0.55)';
+    } else if (job.spy) {
       // multi-part spy dossier: which part you're on, the tracker, the clock,
       // the alarm strikes you have left, plus live detection / upload meters
       const arrow = job.arrow || '↑';
