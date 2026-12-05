@@ -190,6 +190,9 @@ All in `src/world.js`.
    (call `TCNM.scene.updateMatrixWorld(true)` before each step when using it), `TCNM.ROSTER` is every
    train (build each one to prove none breaks), `TCNM.cotaFx.checkClear()` lists overlapping buildings.
 4. Pure logic (the race, the railroad dispatcher) is tested with node, with no browser.
+   `node dev/overlap-check.mjs` loads the whole game headless and lists things standing inside each
+   other, buildings on track, roads through buildings and airports too close. Run it after you add or
+   move anything solid; put an overlap that is meant in `dev/overlap/allow.json` with the reason.
 5. Write the result at the end of `docs/OVERHAUL.md`: what was built, what was tested, what was not,
    and what is known to be wrong.
 

@@ -9,7 +9,7 @@ import { buildDsTowns } from './dstowns.js';
 import * as K from './gfx/oldwest.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { makeWaterMaterial, riverFlowMaterial, addRiverFlow } from './gfx/water.js';
-import { heightAt, meshHeightAt, addBlocker, addWalkable, resolveBlockers, addInterior, addTerrainHole } from './world.js';
+import { heightAt, meshHeightAt, addBlocker, addWalkable, resolveBlockers, addInterior, addTerrainHole, railsNear, BLOCKERS } from './world.js';
 import { buildDsMineRide } from './dsmine.js';
 
 const CRUISE = 11.5;
@@ -56,6 +56,15 @@ function people(scene, x, z, yaw) {
   scene.add(g);
 }
 
+function treeSpotFree(x, z) {
+  if (railsNear(x, z, 3.4).length) return false;
+  for (const b of BLOCKERS) {
+    const dx = x - b.cx, dz = z - b.cz;
+    if (Math.abs(dx * b.cos - dz * b.sin) <= b.halfW + 1 && Math.abs(dx * b.sin + dz * b.cos) <= b.halfL + 1) return false;
+  }
+  return true;
+}
+
 function trail(scene, pts) {
   const trees = [];
   const geo = new THREE.ConeGeometry(1.1, 4.2, 6);
@@ -70,8 +79,11 @@ function trail(scene, pts) {
     const px = -dz / L, pz = dx / L;
     const y = heightAt(p[0], p[1]);
     for (const s of [-1, 1]) {
+      // (5 Dec 2026) a trail tree never stands on a track or inside a building: it steps further out, or is left out
+      const off = [1.7, 3.6, 5.5].find((o) => treeSpotFree(p[0] + px * o * s, p[1] + pz * o * s));
+      if (off === undefined) continue;
       const tree = new THREE.Mesh(geo, mat);
-      tree.position.set(p[0] + px * 1.7 * s, y + 2.4, p[1] + pz * 1.7 * s);
+      tree.position.set(p[0] + px * off * s, y + 2.4, p[1] + pz * off * s);
       scene.add(tree);
       const tr = new THREE.Mesh(trunk, tmat);
       tr.position.set(tree.position.x, y + 0.7, tree.position.z);
@@ -409,7 +421,7 @@ function buildDurangoTown(scene, frame, ctx) {
   // the big hotel at the head of the avenue: red brick, white trim, three floors
   { const F = TF(0, 200 + 2, 0); footing(F, 18, 13); K.brickBlock(TS, F, { w: 18, d: 13, floors: 3, sign: 'HOTEL', shop: 'DINING ROOM · PARLOR', seed: 99, pal: { body: 0x9c3b30, trim: 0xf0ebe0, accent: 0x2f3a33 } }); }
   // houses on the back streets
-  [62, 90, 118, 146, 168].forEach((out, i) => { const F = TF(-30, out, 1); footing(F, 5.6, 7); K.cabin(TS, F, { w: 5.6, d: 7, kind: 'clap', pal: K.PALETTES[(i + 1) % K.PALETTES.length], seed: 70 + i, porch: true, h: 2.8 }); });
+  [62, 90, 118, 146, 168].forEach((out, i) => { const F = TF(-32.5, out, 1);   /* 2.5 m back: the Silverton line runs along this street */ footing(F, 5.6, 7); K.cabin(TS, F, { w: 5.6, d: 7, kind: 'clap', pal: K.PALETTES[(i + 1) % K.PALETTES.length], seed: 70 + i, porch: true, h: 2.8 }); });
   [64, 98, 174].forEach((out, i) => { const F = TF(40, out, -1); footing(F, 5.4, 6.6); K.cabin(TS, F, { w: 5.4, d: 6.6, kind: i % 2 ? 'batten' : 'clap', pal: K.PALETTES[(i + 4) % K.PALETTES.length], seed: 80 + i, porch: i !== 1, h: 2.8 }); });
   // street lamps, hitching rails, a wagon or two
   for (const out of [50, 86, 122, 158]) for (const a of [-6.4, 6.4]) { const p = at(a, out); K.lampPost(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, 0), 0, 0); }

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { buildJetBridge } from './gfx/jetbridge.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { traced } from './world.js';
 import { sign, between } from './terminal.js';
 import { buildStore } from './shop.js';
 import { buildTrainLayout, buildPlaneLayout, buildRcTrack } from './storeextras.js';
@@ -29,7 +30,7 @@ export function buildConcourse(o) {
   const parts = [], glass = [], lights = [], dark = [], ceil = [];
   const P = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => parts.push({ geo, color, x, y, z, ry, rx, rz });
   const box = (w, h, d, color, x, y, z, ry = 0) => P(B(w, h, d), color, x, y, z, ry);
-  const blockers = [], walkables = [], spots = { gateDoors: [], amenities: [] };
+  const blockers = traced(), walkables = traced(), spots = { gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (X0 + X1) / 2, W = X1 - X0;
   const RH = (x) => 8.6 + 1.5 * Math.sin(Math.PI * (x - X0 + 4) / (W + 8));           // a low white vault

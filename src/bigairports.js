@@ -10,7 +10,7 @@
 // per static object.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS, WALKABLES, INTERIORS } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS, WALKABLES, INTERIORS, nextSrc } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
@@ -489,9 +489,9 @@ export function buildPublicAirports(scene, hubs) {
       term.group.rotation.y = yaw;
       scene.add(term.group);
       const place = (o2) => {                       // put a built thing's collision into the world (its lists are in the airport's frame)
-        for (const b of o2.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top, b.bot == null ? undefined : gy + b.bot); b.ref = BLOCKERS[BLOCKERS.length - 1]; }
-        for (const w of o2.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
-        for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
+        for (const b of o2.blockers) { const [bx, bz] = W(b.x, b.z); nextSrc(b.src); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top, b.bot == null ? undefined : gy + b.bot); b.ref = BLOCKERS[BLOCKERS.length - 1]; }
+        for (const w of o2.walkables) { const [wx, wz] = W(w.x, w.z); nextSrc(w.src); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+        for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); nextSrc(z.src); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
       };
       place(term);
       // the jet bridges: walk floors, ceilings (for the camera) and walls into the world; they follow each cab up or down

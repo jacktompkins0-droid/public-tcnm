@@ -288,7 +288,7 @@ function buildCarrierMesh() {
   // mast / radar
   parts.push({ geo: B(0.35, 8.5, 0.35), color: 0x8a9098, x: ix, y: 27.5, z: 6 });
   parts.push({ geo: B(3.2, 0.25, 0.25), color: 0x8a9098, x: ix, y: 31.2, z: 6 });
-  parts.push({ geo: CYL(1.1, 0.6, 10), color: WHITE, x: ix, y: 31.5, z: 6 });
+  parts.push({ geo: CYL(1.1, 1.1, 0.6, 16), color: WHITE, x: ix, y: 31.5, z: 6 });   // the radar dome (its height and segments were swapped: it was a 10 m cone on the mast)
   parts.push({ geo: B(2.4, 1.8, 2.4), color: 0x4a5058, x: ix, y: 24.5, z: 2 }); // funnel block
   parts.push({ geo: B(2.0, 0.4, 2.0), color: 0x2a2e34, x: ix, y: 25.5, z: 2 });
   // hull number board

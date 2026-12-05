@@ -425,13 +425,15 @@ function buildStrand(scene) {
   // a row of charming 2–3 story iron-front buildings
   const defs = [
     { x: 2628, w: 22, floors: 3, wall: 0xb2503e, trim: 0xf2ead2 }, // brick red
-    { x: 2660, w: 20, floors: 2, wall: 0xe6d9b8, trim: 0xb2503e }, // cream
-    { x: 2690, w: 22, floors: 3, wall: 0x6f8f6a, trim: 0xf2ead2 }, // sage green
+    { x: 2699, w: 22, floors: 3, wall: 0x6f8f6a, trim: 0xf2ead2 }, // sage green (9 m east of where it was: the trolley skimmed its back corner)
     { x: 2722, w: 20, floors: 2, wall: 0xcf9f5a, trim: 0x7a4b2e }, // ochre
     { x: 2754, w: 24, floors: 3, wall: 0x9c5a4a, trim: 0xe6d9b8 }, // terracotta
-    { x: 2788, w: 20, floors: 2, wall: 0xd8c7a0, trim: 0x6f8f6a }, // tan
+    { x: 2791, w: 20, floors: 2, wall: 0xd8c7a0, trim: 0x6f8f6a }, // tan (3 m east of where it was: connector-3 passes its west end)
     { x: 2820, w: 22, floors: 3, wall: 0x7a8fa6, trim: 0xf2ead2 }, // slate blue
     { x: 2852, w: 20, floors: 2, wall: 0xc06a45, trim: 0xe6d9b8 }, // rust
+    // (5 Dec 2026: the cream one stood at x 2660, right where the trolley loop turns: the tram ran through it. Moved to the
+    //  east end of the row, clear of the loop's other turn.)
+    { x: 2875, w: 18, floors: 2, wall: 0xe6d9b8, trim: 0xb2503e }, // cream
   ];
   for (const d of defs) {
     const g = heightAt(d.x, zFront - 6);

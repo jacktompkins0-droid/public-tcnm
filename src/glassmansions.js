@@ -31,7 +31,7 @@ const WATER_MAT = makeWaterMaterial({ color: 0x2a8fb0, opacity: 0.88, scale: 3, 
 // Offsets sit ~80–150 m off each airport center so villas never sit on the
 // asphalt (runways were relocated 2026-08 to clear tracks / other airports).
 const SITES = [
-  { name: 'San Antonio Glass House',   x: 100,   z: 850,   yaw: 0.4 },
+  { name: 'San Antonio Glass House',   x: 96,    z: 874,   yaw: 0.4 },   // (was 100, 850: on the highway)
   { name: 'Austin Sky Villa',          x: 2520,  z: 420,   yaw: -0.5 },
   { name: 'Bandera Glass Estate',      x: 1050,  z: -310,  yaw: 0.2 },   // (was 1100, -280: on the Lone Star Farm spur)
   { name: 'Sandy Pier Glass House',    x: 2350,  z: 100,   yaw: 1.0 },

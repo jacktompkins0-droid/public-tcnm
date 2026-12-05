@@ -1095,7 +1095,9 @@ ttTable.posAt(ttTable.L - 16, _v1);
 ttTable.tanAt(ttTable.L - 16, _v2);
 const turntableFx = buildTurntable(scene, { x: _v1.x, z: _v1.z, deckY: _v1.y + 0.05 });
 turntableFx.setAngle(Math.atan2(-_v2.z, _v2.x)); // line the bridge rails up with the lead
-const roundhouseFx = buildRoundhouse(scene, { x: _v1.x - 33, z: _v1.z, yaw: Math.PI / 2 });
+// (5 Dec 2026) the roundhouse fans out from the turntable's centre, on the far side from the lead, doors toward the pit.
+// It used to sit 33 m west and face the other way, which put its back wall and roof across the pit and the lead.
+const roundhouseFx = buildRoundhouse(scene, { x: _v1.x, z: _v1.z, yaw: Math.atan2(_v2.x, _v2.z) });
 // the roundhouse, dressed as the TCNM Railway Museum (exhibits parked below)
 const museumFx = buildMuseum(scene, { roundhouse: roundhouseFx, turntable: turntableFx });
 

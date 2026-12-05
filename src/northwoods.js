@@ -274,7 +274,7 @@ function buildCamp(scene) {
   scene.add(glow);
   // big log stacks + axe stumps
   logStack(parts, -155, -1330, 0.6, 6);
-  logStack(parts, -190, -1340, 1.0, 5);
+  logStack(parts, -190, -1336, 1.0, 5);   // 4 m back from yard track 7
   axeStump(parts, -120, -1318, 0.4);
   axeStump(parts, -95, -1342, 2.2);
   // tall A-frame log crane, boom reaching toward the rail side (still 37m clear)

@@ -10,7 +10,7 @@
 // about fifteen meshes however many buildings it holds.
 import * as THREE from 'three';
 import { mulberry32, clamp } from './util.js';
-import { SITES, AUSTIN_GRID, AIRPORTS } from './route.js';
+import { SITES, AUSTIN_GRID, AIRPORTS, ROADS } from './route.js';
 import { addBlocker, railsNear } from './world.js';
 import { CityBatch, SIGN_COUNT } from './gfx/city.js';
 import { broadleafGeometry, broadleafGeometryLow, treeField } from './gfx/trees.js';
@@ -65,6 +65,25 @@ function railGap(x, z, R = 16) {
   return best;
 }
 // is every part of this rectangle at least `gap` from the nearest track centre line?
+// (5 Dec 2026) a lot must also keep off the country roads that run through town (the highway on West Avenue ran
+// through a building at x 1458): no part of it within `gap` of a road's centre line. City streets are the grid itself.
+function clearOfRoads(x0, z0, x1, z1, gap) {
+  for (const road of ROADS) {
+    if (road.city) continue;
+    const P = road.points;
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
+      if (Math.max(a[0], b[0]) < x0 - gap || Math.min(a[0], b[0]) > x1 + gap || Math.max(a[1], b[1]) < z0 - gap || Math.min(a[1], b[1]) > z1 + gap) continue;
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      for (let d = 0; d <= L; d += 2) {
+        const x = a[0] + (b[0] - a[0]) * d / L, z = a[1] + (b[1] - a[1]) * d / L;
+        const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1);
+        if (Math.hypot(dx, dz) < gap) return false;
+      }
+    }
+  }
+  return true;
+}
 function clearOfRails(x0, z0, x1, z1, gap) {
   const nx = Math.max(1, Math.ceil((x1 - x0) / 3)), nz = Math.max(1, Math.ceil((z1 - z0) / 3));
   for (let i = 0; i <= nx; i++) {
@@ -651,6 +670,7 @@ export function buildAustin(group) {
       const w = lot.x1 - lot.x0, d = lot.z1 - lot.z0, cx = (lot.x0 + lot.x1) / 2, cz = (lot.z0 + lot.z1) / 2;
       const bad = w < 7 || d < 7
         || !clearOfRails(lot.x0, lot.z0, lot.x1, lot.z1, 5.3)
+        || !clearOfRoads(lot.x0, lot.z0, lot.x1, lot.z1, 6)
         || nearAirfield(lot.x0, lot.z0) || nearAirfield(lot.x1, lot.z0) || nearAirfield(lot.x0, lot.z1) || nearAirfield(lot.x1, lot.z1);
       if (bad) {
         // an empty lot: a little car park

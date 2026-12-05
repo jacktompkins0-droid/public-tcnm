@@ -254,7 +254,7 @@ export function buildSkiResort(scene) {
   buildCabin(scene, -2770, 132, 2.2, 0x6b4a2f);
   buildCabin(scene, -2822, 122, -0.4, 0x5e4530);
   buildCabin(scene, -2836, 168, 1.2, 0x7a563a);
-  buildCabin(scene, -2824, 200, 2.6, 0x6b4a2f);
+  buildCabin(scene, -2825.5, 198, 2.6, 0x6b4a2f);   // 2.5 m back from the summit line
   buildCocoaStand(scene, -2790, 158, -2.2);
 
   // carved SNOWRIDGE sign on two posts, facing the passing rail line

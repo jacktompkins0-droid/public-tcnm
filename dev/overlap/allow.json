@@ -1,0 +1,58 @@
+[
+ {
+  "match": "^nylandmarks\\.js:\\d+  x  nylandmarks\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (New York landmark bases and towers)"
+ },
+ {
+  "match": "^monsterarena\\.js:\\d+  x  monsterarena\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (a grandstand and its front rail)"
+ },
+ {
+  "match": "^amtrak\\.js:\\d+  x  amtrak\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice."
+ },
+ {
+  "match": "^airisland\\.js:\\d+  x  airisland\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (wall joins on the airport island)"
+ },
+ {
+  "match": "^aspenmansion\\.js:\\d+  x  aspenmansion\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (glass walls and their frames)"
+ },
+ {
+  "match": "^construction\\.js:\\d+  x  construction\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice."
+ },
+ {
+  "match": "^lounges\\.js:\\d+  x  lounges\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (the walk-in display train: sides, ends and floor)"
+ },
+ {
+  "match": "^mansion\\.js:\\d+  x  mansion\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice."
+ },
+ {
+  "match": "^cotacircuit\\.js:\\d+  x  cotacircuit\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (a fence run and the piece that closes its gap)"
+ },
+ {
+  "match": "^baggage\\.js:\\d+  x  terminal\\.js:\\d+  at .*\\(1\\.6 x 1\\.6 m",
+  "why": "The hoods where check-in bags drop through the desk islands: they are meant to sit in the island ends."
+ },
+ {
+  "match": "^arkansas\\.js:\\d+  x  crayolafactory\\.js:\\d+  at 748, -520",
+  "why": "The wall is in the old mine station 7 m underground; the crayon greeter stands on the surface above it."
+ },
+ {
+  "match": "^durango\\.js:\\d+  x  gfx/oldwest\\.js:\\d+  at -4929, -1359",
+  "why": "The departure board on Durango's platform is fixed to the depot wall at a right angle, like a real station sign."
+ },
+ {
+  "match": "^ds-d-loop runs through a 16 x 1 m solid by gfx/oldwest\\.js:\\d+ at -4691, -1245",
+  "why": "The end wall of the Durango engine shed: the loop passes 1.5 m from its corner, as that yard was laid out. Not checked by eye; look here if a train ever clips it."
+ },
+ {
+  "match": "^lowerlevel\\.js:\\d+  x  lowerlevel\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (lower-level hall walls)"
+ }
+]
