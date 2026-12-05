@@ -774,9 +774,6 @@ export const AIRPORTS = [
 // inside the box and fading out over `fade` metres. Aspen's box stops 30 m short of the railway on the hill behind
 // the hangar, so that line keeps its own ground.
 export const FIELD_LEVELS = [
-  // Austin–Bergstrom: the plaza across the curb road, over the Lower Level's shops (lowerlevel.js). The airfield's own level
-  // stops at the road and the land fell 5 to 10 m past it, which would have opened the hall's roof to the sky.
-  { id: 'austin_plaza', x: 3500.45, z: 1136.5, yaw: -1.57, y: 1.98, x0: -43, x1: 46, z0: -50, z1: 50, fade: 36 },   // (centred on the plaza: fieldLevelBlend looks only 420 m out)
   { id: 'aspen', x: -540, z: 2140, yaw: 0, y: 16, x0: -40, x1: 200, z0: -190, z1: 190, fade: 28 },
   // Telluride Mesa Strip: a gently domed mesa top (86 to 109 m) made level at 103
   { id: 'telluride', x: -4760, z: -1620, yaw: 1.2, y: 103, x0: -40, x1: 210, z0: -200, z1: 200, fade: 30 },

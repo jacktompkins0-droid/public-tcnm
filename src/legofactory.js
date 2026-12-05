@@ -15,7 +15,10 @@ import {
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const C = (r, h, seg = 10) => new THREE.CylinderGeometry(r, r, h, seg);
 
-const HX = 480, HZ = -380;             // factory pad center
+// (5 Dec 2026: moved 14 m east from x 480. The 'woods' main line runs past here from (512, -312) to (465, -430); at 480 the
+//  hall's west end stood on it and the factory siding crossed it on the level to a bumper at x 412, with no diamond.
+//  Now the hall, pad, siding and yard are all east of the main line.)
+const HX = 494, HZ = -380;             // factory pad center
 const RED = 0xc8102e, YELLOW = 0xf2c12e, BLUE = 0x0055bf, GREEN = 0x00852b;
 const WHITE = 0xf4f4f6, DARK = 0x2a2a2e, LGRAY = 0x9aa0a8;
 
@@ -73,7 +76,7 @@ function buildHall(scene) {
   const g = heightAt(HX, HZ);
   const parts = [];
   // flat pad under the works
-  parts.push({ geo: B(48, 0.5, 36), color: 0xb8b0a0, x: HX, y: g + 0.2, z: HZ });
+  parts.push({ geo: B(40, 0.5, 34), color: 0xb8b0a0, x: HX + 4, y: g + 0.2, z: HZ + 1 });   // (kept 5 m off the main line on the west)
 
   // main hall: red walls, yellow belt, blue end blocks
   parts.push({ geo: B(28, 9, 18), color: RED, x: HX, y: g + 4.7, z: HZ });
@@ -219,8 +222,8 @@ function buildYard(scene, rng) {
   parts.push({ geo: B(0.22, 3.2, 0.22), color: 0x6e5340, x: HX + 3.5, y: gSign + 1.6, z: HZ + 28 });
   // loose brick crates
   for (let i = 0; i < 10; i++) {
-    const x = HX - 16 + (i % 5) * 2.2 + (rng() - 0.5);
-    const z = HZ + 14 + Math.floor(i / 5) * 2.4 + (rng() - 0.5);
+    const x = HX - 12 + (i % 5) * 2.2 + (rng() - 0.5);           // (behind the hall: in front of it they stood on the siding)
+    const z = HZ - 13 - Math.floor(i / 5) * 2.4 + (rng() - 0.5);
     const gg = heightAt(x, z);
     const col = LEGO_COLS[i % LEGO_COLS.length];
     const n = 1 + (i % 3);
@@ -244,15 +247,15 @@ function buildYard(scene, rng) {
 function buildSiding(scene) {
   const g = heightAt(HX, HZ);
   const y = g + 0.12;
-  // curves in from the main line (~[530,-260]) south-west to the factory face
+  // curves in from the main line (~[530,-260]) south-west to the factory face, ending at a bumper east of the woods line
   const pts = [
     [560, y, -255],
     [540, y, -290],
-    [520, y, -330],
-    [500, y, -355],
-    [470, y, -368],
-    [440, y, -368],
-    [415, y, -368],   // bumper
+    [522, y, -328],
+    [510, y, -352],
+    [500, y, -364],
+    [490, y, -368],
+    [482, y, -368],   // bumper
   ];
   const table = new OpenTrack(pts);
   scene.add(buildTrackMeshes(table, { closed: false }));
@@ -260,13 +263,14 @@ function buildSiding(scene) {
     { geo: B(2.4, 0.9, 0.7), color: YELLOW, y: 0.55 },
     { geo: B(2.4, 0.25, 0.72), color: RED, y: 1.0 },
   ]);
-  stop.position.set(412, g, -368);
+  stop.position.set(480, g, -368);
   scene.add(stop);
   // loading dock
-  const dock = staticMesh([{ geo: B(22, 1.0, 4.2), color: 0xc6c2b6, y: 0.5 }]);
-  dock.position.set(460, g, -375);
+  // loading dock, on the north side of the straight end of the siding (it stood half inside the hall's west wall)
+  const dock = staticMesh([{ geo: B(10, 1.0, 4.2), color: 0xc6c2b6, y: 0.5 }]);
+  dock.position.set(487, g, -364.1);
   scene.add(dock);
-  addWalkable(460, -375, 0, 11, 2.1, g + 1.0);
+  addWalkable(487, -364.1, 0, 5, 2.1, g + 1.0);
   return table;
 }
 
@@ -294,8 +298,8 @@ export function buildLegoFactory(scene) {
   buildParkedTrain(scene, siding);
 
   // greeters out front by the sign
-  const waveArm = minifig(scene, HX - 10, HZ + 30, 0, RED, true);
-  minifig(scene, HX + 10, HZ + 30, 0, BLUE, false);
+  const waveArm = minifig(scene, HX - 7, HZ + 30, 0, RED, true);
+  minifig(scene, HX + 8, HZ + 30, 0, BLUE, false);
 
   // colorful puffs from the brick stacks
   const smokers = stackTips.map((s) => {

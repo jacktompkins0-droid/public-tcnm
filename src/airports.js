@@ -16,6 +16,7 @@ import { makeRig, dressRig } from './gfx/human.js';
 import { buildLightPlane } from './gfx/lightplane.js';
 import { buildControllers } from './controllers.js';
 import { addNightWindow } from './nightlife.js';
+import { buildFieldService } from './fieldservice.js';
 
 // --- shared palette & helpers ------------------------------------------------
 const ASPHALT = 0x33343a;
@@ -532,6 +533,9 @@ export function buildAirports(scene, airports) {
   const props = [];   // { mesh, speed }
   const pilots = [];  // { mesh, baseY, phase } — gentle idle bob
   const amenities = []; // Press-E spots: LEGO store, vending, arcade, café
+  const services = [];  // the ground crew at each field: a refueller and a baggage tug (fieldservice.js)
+  const traffic = [];   // the ambient planes (makeTrafficPlane): the crews keep clear of them too
+  const allPlanes = () => { const out = traffic.slice(); for (const id in fleets) for (const g of fleets[id]) out.push(g); return out; };
 
   airports.forEach((ap, i) => {
     const S = ap.id === 'bandera' ? 3 : 4;
@@ -677,6 +681,8 @@ export function buildAirports(scene, airports) {
       start: (([x, z]) => ({ x, z }))(lw(ap.x, ap.z, yaw, 9 * S, 0)),      // where a plane you take stands: on the taxiway, clear of the one at the gate
     };
 
+    services.push(buildFieldService(scene, ap, gy, S, { slots, crew: { x: cwx, z: cwz }, jet: !!ap.jet, all: allPlanes }));
+
     // walk-in terminal with LEGO store, vending, arcade & café
     amenities.push(...buildAirportTerminal(scene, ap, gy, yaw));
 
@@ -766,9 +772,10 @@ export function buildAirports(scene, airports) {
 
   // idle props spin, windsocks swing and flutter — zero per-frame allocations
   let t = 0;
-  function update(dt) {
+  function update(dt, viewer) {
     t += dt;
     controllers.update(dt);
+    for (const sv of services) sv.update(dt, viewer);
     for (let i = 0; i < socks.length; i++) {
       const s = socks[i];
       s.mesh.rotation.y = s.base + Math.sin(t * 0.7 + s.phase) * 0.55 + Math.sin(t * 2.3 + s.phase * 2) * 0.08;
@@ -818,6 +825,7 @@ export function buildAirports(scene, airports) {
     if (spec.cruise) group.userData.cruise = spec.cruise;
     group.rotation.order = 'YXZ';
     scene.add(group);
+    traffic.push(group);
     if (prop) props.push({ mesh: prop, speed: 5 });
     if (built.props) for (const p of built.props) if (p !== prop) props.push({ mesh: p, speed: 5 });
     return group;
@@ -825,5 +833,5 @@ export function buildAirports(scene, airports) {
 
   const controllers = buildControllers(scene, airports);
   amenities.push(...controllers.getSpots());
-  return { byId, fleets, amenities, update, buyPlane, addBoughtPlanes, makeTrafficPlane, controllers };
+  return { byId, fleets, amenities, update, services, buyPlane, addBoughtPlanes, makeTrafficPlane, controllers };
 }

@@ -22,7 +22,7 @@ const HALF = Math.PI / 2;
 
 // ---- materials: the cabin is lit from inside (its own glow, so it is never a black tube at night or in shade) ----
 let MAT = null, LMAT = null, TMAT = null;
-function cabinMat() {
+export function cabinMat() {
   if (MAT) return MAT;
   MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0.02 });
   MAT.onBeforeCompile = (sh) => {

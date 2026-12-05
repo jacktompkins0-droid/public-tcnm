@@ -10,6 +10,7 @@
 //
 // Floors: the engine stands you on the HIGHEST walkable under you, so nothing walkable is stacked.
 import * as THREE from 'three';
+import { buildTubeTunnel } from './gfx/tubetunnel.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker, addTerrainHole } from './world.js';
 import { DS_POINTS, AIRPORTS } from './route.js';
@@ -102,35 +103,13 @@ export function buildJackSubway(scene) {
   const solid = [], glow = [];
   const box = (s, off, y, w, h, d, color, list = solid) => { const [x, z] = P(s, off); list.push({ geo: BX(w, h, d), color, x, y, z, ry: YAW }); };
 
-  // ---- the tunnel: a ribbed tube drawn from the inside ----
-  {
-    const tex = textTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#141418'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 60; i++) { g.strokeStyle = `rgba(255,255,255,${0.02 + (i % 5) * 0.012})`; g.beginPath(); g.moveTo((i * 53) % w, 0); g.lineTo((i * 97 + 40) % w, h); g.stroke(); }
-      g.fillStyle = '#d4a83a'; g.fillRect(0, 0, w, 14); g.fillStyle = '#7a5c14'; g.fillRect(0, 14, w, 4);     // a gold rib every repeat
-      g.fillStyle = '#fff3d0'; g.fillRect(52, 0, 10, h); g.fillRect(194, 0, 10, h);                           // two warm light lines along the walls
-      g.fillStyle = '#7fd0f5'; g.fillRect(124, 0, 8, h);                                                      // a light blue line along the crown
-      g.fillStyle = '#d3101c'; g.fillRect(20, 0, 6, h); g.fillRect(230, 0, 6, h);
-    });
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    const R = 3.1, SIDES = 24, STEP = 3, pos = [], uv = [], idx = [];
-    const n = Math.floor((L - 16) / STEP);
-    for (let i = 0; i <= n; i++) {
-      const s = 8 + i * STEP, [cx, cz] = P(s), cy = railY(s) + 1.75;
-      for (let k = 0; k <= SIDES; k++) { const a = (k / SIDES) * Math.PI * 2 + Math.PI; pos.push(cx + nx * Math.sin(a) * R, cy + Math.cos(a) * R, cz + nz * Math.sin(a) * R); uv.push(k / SIDES, i / 2); }
-      if (i) for (let k = 0; k < SIDES; k++) { const a0 = (i - 1) * (SIDES + 1) + k, b0 = i * (SIDES + 1) + k; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); m.frustumCulled = false; m.userData.noCull = true; root.add(m);
-    // the floor and the two gold rails
-    const fl = [], fi = [];
-    for (let i = 0; i <= n; i++) { const s = 8 + i * STEP, y = railY(s) - 0.02; for (const o of [-2.2, 2.2]) { const [x, z] = P(s, o); fl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; fi.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)); fg.setIndex(fi);
-    const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x0c0c10, side: THREE.DoubleSide })); fm.frustumCulled = false; fm.userData.noCull = true; root.add(fm);
-    for (const o of [-0.75, 0.75]) { const rl = [], ri = [];
-      for (let i = 0; i <= n + 5; i++) { const s = Math.min(L + 4, -4 + i * STEP), y = railY(Math.max(0, Math.min(L, s))) + 0.02; for (const w of [-0.07, 0.07]) { const [x, z] = P(s, o + w); rl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; ri.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
-      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rl, 3)); rg.setIndex(ri);
-      const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: GOLD, side: THREE.DoubleSide })); rm.frustumCulled = false; rm.userData.noCull = true; root.add(rm); }
+  // ---- the tunnel (gfx/tubetunnel.js): a dark lining with gold ring joints, warm lamps, a walkway, gold rails on real sleepers ----
+  const tunnel = buildTubeTunnel({ P, railY, s0: 8, s1: L - 8, style: 'gold', R: 3.1, ceilAt: (s) => (s < 50 ? ya + 4.5 : s > L - 50 ? yb + 4.5 : 1e9) });
+  root.add(tunnel.group);
+  // the gold rails through the two halls, where the tunnel's own track does not reach
+  for (const [sa, sb] of [[-4, 8], [L - 8, L + 4]]) for (const o of [-0.7175, 0.7175]) {
+    const len = sb - sa, [x, z] = P((sa + sb) / 2, o);
+    solid.push({ geo: BX(0.072, 0.16, len), color: GOLD, x, y: railY(Math.max(0, Math.min(L, (sa + sb) / 2))) - 0.06, z, ry: YAW });
   }
 
   // ---- a station at each end: a black-and-gold hall, the car's bay, and the long ramp house the tunnel dives under ----
@@ -228,7 +207,7 @@ export function buildJackSubway(scene) {
   }
   place();
   const api = {
-    root, car, ride, stations, length: L, arrived: false,
+    root, car, ride, stations, length: L, arrived: false, railY, P,
     get at() { return state === 'idle' ? (s < L / 2 ? 0 : 1) : -1; },           // which station the car is standing at (-1: on its way)
     get moving() { return state !== 'idle'; },
     // send the car to the other end (or call it to this one)

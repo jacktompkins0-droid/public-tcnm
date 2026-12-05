@@ -65,8 +65,7 @@ function crPoint(p0, p1, p2, p3, t, i) {
     (-p0[i] + 3 * p1[i] - 3 * p2[i] + p3[i]) * t3);
 }
 
-function makeCenterline(localPts) {
-  const wp = localPts.map(([x, z]) => [CX + x, CZ + z]);
+export function makeCenterline(wp) {
   const n = wp.length;
   const PER = 14;                       // samples per segment
   const P = [];
@@ -133,7 +132,14 @@ function makeCenterline(localPts) {
   return { P, m, cum, L, posAt, headingAt, cornerAt, nearest };
 }
 
-const TRACK = makeCenterline(LOCAL);
+const TRACK = makeCenterline(LOCAL.map(([x, z]) => [CX + x, CZ + z]));
+
+// a venue: where its track is and how high its surface is at any point. New Braunfels is indoors on one level;
+// an outdoor track (COTA Karting, cotapark.js) gives its own centreline and follows the ground with y(x, z).
+//   { name, track, y(x, z), box: { x0, x1, z0, z1 } | null (keep the kart / camera inside), roof (camera ceiling)
+//     | null, exit: { x, z } (where you stand after), bestKey (localStorage), thanks, colors }
+const NB = { name: 'New Braunfels Speedway', track: TRACK, y: () => FLOOR, box: { x0: CX - HX, x1: CX + HX, z0: CZ - HZ, z1: CZ + HZ }, roof: FLOOR + WALL_H,
+  exit: { x: DESK.x - 2.5, z: DESK.z }, bestKey: 'tcnm_kart_best', thanks: '🏁 Thanks for driving New Braunfels Speedway!' };
 
 // =============================================================================
 // GEOMETRY
@@ -145,14 +151,14 @@ function staticMesh(parts) {
 }
 
 // a normal (perpendicular, unit) at sample i, pointing to the LEFT of travel
-function normalAt(i) {
+function normalAt(i, TRACK) {
   const a = TRACK.P[(i - 1 + TRACK.m) % TRACK.m], b = TRACK.P[(i + 1) % TRACK.m];
   const dx = b[0] - a[0], dz = b[1] - a[1];
   const len = Math.hypot(dx, dz) || 1;
   return [-dz / len, dx / len];     // left normal of (dx,dz)
 }
 
-function buildFloorAndTrack(scene) {
+function buildFloor(scene) {
   // foundation slab (covers the whole interior)
   const floor = staticMesh([
     { geo: B(HX * 2, 0.3, HZ * 2), color: SLAB, x: CX, y: FLOOR - 0.15, z: CZ },
@@ -164,7 +170,11 @@ function buildFloorAndTrack(scene) {
     { geo: B(HX * 2 - 4, 0.05, HZ * 2 - 4), color: INFIELD, x: CX, y: FLOOR - 0.04, z: CZ },
   ]));
 
-  // the asphalt ribbon: a quad strip down the centreline
+}
+
+// the asphalt ribbon: a quad strip down the centreline
+function buildTrackSurface(scene, V) {
+  const { track: TRACK } = V;
   const parts = [];
   const step = 2;                    // place a slab every couple of samples
   for (let i = 0; i < TRACK.m; i += step) {
@@ -175,39 +185,44 @@ function buildFloorAndTrack(scene) {
     parts.push({
       geo: B(ASPHALT_HALF * 2, 0.12, len + 1.2),
       color: (i % (step * 2) ? ASPHALT2 : ASPHALT),
-      x: (a[0] + b[0]) / 2, y: FLOOR, z: (a[1] + b[1]) / 2, ry,
+      x: (a[0] + b[0]) / 2, y: V.y((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), z: (a[1] + b[1]) / 2, ry,
     });
   }
   scene.add(staticMesh(parts));
 }
 
-function buildBarriers(scene) {
+function buildBarriers(scene, V) {
+  const { track: TRACK } = V;
   const parts = [];
   const railParts = [];
+  // spacing is in metres, so a long outdoor track (samples further apart) gets the same kerbs and walls
+  const ds = TRACK.L / TRACK.m, kStep = Math.max(1, Math.round(2.2 / ds)), wStep = Math.max(1, Math.round(3.3 / ds));
   let tog = 0;
-  for (let i = 0; i < TRACK.m; i += 2) {
-    const [nx, nz] = normalAt(i);
+  for (let i = 0; i < TRACK.m; i += kStep) {
+    const [nx, nz] = normalAt(i, TRACK);
     const p = TRACK.P[i];
-    // kerb stripes hugging the asphalt edges (alternating red/white)
+    // kerb stripes hugging the asphalt edges (alternating red/white), end to end along the track
     const kc = (tog++ % 2) ? KERB_R : KERB_W;
     for (const sgn of [1, -1]) {
       parts.push({
-        geo: B(0.9, 0.06, 1.8), color: kc,
+        geo: B(kStep * ds + 0.35, 0.06, 0.9), color: kc,
         x: p[0] + nx * sgn * (ASPHALT_HALF + 0.4),
-        y: FLOOR + 0.03,
+        y: V.y(p[0], p[1]) + 0.03,
         z: p[1] + nz * sgn * (ASPHALT_HALF + 0.4),
         ry: Math.atan2(nx, nz),
       });
     }
   }
-  // tire walls + a top rail, on both sides, every ~3.4m
-  for (let i = 0; i < TRACK.m; i += 3) {
-    const [nx, nz] = normalAt(i);
+  // tire walls + a top rail, on both sides, every ~3.3m
+  for (let i = 0; i < TRACK.m; i += wStep) {
+    const [nx, nz] = normalAt(i, TRACK);
     const p = TRACK.P[i];
     for (const sgn of [1, -1]) {
       const bx = p[0] + nx * sgn * BARRIER_OFF, bz = p[1] + nz * sgn * BARRIER_OFF;
-      parts.push({ geo: CYL(0.42, 0.42, 0.5, 8), color: TIRE, x: bx, y: FLOOR + 0.25, z: bz });
-      railParts.push({ geo: B(0.16, 0.16, 3.6), color: RAIL, x: bx, y: FLOOR + 0.62, z: bz, ry: Math.atan2(nx, nz) });
+      const fy = V.y(bx, bz);
+      // a stack of two tyres, and a rail along the top of the wall (it runs with the track: across the normal)
+      parts.push({ geo: CYL(0.42, 0.42, 0.48, 8), color: TIRE, x: bx, y: fy + 0.24, z: bz }, { geo: CYL(0.42, 0.42, 0.48, 8), color: TIRE, x: bx, y: fy + 0.73, z: bz });
+      railParts.push({ geo: B(0.16, 0.16, wStep * ds * 1.2 + 0.6), color: RAIL, x: bx, y: fy + 1.05, z: bz, ry: Math.atan2(nx, nz) + Math.PI / 2 });
     }
   }
   scene.add(staticMesh(parts));
@@ -323,8 +338,10 @@ function buildDeskAndSigns(scene) {
   scene.add(emblem);
 }
 
-function buildStartGantry(scene) {
+function buildStartGantry(scene, V) {
+  const { track: TRACK } = V;
   const p = { x: 0, z: 0 }; TRACK.posAt(0, p);
+  const FLOOR = V.y(p.x, p.z);
   const h = TRACK.headingAt(0);
   const nx = Math.cos(h), nz = -Math.sin(h);   // across the track
   // checkered start/finish line painted across the asphalt
@@ -367,17 +384,32 @@ function buildKart(color, number = null) { return buildKartModel(color, number);
 
 // =============================================================================
 export function buildKarting(scene) {
-  buildFloorAndTrack(scene);
-  buildBarriers(scene);
+  buildFloor(scene);
   buildBuilding(scene);
   buildDeskAndSigns(scene);
-  buildStartGantry(scene);
+  const v = buildKartTrack(scene, NB);
+  return { ...v,
+    starter: { x: DESK.x, z: DESK.z },
+    center: { x: CX, z: CZ },
+    places: [
+      { name: '🏁 New Braunfels Speedway', x: DESK.x - 4, z: DESK.z, kind: 'town' },
+    ],
+  };
+}
+
+// the track, its kerbs and tyre walls, the start gantry and the house karts, for any venue (see NB above).
+// Returns { update(dt), track, createGame(ctx) }.
+export function buildKartTrack(scene, V) {
+  const { track: TRACK } = V;
+  buildTrackSurface(scene, V);
+  buildBarriers(scene, V);
+  buildStartGantry(scene, V);
 
   // the house karts: used for idle "demo" laps and as your race rivals
   const N_AI = 3;
   const aiKarts = [];
   for (let i = 0; i < N_AI; i++) {
-    const k = buildKart(KART_COLORS[(i + 1) % KART_COLORS.length], i + 2);
+    const k = buildKart((V.colors || KART_COLORS)[(i + 1) % (V.colors || KART_COLORS).length], i + 2);
     k.visible = true;
     scene.add(k);
     aiKarts.push({
@@ -394,7 +426,7 @@ export function buildKarting(scene) {
 
   function placeAI(a) {
     TRACK.posAt(a.s, _p);
-    const y = FLOOR;
+    const y = V.y(_p.x, _p.z);
     a.group.position.set(_p.x, y, _p.z);
     a.group.rotation.y = TRACK.headingAt(a.s);
     for (const w of a.group.userData.wheels) w.rotation.x += a.v * 0.05;
@@ -436,13 +468,9 @@ export function buildKarting(scene) {
 
   return {
     update,
-    starter: { x: DESK.x, z: DESK.z },
-    center: { x: CX, z: CZ },
     track: TRACK,
-    places: [
-      { name: '🏁 New Braunfels Speedway', x: DESK.x - 4, z: DESK.z, kind: 'town' },
-    ],
-    createGame: (ctx) => createGame(ctx, { aiKarts, sim, placeAI }),
+    aiKarts,
+    createGame: (ctx) => createGame(ctx, { aiKarts, sim, placeAI, V }),
   };
 }
 
@@ -451,7 +479,8 @@ export function buildKarting(scene) {
 // =============================================================================
 function createGame(ctx, venue) {
   const { scene, player, camera, setMode, toast, keys } = ctx;
-  const { aiKarts, sim } = venue;
+  const { aiKarts, sim, V } = venue;
+  const TRACK = V.track;
 
   // physics tuning (arcade-friendly, tuned forgiving for younger drivers)
   const VMAX = 13.5, VMAX_KERB = 9.5;
@@ -459,7 +488,7 @@ function createGame(ctx, venue) {
   const DRAG = 1.8, ROLL = 0.5;
   const STEER_RATE = 2.7;               // rad/s at full lock, full grip
 
-  const kartGroup = buildKart(KART_COLORS[0], 16);
+  const kartGroup = buildKart((V.colors || KART_COLORS)[0], 16);
   kartGroup.visible = false;
   scene.add(kartGroup);
   const _np = new THREE.Vector3();      // scratch for per-frame barrier math
@@ -479,11 +508,11 @@ function createGame(ctx, venue) {
   };
 
   function loadBest() {
-    try { const v = parseFloat(localStorage.getItem('tcnm_kart_best')); return isFinite(v) ? v : 0; }
+    try { const v = parseFloat(localStorage.getItem(V.bestKey)); return isFinite(v) ? v : 0; }
     catch (e) { return 0; }
   }
   function saveBest(t) {
-    try { localStorage.setItem('tcnm_kart_best', String(t)); } catch (e) { /* blocked */ }
+    try { localStorage.setItem(V.bestKey, String(t)); } catch (e) { /* blocked */ }
   }
 
   // grid the karts on the bottom straight, behind the line, alternating sides
@@ -496,7 +525,7 @@ function createGame(ctx, venue) {
 
   function placeKartVisual() {
     kartGroup.position.copy(g.pos);
-    kartGroup.position.y = FLOOR;
+    kartGroup.position.y = V.y(g.pos.x, g.pos.z);
     kartGroup.rotation.y = g.heading;
     const spin = g.v * 0.06;
     for (const w of kartGroup.userData.wheels) w.rotation.x += spin;
@@ -524,7 +553,7 @@ function createGame(ctx, venue) {
     const c = new THREE.Vector3(); TRACK.posAt(ps.s, c);
     const h = TRACK.headingAt(ps.s);
     const nx = Math.cos(h), nz = -Math.sin(h);
-    g.pos.set(c.x + nx * ps.lat, FLOOR, c.z + nz * ps.lat);
+    g.pos.set(c.x + nx * ps.lat, 0, c.z + nz * ps.lat);
     g.heading = h;
     g.v = 0; g.lap = 0; g.started = false;
     const near = TRACK.nearest(g.pos.x, g.pos.z);
@@ -558,7 +587,7 @@ function createGame(ctx, venue) {
     const aiSlots = [0, 1, 3];
     aiKarts.forEach((a, i) => {
       const gp = grid[aiSlots[i]];
-      a.s = gp.s; a.v = 0; a.lap = 0; a.prevS = gp.s; a.finished = false;
+      a.s = gp.s; a.v = 0; a.lap = -1; a.prevS = gp.s; a.finished = false;    // (the grid is behind the line: crossing it to start is not a lap)
       a.lat = gp.lat;
     });
     placeKartVisual();
@@ -570,6 +599,7 @@ function createGame(ctx, venue) {
     sim.phase = 'demo';
     // final classification by progress
     g.finishPos = racePosition();
+    if (V.onFinish) V.onFinish(g.finishPos, g.bestLap);
     const place = ['🥇 1st', '🥈 2nd', '🥉 3rd', '4th'][g.finishPos - 1] || `${g.finishPos}th`;
     toast(`🏁 Finished ${place}!  ·  best lap ${fmt(g.bestLap)}  ·  R to race again · E to pit out`, 7000);
   }
@@ -578,7 +608,7 @@ function createGame(ctx, venue) {
   function progressOf(lap, s) { return lap * TRACK.L + (((s % TRACK.L) + TRACK.L) % TRACK.L); }
   function racePosition() {
     const near = TRACK.nearest(g.pos.x, g.pos.z);
-    const mine = progressOf(g.lap, near.s);
+    const mine = progressOf(g.lap, near.s) - (g.started ? 0 : TRACK.L);       // (not over the line yet: still on the grid)
     let pos = 1;
     for (const a of aiKarts) if (progressOf(a.lap, a.s) > mine) pos++;
     return pos;
@@ -589,9 +619,9 @@ function createGame(ctx, venue) {
     sim.phase = 'demo';
     kartGroup.visible = false;
     unseatPlayer();
-    player.spawn(DESK.x - 2.5, DESK.z);
+    player.spawn(V.exit.x, V.exit.z);
     setMode('walk');
-    if (!quiet) toast('🏁 Thanks for driving New Braunfels Speedway!', 3500);
+    if (!quiet) toast(V.thanks, 3500);
   }
 
   // ---- per-frame physics --------------------------------------------------
@@ -654,8 +684,10 @@ function createGame(ctx, venue) {
       g.v *= 0.7;                             // gentle scrub, keeps you rolling
     }
     // hard clamp inside the building, just in case
-    g.pos.x = clamp(g.pos.x, CX - HX + 1.5, CX + HX - 1.5);
-    g.pos.z = clamp(g.pos.z, CZ - HZ + 1.5, CZ + HZ - 1.5);
+    if (V.box) {
+      g.pos.x = clamp(g.pos.x, V.box.x0 + 1.5, V.box.x1 - 1.5);
+      g.pos.z = clamp(g.pos.z, V.box.z0 + 1.5, V.box.z1 - 1.5);
+    }
 
     placeKartVisual();
 
@@ -688,11 +720,14 @@ function createGame(ctx, venue) {
   function updateCamera(dt, focusOut) {
     const back = 8.5, high = 4.6, ahead = 6;
     const fx = Math.sin(g.heading), fz = Math.cos(g.heading);
+    const FLOOR = V.y(g.pos.x, g.pos.z);
     _desired.set(g.pos.x - fx * back, FLOOR + high, g.pos.z - fz * back);
     // keep the camera inside the shed (below the roof, off the walls)
-    _desired.x = clamp(_desired.x, CX - HX + 1.2, CX + HX - 1.2);
-    _desired.z = clamp(_desired.z, CZ - HZ + 1.2, CZ + HZ - 1.2);
-    _desired.y = Math.min(_desired.y, FLOOR + WALL_H - 1.2);
+    if (V.box) {
+      _desired.x = clamp(_desired.x, V.box.x0 + 1.2, V.box.x1 - 1.2);
+      _desired.z = clamp(_desired.z, V.box.z0 + 1.2, V.box.z1 - 1.2);
+    }
+    if (V.roof != null) _desired.y = Math.min(_desired.y, V.roof - 1.2);
     if (!g.camInit) { g.camPos.copy(_desired); g.camInit = true; }
     g.camPos.lerp(_desired, Math.min(1, dt * 4.5));
     camera.position.copy(g.camPos);
