@@ -40,8 +40,44 @@ function shade(hex, k) {
   return c.getHex();
 }
 
+// util.mergeParts, but the corners stay shared between triangles (an indexed geometry). A person is all capsules and
+// spheres, where each corner is used by about six triangles: the same corners, normals and colours, so the very same
+// picture, in about a quarter of the memory (a person was 2.3 MB of triangles; there are about a hundred in the world).
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+function mergeShared(parts) {
+  let nv = 0, ni = 0;
+  for (const part of parts) { const g = part.geo; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+  const pos = new Float32Array(nv * 3), norm = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  let ov = 0, oi = 0;
+  for (const part of parts) {
+    const g = part.geo.clone();
+    _e.set(part.rx || 0, part.ry || 0, part.rz || 0);
+    _q.setFromEuler(_e);
+    _p.set(part.x || 0, part.y || 0, part.z || 0);
+    _s.set(part.sx || 1, part.sy || 1, part.sz || 1);
+    g.applyMatrix4(_m.compose(_p, _q, _s));
+    _c.set(part.color);
+    const n = g.attributes.position.count, o = ov * 3;
+    pos.set(g.attributes.position.array, o); norm.set(g.attributes.normal.array, o);
+    const r = _c.r, gr = _c.g, bl = _c.b;
+    for (let i = o, e = o + n * 3; i < e; i += 3) { col[i] = r; col[i + 1] = gr; col[i + 2] = bl; }
+    if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[oi + i] = a[i] + ov; oi += a.length; }
+    else { for (let i = 0; i < n; i++) idx[oi + i] = ov + i; oi += n; }
+    ov += n;
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 function mesh(parts) {
-  const m = new THREE.Mesh(mergeParts(parts), CHAR_MAT);
+  const m = new THREE.Mesh(mergeShared(parts), CHAR_MAT);
   m.castShadow = true;
   m.userData.part = true;
   return m;

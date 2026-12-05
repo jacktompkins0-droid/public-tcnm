@@ -599,6 +599,8 @@
   })();
 </script>
 <script type="module" src="./src/boot.js"></script>
+<!-- fetches the game's files while the menu is being read (the list is generated: see the top of src/preload.js) -->
+<script src="./src/preload.js" defer></script>
 <script>
   // offline + auto-update: register the service worker (so the game installs to
   // the home screen and plays with no internet). new versions are fetched and

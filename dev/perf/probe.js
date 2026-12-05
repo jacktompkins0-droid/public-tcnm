@@ -16,11 +16,13 @@
   window.addEventListener('unhandledrejection', (e) => P.errors.push('rejection: ' + String(e.reason && e.reason.message || e.reason)));
 
   // ---- canvases ---------------------------------------------------------------------------------
+  // (opts.canvasWho) which line of the game made each canvas: the first two frames of the stack outside this file
+  const who = () => String(new Error().stack).split('\n').slice(3, 5).map(l => (l.match(/\/src\/([^)\s]+?):\d+\)?$/) || l.match(/([^/\s]+:\d+):\d+\)?$/) || [0, l.trim()])[1].replace(/:(\d+)$/, ':$1')).join(' < ');
   if (O.canvas) {
     const ce = Document.prototype.createElement;
     Document.prototype.createElement = function (tag, ...rest) {
       const el = ce.call(this, tag, ...rest);
-      if (typeof tag === 'string' && tag.toLowerCase() === 'canvas') { P.canvases.push(new WeakRef(el)); P.canvasMade++; }
+      if (typeof tag === 'string' && tag.toLowerCase() === 'canvas') { P.canvases.push(new WeakRef(el)); P.canvasMade++; if (O.canvasWho) el.__who = who(); }
       return el;
     };
     if (window.OffscreenCanvas) {
@@ -34,6 +36,12 @@
     return { made: P.canvasMade, alive, bytes, big };
   };
   P.canvasTally = canvasTally;
+  // bytes of canvas still alive, by the line that made it (needs opts.canvasWho)
+  P.canvasBy = () => {
+    const m = {};
+    for (const r of P.canvases) { const c = r.deref(); if (!c) continue; const k = c.__who || '?'; (m[k] = m[k] || { n: 0, bytes: 0 }); m[k].n++; m[k].bytes += c.width * c.height * 4; }
+    return Object.entries(m).map(([k, v]) => ({ who: k, ...v })).sort((a, b) => b.bytes - a.bytes).slice(0, 60);
+  };
   P.canvasSizes = () => {
     const m = {};
     for (const r of P.canvases) { const c = r.deref(); if (!c) continue; const k = c.width + 'x' + c.height; (m[k] = m[k] || { n: 0, bytes: 0 }); m[k].n++; m[k].bytes += c.width * c.height * 4; }
@@ -118,6 +126,9 @@
     return n;
   };
   const texBytes = (t) => {
+    // (a texture painted only when the card asks for it, src/coachkit.js, says its size here: reading its image would make it paint)
+    const late = t.userData && t.userData.late;
+    if (late) return { bytes: late.width * late.height * 4 * 4 / 3, kind: 'late', w: late.width, h: late.height };
     const img = t.image; if (!img) return { bytes: 0, kind: 'none' };
     let w = img.videoWidth || img.width || 0, h = img.videoHeight || img.height || 0, kind = 'image', bytes;
     if (Array.isArray(img)) { kind = 'cube'; w = img[0] && img[0].width || 0; h = img[0] && img[0].height || 0; bytes = w * h * 4 * img.length; }
