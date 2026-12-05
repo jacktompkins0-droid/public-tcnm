@@ -529,7 +529,10 @@ export function heightRaw(x, z) {
   // Park tree tops with buildings cut off below their feet.
   // Keep this under the street pad (2.0) so walkables / decks win.
   if (x > 12100 && x < 13150 && z > -7700 && z < -6800) {
-    h = 1.35;
+    // the island's streets are the ground itself (2.0: nyplan.js LAND), so the subway under them can be
+    // walked into; round the island the sea bed
+    const lx = x - 12500, lz = z + 7200;
+    h = lx > -240 && lz > -225 && lz < 292 && lx < (lz > 165 ? 240 : 182) ? 2.0 : 1.0;
   }
   // New Braunfels and Gruene stay in a flat valley. The Wimberley mountain
   // starts further south, so it does not rise through the towns.
@@ -779,14 +782,15 @@ function heightLand(x, z) {
 
 // walkable platforms etc. registered by structures.js (oriented boxes)
 export const WALKABLES = [];
-export function addWalkable(cx, cz, yaw, halfW, halfL, topY) {
+// under (optional): for a deck high over a street. Feet below this height walk on beneath it.
+export function addWalkable(cx, cz, yaw, halfW, halfL, topY, under = null) {
   // a bad call (missing argument) used to poison the ground height with NaN and
   // sink whoever stood there — refuse anything that is not a real number
   if (![cx, cz, yaw, halfW, halfL, topY].every(Number.isFinite)) {
     console.warn('addWalkable: ignored bad platform', cx, cz, yaw, halfW, halfL, topY);
     return;
   }
-  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY });
+  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, under });
 }
 
 // --- trains are solid matter you can climb on -------------------------------
@@ -1090,6 +1094,7 @@ export function groundHeightAt(x, z, feetY) {
     if (under < Infinity) h = under;
   } else if (stairHit) h = stair;
   for (const w of WALKABLES) {
+    if (w.under !== null && feetY != null && feetY < w.under) continue;
     if (insideZone(w, x, z)) h = Math.max(h, w.topY);
   }
   if (_deckCount) {

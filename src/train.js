@@ -59,7 +59,7 @@ export class Train {
 
   // ---------------------------------------------------------------- physics
   physics() {
-    if (!this.consist || this.consist.spec.n !== this.cars.length) {
+    if (!this.consist || !this.fx || this.consist.spec.n !== this.cars.length || this.fx.back.length !== this.cars.length) {
       const opts = { maxAccel: this.maxAccel, maxBrake: this.maxBrake, maxSpeed: this.maxSpeed };
       const spec = consistSpec(this.cars, opts, this.cruise, this._cal || null);
       this._cal = spec.cal;                              // the engine keeps its pull and power when cars are added
@@ -299,9 +299,14 @@ export class Train {
   }
 
   place() {
+    // The physics keeps one number per car (slack, lean, pitch, bounce). When cars are coupled on or cut off, the
+    // lists made for the old consist no longer fit: reading past their end gave every added car a position that
+    // is not a number, so it was not drawn at all, until the train next ran near the player. The Durango &
+    // Silverton couples and uncouples all day, which is how its coaches came to vanish. Make the lists again first.
+    if (this.fx && this.fx.back.length !== this.cars.length) this.physics();
+    const fx = this.fx;
     for (let i = 0; i < this.cars.length; i++) {
       const car = this.cars[i];
-      const fx = this.fx;
       const center = this.sFront - this.carOffsets[i] - (fx ? fx.back[i] : 0);
       const bs = car.bogieSpacing / 2;
       this.pointAt(center + bs, _a);
@@ -318,6 +323,11 @@ export class Train {
         car.group.rotation.x += fx.pitch[i];
         car.group.position.y += fx.bounce[i];
       } else car.group.rotation.z = 0;
+      // a car with no position is a car nobody can see: say so once, so the next report of a vanished train can be traced
+      if (!this._lostTold && !Number.isFinite(car.group.position.x + car.group.position.y + car.group.position.z)) {
+        this._lostTold = true;
+        console.warn(`[train] ${this.name}: car ${i + 1} of ${this.cars.length} has no position (track ${this._track && this._track.name}, s ${this.sFront}, v ${this.v})`);
+      }
     }
     this.spinWheels(0);
   }
