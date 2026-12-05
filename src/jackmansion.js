@@ -579,7 +579,7 @@ export function buildJackMansion(scene, rail) {
       plain(new THREE.PlaneGeometry(7.5, 1.4), mat, WX0 + 0.21, FY + 3.6, cz - 0.4, Math.PI / 2); }
     const rm = new THREE.Mesh(mergeParts(roof), PART_MAT); rm.receiveShadow = true; rm.castShadow = false; root.add(rm);
     addDisplayRoom({ id: 'jack_mansion', name: "Jack's Collection", slots, kiosk, center: { x: cx, z: cz }, radius: 16,
-      cardWall: { x: cx, y: FY + 3.0, z: WZ1 - 0.17, yaw: Math.PI, h: 0.95, cols: 16, rows: 2, maxW: WX1 - WX0 - 3 } });   // kept Turbo Attacks cards over the south shelves
+      cardWall: { x: cx, y: FY + 3.0, z: WZ1 - 0.17, yaw: Math.PI, h: 1.0, cols: 24, rows: 2, maxW: WX1 - WX0 - 3 } });   // kept Turbo Attacks cards over the south shelves
     return { x0: WX0, x1: WX1, z0: WZ0, z1: WZ1, kiosk, door: { x: WX1 + 1.5, z: DZ }, shelfMetres: slots.reduce((n, r) => n + r.len, 0) };
   })();
 

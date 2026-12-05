@@ -2346,9 +2346,9 @@ them look more like the real Tesla Cybercab.
   five rows down the whole west wall and the south wall, two waist-high double-sided islands in the middle, 314 m of
   shelf in all. The islands fill first, one face at a time starting with the face you see from the door, eye height
   first; then the walls. "JACK'S COLLECTION" over the door outside and on the wall inside, the number 16 on the floor
-  by the stand. Over the south shelves there is room for the kept Turbo Attacks cards: if the card game (another
-  branch, `window.TCNM.turboCards.wallTexture`) is in the build, the room hangs its card wall there in a frame the
-  first time you come near; otherwise nothing is drawn.
+  by the stand. Over the south shelves hang the kept Turbo Attacks cards (`window.TCNM.turboCards.wallTexture(24, 2)`,
+  8.8 x 1 m in a black frame, rarest first; it redraws itself when the collection changes). Tested: bought and opened a
+  50-card pack, kept 34, and all 34 showed on the wall (picture looked at).
 - **Sky Mansion** (`src/mansion.js`): one five-row wall unit (60 m of shelf) on the great-room side of the theater's
   west wall, the stand beside it. **Aspen lodge** (`src/aspenmansion.js`): a timber four-row unit (54 m) along the
   game loft's north glass between the bowling lanes and the arcade.
