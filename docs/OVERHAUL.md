@@ -2020,6 +2020,13 @@ Continues the entry above (same asks from Michael). Branch `claude/project-threa
   0.43 m off the centre line on the Whittier loop's sharp turnout (the same chord effect as on the other R 75 m
   loops); with the port freight on the line the Coastal Classic and Seward Freight make about a third fewer trips
   (they wait up to 11 minutes at Seward and Ship Creek); still no turntable (loops only).
+- **Fixed before merging:** the first load test showed the Coastal Classic, Seward Freight and Glacier Discovery
+  jammed for a whole hour: while the port freight waited, its reservation kept the Glacier at Ship Creek, the Coastal
+  waited for the Glacier's platform, and the port waited for the Coastal. (The node test missed it: it ran in 0.5 s
+  steps and with wrong freight-car lengths; the game catches up in 1 s steps.) A reservation now lasts 4 minutes at
+  most, then lapses for 2.5 minutes. `dev/test-alaska-whittier.mjs` now uses the cars' real lengths, checks every train
+  makes a trip every hour, and also catches up six hours in 1 s steps as the game does; it failed before the fix
+  (Glacier, Seward Freight, Coastal stuck) and passes after (79 passed over 12 h).
 
 ## Durango & Silverton: shops in both towns, animals along the line, overlooks, aspens and wildflowers (5 Dec 2026)
 

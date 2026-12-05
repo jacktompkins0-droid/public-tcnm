@@ -64,9 +64,14 @@ export function createAlaskaOps(host) {
   // While it waits, a train that holds none of them may not take any of them, so the trains already inside the
   // set run on out of it and nobody new comes in; the set comes free and the waiting train gets it. (A train that
   // already holds one of them may take more: it is on its way out, and stopping it there could jam the line.)
+  // It can jam (a train inside the set may need a loop or platform an outside train is standing on), so a
+  // reservation holds for RES_ON seconds at most, then lapses for RES_OFF seconds to let the trains sort themselves
+  // out, and only then may be made again.
   let reserved = null;
+  const RES_ON = 240, RES_OFF = 150;
+  const reserving = () => reserved && now - reserved.since < RES_ON;
   function tryTake(u, want) {
-    if (reserved && reserved.who !== u && want.some((k) => reserved.set.has(k)) && ![...u.held].some((k) => reserved.set.has(k))) return false;
+    if (reserving() && reserved.who !== u && want.some((k) => reserved.set.has(k)) && ![...u.held].some((k) => reserved.set.has(k))) return false;
     for (const k of want) { const h = keys.get(k); if (h && h !== u) return false; }
     for (const k of want) if (!keys.has(k)) { keys.set(k, u); u.held.add(k); }
     return true;
@@ -202,7 +207,11 @@ export function createAlaskaOps(host) {
   function attach(step) { attached.push(step); }
   // all of `list` at once for `who`, or none (true if `who` now holds them all)
   function grant(who, list) { if (!who.held) who.held = new Set(); const got = tryTake(who, list); if (got && reserved && reserved.who === who) reserved = null; return got; }
-  function reserve(who, list) { if (!reserved || reserved.who === who) reserved = list ? { who, set: new Set(list) } : null; }
+  function reserve(who, list) {
+    if (reserved && reserved.who !== who) return;
+    if (!list) { reserved = null; return; }
+    if (!reserved || now - reserved.since >= RES_ON + RES_OFF) reserved = { who, set: new Set(list), since: now };
+  }
   function release(who, list) { for (const k of list) give(who, k); }
   const isFree = (who, list) => list.every((k) => !keys.has(k) || keys.get(k) === who);
 

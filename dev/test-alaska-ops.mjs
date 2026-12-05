@@ -29,13 +29,13 @@ let pass = 0, fail = 0;
 const ok = (c, what) => { if (c) pass++; else { fail++; console.log('FAIL  ' + what); } };
 
 // stand-in cars of the real lengths (alaska-stock.js)
-const LEN = { sd70: 19.2, gp40: 15.3, pass: 22.4, freight: 13 };
+const LEN = { sd70: 19.2, gp40: 15.3, pass: 22.4, freight: 10, hopper: 13.8 };   // (as measured on the built cars in the game)
 const fakeCars = (sv) => {
   const id = sv.id, out = [];
   const locos = { 'star-n': ['sd70'], 'star-s': ['sd70'], coastal: ['sd70'], 'seward-freight': ['sd70'], glacier: ['gp40'], coal: ['sd70', 'sd70'] }[id];
   const cars = { 'star-n': 5, 'star-s': 5, coastal: 4, 'seward-freight': 6, glacier: 3, coal: 6 }[id];
   for (const l of locos) out.push({ length: LEN[l], isLoco: true });
-  for (let i = 0; i < cars; i++) out.push({ length: sv.kind === 'pass' ? LEN.pass : LEN.freight, isLoco: false });
+  for (let i = 0; i < cars; i++) out.push({ length: sv.kind === 'pass' ? LEN.pass : id === 'coal' ? LEN.hopper : LEN.freight, isLoco: false });
   return out;
 };
 
