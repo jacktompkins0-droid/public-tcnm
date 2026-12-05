@@ -2713,3 +2713,43 @@ colours (the teams' logos are drawn as their names in type, not copied artwork).
   `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
 - **Not tested:** by hand at 60 fps, a phone, multiplayer (other players do not see your jacket), the Character menu row
   clicked by hand (its code path is the same as wearing from the backpack).
+
+### Multiplayer: friends see what you wear and what you are in, with far less traffic (5 Dec 2026)
+
+Builds on PR 72 (team jackets and hoodies), merged into this branch so friends can see them.
+
+- **What friends now see** (`src/main.js` remote avatars, `src/mplook.js` packing): your shirt and trousers colours,
+  dress, hat style and colour, the badge on a shop cap, the printed shirt you wear (airport city shirts, Scuderia
+  16/44, shop and COTA tees), the Lights Out shirt, a team jacket or hoodie with its prints, your size, the item in
+  your hand and your suitcase. Before, every friend was a default figure in a colour made from their name.
+- **What you are in:** a street car (as before), a Cybercab and a go-kart are drawn as a copy with you sitting in it
+  (`GHOSTS`); trains, rides, planes, helicopters, boats, the ATV, bus, golf, digger, cabins and berths show you
+  where you really are (your world position now, not the local one: a friend on a ride used to show up near the
+  middle of the map) with the name tag saying what you are doing ("🚁 Jack · flying a helicopter"). Driving one
+  of your own trains: the tag rides on that train's cab on the friend's screen. Seated avatars sit (legs and arms).
+  A teleport jumps the avatar there instead of gliding across the map. Older copies of the game still see the car.
+- **Traffic** (`src/multiplayer.js`): a pose goes only when it changed (to the centimetre), with a small heartbeat
+  every 3 s; name, host flag, look and vehicle only when they change; a shared train's cars and paint go once,
+  then only where it is, and a train standing still sends a heartbeat every 4 s. Measured with
+  `node dev/test-mpsync.mjs` (Firebase replaced by a recorder, 60 s each), old → new: standing 1007 → 14 B/s,
+  walking 1287 → 427 B/s, driving 1842 → 432 B/s, a moving shared train 5909 → 1081 B/s, a parked one 5955 → 8 B/s.
+  Room codes and player ids use `crypto.getRandomValues` instead of `Math.random()`.
+- **Go-kart seat** (`src/karting.js`): your own driver sat a metre above the kart (feet at 0.5 m, so hips at 1.4 m);
+  now the hips are on the seat at 0.42 m, for any player size. Friends get the same seat.
+- **Test hooks:** `TCNM.mp.sync(list)` (feed fake friends), `TCNM.mp.update(dt)`, `TCNM.mp.avatars`,
+  `TCNM.mp.myPose()` (what you would send), `TCNM.mp.stats()` (bytes sent this session).
+- **Tested:** `node dev/test-mpsync.mjs` (16 checks: packing, unknown ids dropped, no `undefined` written, the
+  traffic numbers). Headless game (peek.mjs, solo, fake friends fed through `TCNM.mp.sync` from `encodeLook` /
+  `vehicleFor`): no page errors; pictures of four walkers (McLaren jacket + badge cap + popcorn, Scuderia 16 shirt
+  + cowboy hat + suitcase at a smaller size, Lights Out dress, a hoodie from behind with its back print), a red
+  Tesla, a Cybercab with the friend sitting inside, a go-kart with the friend in it; leaving the cab puts them back
+  on their feet where it was; a friend who leaves is removed. `myPose()` while walking in a jacket and in a kart.
+  `node dev/overlap-check.mjs`: nothing new (0 solids, rails, roads, airports, no page errors).
+- **Not tested:** two real browsers in one Firebase room (the cloud machine has no Firebase); the train-cab tag on a
+  real shared train; a friend in a plane or helicopter at speed; frame rate with four dressed friends (each
+  friend is one rig, as before, plus at most two small print meshes); my own kart from outside (the camera test
+  could not find a clear view in the karting hall; the seat numbers were checked, and the friend's kart uses them).
+- **Known:** a friend's Cybercab and go-kart are copies, so the real cab on your screen keeps driving its own route;
+  aeroplanes, helicopters and boats are not copied (only the name tag and, where visible, the person); owned F1
+  cars in garages and display shelves are not shared (your friend sees their own); a grown-up in a Cybercab seat
+  nearly touches the glass roof (the cab's own passengers sit the same way).
