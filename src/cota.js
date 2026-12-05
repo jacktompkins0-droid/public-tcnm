@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
-import { PTS, at as A, trackY, yawAlong } from './cotalayout.js';
+import { PTS, at as A, trackY, yawAlong, shift } from './cotalayout.js';
 import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
 import { createWeekend, fmtHour } from './cotaweekend.js';
 import { buildCircuitExtras } from './cotacircuit.js';
@@ -17,12 +17,15 @@ const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of t
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildCotaPark } from './cotapark.js';
+import { buildCotaTrackside } from './cotatrackside.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
 const YAW = yawAlong(), YAW_N = [Math.cos(YAW), -Math.sin(YAW)];      // YAW_N: the +n direction (into the circuit)
 const LAPS = 15;                // about 150 km (the owner's choice, 5 Dec 2026): about 48 real minutes, 9 AM to 6 PM game time
+// the end of the COTA rail line (main.js builds the line to it from the Utah main), where it was first drawn, moved with the circuit
+const STATION = (() => { const [x, z] = shift(9492, -720); return { x, y: 18, z }; })();
 
 function mesh(parts, mat = PART_MAT) { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
 
@@ -375,6 +378,8 @@ export function buildCota(scene) {
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
+  // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
+  const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -510,7 +515,7 @@ export function buildCota(scene) {
     trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
-    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park,
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],
@@ -559,11 +564,11 @@ export function buildCota(scene) {
       screenT -= dt;
       if (screenT <= 0) { screenT = 1; drawScreen(); }
     },
-    center: { x: 10000, z: -2100 },
+    center: (() => { const [x, z] = shift(10000, -2100); return { x, z }; })(),
     spawn: (() => { const [x, z] = A(300, -160); return { x, z }; })(),
-    station: { x: 9492, y: 18, z: -720 },
+    station: STATION,
     marker: (() => { const [x, z] = A(300, -160); return { name: 'Circuit of the Americas', x, z }; })(),
     mapPts,
-    places: [{ x: 10000, z: -2100 }, { x: 9000, z: -1600 }, { x: 11200, z: -1800 }, (() => { const [x, z] = A(-240, 76); return { x, z }; })()],
+    places: [[10000, -2100], [9000, -1600], [11200, -1800]].map(([x0, z0]) => { const [x, z] = shift(x0, z0); return { x, z }; }).concat([ (() => { const [x, z] = A(-240, 76); return { x, z }; })()]),
   };
 }
