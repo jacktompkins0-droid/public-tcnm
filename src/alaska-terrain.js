@@ -21,7 +21,7 @@ import { mulberry32, smoothstep, fbm } from './util.js';
 export const AK_TILE = 400;
 const SEG = 40, STEP = AK_TILE / SEG;      // a 10 m grid (the main map's is 9.13 m)
 const LOAD_R = 2800, DROP_R = 3400;        // the same reach as the main map's tiles
-const TREES_PER_TILE = 230;                // candidate spots; alaskaForest() thins them
+const TREES_PER_TILE = 380;                // candidate spots; alaskaForest() thins them
 
 const B = ALASKA_BOUNDS;
 const NX = Math.round((B.maxX - B.minX) / AK_TILE), NZ = Math.round((B.maxZ - B.minZ) / AK_TILE);
@@ -62,7 +62,10 @@ export function createAlaskaTerrain({ clear = [] } = {}) {
   const pineHi = pineGeometry(57), pineLo = pineGeometryLow(57);
   const key = (ix, iz) => iz * 64 + ix;
   const _col = [0, 0, 0];
-  const BED = [0x8a / 255, 0x6f / 255, 0x52 / 255];           // the ballast colour the terrain material looks for
+  // alaska.js gives colours as they should LOOK (sRGB, like a hex colour); vertex colours are linear light,
+  // as THREE.Color makes them on the main map. Written raw they came out pale and washed.
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const BED = [0x8a / 255, 0x6f / 255, 0x52 / 255];           // the ballast colour the terrain material looks for (0x8a6f52)
 
   // ---- the sea: one sheet at sea level under Resurrection Bay and Passage Canal, running out past the
   //      edge of the pocket to the horizon. Land hides it everywhere else (dry land is never below 0.7 m). ----
@@ -90,11 +93,14 @@ export function createAlaskaTerrain({ clear = [] } = {}) {
       const a = i % n, b = (i - a) / n;
       const x = j.x0 + a * STEP, z = j.z0 + b * STEP, h = heightAt(x, z);
       j.pos[i * 3] = a * STEP - half; j.pos[i * 3 + 1] = h; j.pos[i * 3 + 2] = b * STEP - half;
-      alaskaGroundColor(x, z, h, _col);
+      // how steep it is here, from the points already worked out (the one to the west and the one to the south;
+      // on the tile's first row and column, from the land function itself)
+      const hw = a > 0 ? j.pos[(i - 1) * 3 + 1] : heightAt(x - STEP, z), hs = b > 0 ? j.pos[(i - n) * 3 + 1] : heightAt(x, z - STEP);
+      alaskaGroundColor(x, z, h, _col, Math.hypot(h - hw, h - hs) / STEP);
       const nt = nearestTrackAt(x, z, 40);
       if (nt && nt.d < 14) { const w = (1 - smoothstep(5, 14, nt.d)) * 0.85; _col[0] += (BED[0] - _col[0]) * w; _col[1] += (BED[1] - _col[1]) * w; _col[2] += (BED[2] - _col[2]) * w; }
       const v = 0.93 + 0.14 * fbm(x * 0.11 + 31, z * 0.11, 1);
-      j.col[i * 3] = _col[0] * v; j.col[i * 3 + 1] = _col[1] * v; j.col[i * 3 + 2] = _col[2] * v;
+      j.col[i * 3] = lin(_col[0]) * v; j.col[i * 3 + 1] = lin(_col[1]) * v; j.col[i * 3 + 2] = lin(_col[2]) * v;
       if (budget !== Infinity && (i & 31) === 31 && performance.now() - t0 > budget) { j.i = i + 1; return false; }
     }
     j.i = cnt;
@@ -131,18 +137,25 @@ export function createAlaskaTerrain({ clear = [] } = {}) {
   function forest(j) {
     const rng = mulberry32(7919 + j.ix * 131 + j.iz * 7);
     const spots = [];
+    // one tree, if the spot is fit for it: not in a station or port, not near the rails, not in the sea
+    const plant = (x, z, sc, yaw) => {
+      for (const c of clear) if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) < c.r * c.r) return;
+      const nt = nearestTrackAt(x, z, 30);
+      if (nt && nt.d < 17) return;
+      const h = alaskaMeshHeightAt(x, z);
+      if (h < ALASKA_SEA_Y + 1.3) return;
+      spots.push(x, h, z, sc, yaw);
+    };
     for (let t = 0; t < TREES_PER_TILE; t++) {
       const x = j.x0 + rng() * AK_TILE, z = j.z0 + rng() * AK_TILE, roll = rng(), sc = 0.75 + rng() * 0.75, yaw = rng() * 6.283;
+      // (always the same number of draws per candidate, so one tree more or less does not reshuffle the tile)
+      const a1 = rng() * 6.283, r1 = 4 + rng() * 5, s1 = 0.5 + rng() * 0.4, a2 = rng() * 6.283, r2 = 5 + rng() * 6, s2 = 0.45 + rng() * 0.5, more = rng();
       const f = alaskaForest(x, z);
       if (roll > f) continue;
-      let ok = true;
-      for (const c of clear) if ((x - c.x) * (x - c.x) + (z - c.z) * (z - c.z) < c.r * c.r) { ok = false; break; }
-      if (!ok) continue;
-      const nt = nearestTrackAt(x, z, 30);
-      if (nt && nt.d < 17) continue;
-      const h = alaskaMeshHeightAt(x, z);
-      if (h < ALASKA_SEA_Y + 1.3) continue;
-      spots.push(x, h, z, sc, yaw);
+      plant(x, z, sc, yaw);
+      // spruce grow in clumps: one or two smaller ones beside it where the stand is thick
+      if (f > 0.5) plant(x + Math.cos(a1) * r1, z + Math.sin(a1) * r1, sc * s1, yaw + 2);
+      if (f > 0.8 && more < 0.6) plant(x + Math.cos(a2) * r2, z + Math.sin(a2) * r2, sc * s2, yaw + 4);
     }
     if (!spots.length) return null;
     const cnt = spots.length / 5;

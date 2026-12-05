@@ -80,6 +80,13 @@ try {
       try {
         if (st.js) row.result = await page.eval(st.js, { timeout: 900000 });
         if (st.wait) await sleep(st.wait);
+        if (st.mem) {                              // memory after this step, garbage collected first
+          await page.send('HeapProfiler.collectGarbage');
+          await sleep(800);
+          const { metrics } = await page.send('Performance.getMetrics');
+          const foot = chrome.footprint();
+          row.mem = { heapMB: MB((metrics.find((m) => m.name === 'JSHeapUsedSize') || {}).value), rendererFootprintMB: MB(foot.renderer), gpuFootprintMB: MB(foot.gpu) };
+        }
         if (st.shot && opt.shots) {
           const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
           const file = path.join(opt.shots, st.shot);
@@ -89,7 +96,7 @@ try {
       } catch (e) { row.error = String(e && e.message || e); }
       row.errorsSoFar = out.errors.length;
       out.steps.push(row);
-      log('step', st.name, row.error ? 'ERROR ' + row.error : JSON.stringify(row.result ?? null).slice(0, 600));
+      log('step', st.name, row.error ? 'ERROR ' + row.error : JSON.stringify(row.result ?? null).slice(0, 600), row.mem ? JSON.stringify(row.mem) : '');
     }
   }
   out.errors.push(...(await page.eval('__perf.errors')).filter((e) => !out.errors.includes(e)));
