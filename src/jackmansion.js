@@ -17,6 +17,7 @@ import { DS_POINTS, AIRPORTS } from './route.js';
 import { buildCharger } from './charger.js';
 import { buildSuperliner } from './superliner.js';
 import { buildF1Car } from './gfx/f1car.js';
+import { shelfUnit, islandUnit, kioskParts, addDisplayRoom } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -524,6 +525,65 @@ export function buildJackMansion(scene, rail) {
   { const h = buildHelmet(0.55); h.position.set(HX - 4.2, FY + 1.75, HZ - 3); h.rotation.y = Math.PI * 0.8; root.add(h);
     B(HX - 4.2, FY + 0.6, HZ - 3, 0.9, 1.2, 0.9, WHITE); B(HX - 4.2, FY + 1.22, HZ - 3, 1.0, 0.05, 1.0, RED); addBlocker(HX - 4.2, HZ - 3, 0, 0.5, 0.5, FY + 2.3); }
 
+  // ============================== the collection room (west of the pool terrace) ==============================
+  // A glass-and-white wing for everything Jack has bought: shelves down the west and south walls, two islands in the
+  // middle, and the unpack stand by the door (press E: the backpack empties onto the shelves, displayroom.js).
+  // Joined to the pool terrace's west edge by a short glass link. Keeps clear of the helipad (its pad ends at z HZ+13.4).
+  const collection = (() => {
+    const WX0 = HX - 51, WX1 = HX - 29, WZ0 = HZ + 15, WZ1 = HZ + 33, cx = (WX0 + WX1) / 2, cz = (WZ0 + WZ1) / 2, DZ = HZ + 22;
+    const roof = [];
+    B(cx, FY - 1.5, cz, WX1 - WX0 + 0.6, 3.0, WZ1 - WZ0 + 0.6, CONC);
+    addWalkable(cx, cz, 0, (WX1 - WX0) / 2 + 0.3, (WZ1 - WZ0) / 2 + 0.3, FY);
+    wall(WX0, WZ0, WX1, WZ0, { glass: true });                                   // north: glass, looking at the helipad
+    wall(WX0, WZ1, WX1, WZ1);                                                    // south: white, shelves on it
+    wall(WX0, WZ0, WX0, WZ1);                                                    // west: white, shelves on it
+    wall(WX1, WZ0, WX1, WZ1, { glass: true, gaps: [[DZ - cz, 3]] });             // east: glass, the door to the terrace
+    for (const x of [WX0 - 0.4, WX1 + 0.4]) for (const z of [WZ0 - 0.4, WZ1 + 0.4]) B(x, FY + WH / 2 - 0.3, z, 0.35, WH + 0.6, 0.35, RED);
+    // the link to the terrace: a floor, a roof, glass sides
+    { const lx0 = WX1 - 0.2, lx1 = HX - 26.8, lm = (lx0 + lx1) / 2, ll = lx1 - lx0;
+      B(lm, FY - 1.5, DZ, ll, 3.0, 4.2, CONC); addWalkable(lm, DZ, 0, ll / 2 + 0.2, 2.0, FY);
+      B(lm, FY + 0.012, DZ, ll, 0.02, 3.0, RED);
+      roof.push({ geo: BX(ll + 0.4, 0.3, 4.6), color: WHITE, x: lm, y: RYF - 0.1, z: DZ }); roof.push({ geo: BX(ll + 0.6, 0.12, 4.8), color: RED, x: lm, y: RYF - 0.3, z: DZ });
+      for (const s of [-1, 1]) { plain(BX(ll, WH - 0.5, 0.06), GLASS_MAT, lm, FY + 0.25 + (WH - 0.5) / 2, DZ + s * 2.0); B(lm, FY + 0.125, DZ + s * 2.0, ll, 0.25, 0.12, WHITE); addBlocker(lm, DZ + s * 2.0, 0, ll / 2, 0.1, FY + WH); } }
+    // roof: white with a red edge, the helmet stripe in light blue (no shadow: the room is lit as if by a skylight)
+    roof.push({ geo: BX(WX1 - WX0 + 1.2, 0.5, WZ1 - WZ0 + 1.2), color: WHITE, x: cx, y: RYF + 0.25, z: cz });
+    roof.push({ geo: BX(WX1 - WX0 + 1.6, 0.3, WZ1 - WZ0 + 1.6), color: RED, x: cx, y: RYF - 0.1, z: cz });
+    roof.push({ geo: BX(WX1 - WX0 + 1.2, 0.04, 2.4), color: RED, x: cx, y: RYF + 0.52, z: cz }); roof.push({ geo: BX(WX1 - WX0 + 1.2, 0.04, 1.4), color: WHITE, x: cx, y: RYF + 0.54, z: cz });
+    for (const s of [-0.85, 0.85]) roof.push({ geo: BX(WX1 - WX0 + 1.2, 0.04, 0.22), color: LBLUE, x: cx, y: RYF + 0.56, z: cz + s });
+    B(cx, RYF - 0.3, cz, WX1 - WX0 - 0.4, 0.06, WZ1 - WZ0 - 0.4, 0xd6d4ce, glow);
+    for (let x = WX0 + 3; x < WX1 - 1; x += 4) for (const z of [WZ0 + 4, cz + 1, WZ1 - 4]) B(x, RYF - 0.36, z, 2.4, 0.06, 0.5, 0xfffbea, glow);
+    // floor: pale stone, a red runner from the door with a white line, the number 16 in the middle of the way in
+    B(cx, FY + 0.012, cz, WX1 - WX0 - 0.3, 0.02, WZ1 - WZ0 - 0.3, 0xeeebe4);
+    B((WX0 + 6 + WX1) / 2, FY + 0.02, DZ - 3.6, WX1 - WX0 - 6.2, 0.02, 1.8, RED); B((WX0 + 6 + WX1) / 2, FY + 0.026, DZ - 3.6, WX1 - WX0 - 6.2, 0.02, 0.3, WHITE);
+    if (buildHelmet.numMat) { const d = plain(new THREE.CircleGeometry(1.1, 40), buildHelmet.numMat, cx - 4, FY + 0.042, DZ - 3.6); d.rotation.x = -Math.PI / 2; }
+    // the shelves: red frames, white boards, a light blue light under each board
+    const shelfCol = { frame: RED, shelf: WHITE, back: OFFW, glow: 0xcfeefe };
+    const tall = [0.32, 0.82, 1.32, 1.82, 2.32], low = [0.32, 0.82, 1.32];
+    const west = shelfUnit(solid, glow, { x: WX0 + 0.15, z: cz - 0.4, y: FY, yaw: Math.PI / 2, width: WZ1 - WZ0 - 1.6, rows: tall, height: 2.9, colors: shelfCol });
+    addBlocker(WX0 + 0.37, cz - 0.4, 0, 0.27, (WZ1 - WZ0 - 1.6) / 2, FY + 2.9);
+    const south = shelfUnit(solid, glow, { x: cx, z: WZ1 - 0.15, y: FY, yaw: Math.PI, width: WX1 - WX0 - 2, rows: tall, height: 2.9, colors: shelfCol });
+    addBlocker(cx, WZ1 - 0.37, 0, (WX1 - WX0 - 2) / 2, 0.27, FY + 2.9);
+    const islands = [];
+    for (const iz of [HZ + 21, HZ + 27]) { islands.push(...islandUnit(solid, glow, { x: cx + 1, z: iz, y: FY, yaw: 0, width: 12, rows: low, height: 1.75, colors: shelfCol })); addBlocker(cx + 1, iz, 0, 6.05, 0.5, FY + 1.75); }
+    // fill order: the islands first, eye height first, then the walls
+    const pri = (s, base) => base + [2, 0, 1, 3, 4][Math.round((s.y - FY - 0.32) / 0.5)] * 1000;
+    const slots = [...islands.map((s, i) => ({ s, k: pri(s, 0) + i })), ...west.map((s, i) => ({ s, k: pri(s, 10000) + i })), ...south.map((s, i) => ({ s, k: pri(s, 10000) + 500 + i }))]
+      .sort((a, b) => a.k - b.k).map((q) => q.s);
+    // the unpack stand, just in from the door
+    const kiosk = { x: WX1 - 2.2, z: DZ - 3.6, y: FY, yaw: Math.PI / 2 };
+    kioskParts(solid, glow, kiosk, { body: WHITE, top: RED, glow: LBLUE }); addBlocker(kiosk.x, kiosk.z, 0, 0.3, 0.4, FY + 1.1);
+    // the room's name over the door, outside and in
+    { const tex = textTex(1024, 192, (g, w, h) => { g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3101c'; g.fillRect(0, 0, w, 20); g.fillRect(0, h - 20, w, 20);
+        g.fillStyle = '#7fd0f5'; g.fillRect(0, 20, w, 8); g.fillRect(0, h - 28, w, 8); g.fillStyle = '#d3101c'; g.font = 'bold 88px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText("JACK'S COLLECTION", w / 2, h / 2 + 4); });
+      const mat = new THREE.MeshBasicMaterial({ map: tex });
+      plain(new THREE.PlaneGeometry(5.6, 1.05), mat, WX1 + 0.2, FY + WH - 0.55, DZ, Math.PI / 2);
+      plain(new THREE.PlaneGeometry(7.5, 1.4), mat, WX0 + 0.21, FY + 3.6, cz - 0.4, Math.PI / 2); }
+    const rm = new THREE.Mesh(mergeParts(roof), PART_MAT); rm.receiveShadow = true; rm.castShadow = false; root.add(rm);
+    addDisplayRoom({ id: 'jack_mansion', name: "Jack's Collection", slots, kiosk, center: { x: cx, z: cz }, radius: 16,
+      cardWall: { x: cx, y: FY + 3.0, z: WZ1 - 0.17, yaw: Math.PI, h: 0.95, cols: 16, rows: 2, maxW: WX1 - WX0 - 3 } });   // kept Turbo Attacks cards over the south shelves
+    return { x0: WX0, x1: WX1, z0: WZ0, z1: WZ1, kiosk, door: { x: WX1 + 1.5, z: DZ }, slots: slots.length };
+  })();
+
   // ============================== the helmet statue at Jack's airfield ==============================
   const ap = AIRPORTS.find((a) => a.id === 'jack');
   let statue = null;
@@ -602,7 +662,7 @@ export function buildJackMansion(scene, rail) {
   }
 
   return {
-    root, update, statue, goldCar, doors, arcadePoint, screens, trainTable, helipad, treehouse, pool,
+    root, update, statue, goldCar, doors, arcadePoint, screens, trainTable, helipad, treehouse, pool, collection,
     floorY: FY, groundY: GY,
     station: { x: p0[0] + nx * (EDGE + 3), z: p0[2] + nz * (EDGE + 3), y: PY },
     door: { x: topX, z: ZF - 2, y: GY },
