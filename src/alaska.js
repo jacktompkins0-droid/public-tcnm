@@ -119,7 +119,9 @@ export const ALASKA_LOOPS = [
   { id: 'nenana', name: 'Nenana power plant loop', line: 'main', atZ: 7150, dir: 1, side: 1, gamma: 60, stem: 20, R: 75 },
   { id: 'healy', name: 'Healy loop', line: 'healySpur', dir: -1, side: 1, gamma: 50, stem: 10, R: 75 },
   { id: 'seward', name: 'Seward loop', line: 'main', atZ: -4250, dir: -1, side: 1, gamma: 95, stem: 10, R: 75 },
-  { id: 'whittier', name: 'Whittier loop', line: 'whittier', atX: 755, dir: 1, side: -1, gamma: 112, stem: 0, R: 75 },
+  // (Whittier: off the branch WEST of the port's yard throat, on the town side. The port of Whittier,
+  // alaska-bigport.js, has the last 550 m of the branch; the loop used to leave at atX 755 and ran over its yard.)
+  { id: 'whittier', name: 'Whittier loop', line: 'whittier', atX: 336, dir: 1, side: -1, gamma: 112, stem: 0, R: 75 },
 ];
 // The passing siding at Broad Pass, half way (by the clock) between Anchorage and Fairbanks: the two Denali
 // trains meet here

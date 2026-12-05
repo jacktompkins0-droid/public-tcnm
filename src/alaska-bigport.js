@@ -30,6 +30,7 @@ import { addLamp } from './gfx/nightlights.js';
 import { buildShed, buildControlTower } from './gfx/shed.js';
 import { ALASKA_SEA_Y } from './alaska.js';
 import { BERTHS, PLAN, planLat, makeLayout, createPort } from './alaska-portops.js';
+import { makePortLine } from './alaskaops.js';
 import { buildARRSwitcher, buildARRGP40, buildARRContainerFlat } from './alaska-stock.js';
 import { buildBoxcar, buildTankCar, buildFlatCar } from './freightcars.js';
 
@@ -139,7 +140,19 @@ export function layPortTracks(tracks, world) {
   if (lay.whittierDock) { const i = TrackTable.allOpen.indexOf(lay.whittierDock); if (i >= 0) TrackTable.allOpen.splice(i, 1); delete lay.whittierDock; }
   if (tracks.sidings) delete tracks.sidings.whittier;
   Object.assign(lay, drawn);
-  return { W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
+  // where each of the dispatcher's keys that the road freight takes lies along its way out, in metres from the end
+  // of the port's trunk (the measure its controller uses): [from, to] (makePortLine gives each back as it is passed)
+  const keyRanges = {};
+  const PKs = tracks.portKeys ? [...tracks.portKeys.main, ...tracks.portKeys.branch] : [];
+  for (const k of PKs) {
+    let lo = Infinity, hi = -Infinity;
+    for (const [t, s0, s1] of (tracks.keySpans && tracks.keySpans[k]) || []) {
+      if (t === br) { const a = Math.max(0, s0), b = Math.min(sW, s1); if (b > a) { lo = Math.min(lo, sW - b); hi = Math.max(hi, sW - a); } }
+      if (t === main) { const a = Math.max(S.portage, s0), b = Math.min(sA + LOOP.end, s1); if (b > a) { lo = Math.min(lo, sW + a - S.portage); hi = Math.max(hi, sW + b - S.portage); } }
+    }
+    if (hi > lo) keyRanges[k] = [lo, hi];
+  }
+  return { keyRanges, W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
 }
 
 // ====================================================================== ships
@@ -334,15 +347,17 @@ export function buildBigPort(env) {
 
   // ---------------------------------------------------------------- the controller
   const layout = makeLayout(L.measure, L.long, veh);
-  const KEY = 'blk-seward-anchorage', unit = { name: 'ARR Whittier Turn', where: 'whittier' };
-  let live = false, holding = false;                  // (the hours before the player arrives are run without the radio)
-  const line = {
-    free: () => !live || !ops || !ops.keys || !ops.keys.has(KEY) || ops.keys.get(KEY) === unit,
-    take: () => { holding = true; if (live && ops && ops.grant) ops.grant(unit, KEY); },
-    release: () => { holding = false; if (live && ops && ops.release) ops.release(unit, KEY); },
-  };
+  // The road freight shares the branch and the main line with the timetable's trains (alaskaops.js): before it
+  // leaves Whittier or Anchorage it takes the keys of every section it will run over, all at once. Going in, the
+  // main line's keys go back once it is on the branch (the port says so), the branch's once it is in the yard;
+  // coming out, all of them once it has run round at Anchorage.
+  const PL = makePortLine(ops, (env.tracks && env.tracks.portKeys) || { main: [], branch: [] });
+  const line = PL.line;
   const port = createPort(layout, { seed: 907, line, crane: { ...CRV, DECK: 6.35 + 0.25 + seaY - TOP, CAR: 1.3 + (L.qY - TOP) } });
   const PS = port.S;
+  PL.attach(PS, layout, L.keyRanges);
+  // one step of the port; the branch is given back once the road freight is standing in the yard
+  const step = (d) => { port.step(d); PL.afterStep(); };
 
   // ---------------------------------------------------------------- the scenery (one mesh, one lit mesh)
   const parts = [], lit = [];
@@ -839,9 +854,9 @@ export function buildBigPort(env) {
   }
 
   // the hours before the player arrives: run without drawing, so the port is found busy (two ships in, a third due)
-  for (let i = 0; i < 6200; i++) port.step(0.5);
-  live = true;
-  if (holding && ops && ops.grant) ops.grant(unit, KEY);
+  // (and on until the road freight is off the main line and the branch, so nothing is held without the radio)
+  for (let i = 0; i < 6200 || (PL.holding && i < 12000); i++) step(0.5);
+  PL.setLive(true);
   if (crane && crane.pose) crane.pose(0, -11.75);
   sync(0, null, true);
 
@@ -850,16 +865,18 @@ export function buildBigPort(env) {
   const tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
   return {
     group: G, sites, port, layout, lay: L, veh, hulls, board, panel,
-    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0) port.step(d); sync(d, v); },
+    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0) step(d); sync(d, v); },
+    // run on without drawing (alaska-boot.js: the railway catching up while you were away)
+    advance(sec) { for (let t = 0; t < sec - 1e-6; t += 0.5) step(Math.min(0.5, sec - t)); },
     setNight(k) { night = k; LIT_MAT.emissiveIntensity = 0.15 + 1.7 * k; SHIP_LIT.emissiveIntensity = 1.1 * k; },
     // ---- for tests and the console (TCNM.alaska.port) ----
     schedule: () => port.schedule(),
     rows: () => boardRows(),
     moored,
     // run the port on `sec` seconds without drawing each step, then show where it stands
-    skip(sec) { for (let t = 0; t < sec; t += 0.5) port.step(0.5); sync(0, viewer, true); return PS.t; },
+    skip(sec) { for (let t = 0; t < sec; t += 0.5) step(0.5); sync(0, viewer, true); return PS.t; },
     // run on until fn(state) is true (at most `max` seconds); the seconds it took, or -1
-    until(fn, max = 6000, step = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { port.step(step); t += step; } sync(0, viewer, true); return t < max ? t : -1; },
+    until(fn, max = 6000, dt = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { step(dt); t += dt; } sync(0, viewer, true); return t < max ? t : -1; },
     // bring berth b's next ship forward: she comes through the gate now (b: 0 container, 1 the rail barge, 2 tanker)
     arrive(b, inSec = 0) { port.hurry(b, inSec); return port.callOf(b, PS.next[b]).name; },
     threeIn(max = 9000) { return this.until(() => moored() === 3, max); },
@@ -874,7 +891,7 @@ export function buildBigPort(env) {
         road: { ...PS.road }, shunter: { ...PS.shunter }, farm: r(PS.farm), tank: PS.tank.map(r), rack: r(PS.rack),
         slots: PS.slots.map((b) => (b ? (b.exp ? 'E' : 'I') : '-')).join(''), stackI: PS.stackI.map((k) => k.length).join(''), stackE: PS.stackE.map((k) => k.length).join(''),
         boxes: boxes.count, ledger: { ...PS.ledger, here: port.boxCount() }, stats: { ...PS.stats, log: PS.stats.log.slice(-6) },
-        trains: [...trainOf.keys()], holding, night, near: near.visible, boardDraws: board.draws || 0, panel: panel.shown,
+        trains: [...trainOf.keys()], holding: PL.holding, night, near: near.visible, boardDraws: board.draws || 0, panel: panel.shown,
       };
     },
     // where every car is in the world just now: [{ part, x, y, z, yaw, len, visible }]

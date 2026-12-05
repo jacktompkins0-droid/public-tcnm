@@ -13,6 +13,7 @@
 // createOperator(ctx) factory). createOperator returns the interactive controller
 // that main.js drives while mode === 'operate'.
 import * as THREE from 'three';
+import { buildExcavatorModel } from './gfx/excavator.js';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
 
@@ -333,59 +334,9 @@ function buildFence(scene) {
 // THE EXCAVATOR — a tracked digger with a slewing house + boom/stick/bucket arm
 // =============================================================================
 // (exported: the Alaska Railroad's track gangs use the same machine, src/alaska-works.js)
+// the excavator: the shared model (gfx/excavator.js); kept under this name for the code that already asks for it
 export function buildExcavator() {
-  const root = new THREE.Group();
-
-  // undercarriage: two crawler tracks + a low carbody
-  root.add(staticMesh([
-    { geo: B(1.0, 0.8, 4.4), color: TRACK_RUBBER, x: -1.3, y: 0.4, z: 0 },
-    { geo: B(1.0, 0.8, 4.4), color: TRACK_RUBBER, x: 1.3, y: 0.4, z: 0 },
-    { geo: B(2.4, 0.5, 3.0), color: EXC_DK, x: 0, y: 0.95, z: 0 },
-  ]));
-
-  // the slewing house (cab + engine deck + counterweight) — A/D rotates this
-  const house = new THREE.Group();
-  house.position.set(0, 1.3, 0);
-  house.add(staticMesh([
-    { geo: B(2.6, 1.1, 2.6), color: EXC_Y, x: 0, y: 0.55, z: -0.6 },        // engine deck
-    { geo: B(2.7, 0.7, 0.9), color: EXC_DK, x: 0, y: 0.45, z: -1.9 },       // counterweight
-    { geo: B(1.2, 1.5, 1.4), color: EXC_Y, x: -0.7, y: 0.85, z: 0.9 },      // cab body
-    { geo: B(1.05, 1.0, 0.08), color: CABGLASS, x: -0.7, y: 1.0, z: 1.61 }, // windscreen
-    { geo: B(0.08, 1.0, 1.2), color: CABGLASS, x: -1.27, y: 1.0, z: 0.9 },  // side glass
-  ]));
-
-  // boom (shoulder pivot, raises/lowers about x) → stick → bucket
-  const boom = new THREE.Group();
-  boom.position.set(0.6, 0.6, 1.4);
-  boom.rotation.x = -0.55;
-  boom.add(staticMesh([{ geo: B(0.4, 0.5, 3.6), color: EXC_Y, x: 0, y: 0, z: 1.8 }]));
-
-  const stick = new THREE.Group();
-  stick.position.set(0, 0, 3.6);
-  stick.rotation.x = 1.15;
-  stick.add(staticMesh([{ geo: B(0.32, 0.42, 2.4), color: EXC_DK, x: 0, y: 0, z: 1.2 }]));
-
-  const bucket = new THREE.Group();
-  bucket.position.set(0, 0, 2.4);
-  bucket.rotation.x = 0.7;
-  bucket.add(staticMesh([
-    { geo: B(0.95, 0.6, 0.5), color: EXC_DK, x: 0, y: -0.2, z: 0.3 },
-    { geo: B(0.95, 0.12, 0.6), color: EXC_DK, x: 0, y: -0.5, z: 0.55, rx: 0.6 },
-    { geo: B(0.9, 0.18, 0.18), color: 0x6a5a2a, x: 0, y: -0.72, z: 0.78 },   // teeth bar
-  ]));
-  // a clump of dirt that shows in the bucket after a scoop (toggled by the operator)
-  const load = staticMesh([{ geo: B(0.8, 0.4, 0.5), color: SPOIL, x: 0, y: -0.25, z: 0.35 }], false);
-  load.visible = false;
-  bucket.add(load);
-
-  stick.add(bucket); boom.add(stick); house.add(boom); root.add(house);
-
-  root.userData = {
-    kind: 'excavator', name: 'the excavator', operated: false,
-    house, boom, stick, bucket, load, cab: house, cabSeat: [-0.7, 0.5, 0.6],
-    rest: { boom: -0.55, stick: 1.15, bucket: 0.7 },
-  };
-  return root;
+  return buildExcavatorModel();
 }
 
 // =============================================================================

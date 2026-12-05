@@ -60,8 +60,16 @@ export function createAlaskaOps(host) {
   }
   const keysOn = (cy, u0, d0, d1) => Object.keys(cy.keys).filter((k) => touches(cy, k, u0, d0, d1));
 
+  // Someone from outside the timetable (the port of Whittier's road freight) can ask for a set of keys with
+  // `request`, naming the stretch of railway they lie in (the keys and the passing sidings between them); while it
+  // waits, no train that is not already in that stretch may enter it, so the stretch empties for it (otherwise
+  // trains coming and going would keep the whole set from ever being free at once). A train already in it moves on
+  // as before, so nothing is shut in.
+  const waiting = new Map();                     // outside holder -> the stretch it is waiting for (keys)
+  const reserved = (u, k) => { for (const [w, ks] of waiting) if (w !== u && ks.includes(k)) return true; return false; };
   function tryTake(u, want) {
     for (const k of want) { const h = keys.get(k); if (h && h !== u) return false; }
+    if (waiting.size && !waiting.has(u) && ![...u.held].some((k) => reserved(u, k)) && want.some((k) => !u.held.has(k) && reserved(u, k))) return false;
     for (const k of want) if (!keys.has(k)) { keys.set(k, u); u.held.add(k); }
     return true;
   }
@@ -181,6 +189,15 @@ export function createAlaskaOps(host) {
     }
   }
 
+  // ---- holders from outside the timetable (alaska-bigport.js) ----
+  // holder(name) -> a holder; lineFree(h, keys): could h take them all now; request(h, keys): h is waiting for
+  // them (empties the line for it); grant(h, keys): take them all, true if it could; release(h, keys?): give back.
+  const holder = (name) => ({ id: name, name, held: new Set(), external: true });
+  const lineFree = (h, want) => want.every((k) => { const x = keys.get(k); return !x || x === h; });
+  function request(h, want, region = want) { if (!lineFree(h, want)) waiting.set(h, region); else waiting.delete(h); }
+  function grant(h, want) { waiting.delete(h); return tryTake(h, want); }
+  function release(h, want) { waiting.delete(h); for (const k of want || [...h.held]) give(h, k); }
+
   let started = false;
   function start() {
     started = true;
@@ -210,7 +227,7 @@ export function createAlaskaOps(host) {
 
   // Run the railway forward to time t (seconds) without drawing anything: the trains are where they would be
   // had they run all along. Steps of `step` seconds.
-  function catchUp(t, step = 1) {
+  function catchUp(t, step = 1, place = true) {
     if (!started) start();
     if (t <= now) return 0;
     fast = true;
@@ -218,7 +235,7 @@ export function createAlaskaOps(host) {
     try {
       while (now < t) { const d = Math.min(step, t - now); now += d; DT = d; stepAll(); n++; }
     } finally { fast = false; }
-    for (const u of units) u.train.place();
+    if (place) for (const u of units) u.train.place();
     if (departures.length > 400) departures.splice(0, departures.length - 400);
     return n;
   }
@@ -243,9 +260,58 @@ export function createAlaskaOps(host) {
   }
 
   return {
-    tick, catchUp, forecast, departures, receiveCarsFromShip, units, say, keys, radio, errors, ships, log,
+    tick, catchUp, forecast, departures, holder, lineFree, request, grant, release, receiveCarsFromShip, units, say, keys, radio, errors, ships, log,
     get now() { return now; },
     get started() { return started; },
     rows: () => units.map((u) => ({ id: u.id, name: u.name, where: u.where, moving: u.moving, s: u.train.sFront, v: u.train.v, held: [...u.held], trips: u.trips })),
   };
+}
+
+// The port of Whittier's road freight (alaska-portops.js asks a `line` object before it goes out on the main
+// line) as a holder of the dispatcher's keys. PK = { main: [...], branch: [...] } (alaska-integration.js portKeys).
+// Going in, the main line's keys go back when the port says it is on the branch, the branch's once the train is in
+// the yard (afterStep); coming out, all of them when it has run round at Anchorage. Until setLive(true) (the
+// port's own start-up run) it asks nobody and holds nothing. Used by alaska-bigport.js and dev/test-alaska-ops.mjs.
+export function makePortLine(ops, PK, name = 'ARR Whittier Turn') {
+  const ALL = [...PK.main, ...PK.branch], REGION = [...ALL, ...(PK.sidings || [])];
+  const radio = !!(ops && ops.holder);
+  const unit = radio ? ops.holder(name) : null;
+  let live = false, S = null, R = null, ranges = null;
+  const me = {
+    unit, holding: null, waitedFor: 0, waitSince: null, takes: 0,
+    // state: the port's S; layout: its makeLayout() (R: where each route's trunk ends); keyRanges: from layPortTracks
+    attach(state, layout, keyRanges) { S = state; R = layout && layout.R; ranges = keyRanges || null; },
+    setLive(v) { live = !!v; },
+    line: {
+      free() {
+        if (!live || !radio) return true;
+        if (me.waitSince == null) me.waitSince = ops.now;
+        ops.request(unit, ALL, REGION);
+        const ok = ops.lineFree(unit, ALL);
+        if (ok) { me.waitedFor = Math.max(me.waitedFor, ops.now - me.waitSince); me.waitSince = null; }
+        return ok;
+      },
+      take() { me.holding = 'all'; me.takes++; if (live && radio) ops.grant(unit, ALL); },
+      release() {
+        const goingIn = S && (S.road.st === 'inbound' || S.road.st.startsWith('held at'));
+        if (goingIn) { me.holding = 'branch'; if (live && radio) ops.release(unit, PK.main); }
+        else { me.holding = null; if (live && radio) ops.release(unit); }
+      },
+    },
+    afterStep() {
+      if (me.holding === 'branch' && S && S.road.st === 'whittier') { me.holding = null; if (live && radio) ops.release(unit); }
+      // each key goes back as soon as the whole train is past its stretch (out: toward Anchorage; in: toward the yard)
+      if (!me.holding || !live || !radio || !ranges || !R || !unit.held.size) return;
+      const c = S.consists.R, st = S.road.st;
+      if (!c || !R[c.route]) return;
+      const w = R[c.route].w, out = st === 'outbound', inb = st === 'inbound' || st.startsWith('held at');
+      if (!out && !inb) return;
+      const lo = c.s - c.len - w, hi = c.s - w;
+      for (const k of [...unit.held]) {
+        const r = ranges[k];
+        if (r && (out ? r[1] < lo - 2 : r[0] > hi + 2)) ops.release(unit, [k]);
+      }
+    },
+  };
+  return me;
 }

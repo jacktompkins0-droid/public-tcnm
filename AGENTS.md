@@ -96,6 +96,14 @@ from boxes.
 `src/attractions.js` is the worked example (hall, paved and marked lot, lamps, blocker). `docs/models-quality.md` ranks the
 places still built from boxes.
 
+## Machines and boats
+
+`src/gfx/excavator.js`: `buildExcavatorModel()` is the one crawler excavator (tracks, house, cab, bent boom, stick, bucket,
+hydraulic rams that follow the arm). Drive it by turning `userData.house` (y), `boom`, `stick`, `bucket` (x); show
+`userData.load` when the bucket is full. `construction.js buildExcavator()` hands out the same model. Look at it in
+`dev/lab.html?m=exc&v=q|side|front|rear|top|cab&pose=rest|dig|swing|reach`.
+`src/gfx/sternwheeler.js`: `buildSternwheeler({ name, length })`, a river sternwheeler (`dev/lab.html?m=boat`).
+
 ## Aeroplanes
 
 `src/gfx/airliner.js`: `buildJetliner(spec, livery, tailLogo)` and the `JET_TYPES` table. A new type is a new

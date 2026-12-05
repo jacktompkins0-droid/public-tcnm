@@ -78,7 +78,7 @@ export function loadAlaskaRegion() {
     };
     const towns = await extra(BUILDOUT.towns, './alaska-towns.js', 'buildAlaskaTowns');
     // where the towns build a depot and platform, the plain station of alaska-scenery.js is left out
-    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: [...((towns && towns.stations) || []), ...(portLay ? ['whittier'] : [])], noStop: portLay ? [tracks.lay.whittier] : [] });
+    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: [...((towns && towns.stations) || [])], noStop: portLay ? [tracks.lay.whittier] : [] });
     await breathe();
     const ports = portsMod.buildAlaskaPorts(root, tracks, env, { bigWhittier: !!portLay });
     let bigPort = null;
@@ -88,13 +88,16 @@ export function loadAlaskaRegion() {
     const tram = await extra(BUILDOUT.cityTram, './alaska-tram.js', 'buildAlaskaTram');
     // the track gangs beside the line and the power plant in the Nenana loop (alaska-works.js)
     const works = await extra(BUILDOUT.works, './alaska-works.js', 'buildAlaskaWorks');
+    // the departure boards on the platforms (alaska-boards.js): the next trains, from the dispatcher's own timetable
+    let boards = null;
+    try { boards = (await import('./alaska-boards.js')).buildAlaskaBoards(benv, rail.ops); } catch (e) { console.error('[Alaska] the departure boards failed:', e); }
     // 3. the land (tiles are built round the camera, a little each frame), the forest and the sea
-    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || []), ...((bigPort && bigPort.sites) || []), ...((works && works.sites) || [])] });
+    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || []), ...((bigPort && bigPort.sites) || []), ...((works && works.sites) || []), ...((boards && boards.sites) || [])] });
     root.add(terrain.extras);
     host.scene.add(root);
     // the railway has been running all along: bring it up to the present (alaskaops.js catchUp; a few milliseconds)
-    rail.ops.catchUp(railClock);
-    fx = { ...rail, root, scenery, ports, towns, wildlife, tram, bigPort, works, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
+    catchUp(rail.ops, bigPort, railClock);
+    fx = { ...rail, root, scenery, ports, towns, wildlife, tram, bigPort, works, boards, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
     shown = true;
     console.log(`[Alaska] region built in ${fx.buildMs} ms`);
     return fx;
@@ -114,6 +117,17 @@ function show(v) {
   if (!v) fx.terrain.clear();            // free the ground; it is built again on the way back
 }
 
+// Bring the railway up to time t without drawing. The port of Whittier's road freight shares the line with the
+// timetable's trains, so the port runs on with them, a few seconds at a time (it holds keys of the dispatcher's).
+function catchUp(ops, port, t) {
+  if (!port || !port.advance) { ops.catchUp(t); return; }
+  while (ops.now < t - 1e-3) {
+    const t0 = ops.now, t1 = Math.min(t, t0 + 5);
+    ops.catchUp(t1, 1, t1 >= t - 1e-3);
+    port.advance(ops.now - t0);
+  }
+}
+
 // The railway's own clock, in seconds. It runs from the moment the game starts, whether or not anybody is in
 // Alaska, and starts two hours in, so the trains are already spread along the line the first time you look.
 let railClock = 7200;
@@ -131,7 +145,7 @@ export function tickAlaskaRegion(dt, x, z) {
   clock += dt;
   fx.terrain.update(x, z);
   // the trains: one step a frame while you are here; if the clock has got ahead (you were away), catch up first
-  if (railClock - fx.ops.now > 1.5) fx.ops.catchUp(railClock - Math.min(dt, 0.5));
+  if (railClock - fx.ops.now > 1.5) catchUp(fx.ops, fx.bigPort, railClock - Math.min(dt, 0.5));
   fx.ops.tick(Math.max(0.001, Math.min(railClock - fx.ops.now, 0.5)));
   for (const p of [fx.ports.seward, fx.ports.whittier]) {
     const near = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < SITE_HIDE * SITE_HIDE;
@@ -142,7 +156,7 @@ export function tickAlaskaRegion(dt, x, z) {
   {
     _viewer.x = x; _viewer.z = z;
     const k = host.nightness ? host.nightness() : 0;
-    for (const b of [fx.towns, fx.wildlife, fx.tram, fx.bigPort, fx.works]) {
+    for (const b of [fx.towns, fx.wildlife, fx.tram, fx.bigPort, fx.works, fx.boards]) {
       if (!b) continue;
       if (b.update) b.update(dt, _viewer);
       if (b.setNight && Math.abs(k - (b.__night ?? -1)) > 0.004) { b.__night = k; b.setNight(k); }

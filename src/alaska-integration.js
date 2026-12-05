@@ -77,7 +77,6 @@ export function layAlaskaTracks() {
   const wMid = [100, 140].map((d) => { rough.posAt(d, _t); return [_t.x, mainY(_t.x, _t.z), _t.z]; });
   const whittier = new OpenTrack([...lead, ...wMid, ...wOff], 1024, false, wOpts);
   whittier.name = 'alaska-whittier';
-  const wStation = whittier.closestS(ALASKA_ORIGIN[0] + WHITTIER_STATION.x, ALASKA_ORIGIN[2] + WHITTIER_STATION.z);
 
   // --- sidings (each its own short table, drawn). Positive `lat` is the +x side of the main heading north. ---
   const G = TRACK_GAP;
@@ -133,26 +132,30 @@ export function layAlaskaTracks() {
   // single-line sections. Each is [track, s0, s1] stretches; a train must hold a section's key while any part
   // of it is on one of those stretches.
   const sW = whittier.L, Lm = main.L;
+  // a passing siding's ends, where it swings in to the main line, foul the main: they go with the main line's
+  // sections on either side, so the siding's own key is only its clear middle (where trains stand)
+  const EASE = 75;
   const KEYS = {
     // south of Anchorage
     sewL: [[lp('seward').t, 0, 1e9], [main, 0, S.seward + 60]],                                   // the Seward loop, its turnout and the platform
     S1: [[main, S.seward + 60, S.portage + 20]],                                                     // Seward to Portage
-    P1: [[main, S.portage - 175, sGird - 200], [whittier, 0, 175]],                                    // Portage junction to Girdwood
+    P1: [[main, S.portage - 175, sGird - 200], [whittier, 0, 175], [lay.girdwood, 0, EASE]],                                    // Portage junction to Girdwood
     girdM: [[main, sGird - 200, sGird + 200]],                                                        // Twentymile siding: northbound on the main,
-    girdS: [[lay.girdwood, 0, 1e9]],                                                                  //   southbound on the siding
-    P2: [[main, sGird + 200, sGw - 200]],                                                             // Twentymile to Girdwood
-    gwM: [[main, sGw - 200, sGw + 200]], gwS: [[lay.girdwood2, 0, 1e9]],                              // Girdwood siding, the same way
-    P3: [[main, sGw + 200, sLoopOnMain('anchorageSouth') + 30]],                                      // Girdwood to the Ship Creek loop
+    girdS: [[lay.girdwood, EASE, lay.girdwood.L - EASE]],                                                                  //   southbound on the siding
+    P2: [[main, sGird + 200, sGw - 200], [lay.girdwood, lay.girdwood.L - EASE, 1e9], [lay.girdwood2, 0, EASE]],                                                             // Twentymile to Girdwood
+    gwM: [[main, sGw - 200, sGw + 200]], gwS: [[lay.girdwood2, EASE, lay.girdwood2.L - EASE]],                              // Girdwood siding, the same way
+    P3: [[main, sGw + 200, sLoopOnMain('anchorageSouth') + 30], [lay.girdwood2, lay.girdwood2.L - EASE, 1e9]],                                      // Girdwood to the Ship Creek loop
     shipL: [[lp('anchorageSouth').t, 0, 1e9], [main, sLoopOnMain('anchorageSouth') - 50, sLoopOnMain('anchorageSouth') + 30]],
-    W1: [[whittier, 175, wStation - 110]],                                                     // the branch, Whittier station
-    whtL: [[lp('whittier').t, 0, 1e9], [whittier, wStation - 110, sW]],                       // the loop and Whittier station
+    W1: [[whittier, 175, LP.whittier.sT - 40]],                                                // the branch, Portage to the Whittier loop
+    wJ: [[whittier, LP.whittier.sT - 40, sW], [lp('whittier').t, 0, 45], [lp('whittier').t, lp('whittier').t.L - 45, 1e9]],   // the loop's turnout, the port's end of the branch
+    whtL: [[lp('whittier').t, 45, lp('whittier').t.L - 45]],                                    // the loop, with Whittier's platform on it
     // north of Anchorage
     ancL: [[lp('anchorageNorth').t, 0, 1e9], [main, sLoopOnMain('anchorageNorth') - 30, S.anchorage - 110]],
     ancP: [[main, S.anchorage - 110, S.anchorage + 110]],
-    N1: [[main, S.anchorage + 110, sHur - H.half]],                                                   // Anchorage to Hurricane (Talkeetna)
+    N1: [[main, S.anchorage + 110, sHur - H.half], [lay.hurricane, 0, EASE]],                                                   // Anchorage to Hurricane (Talkeetna)
     hurM: [[main, sHur - H.half, sHur + H.half]],
-    hurS: [[lay.hurricane, 0, 1e9]],
-    N2: [[main, sHur + H.half, S.healy + 30]],                                                        // Hurricane to Healy (Denali Park)
+    hurS: [[lay.hurricane, EASE, lay.hurricane.L - EASE]],
+    N2: [[main, sHur + H.half, S.healy + 30], [lay.hurricane, lay.hurricane.L - EASE, 1e9]],                                                        // Hurricane to Healy (Denali Park)
     N3: [[main, S.healy + 30, sLoopOnMain('nenana') + 30]],                                           // Healy to Nenana
     N4: [[main, sLoopOnMain('nenana') + 30, S.fairbanks - 110]],                                      // Nenana to Fairbanks
     plantL: [[lp('nenana').t, 0, 1e9]],
@@ -205,8 +208,7 @@ export function layAlaskaTracks() {
       { id: 'shipcreek', t: lp('anchorageSouth').t, s: lp('anchorageSouth').t.L * 0.5, dir: 1, name: 'Anchorage (Ship Creek)', dwell: 70, terminus: true },
       { id: 'girdwood-s', t: lay.girdwood2, s: lay.girdwood2.L / 2, dir: -1, name: 'Girdwood', dwell: 20 },
       { id: 'twentymile-s', t: lay.girdwood, s: lay.girdwood.L / 2, dir: -1, name: 'Twentymile', dwell: 6 },
-      { id: 'whittier', t: whittier, s: wStation, dir: 1, name: 'Whittier', dwell: 45 },
-      { id: 'whittier-w', t: whittier, s: wStation, dir: -1, name: 'Whittier', dwell: 45, terminus: true },
+      { id: 'whittier', t: lp('whittier').t, s: lp('whittier').t.L * 0.5, dir: 1, name: 'Whittier', dwell: 60, terminus: true },
     ]),
     // the Healy coal train: loads under the tipple on the spur, north to Nenana, round the loop at the
     // power plant, back south, into the spur, round the Healy loop, and under the tipple again
@@ -231,12 +233,21 @@ export function layAlaskaTracks() {
     at[id] = { id, name, s, table, x: _p.x, y: _p.y, z: _p.z, dir: { x: _t.x / l, z: _t.z / l }, side };
   };
   for (const s of ALASKA_STATIONS) frame(main, S[s.id], s.id, s.name, s.side);
-  frame(whittier, wStation, 'whittier', WHITTIER_STATION.name, WHITTIER_STATION.side);
+  // Whittier's platform is on the far side of its turning loop (the port has the end of the branch); the depot
+  // stands outside the loop
+  frame(LP.whittier.track, LP.whittier.track.L * 0.5, 'whittier', WHITTIER_STATION.name, -LP.whittier.spec.side);
+  // the Coastal Classic's and the Glacier Discovery's platform at Anchorage, on the far side of the Ship Creek loop
+  frame(LP.anchorageSouth.track, LP.anchorageSouth.track.L * 0.5, 'shipcreek', 'Anchorage (Ship Creek)', -LP.anchorageSouth.spec.side);
   frame(main, sHur, 'hurricane', 'Broad Pass', H.side);
   frame(main, sGird, 'twentymile', 'Twentymile', 1);
   frame(main, sGw, 'girdwood', 'Girdwood', -1);
   const carve = [main, whittier, ...Object.values(loops).map((q) => q.track)];
-  return { lay, carve, cycles, loops, keys: Object.keys(KEYS), sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
+  // the port of Whittier's road freight (alaska-bigport.js) runs from its yard up the branch and the main to its own
+  // run-round loop south of Anchorage. It holds these keys while it is out there: `main` from Portage to the Ship
+  // Creek loop (given back once it is on the branch), `branch` until it is in the yard (or back at Anchorage);
+  // `sidings` it does not use, but while it waits no train may come into them either (alaskaops.js request).
+  const portKeys = { main: ['P1', 'girdM', 'P2', 'gwM', 'P3', 'shipL'], branch: ['W1', 'wJ'], sidings: ['girdS', 'gwS'] };
+  return { lay, carve, cycles, loops, portKeys, keySpans: KEYS, keys: Object.keys(KEYS), sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
 }
 
 // One closed cycle from pieces of track. Returns { id, table (closed, not drawn), L, keys: { name: [[c0, c1], …] },
@@ -323,7 +334,7 @@ export const ALASKA_SERVICES = [
     make: () => [...makeARRLoco('4320', 'sd70'), ...makeARRPassenger(4)] },
   { id: 'seward-freight', name: 'ARR Seward Freight', cycle: 'coast', start: 'shipcreek', kind: 'freight', speed: 13, delay: 50,
     make: () => [...makeARRLoco('4008', 'sd70'), ...makeARRFreight(['well', 'well', 'box', 'tank', 'flat', 'box'])] },
-  { id: 'glacier', name: 'ARR Glacier Discovery', cycle: 'glacier', start: 'whittier-w', kind: 'pass', speed: 16, delay: 25,
+  { id: 'glacier', name: 'ARR Glacier Discovery', cycle: 'glacier', start: 'whittier', kind: 'pass', speed: 16, delay: 25,
     make: () => [...makeARRLoco('3009', 'gp40'), ...makeARRPassenger(3)] },
   { id: 'coal', name: 'ARR Healy Coal', cycle: 'coal', start: 'tipple', kind: 'freight', speed: 13, delay: 30,
     make: () => [...makeARRLoco('4011', 'sd70'), ...makeARRLoco('4014', 'sd70'), ...makeARRFreight(['hopper', 'hopper', 'hopper', 'hopper', 'hopper', 'hopper'])] },

@@ -33,6 +33,7 @@ import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { npcBodyGeo, npcArmGeo, CHAR_MAT } from './gfx/human.js';
 import { mulberry32 } from './util.js';
 import { buildARRGP40 } from './alaska-stock.js';
+import { buildSternwheeler } from './gfx/sternwheeler.js';
 
 const BUILD_R = 1500, HIDE_R = 1700, DETAIL_R = 420;
 // (the kit's flat colours are not gamma-corrected: they show lighter than their hex, so these are chosen dark)
@@ -563,6 +564,22 @@ const TOWNS = [
         k.car('truck', -312, -28, yA, 0, 0xe9e9e6); k.car('truck', -288, -28, yA, 0, 0x1f3a66); k.car('pickup', -280, -15, yA, 'n', 0xf2c417);
         for (const al of [-322, -278]) k.mast(al, -11, yA, 10, -3); }
       for (const [al, out, turn] of [[-18, 5, 0], [-16.6, 5.4, 0.4], [-6, 4.4, 0], [2, 6.2, 2.4], [3.2, 6.6, -1], [12, 4.2, 0.2], [24, 5.6, 0], [36, 5, 0.2], [-2, 32.4, 3.1], [3, 32, 2.6], [10, 33, 1.6]]) k.person(al, out, y0, turn);
+      // Pioneer Park, across First Avenue: the sternwheeler Nenana, which carried people and freight on the Tanana and
+      // the Yukon until 1954, standing on timber cribbing on the lawn; and a row of gold-rush cabins moved in from
+      // the town, each one a little shop now
+      { k.drape(-150, 20, 78, 150, 0x56703e, 'dirt', 0.06, 6);
+        k.drape(-40, -32, 75, 150, 0x77705f, 'dirt', 0.1, 4);
+        const B = buildSternwheeler({ name: 'NENANA', length: 58 }), Fb = k.stand(-90, 100, B.beam + 1, B.length + 1, 'n', 0x5a4a38, 0);
+        let lo = 1e9, hi = -1e9; for (let al = -124; al <= -56; al += 6) for (const out of [94, 100, 106]) { const h = k.ground(al, out); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+        Fb.y = hi + 1.1;
+        for (let z = -27; z <= 27; z += 4.5) for (const x of [-3.2, 0, 3.2]) S.box(Fb, x, (lo - Fb.y) / 2, z, 0.9, Fb.y - lo, 0.9, 0x6b5238, 0, 'boards');
+        k.add(B.group, Fb); k.block(Fb, B.beam / 2 + 0.2, B.length / 2, 16);
+        const C = [['TRADING POST', 0x8a6a48], ['GOLD PANNING', 0x7a5a3c], ['ICE CREAM', 0x6f5238], ['PIONEER MUSEUM', 0x8a6a48]];
+        C.forEach(([sign, body], i) => K.store(S, k.stand(-26 + i * 13, 98, 9, 11, 0), { w: 8, d: 9, sign, pal: { body, trim: 0xe8e2d2, accent: 0x5a3a26 }, seed: 70 + i }));
+        { const F = k.stand(-36, 80, 4.2, 0.6, 0, 0, 0);
+          for (const sx of [-1.8, 1.8]) S.box(F, sx, 0.95, 0, 0.16, 3.9, 0.16, 0x5a3a26);
+          for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -2.0, 1.6, 2.0, 2.9, 0.09, (g, W, H) => { g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e8dcc0'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'PIONEER PARK', W / 2, H * 0.55, W - 30, H * 0.5, '#f6c21c'); }, 0.75, 'pioneer-park'); }
+        for (const [al, out, turn] of [[-60, 92, 1.6], [-58.8, 92.6, -1.4], [-31, 90, 3], [-12, 90, 0.3], [-10.8, 90.4, 2.9], [-104, 92, 1.2]]) k.person(al, out, k.ground(al, out, 0.12), turn); }
     } },
   // ------------------------------------------------------------ Seward: the depot north of the port, the town's street behind it
   // (shift: `al` here is counted so that 300 = the station; the platform runs 262..345)
@@ -586,12 +603,43 @@ const TOWNS = [
         ['n', 94, 'church', {}],
         ['s', 93, 'cabin', { w: 7, d: 8, kind: 'clap', porch: true, seed: 57, pal: { body: 0x7e8ea0, trim: 0xe8e4da, accent: 0x34404e } }],
       ]);
+      // Mile 0: the Alaska Railroad starts here (every milepost up to Fairbanks counts from this one), and so does
+      // the Iditarod Trail; the marker stands at the north end of the platform
+      { const F = k.on(340, 9.5, TOP, 'n');
+        S.box(F, 0, 0.3, 0, 1.6, 0.6, 0.9, 0xb9b6ad, 0, 'stone');
+        for (const sx of [-0.55, 0.55]) S.box(F, sx, 1.6, 0, 0.14, 2.2, 0.14, 0x3a2616);
+        for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -0.85, 1.55, 0.85, 2.75, 0.08, (g, W, H) => { g.fillStyle = '#1f3a66'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f6c21c'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'MILE 0', W / 2, H * 0.36, W - 24, H * 0.36, '#f6c21c'); K.paintLetters(g, 'ALASKA RAILROAD', W / 2, H * 0.72, W - 24, H * 0.18, '#e9eef5'); }, 0.75, 'mile0'); }
+      // the Alaska SeaLife Center: the aquarium at the end of Fourth Avenue (sea lions, puffins and seals inside), a
+      // square in front of it with a sea lion in bronze
+      { k.drape(312, 333, 112, 121, 0x6d6b64, 'paint');
+        const F = k.stand(322.5, 131, 36, 20, 0, 0x55534c, 3);
+        moderneBlock(S, F, 34, 18, 10.5, 2, { door: true, name: 'ALASKA SEALIFE CENTER', nameY: 8.6, nameH: 1.1, seed: 61 });
+        const Q = k.stand(322.5, 116.5, 3, 3, 0, 0x8a857c, 1.2);
+        S.box(Q, 0, 0.45, 0, 2.4, 0.9, 2.4, 0xb9b6ad, 0, 'stone');
+        S.tube(Q, 0, 0.9, 0, 0.55, 0.35, 1.3, 0x5b4630, 14); S.tube(Q, 0, 2.2, 0.3, 0.3, 0.16, 0.9, 0x5b4630, 12); S.blocker(Q, 0, 0, 1.3, 1.3, 3.0);
+        for (const [al, out, turn] of [[318, 118, 0.4], [319.2, 118.6, -1.2], [327, 117, 2.9], [325.6, 119.5, 1.4]]) k.person(al, out, k.ground(al, out, 0.12), turn); }
       for (let al = 262; al < 312; al += 6.5) if (rng() < 0.7) k.car(['pickup', 'suv', 'sedan'][Math.floor(rng() * 3)], al, 26.4, k.ground(al, 26.4, 0.12), 'n');
       for (const [al, out, t] of [[319.4, 50, 0], [319.4, 68, 0], [325.6, 84, Math.PI]]) k.car('pickup', al, out, k.ground(al, out, 0.12), t);
       for (const [al, out, turn] of [[292, 4.8, 0], [293.4, 5.2, 0.5], [304, 4.6, 0], [312, 5, -0.3]]) k.person(al, out, y0, turn);
       for (const [al, out, turn] of [[321, 38, 1.2], [323, 38.6, -2], [322, 70, 3]]) k.person(al, out, k.ground(al, out, 0.12), turn);
     } },
+  // ------------------------------------------------------------ Whittier: the Glacier Discovery's platform on the outside of
+  // the turning loop, its shelter, the name boards (the port has the end of the branch)
+  { id: 'whittier', centre: [0, 14], spot: [-8, 4.8], clear: [[0, 12, 60]], build(k, S) { loopStation(k, S, 'WHITTIER', 46, 36, 0x7e8ea0); } },
+  // ------------------------------------------------------------ Anchorage, Ship Creek: the Coastal Classic and the Glacier
+  // Discovery start and finish here, on the outside of their turning loop beside the creek
+  { id: 'shipcreek', centre: [0, 14], spot: [-8, 4.8], clear: [[0, 12, 75]], build(k, S) { loopStation(k, S, 'SHIP CREEK', 62, 37, 0xd9cfae); } },
 ];
+// a platform on the outside of a turning loop (it follows the curve), a small depot behind it, lamps, benches, boards
+function loopStation(k, S, name, half, seed, body) {
+  const TOP = 0.3, y0 = k.pt(0).y + TOP;
+  platform(k, -half, half, 9, TOP, 0x504d46);
+  k.slab(-14, 4, 9, 18, TOP, 0x504d46, { run: 2.5 });
+  K.depot(S, k.on(-5, 13.4, TOP), { len: 14, d: 6.5, name, pal: { body, trim: 0x1f3a66, accent: 0x1f3a66 }, seed });
+  k.board(-half + 6, 6.4, y0, name, 3.6); k.board(half - 6, 6.4, y0, name, 3.6);
+  for (const al of [-24, 8, 26]) K.bench(S, k.on(al, 7.6, TOP), 0, 0);
+  for (const [al, out, turn] of [[-12, 4.8, 0], [-10.8, 5.2, 0.4], [3, 4.6, 0], [20, 5, -0.3], [-30, 5.4, 0.2]]) k.person(al, out, y0, turn);
+}
 
 // env: { parent, tracks, addBlocker, addWalkable, groundTop(cx, cz, yaw, hw, hl), groundAt(x, z) }
 // Returns { group, update(dt, viewer, night), setNight(k), sites, spots, stations, stats() }.

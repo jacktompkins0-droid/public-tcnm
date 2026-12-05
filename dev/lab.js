@@ -329,4 +329,34 @@ if (m === 'wheel') {
   sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 50, bottom: -10, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
 }
+if (m === 'boat') {
+  // the sternwheeler (src/gfx/sternwheeler.js). v=q|side
+  const { buildSternwheeler } = await import('../src/gfx/sternwheeler.js');
+  const b = buildSternwheeler({ name: 'NENANA', length: 60 }); scene.add(b.group); b.group.position.y = 0.6;
+  let tris = 0; b.group.traverse((o) => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), length: b.length };
+  ground.scale.set(1, 3, 1);
+  cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 600);
+  if ((Q.get('v') || 'q') === 'side') { cam.position.set(110, 8, -4); cam.lookAt(0, 7, -4); } else { cam.position.set(62, 30, 70); cam.lookAt(0, 6, -4); }
+  sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 50, bottom: -50, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
+if (m === 'exc') {
+  // the excavator (src/gfx/excavator.js). v=q|side|front|rear|top|cab, pose=rest|dig|swing
+  const { buildExcavatorModel } = await import('../src/gfx/excavator.js');
+  const e = buildExcavatorModel(), u = e.userData, p = Q.get('pose') || 'rest';
+  if (p === 'dig') { u.boom.rotation.x = -0.22; u.stick.rotation.x = 1.45; u.bucket.rotation.x = 1.1; u.load.visible = true; }
+  if (p === 'swing') { u.house.rotation.y = 1.4; u.boom.rotation.x = -0.6; u.stick.rotation.x = 0.85; u.bucket.rotation.x = 0.1; }
+  if (p === 'reach') { u.boom.rotation.x = -0.35; u.stick.rotation.x = 0.4; u.bucket.rotation.x = 0.2; }
+  u.pose();
+  e.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(e);
+  let tris = 0, meshes = 0; e.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), meshes };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 300);
+  const L = { side: [16, 3, 2], front: [1.5, 3, 17], rear: [-6, 5, -14], top: [0.01, 22, 2], cab: [-3.2, 3.2, 4.5] }[v] || [11, 6.5, 12];
+  cam.position.set(...L); cam.lookAt(0, v === 'cab' ? 2.4 : 2.2, v === 'top' ? 2 : 1.6);
+  sun.position.set(10, 18, 12);
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
 window.__labReady = true;
