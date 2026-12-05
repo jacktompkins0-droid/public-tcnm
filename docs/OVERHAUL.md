@@ -3005,7 +3005,7 @@ life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps it
 - **Tested (headless, dev/peek.mjs):** no page errors; 72 things of 18 looks given and sorted with one E: all 72 placed,
   each in the right room. An SF-26 ordered to `vault`: train, Jack's road, back-up, roll-off, lift up, turn, drive,
   into bay 1 (all phases ran, about 75 s of game time after the roll-off). Pictures in project files `collection-mansion/`.
-  `node dev/test-f1collection.mjs` (updated for the fifth home) passes. Overlap check: see below.
+  `node dev/test-f1collection.mjs` (updated for the fifth home) passes. `node dev/overlap-check.mjs` after merging main: 0 overlaps, 0 page errors.
 - **Not tested / known:** riding along in the flatbed to the lift by hand; walking every aisle with the real walker (aisles
   behind the small islands in the Toy & Book Room are 1.1 m); the player cannot ride the car lift (it only carries cars);
   the lobby ceiling reads dark olive in the low-quality render.
