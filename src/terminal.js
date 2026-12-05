@@ -639,7 +639,7 @@ export function buildTerminal(o) {
     const jb = buildJetBridge({ AX: AX, dz, rx, cabX, cabZ, yIn: 0.45, yRot }); jb.setCab(yCab + 0.1); group.add(jb.group);
     bridges.push({ gz, cab: { x: cabX, z: cabZ }, jb });
     // a baggage tug and two carts waiting by the gate, a set of chocks
-    const bx = AX - 15.3, bz = gz + 9;     // (clear of the head-of-stand road the working tugs drive, baggage.js)
+    const bx = AX - 15.3, bz = (o.claimAt && gz + 18 > ZL - 2) ? gz - 22 : gz + 9;     // (clear of the head-of-stand road the working tugs drive, baggage.js; the gate beside the baggage hall has it on its other side, out of the loaders' bay)
     box(1.4, 1.0, 2.4, 0xf2c12e, bx, 0.6, bz); box(1.2, 0.6, 1.0, 0x2b2f36, bx, 1.3, bz - 0.4);
     for (const k of [1, 2]) { box(1.5, 0.15, 2.8, DSTEEL, bx, 0.6, bz + k * 3.4); box(1.5, 1.2, 0.08, 0x8a8f96, bx, 1.2, bz + k * 3.4 - 1.36); for (let n = 0; n < 4; n++) box(0.55, 0.4, 0.75, [0xc0392b, 0x2e6da4, 0x46603a, 0x6b4f2a][(n + k) % 4], bx - 0.35 + (n % 2) * 0.7, 0.88, bz + k * 3.4 - 0.6 + (n > 1) * 1.1); }
   });

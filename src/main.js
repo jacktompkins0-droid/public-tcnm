@@ -11502,7 +11502,7 @@ function frame() {
   for (const l of lowerFx) { l.toast = toast; l.update(dt, camera.position); if (fairRide && fairRide.ride.justArrived && l.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); } }
   BB('airports');
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
-    airportsFx.update(dt);
+    airportsFx.update(dt, camera.position);   // (the little fields' ground crews only work near you: fieldservice.js)
     bigAirportsFx.update(dt, camera.position);
     workFx.update(dt);
     if (fairRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }

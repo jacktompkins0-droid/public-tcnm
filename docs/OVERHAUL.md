@@ -1491,3 +1491,50 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Baggage and fuel at every airport (5 Dec 2026)
+
+Asked for by Michael (item 1 of his 15-point brief): the baggage system at all airports, not only the main hub, and
+fuel trucks at all airports that service planes with proper clearances and holds.
+
+- **The four other big airports** (Austin, San Antonio, Telluride, Aspen) now have what Galveston had (`baggage.js`,
+  unchanged in how it works): the baggage hall past the terminal's north end, check-in belts that carry the travellers'
+  bags down to it, the make-up carousel, two tugs with carts, two belt loaders, hold doors that open, the arrivals belt
+  to baggage claim, and two fuel trucks. `bigairports.js` builds it for every hub; their two claim carousels moved to
+  the check-in end (where Galveston's are) so the hall can feed them. `planeInfo` now works the side lane out from the
+  real gap to the next gate (96 m apart at the six-gate airports, any size of jet) and refuses the last gate before the
+  hall (its lane would run through the hall's mouth). Jets passing through are served at gates 4 and 5 (the half of the
+  ramp nearer the hall); a jet that waits for you is served at any gate but 6. The sort carts and the work-mode bag tags
+  are for gates 1, 3 and 5 there (A1, A4, A9 at Galveston). The phone's Work tab offers the baggage job at all five.
+  `terminal.js`: the parked tug beside gate 6 stands on the gate's other side, out of the loaders' bay.
+- **Fuel for every airliner:** a truck used to go out only with a baggage job, so regional jets (engines on the tail)
+  and turboprops never got fuel. `fuelInfo` / `pickFuel` now send a truck alone to those, with the same `fuelHold`, the
+  same one-at-a-time road and the same waiting while an aeroplane moves nearby. The hose goes to the aeroplane's own
+  wing (`userData.cabin`): under a low wing 8.2 m out, up to the turboprop's high wing outboard of the propeller.
+  A truck's job is dropped after 15 minutes whatever happens, so no aeroplane is held for ever.
+  `buildFuelTruck({ L, fuel, band })` makes the shorter truck and its lettering; `makePath`, `buildTug`, `buildCart`,
+  `setHose`, `bagCaseGeo` are exported.
+- **The little airfields** (`src/fieldservice.js`, new; eleven fields): a painted equipment bay at the apron's south
+  edge with a 6.2 m fuel truck (AVGAS 100LL, or JET A-1 at the fields that keep a jet) and a baggage tug with two carts
+  of cases. When an aeroplane has stood on the gate or an apron pad for a while, the truck drives out, runs along its
+  side 2.5 m off the wingtip, stops level with the wing, runs its hose to the tank for 32 s and drives round home; then
+  the tug takes its turn on the other side. Before a vehicle leaves, the whole route is checked against the box of every
+  aeroplane standing there, the pilot, the other vehicle and the apron's edges, and refused if any step would come
+  within 1.5 m; it also waits while an aeroplane is moving within 45 m and stops if you walk in front of it. Each
+  aeroplane is seen to once in ten minutes. Only runs within 900 m of you. `main.js`: `airportsFx.update(dt, camera.position)`.
+- **Tested** (headless Chrome, the loaded game): no page errors; at all five hubs the hall is built, its ground is flat
+  (0.00 m) and no rail is within 90 m. Austin, 8 minutes of game time with distances measured every fourth step between
+  every tug, cart, loader and truck and every aeroplane's own shape: one baggage job, two trucks sent alone (Regional
+  Jet, Turboprop), closest approach 3.9 m; pictures of the loader at the open hold and the truck fuelling the Regional
+  Jet looked at. Little fields: the truck went out, fuelled and came home at ten of eleven (the eleventh, Jack's
+  Airfield, keeps its only aeroplane in the hangar, which is not served); truck and tug both watched through a whole
+  trip at San Antonio Field and Bandera, closest approach to any aeroplane 1.9 m; pictures looked at.
+- **Not tested:** baggage jobs at San Antonio, Telluride and Aspen (same code and layout as Austin, only built and
+  looked at); a widebody or jumbo being loaded at a six-gate airport; the turboprop's hose in a picture; the work-mode
+  baggage shift at the four new airports by hand; night; frame rate on a real graphics card (each little field adds
+  about 12 draw calls, a hub's baggage is built only when you come near); the tug at the nine fields not named above.
+- **Known:** Concourse B at Galveston still has no baggage or fuel (its stands are on the far side, with no road);
+  the little fields' crews do not hold an aeroplane, so one that leaves while the truck is beside it just leaves and
+  the truck drives home; at the little fields only one vehicle is out at a time; the fueller is a standing figure, and
+  a high-wing plane is fuelled from below the wingtip (really it is filled from on top, off a ladder); gate 6 at the
+  six-gate airports gets neither bags nor fuel; New York's airport still has only its parked tug and bowser.
