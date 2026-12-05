@@ -5994,7 +5994,10 @@ const gateOps = createGateOps({
   locked: (f) => !!(f.ticket || f.pax || f === riddenAirliner || planeCabin.plane === f || f.role === 'ny_to' || f.role === 'ny_from'),
   runway: { owner: (id) => runwayOwner.get(id), claim: (id, f) => claimRunway(id, f), release: (id, f) => releaseRunway(id, f) },
 });
-const skyStart = [];            // the aeroplanes that begin in the air (put on their paths on the first frame)
+const skyStart = [];
+// is this aeroplane on a leg that ends at one of the five big airports, where gateops.js lands it and taxis it in?
+// (the New York jets are ops aeroplanes too, but New York's own airport is not one of the five)
+const opsHub = (f) => !!(f.ops && bigAirportsFx.byId[f.toId] && f.toId !== 'ny');            // the aeroplanes that begin in the air (put on their paths on the first frame)
 
 // build the fleet: several ready gate jets per hub + a busy high-flying sky fleet
 // (public airports now have 6 gates and many body types — fill the ramps!)
@@ -6009,7 +6012,7 @@ const skyStart = [];            // the aeroplanes that begin in the air (put on 
     const plane = bigAirportsFx.makeAirliner(NY_N, 0);            // the New York jets are the 37.6 m airliner: it fits New York's gate
     plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · NYC';
     const f = {
-      plane, role: 'ny_to', homeId: 'hub_austin', toId: 'ny',
+      plane, role: 'ny_to', ops: true, homeId: 'hub_austin', toId: 'ny',     // (ops: at Austin gateops.js pushes it back and taxis it, like the rest)
       contrail: makeContrail(), rotT: 9999,
     };
     parkAirliner(f, 'hub_austin');
@@ -6025,7 +6028,7 @@ const skyStart = [];            // the aeroplanes that begin in the air (put on 
     plane.position.set(ny.gate.x, ny.y + 0.28, ny.gate.z);
     plane.rotation.set(0, ny.gate.yaw, 0);
     const f = {
-      plane, role: 'ny_from', homeId: 'ny', toId: 'hub_austin',
+      plane, role: 'ny_from', ops: true, homeId: 'ny', toId: 'hub_austin',
       atId: 'ny', fromId: 'ny', phase: 'park', waitT: Infinity,
       contrail: makeContrail(), gateIdx: 0, destGateIdx: null, held: false,
     };
@@ -6216,9 +6219,10 @@ function buildNyShuttlePath(plane, fromKind) {
     const adx = (a.runEnd.x - a.runStart.x), adz = (a.runEnd.z - a.runStart.z);
     const aL = Math.hypot(adx, adz) || 1;
     const ux = adx / aL, uz = adz / aL;
+    const st = gateOps.lineupPoint('hub_austin');            // (gateops.js has taxied it out and lined it up here)
     pts = [
-      [plane.position.x, a.y + 0.28, plane.position.z],
-      [a.runStart.x + ux * 6, a.y + 0.28, a.runStart.z + uz * 6],
+      [st.x, a.y + 0.28, st.z],
+      [st.x + ux * 12, a.y + 0.28, st.z + uz * 12],
       [a.runEnd.x, a.y + 2, a.runEnd.z],
       [a.runEnd.x + ux * 400, a.y + 90, a.runEnd.z + uz * 400],
       [(a.x + ny.x) * 0.5, cruiseY, (a.z + ny.z) * 0.5],
@@ -6232,20 +6236,20 @@ function buildNyShuttlePath(plane, fromKind) {
     const bdx = (a.runEnd.x - a.runStart.x), bdz = (a.runEnd.z - a.runStart.z);
     const bL = Math.hypot(bdx, bdz) || 1;
     const ux = bdx / bL, uz = bdz / bL;
-    // one free Austin gate for both the path end and destGateIdx reservation
-    const g = freeGate('hub_austin', null);
-    const destG = g >= 0 ? g : 0;
-    const gate = a.gateSpot(destG, plane);
+    // it lands, rolls the length of the runway and stops at gateops.js's exit point; gateops.js then taxis it in
+    const ex = gateOps.exitPoint('hub_austin');
+    const TOUCH = [a.runStart.x + ux * 8, a.y + 0.28, a.runStart.z + uz * 8];
     pts = [
       [plane.position.x, ny.y + 0.28, plane.position.z],
       [ny.runStart.x, ny.y + 0.28, ny.runStart.z],
       [ny.runEnd.x, ny.y + 2, ny.runEnd.z],
       [ny.runEnd.x + 200, ny.y + 80, ny.runEnd.z],
       [(a.x + ny.x) * 0.5, cruiseY, (a.z + ny.z) * 0.5],
-      [a.runStart.x - ux * 500, cruiseY, a.runStart.z - uz * 500],
-      [a.runStart.x - ux * 120, a.y + 25, a.runStart.z - uz * 120],
-      [a.runStart.x + ux * 10, a.y + 0.28, a.runStart.z + uz * 10],
-      [gate.x, a.y + 0.28, gate.z],
+      [a.runStart.x - ux * 2400, a.y + 220, a.runStart.z - uz * 2400],
+      [a.runStart.x - ux * 150, a.y + 12, a.runStart.z - uz * 150],
+      TOUCH,
+      [(TOUCH[0] + ex.x) / 2, a.y + 0.28, (TOUCH[2] + ex.z) / 2],
+      [ex.x, a.y + 0.28, ex.z],
     ];
     const path = new OpenTrack(pts);
     return {
@@ -6253,19 +6257,20 @@ function buildNyShuttlePath(plane, fromKind) {
       marks: {
         thresh: path.L * 0.05,
         rotate: path.L * 0.12,
-        final: path.L * 0.78,
-        touch: path.L * 0.9,
-        roll: path.L * 0.94,
+        final: path.closestS(a.runStart.x - ux * 2400, a.runStart.z - uz * 2400),
+        touch: path.closestS(TOUCH[0], TOUCH[2]),
+        roll: path.L + 1,                                       // (the runway is given back by gateops.js, once the tail is clear of it)
+        long: true,
       },
-      destGate: destG,
+      destGate: null,
     };
   }
   const path = new OpenTrack(pts);
   return {
     path,
     marks: {
-      thresh: path.L * 0.05,
-      rotate: path.L * 0.12,
+      thresh: path.closestS(pts[1][0], pts[1][2]),
+      rotate: path.closestS(austin.runEnd.x, austin.runEnd.z),       // (Austin's runway is given back here)
       final: path.L * 0.78,
       touch: path.L * 0.9,
       roll: path.L * 0.94,
@@ -6285,6 +6290,8 @@ function parkNyAirliner(f) {
 function launchNyShuttle(f) {
   f.held = false;
   if (f.role === 'ny_to') {
+    // pushed back and taxied out at Austin by gateops.js, like every other airliner there; it flies from the line-up
+    if (!gateOps.depart(f)) { f.waitT = 0.5; return; }        // something is in the way of the pushback: try again shortly
     const { path, marks } = buildNyShuttlePath(f.plane, 'to_ny');
     f.path = path; f.marks = marks; f.s = 0; f.v = 0; f.phase = 'fly';
     f.toId = 'ny'; f.fromId = f.atId || 'hub_austin';
@@ -6292,7 +6299,7 @@ function launchNyShuttle(f) {
     const built = buildNyShuttlePath(f.plane, 'from_ny');
     f.path = built.path; f.marks = built.marks; f.s = 0; f.v = 0; f.phase = 'fly';
     f.toId = 'hub_austin'; f.fromId = 'ny';
-    f.destGateIdx = built.destGate;
+    f.destGateIdx = null;                                     // (gateops.js chooses its Austin gate on the approach)
   }
   f._depDone = false; f._arrDone = false; f._hdg = undefined;
 }
@@ -6398,12 +6405,13 @@ function updateAirliners(dt) {
     }
     // flying
     const tv = atGate ? 0 : airSpeed(f.s, f.marks, f.plane.userData.cruise || 95, BIG_SP);
-    if (!atGate && f.ops && advanceFlight(f, dt, tv)) {
+    const toHub = opsHub(f);                                 // (bound for one of the five big airports: gateops.js taxis it in)
+    if (!atGate && toHub && advanceFlight(f, dt, tv)) {
       gateOps.startIn(f);                                    // the landing roll is over: taxi in
       updateContrail(f);
       continue;
     }
-    if (atGate || (!f.ops && advanceFlight(f, dt, tv))) {
+    if (atGate || (!toHub && advanceFlight(f, dt, tv))) {
       const arr = f.toId;
       releaseAllRunways(f);
       // --- NY shuttle arrivals (two fixed bases — no role swap / gate stack) ---
@@ -6435,7 +6443,7 @@ function updateAirliners(dt) {
           if (planeCabin.plane === f) { planeCabin.leave(); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); }
           scene.add(player.group);
           player.group.visible = true;
-          { const asp = info.arrivalSpot(f.gateIdx || 0); player.spawn(asp.x, asp.z); }
+          { const asp = info.arrivalSpot(f.g ? f.g.gate : f.destGateIdx ?? 0); player.spawn(asp.x, asp.z); }
           player.vel.set(0, 0, 0);
           setMode('walk');
           riddenAirliner = null;
@@ -6447,6 +6455,7 @@ function updateAirliners(dt) {
           if (cx) setTimeout(() => toast(`🎫 Connecting? Your ${cx.no} to ${cx.to} leaves ${ticketsFx.at(cx.depAbs)} from gate ${cx.gate}: ${ticketWay(cx)}.`, 10000), bagMsg ? 9500 : 6600);
         }
         // return jet deadheads back to NY so a Texas flight is always waiting there
+        gateOps.onPark(f);                                       // (gateops.js: forget its Austin gate, which is free again)
         parkNyAirliner(f);
         f.toId = 'hub_austin'; f.waitT = Infinity;
         updateContrail(f);
@@ -7973,7 +7982,7 @@ function runwayGate(f) {
   // ARRIVAL — own the destination strip before the final approach fix
   if (f._depDone && !f._arrDone && f.s >= m.final - RWY_ARM && f.s < m.roll) {
     // (gateops.js: an airliner also needs a gate to go to, an empty one or one whose aeroplane is ready to leave)
-    if ((!(f.ops ? gateOps.arrivalOk(f) : true) || !claimRunway(f.toId, f)) && f.s >= m.final - RWY_HOLD) {
+    if ((!(opsHub(f) ? gateOps.arrivalOk(f) : true) || !claimRunway(f.toId, f)) && f.s >= m.final - RWY_HOLD) {
       return { limit: m.final - RWY_HOLD, holding: true };                    // hold on final, spacing the strip
     }
   }

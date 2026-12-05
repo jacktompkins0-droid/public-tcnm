@@ -28,10 +28,11 @@ function world(f) { const p = f.plane, c = Math.cos(p.rotation.y), s = Math.sin(
 function clear(f, g) { let m = 1e9; const a = world(f), b = world(g); for (const p of a) for (const q of b) m = Math.min(m, segD(p, q) - p[4] - q[4]); return m; }
 const gateT = {}, gaps = [], worst = {}, holds = {}; let t = 0, air = 0, moves = { dep: 0, arr: 0 }; const prevPhase = new Map(); const stillAir = new Map(); const stuck = []; const under = [];
 for (const id of ids) gateT[id] = hubs[id].gates.map(() => ({ empty: 0, maxEmpty: 0 }));
+let bagJobs = 0, fuelJobs = 0, swapHeld = 0;
 const steps = Math.round(SIM / DT); const t0 = performance.now();
 for (let i = 0; i < steps; i++) {
   T.step(); t += DT;
-  for (const f of A) { const pp = prevPhase.get(f); if (pp === 'park' && f.phase !== 'park') moves.dep++; if (pp && pp !== 'park' && f.phase === 'park') moves.arr++; prevPhase.set(f, f.phase); }
+  for (const f of A) { const pp = prevPhase.get(f); if (pp === 'park' && f.phase !== 'park') moves.dep++; if (pp && pp !== 'park' && f.phase === 'park') moves.arr++; prevPhase.set(f, f.phase); if (f.bagBusy && !f._mb) bagJobs++; if (f.fuelBusy && !f._mf) fuelJobs++; f._mb = !!f.bagBusy; f._mf = !!f.fuelBusy; if (f.phase === 'park' && f.swapFor && (f.bagHold || f.fuelHold)) swapHeld += DT; }
   if (i % 3) continue;
   const day = T.weatherFx.state.dayness > 0.3;
   for (const id of ids) {
@@ -52,6 +53,6 @@ for (let i = 0; i < steps; i++) {
     const s = stillAir.get(f) || { x: p.x, z: p.z, T: 0 }; if (Math.hypot(p.x - s.x, p.z - s.z) < 0.5) { s.T += DT * 3; if (s.T > 90 && !s.rep) { s.rep = 1; stuck.push([+t.toFixed(0), f.plane.userData.airlinerType, f.role, f.fromId + '>' + f.toId, 'h=' + (p.y - gnd).toFixed(0), 's=' + (f.s | 0), f.g ? f.g.kind + ' g' + f.g.gate + ' by ' + (f.g.blockedBy ? f.g.blockedBy.plane.userData.airlinerType + '/' + f.g.blockedBy.phase : '-') + ' gateOK=' + f.g.gateOK + ' rw=' + f.g.rwOK : 'air orbit=' + (f._orbit || 0).toFixed(1) + ' plan=' + !!f.plan]); } } else { s.x = p.x; s.z = p.z; s.T = 0; s.rep = 0; } stillAir.set(f, s); }
 }
 let orbit = 0;
-const out = { ops: T.gateOps.stats, dbg: T.gateOps.debug().filter(d => d.still > 20), sim: SIM, wall: ((performance.now() - t0) / 1000) | 0, planes: A.length, moves, maxEmpty: {}, gaps: gaps.filter(g => g[2] > 60).length, gapsList: gaps.filter(g => g[2] > 60).slice(0, 30), overlaps: worst, stuck: stuck.slice(0, 20), under, parkedNow: {} };
+const out = { ops: T.gateOps.stats, dbg: T.gateOps.debug().filter(d => d.still > 20), sim: SIM, wall: ((performance.now() - t0) / 1000) | 0, planes: A.length, moves, bagJobs, fuelJobs, swapHeldS: Math.round(swapHeld), maxEmpty: {}, gaps: gaps.filter(g => g[2] > 60).length, gapsList: gaps.filter(g => g[2] > 60).slice(0, 30), overlaps: worst, stuck: stuck.slice(0, 20), under, parkedNow: {} };
 for (const id of ids) { out.maxEmpty[id] = gateT[id].map(g => Math.round(g.maxEmpty)).join(' '); out.parkedNow[id] = A.filter(f => f.phase === 'park' && f.atId === id).length + '/' + hubs[id].gates.length; }
 return out;
