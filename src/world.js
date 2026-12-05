@@ -638,6 +638,9 @@ export function heightRaw(x, z) {
   }
   // a country airfield's apron side, where the round pad under its runway is not enough (route.js FIELD_LEVELS)
   for (const f of FIELD_LEVELS) { const w = fieldLevelBlend(x, z, f); if (w > 0) h = lerp(h, f.y, w); }
+  // COTA's paddock, grandstand and fan zone, once more at the very end: a flat pad or blend further up was pulling
+  // that ground back down to 18 m, so the whole paddock and fan zone stood 1.3 to 2 m up in the air on it
+  { const f = cotaFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   return h;
 }
 // 1 inside a FIELD_LEVELS box (in the airfield's own frame), fading to 0 over its `fade` metres outside

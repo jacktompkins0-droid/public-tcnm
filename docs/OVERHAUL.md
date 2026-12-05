@@ -1270,3 +1270,47 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## v58: COTA — race weekends with qualifying, cars into the garages, fences, bridges, grandstands, the tower
+
+Asked for on 5 Dec 2026 (Michael, dictated): at COTA the big tower, grandstands you can go and sit in, nothing on the
+track, a careful paddock, cars that really pull into the garages, qualifying you can watch, no getting into the pit
+lane or onto the track, proper fences that keep you out, and places to go over the track. (The fan zone shops, sims,
+LEGO store, merch and the paddock's ice cream and helmet shops are a separate piece of work, `src/cotafans.js`.)
+
+- **A race weekend, round and round** (`src/cotarace.js`, still pure, tested with node in `dev/test-cotarace.mjs`):
+  QUALIFYING (every car is pushed out of its garage tail first, drives down the pit lane, an out-lap, one flying lap,
+  an in-lap, into the pit lane and nose first into its garage; best times set the grid; about 12 minutes), a short
+  pause, the cars leave the garages again and drive a lap to their own grid slots (about 3 minutes), the lights, the
+  race (6 laps, as before), a cool-down lap and back into the garages; then the next weekend. `c.gar` is a car on its
+  garage path (`R.garagePath`: a smooth quarter turn from 14 m before the box, then straight into the bay at n 53).
+  A car only leaves its garage when nothing is coming down the box line and the bay next door is not moving; cars
+  in the pit lane treat a car turning in or out as in the way. The pole sitter is announced; the big screen and the
+  timing board show the session, the clock, lap times and gaps, and where each car is (GARAGE, OUT LAP, FLYING LAP,
+  IN LAP, PIT LANE). A driver is not in the paddock while his car is out: he reappears beside it in the garage.
+- **Garages:** the pit-lane asphalt now runs right up to the garage floor and the floor is level with it, so the cars
+  drive in; the drivers' walks go to the garage's back door and stand clear of the car (the old routes used a 48 m
+  garage pitch from the 10-team days and walked through where the cars stand).
+- **Round the lap** (`src/cotacircuit.js`): a concrete wall with a 3.2 m chain-link catch fence on posts down both
+  sides of the whole 9.8 km (33 m from the middle of the track; nearer on the inside of tight bends, 22 m in front of
+  the main grandstand, 42 m round the pit lane; the garage building is the wall in front of the garages, and the gaps
+  at its ends are closed). 933 solid lengths. Six footbridges (red trusses, stairs both ends landing beyond the
+  fences; the old main one had a pier standing in the pit lane). Four more grandstands (Turn 1, Turn 12, Turn 15,
+  back straight) set back so the front row is 40 m from any part of the track, on a solid stepped bowl, a roof and a
+  crowd. In any grandstand, the main one too, E sits you on the row nearest you, looking at the track. The
+  Observation Tower (77 m; the 17 red tubes of the veil; glass lobby; E takes the lift to the deck at 70 m, which is
+  railed in, and back down) stands between the main grandstand and the fan zone at a 80, n -175.
+- **The ground under the paddock, grandstand and fan zone** (`src/world.js`): `flatAt` was applied in the middle of
+  `heightRaw` and something further down pulled the land back to 18 m, so the paddock and fan zone stood 1.3 to
+  2 m above the ground. It is now applied last.
+- **Tested:** two full weekends in node (every car sets a time, every car stops exactly on its grid slot, every car
+  is back in its garage after the race, parked cars stand at n 53, no car comes within 2.6 m of a car on a garage
+  path); in the game: pictures of the tower, the deck from inside, a bridge, its stairs, the fences, the garages
+  with a car being pushed out, two grandstands, the seat view, the qualifying screen; walking into the fence at ten
+  places round the lap (stopped 20–34 m from the track every time), from the paddock toward the pit lane at both
+  ends and at the garages (stopped at n 42 and 65), over the main bridge into the paddock, round the tower deck
+  (stays inside 8.2 m), up a grandstand; `checkClear()` empty.
+- **Not tested:** a whole weekend watched in the game frame by frame; night; how fast it runs on a real graphics card
+  with the fences (one strip mesh, one wall mesh, instanced posts); the seat view in every stand.
+- **Known:** the crowd in the stands is the old low-poly crowd (looks blocky from the seat in front); the race still
+  has the old overlap of side-by-side cars into the tightest bends; the tower's deck has no glass floor.
