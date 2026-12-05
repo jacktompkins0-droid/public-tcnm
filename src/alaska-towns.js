@@ -143,13 +143,18 @@ function makeKit(S, town, env) {
         if (drop && (i === 0 || i === n)) {
           const e = i ? 1 : -1, ea = [fa[0] + e * pa.tx * run, fa[1], fa[2] + e * pa.tz * run], eb = [fb[0] + e * pa.tx * run, fb[1], fb[2] + e * pa.tz * run];
           toward(ea, eb, B, A, sc, e * pa.tx, 0.4, e * pa.tz);
-          if (run) { toward(A, fa, ea, ea, sc, e * pa.tx - ox, 0.4, e * pa.tz - oz); toward(B, fb, eb, eb, fc, e * pa.tx + ox, 0.4, e * pa.tz + oz); }      // the corners
+          if (run) {                                                                                         // the corners
+            // (o.join[0] / [1]: another slab carries on from this end along the same track-side edge. Its side face
+            // covers this corner, and the two lay in one plane and flickered, so this one is left out.)
+            if (!(nearRun === 0 && o.join && o.join[i ? 1 : 0])) toward(A, fa, ea, ea, sc, e * pa.tx - ox, 0.4, e * pa.tz - oz);
+            toward(B, fb, eb, eb, fc, e * pa.tx + ox, 0.4, e * pa.tz + oz);
+          }
         }
         A0 = A; B0 = B; a0 = fa; b0 = fb; p0 = al;
       }
     },
     // paint on a slab: a strip of colour lying just over its top (a road, parking bays, the platform's edge line)
-    paint(al0, al1, out0, out1, top, col) { k.slab(al0, al1, out0, out1, top + 0.03, col, { skirt: 0, walk: false, step: 6 }); },
+    paint(al0, al1, out0, out1, top, col) { k.slab(al0, al1, out0, out1, top + 0.05, col, { skirt: 0, walk: false, step: 6 }); },
     // a frame on a slab (its floor at `top` above the rail). turn: see yawOf (0 = its front faces the track)
     on(al, out, top, turn = 0) { const p = pt(al, out); return Site.frame(p.x, p.y + top, p.z, yawOf(p, turn)); },
     // a frame on open ground for a building w wide by d deep: high enough to clear the ground under all of it, on a footing
@@ -201,7 +206,7 @@ function makeKit(S, town, env) {
     // a row of parking bays along the track (2.9 m each) with cars in some of them
     carRow(al0, al1, out, y, turn, fill = 0.7, type = null) { for (let al = al0; al <= al1; al += 2.9) if (rng() < fill) k.car(type || ['sedan', 'suv', 'pickup', 'suv', 'pickup', 'electric'][Math.floor(rng() * 6)], al, out, y, turn); },
     // the white lines of a row of bays: from out0 to out1, one every 2.9 m
-    bays(al0, al1, out0, out1, top) { for (let al = al0; al <= al1 + 0.01; al += 2.9) k.paint(al - 0.07, al + 0.07, out0, out1, top + 0.01, LINE); },
+    bays(al0, al1, out0, out1, top) { for (let al = al0; al <= al1 + 0.01; al += 2.9) k.paint(al - 0.07, al + 0.07, out0, out1, top + 0.03, LINE); },
     // someone standing: turn 0 = facing the track
     person(al, out, y, turn = 0, look = null) { const p = pt(al, out); folk.push({ x: p.x, y, z: p.z, yaw: yawOf(p, turn), look: look ?? Math.floor(rng() * 5) }); },
     // any other model (a city block, a shed, an engine): stood at a frame; kept with the town
@@ -330,8 +335,8 @@ function lodge(S, F, o) {
 }
 
 // a platform with a white edge and a yellow line, lamps down its length
-function platform(k, al0, al1, out1, top, col = CONC, lamps = true) {
-  k.slab(al0, al1, 2.3, out1, top, col, { run: 2.5 });
+function platform(k, al0, al1, out1, top, col = CONC, lamps = true, join) {
+  k.slab(al0, al1, 2.3, out1, top, col, { run: 2.5, join });
   k.paint(al0, al1, 2.3, 2.5, top, LINE); k.paint(al0, al1, 2.9, 3.15, top, YLINE);
   if (lamps) for (let al = al0 + 6; al < al1 - 3; al += 24) k.mast(al, out1 - 0.45, k.pt(al).y + top, 6.2, 1.3);
 }
@@ -386,8 +391,8 @@ const TOWNS = [
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP, rng = k.rng;
       // one level slab for the platform, the depot and the forecourt; the platform runs on north and south of it
-      k.slab(-62, 62, 2.3, 59, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH });
-      platform(k, -108, -62, 8.5, TOP); platform(k, 62, 108, 8.5, TOP);
+      k.slab(-62, 62, 2.3, 59, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH, join: [1, 1] });
+      platform(k, -108, -62, 8.5, TOP, CONC, true, [0, 1]); platform(k, 62, 108, 8.5, TOP, CONC, true, [1, 0]);
       k.paint(-62, 62, 2.3, 2.5, TOP, LINE); k.paint(-62, 62, 2.9, 3.15, TOP, YLINE);
       // the depot: three storeys in the middle, a two-storey wing each side; its doors are on both long sides
       const D = k.on(0, 18, TOP);
@@ -401,7 +406,7 @@ const TOWNS = [
       // the forecourt: a drop-off lane at the doors, then the car park; flags by the door
       k.paint(-58, 58, 27, 59, TOP, ASPH);
       k.bays(-55, 55, 31.4, 42.6, TOP); k.bays(-55, 55, 47.4, 58.6, TOP);
-      k.paint(-55, 55, 36.93, 37.07, TOP + 0.01, LINE); k.paint(-55, 55, 52.93, 53.07, TOP + 0.01, LINE);
+      k.paint(-55, 55, 36.93, 37.07, TOP + 0.03, LINE); k.paint(-55, 55, 52.93, 53.07, TOP + 0.03, LINE);
       k.carRow(-53.55, 53.6, 34.2, y0, Math.PI, 0.62); k.carRow(-53.55, 53.6, 39.8, y0, 0, 0.5); k.carRow(-53.55, 53.6, 50.2, y0, Math.PI, 0.55); k.carRow(-53.55, 53.6, 55.8, y0, 0, 0.4);
       k.car('taxi', -9, 29, y0, 'n', 0xf2c417); k.car('taxi', -2.5, 29, y0, 'n', 0xf2c417); k.car('bus', 15, 29.3, y0, 'n', 0xe9e9e6);
       { const Fg = k.on(0, 25.6, TOP); flag(S, Fg, -6.8, 0, 'us'); flag(S, Fg, 6.2, 0, 'ak'); }
@@ -409,7 +414,7 @@ const TOWNS = [
       k.board(-70, 7.6, y0, 'ANCHORAGE'); k.board(70, 7.6, y0, 'ANCHORAGE');
       // First Avenue along the back of the car park, and downtown beyond it
       k.drape(-175, 175, 65, 74, ASPH, 'paint');
-      k.drape(-175, 175, 69.4, 69.6, YLINE, 'paint', 0.14, 5);
+      k.drape(-175, 175, 69.4, 69.6, YLINE, 'paint', 0.16, 2.5);
       k.drape(-175, 175, 118, 126, ASPH, 'paint');
       for (const al of [-45, 44.5]) k.drape(al - 4, al + 4, 74, 118, ASPH, 'paint');
       for (const al of [-45, 44.5]) k.drape(al - 4, al + 4, 126, 165, ASPH, 'paint');
@@ -458,10 +463,10 @@ const TOWNS = [
   { id: 'talkeetna', centre: [20, 50], spot: [-22, 4.6], clear: [[0, 30, 84], [34, 90, 70]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP, rng = k.rng;
-      k.slab(-46, 46, 2.3, 17, TOP, 0x4d4335, { run: 2.5, farRun: 6, farCol: GRAVEL });
+      k.slab(-46, 46, 2.3, 17, TOP, 0x4d4335, { run: 2.5, farRun: 6, farCol: GRAVEL, join: [1, 1] });
       k.paint(-46, 46, 2.3, 2.5, TOP, LINE);
       // the Denali Star (an engine and four cars, 113 m) stops with its middle at the depot: the platform runs on past both ends
-      platform(k, -64, -46, 7, TOP, 0x4d4335, false); platform(k, 46, 64, 7, TOP, 0x4d4335, false);
+      platform(k, -64, -46, 7, TOP, 0x4d4335, false, [0, 1]); platform(k, 46, 64, 7, TOP, 0x4d4335, false, [1, 0]);
       for (const al of [-34, -12, 12, 34]) K.lampPost(S, k.on(al, 5.4, TOP), 0, 0);
       K.depot(S, k.on(0, 11.4, TOP), { len: 15, d: 6.5, name: 'TALKEETNA', pal: ARR_PAL, seed: 33 });
       k.board(-30, 6.4, y0, 'TALKEETNA', 3.8); k.board(30, 6.4, y0, 'TALKEETNA', 3.8);
@@ -509,7 +514,7 @@ const TOWNS = [
       for (let i = 0; i < 5; i++) k.car('bus', 43 + i * 12.6, 14.5, y0, 'n', i % 2 ? 0x6f8a55 : 0xc9b98a);
       for (let i = 0; i < 2; i++) k.car('bus', 52 + i * 12.6, 31, y0, 's', 0xc9b98a);
       k.slab(-92, -34, 8, 40, TOP, ASPH, { run: 3 });
-      k.bays(-89, -37, 12.4, 23.6, TOP); k.paint(-89, -37, 17.93, 18.07, TOP + 0.01, LINE); k.bays(-89, -37, 29.6, 35.2, TOP);
+      k.bays(-89, -37, 12.4, 23.6, TOP); k.paint(-89, -37, 17.93, 18.07, TOP + 0.03, LINE); k.bays(-89, -37, 29.6, 35.2, TOP);
       k.carRow(-87.55, -38, 15.2, y0, Math.PI, 0.6); k.carRow(-87.55, -38, 20.8, y0, 0, 0.5); k.carRow(-87.55, -38, 32.4, y0, 0, 0.5, 'suv');
       for (const al of [-80, -50]) k.mast(al, 18, y0, 8, 0.4);
       for (const al of [50, 80]) k.mast(al, 22.5, y0, 8, 2);
@@ -554,8 +559,8 @@ const TOWNS = [
   { id: 'fairbanks', centre: [0, 35], spot: [44, 5], clear: [[0, 40, 170], [-300, -30, 85]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP;
-      k.slab(-52, 52, 2.3, 60, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH });
-      platform(k, -96, -52, 8.5, TOP); platform(k, 52, 96, 8.5, TOP);
+      k.slab(-52, 52, 2.3, 60, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH, join: [1, 1] });
+      platform(k, -96, -52, 8.5, TOP, CONC, true, [0, 1]); platform(k, 52, 96, 8.5, TOP, CONC, true, [1, 0]);
       k.paint(-52, 52, 2.3, 2.5, TOP, LINE); k.paint(-52, 52, 2.9, 3.15, TOP, YLINE);
       // the depot of 2005: a long hall, its glass gable and doors toward the car park; the platform canopy on the track side
       lodge(S, k.on(0, 19.5, TOP, 'out'), { w: 46, d: 15, h: 4.8, surf: 'clap', roof: 0x3f5f52, name: 'FAIRBANKS', glassW: 11, pal: { body: 0xc9a66a, trim: 0x5b3d2a, accent: 0x5b3d2a } });
@@ -563,14 +568,14 @@ const TOWNS = [
       for (const al of [-24, -8, 8, 24]) K.bench(S, k.on(al, 11.0, TOP), 0, 0);
       for (const al of [-40, 41]) baggageCart(k, S, k.on(al, 6.5, TOP, 'n'));
       k.paint(-50, 50, 33, 60, TOP, ASPH);
-      k.bays(-47, 47, 37.4, 48.6, TOP); k.paint(-47, 47, 42.93, 43.07, TOP + 0.01, LINE); k.bays(-47, 47, 54, 59.6, TOP);
+      k.bays(-47, 47, 37.4, 48.6, TOP); k.paint(-47, 47, 42.93, 43.07, TOP + 0.03, LINE); k.bays(-47, 47, 54, 59.6, TOP);
       k.carRow(-45.55, 45.6, 40.2, y0, Math.PI, 0.6); k.carRow(-45.55, 45.6, 45.8, y0, 0, 0.5); k.carRow(-45.55, 45.6, 56.8, y0, 0, 0.5);
       k.car('bus', -16, 35, y0, 'n', 0xe9e9e6); k.car('taxi', 13, 34.8, y0, 'n', 0xf2c417);
       { const Fg = k.on(24, 31.4, TOP); flag(S, Fg, 0, 0, 'us'); flag(S, Fg, 3.2, 0, 'ak'); }
       for (const al of [-40, -14, 14, 40]) k.mast(al, 51.3, y0, 9, 2.2);
       k.board(-64, 7.6, y0, 'FAIRBANKS'); k.board(64, 7.6, y0, 'FAIRBANKS');
       k.drape(-150, 150, 66, 75, ASPH, 'paint');
-      k.drape(-150, 150, 70.4, 70.6, YLINE, 'paint', 0.14, 5);
+      k.drape(-150, 150, 70.4, 70.6, YLINE, 'paint', 0.16, 2.5);
       // across the tracks beside the yard: the freight shed and its yard
       { const AP = -0.25, yA = k.pt(-300).y + AP;
         k.slab(-328, -272, -9.5, -54, AP, APRON, { run: 3 });

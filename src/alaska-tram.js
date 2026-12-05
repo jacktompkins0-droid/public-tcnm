@@ -266,9 +266,9 @@ export function buildAlaskaTram(env) {
     // a box standing on the road at a point of the line, turned to lie along it
     const post = (geo, color, al, off, y, extra = {}, list = parts) => { const q = pt(al, L.out + off); list.push({ geo, color, x: q.x, y: roadAt(al) + y, z: q.z, ry: q.yaw + (extra.ry || 0), rx: extra.rx || 0, rz: extra.rz || 0 }); return q; };
     // --- the track: a strip of setts between and beside the rails, the two rails flush in it, the groove beside each
-    strip(-L.end, L.end, 0, 2.3, 0.012, 0x3b3b3a);
-    for (const s of [-1, 1]) { strip(-L.end, L.end, s * 0.45, 0.07, 0.03, 0xa9aeb4); strip(-L.end, L.end, s * 0.37, 0.05, 0.02, 0x161616); }
-    for (let al = -L.end + 1; al < L.end; al += 5) strip(al, al + 0.06, 0, 2.3, 0.016, 0x2a2a2a);          // joints across the setts
+    strip(-L.end, L.end, 0, 2.3, 0.025, 0x3b3b3a);         // (each layer at least 7 mm over the one under it: closer, the two flicker)
+    for (const s of [-1, 1]) { strip(-L.end, L.end, s * 0.45, 0.07, 0.056, 0xa9aeb4); strip(-L.end, L.end, s * 0.37, 0.05, 0.048, 0x161616); }
+    for (let al = -L.end + 1; al < L.end; al += 5) strip(al, al + 0.06, 0, 2.3, 0.032, 0x2a2a2a);          // joints across the setts
     for (const e of [-1, 1]) {                                                                                // a stop block at each end
       post(B(1.9, 0.5, 0.35), 0x3a3d42, e * (L.end - 0.2), 0, 0.25);
       post(B(1.9, 0.12, 0.37), YELLOW, e * (L.end - 0.2), 0, 0.5);
@@ -276,9 +276,9 @@ export function buildAlaskaTram(env) {
     }
     // --- where the side streets cross: a yellow box on the road, a warning sign facing each way the cars come
     for (const c of L.crossings) {
-      for (const e of [-1, 1]) strip(c + e * L.crossHalf - 0.1, c + e * L.crossHalf + 0.1, 0, 3.4, 0.02, YELLOW);
-      for (const s of [-1, 1]) strip(c - L.crossHalf, c + L.crossHalf, s * 1.6, 0.14, 0.02, YELLOW);
-      for (let k = -3; k <= 3; k += 1.5) strip(c + k - 0.07, c + k + 0.07, 0, 3.2, 0.018, YELLOW);
+      for (const e of [-1, 1]) strip(c + e * L.crossHalf - 0.1, c + e * L.crossHalf + 0.1, 0, 3.4, 0.04, YELLOW);
+      for (const s of [-1, 1]) strip(c - L.crossHalf, c + L.crossHalf, s * 1.6, 0.14, 0.04, YELLOW);
+      for (let k = -3; k <= 3; k += 1.5) strip(c + k - 0.07, c + k + 0.07, 0, 3.2, 0.04, YELLOW);
       for (const e of [-1, 1]) {
         const off = 3.4, al = c + e * (L.crossHalf + 0.9);
         post(C(0.045, 2.5, 8), STEEL, al, off, 1.25);
@@ -293,7 +293,7 @@ export function buildAlaskaTram(env) {
     for (const st of L.stops) {
       const kmid = L.kerb - L.out + L.kerbW / 2;
       strip(st.al - L.stopHalf, st.al + L.stopHalf, kmid, L.kerbW, 0.3, 0x8f8c84);
-      strip(st.al - L.stopHalf, st.al + L.stopHalf, L.kerb - L.out + 0.12, 0.24, 0.305, 0xd8c23a);          // the yellow edge
+      strip(st.al - L.stopHalf, st.al + L.stopHalf, L.kerb - L.out + 0.12, 0.24, 0.318, 0xd8c23a);          // the yellow edge
       for (const e of [-1, 1]) {                                                                              // the kerb's faces
         const A = pt(st.al + e * L.stopHalf, L.kerb), Bq = pt(st.al + e * L.stopHalf, L.kerb + L.kerbW), y = roadAt(st.al + e * L.stopHalf);
         parts.push({ geo: e > 0 ? quad([A.x, y - 0.3, A.z], [Bq.x, y - 0.3, Bq.z], [Bq.x, y + 0.3, Bq.z], [A.x, y + 0.3, A.z]) : quad([Bq.x, y - 0.3, Bq.z], [A.x, y - 0.3, A.z], [A.x, y + 0.3, A.z], [Bq.x, y + 0.3, Bq.z]), color: 0x7d7a73 });
@@ -364,7 +364,7 @@ export function buildAlaskaTram(env) {
     }
     // --- the route the car runs on: not a railway track (nothing is drawn or graded for it)
     const line = { x: [], y: [], z: [] };
-    for (let al = -L.end + 1.2; al <= L.end - 1.2 + 0.001; al += 1.25) { const q = pt(al, L.out); line.x.push(q.x); line.y.push(roadAt(al) + 0.04); line.z.push(q.z); }
+    for (let al = -L.end + 1.2; al <= L.end - 1.2 + 0.001; al += 1.25) { const q = pt(al, L.out); line.x.push(q.x); line.y.push(roadAt(al) + 0.066); line.z.push(q.z); }
     const table = new OpenTrack([], Math.max(64, Math.ceil((L.end * 2 - 2.4) / 1.25)), false, { polyline: line });
     TrackTable.allOpen.pop();
     table.name = 'anchorage-tram'; table.__alaskaRoute = true;

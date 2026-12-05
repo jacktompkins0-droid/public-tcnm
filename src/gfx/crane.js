@@ -48,7 +48,7 @@ export function buildGantryCrane() {
     p.push({ geo: B(X1 - X0, 0.06, 0.06), color: YELLOW, x: (X0 + X1) / 2, y: H + 3.4, z: sz * 3.0 });   // handrail
     for (let x = X0; x <= X1; x += 3) p.push({ geo: B(0.05, 1.0, 0.05), color: YELLOW, x, y: H + 2.9, z: sz * 3.0 });
     p.push({ geo: B(X1 - X0, 0.08, 0.7), color: 0x8a9098, x: (X0 + X1) / 2, y: H + 2.38, z: sz * 2.9 }); // walkway
-    p.push({ geo: B(X1 - X0, 0.16, 0.2), color: RAIL, x: (X0 + X1) / 2, y: H + 0.8, z: sz * 2.0 });      // trolley rail
+    p.push({ geo: B(X1 - X0, 0.16, 0.2), color: RAIL, x: (X0 + X1) / 2, y: H + 0.72, z: sz * 2.0 });     // trolley rail (its top 10 cm under the top beams', not level with them)
   }
   for (let x = X0; x <= X1; x += 6) p.push({ geo: B(0.5, 0.6, 5.6), color: WHITE, x, y: H + 2.0, z: 0 });
   // A-frame + tie rods

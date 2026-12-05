@@ -2284,6 +2284,34 @@ them look more like the real Tesla Cybercab.
 - **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
   night.
 - **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+
+## Alaska: the flashing (5 Dec 2026, branch claude/project-thread-cxylua)
+
+Michael: "in Alaska stuff is flashing some". It was z-fighting: two surfaces drawn in the same place (or a few mm
+apart), so the graphics card picks a different one each frame and they flicker as the camera moves. Found with two
+headless checks (not committed, scratch scripts): one renders each town four times with the camera nudged 1 cm and
+marks pixels that change; the other lists every pair of same-facing triangles of different colours that lie in one
+plane and overlap.
+
+- **Freight cars** (`freightcars.js`, shared with the main map): the well car's containers had their roofs and end
+  walls exactly level with the painted sides, so the whole side of every container train flickered. Hopper and
+  gondola end walls too. All now 3 cm inside the painted sides.
+- **Towns** (`alaska-towns.js`): paint (car parks, platform lines) lifted 5 cm over its slab (was 3); lines on
+  asphalt 3 cm over it (was 1); road centre lines draped on the same 2.5 m grid as the road. Where a platform
+  carries on from the station's slab (Anchorage, Talkeetna, Fairbanks) the corner piece of each slab lay in the
+  same plane as the other's track-side face: new `join: [start, end]` option on `k.slab` / `platform()` leaves it out.
+- **Anchorage tram street** (`alaska-tram.js`): setts, joints, grooves, rails and the yellow crossing marks were 4 mm
+  apart and the yellow crossing boxes level with the grooves; now 7 mm or more apart (rails 5.6 cm over the road, the
+  tram's running line follows). The stops' yellow edge 1.8 cm over the kerb (was 5 mm).
+- **Ports**: Seward/Whittier quay coping 3 cm proud of the wall and 6 cm over the deck (was flush); the yellow line
+  2 cm up (was 2 mm). Whittier tank farm: blue band and rings 7 / 5 cm out from the tank (were 2 / 1.2 cm). Gantry
+  crane (`gfx/crane.js`): trolley rail top 10 cm under the top beams (was 2 cm). `gfx/shed.js` windows: glass 4 cm
+  proud of the frame, mullions in front of it.
+- **Left as they are**: faces hidden inside a solid or underneath (roof tops under a roof slab, fan undersides) that
+  the scan also lists; the sea's "flicker" in the pictures is its moving waves (the sea bed is 8 m under it, far
+  too deep to fight; a `polygonOffset` on the sea was tried and made it worse, so it was taken out again); neighbouring tracks' ballast beds overlap where they run side by side (very nearly the same
+  colour, shared track code); thin rails and ties shimmer far off (that is aliasing, not z-fighting).
+
 ## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
 
 - **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread

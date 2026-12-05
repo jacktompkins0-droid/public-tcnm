@@ -163,7 +163,7 @@ export function buildGondola(color = 0x3d4a5c) {
   const parts = [];
   addPaintedSides(group, gonSpec(color, '65238'), HW);
   for (const e of [-1, 1]) {
-    parts.push({ geo: B(HW * 2, GON.y1 - Y_SILL, 0.08), color, y: (GON.y1 + Y_SILL) / 2, z: e * GON.z });
+    parts.push({ geo: B(HW * 2 - 0.06, GON.y1 - Y_SILL, 0.08), color, y: (GON.y1 + Y_SILL) / 2, z: e * GON.z });   // (inside the painted sides)
     for (const s of [-1, 1]) ladder(parts, s * (HW + 0.05), e * (GON.z - 0.3), 1.2, 2.3, true);
   }
   for (const s of [-1, 1]) parts.push({ geo: B(0.1, 0.08, GON.z * 2), color: mix(color, 0x000000, 0.3), x: s * HW, y: GON.y1 });
@@ -227,7 +227,7 @@ function hopper(color, num, covered, len, load) {
   for (const e of [-1, 1]) {
     const run = 1.75, rise = 2.2 - HOP.bay, a = Math.atan2(rise, run), l = Math.hypot(run, rise);
     parts.push({ geo: B(HW * 2 - 0.06, 0.06, l), color: mix(color, 0x000000, 0.2), y: (2.2 + HOP.bay) / 2, z: e * (z - run / 2), rx: e * a });
-    parts.push({ geo: B(HW * 2, HOP.y1 - 2.2, 0.08), color, y: (HOP.y1 + 2.2) / 2, z: e * z });
+    parts.push({ geo: B(HW * 2 - 0.06, HOP.y1 - 2.2, 0.08), color, y: (HOP.y1 + 2.2) / 2, z: e * z });   // (3 cm inside the painted sides, not level with them)
     for (const s of [-1, 1]) {
       parts.push({ geo: B(0.07, HOP.y1 - Y_SILL, 0.07), color: mix(color, 0x000000, 0.25), x: s * (HW - 0.04), y: (HOP.y1 + Y_SILL) / 2, z: e * (z + 0.1) });   // end posts
       ladder(parts, s * (HW + 0.05), e * (z - 0.25), 1.4, 3.15, true);
@@ -543,10 +543,10 @@ export function buildWellCar(variant = 0) {
   addPaintedSides(group, conSpec(c1, yA, String(458210 + variant * 37)), CON.hw);
   addPaintedSides(group, conSpec(c2, yB2, String(731400 + variant * 53)), CON.hw);
   for (const [c, y0, doorEnd] of [[c1, yA, 1], [c2, yB2, -1]]) {
-    parts.push({ geo: B(CON.hw * 2, 0.06, CON.z * 2), color: mix(c, 0x000000, 0.2), y: y0 + CON.h - 0.03 });          // roof
+    parts.push({ geo: B(CON.hw * 2 - 0.06, 0.06, CON.z * 2), color: mix(c, 0x000000, 0.2), y: y0 + CON.h - 0.03 });   // roof (3 cm inside the painted sides: level with them, the two flicker)
     parts.push({ geo: B(CON.hw * 2 - 0.04, 0.06, CON.z * 2), color: IRON, y: y0 + 0.03 });                            // floor
     for (const e of [-1, 1]) {
-      parts.push({ geo: B(CON.hw * 2, CON.h, 0.06), color: e === doorEnd ? mix(c, 0x000000, 0.12) : c, y: y0 + CON.h / 2, z: e * CON.z });
+      parts.push({ geo: B(CON.hw * 2 - 0.06, CON.h, 0.06), color: e === doorEnd ? mix(c, 0x000000, 0.12) : c, y: y0 + CON.h / 2, z: e * CON.z });
       if (e === doorEnd) {
         for (const k of [-0.75, -0.3, 0.3, 0.75]) parts.push({ geo: B(0.04, CON.h - 0.3, 0.05), color: 0xc9cdd4, x: k, y: y0 + CON.h / 2, z: e * (CON.z + 0.04) });   // lock rods
         parts.push({ geo: B(0.04, CON.h - 0.1, 0.05), color: IRON, y: y0 + CON.h / 2, z: e * (CON.z + 0.035) });                                                   // where the two doors meet
