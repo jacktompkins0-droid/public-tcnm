@@ -2080,3 +2080,49 @@ Continues the entry above (same asks from Michael). Branch `claude/project-threa
   stands on a track near x -7550, z -1971 (it was there before this work); the station name "Rattlesnake Flats"
   (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
   animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
+
+## Display rooms at Jack's homes: everything bought goes on show (5 Dec 2026)
+
+- **What it does:** at each of Jack's homes there is a small stand (white with a red top and a light blue light in the
+  Durango and Telluride houses, timber in the Aspen lodge). Press E at it and everything you have bought comes out of
+  the backpack (and off the item bar), one thing after another, and flies in an arc onto the shelves, each as its own
+  model: the same model you hold in your hand and look at with X (`ITEM_CATALOG[id].make()`, posters as the flat
+  framed poster). Things are packed side by side at their real size, like a collector's shelf: each takes its own
+  width plus 5 cm, long things (trains, planes, cars) turn to show their side, anything too tall or deep for a shelf
+  is shrunk to fit. Stand in front of any shelf: X picks that thing up to look at it close (the shop inspector), E puts
+  it back in the backpack and the shelf closes up. What is on show is saved between visits (localStorage
+  `tcnm_display`, one list per room, in the order it went up). Credit cards stay in the backpack (you pay with them);
+  mining tools, ores and snacks are left out. If the shelves are full, what does not fit stays in the backpack.
+- **Jack's Collection** (Durango, `src/jackmansion.js`, the `collection` block): a new glass-and-white wing west of the
+  pool terrace (x HX-51..HX-29, z HZ+15..HZ+33, on its own slab, clear of the helipad), joined to the terrace by a
+  short glass link with a red runner. Red-framed shelves with white boards and a light blue light under each board:
+  five rows down the whole west wall and the south wall, two waist-high double-sided islands in the middle, 314 m of
+  shelf in all. The islands fill first, one face at a time starting with the face you see from the door, eye height
+  first; then the walls. "JACK'S COLLECTION" over the door outside and on the wall inside, the number 16 on the floor
+  by the stand. Over the south shelves there is room for the kept Turbo Attacks cards: if the card game (another
+  branch, `window.TCNM.turboCards.wallTexture`) is in the build, the room hangs its card wall there in a frame the
+  first time you come near; otherwise nothing is drawn.
+- **Sky Mansion** (`src/mansion.js`): one five-row wall unit (60 m of shelf) on the great-room side of the theater's
+  west wall, the stand beside it. **Aspen lodge** (`src/aspenmansion.js`): a timber four-row unit (54 m) along the
+  game loft's north glass between the bowling lanes and the arcade.
+- **Shared code** (`src/displayroom.js`): `shelfUnit(parts, glow, o)` (a wall unit; returns its shelf runs, one per bay
+  and row), `islandUnit`, `kioskParts`, `fillOrder`, `addDisplayRoom(def)` (may be called while a home is built,
+  before main.js makes the manager) and `createDisplayRooms(api)` (main.js: E at the stand, the flying, looking,
+  saving). `backpack.js` gained `takeFromBackpack(keep, max)`. A new home needs only the lines at the top of
+  `displayroom.js`.
+- **Speed:** a room's things are made only when you come within its radius + 40 m; all the plain vertex-coloured
+  models of a room are merged into one mesh (one draw call), rebuilt once when the flying stops; textured ones (shirt
+  prints, posters, models made from the real train and car builders) stay their own meshes, sharing geometry and
+  materials. 94 things in Jack's Collection: one 31,000-triangle mesh plus 69 small textured meshes.
+- **Tested** in the loaded game (headless Chromium): unpacked 94 shop items in Jack's Collection, 46 at the Sky Mansion
+  and 41 at the lodge through the stand's real E action; the backpack emptied except a credit card, every thing found
+  a place, no page errors. Reloaded the page: the 94 were back on the shelves in the same places. Standing at an
+  island looking at a shelf: the prompt names the thing ("Driverless Taxi Poster · X to look at it · E to take it
+  back"), X opened the inspector on it (key event on document.body), E put it back in the backpack and the shelf
+  closed up. Pictures looked at: the collection room from the door and along an island, both other units.
+  `node dev/overlap-check.mjs`: 0 solids, rails, roads (it first found a shelf blocker 3 cm into the south wall; moved).
+  `node --check` on every changed file.
+- **Not tested:** by hand at 60 fps; a phone (the stand works through the same E action button, the shelf X has no
+  touch button yet); night; walking in from the terrace on foot (placed by spawning inside).
+- **Known:** Apartment 44 at the Four Seasons (PR 60) gets a unit once that PR is on main (place agreed with that
+  thread: the corridor wall, x 1949.2..1954.0, back at z 693.65, floor 57.3, stand at x 1955.5, z 699.6).

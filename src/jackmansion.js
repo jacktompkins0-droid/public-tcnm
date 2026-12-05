@@ -17,7 +17,7 @@ import { DS_POINTS, AIRPORTS } from './route.js';
 import { buildCharger } from './charger.js';
 import { buildSuperliner } from './superliner.js';
 import { buildF1Car } from './gfx/f1car.js';
-import { shelfUnit, islandUnit, kioskParts, addDisplayRoom } from './displayroom.js';
+import { shelfUnit, islandUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 14) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -559,16 +559,15 @@ export function buildJackMansion(scene, rail) {
     // the shelves: red frames, white boards, a light blue light under each board
     const shelfCol = { frame: RED, shelf: WHITE, back: OFFW, glow: 0xcfeefe };
     const tall = [0.32, 0.82, 1.32, 1.82, 2.32], low = [0.32, 0.82, 1.32];
-    const west = shelfUnit(solid, glow, { x: WX0 + 0.15, z: cz - 0.4, y: FY, yaw: Math.PI / 2, width: WZ1 - WZ0 - 1.6, rows: tall, height: 2.9, colors: shelfCol });
-    addBlocker(WX0 + 0.37, cz - 0.4, 0, 0.27, (WZ1 - WZ0 - 1.6) / 2, FY + 2.9);
-    const south = shelfUnit(solid, glow, { x: cx, z: WZ1 - 0.15, y: FY, yaw: Math.PI, width: WX1 - WX0 - 2, rows: tall, height: 2.9, colors: shelfCol });
-    addBlocker(cx, WZ1 - 0.37, 0, (WX1 - WX0 - 2) / 2, 0.27, FY + 2.9);
+    const west = shelfUnit(solid, glow, { x: WX0 + 0.18, z: cz - 0.4, y: FY, yaw: Math.PI / 2, width: WZ1 - WZ0 - 1.6, rows: tall, height: 2.9, colors: shelfCol });
+    addBlocker(WX0 + 0.42, cz - 0.4, 0, 0.21, (WZ1 - WZ0 - 1.6) / 2, FY + 2.9);
+    const south = shelfUnit(solid, glow, { x: cx, z: WZ1 - 0.18, y: FY, yaw: Math.PI, width: WX1 - WX0 - 2, rows: tall, height: 2.9, colors: shelfCol });
+    addBlocker(cx, WZ1 - 0.42, 0, (WX1 - WX0 - 2) / 2, 0.21, FY + 2.9);
     const islands = [];
     for (const iz of [HZ + 21, HZ + 27]) { islands.push(...islandUnit(solid, glow, { x: cx + 1, z: iz, y: FY, yaw: 0, width: 12, rows: low, height: 1.75, colors: shelfCol })); addBlocker(cx + 1, iz, 0, 6.05, 0.5, FY + 1.75); }
-    // fill order: the islands first, eye height first, then the walls
-    const pri = (s, base) => base + [2, 0, 1, 3, 4][Math.round((s.y - FY - 0.32) / 0.5)] * 1000;
-    const slots = [...islands.map((s, i) => ({ s, k: pri(s, 0) + i })), ...west.map((s, i) => ({ s, k: pri(s, 10000) + i })), ...south.map((s, i) => ({ s, k: pri(s, 10000) + 500 + i }))]
-      .sort((a, b) => a.k - b.k).map((q) => q.s);
+    // fill order: the islands first, one face at a time starting with the one you see from the door, eye height first; then the walls
+    const iu = [...new Set(islands.map((r) => r.unit))];                         // [north island: south face, north face, south island: ...]
+    const slots = fillOrder([...islands, ...west, ...south], [iu[1], iu[0], iu[3], iu[2], west[0].unit, south[0].unit]);
     // the unpack stand, just in from the door
     const kiosk = { x: WX1 - 2.2, z: DZ - 3.6, y: FY, yaw: Math.PI / 2 };
     kioskParts(solid, glow, kiosk, { body: WHITE, top: RED, glow: LBLUE }); addBlocker(kiosk.x, kiosk.z, 0, 0.3, 0.4, FY + 1.1);
@@ -581,7 +580,7 @@ export function buildJackMansion(scene, rail) {
     const rm = new THREE.Mesh(mergeParts(roof), PART_MAT); rm.receiveShadow = true; rm.castShadow = false; root.add(rm);
     addDisplayRoom({ id: 'jack_mansion', name: "Jack's Collection", slots, kiosk, center: { x: cx, z: cz }, radius: 16,
       cardWall: { x: cx, y: FY + 3.0, z: WZ1 - 0.17, yaw: Math.PI, h: 0.95, cols: 16, rows: 2, maxW: WX1 - WX0 - 3 } });   // kept Turbo Attacks cards over the south shelves
-    return { x0: WX0, x1: WX1, z0: WZ0, z1: WZ1, kiosk, door: { x: WX1 + 1.5, z: DZ }, slots: slots.length };
+    return { x0: WX0, x1: WX1, z0: WZ0, z1: WZ1, kiosk, door: { x: WX1 + 1.5, z: DZ }, shelfMetres: slots.reduce((n, r) => n + r.len, 0) };
   })();
 
   // ============================== the helmet statue at Jack's airfield ==============================

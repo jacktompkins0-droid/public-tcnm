@@ -2,13 +2,15 @@
 //
 // At a home with a display room there is a small stand (the "unpack" stand). Press E there and everything you have
 // bought comes out of your backpack, one after another, and flies onto the shelves, each as its own model (the same
-// model you hold in your hand and look at with X). Walk along the shelves and look at them; stand in front of one and
+// model you hold in your hand and look at with X), packed side by side at its real size like a collector's shelf. Walk along the shelves and look at them; stand in front of one and
 // X picks it up to look at it close, E puts it back in your backpack. What stands on the shelves is remembered between
 // visits (localStorage 'tcnm_display', one list per room).
 //
 // How a home gets a display room (the home's own file builds the shelves into its own merged mesh):
 //   const slots = shelfUnit(parts, glow, { x, z, y, yaw, width, rows, depth, height, colors })   // a wall unit
 //   addDisplayRoom({ id, name, slots, kiosk: { x, z, y }, center: { x, z }, radius })
+// "slots" are shelf runs: one per bay (between two uprights) and row. They are filled in the order given, each thing
+// taking its own width, so put the runs you want filled first at the front of the list.
 // shelfUnit's front faces local +z turned by yaw (three.js rotation.y). An island is two units back to back
 // (islandUnit). addDisplayRoom may be called before or after main.js makes the manager (createDisplayRooms).
 //
@@ -21,36 +23,43 @@ import { PART_MAT } from './util.js';
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const KEY = 'tcnm_display';
 const PENDING = [];
-let manager = null;
+let manager = null, unitCount = 0;
 
 // ---------------------------------------------------------------- the shelves (geometry parts for the home's mesh)
 // o: { x, z, y (floor), yaw, width, depth = 0.42, rows = [0.32, 0.82, 1.32, 1.82] (shelf tops above the floor),
-//      cell = 0.5 (slot width), height (top of the unit) , colors: { frame, shelf, back, glow } }
-// Returns the slots, left to right, bottom row first: { x, y, z, yaw, w, h, d }.
+//      height (top of the unit), colors: { frame, shelf, back, glow } }
+// Returns the runs, bottom row first, left to right: { x, y, z (the run's middle, on the board, its front half),
+// yaw, len (along the shelf), h (clear height), d (depth), ax, az (unit vector along it) }.
 export function shelfUnit(parts, glow, o) {
   const yaw = o.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw);
-  const W = o.width, D = o.depth || 0.42, rows = o.rows || [0.32, 0.82, 1.32, 1.82], cellW = o.cell || 0.5;
+  const W = o.width, D = o.depth || 0.42, rows = o.rows || [0.32, 0.82, 1.32, 1.82];
   const H = o.height || rows[rows.length - 1] + 0.55;
   const col = Object.assign({ frame: 0xd3101c, shelf: 0xf6f6f2, back: 0xe9e6df, glow: 0xdff4ff }, o.colors || {});
   const at = (lx, lz) => [o.x + c * lx + s * lz, o.z - s * lx + c * lz];
   const box = (lx, y, lz, w, h, d, color, list = parts) => { const [x, z] = at(lx, lz); list.push({ geo: BX(w, h, d), color, x, y, z, ry: yaw }); };
-  const n = Math.max(1, Math.floor((W - 0.1) / cellW)), cw = (W - 0.1) / n;
   box(0, o.y + H / 2, 0.025, W, H, 0.05, col.back);                                   // the back board
   box(0, o.y + 0.06, D / 2, W, 0.12, D - 0.02, col.frame);                            // the plinth
-  box(0, o.y + H - 0.04, D / 2, W + 0.04, 0.08, D + 0.02, col.frame);                 // the top
+  box(0, o.y + H - 0.04, D / 2 + 0.01, W, 0.08, D, col.frame);                 // the top
   const groups = Math.max(1, Math.round(W / 2.6));
   for (let k = 0; k <= groups; k++) box(-W / 2 + (W * k) / groups, o.y + H / 2, D / 2, 0.05, H, D, col.frame);   // uprights
-  const slots = [];
+  const slots = [], unit = ++unitCount;
   rows.forEach((ry, r) => {
     box(0, o.y + ry - 0.015, D / 2, W, 0.03, D - 0.02, col.shelf);                    // the shelf board
     box(0, o.y + ry - 0.04, D - 0.03, W - 0.1, 0.015, 0.02, col.glow, glow);         // a light strip under its front edge
-    const room = (r + 1 < rows.length ? rows[r + 1] - 0.03 : H - 0.08) - ry;
-    for (let i = 0; i < n; i++) {
-      const lx = -W / 2 + 0.05 + (i + 0.5) * cw, [x, z] = at(lx, D / 2 + 0.02);
-      slots.push({ x, y: o.y + ry, z, yaw, w: cw - 0.08, h: room - 0.06, d: D - 0.1 });
+    const room = (r + 1 < rows.length ? rows[r + 1] - 0.03 : H - 0.08) - ry, bw = W / groups;
+    for (let k = 0; k < groups; k++) {
+      const lx = -W / 2 + (k + 0.5) * bw, [x, z] = at(lx, D / 2 + 0.02);
+      slots.push({ x, y: o.y + ry, z, yaw, len: bw - 0.09, h: room - 0.06, d: D - 0.1, ax: c, az: -s, unit, row: r, bay: k });
     }
   });
   return slots;
+}
+// fill order: one unit face at a time (in the order of faceOrder, unit numbers), and in each face the rows in
+// rowOrder (row indexes, eye height first by default), left to right
+export function fillOrder(runs, faceOrder = null, rowOrder = [1, 2, 0, 3, 4, 5]) {
+  const faces = faceOrder || [...new Set(runs.map((r) => r.unit))];
+  const key = (r) => faces.indexOf(r.unit) * 1e4 + rowOrder.indexOf(r.row) * 100 + r.bay;
+  return [...runs].sort((a, b) => key(a) - key(b));
 }
 // two units back to back: a free-standing island, both faces lined with slots
 export function islandUnit(parts, glow, o) {
@@ -74,34 +83,59 @@ export function addDisplayRoom(def) { if (manager) manager.addRoom(def); else PE
 // ---------------------------------------------------------------- the manager (made once, in main.js)
 // api: { scene, camera, make(id) -> Object3D at real size, name(id), toast(text, ms),
 //        collect(max) -> ids taken out of the backpack (and hands) to put on show, putBack(id) -> true if it went in }
+// What is on show is a list per room, in the order it was put there; taking one off closes the gap.
 export function createDisplayRooms(api) {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { saved = {}; }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* this visit only */ } };
   const rooms = [], byId = {};
-  const protos = new Map();                         // id -> a model at real size, made once
-  const _m = new THREE.Matrix4(), _v = new THREE.Vector3(), _f = new THREE.Vector3(), _b = new THREE.Box3();
+  const protos = new Map();                         // id -> { o: model at real size, box }, made once
+  const GAP = 0.05, PAD = 0.04;                     // between two things on a shelf; at each end of a run
+  const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _b = new THREE.Box3();
 
   function proto(id) {
     if (protos.has(id)) return protos.get(id);
     let o = null;
     try { o = api.make(id); } catch (e) { o = null; }
-    if (o) { o.updateMatrixWorld(true); _b.setFromObject(o); }
-    const p = o ? { o, box: _b.clone() } : null;
+    let p = null;
+    if (o) { o.updateMatrixWorld(true); _b.setFromObject(o); if (!_b.isEmpty()) p = { o, box: _b.clone(), size: _b.getSize(new THREE.Vector3()), mid: _b.getCenter(new THREE.Vector3()) }; }
     protos.set(id, p);
     return p;
   }
-  // a model fitted to a slot: standing on the shelf, in the middle, turned to show its side if it is long
-  function fitted(id, slot) {
-    const p = proto(id); if (!p) return null;
-    const size = p.box.getSize(new THREE.Vector3()), mid = p.box.getCenter(new THREE.Vector3());
-    const turn = size.z > size.x * 1.3 && size.z > slot.d;          // long things (trains, planes, cars) stand sideways
-    const sx = turn ? size.z : size.x, sz = turn ? size.x : size.z;
-    const k = Math.min(1, slot.w / Math.max(sx, 1e-3), slot.h / Math.max(size.y, 1e-3), slot.d / Math.max(sz, 1e-3));
-    const inner = p.o.clone(); inner.position.set(-mid.x, -p.box.min.y, -mid.z);
+  // how a thing stands on a run: long things (trains, planes, cars) turn to show their side; too big shrinks to fit
+  function footprint(p, run) {
+    const turn = p.size.z > p.size.x * 1.3 && p.size.z > run.d;
+    const sx = turn ? p.size.z : p.size.x, sz = turn ? p.size.x : p.size.z;
+    const k = Math.min(1, (run.len - 2 * PAD) / Math.max(sx, 1e-3), run.h / Math.max(p.size.y, 1e-3), run.d / Math.max(sz, 1e-3));
+    return { turn, k, w: Math.max(0.03, sx * k) };
+  }
+  // where everything stands: the list in order, packed along the runs. Things that do not fit get place null.
+  function layout(room) {
+    room.place = [];
+    let r = 0, used = PAD;
+    for (const id of room.list) {
+      const p = proto(id);
+      if (!p) { room.place.push(null); continue; }
+      let pl = null;
+      while (r < room.slots.length) {
+        const run = room.slots[r], fp = footprint(p, run);
+        if (used + fp.w + PAD <= run.len || used === PAD) {
+          if (used + fp.w + PAD > run.len) { r++; used = PAD; continue; }   // (bigger than an empty run even shrunk: should not happen)
+          const off = -run.len / 2 + used + fp.w / 2;
+          pl = { x: run.x + run.ax * off, y: run.y + 0.002, z: run.z + run.az * off, yaw: run.yaw + (fp.turn ? Math.PI / 2 : 0), k: fp.k, top: run.y + p.size.y * fp.k };
+          used += fp.w + GAP;
+          break;
+        }
+        r++; used = PAD;
+      }
+      room.place.push(pl);
+    }
+  }
+  function fitted(id, pl) {
+    const p = proto(id); if (!p || !pl) return null;
+    const inner = p.o.clone(); inner.position.set(-p.mid.x, -p.box.min.y, -p.mid.z);
     const g = new THREE.Group(); g.add(inner);
-    g.scale.setScalar(k); g.rotation.y = slot.yaw + (turn ? Math.PI / 2 : 0);
-    g.position.set(slot.x, slot.y + 0.002, slot.z);
+    g.scale.setScalar(pl.k); g.rotation.y = pl.yaw; g.position.set(pl.x, pl.y, pl.z);
     return g;
   }
   // all the plain item models of a room in one mesh; the rest stay their own meshes (sharing geometry and materials)
@@ -111,8 +145,8 @@ export function createDisplayRooms(api) {
     room.extras.length = 0;
     const plain = [];
     room.list.forEach((id, i) => {
-      if (!id || room.flying.has(i)) return;
-      const g = fitted(id, room.slots[i]); if (!g) return;
+      if (room.flying.has(i)) return;
+      const g = fitted(id, room.place[i]); if (!g) return;
       g.updateMatrixWorld(true);
       g.traverse((m) => {
         if (!m.isMesh) return;
@@ -162,56 +196,60 @@ export function createDisplayRooms(api) {
 
   function addRoom(def) {
     if (byId[def.id]) return byId[def.id];
-    const list = Array.isArray(saved[def.id]) ? saved[def.id].slice(0, def.slots.length) : [];
-    while (list.length < def.slots.length) list.push(null);
+    const list = Array.isArray(saved[def.id]) ? saved[def.id].filter((id) => typeof id === 'string') : [];
     const group = new THREE.Group(); group.name = 'display-' + def.id; group.visible = false; api.scene.add(group);
-    const room = { ...def, list, group, merged: null, extras: [], flying: new Map(), built: false, dirty: true,
-      radius: def.radius || 40, center: def.center || def.kiosk };
+    const room = { ...def, list, place: null, group, merged: null, extras: [], flying: new Map(), built: false,
+      radius: def.radius || 40, center: def.center || def.kiosk, shelfLen: def.slots.reduce((n, r) => n + r.len, 0) };
     rooms.push(room); byId[def.id] = room;
     return room;
   }
   const keep = (room) => { saved[room.id] = room.list; save(); };
-  const count = (room) => room.list.filter(Boolean).length;
+  const ready = (room) => { if (!room.place) layout(room); if (!room.built) rebuild(room); };
 
-  // E at the stand: everything comes out and flies to the next free slots
+  // E at the stand: everything comes out and flies to its place on the shelves
   function unpack(room, from) {
-    const free = []; room.list.forEach((id, i) => { if (!id) free.push(i); });
-    if (!free.length) { api.toast(`🗄️ Every shelf in ${room.name} is full (${room.slots.length} things). Take something off first.`, 4000); return 0; }
-    const ids = api.collect(free.length);
-    if (!ids.length) { api.toast(`🎒 There is nothing in your backpack to put on show. Buy something in a shop, then come back! (${count(room)} things on the shelves)`, 4500); return 0; }
-    if (!room.built) rebuild(room);
-    const n = ids.length, spread = Math.min(4, n * 0.09);
-    ids.forEach((id, k) => {
-      const i = free[k]; room.list[i] = id;
-      const obj = fitted(id, room.slots[i]);
-      if (!obj) return;
-      const end = obj.position.clone(), endScale = obj.scale.x;
-      obj.position.copy(from); obj.scale.setScalar(endScale * 0.4);
+    ready(room);
+    const ids = api.collect(1000);
+    if (!ids.length) { api.toast(`🎒 There is nothing in your backpack to put on show. Buy something in a shop, then come back! (${room.list.length} things on the shelves)`, 4500); return 0; }
+    const start = room.list.length;
+    room.list.push(...ids); layout(room);
+    let n = 0; const back = [];
+    for (let i = room.list.length - 1; i >= start; i--) if (!room.place[i]) { back.push(room.list[i]); room.list.splice(i, 1); }
+    for (const id of back) api.putBack(id);                                 // the shelves are full: those go back in the backpack
+    layout(room);
+    const added = room.list.length - start, spread = Math.min(4, added * 0.08);
+    for (let i = start; i < room.list.length; i++, n++) {
+      const pl = room.place[i], obj = fitted(room.list[i], pl);
+      if (!obj) continue;
+      const end = obj.position.clone();
+      obj.position.copy(from); obj.scale.setScalar(pl.k * 0.4); obj.visible = false;
       room.group.add(obj);
-      room.flying.set(i, { obj, from: from.clone(), end, endScale, t: -(n > 1 ? (spread * k) / (n - 1) : 0), dur: 0.75, spin: obj.rotation.y });
-    });
+      room.flying.set(i, { obj, from: from.clone(), end, endScale: pl.k, t: -(added > 1 ? (spread * n) / (added - 1) : 0), dur: 0.75, spin: pl.yaw });
+    }
     keep(room);
-    api.toast(`✨ ${n} thing${n > 1 ? 's' : ''} out of your backpack and onto the shelves! ${count(room)} on show in ${room.name}. Walk up to one: X to look at it, E to take it back.`, 6000);
-    return n;
+    if (added) api.toast(`✨ ${added} thing${added > 1 ? 's' : ''} out of your backpack and onto the shelves! ${room.list.length} on show in ${room.name}.${back.length ? ` The shelves are full: ${back.length} stayed in your backpack.` : ''} Walk up to one: X to look at it, E to take it back.`, 6500);
+    else api.toast(`🗄️ Every shelf in ${room.name} is full. Take something off first.`, 4000);
+    return added;
   }
   function takeBack(room, i) {
-    const id = room.list[i]; if (!id) return false;
+    const id = room.list[i]; if (!id || room.flying.size) return false;
     if (!api.putBack(id)) return false;
-    room.list[i] = null; keep(room); rebuild(room);
+    room.list.splice(i, 1); keep(room); layout(room); rebuild(room);
     api.toast(`🎒 ${api.name(id)} is back in your backpack.`, 2600);
     return true;
   }
 
-  // the slot you are looking at: within reach and nearest the middle of the view
+  // the thing you are looking at: within reach and nearest the middle of the view
   function lookAt(room, px, py, pz) {
     api.camera.getWorldDirection(_f);
     const cp = api.camera.position;
-    let best = -1, bestS = 0.42;
-    for (let i = 0; i < room.slots.length; i++) {
-      if (!room.list[i] || room.flying.has(i)) continue;
-      const s = room.slots[i], dx = s.x - px, dz = s.z - pz;
+    let best = -1, bestS = 0.3;
+    for (let i = 0; i < room.list.length; i++) {
+      const s = room.place[i];
+      if (!s || room.flying.has(i)) continue;
+      const dx = s.x - px, dz = s.z - pz;
       if (dx * dx + dz * dz > 2.4 * 2.4 || s.y < py - 0.6 || s.y > py + 2.6) continue;
-      _v.set(s.x - cp.x, s.y + Math.min(0.15, s.h / 2) - cp.y, s.z - cp.z);
+      _v.set(s.x - cp.x, (s.y + s.top) / 2 - cp.y, s.z - cp.z);
       const d = _v.length(); if (d < 1e-3) continue;
       const ang = Math.acos(Math.max(-1, Math.min(1, _v.dot(_f) / d)));
       if (ang < bestS) { bestS = ang; best = i; }
@@ -225,7 +263,7 @@ export function createDisplayRooms(api) {
     for (const room of rooms) {
       const dx = px - room.center.x, dz = pz - room.center.z, d2 = dx * dx + dz * dz, R = room.radius + 40;
       const near = d2 < R * R;
-      if (near && !room.built) rebuild(room);
+      if (near) ready(room);
       if (near && !room.cardTried) cardWall(room);
       if (room.group.visible !== near) room.group.visible = near;
       if (!near) continue;
@@ -235,7 +273,7 @@ export function createDisplayRooms(api) {
           if (f.done) continue;
           f.t += dt;
           const u = Math.max(0, Math.min(1, f.t / f.dur));
-          if (f.t <= 0) { f.obj.visible = false; flying++; continue; }
+          if (f.t <= 0) { flying++; continue; }
           f.obj.visible = true;
           const e = u * u * (3 - 2 * u);
           f.obj.position.lerpVectors(f.from, f.end, e); f.obj.position.y += Math.sin(Math.PI * u) * 1.1;
@@ -254,7 +292,7 @@ export function createDisplayRooms(api) {
       if (!room.group.visible) continue;
       const k = room.kiosk, dk = Math.hypot(k.x - px, k.z - pz);
       if (dk < 2.6 && Math.abs((k.y || 0) - py) < 2.5 && (!best || dk < best.d)) {
-        best = { d: dk, label: `🗄️ Press E — unpack your backpack onto the shelves in ${room.name} (${count(room)} of ${room.slots.length} on show)`, go: () => { api.camera.getWorldDirection(_f); unpack(room, new THREE.Vector3(px + _f.x * 0.4, py + 1.2, pz + _f.z * 0.4)); } };
+        best = { d: dk, label: `🗄️ Press E — unpack your backpack onto the shelves in ${room.name} (${room.list.length} things on show)`, go: () => { api.camera.getWorldDirection(_f); unpack(room, new THREE.Vector3(px + _f.x * 0.4, py + 1.2, pz + _f.z * 0.4)); } };
       }
     }
     if (!best && looking) {
@@ -267,7 +305,7 @@ export function createDisplayRooms(api) {
   manager = {
     rooms, byId, addRoom, update, action, unpack, takeBack,
     looking: () => (looking ? looking.room.list[looking.i] : null),
-    stats: () => rooms.map((r) => ({ id: r.id, slots: r.slots.length, shown: count(r), built: r.built, flying: r.flying.size, extras: r.extras.length, tris: r.merged ? r.merged.geometry.attributes.position.count / 3 : 0 })),
+    stats: () => rooms.map((r) => ({ id: r.id, shelfMetres: +r.shelfLen.toFixed(1), shown: r.list.length, placed: r.place ? r.place.filter(Boolean).length : null, built: r.built, flying: r.flying.size, extras: r.extras.length, tris: r.merged ? r.merged.geometry.attributes.position.count / 3 : 0 })),
   };
   for (const d of PENDING.splice(0)) addRoom(d);
   return manager;
