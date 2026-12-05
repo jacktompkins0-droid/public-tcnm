@@ -14,6 +14,7 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
+import { buildLounges } from './lounges.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -145,7 +146,7 @@ export function buildTerminal(o) {
   const parts = [], glass = [], lights = [], dark = [], ceil = [];
   const P = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => parts.push({ geo, color, x, y, z, ry, rx, rz });
   const box = (w, h, d, color, x, y, z, ry = 0) => P(B(w, h, d), color, x, y, z, ry);
-  const blockers = [], walkables = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
+  const blockers = [], walkables = [], interiors = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (AX + BX) / 2;
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
@@ -708,6 +709,8 @@ export function buildTerminal(o) {
   for (const z of LANES) { person(SX - 1.2, z - 0.9, -Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e }); person(SX + 2, z + 2.6, Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e, skin: 0x8d5a3b }); }
   gatesZ.forEach((gz) => person(AX + 2.4, gz - 3.8, Math.PI / 2, { ...UNIFORM, shirt: 0x1f4d7a }));
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
+  // ---- the lounge level over the concourse and the train playground (lounges.js) ----
+  const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
@@ -719,6 +722,7 @@ export function buildTerminal(o) {
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
+  avoid.push(...lounges.avoid);
   if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
@@ -740,10 +744,11 @@ export function buildTerminal(o) {
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
     crowd.update(dt, near, ctx);
+    if (near) lounges.update(dt);
   }
   return {
     stores,
-    group, blockers, walkables, spots, bridges, show, update, crowd,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

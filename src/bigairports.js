@@ -497,7 +497,8 @@ export function buildPublicAirports(scene, hubs) {
       for (const sp of term.spots.amenities) {
         const [x, z] = W(sp.x, sp.z);
         const to = sp.to ? W(sp.to.x, sp.to.z) : null;      // a door: where pressing E puts you (the badge lounges)
-        amenities.push({ x, z, r: sp.to ? 1.6 : 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id, ...(to ? { to: { x: to[0], z: to[1] } } : {}) });
+        amenities.push({ x, z, r: sp.r || (sp.to ? 1.6 : 4.5), kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id,
+          ...(to ? { to: { x: to[0], z: to[1] } } : {}), ...(sp.y != null ? { y: gy + sp.y } : {}), ...(sp.use ? { use: sp.use } : {}) });   // (a spot upstairs: lounges.js)
       }
       const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
       T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors).map((d, k) => ({ ...d, label: gatesA[k].label })) };
