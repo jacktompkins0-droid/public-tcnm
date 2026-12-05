@@ -325,7 +325,7 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
       const st = buildStore(LOWER_STORES.apxgp, { x0: 0.4, x1: Math.min(11, DEPS), z0: -half, z1: half }, F);
       wireStore(st, F);
       // the middle of the shop: a half-size APXGP car on a turntable plinth, a helmet in a glass case, the team wall
-      const mini = buildF1Car({ base: APXGP.base, accent: APXGP.accent, style: APXGP.style, number: 9, helmet: 0xf4f4f4 }); mini.scale.setScalar(0.5); mini.position.set(4.2, FLOOR + 0.36, -1.2); mini.rotation.y = 0.5; F.detail.add(mini);
+      const mini = buildF1Car({ base: APXGP.base, accent: APXGP.accent, style: APXGP.style, number: 9, helmet: 0xf4f4f4, wheels: 'fixed' }); mini.scale.setScalar(0.5); mini.position.set(4.2, FLOOR + 0.32, -1.2); mini.rotation.y = 0.5; F.detail.add(mini);
       F.P(CY(1.7, 1.75, 0.3, 40), BLACK, 4.2, FLOOR + 0.15, -1.2); F.P(CY(1.72, 1.72, 0.03, 40), GOLD, 4.2, FLOOR + 0.31, -1.2); F.block(4.2, -1.2, 1.5, 1.5, FLOOR + 0.9);
       F.box(0.5, 1.0, 0.5, BLACK, 4.4, FLOOR + 0.5, 3.2); F.box(0.52, 0.03, 0.52, GOLD, 4.4, FLOOR + 1.0, 3.2); F.glass.push({ geo: B(0.46, 0.46, 0.46), color: 0xffffff, x: 4.4, y: FLOOR + 1.25, z: 3.2 }); F.block(4.4, 3.2, 0.3, 0.3, FLOOR + 1.5);
       F.P(new THREE.SphereGeometry(0.15, 20, 14), BLACK, 4.4, FLOOR + 1.2, 3.2); F.P(B(0.06, 0.07, 0.2), 0x2b2f36, 4.25, FLOOR + 1.23, 3.2); F.P(B(0.2, 0.025, 0.31), GOLD, 4.42, FLOOR + 1.29, 3.2);
@@ -364,7 +364,7 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
 
     // ================================================================ the walk: the APXGP car on a plinth, benches, planters
     {
-      const car = buildF1Car({ base: APXGP.base, accent: APXGP.accent, style: APXGP.style, number: 7, helmet: APXGP.helmet }); car.position.set(28, FLOOR + 0.42, 0); car.rotation.y = Math.PI / 2; H.detail.add(car);
+      const car = buildF1Car({ base: APXGP.base, accent: APXGP.accent, style: APXGP.style, number: 7, helmet: APXGP.helmet, wheels: 'fixed' }); car.position.set(28, FLOOR + 0.41, 0); car.rotation.y = Math.PI / 2; H.detail.add(car);
       H.P(CY(3.4, 3.5, 0.4, 48), BLACK, 28, FLOOR + 0.2, 0); H.P(CY(3.42, 3.42, 0.04, 48), GOLD, 28, FLOOR + 0.39, 0); H.block(28, 0, 3.0, 3.0, FLOOR + 1.3);
       sign(H.group, 'APXGP', '#141416', '#c9a227', 2.4, 0.5, 28, FLOOR + 0.2, 3.52, 0, { lit: true, px: 512, sub: 'no. 7 · Sonny Hayes' });
       for (const x of [14, 42]) { H.box(4.0, 0.45, 1.6, 0x6e4a2f, x, FLOOR + 0.23, 2.8); H.block(x, 2.8, 2.0, 0.8, FLOOR + 0.5); H.box(1.6, 0.6, 1.6, 0x8a8f96, x + 3.2, FLOOR + 0.3, 2.8); H.P(new THREE.SphereGeometry(0.75, 14, 10), 0x2e7d46, x + 3.2, FLOOR + 1.05, 2.8); H.block(x + 3.2, 2.8, 0.8, 0.8, FLOOR + 1.0); }
