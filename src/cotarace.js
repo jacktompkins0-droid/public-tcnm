@@ -16,6 +16,10 @@
 // and an in-lap, and drives back into its garage; the best times make the grid), then the cars leave the garages
 // again and drive a lap to their grid slots, the lights, the RACE, a cool-down lap and back into the garages.
 // state: 'quali' -> 'parc' -> 'togrid' -> 'grid' -> 'lights' -> 'race' -> 'finish' -> 'done' -> 'quali' ...
+// With opts.scheduled the weekend does not run on by itself: something outside (cotaweekend.js, from the game's clock)
+// calls newWeekend(), startPractice(name, seconds), startQuali() and startRaceDay(), and between sessions the cars
+// stand in their garages ('idle'). Practice: 'practice' -> 'idle'; qualifying: 'quali' -> 'parc' -> 'idle' (the grid
+// is kept for race day); race day: 'togrid' -> ... -> 'done' -> 'idle'.
 // A car in or at its garage has c.gar = { mode: 'in' | 'out' | 'parked', d (metres along the garage path), base }.
 //
 // createRace(track, opts) -> race; race.step(dt) moves it on. track = { L, at(s) -> { x, y, z, tx, tz } }.
@@ -43,13 +47,24 @@ export const TEAMS = [
 // Houston's own team (the owner's invention): silver and red. It has the fan zone downtown and the airport's show car.
 export const T_RACING = { name: 'T Racing', car: 'TR-26', c: [0xc4c9cf, 0xd4141e], style: 2, helmet: 0xd4141e };
 export const DRIVERS = TEAMS.flatMap((t) => t.drivers);
+// Each driver's own skill (it never changes). The car is the same for both drivers of a team, and how fast each team's
+// car is changes every weekend (a seeded draw in newWeekend): some weekends a team gets it right, some it does not, so
+// anyone can have a good weekend. Pace = car x skill. The owner asked (5 Dec 2026) that Charles Leclerc starts in the
+// top ten most of the time, so his skill is the highest (dev/test-cotaweekend.mjs counts how often he does).
+export const SKILL = {
+  LEC: 1.001, VER: 1.0, NOR: 0.998, RUS: 0.997, PIA: 0.997, HAM: 0.996, ALO: 0.995, SAI: 0.995, ANT: 0.994, ALB: 0.993,
+  GAS: 0.993, HUL: 0.992, HAD: 0.992, OCO: 0.991, BEA: 0.991, PER: 0.991, LAW: 0.990, BOR: 0.990, BOT: 0.990, COL: 0.988,
+  STR: 0.988, LIN: 0.988,
+};
+export const CAR_SPREAD = 0.026;                                   // the slowest car of a weekend can be this much slower than the fastest
 const TYRES = {
   S: { name: 'soft', grip: 1.0, wear: 0.24, col: '#e8322b' },
   M: { name: 'medium', grip: 0.988, wear: 0.16, col: '#f2c12e' },
   H: { name: 'hard', grip: 0.975, wear: 0.105, col: '#e9e9e9' },
 };
 export { TYRES };
-// pit plans: tyres for each stint and the lap at the end of which each stint ends (for a race of 6 laps)
+// pit plans: tyres for each stint and the lap at the end of which each stint ends (for a race of 6 laps; a longer race
+// stops at the same share of the distance, and its tyres wear more slowly per lap, see WEAR_K)
 const PLANS = [
   { tyres: ['S', 'H'], stops: [2] }, { tyres: ['M', 'H'], stops: [3] }, { tyres: ['S', 'M'], stops: [2] },
   { tyres: ['H', 'S'], stops: [4] }, { tyres: ['S', 'S', 'M'], stops: [2, 4] }, { tyres: ['M', 'S'], stops: [4] },
@@ -60,6 +75,8 @@ function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = 
 export function createRace(track, opts = {}) {
   const L = track.L, N = Math.round(L / STEP), ds = L / N;
   const LAPS = opts.laps ?? 6;
+  const WEAR_K = Math.min(1, 10 / LAPS);                         // a soft tyre lasts about a third of the race, a hard two-thirds
+  const stopLap = (k) => Math.max(1, Math.round(k * LAPS / 6));
   const pit = opts.pit;              // { in0, in1, out0, out1, lane, lim0, lim1, box(teamIndex) -> s }  (s along the circuit)
   // ---- the circuit, sampled: where it is, which way it goes, how sharply it bends ----
   const X = new Float64Array(N), Y = new Float64Array(N), Z = new Float64Array(N), TX = new Float64Array(N), TZ = new Float64Array(N), K = new Float64Array(N);
@@ -141,21 +158,60 @@ export function createRace(track, opts = {}) {
     c.gar = { mode: 'parked', d: GP.L, base: box }; c.dist = box; c.v = 0; c.inPit = false; c.boxT = 0; c.boxOff = 0; c.lane = 0; c.wantLane = 0; c.toGarage = false; c.stopAt = null;
   }
   function plans() {
-    for (const c of cars) { const plan = PLANS[Math.floor(rng() * PLANS.length)]; c.plan = plan; c.stint = 0; c.tyre = plan.tyres[0]; c.wear = 0; }
+    for (const c of cars) { const p = PLANS[Math.floor(rng() * PLANS.length)], plan = { tyres: p.tyres, stops: p.stops.map(stopLap) }; c.plan = plan; c.stint = 0; c.tyre = plan.tyres[0]; c.wear = 0; }
   }
-  function reset() {                                               // a new weekend: everyone in the garages, qualifying first
+  function newWeekend() {                                          // a new weekend: everyone in the garages, fresh cars and drivers' form
     rng = mulberry((opts.seed ?? 7) + R.raceNo * 1013);
     R.raceNo++;
-    const order = cars.map((c, i) => i);
-    cars.forEach((c, ci) => { freshCar(c, ci); c.pace = 0.972 + rng() * 0.028; c.aggr = 0.6 + rng() * 0.8; c.tyre = 'S'; park(c); });
-    for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
-    order.forEach((ci, k) => { cars[ci].runAt = 8 + k * 5 + rng() * 2; cars[ci].pos = k + 1; });
-    R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.pole = null; R.lights = 0;
+    R.carPace = TEAMS.map(() => 1 - rng() * CAR_SPREAD);          // this weekend's car for each team
+    cars.forEach((c, ci) => { freshCar(c, ci); c.skill = SKILL[c.code] ?? 0.99; c.pace = R.carPace[c.teamIndex] * c.skill; c.aggr = 0.6 + rng() * 0.8; c.tyre = 'S'; park(c); c.pos = ci + 1; });
+    R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.pole = null; R.lights = 0; R.gridReady = false; R.results = {};
     leaderTimes.clear();
+    R.state = 'idle'; R.session = 'none'; R.timer = 0; R.sessionClock0 = R.clock;
+  }
+  function reset() {                                               // (not scheduled) a new weekend, qualifying straight away
+    newWeekend();
     if (opts.skipQuali || !pit) { gridFrom(cars.map((c, i) => i).sort((a, b) => cars[b].pace - cars[a].pace + (rng() - 0.5) * 0.006)); for (const c of cars) { c.dist = c.stopAt - 2 * L; c.stopAt = null; c.onGrid = true; c.gar = null; c.lane = c.wantLane; } toGrid(); place(); return; }
-    R.state = 'quali'; R.timer = 0; R.session = 'quali';
+    startQuali();
+  }
+  // every car in its garage again, standing still (a session that is over, or a weekend begun part-way through)
+  function parkAll() { for (const c of cars) { if (!(c.gar && c.gar.mode === 'parked')) park(c); c.gone = false; c.out = false; c.finished = false; c.spin = 0; c.spinYaw = 0; c.crashYaw = 0; c.lock = null; c.smoke = 0; c.q = null; c.state = 'garage'; c.onGrid = false; } }
+  // the order the cars leave their garages in: shuffled, `spread` seconds apart (and a little more or less)
+  function stagger(first, spread) {
+    const order = cars.map((c, i) => i);
+    for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+    order.forEach((ci, k) => { cars[ci].runAt = first + k * spread + rng() * spread * 0.4; });
+  }
+  function startQuali() {
+    if (R.state !== 'idle' && R.state !== 'quali') parkAll();
+    for (const c of cars) { c.q = null; c.qbest = null; c.tyre = 'S'; c.wear = 0; c.gap = null; }
+    stagger(8, 5); cars.forEach((c, k) => { c.pos = k + 1; });
+    R.state = 'quali'; R.timer = 0; R.session = 'quali'; R.sessionClock0 = R.clock; R.gridReady = false;
     say('Qualifying: the pit lane is open. One flying lap each, the fastest starts on pole.', 'quali');
     place();
+  }
+  // practice: every car does a run or two (out-lap, two or three timed laps, in-lap) while the session lasts
+  function startPractice(name = 'Practice', seconds = 800) {
+    if (R.state !== 'idle') parkAll();
+    for (const c of cars) { c.q = null; c.qbest = null; c.wear = 0; c.gap = null; }
+    stagger(10, Math.max(4, seconds * 0.3 / cars.length));
+    R.state = 'practice'; R.timer = 0; R.session = name; R.sessionMax = seconds; R.sessionClock0 = R.clock;
+    say(`${name}: the pit lane is open.`, 'practice');
+    place();
+  }
+  // race day: from the garages to the grid (the grid from qualifying, or from the drivers' form if there was none)
+  function startRaceDay() {
+    if (R.state !== 'idle' && R.state !== 'parc') parkAll();
+    if (!R.gridReady) {
+      const order = cars.map((c, i) => i).sort((a, b) => cars[b].pace - cars[a].pace + (rng() - 0.5) * 0.006);
+      R.qorder = order.map((ci) => cars[ci]); gridFrom(order);
+      say(`The grid is set from the drivers' form: ${cars[order[0]].name} starts on pole.`, 'pole');
+    }
+    for (const c of cars) { c.onGrid = false; c.q = null; }
+    R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.lights = 0; leaderTimes.clear();
+    R.state = 'togrid'; R.timer = 0; R.session = 'race'; R.sessionClock0 = R.clock;
+    for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * 6;
+    say('Race day! The cars are leaving the garages for the grid.', 'togrid');
   }
   // the grid from an order of cars (fastest first): slot, lane and the spot to stop on, a lap and a bit from the garages
   function gridFrom(order) {
@@ -279,10 +335,10 @@ export function createRace(track, opts = {}) {
     if (cn && c.lastCorner !== cn) {
       c.lastCorner = cn;
       const battle = ahead && ahead.gapM < 25 ? 1.8 : 1;
-      const p = 0.0045 * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (R.vsc > 0 ? 0 : 1);
+      const p = 0.0045 * Math.min(1, 5 / LAPS) * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (R.vsc > 0 ? 0 : 1);   // (the same few incidents in a long race as in a short one)
       if (R.state === 'race' && !c.inPit && !c.finished && rng() < p) {
-        const r = rng() * (1 + c.wear * 0.6);
-        c.lock = { cn, what: r < 0.48 ? 'save' : r < 0.76 ? 'wide' : r < 0.91 ? 'spin' : 'crash' };
+        const r = rng() * (1 + c.wear * 0.25);                   // (worn tyres make it worse, but a crash stays the rare end)
+        c.lock = { cn, what: r < 0.5 ? 'save' : r < 0.78 ? 'wide' : r < 0.95 ? 'spin' : 'crash' };
         c.smoke = 1.4; c.wear = Math.min(1, c.wear + 0.04); say(`${c.code} locks up into ${turnName(cn)}!`, 'lock');
       }
     }
@@ -310,7 +366,7 @@ export function createRace(track, opts = {}) {
     if (ahead && !(ahead.boxT > 0) && R.state !== 'grid' && R.state !== 'lights') {
       const side = Math.abs(lateralFor(c) - lateralFor(ahead)) < 3.2;
       const straight = V[(i + Math.round(220 / ds)) % N] > VTOP * 0.9 && V[i] > VTOP * 0.8;
-      if ((R.state === 'race' || R.state === 'quali') && !c.inPit && !ahead.gar && c.passing !== ahead && ahead.gapM < 45 && straight && target > ahead.v + 1.5 && R.vsc <= 0 && !ahead.out) {
+      if ((R.state === 'race' || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && ahead.gapM < 45 && straight && target > ahead.v + 1.5 && R.vsc <= 0 && !ahead.out) {
         c.passing = ahead; c.wantLane = ahead.lane > 0 ? -5.5 : 5.5;
       }
       // the fastest it can go and still stop behind the car ahead if that one stops braking as hard as it can
@@ -349,7 +405,7 @@ export function createRace(track, opts = {}) {
     c.steer = c.v > 1 ? Math.atan2(c.lane - before, c.v * dt) : 0;
     c.dist += c.v * dt;
     c.wheel += c.v * dt / 0.33;
-    if (R.state === 'race' && !c.inPit) c.wear = Math.min(1, c.wear + T.wear / L * c.v * dt * (c.lock ? 3 : 1));
+    if (R.state === 'race' && !c.inPit) c.wear = Math.min(1, c.wear + T.wear * WEAR_K / L * c.v * dt * (c.lock ? 3 : 1));
     if (c.smoke > 0) c.smoke -= dt;
   }
   function contact(c, a) {
@@ -379,9 +435,26 @@ export function createRace(track, opts = {}) {
         const p = cars[order[0]]; R.pole = p.qbest != null ? { name: p.name, code: p.code, team: p.team, time: p.qbest } : null;
         if (R.pole) say(`Pole position: ${p.name} (${p.team}), ${fmt(p.qbest)}!`, 'pole');
         R.qorder = order.map((ci) => cars[ci]);
-        gridFrom(order); R.state = 'parc'; R.timer = PARC;
+        gridFrom(order); R.state = 'parc'; R.timer = PARC; R.gridReady = true;
+        R.results.quali = R.qorder.slice(0, 10).map((c) => ({ code: c.code, name: c.name, team: c.team, time: c.qbest }));
       }
-    } else if (R.state === 'parc') { R.timer -= dt; if (R.timer <= 0) { R.state = 'togrid'; R.timer = 0; for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * 6; say('The cars are leaving the garages for the grid.', 'togrid'); } }
+    } else if (R.state === 'practice') {
+      R.timer += dt;
+      const open = R.timer < R.sessionMax;
+      for (const c of cars) {
+        if (!(c.gar && c.gar.mode === 'parked') || c.gone) continue;
+        if (c.q === 'done' && open && R.sessionMax - R.timer > 700) { c.q = null; c.runAt = R.timer + 60 + rng() * 150; }  // time for another run
+        if (open && c.q == null && R.timer >= c.runAt && leaveGarage(c)) { c.q = 'out'; c.tyre = 'SMH'[Math.floor(rng() * 3)]; c.wear = 0; c.flyLeft = 2 + Math.floor(rng() * 2); }
+      }
+      if (!open && cars.every((c) => c.gone || (c.gar && c.gar.mode === 'parked'))) {
+        const ord = cars.filter((c) => c.qbest != null).sort((a, b) => a.qbest - b.qbest);
+        R.results[R.session] = ord.slice(0, 10).map((c) => ({ code: c.code, name: c.name, team: c.team, time: c.qbest }));
+        say(ord.length ? `${R.session} is over. Fastest: ${ord[0].name} (${ord[0].team}), ${fmt(ord[0].qbest)}.` : `${R.session} is over.`, 'practiceEnd');
+        for (const c of cars) c.q = null;
+        R.state = 'idle'; R.session = 'none'; R.timer = 0;
+      }
+    } else if (R.state === 'parc' && opts.scheduled) { R.timer -= dt; if (R.timer <= 0) { R.state = 'idle'; R.session = 'none'; R.timer = 0; for (const c of cars) c.q = null; } }
+    else if (R.state === 'parc') { R.timer -= dt; if (R.timer <= 0) { R.state = 'togrid'; R.timer = 0; for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * 6; say('The cars are leaving the garages for the grid.', 'togrid'); } }
     else if (R.state === 'togrid') {
       R.timer += dt;
       for (const c of cars) if (c.gar && c.gar.mode === 'parked' && !c.onGrid && R.clock >= c.runAt) leaveGarage(c);
@@ -397,7 +470,10 @@ export function createRace(track, opts = {}) {
       if (R.timer > 5 + (R.holdT ?? (R.holdT = 0.4 + rng() * 2.4))) { R.lights = 0; R.holdT = null; startRace(); }
     } else if (R.state === 'done') {
       R.timer -= dt; R.doneT = (R.doneT || 0) + dt;
-      if ((R.timer <= 0 && cars.every((c) => c.gone || (c.gar && c.gar.mode === 'parked'))) || R.doneT > (opts.doneMax ?? 600)) reset();
+      if ((R.timer <= 0 && cars.every((c) => c.gone || (c.gar && c.gar.mode === 'parked'))) || R.doneT > (opts.doneMax ?? 600)) {
+        if (opts.scheduled) { R.results.race = R.podium; parkAll(); for (const c of cars) { c.finished = false; c.qbest = null; } R.state = 'idle'; R.session = 'none'; R.timer = 0; R.gridReady = false; }
+        else reset();
+      }
     }
     if (R.vsc > 0) { R.vsc -= dt; if (R.vsc <= 0) { R.flag = 'green'; say('Green flag: racing again.', 'green'); for (const c of cars) if (c.out) c.gone = true; } }
     // who is ahead of whom (by distance round), for traffic
@@ -421,13 +497,20 @@ export function createRace(track, opts = {}) {
     for (const c of cars) {
       if (c.gar || c.gone) continue;
       const lapsNow = Math.floor(c.dist / L);
-      if (R.state === 'quali' && lapsNow > c.lapsDone && !c.inPit) {
-        if (c.q === 'out') { c.q = 'fly'; c.qT0 = R.clock - (c.dist - lapsNow * L) / Math.max(1, c.v); }
+      const timed = R.state === 'quali' || R.state === 'practice';
+      if (timed && lapsNow > c.lapsDone && !c.inPit) {
+        const prac = R.state === 'practice', over = prac && R.timer >= R.sessionMax;
+        const cross = R.clock - (c.dist - lapsNow * L) / Math.max(1, c.v);
+        if (c.q === 'out') { if (over) c.q = 'in'; else { c.q = 'fly'; c.qT0 = cross; } }
         else if (c.q === 'fly') {
-          const t = R.clock - (c.dist - lapsNow * L) / Math.max(1, c.v) - c.qT0; c.q = 'in';
+          const t = cross - c.qT0;
+          c.flyLeft = (c.flyLeft ?? 1) - 1;
+          if (prac && c.flyLeft > 0 && !over) c.qT0 = cross; else c.q = 'in';
           const best = cars.reduce((m, o) => (o !== c && o.qbest != null && o.qbest < m ? o.qbest : m), 1e9);
+          const pb = c.qbest == null || t < c.qbest;
           c.qbest = c.qbest == null ? t : Math.min(c.qbest, t);
-          say(t < best ? `${c.code} goes fastest: ${fmt(t)}!` : `${c.code}: ${fmt(t)}, ${'+' + (t - best).toFixed(3)}`, t < best ? 'fastest' : 'qlap');
+          if (t < best) say(`${c.code} goes fastest: ${fmt(t)}!`, 'fastest');
+          else if (!prac || pb) say(`${c.code}: ${fmt(t)}, ${'+' + (t - best).toFixed(3)}`, 'qlap');
         }
       }
       if (R.state !== 'race' && R.state !== 'finish') c.lapsDone = lapsNow;
@@ -439,7 +522,7 @@ export function createRace(track, opts = {}) {
       if (c.inPit && !c.toGarage) { const s = ((c.dist % L) + L) % L; if (((s - pit.out1 + L) % L) < 40 && c.boxT !== 0) { c.inPit = false; c.boxT = 0; } }
     }
     for (const c of cars) if (c.q === 'in' && c.gar && c.gar.mode === 'parked') c.q = 'done';
-    if (R.state === 'quali' || R.state === 'parc') {
+    if (R.state === 'quali' || R.state === 'parc' || R.state === 'practice') {
       const ord = [...cars].sort((a, b) => (a.qbest ?? 1e9) - (b.qbest ?? 1e9) || a.pos - b.pos);
       ord.forEach((c, k) => { c.pos = k + 1; c.gap = k === 0 || c.qbest == null || ord[0].qbest == null ? null : c.qbest - ord[0].qbest; });
     }
@@ -487,11 +570,13 @@ export function createRace(track, opts = {}) {
     place();
   };
   R.reset = reset;
-  R.order = () => cars.filter((c) => !c.gone || R.state === 'quali' || R.state === 'parc').sort((a, b) => a.pos - b.pos);
+  Object.assign(R, { newWeekend, startQuali, startPractice, startRaceDay, results: {} });
+  R.order = () => cars.filter((c) => !c.gone || R.state === 'quali' || R.state === 'parc' || R.state === 'practice' || R.state === 'idle').sort((a, b) => a.pos - b.pos);
   R.fmt = fmt;
   R.isQuali = () => R.state === 'quali' || R.state === 'parc';
+  R.isTimed = () => R.state === 'quali' || R.state === 'parc' || R.state === 'practice';
   R.turnName = turnName;
   R.cornerAt = cornerAt;
-  reset();
+  if (opts.scheduled) newWeekend(); else reset();
   return R;
 }

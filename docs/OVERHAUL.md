@@ -2081,6 +2081,55 @@ Continues the entry above (same asks from Michael). Branch `claude/project-threa
   (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
   animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
 
+## COTA race weekend over three game days, a 15-lap race, each team's car changing every weekend (5 Dec 2026)
+
+Asked for (brief item 3): spread the COTA weekend over two or three in-game days (practice, qualifying, race) and make
+the race much longer, closer to real F1 distance. Later in the day: "make all the cars get a chance at being more
+powerful so everyone can have different fortunes, Charles needs to start in the top 10 most of the time", and "cars are
+the same for both teammates, skill differs".
+
+- **The weekend runs on the game's clock** (new pure module `src/cotaweekend.js`): three game days that repeat. A game
+  day turns over at the game's 6:00 AM (the day cycle's wrap); which weekend day it is is kept in
+  `localStorage tcnm_cota_day`. Friday: Practice 1 10:00–12:30, Practice 2 14:00–16:30. Saturday: Practice 3
+  10:00–12:30, Qualifying 14:00 (about 2¼ game hours). Sunday: cars to the grid 8:30, lights out about 9:10, chequered
+  flag about 5:30–6 PM, podium, every car back in its garage by about 7 PM. Between sessions the cars stand in their
+  garages (`'idle'`). `main.js` hands the clock over with `cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE)`.
+- **Catching up:** if the clock jumps (the time-warp bubble, a nap, a reload in the middle of a session) the race is
+  run on 12 s of race a frame until it matches the clock. A reload at 1 PM on Sunday finds the race on lap 6 or 7 after
+  about two seconds. A race starts from its scheduled time; a practice or qualifying entered late starts then.
+- **The race module** (`cotarace.js`) gained `opts.scheduled` with `newWeekend()`, `startPractice(name, seconds)`,
+  `startQuali()`, `startRaceDay()` (grid from qualifying, or from the drivers' form if the weekend was entered on
+  Sunday), a `'practice'` state (staggered runs: out-lap, two or three timed laps, in-lap, back in the garage; the flag
+  falls a lap and an in-lap before the window ends, so every car is in by then) and `results` per session. Without
+  `scheduled` it loops as before (`dev/test-cotarace.mjs` unchanged and passing).
+- **15 laps** of this 9.8 km circuit (about 150 km, the owner's pick of three on 5 Dec): about 45–48 real minutes,
+  about 8½ game hours. Pit stops come at the same share of the distance as the old 6-lap plans, tyres wear
+  `min(1, 10 / laps)` as fast per lap, and lock-ups are `min(1, 5 / laps)` as likely per corner with a crash now the
+  rare end of one (5 %, was 9 % rising to 40 % on worn tyres): about 3 cars out a race on average (0 to 8 over 25 races).
+- **Car and driver:** pace = this weekend's car (one seeded draw per team, up to 2.6 % apart, the same for both drivers)
+  × the driver's own fixed skill (`SKILL` in `cotarace.js`). Charles Leclerc has the highest skill: over 40 weekends he
+  qualified in the top ten 31 times, on pole 8 times, and nine different drivers took pole.
+- **Drivers:** they sleep at the Four Seasons in Austin (built in another thread, `fourseasons.js`). `driversAt(day, hour)`
+  and `DRIVE` in `cotaweekend.js`: hotel until 7:30 (7:00 on Sunday), 30 game minutes on the road, at the circuit until
+  17:00 Fri, 17:30 Sat, 19:30 Sun, 30 minutes back. The paddock walkers are hidden while the drivers are not at the
+  circuit. Hook for other files: `TCNM.cotaFx.weekend` (`day`, `dayName`, `hour`, `session`, `drivers`, `next`, `setDay`).
+- **Screens:** the big screen and the corner board show the session ("COTA PRACTICE 2 · 41:10"), between sessions the
+  day and the next session ("COTA · SATURDAY · NEXT: QUALIFYING 2:00 PM"), and the board says where the drivers are.
+- **Tested:** `node dev/test-cotaweekend.mjs` (three whole game days at the clock's own speed: all five sessions on their
+  days and in their windows, lap times for at least ten cars in each practice, a 15-lap race finishing in the
+  afternoon, every car back in its garage after every session, no NaN, the drivers' timetable, catching up at 1 PM on
+  Sunday, Leclerc's grid over 40 weekends); `node dev/test-cotarace.mjs` still passes. In the loaded game (headless
+  Chromium, software renderer, the weekend day and the clock moved with `weekend.setDay` and `weatherFx.advance`): no page
+  errors; Friday 10:23 Practice 1 with 16 cars out and the paddock drivers shown; Friday 8 PM the drivers hidden
+  (at the hotel); Sunday 9:28 lap 1 of 15 with all 22 cars running; pictures of the big screen and the corner board in
+  practice and after the flag, and of a car on the straight in the race, looked at. Fixed on the way: the big screen
+  drew 10 rows a column, so cars 21 and 22 were drawn over 11 and 12 (now 11 a column); a car being pushed out of its
+  garage said "OUT" like a crashed one (now "LEAVING"). `node dev/overlap-check.mjs`: clean (nothing solid was added).
+- **Not tested:** by hand; a real graphics card's frame rate while catching up (about 120 race steps a frame, measured
+  at about 6 ms in node); Monday after a weekend while the player is away for several game days in one jump (it catches
+  up session by session only for the session the clock is in; sessions skipped whole are skipped).
+- **Known:** the race starts at 9 AM, not the real 2 PM, so that 15 laps finish in daylight; qualifying is still one
+  flying lap each, not Q1/Q2/Q3; practice tyre choice is random.
 ## The Four Seasons Hotel, Austin: your home (Level 16, Apartment 44), the drivers' hotel, the mail room, the F1 Lounge, breakfast (5 Dec 2026)
 
 Asked for (items 1, 2, 4 and 5 of the owner's Four Seasons brief; item 3, the multi-day race weekend, is another thread's

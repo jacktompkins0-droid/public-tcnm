@@ -1007,12 +1007,13 @@ function cotaBoard(show) {
   if ((cotaBoardT -= 1 / 60) > 0) return;
   cotaBoardT = 0.25;
   const R = cotaFx.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
-  const q = R.isQuali() || R.state === 'togrid';
-  const head = R.state === 'quali' ? 'QUALIFYING ' + cotaFx.clock(Math.max(0, 900 - R.timer)) : R.state === 'parc' ? 'QUALIFYING OVER' : R.state === 'togrid' ? 'TO THE GRID' : R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
+  const q = R.isTimed() || R.state === 'togrid' || R.state === 'idle';
+  const hl = cotaFx.headline(), W = cotaFx.weekend;
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
-  let html = `<div class="h"><span>🏁 ${q ? 'COTA QUALIFYING' : 'COTA GRAND PRIX'}</span><span>${head}</span></div>`;
+  let html = `<div class="h"><span>🏁 ${hl.title.replace(/^COTA /, '')}</span><span>${hl.status}</span></div>`;
+  if (W && R.state === 'idle') html += `<div class="e">${W.dayName} ${W.fmtHour(W.hour)}. ${W.drivers === 'circuit' ? 'The drivers are in the paddock.' : W.drivers === 'hotel' ? 'The drivers are at the Four Seasons in Austin.' : 'The drivers are on the road with their police escort.'}</div>`;
   if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
-  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'}">${q ? (c.qbest != null ? (k === 0 ? R.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : cotaFx.carWhere(c)) : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'GARAGE' : 'FINISHED') : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
+  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'}">${q ? (c.qbest != null && c.gap != null || (c.qbest != null && k === 0) ? (k === 0 ? R.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : cotaFx.carWhere(c)) : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'GARAGE' : 'FINISHED') : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
   const ev = R.events.slice(-2).map((e) => e.text).join('<br>');
   if (ev) html += `<div class="e">${ev}</div>`;
   cotaBoardEl.innerHTML = html;
@@ -1469,6 +1470,7 @@ spyFx.setTargets([
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
 ]);
 const weatherFx = buildWeather(scene, { sun });
+cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE);   // the COTA race weekend runs on the game's days (cotaweekend.js)
 weatherFx.setSummer(dsBand);
 weatherFx.setRoads(roadsFx.roads);                 // dust behind road traffic in the desert
 gfx.attachWeather(weatherFx);
