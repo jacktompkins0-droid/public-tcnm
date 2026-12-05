@@ -10,6 +10,7 @@
 //   outside             the curb road, a wavy white roof, six jet bridges, baggage carts, a control tower
 // Everything static is merged into a few meshes. The game's own airlines and teams only.
 import * as THREE from 'three';
+import { buildJetBridge } from './gfx/jetbridge.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -591,21 +592,13 @@ export function buildTerminal(o) {
   const bridges = [];
   gatesZ.forEach((gz) => {
     const dz = gz - 8, rx = AX - 14, cabX = AX - 31.5, cabZ = gz - 4.0, yIn = FLOOR + 0.0, yRot = 1.6, yCab = 3.0;
-    between(parts, [AX, yIn + 1.6, dz], [rx + 2, yRot + 1.6, dz], 3.0, 3.0, 0xd8dbe0);              // fixed tunnel
-    between(dark, [AX - 0.5, yIn + 1.6, dz], [rx + 2.2, yRot + 1.6, dz], 2.2, 2.4, 0xffffff);      // (its dark inside, seen from the door)
-    P(CYL(2.3, 2.3, 3.2, 20), 0xc9cdd2, rx, yRot + 1.6, dz);                                        // rotunda
-    P(CYL(0.45, 0.6, yRot, 12), 0x8a8f96, rx, yRot / 2, dz);
-    between(parts, [rx - 1.6, yRot + 1.6, dz + 0.4], [cabX + 2.4, yCab + 1.6, cabZ - 0.6], 3.2, 3.2, 0xdfe2e6);   // outer tunnel
-    between(parts, [rx - 8, yRot + 1.75, dz + 1.4], [cabX + 1.2, yCab + 1.55, cabZ - 0.2], 3.0, 2.9, 0xc9cdd2);   // inner tunnel (telescoped out)
-    box(3.4, 3.0, 2.8, 0xb9bec5, cabX, yCab + 1.6, cabZ); box(3.0, 2.6, 0.6, 0x2b2f36, cabX, yCab + 1.6, cabZ + 1.5);   // cab and its rubber canopy
-    const legX = cabX + 4.5, legZ = cabZ - 1.0;
-    for (const s of [-1, 1]) box(0.35, yCab + 0.2, 0.35, 0x8a8f96, legX, (yCab + 0.2) / 2, legZ + s * 1.0);
-    box(0.6, 0.5, 2.6, 0xf2c12e, legX, 0.55, legZ); for (const s of [-1, 1]) P(CYL(0.42, 0.42, 0.35, 14), BLACK, legX, 0.42, legZ + s * 1.1, 0, 0, Math.PI / 2);
     sign(group, 'GATE ' + GL(gatesZ.indexOf(gz)), '#f2c12e', '#1d2738', 2.2, 0.7, rx + 7, yRot + 3.5, dz - 1.52, Math.PI, {});
     // a walkable floor up the fixed tunnel (in short steps)
     for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; walkables.push({ x: AX - (AX - rx - 2) * t, z: dz, hw: (AX - rx - 2) / 12 + 0.05, hl: 1.2, top: yIn + FLOOR + (yRot - yIn) * t }); }
     for (const s of [-1, 1]) block(AX - (AX - rx) / 2, dz + s * 1.5, (AX - rx) / 2, 0.15, yRot + 3.5);
-    bridges.push({ gz, cab: { x: cabX, z: cabZ } });
+    // the bridge itself: hollow, walkable, its cab rising to each aeroplane's door (gfx/jetbridge.js)
+    const jb = buildJetBridge({ AX: AX, dz, rx, cabX, cabZ, yIn: 0.45, yRot }); jb.setCab(yCab + 0.1); group.add(jb.group);
+    bridges.push({ gz, cab: { x: cabX, z: cabZ }, jb });
     // a baggage tug and two carts waiting by the gate, a set of chocks
     const bx = AX - 15.3, bz = gz + 9;     // (clear of the head-of-stand road the working tugs drive, baggage.js)
     box(1.4, 1.0, 2.4, 0xf2c12e, bx, 0.6, bz); box(1.2, 0.6, 1.0, 0x2b2f36, bx, 1.3, bz - 0.4);
