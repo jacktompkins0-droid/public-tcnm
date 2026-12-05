@@ -33,6 +33,7 @@ import { addLamp } from './gfx/nightlights.js';
 import { TEAMS } from './cotarace.js';
 import { extendShop, SHOP_ITEMS, COTA_STORES } from './shop.js';
 import { allLoungeAccess, accessWords } from './loungepass.js';
+import { ITEM_CATALOG } from './items.js';
 import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
 
 // ---------------------------------------------------------------- where it stands
@@ -66,6 +67,46 @@ const FS_STORE = {
   ],
 };
 extendShop({ stores: [FS_STORE] });
+
+// ---- a Paddock Pass is good for ONE race weekend (Friday to Sunday). Michael: "every weekend I have to get a new paddock
+// pass delivered". The pass is stamped with the weekend it is picked up in (cotaweekend.js W.weekendNo, Race Weekend
+// 1, 2, 3 ...); from the next Friday it is out of date: the gates turn it away and a new one is ordered on the phone.
+// BONO still opens everything (paddockpass.js). With no race weekend clock (tests) any pass is good.
+const PASS_WK_KEY = 'tcnm_fs_pass_wk', PASS_TOLD_KEY = 'tcnm_fs_pass_told';
+let passEnv = null;
+export function weekendNow() {
+  const w = passEnv && passEnv.weekend && passEnv.weekend();
+  return w && Number.isFinite(w.weekendNo) ? w.weekendNo : null;
+}
+export function passWeekend() {
+  try { const n = parseInt(localStorage.getItem(PASS_WK_KEY), 10); return Number.isFinite(n) ? n : null; } catch (e) { return null; }
+}
+function stampPass(n) {
+  try { if (n == null) localStorage.removeItem(PASS_WK_KEY); else localStorage.setItem(PASS_WK_KEY, String(n)); } catch (e) { /* this visit only */ }
+  labelPass();
+}
+export function paddockPassValid(owns) {
+  if (!(owns && owns(PADDOCK_PASS))) return false;
+  const now = weekendNow(); if (now == null) return true;
+  let p = passWeekend();
+  if (p == null) { stampPass(now); p = now; }               // a pass picked up before passes had a weekend: this weekend's
+  return p >= now;
+}
+// owned, but for a weekend that is over
+export function paddockPassExpired(owns) {
+  const now = weekendNow(), p = passWeekend();
+  return !!(owns && owns(PADDOCK_PASS)) && now != null && p != null && p < now;
+}
+// the name and words on the pass in the backpack say which weekend it is for
+function labelPass() {
+  const c = ITEM_CATALOG[PADDOCK_PASS]; if (!c) return;
+  const p = passWeekend(), now = weekendNow();
+  if (p == null) { c.name = 'COTA Paddock Pass · Race Weekend'; return; }
+  const old = now != null && p < now;
+  c.name = `COTA Paddock Pass · Race Weekend ${p}${old ? ' (expired)' : ''}`;
+  c.desc = old ? `This pass was for Race Weekend ${p}, which is over. Order this weekend's pass in the 📦 Orders app on your phone.`
+    : `Good for Race Weekend ${p}, Friday to Sunday: the paddock gates at COTA, the Paddock Club and the Four Seasons F1 Lounge.`;
+}
 
 // ---------------------------------------------------------------- little helpers
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -247,6 +288,7 @@ export function buildFourSeasons(scene) {
   const fp = (name, x0, z0, x1, z1, lv = 1) => foot.push([name, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), lv]);
   const env = { toast: null, sleep: null, clockHour: null, weekend: null, charge: null, owns: null, give: null, openOrders: null, dayCycle: 1600 };
   const say = (m, t = 5000) => env.toast && env.toast(m, t);
+  passEnv = env;
 
   // ---------------- outside: the tower, the podium, the forecourt (always drawn)
   const out = level(root, 'outside');
@@ -781,7 +823,8 @@ export function buildFourSeasons(scene) {
   }
   function order(id) {
     const item = SHOP_ITEMS[id]; if (!item) return false;
-    if (item.pass && ((env.owns && env.owns(id)) || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have the ${item.name}${env.owns && env.owns(id) ? '' : ' on its way'}.`, 4000); return false; }
+    const have = id === PADDOCK_PASS ? paddockPassValid(env.owns) : !!(env.owns && env.owns(id));
+    if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${id === PADDOCK_PASS && have ? `your pass for Race Weekend ${passWeekend() ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
     const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S }); saveOrders(); say(`📦 Ordered: ${item.emoji} ${item.name}. It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, 7000); };
     if (env.charge) env.charge('Four Seasons Concierge', item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
@@ -789,20 +832,28 @@ export function buildFourSeasons(scene) {
   function collect(ctx) {
     const got = arrived();
     if (!got.length) { const w = waiting(); say(w.length ? `📦 "Nothing yet for Apartment ${HOME.apt}. ${w.map((o) => o.emoji + ' ' + o.name).join(', ')} ${w.length > 1 ? 'are' : 'is'} on the way: about ${Math.max(1, Math.round(Math.max(...w.map((o) => o.left)) / 5.33))} minutes."` : `📦 "No parcels for Apartment ${HOME.apt} today. Order on your phone (📦 Orders) and it comes here."`, 6000); return; }
+    const pass = got.some((o) => o.id === PADDOCK_PASS);
+    if (pass && env.take) env.take(PADDOCK_PASS);             // last weekend's pass is handed back for the new one
     for (const o of got) (ctx.give || env.give)(o.id);
     orders = waiting(); saveOrders();
-    const pass = got.some((o) => o.id === PADDOCK_PASS);
-    say(`📦 "Here you are, Apartment ${HOME.apt}!" ${got.map((o) => o.emoji + ' ' + o.name).join(', ')} ${got.length > 1 ? 'are' : 'is'} in your backpack.${pass ? ' Show the Paddock Pass at the paddock gate at COTA, at the foot of the big red footbridge.' : ''}`, 8000);
+    const wk = weekendNow();
+    if (pass) { stampPass(wk); try { localStorage.removeItem(PASS_TOLD_KEY); } catch (e) { /* ok */ } }
+    say(`📦 "Here you are, Apartment ${HOME.apt}!" ${got.map((o) => o.emoji + ' ' + o.name).join(', ')} ${got.length > 1 ? 'are' : 'is'} in your backpack.${pass ? ` Your Paddock Pass is for ${wk != null ? `Race Weekend ${wk}, ` : 'this race weekend, '}Friday to Sunday: show it at the paddock gate at COTA, at the foot of the big red footbridge. Next weekend you need a new one.` : ''}`, 9000);
   }
   function paintPhone(el, repaint) {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const owns = (id) => !!(env.owns && env.owns(id));
-    const list = catalog();
+    const list = catalog(), wkNow = weekendNow();
     const mine = orders.map((o) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;font:600 14px sans-serif">${o.emoji} ${esc(o.name)}<br><span style="color:${o.left > 0 ? '#ffd60a' : '#30d158'};font-weight:500;font-size:13px">${o.left > 0 ? `On the way · about ${Math.max(1, Math.round(o.left / 5.33))} min` : 'Arrived · collect it at the Mail Room'}</span></div>`).join('');
     el.innerHTML = `<div style="padding:14px 14px 6px"><div style="font:600 20px Georgia,serif;color:#e6c66a">FOUR SEASONS · AUSTIN</div><div style="color:#8e8e93;font-size:13px;margin-top:4px">Order here; it is delivered to the Mail Room in the hotel lobby (about 20 minutes). You live in Apartment ${HOME.apt}, Level ${HOME.level}.</div></div>
       ${mine ? `<h4 style="margin:10px 14px 4px;color:#c7c7cc">Your deliveries</h4>${mine}` : ''}
       <h4 style="margin:12px 14px 4px;color:#c7c7cc">Order</h4>
-      ${list.map((x, i) => { const has = x.pass && (owns(x.id) || orders.some((o) => o.id === x.id)); return `<button type="button" class="ph-row" data-i="${i}" ${has ? 'disabled style="opacity:.5"' : ''}><b>${x.emoji} ${esc(x.name)}</b> · ${x.price}🪙${x.sub ? `<br><span>${esc(x.sub)}</span>` : ''}${has ? '<br><span>✓ yours</span>' : ''}</button>`; }).join('').replace(/class="ph-row"/g, 'class="ph-row" style="margin:0 12px 8px;width:calc(100% - 24px)"')}`;
+      ${list.map((x, i) => {
+        const isPass = x.id === PADDOCK_PASS, mineNow = isPass ? paddockPassValid(owns) : owns(x.id);
+        const has = x.pass && (mineNow || orders.some((o) => o.id === x.id));
+        const note = has ? (isPass && mineNow ? `✓ yours for Race Weekend ${passWeekend() ?? wkNow}` : mineNow ? '✓ yours' : '✓ on its way')
+          : isPass ? `Good for one race weekend, Friday to Sunday${wkNow != null ? `: this is Race Weekend ${wkNow}` : ''}.${paddockPassExpired(owns) ? ` Your pass for Race Weekend ${passWeekend()} has expired.` : ''}` : '';
+        return `<button type="button" class="ph-row" data-i="${i}" ${has ? 'disabled style="opacity:.5"' : ''}><b>${x.emoji} ${esc(x.name)}</b> · ${x.price}🪙${x.sub ? `<br><span>${esc(x.sub)}</span>` : ''}${note ? `<br><span>${esc(note)}</span>` : ''}</button>`; }).join('').replace(/class="ph-row"/g, 'class="ph-row" style="margin:0 12px 8px;width:calc(100% - 24px)"')}`;
     el.querySelectorAll('.ph-row[data-i]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; order(list[+b.dataset.i].id); setTimeout(repaint, 50); }));
   }
 
@@ -839,7 +890,7 @@ export function buildFourSeasons(scene) {
     const owns = env.owns || (() => false);
     const why = allLoungeAccess(owns);
     if (why) return accessWords(why);
-    if (owns(PADDOCK_PASS)) return 'your Paddock Pass';
+    if (paddockPassValid(owns)) return 'your Paddock Pass';
     if (owns(LOUNGE_CARD)) return 'your F1 Lounge Card';
     return null;
   }
@@ -909,12 +960,19 @@ export function buildFourSeasons(scene) {
   }
 
   // ================================================================== every frame
-  let paintT = 0, saveT = 0, lastWhere = undefined;
+  let paintT = 0, saveT = 0, passT = 0, lastWhere = undefined;
   function update(dt, px, py, pz) {
     // parcels on their way (wherever you are)
     let changed = false;
     for (const o of orders) if (o.left > 0) { o.left -= dt; changed = true; if (o.left <= 0) say(`📦 Your ${o.emoji} ${o.name} has arrived at the Four Seasons Mail Room. Pick it up at the counter in the lobby.`, 7000); }
     if (changed && (saveT -= dt) < 0) { saveT = 3; saveOrders(); }
+    if ((passT -= dt) < 0) {                                   // a new race weekend: last weekend's pass has run out
+      passT = 2; labelPass();
+      if (paddockPassExpired(env.owns)) {
+        let told = null; try { told = localStorage.getItem(PASS_TOLD_KEY); } catch (e) { /* ok */ }
+        if (told !== String(passWeekend())) { try { localStorage.setItem(PASS_TOLD_KEY, String(passWeekend())); } catch (e) { /* ok */ } say(`🎟️ It is Race Weekend ${weekendNow()}! Your Paddock Pass was for Race Weekend ${passWeekend()} and has run out. Order this weekend's pass in the 📦 Orders app; it comes to the Four Seasons mail room.`, 8000); }
+      }
+    }
     const dx = px - CX, dz = pz - CZ, near = dx * dx + dz * dz < 420 * 420;
     lob.g.visible = near && py < levelY(2) - 1;
     const inTower = Math.abs(dx) < (T0.x1 - T0.x0) / 2 + 1 && Math.abs(dz) < (T0.z1 - T0.z0) / 2 + 1;

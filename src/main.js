@@ -3934,7 +3934,7 @@ const inspector = createInspector({
   onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
 });
 // 🗄️ display rooms at the player's homes (displayroom.js): E at the stand puts everything bought on the shelves
-const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge']);
+const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge', 'fs_paddock_pass', 'fs_f1_lounge_card']);   // (passes stay with you: the gates ask for them)
 const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
 const displayFx = createDisplayRooms({
   scene, camera, toast,
@@ -3961,6 +3961,7 @@ Object.assign(fourSeasonsFx.env, {
   charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
   sleep: (hours) => weatherFx.advance(hours * DAY_CYCLE / 24),
   openOrders: () => window.__tcnm_openApp && window.__tcnm_openApp('orders'),
+  take: (id) => { takeFromBackpack((x) => x === id); dropItem(id); },   // hand an old pass back
 });
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
 // the train shop shows the very train you are looking at on its stand, built from the real train at small scale

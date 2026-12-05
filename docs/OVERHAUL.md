@@ -2511,3 +2511,13 @@ Asked for by Michael: "make there be some lemans car stores in airports".
 - **Apartment 44** (Four Seasons, `src/fourseasons.js`, Level 16): a walnut four-row unit (13.6 m of shelf) on the
   corridor wall between the kitchen and the front door, the stand beside the sofa; tested the same way (35 things,
   picture looked at).
+
+## Paddock Pass: good for one race weekend (5 Dec 2026)
+
+Michael: "every weekend I have to get a new paddock pass delivered". A COTA Paddock Pass now belongs to the race weekend it is picked up in at the Four Seasons mail room, and runs out when the next weekend starts on Friday.
+
+- `cotaweekend.js`: `W.weekendNo` (Race Weekend 1, 2, 3 …). The day store (`tcnm_cota_day`) now keeps every game day counted, not just the day of the weekend, so the weekend number carries on after a reload (old saves of 0..2 read as weekend 1).
+- `fourseasons.js`: `paddockPassValid(owns)`, `paddockPassExpired(owns)`, `passWeekend()`, `weekendNow()`. The pass is stamped at pickup (`tcnm_fs_pass_wk`); its backpack name says "Race Weekend N" or "(expired)". A pass from before this change is taken as this weekend's. You cannot order a second pass for the same weekend, but you can once yours has run out; the old one is handed back at pickup (main.js `env.take`), so there is only ever one. A toast says when a new weekend makes your pass run out (once per pass). The phone's Orders row says which weekend it is. The F1 Lounge only takes a valid pass.
+- `paddockpass.js`: `hasPaddockPass` = BONO or a valid pass; `passRefusal(owns)` gives the gate's words for an expired pass. `cotapaddock.js` uses it at the turnstiles and for paddock security.
+- main.js: passes are kept out of the display rooms (NOT_ON_SHOW), since moving one onto a shelf would take it out of the backpack and the gate could no longer see it.
+- Tested headless: no pass refused; pass for weekend 2 opens the gate; after three nights it is weekend 3, the pass reads "(expired)", the gate refuses with the weekend message, the lounge asks for payment; BONO still opens the gate; a new pass is ordered, picked up (one pass in the backpack) and opens the gate. `node dev/test-cotaweekend.mjs` passes; overlap check 0, no page errors; Four Seasons walk-through unchanged.

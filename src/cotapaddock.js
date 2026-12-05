@@ -45,7 +45,7 @@ const gyA = (a) => trackY(Math.max(-560, Math.min(520, a))) - 0.06;
 
 // the paddock's own bounds, and the gate
 export const PADDOCK = { a0: -492, a1: 86, n0: 42, n1: 196, gate: { a: 86, n0: 64, n1: 90 } };
-import { hasPaddockPass, PADDOCK_PASS } from './paddockpass.js';     // (the pass is the Four Seasons' item: ordered on the phone, picked up at the hotel)
+import { hasPaddockPass, passRefusal, PADDOCK_PASS } from './paddockpass.js';     // (the pass is the Four Seasons' item: ordered on the phone, picked up at the hotel)
 import { promoOn } from './loungepass.js';
 export { hasPaddockPass };
 export const PADDOCK_PASS_ID = PADDOCK_PASS;
@@ -275,7 +275,7 @@ export function buildCotaPaddock(root, o) {
         const [x, z] = W(a + 2.2, n);
         amen.push({ x, z, y: gyA(a), r: 1.3, kind: 'paddockgate', label: '🎫 Press E — tap your paddock pass on the reader', use: (c) => {
           if (hasPaddockPass(c.owns)) { openLane(i); c.toast(promoOn() ? '✅ Beep! BONO: welcome to the paddock. Walk on through.' : '✅ Beep! Paddock pass accepted. Welcome to the paddock: walk on through.', 4500); }
-          else { refuse(i); c.toast('⛔ No paddock pass, no entry. Order a COTA Paddock Pass in the 📦 Orders app on your phone and pick it up at the Four Seasons mail room, then come back.', 7000); }
+          else { refuse(i); c.toast(passRefusal(c.owns), 7000); }
         } });
       } else {
         const [x, z] = W(a - 2.2, n);
@@ -419,7 +419,7 @@ export function buildCotaPaddock(root, o) {
     block(LA, LN, 1.8, 1.8, 11.6); foot(LA, LN, 2, 2);
     const [ux, uz] = W(LA, n1 - 2.0), [dx, dz] = W(LA, LN + 3.2);
     amen.push({ x: dx, z: dz, y: gyA(LA), r: 1.8, kind: 'paddocklift', label: '🛗 Press E — lift up to the Paddock Club over the garages', use: (c) => {
-      if (!hasPaddockPass(c.owns)) { c.toast('⛔ The Paddock Club is for paddock pass holders.', 4000); return; }
+      if (!hasPaddockPass(c.owns)) { c.toast('⛔ The Paddock Club is for holders of this weekend\'s paddock pass.', 4000); return; }
       c.moveTo(ux, FL + 0.1, uz); c.toast('🛋 The Paddock Club: couches over the pit lane. Sit down (E) and watch the race. The lift down is by the door.', 6500);
     } });
     amen.push({ x: ux, z: uz, y: FL, r: 1.8, kind: 'paddocklift', label: '🛗 Press E — take the lift back down to the paddock', use: (c) => c.moveTo(dx, gyA(LA) + 0.1, dz) });
@@ -798,7 +798,7 @@ export function buildCotaPaddock(root, o) {
     inside = inPaddock(p.x, p.z) && Math.abs(p.y - gyA(toAN(p.x, p.z)[0])) < 14;
     if (!inside || hasPaddockPass(owns)) return false;
     const [x, z] = out.gate.outside; api.moveTo(x, out.gate.y + 0.1, z);
-    if (now - lastToast > 4000) { lastToast = now; api.toast('🛂 Paddock security: no paddock pass, no entry. Order one in the 📦 Orders app on your phone and pick it up at the Four Seasons mail room.', 7000); }
+    if (now - lastToast > 4000) { lastToast = now; api.toast('🛂 Paddock security: ' + passRefusal(owns).replace(/^⛔ (Beep! )?/, ''), 7000); }
     return true;
   };
   return out;
