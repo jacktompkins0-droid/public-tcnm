@@ -184,7 +184,14 @@ const LANE_X = 303, TAXIWAY_X = 26 * BS, TAXI_S = -320;
 const SKY_A = { cx: TERM.AX - 13, dock: -1 }, SKY_B = { cx: CONB.X1 - 6, dock: 1 };   // the two Skyway stations
 // a gate: { z, conc, label, cabX (its jet bridge's cab), maxSpan (the widest aeroplane that fits) }
 function gatePlan(hub) {
-  if (hub.id !== 'hub_houston') return { gates: GATE_Z.map((z, k) => ({ z, conc: 'A', label: String(k + 1), cabX: BRIDGE_CAB_X, maxSpan: 99 })) };
+  if (hub.id !== 'hub_houston') {
+    // ten gates (Dec 2026, was six 96 m apart): eight narrow ones 48 m apart in the middle, as at Galveston's Terminal A,
+    // and a wide one at each end (where gates 1 and 6 were) for the big jets. Numbered 1 to 10 from the south end; the
+    // wide two come last in the list so the small jets fill the others first.
+    const narrow = [-168, -120, -72, -24, 24, 72, 120, 168], wide = [-240, 240], label = (z) => String(1 + [-240, ...narrow, 240].indexOf(z));
+    return { gates: [...narrow.map((z) => ({ z, conc: 'A', label: label(z), cabX: BRIDGE_CAB_X, maxSpan: 45 })),
+      ...wide.map((z) => ({ z, conc: 'A', label: label(z), cabX: BRIDGE_CAB_X, maxSpan: 99, wide: true }))] };
+  }
   const gates = [];
   for (let k = 0; k < 10; k++) gates.push({ z: -216 + 48 * k, conc: 'A', label: 'A' + (k + 1), cabX: BRIDGE_CAB_X, maxSpan: 45 });
   const narrow = [-168, -120, -72, -24, 24, 72, 120, 168], label = (z) => 'B' + (1 + [-252, ...narrow, 252].indexOf(z));
@@ -385,12 +392,13 @@ function bigFieldParts(plan) {
   parts.push({ geo: B(78 * BS, 0.5, 120 * BS), color: CONCRETE, x: 67 * BS, y: -0.01 });
   // yellow lead-in lines guiding each gate to the taxiway
   if (!plan || !plan.satellite) {
-    for (const gz of GATE_Z) parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
+    const GZ = plan ? plan.gates.map((g) => g.z) : GATE_Z;
+    for (const gz of GZ) parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
     // (gateops.js) the one-way taxi routes: arrivals come down the taxiway and turn in along each gate's line; departures
     // are pushed back onto a lane at x 270 and taxi south on it, round by z -310 to the taxiway and the south stub.
     // More apron at both ends for the lane, its turn, and the wings of the aeroplanes at the end gates.
     for (const s of [-1, 1]) parts.push({ geo: B(228, 0.5, 100), color: CONCRETE, x: 226, y: -0.012, z: s * 290 });
-    for (const gz of GATE_Z) parts.push({ geo: B(144, 0.06, 0.6), color: YELLOW, x: 176, y: 0.27, z: gz });          // the lead-in lines, on to the taxiway
+    for (const gz of GZ) parts.push({ geo: B(144, 0.06, 0.6), color: YELLOW, x: 176, y: 0.27, z: gz });          // the lead-in lines, on to the taxiway
     parts.push({ geo: B(0.6, 0.06, 620), color: YELLOW, x: 270, y: 0.27, z: 0 });                                    // the lane
     parts.push({ geo: B(166, 0.06, 0.6), color: YELLOW, x: 187, y: 0.27, z: -310 });
   } else {
@@ -494,7 +502,7 @@ export function buildPublicAirports(scene, hubs) {
     const ensure = () => {
       if (T) return T;
       const term = buildTerminal({
-        AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
+        AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: gatesA.map((g) => g.label),
         extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
         claimAt: [[SX + 13, 226], [SX + 31, 226]], claimBags: 3,   // (beside the baggage hall, at the check-in end: baggage.js feeds them; every big airport has one since 5 Dec 2026)
         city: hub.city, airportName: hub.name, hubId: hub.id, seed: 101 + i * 17, layout,
