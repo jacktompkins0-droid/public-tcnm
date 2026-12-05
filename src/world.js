@@ -649,10 +649,32 @@ export function heightRaw(x, z) {
   }
   // a country airfield's apron side, where the round pad under its runway is not enough (route.js FIELD_LEVELS)
   for (const f of FIELD_LEVELS) { const w = fieldLevelBlend(x, z, f); if (w > 0) h = lerp(h, f.y, w); }
+  // Aspen Lodge's mountain (aspenmansion.js): a real peak of land under the lodge, flat on top at the lodge's floor,
+  // falling as a cliff to the Aspen branch on the south and as a long slope on the other sides, where the
+  // Grand Prix Collection's road climbs it (f1delivery.js)
+  {
+    const m = aspenPeak(x, z);
+    if (m > h) h = m;
+  }
   // COTA's paddock, grandstand and fan zone, once more at the very end: a flat pad or blend further up was pulling
   // that ground back down to 18 m, so the whole paddock and fan zone stood 1.3 to 2 m up in the air on it
   { const f = cotaFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   return h;
+}
+// the lodge's peak: top ASPEN_PEAK.top inside the summit ring, smooth down to the plain; the south side (towards the
+// Aspen branch, 95 m away) is short and steep, the north a long slope.
+export const ASPEN_PEAK = { x: -640, z: 1385, top: 111 };
+export function aspenPeak(x, z) {
+  const dx = x - ASPEN_PEAK.x, dz = z - ASPEN_PEAK.z;
+  if (dx * dx + dz * dz > 340 * 340) return -Infinity;
+  const d = Math.hypot(dx, dz) || 1, sth = Math.max(0, -dz / d);
+  const east = Math.max(0, dx / d);                   // (the Wimberley line climbs past the east side, 270 m out)
+  const rTop = lerp(100, 50, sth), rFoot = Math.min(lerp(330, 90, Math.sqrt(sth)), lerp(330, 225, east));
+  const t = Math.max(0, Math.min(1, (d - rTop) / (rFoot - rTop)));
+  if (t >= 1) return -Infinity;
+  const k = t * t * (3 - 2 * t);
+  const rough = (fbm(x * 0.02 + 3.1, z * 0.02, 2) - 0.5) * 10 * Math.sin(Math.PI * t);
+  return lerp(ASPEN_PEAK.top, 10, k) + rough;
 }
 // 1 inside a FIELD_LEVELS box (in the airfield's own frame), fading to 0 over its `fade` metres outside
 export function fieldLevelBlend(x, z, f) {

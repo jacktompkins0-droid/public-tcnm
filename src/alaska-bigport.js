@@ -468,8 +468,8 @@ export function buildBigPort(env) {
       const R = 5.6, H = 9.5;
       P(CYL(R, R, H, 28), 0xe9ecef, al, out, farmY + H / 2);
       P(CYL(0.6, R + 0.05, 1.0, 28), 0xd3d7db, al, out, farmY + H + 0.5);
-      P(new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.7, 28, 1, true), 0x12305f, al, out, farmY + H - 1.2);
-      for (let y = 2.4; y < H - 2; y += 2.35) P(new THREE.CylinderGeometry(R + 0.012, R + 0.012, 0.05, 28, 1, true), 0xb9bec4, al, out, farmY + y);
+      P(new THREE.CylinderGeometry(R + 0.07, R + 0.07, 0.7, 28, 1, true), 0x12305f, al, out, farmY + H - 1.2);
+      for (let y = 2.4; y < H - 2; y += 2.35) P(new THREE.CylinderGeometry(R + 0.05, R + 0.05, 0.05, 28, 1, true), 0xb9bec4, al, out, farmY + y);
       { const g = new THREE.TorusGeometry(R - 0.1, 0.04, 5, 28); g.rotateX(Math.PI / 2); P(g, 0xb9bec4, al, out, farmY + H + 1.0); }
       for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; P(CYL(0.03, 0.03, 1.0, 5), 0xb9bec4, al + Math.cos(a) * (R - 0.1), out + Math.sin(a) * (R - 0.1), farmY + H + 0.5); }
       P(Bx(0.5, H + 1, 0.08), 0x8f959b, al + 2.2, out - R - 0.05, farmY + (H + 1) / 2);      // the ladder up the back

@@ -77,9 +77,9 @@ export function buildShed(o = {}) {
       const u = -W.len / 2 + (i + 0.5) * step, y = windows.sill + windows.h / 2;
       if (blocked(u - step / 2, u + step / 2, windows.sill, windows.sill + windows.h)) continue;
       if (sign && sign.side === side && Math.abs(u - sign.at) < sign.w / 2 + step / 2 - 0.4 && sign.y - sign.h / 2 < windows.sill + windows.h) continue;
-      onWall(W, glass, GLASS, u, y, 0.03, step - 0.9, windows.h, 0.08);
+      onWall(W, glass, GLASS, u, y, 0.05, step - 0.9, windows.h, 0.08);                                   // (4 cm proud of the frame: closer, the two flicker from afar)
       onWall(W, parts, DARK, u, y, 0.0, step - 0.7, windows.h + 0.2, 0.1);
-      for (const k of [-1, 1]) onWall(W, parts, DARK, u + k * (step - 0.9) / 6, y, 0.05, 0.06, windows.h, 0.08);
+      for (const k of [-1, 1]) onWall(W, parts, DARK, u + k * (step - 0.9) / 6, y, 0.08, 0.06, windows.h, 0.08);
       if (rng() < 0.45) lights.push({ ...(([x, yy, z]) => ({ x, y: yy, z }))(W.at(u, 0.12, y)), yaw: W.yaw, w: step - 1.2, h: windows.h - 0.3 });
     }
     // doors

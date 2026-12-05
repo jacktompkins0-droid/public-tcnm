@@ -2284,6 +2284,34 @@ them look more like the real Tesla Cybercab.
 - **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
   night.
 - **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+
+## Alaska: the flashing (5 Dec 2026, branch claude/project-thread-cxylua)
+
+Michael: "in Alaska stuff is flashing some". It was z-fighting: two surfaces drawn in the same place (or a few mm
+apart), so the graphics card picks a different one each frame and they flicker as the camera moves. Found with two
+headless checks (not committed, scratch scripts): one renders each town four times with the camera nudged 1 cm and
+marks pixels that change; the other lists every pair of same-facing triangles of different colours that lie in one
+plane and overlap.
+
+- **Freight cars** (`freightcars.js`, shared with the main map): the well car's containers had their roofs and end
+  walls exactly level with the painted sides, so the whole side of every container train flickered. Hopper and
+  gondola end walls too. All now 3 cm inside the painted sides.
+- **Towns** (`alaska-towns.js`): paint (car parks, platform lines) lifted 5 cm over its slab (was 3); lines on
+  asphalt 3 cm over it (was 1); road centre lines draped on the same 2.5 m grid as the road. Where a platform
+  carries on from the station's slab (Anchorage, Talkeetna, Fairbanks) the corner piece of each slab lay in the
+  same plane as the other's track-side face: new `join: [start, end]` option on `k.slab` / `platform()` leaves it out.
+- **Anchorage tram street** (`alaska-tram.js`): setts, joints, grooves, rails and the yellow crossing marks were 4 mm
+  apart and the yellow crossing boxes level with the grooves; now 7 mm or more apart (rails 5.6 cm over the road, the
+  tram's running line follows). The stops' yellow edge 1.8 cm over the kerb (was 5 mm).
+- **Ports**: Seward/Whittier quay coping 3 cm proud of the wall and 6 cm over the deck (was flush); the yellow line
+  2 cm up (was 2 mm). Whittier tank farm: blue band and rings 7 / 5 cm out from the tank (were 2 / 1.2 cm). Gantry
+  crane (`gfx/crane.js`): trolley rail top 10 cm under the top beams (was 2 cm). `gfx/shed.js` windows: glass 4 cm
+  proud of the frame, mullions in front of it.
+- **Left as they are**: faces hidden inside a solid or underneath (roof tops under a roof slab, fan undersides) that
+  the scan also lists; the sea's "flicker" in the pictures is its moving waves (the sea bed is 8 m under it, far
+  too deep to fight; a `polygonOffset` on the sea was tried and made it worse, so it was taken out again); neighbouring tracks' ballast beds overlap where they run side by side (very nearly the same
+  colour, shared track code); thin rails and ties shimmer far off (that is aliasing, not z-fighting).
+
 ## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
 
 - **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread
@@ -2512,6 +2540,66 @@ Asked for by Michael: "make there be some lemans car stores in airports".
   corridor wall between the kitchen and the front door, the stand beside the sofa; tested the same way (35 things,
   picture looked at).
 
+
+## Grand Prix Collection: life-size F1 cars delivered home (5 Dec 2026)
+
+Michael's ask: a life-size Ferrari F2004 on show in the COTA paddock, a place there to buy life-size F1 cars, shipped
+from a Houston factory on the rails and brought to the door by a flatbed tow truck, with a display garage at the
+mansions and a display plaza. His answers on the cards: 2026 teams plus old Ferraris; 50,000 coins (Ferraris 100,000,
+BONO free); build a mountain road at Telluride; the plaza downtown in Austin; garages at Durango, Telluride and Aspen
+Lodge; ride along (about ten minutes); at home you can sit in the cockpit only. Then: "put a mountain under Aspen and
+a road and make the truck deliverable to there".
+
+- **Cars and the collection** (`src/f1collection.js`, pure, `node dev/test-f1collection.mjs` 36 passed): 18 cars (the
+  11 2026 teams' cars, SF-25, F2004, F2002, F2007, SF90, 641, 312T), four homes with 6/6/6/10 spaces, orders and
+  deliveries saved in localStorage `tcnm_f1cars`. An order cut short by closing the game is delivered at the next load.
+- **Showroom** (`src/f1showroom.js`, COTA paddock a -101..-73, n 143..157, facing -n; the F2004 plinth at a -55,
+  n 147, r 4.2): glass pavilion, four cars on stages, a sales desk (E: pick a car, pick a home, ride along or not, pay
+  with Apple Pay). The F2004 turns once every 90 s on a red-ringed plinth. The paddock thread (PR 64) left this area
+  paved and inside its gate, so its paddock pass check covers it.
+- **Flatbed** (`gfx/roadcar.js` type `flatbed` + `gfx/towtruck.js`): Isuzu NRR-style cab, 6.4 m aluminium rollback deck
+  that slides back and tips (`setDeck`), winch, headboard lamps, light bar, wheel-lift.
+- **Delivery** (`src/f1delivery.js`): factory hall beside the Houston line (houston2 s 14250) with a loading dock;
+  docks on the line at Telluride (houston2 s 5700), Durango (houston2 s 6450) and Aspen (south s 11900; the train
+  changes from houston2 to the south line at s 10400 where they part). The train (red/yellow six-axle diesel No. 2004
+  + flat car) is a `dsAi` entry in `trains`, keeps its distance with `followCap(traffic.lookAhead)`, and is taken off
+  the line once it is 700 m from you after the drop. The flatbed backs off the flat car, drives down the dock ramp and
+  by road to the home, waits at closed level crossings, drives along the garage front and backs up to its bay; the
+  car rolls off into the bay (or onto its turntable at the plaza). Austin is by road only (yard road, Airport Blvd,
+  720th Street). Hooks: `TCNM.f1Fx` (`info()`, `order`, `finishNow()`, `homes`, `roads`, `docks`), `TCNM.f1Cars`,
+  `TCNM.f1ShowFx`.
+- **Homes** (`src/f1garages.js`): six-bay glass-door garages at Jack's Mansion (beside the end of Jack's road, on a
+  level pad), the Sky Mansion (on the valley floor east of it) and Aspen Lodge (on the summit beside the lodge); the
+  Grand Prix Plaza in Austin's block x 2001..2050, z 673..711 (added to `austin.js` KEEP). E at a car: sit in it.
+- **New roads** (`src/f1roads.js`, graded `__road` tables added with `addTerrainTrack` after `initWorld`, level
+  crossings pushed to `roadsFx.crossingSpots` so crossings.js builds the gates): Aspen 1.15 km zigzag (max 11.7 %),
+  Telluride 0.7 km down off the main line's bank and across the valley (max 10 %, 4 crossings), Durango dock link to the
+  mountain road, Durango Main Avenue link from the mountain road's end to Jack's road (round the end of the depot track,
+  between the two rows of buildings), the factory yard road.
+- **Aspen's mountain** (`world.js` `aspenPeak`, `ASPEN_PEAK`): real land now, flat at 111 m inside the summit ring,
+  a short steep south face to the Aspen branch and long slopes elsewhere, held 270 m clear of the Wimberley line on
+  the east. `aspenmansion.js` now sets the deck at `ASPEN_PEAK.top + 1` (112, where it always stood) and no longer
+  draws the cone-shaped rock and snow mesh; its boulders moved to the west face.
+- **Tested** headless: deliveries to all four homes (Austin 1 min, Telluride 7 min, Durango 10.5 min, Aspen 11 min,
+  each car ends up in its bay); a purchase through the showroom screen with Apple Pay (refused with no coins, paid
+  with coins), ride-along boarding at the factory and being set down beside the Aspen garage; no road, dock, garage,
+  plaza or factory on a rail or in another thing's blocker; pictures of the mountain and road, the garages with cars,
+  the plaza, the factory, the truck with an SF-26 on the delivery train, the showroom and the F2004.
+  `node dev/overlap-check.mjs` 0 overlaps, 0 page errors.
+- **Not tested:** by hand at 60 fps; night; a phone; two trains meeting the delivery train head-on on single track
+  (it follows `traffic.lookAhead` like the other AI trains, and only runs forwards).
+- **Known:** the Aspen road has a
+  few metres of cut and fill at the hairpins; the delivery train is not on the train list's timetable.
+
+## Paddock Pass: good for one race weekend (5 Dec 2026)
+
+Michael: "every weekend I have to get a new paddock pass delivered". A COTA Paddock Pass now belongs to the race weekend it is picked up in at the Four Seasons mail room, and runs out when the next weekend starts on Friday.
+
+- `cotaweekend.js`: `W.weekendNo` (Race Weekend 1, 2, 3 …). The day store (`tcnm_cota_day`) now keeps every game day counted, not just the day of the weekend, so the weekend number carries on after a reload (old saves of 0..2 read as weekend 1).
+- `fourseasons.js`: `paddockPassValid(owns)`, `paddockPassExpired(owns)`, `passWeekend()`, `weekendNow()`. The pass is stamped at pickup (`tcnm_fs_pass_wk`); its backpack name says "Race Weekend N" or "(expired)". A pass from before this change is taken as this weekend's. You cannot order a second pass for the same weekend, but you can once yours has run out; the old one is handed back at pickup (main.js `env.take`), so there is only ever one. A toast says when a new weekend makes your pass run out (once per pass). The phone's Orders row says which weekend it is. The F1 Lounge only takes a valid pass.
+- `paddockpass.js`: `hasPaddockPass` = BONO or a valid pass; `passRefusal(owns)` gives the gate's words for an expired pass. `cotapaddock.js` uses it at the turnstiles and for paddock security.
+- main.js: passes are kept out of the display rooms (NOT_ON_SHOW), since moving one onto a shelf would take it out of the backpack and the gate could no longer see it.
+- Tested headless: no pass refused; pass for weekend 2 opens the gate; after three nights it is weekend 3, the pass reads "(expired)", the gate refuses with the weekend message, the lounge asks for payment; BONO still opens the gate; a new pass is ordered, picked up (one pass in the backpack) and opens the gate. `node dev/test-cotaweekend.mjs` passes; overlap check 0, no page errors; Four Seasons walk-through unchanged.
 
 ## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026)
 

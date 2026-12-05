@@ -107,7 +107,7 @@ function buildPort(parent, table, sMid, o, env) {
 
   // the quay: a concrete wharf from beside the dock track out to the wall, standing on the sea bed
   P(B(wq, TOP + 9, len), CONCRETE, amid, qmid, (TOP - 9) / 2);
-  P(B(0.9, 0.5, len), COPING, amid, QUAY_EDGE - 0.45, TOP - 0.24);                    // the coping along the wall, flush
+  P(B(0.93, 0.55, len), COPING, amid, QUAY_EDGE - 0.435, TOP - 0.215);                // the coping along the wall: 3 cm proud of it and 6 cm over the deck (level with them, the faces flicker)
   // The wharf: an open timber deck on piles from the wall out to the ship's side (there used to be 6 m of open water
   // between the wall and the ship). Bents every 4.5 m: two bearing piles and a cap, a fender pile at the face.
   const FACE = QUAY_EDGE + WHARF, PILE = 0x4a3b2c, sea = ALASKA_SEA_Y;
@@ -119,7 +119,7 @@ function buildPort(parent, table, sMid, o, env) {
     P(B(0.3, TOP - sea + 1.6, 0.3), 0x2e241b, al, FACE + 0.15, (TOP + sea - 1.6) / 2);
   }
   env.addWalkable(...W(amid, QUAY_EDGE + WHARF / 2), yaw, WHARF / 2, len / 2, TOP);
-  P(B(0.25, 0.02, len - 4), 0xe2b21c, amid, CRANE_AT - 8.2, TOP + 0.012);            // the line the crane's ground is kept clear behind
+  P(B(0.25, 0.04, len - 4), 0xe2b21c, amid, CRANE_AT - 8.2, TOP + 0.02);             // the line the crane's ground is kept clear behind
   env.addWalkable(...W(amid, qmid), yaw, wq / 2, len / 2, TOP);
   for (let al = a0 + 8; al < a1 - 4; al += 19) {
     P(CYL(0.22, 0.3, 0.7, 12), COPING, al, FACE - 1.1, TOP + 0.35);                   // bollards
