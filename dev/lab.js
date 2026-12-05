@@ -329,4 +329,22 @@ if (m === 'wheel') {
   sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 50, bottom: -10, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
 }
+if (m === 'exc') {
+  // the excavator (src/gfx/excavator.js). v=q|side|front|rear|top|dig, b=<boom> s=<stick> k=<bucket> h=<house turn>
+  const { buildExcavatorModel } = await import('../src/gfx/excavator.js');
+  const ex = buildExcavatorModel(); scene.add(ex); const u = ex.userData;
+  const num = (k, d) => (Q.get(k) == null ? d : Number(Q.get(k)));
+  const v = Q.get('v') || 'q';
+  u.boom.rotation.x = num('b', v === 'dig' ? -0.15 : u.rest.boom); u.stick.rotation.x = num('s', v === 'dig' ? 1.6 : u.rest.stick); u.bucket.rotation.x = num('k', v === 'dig' ? 1.4 : u.rest.bucket);
+  u.house.rotation.y = num('h', 0); u.load.visible = Q.get('load') === '1';
+  let tris = 0, meshes = 0; ex.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), meshes };
+  cam = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 200);
+  if (v === 'side') { cam.position.set(16, 2.6, 2.4); cam.lookAt(0, 2.0, 2.4); }
+  else if (v === 'front') { cam.position.set(0, 3.0, 16); cam.lookAt(0, 1.8, 0); }
+  else if (v === 'rear') { cam.position.set(-4, 3.4, -11); cam.lookAt(0, 1.4, 0); }
+  else if (v === 'top') { cam.position.set(0, 22, 0.01); cam.lookAt(0, 0, 0); }
+  else { cam.position.set(9, 4.5, 9); cam.lookAt(0, 1.8, 1.5); }
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
 window.__labReady = true;
