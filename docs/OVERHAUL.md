@@ -2882,6 +2882,29 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
 
+## COTA support racing: F3, F2, GT3 and Le Mans (5 Dec 2026, branch claude/project-thread-cqf2ip)
+
+Michael: "make there be a gt3 paddock and a lemans paddock ... lemans at night ... also have f2 and f3". He chose the Le
+Mans flag at 7:50 AM Sunday with all cars in by 8:20 (F1 times unchanged), and a GT3 night race on Sunday night.
+
+- **Where**: a second pit lane, garages and paddock OUTSIDE the back straight (s 4200..5240 along the lap, lat 0..-300;
+  `cotalayout.SUPPORT`, `cotaseries.SUPPORT_PIT_BASE`, `SUPPORT_BAYS`). Garages by series F3, F2, GT3, Le Mans; transporters,
+  GT3 tents per make, Le Mans hospitality units, LMP2 marquee, arches, a big screen. Footbridge at s 5050 widened.
+  Teleport: "COTA GT3 & Le Mans Paddock". Keep other builds out of that area.
+- **Cars**: roadcar.js types `gt3` and `lmp2` (plus existing `hypercar`); f1car.js eras `f2`/`f3` and a `lod` option.
+  Each support car has a full model (within 75 m) and a lod model.
+- **Racing**: cotarace.js generalised (classes with speed factor k, entries, left-side pit lanes, timed races, endurance
+  stops, inAtFinish). New cotaseries.js (entries), cotasupport.js (buildings, cars, makeSupportRaces), timetable
+  `SUPPORT_SCHEDULE` in cotaweekend.js: something every day and Le Mans practice/hyperpole Friday night, Le Mans race
+  Saturday ~7:15 PM to the flag ~7:40-7:50 AM Sunday. Support sessions only start when the F1 cars are all in.
+  Fri -> Sat -> Sun -> Fri already cycles (days % 3), so every game day has racing.
+- **Fix**: the COTA hills used the old (pre-move) points, so most of the track floated up to 26 m in the air. world.js now
+  shapes the hills from `cotalayout.lapNear` and applies them again at the end of heightRaw.
+- Tested: node dev/test-cotarace.mjs, test-cotaweekend.mjs, new test-cotasupport.mjs (3 game days) all pass; overlap
+  check 0, no page errors; in-game pictures of the paddock and a parked F3 car.
+- Not done / known: Le Mans flag falls ~7:40-7:50; at 8:20 up to ~4 cars still on the garage path are put away by hand.
+  Only the F3 car was looked at close up in game; GT3/hypercar/LMP2 models were built but not pictured in game.
+
 
 ### Secret Agent job: Gadget Lab, five levels, gadgets, the Glitch Gang (5 Dec 2026)
 

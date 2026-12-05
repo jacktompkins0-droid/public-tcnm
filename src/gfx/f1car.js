@@ -234,6 +234,18 @@ ERAS.e82 = { ...ERAS.e88, wheels: W4(0.78, 0.3, 1.33, 0.3, 0.76, 0.33, -1.33, 0.
   fw: { z: 2.08, y: 0.22, span: 1.4, chord: 0.34, flaps: 0, ep: [0.16, 0.36], blade: true }, rw: { z: -1.98, top: 0.9, span: 1.0, chord: 0.5, n: 2, ep: [0.93, 0.4, 0.55], post: 1 },
   num: { nose: [0.36, 1.5, 0.12, 0.26], side: [0.515, 0.66, -1.98, 0.4] } };
 
+// the junior single-seaters on the F1 support bill (2024-on Dallara F2, 2025-on Dallara F3): the 2022 F1 car's shape
+// made smaller. F2: 5.22 m long, 1.9 m wide, 3.135 m wheelbase, 18-inch wheels, a short rear wing on one pillar.
+// F3: 4.97 m, 1.885 m wide, 2.9 m wheelbase, 13-inch wheels on deep tyres, a big roll-hoop air intake, a twin-pillar wing.
+ERAS.f2 = { ...ERAS.e22, wheels: W4(0.8, 0.34, 1.57, 0.29, 0.765, 0.34, -1.57, 0.37), body: modernBody(2.6, 0.24, -2.05), airbox: modernAirbox(-2.0), pods: modernPods(-1.8, 0.94),
+  floor: [[1.4, 0.03, 3.3, 0, 0.075, -0.3], [1.66, 0.025, 1.7, 0, 0.085, -0.7], [0.44, 0.03, 1.2, 0, 0.075, 1.45], [0.3, 0.02, 2.4, 0, 0.05, -0.2, 0x3a2f24]], diffuser: [0.98, 0.2, -2.15, 5],
+  boards: [[0.54, 0.8, 0.3]], fw: { z: 2.25, y: 0.1, span: 1.78, chord: 0.46, flaps: 2, ep: [0.24, 0.5] }, rw: { z: -2.2, top: 0.88, span: 0.92, chord: 0.5, n: 2, ep: [0.9, 0.34, 0.56], beam: 0.42, post: 1 },
+  fin: null, cam: [1.02, -0.4], num: { nose: [0.56, 1.4, 0.11, 0.28], side: [0.46, 0.64, -2.2, 0.38] } };
+ERAS.f3 = { ...ERAS.e22, wheels: W4(0.79, 0.3, 1.45, 0.27, 0.755, 0.31, -1.45, 0.34), rim: 'm13', body: modernBody(2.42, 0.27, -1.95, 0.92), airbox: [[-0.22, 0.13, 0.17, 0.9, 2.3], [-0.6, 0.13, 0.18, 0.84, 2.4], [-1.1, 0.08, 0.14, 0.7, 2.4], [-1.6, 0.04, 0.08, 0.56, 2.2], [-1.9, 0.012, 0.04, 0.5, 2]],
+  pods: modernPods(-1.7, 0.88), floor: [[1.3, 0.03, 3.1, 0, 0.075, -0.3], [0.42, 0.03, 1.1, 0, 0.075, 1.35], [0.3, 0.02, 2.3, 0, 0.05, -0.2, 0x3a2f24]], diffuser: [0.95, 0.2, -2.05, 5], boards: [], arches: false,
+  fw: { z: 2.12, y: 0.1, span: 1.7, chord: 0.44, flaps: 2, ep: [0.22, 0.46] }, rw: { z: -2.08, top: 0.9, span: 0.9, chord: 0.46, n: 2, ep: [0.92, 0.36, 0.52], post: 2 },
+  fin: null, cam: [1.05, -0.35], num: { nose: [0.55, 1.3, 0.1, 0.26], side: [0.455, 0.66, -2.08, 0.36] } };
+
 // ---- wheels of each time: a unit wheel (radius 1, width 1), the same on both faces ----
 const RIMS = {
   cover: { R: 0.64 }, m13: { R: 0.5, n: 10 }, bbs: { R: 0.5, n: 14 }, mag: { R: 0.52, n: 4 }, wire: { R: 0.62, n: 16 },
@@ -334,22 +346,22 @@ function shapeOf(model) {
 }
 
 // ---- building one ----
-function carGeometry(E, Lv, helmet, fixed, band) {
-  const b = new Bake();
+function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
+  const b = new Bake(), Q = lod ? 0.45 : 1, sg = (n) => Math.max(6, Math.round(n * Q));
   const c = (part, x = 0, y = 0, z = 0, a = PI / 2) => { const f = Lv[part]; return typeof f === 'function' ? f(x, y, z, a) : f; };
   const pf = (part) => (x, y, z, a) => c(part, x, y, z, a);
   const FWH = E.wheels[1], RWH = E.wheels[3], zf = FWH[2], zr = RWH[2], zN = E.body[0][0], zT = E.body[E.body.length - 1][0];
   // floor, plank, diffuser, the boards behind the front wheels
   for (const [w, h, d, x, y, z, col] of E.floor || []) b.box(w, h, d, col ?? CARB, x, y, z);
   if (E.diffuser) { const [w, y, z, n] = E.diffuser; b.box(w, 0.03, 0.6, CARB, 0, y, z, -0.38); for (let k = 0; k < n; k++) b.box(0.015, 0.2, 0.56, CARB, -w / 2 + w * k / (n - 1), y - 0.04, z, -0.38); }
-  for (const [x, z, len] of E.boards || []) for (const s of [-1, 1]) b.box(0.016, 0.2 + len * 0.2, len, CARB, s * x, 0.17 + len * 0.1, z, 0, s * 0.3, 0);
+  if (!lod) for (const [x, z, len] of E.boards || []) for (const s of [-1, 1]) b.box(0.016, 0.2 + len * 0.2, len, CARB, s * x, 0.17 + len * 0.1, z, 0, s * 0.3, 0);
   // nose, tub and tail: one smooth body
   const tipLen = E.tipLen ?? 0.22;
-  b.add(loft(E.body, (x, y, z, a) => (Lv.tip != null && z > zN - tipLen ? Lv.tip : c('body', x, y, z, a)), { seg: 20, capFront: Lv.tip ?? c('body', 0, E.body[0][3], zN), capBack: CARB }));
+  b.add(loft(E.body, (x, y, z, a) => (Lv.tip != null && z > zN - tipLen ? Lv.tip : c('body', x, y, z, a)), { seg: sg(20), capFront: Lv.tip ?? c('body', 0, E.body[0][3], zN), capBack: CARB }));
   if (E.nostrils) for (const s of [-1, 1]) { const o = new THREE.CircleGeometry(1, 12); b.add(o, DARK, new THREE.Matrix4().makeScale(0.062, 0.05, 1).setPosition(s * 0.078, E.body[0][3], zN + 0.004)); }
   // the cockpit opening, the driver's helmet, the wheel
   const K = E.cockpit, [hy, hz] = E.head;
-  b.add(loft([[K[0], K[2] * 0.85, 0.012, K[3] - 0.012, 2.6], [(K[0] + K[1]) / 2, K[2], 0.012, K[3], 2.8], [K[1], K[2] * 0.95, 0.012, K[3] + 0.012, 2.6]], () => DARK, { seg: 14, capFront: DARK, capBack: DARK }));
+  b.add(loft([[K[0], K[2] * 0.85, 0.012, K[3] - 0.012, 2.6], [(K[0] + K[1]) / 2, K[2], 0.012, K[3], 2.8], [K[1], K[2] * 0.95, 0.012, K[3] + 0.012, 2.6]], () => DARK, { seg: sg(14), capFront: DARK, capBack: DARK }));
   { const h = new THREE.SphereGeometry(0.135, 14, 10); b.add(h, helmet, new THREE.Matrix4().makeTranslation(0, hy, hz)); b.box(0.19, 0.05, 0.06, 0x0e0f12, 0, hy + 0.01, hz + 0.12, -0.25); }
   b.box(0.3, 0.02, 0.14, DARK, 0, K[3] - 0.02, K[0] - 0.1, -0.5);
   if (E.padding) { b.box(0.42, 0.11, 0.3, 0x1c1d20, 0, 0.79, -0.33); for (const s of [-1, 1]) b.box(0.07, 0.09, 0.5, 0x1c1d20, s * 0.2, 0.775, -0.02); }
@@ -357,19 +369,19 @@ function carGeometry(E, Lv, helmet, fixed, band) {
   if (E.screen) for (let i = -4; i <= 4; i++) { const a = i / 4 * 1.25, r = K[2] + 0.02; b.box(0.085, 0.15, 0.008, 0x9db3c2, Math.sin(a) * r, K[3] + 0.07, K[0] - 0.1 + Math.cos(a) * 0.2, -0.5, a, 0); }
   if (E.hoop) { const [y, z, w] = E.hoop, y0 = K[3] - 0.02; b.rod([-w, y0, z], [-w * 0.6, y, z], 0.02, ALU, 6); b.rod([-w * 0.6, y, z], [w * 0.6, y, z], 0.02, ALU, 6); b.rod([w * 0.6, y, z], [w, y0, z], 0.02, ALU, 6); for (const s of [-1, 1]) b.rod([s * w * 0.6, y, z], [s * w * 0.5, y0 - 0.05, z - 0.5], 0.015, ALU, 5); }
   // airbox or low engine cover, the fin, the camera
-  if (E.airbox) b.add(loft(E.airbox, pf('airbox'), { seg: 14, capFront: DARK }));
-  else if (E.cover) b.add(loft(E.cover, pf('airbox'), { seg: 14, capFront: 0x1c1d20, capBack: CARB }));
+  if (E.airbox) b.add(loft(E.airbox, pf('airbox'), { seg: sg(14), capFront: DARK }));
+  else if (E.cover) b.add(loft(E.cover, pf('airbox'), { seg: sg(14), capFront: 0x1c1d20, capBack: CARB }));
   if (E.fin) { const [z, len, y, h] = E.fin; b.box(0.018, h, len, c('fin'), 0, y, z, -0.16); }
   if (E.cam) { b.box(0.05, 0.06, 0.18, c('cam'), 0, E.cam[0], E.cam[1]); b.box(0.2, 0.012, 0.05, c('cam'), 0, E.cam[0] + 0.03, E.cam[1]); }
   if (E.horns) for (const s of [-1, 1]) b.box(0.3, 0.012, 0.1, c('airbox', 0, 0.9, -0.4), s * 0.24, 0.93, -0.4, 0, 0, s * 0.5);
   if (E.twing) { b.box(0.5, 0.012, 0.07, CARB, 0, 0.84, -1.98); b.box(0.5, 0.012, 0.07, CARB, 0, 0.78, -1.98); for (const s of [-1, 1]) b.box(0.012, 0.09, 0.08, CARB, s * 0.25, 0.81, -1.98); b.rod([0, 0.55, -1.9], [0, 0.78, -1.98], 0.012, CARB, 4); }
   // side pods, mirrors
-  if (E.pods) for (const s of [-1, 1]) b.add(loft(E.pods.map((st) => [st[0], st[1], st[2], st[3], st[4], s * st[5]]), pf('pod'), { seg: 16, capFront: DARK, capBack: CARB }));
+  if (E.pods) for (const s of [-1, 1]) b.add(loft(E.pods.map((st) => [st[0], st[1], st[2], st[3], st[4], s * st[5]]), pf('pod'), { seg: sg(16), capFront: DARK, capBack: CARB }));
   if (E.winglets) for (const s of [-1, 1]) { b.box(0.07, 0.2, 0.2, c('pod', s * 0.6, 0.6, -0.5, 1.2), s * 0.62, 0.62, -0.55); b.box(0.26, 0.012, 0.16, c('pod', s * 0.6, 0.6, -0.9, 1.2), s * 0.66, 0.56, -0.95, 0.15); b.box(0.012, 0.12, 0.18, c('pod', s * 0.6, 0.6, -0.9, 1.2), s * 0.79, 0.6, -0.95); }
   if (E.mirror) { const [x, y, z] = E.mirror; for (const s of [-1, 1]) { b.box(0.15, 0.06, 0.05, c('mirror'), s * x, y, z); b.rod([s * (x - 0.2), y - 0.07, z], [s * (x - 0.05), y, z], 0.012, CARB); } }
   // suspension: two wishbones and a pushrod at each corner, the driveshafts, the brake ducts
   const SUS = E.susp || [[0.2, 0.46, 0.25], [0.14, 0.46, 0.25]], SC = E.rim === 'wire' || E.engine ? ALU : CARB;
-  for (const s of [-1, 1]) for (const [k, WH, za] of [[0, FWH, zf], [1, RWH, zr]]) {
+  if (!lod) for (const s of [-1, 1]) for (const [k, WH, za] of [[0, FWH, zf], [1, RWH, zr]]) {
     const [bx, yU, yL] = SUS[k], hub = WH[0] - WH[3] / 2 - 0.03, r = WH[1], sp = k ? 0.3 : 0.28;
     for (const dz of [sp, -sp]) { b.rod([s * bx, yU, za + dz], [s * hub, r + 0.11, za], 0.016, SC); b.rod([s * bx * 0.9, yL, za + dz], [s * hub, r - 0.11, za], 0.016, SC); }
     b.rod([s * bx, yU + 0.03, za], [s * hub, r - 0.09, za], 0.016, SC);
@@ -425,13 +437,13 @@ function carGeometry(E, Lv, helmet, fixed, band) {
   }
   // the halo: a hoop round the cockpit on a central pillar
   if (E.halo) { const R = 0.33, cy = 0.9, cz = 0.02, P = [], hc = c('halo'); for (let i = 0; i <= 12; i++) { const a = (-0.62 + 1.24 * i / 12) * PI; P.push([Math.sin(a) * R * 0.95, cy - 0.05 * (1 - Math.cos(a)) / 2, cz + Math.cos(a) * R * 1.15]); }
-    for (let i = 0; i < 12; i++) b.rod(P[i], P[i + 1], 0.03, hc, 8);
+    for (let i = 0; i < 12; i += lod ? 2 : 1) b.rod(P[i], P[lod ? Math.min(12, i + 2) : i + 1], 0.03, hc, lod ? 5 : 8);
     b.rod(P[6], [0, 0.71, 0.66], 0.028, hc, 8); b.rod(P[0], [-0.3, 0.76, -0.34], 0.03, hc, 8); b.rod(P[12], [0.3, 0.76, -0.34], 0.03, hc, 8); }
   if (E.padding) b.rod([0, 0.68, 1.0], [0, 0.86, 1.0], 0.006, CARB, 4);                                 // an aerial on the nose
   // wheels in the same mesh (a model that never moves)
   if (fixed) {
-    const wg = f1WheelGeometry(E.rim === 'cover07' ? 'cover' : E.rim, E.tyre, Lv.wheel, true), sg = E.band && band != null ? f1StripeGeometry() : null;
-    for (const [x, r, z, w] of E.wheels) { const m = new THREE.Matrix4().makeScale(w, r, r).setPosition(x, r, z); b.add(wg.clone(), 0, m); if (sg) { const s2 = sg.clone(); s2.deleteAttribute('color'); b.add(s2, band, m); } }
+    const wg = f1WheelGeometry(E.rim === 'cover07' ? 'cover' : E.rim, E.tyre, Lv.wheel, true), sgS = E.band && band != null ? f1StripeGeometry() : null;
+    for (const [x, r, z, w] of E.wheels) { const m = new THREE.Matrix4().makeScale(w, r, r).setPosition(x, r, z); b.add(wg.clone(), 0, m); if (sgS) { const s2 = sgS.clone(); s2.deleteAttribute('color'); b.add(s2, band, m); } }
   }
   return b.geometry();
 }
@@ -475,10 +487,11 @@ function numberMesh(E, tex) {
 }
 
 const _bodyCache = new Map();
-export function buildF1Car({ base = 0xc8102e, accent = 0xf4f4f4, style = 0, number = null, wheels = false, helmet = null, model = null, team = null, code = null } = {}) {
+export function buildF1Car({ base = 0xc8102e, accent = 0xf4f4f4, style = 0, number = null, wheels = false, helmet = null, model = null, team = null, code = null, era = null, lod = false } = {}) {
   const group = new THREE.Group();
   let E, Lv, key;
-  if (model && F1_MODELS[model]) { E = shapeOf(model); Lv = F1_MODELS[model].lv; key = 'm:' + model; }
+  if (era && ERAS[era]) { E = ERAS[era]; Lv = styleLivery(style, base, accent); key = ['e', era, base, accent, style].join('|'); }      // (the junior cars: era 'f2' or 'f3')
+  else if (model && F1_MODELS[model]) { E = shapeOf(model); Lv = F1_MODELS[model].lv; key = 'm:' + model; }
   else {
     team = team ?? TEAM_OF.get(base + '|' + accent);
     E = ERAS.r26; Lv = (team && LIVERY_2026[team]) || styleLivery(style, base, accent); key = team && LIVERY_2026[team] ? 't:' + team : [base, accent, style].join('|');
@@ -487,8 +500,8 @@ export function buildF1Car({ base = 0xc8102e, accent = 0xf4f4f4, style = 0, numb
   }
   helmet = helmet ?? accent;
   const fixed = wheels === 'fixed', band = fixed ? 0xe8322b : null;
-  key += '|' + helmet + (fixed ? 'F' : '');
-  if (!_bodyCache.has(key)) _bodyCache.set(key, carGeometry(E, Lv, helmet, fixed, band));
+  key += '|' + helmet + (fixed ? 'F' : '') + (lod ? 'L' : '');
+  if (!_bodyCache.has(key)) _bodyCache.set(key, carGeometry(E, Lv, helmet, fixed, band, lod));
   const body = new THREE.Mesh(_bodyCache.get(key), F1_PAINT);
   body.castShadow = true;
   group.add(body);
