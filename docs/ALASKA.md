@@ -116,22 +116,30 @@ same height or the higher one is left in the air (world.js holds the ground down
 
 ## What was changed in the merged files
 
-- `alaska.js`: rewritten. The main line was a closed loop (it closed itself with a 13 km straight from Fairbanks
-  back to Seward through Anchorage); it is now an open line with dead ends. Heights re-set so the line starts at
-  the sea, climbs Grandview, Broad Pass. A real land function (`alaskaGround`): valley floor along the line,
-  mountains either side, Denali massif west of Denali Park, sea at Seward and Whittier. Snow, forest and ground
-  colour functions.
-- `alaska-filters.js`: `shouldBlockNonARR` blocked nothing useful (it tested a name that was never passed);
-  now blocks any train whose name does not start "ARR" inside the pocket. `clampAlaskaXZ` and `alaskaDistance` added.
+As merged, `startAlaskaRegion` built everything at start-up, and it could not have run: the lines were closed
+`TrackTable` loops (the main line closed itself with a straight from Fairbanks back to Seward, through
+Anchorage), the "sidings" were the main line itself, and the dispatcher was handed track tables where it
+expected distances. So most files were rewritten rather than patched:
+
+- `alaska.js`: rewritten. An open line with dead ends; heights re-set (sea level at the docks, Grandview,
+  Broad Pass); a real land function (`alaskaGround`): a valley floor along the line, mountains either side,
+  the Denali massif west of Denali Park, sea at Seward and Whittier; snow, forest and ground-colour functions.
+  Bounds widened to x −1500..+1700 and moved here from the filters file.
+- `alaska-filters.js`: it imported `alaska-integration.js` (and through it the tracks, dispatcher and stock),
+  which would have loaded everything with the game; it now imports only `alaska.js`. `shouldBlockNonARR` is
+  unchanged in what it allows (a name starting "ARR", or containing "Alaska" or "Denali"). `alaskaDistance`
+  and `clampAlaskaXZ` added.
 - `alaska-integration.js`: rewritten. Tracks are `OpenTrack`s; the Whittier branch leaves the main as a turnout
-  (it crossed it at right angles); sidings at Seward (2), Anchorage, Healy, Fairbanks, Whittier; route tables
-  for the three trains; trains are made with the game's `Train` class and added to `trains` as `dsAi` entries.
-- `alaskaops.js`: rewritten. The generator routines never yielded control correctly and trains ran through each
-  other; now a small state machine per train with single-line keys (one train between two passing places).
-- `alaska-stock.js`: rewritten on the shared builders (`buildRoadDiesel`, `buildCoachIn`, the freight car builders).
-- `alaska-ports.js`: rewritten (the placeholders floated and overlapped the rails). Uses the shared
-  `buildGantryCrane`, `buildShed`, `buildBlock`, `roadCarFleet`.
-- `alaska-boot.js`: rewritten (lazy build, culling, teleports).
+  and stays level with it until clear; real sidings at Seward (2), Anchorage, Healy, Fairbanks and Whittier;
+  a route table for each of the three trains; trains are made with the game's `Train` class and added to
+  `trains` as `dsAi` entries; a seeded generator instead of `Math.random()`.
+- `alaskaops.js`: rewritten as a small state machine per train with single-line keys (one train between two
+  passing places), a Healy coal train, and ship calls on a timetable.
+- `alaska-stock.js`: reworked (still made from the shared builders: `buildRoadDiesel`, `buildCoachIn`, the
+  freight car builders).
+- `alaska-ports.js`: rewritten on the shared `buildGantryCrane`, `buildShed`, `buildBlock`, `roadCarFleet`,
+  laid out from the dock track so nothing overlaps the rails.
+- `alaska-boot.js`: rewritten (lazy build, culling, teleports, location name).
 - `alaska-terrain.js`, `alaska-scenery.js`, `dev/alaska-check.mjs`: new.
 - `src/alaska-main-wiring.txt`: removed (it described a wiring that was never done and no longer applies).
 
