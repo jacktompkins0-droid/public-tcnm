@@ -1491,3 +1491,63 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Shop Street: the F1 Store and six more stores (5 Dec 2026)
+
+Asked for (Michael's brief, items 3 and 5 without the Durango & Silverton shops): a Formula One merch store with the F1
+logo, a fresh foods store, Le Mans, Texas and animal diecast stores (no snakes), more travel-essential and general
+clothing stores (not Ferrari clothing), each with a clear selection to pick from.
+
+- **Where:** `src/shopstreet.js` (new), called from `lowerlevel.js`'s `build()`. A mall street on **B2 under the Lower
+  Level** at Galveston Island and Austin, in the hall frame x 2..55, z -3..36 (the half of B2 the Tesla test track does
+  not use). A glass lift at the east end of the Lower Level's walk (hall x 52, z -1.5; E) takes you down to a lobby with
+  a store directory; the Lower Level's sign and a sign over the lift point to it. The street is 8 m wide (z 12..20),
+  5.5 m high, with benches, planters and four shoppers; the stores are rooms 4.4 m high with glass fronts and a 4.4 m
+  doorway, the name lit on a fascia over each. North side: **F1 STORE** (18 m wide), **LE MANS DIECAST**, **TEXAS
+  DIECAST**, **WILD ANIMALS DIECAST**. South side: **FRESH MARKET**, **TRAVEL ESSENTIALS**, **LONE STAR OUTFITTERS**.
+- **Every store is `shop.js`'s `buildStore`** along its back wall (shelf, price rail, till, clerk, cart, checkout with
+  coins / Apple Pay / cards, rewards points), so you pick with E and pay as everywhere else. In front of the shelf:
+  the F1 Store has a full-size show car (`buildF1Car`) on a plinth under a lit F1 logo wall, a cap wall, a tee table
+  and two mannequins; Le Mans a podium of three 1:8 cars and a case of 1:43s; Texas a road-map table, the Lone Star
+  flag and a case; Wild Animals a savanna with five larger models and a case; Fresh Market two produce stands with
+  crates and a chilled cabinet; Travel Essentials a stepped platform of suitcases, a pillow stand and a map wall;
+  Outfitters two rails of hanging shirts, a tee table and two mannequins.
+- **What they sell** (`src/shopmore.js`, new; 103 things in the seven stores): F1 logo tees (black, white, red, United
+  States GP), an F1 hoodie, three F1 caps, a beanie, a 1:18 show car, the trophy, mug, bottle, flag, backpack, umbrella;
+  apples, oranges, peaches, lemons, bananas, strawberries, blueberries, grapes, watermelon, carrots, broccoli, bread,
+  milk, juice, a fruit cup, a sandwich; thirteen Le Mans cars 1:18 (Ferrari 499P nos. 51, 50 and 83, Toyota GR010,
+  Porsche 919 and 963, Cadillac, Peugeot 9X8, Corvette C8.R, Gulf 917K, Mazda 787B, Ford GT40 Mk II, Jaguar D-Type);
+  Texas Highway Patrol car, pickups, METRO bus, H-E-B truck, Austin taxi, Houston fire engine, Galveston beach patrol,
+  T&P No. 610 and Texas Eagle HO models, a Southwest 737, the Space Shuttle; fourteen die-cast animals (longhorn, bison,
+  armadillo, horse, elephant, giraffe, lion, tiger, zebra, rhino, hippo, grizzly, polar bear, moose); pillows,
+  suitcases, adapter, earbuds, sunscreen, umbrella and so on; Texas Star, Galveston, Austin and Space City tees, a
+  hoodie, a denim jacket, shorts, socks, sneakers, a cap, a sun hat, a cowboy hat, sunglasses.
+  The printed tees and hoodies are worn like other bought shirts, with their own print (`printCanvas`, a one-line hook
+  in `storeplay.js shirtPrintCanvas`); caps and hats too.
+- **TRAVEL & THREADS**: a fourth concourse store (same row and size as Austin's fourth) at San Antonio, Telluride and
+  Aspen: a city tee, a plain tee, beanie, sun hat, sunglasses, socks, neck pillow, carry-on, adapter, earbuds, umbrella,
+  sunscreen (`TRAVEL_THREADS`, pushed onto `HUB_STORES`).
+- **New shared builders:** `src/gfx/animals.js`: `animalParts(kind, pose, { lo })` makes any of 18 four-legged animals
+  at real size from smooth parts (the body plan of `alaska-wildlife.js`, with horns, trunk, mane, stripes per kind);
+  it refuses any kind with "snake" in its name. Use it for statues, herds or models. `src/gfx/shopart.js`:
+  `drawF1Logo` / `f1LogoCanvas` (the F1 logo), `teeCanvas` (a tee's chest print). `shop.js` gained `extendShop({ looks,
+  stores })` (another file registers stores and item looks), `shopMesh`, a print on `LOOK.shirt`, and `stockLook`
+  (boxed stock on the upper shelves). The die-cast cars are `buildRoadCar` at scale (`roadmodel` look).
+- **No snakes** anywhere in this work; nothing here is anything but family things. No `Math.random()` (seeded
+  `mulberry32` for the shoppers and the savanna).
+- **Tested** (headless Chromium, the loaded game, 5 Dec): no page errors; at **both** airports a walker using the
+  player's own `updateWalk` and the real blockers went from the lift to every one of the 103 shelf spots and 7 tills
+  (path found on a 0.25 m grid of free cells, all reached within the E radius, worst 0.22 m); E at the Lower Level lift
+  puts you on B2's floor; bought an F1 logo tee, a Ferrari 499P, a longhorn and bananas with real E presses and the
+  Apple Pay button (all in the backpack); put the F1 tee on (logo on the chest, picture looked at); pictures of the
+  street, the lobby, every store front and inside, the Lower Level lift at Austin, and TRAVEL & THREADS at Aspen and
+  San Antonio. `node --check` on every changed file; `src/preload.js` regenerated.
+- **Speed:** all of B2's street is about 700,000 triangles (300,000 of that is fifteen people: seven clerks, four
+  mannequins, four shoppers) in about 360 meshes. The models, pictures and people are in `detail` groups shown only
+  while the camera is below the Lower Level's floor, so from the plaza and the Lower Level only the shell is drawn.
+- **Not tested:** by hand in a real browser with a GPU (frame rate down there is unmeasured); night; phones; the
+  TRAVEL & THREADS stores were looked at but not walked or bought from (they are the same `buildStore` in the same bay
+  Austin's fourth store uses); wearing every tee (only the F1 black one); multiplayer.
+- **Known:** the Le Mans cars are all the road supercar shape (the D-Type the roadster) in each car's colours, with
+  the number only in the name; the store walls are plain white; the lift is a press-E lift like the hall's others, not a
+  moving car; there is one street lobby and no stairs; the Le Mans and Texas upper shelves show plain boxes.
