@@ -1370,3 +1370,36 @@ Built into every big terminal (all five airports), in the terminal's own frame.
   check is `badgesFx.earned('play-10h')`); multiplayer; Concourse B (it has no lounge level).
 - **Known:** the lounges are empty of moving people (the crowd only walks the ground floor); the rider on the slide is
   placed by eye; the model cars in the cabinets are small (about 30 cm, as real 1:18 models).
+## Store extras: model layouts, RC track, posters, rewards, wearing and looking at what you buy (5 Dec 2026)
+
+`src/storeextras.js` and `src/storeplay.js` new; small changes in `shop.js`, `concourse.js`, `bigairports.js`, `backpack.js`,
+`main.js`, `player.js`, `gfx/human.js`, `index.html`.
+
+- **Model railway** in the bay beside Concourse B's train shop: a 15 m O-scale (1:48) table, two tracks round a stadium loop,
+  a mountain with tunnel mouths and a cutting, a town with a station and people, farms, a lake, a road over a level
+  crossing, a painted backdrop. The trains are the game's own models made small and baked (`bake()`): the Super Chief
+  (F unit + three coaches) and a freight (road diesel, boxcars, tank, gondola, caboose), running opposite ways.
+- **Model airport** beside the aeroplane shop: 1:150, runway with drawn markings, taxiway, apron, terminal with six
+  gates and parked jets (`buildJetliner`), tower, hangar, car park. Two jets fly one circuit half a lap apart (taxi,
+  take off, turn over the back, land), so they never meet.
+- **RC track** beside the RC shop: carpet track with kerbs, tyre stacks, start gantry with five lights, a lap-time
+  screen. Three 1:10 cars race; E at the stand lets you drive one (your own RC car's colour if you bought one).
+  While you drive, the stand's key listener swallows W/A/S/D so you stay put.
+- The concourse now gives the train, aeroplane and RC shops the free bay nearest them (`extraFor` in `concourse.js`),
+  so the stores' order along the wall moved a little.
+- **Posters**: the Poster Gallery has 19 posters, 16 framed on its walls. Each picture is drawn by rendering the
+  game's own model (`snapshot()` with the main renderer into a render target), one per frame (`pumpPictures`).
+- **Rewards**: one point a thing bought; Bronze 10 (a card), Silver 25 (golden Super Chief model), Gold 50 (gold
+  T Racing F1 model + 100 coins), Platinum 100 (platinum jumbo jet + 250 coins). Shown in the cart and at checkout.
+- **Backpack** shows a rendered picture of the item; W puts on a shirt or hat from its slot.
+- **X** with something in your hand holds it up in front of the camera (drag or A/D to turn, scroll to zoom, E to
+  wear a shirt or hat). Depth is cleared just before it draws so walls never cut into it.
+- **Wearing**: bought shirts and caps/helmets/hats change your look. Shirt prints (and the old souvenir and Lights Out
+  prints) are now a patch of the chest's own curve (`chestDecalGeometry`), not a flat card; a bought cap has its badge
+  on a patch of the crown's curve.
+- **Tested** (headless, pictures looked at): trains and jets seen moving; RC car driven by script with keys sent to
+  the page body (the player did not move); 12 things bought gave the Bronze reward; shirt and cap worn, front and
+  side pictures; posters with real pictures; X close-ups of an F1 model and a poster; backpack picture and W to wear.
+- **Not done / not tested**: the other four airports' train and aeroplane shops have no layout (their terminals have
+  no free bay); not played by hand; night; frame rate in the concourse with the layouts (the two model trains are
+  about 110,000 triangles, drawn only within 650 m); touch controls for the RC car.

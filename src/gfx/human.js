@@ -255,6 +255,18 @@ export function hatMesh(style, hatColor, hairColor) {
   return mesh(p.length ? p : [{ geo: box(0.001, 0.001, 0.001), color: 0 }]);
 }
 
+// A print on the front of the shirt that follows the chest's curve (the chest is a tapered cylinder squashed front to
+// back, so a flat picture stood off it at the edges). In the chest joint's own frame: add the mesh to rig.chest at 0,0,0.
+// w, h: the print's size across and up; yc: its centre height on the body (design units, the chest runs 1.46 to 2.02).
+export function chestDecalGeometry(w = 0.42, h = 0.26, yc = 1.8, lift = 0.012) {
+  const r = (y) => 0.25 + 0.05 * (y - 1.46) / 0.56 + lift / 0.64;           // the chest's radius at a height, a little proud
+  const y0 = yc - h / 2, y1 = yc + h / 2, rt = r(y1), rb = r(y0);
+  const half = Math.asin(Math.min(0.98, (w / 2) / ((rt + rb) / 2)));
+  const g = new THREE.CylinderGeometry(rt, rb, h, 28, 6, true, -half, half * 2);
+  g.scale(1, 1, 0.64); g.translate(0, yc - D_WAIST, 0);
+  return g;
+}
+
 // ---- the skeleton ----------------------------------------------------------------------
 //   root                       sway, bob, landing squash (child of the facing group)
 //   ├ hips  (HIP_Y)            pelvis mesh · legL / legR → knee → ankle
@@ -299,6 +311,13 @@ export function dressRig(rig, spec) {
   put(rig.chest, chestMesh(spec), -D_WAIST);
   put(rig.head, headMesh({ skin, hair }), -D_NECK);
   put(rig.head, hatMesh(spec.hatStyle || 'none', spec.hatColor ?? hair, hair), -D_NECK);
+  if (spec.hatLogo && (spec.hatStyle === 'cap' || spec.hatStyle === 'starcap')) {
+    // the badge on the front of a cap: a patch of the crown's own curve, so it wraps round instead of standing flat
+    const g = new THREE.SphereGeometry(0.307, 18, 8, Math.PI / 2 - 0.62, 1.24, 0.42, 0.62);
+    g.scale(0.95, 0.92, 1.02); g.translate(0, HY + 0.02 - D_NECK, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: spec.hatLogo, transparent: true, alphaTest: 0.3, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.userData.part = true; rig.head.add(m);
+  }
   // arms: sleeve + upper arm on the shoulder, forearm + hand on the elbow
   for (const [arm, side] of [[rig.armL, -1], [rig.armR, 1]]) {
     const elbow = arm.userData.elbow;

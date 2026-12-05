@@ -204,7 +204,7 @@ export class Player {
     const hair = hairStyles.includes(L.hatStyle) ? L.hatColor : 0x3a2a1c;
     dressRig(this.rig, {
       shirt: L.shirt, pants: L.pants, skin: SKIN, dress: isDress, hair,
-      shoes: isDress ? L.pants : 0x2b2b30, hatStyle: L.hatStyle, hatColor: L.hatColor,
+      shoes: isDress ? L.pants : 0x2b2b30, hatStyle: L.hatStyle, hatColor: L.hatColor, hatLogo: this.hatLogo || null,
     });
   }
 

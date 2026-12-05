@@ -162,6 +162,9 @@ import { NpcController } from './npc.js';
 import { startDurango } from './durango.js';
 import { buildDsRail, layDsTracks } from './dsrail.js';
 import { buildDsRiver } from './dsriver.js';
+import { setStoreHooks } from './storeextras.js';
+import { initSnapshot, pumpPictures, itemPicture, createInspector, WEAR, shirtPrintCanvas, capLogoCanvas, makePosterFlat } from './storeplay.js';
+import { chestDecalGeometry } from './gfx/human.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
 import { CameraRig } from './camera.js';
 import {
@@ -3346,7 +3349,7 @@ function equipItem(id) {
   refreshItemBar();
   if (heldItemId) {
     const spec = ITEM_CATALOG[heldItemId];
-    toast(`${spec ? spec.emoji : '📦'} Holding ${spec ? spec.name : heldItemId}`, 2500);
+    toast(`${spec ? spec.emoji : '📦'} Holding ${spec ? spec.name : heldItemId} · press X to hold it up and look at it${SHOP_ITEMS[heldItemId] && WEAR[SHOP_ITEMS[heldItemId].look] ? ', E there to put it on' : ''}`, 3500);
   } else {
     toast('Hands empty.', 2000);
   }
@@ -3852,7 +3855,7 @@ function dropItem(id) {                                    // out of your hand a
   if (heldItemId === id) { heldItemId = null; player.setHeldItem(null, makeHeldItem); }
   saveInventory(); refreshItemBar();
 }
-initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: dropItem, toast });
+initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: dropItem, toast, picture: (id) => itemPicture(id, () => makeHeldItem(id)), wearable: (id) => isWearable(id), wear: (id) => wearItem(id) });
 const ownsItem = (id) => inventory.includes(id) || backpackHas(id);
 const shopping = createShopping({
   toast, getCoins: () => coins, addCoins, promoOn: () => promoFree, applyPromo,
@@ -3860,6 +3863,18 @@ const shopping = createShopping({
   owns: ownsItem,
   trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
+});
+setStoreHooks({ owns: ownsItem, toast });
+initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
+// 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
+const isWearable = (id) => !!(SHOP_ITEMS[id] && WEAR[SHOP_ITEMS[id].look]);
+const inspector = createInspector({
+  camera, scene, toast,
+  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : makeHeldItem(id); },
+  name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
+  wearable: isWearable, wear: (id) => wearItem(id),
+  onOpen: () => { if (player.heldMesh) player.heldMesh.visible = false; },
+  onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
 });
 let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
 const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
@@ -6692,7 +6707,7 @@ function openCharacterMenu() {
   setCharacterUnlocks([...accessoriesUnlocked]);
   setCharacterShirts(shirtList());
   showCharacterMenu(look,
-    (newLook) => { Object.assign(look, newLook); player.applyLook(look); applyShirtPrint(); saveLook(); },
+    (newLook) => { Object.assign(look, newLook); syncHatLogo(); player.applyLook(look); applyShirtPrint(); saveLook(); },
     () => { charPosing = false; rig.wantDist = 8; });
 }
 initCharacterMenu();
@@ -6715,8 +6730,8 @@ function setLightsOutShirt(on) {
     const box = new THREE.Box3();
     for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
     const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-    _shirtDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false }));
-    _shirtDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+    _shirtDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
+    void h;
     chest.add(_shirtDecal);
   }
 }
@@ -6729,6 +6744,8 @@ const SHIRTS = {
 };
 for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
 SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
+// shirts bought in the shops: worn from your hand (X, then E), the backpack, or the Character menu once you own one
+for (const x of Object.values(SHOP_ITEMS)) if (x.look === 'shirt') SHIRTS['shop:' + x.id] = { label: `${x.emoji} ${x.name.replace(/ (Team Shirt|Tee)$/, '')}`, color: x.c, shop: x.id, tex: () => { if (!x._tex) { x._tex = new THREE.CanvasTexture(shirtPrintCanvas(x)); x._tex.colorSpace = THREE.SRGBColorSpace; } return x._tex; } };
 const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
 let _printDecal = null;
 function applyShirtPrint() {
@@ -6740,13 +6757,38 @@ function applyShirtPrint() {
   const box = new THREE.Box3();
   for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
   const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-  _printDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9 }));
-  _printDecal.position.set(0, box.isEmpty() ? 0.1 : box.min.y + h * 0.62, box.isEmpty() ? 0.16 : box.max.z + 0.012);
+  _printDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
+  void h;
   chest.add(_printDecal);
 }
-function shirtList() { return [...ownedShirts].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
-if (look.print && !ownedShirts.has(look.print)) look.print = null;
+function shirtList() { return [...ownedShirts, ...Object.keys(SHIRTS).filter((k) => SHIRTS[k].shop && ownsItem(SHIRTS[k].shop))].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
+if (look.print && !ownedShirts.has(look.print) && !(SHIRTS[look.print] && SHIRTS[look.print].shop)) look.print = null;
 applyShirtPrint();
+// 👕🧢 put on a shirt or a hat you bought: its colour, and for a shirt its print, curved round your chest
+function wearItem(id) {
+  const x = SHOP_ITEMS[id], as = x && WEAR[x.look];
+  if (!as) return;
+  if (mode !== 'walk') { toast('🧍 Step off first, then change.', 3000); return; }
+  if (look.tKit || look.lightsOut) { setLightsOutShirt(false); look.lightsOut = false; look.tKit = false; }
+  if (as === 'shirt') {
+    if (!look.print) look.shirtBeforePrint = look.shirt;
+    look.print = 'shop:' + id; look.shirt = x.c;
+    toast(`👕 You are wearing the ${x.name}. Change back any time in 🧍 Character.`, 4500);
+  } else {
+    look.hatStyle = as; look.hatColor = x.c; look.hatItem = id;
+    toast(`${x.emoji} You put on the ${x.name}.`, 4000);
+  }
+  syncHatLogo(); player.applyLook(look); applyShirtPrint(); saveLook();
+}
+// the badge on a bought cap stays while you wear that cap in its own colour (the Character menu can change both)
+const _capLogos = new Map();
+function syncHatLogo() {
+  const x = look.hatItem && SHOP_ITEMS[look.hatItem];
+  const on = x && x.c === look.hatColor && look.hatStyle === 'cap' && ownsItem(x.id);
+  if (on && !_capLogos.has(x.id)) { const t = new THREE.CanvasTexture(capLogoCanvas(x)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _capLogos.set(x.id, t); }
+  player.hatLogo = on ? _capLogos.get(x.id) : null;
+}
+syncHatLogo(); player.applyLook(look);
 // 🧳 your suitcase: new shirts are packed in it; hand it over at bag drop before you fly, then
 // pick it up off the baggage claim belt where you land. Only then do the shirts go in your wardrobe.
 const suitcase = (() => { try { const v = JSON.parse(localStorage.getItem('tcnm_suitcase') || 'null'); if (v && Array.isArray(v.items)) return v; } catch (e) {} return { state: 'none', items: [], hub: null, belt: 0, flying: false }; })();
@@ -8627,7 +8669,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyU') { hideUi.toggle(); return; }         // 👁 Hide / show UI
   if (e.code === 'KeyI' && badgesFx) { badgesFx.toggle(); return; }   // 🏅 your badges
   if (e.code === 'KeyZ') { taxiKey(); return; }                       // 🚕 driverless taxi (downtown Austin)
-  if (e.code === 'KeyO') { trainCheck(); return; }                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
+  if (e.code === 'KeyO') { trainCheck(); return; }
+  if (e.code === 'KeyX' && mode === 'walk' && heldItemId && !inspector.open) { inspector.show(heldItemId); return; }   // 🔍 look at what you hold                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
   if (e.code === 'Escape' && badgesFx && badgesFx.isOpen()) { badgesFx.close(); return; }
   if (e.code === 'KeyK') { summonBirthdayTrain(); return; }   // 🎂 Birthday Train
   if (e.code === 'KeyL') { toggleDsRadio(); return; }         // 📻 the Durango & Silverton's radio
@@ -11757,6 +11800,7 @@ function frame() {
     updateRemoteAvatars(dt);
   }
 
+  try { inspector.update(dt); pumpPictures(); } catch (e) { /* (a picture that will not draw just stays the painted one) */ }
   } catch (err) { reportFrameError(err); }
 
   // The render itself is guarded too: if it ever throws we log it instead of
@@ -11884,7 +11928,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, inspector, wearItem, giveItem, SHOP_ITEMS, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

@@ -17,6 +17,7 @@ import { toyJet } from './items.js';
 import { buildF1Car, F1_PAINT } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
+import { posterTexture } from './storeplay.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -176,10 +177,11 @@ export const STORES = [
   carShop('legends', 'LEGENDS GARAGE · GRAND PRIX CARS', 0xf5d000, '#17181b', 0x1f9a4a, 'Ayrton Senna\'s cars, the American teams and some Ferraris.',
     [...cars('mp4_4', 'mp4_5b', 'mp4_6', '97t', '99t', 'tg184', 'fw16', 'mp4_4p', 'fw14b', 'f2004', 'sf23', 'f1_2000', '412t2'), ...grid('Cadillac', 'Haas')]),
   { id: 'posters', name: 'POSTER GALLERY', col: 0x5a2f8f, fg: '#ffffff', clerk: 0x5a2f8f,
-    blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars.',
+    blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars. Hold one and press X to unroll it.',
     items: [['Big Boy', '🚂', 0x23262a], ['Super Chief', '🚂', 0xb3261e], ['Daylight', '🚂', 0xe2582a], ['Texas Eagle', '🚆', 0x1c3d82], ['Durango & Silverton', '🚂', 0xd9a520], ['Lone Star Bullet', '🚄', 0xc9ced4],
       ['Ferrari F1 Car', '🏎️', 0xdc0000], ['McLaren F1 Car', '🏎️', 0xff8000], ['T Racing F1 Car', '🏎️', 0xd4141e], ['Jumbo Jet', '✈️', 0x1f78d1], ['Tesla Roadster', '🚗', 0xe82127], ['Tesla Cybertruck', '🛻', 0x9aa1aa],
-      ['Tesla Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e]]
+      ['Tesla Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e],
+      ['Mercedes F1 Car', '🏎️', 0x00a19b], ['Red Bull F1 Car', '🏎️', 0x1e2a5a], ['Widebody Jet', '✈️', 0x1f4d7a], ['Driverless Shuttle', '🚐', 0x5ec8e8]]
       .map(([n, e, c]) => it(`${n} Poster`, e, 8, 'poster', c, 0xffffff)) },
   { id: 'books', name: 'PAGE & PLATFORM · BOOKS', col: 0x6e4a2f, fg: '#f0e6c8', clerk: 0x46603a,
     blurb: 'Books for the flight.',
@@ -289,10 +291,20 @@ export const COTA_STORES = {
 // the autograph tent's signed photos: one per driver, free, only from the tent
 export const COTA_AUTOGRAPHS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({ ...it(`Signed Photo · ${name}`, '🖊️', 0, 'photo', t.c[0], 0xffffff), id: 'cota_signed_' + code.toLowerCase(), sub: `${t.name} · no. ${num}`, store: 'cota_autographs' })));
 export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }];
+// ------------------------------------------------------------------ rewards for buying enough
+// One point for every thing you buy, anywhere (the stores, the circuit's stalls). At each level you get something
+// that is not sold anywhere, and at the top two some coins too.
+export const REWARDS = [
+  { at: 10, tier: 'Bronze', coins: 0, item: { ...it('Rewards Bronze Card', '💳', 0, 'card', 0xb9682f, 0xf2efe6, { card: true }), id: 'reward_bronze_card', store: 'rewards', sub: 'Rewards · Bronze · 10 things bought' } },
+  { at: 25, tier: 'Silver', coins: 0, item: { ...it('Golden Super Chief Model', '🚂', 0, 'loco', 0xd9b13b, 0x17181b), id: 'reward_gold_chief', store: 'rewards', sub: 'Rewards · Silver · 25 things bought' } },
+  { at: 50, tier: 'Gold', coins: 100, item: { ...it('Gold T Racing F1 Model', '🏎️', 0, 'f1', 0xd9b13b, 0x17181b, { o: { style: 2, number: 16, helmet: 0xd9b13b } }), id: 'reward_gold_f1', store: 'rewards', sub: 'Rewards · Gold · 50 things bought' } },
+  { at: 100, tier: 'Platinum', coins: 250, item: { ...it('Platinum Jumbo Model Jet', '✈️', 0, 'plane', 0xe5e4e2, 0x7a8088), id: 'reward_platinum_jet', store: 'rewards', sub: 'Rewards · Platinum · 100 things bought' } },
+];
+export const nextReward = (pts) => REWARDS.find((r) => r.at > pts) || null;
 const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food];
 const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.values(LOWER_STORES), ...COTA_ALL];
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
-export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES].map((x) => [x.id, x]));
+export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES, ...REWARDS.map((r) => r.item)].map((x) => [x.id, x]));
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
 export function installShopItems(CATALOG) {
   for (const x of Object.values(SHOP_ITEMS)) CATALOG[x.id] = { name: x.name, emoji: x.emoji, desc: x.sub ? (x.look === 'f1' ? `Grand prix car model · ${x.sub}` : x.sub) : (ALL_STORES.find((s) => s.id === x.store) || {}).name || 'From the airport shops.', make: makeOf(x) };
@@ -347,6 +359,23 @@ export function productBaker(detail) {
   };
   return { show, finish };
 }
+// ------------------------------------------------------------------ the poster gallery's walls: every poster framed
+// Ten along the back wall over the shelf, three on each side wall; the picture is drawn from the game's own models
+// (storeplay.js posterTexture), so the Super Chief poster is the Super Chief you can buy.
+function posterWalls(def, w, host, detail) {
+  const { x0, back, z0, z1, s0, s1 } = w, list = def.items, PW = 0.7, PH = 1.05;
+  const frame = (x, y, z, ry, item) => {
+    const nx = Math.sin(ry), nz = Math.cos(ry);                                      // (out of the wall)
+    host.P(B(PW + 0.08, PH + 0.08, 0.03), 0x17181b, x, y, z, ry);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshStandardMaterial({ map: posterTexture(item.name), roughness: 0.5 }));
+    m.position.set(x + nx * 0.017, y, z + nz * 0.017); m.rotation.y = ry; detail.add(m);
+  };
+  const nBack = Math.min(list.length, Math.floor((s1 - s0) / (PW + 0.32)));
+  for (let i = 0; i < nBack; i++) frame(back - 0.11, FLOOR + 2.28, s0 + (i + 0.5) * (s1 - s0) / nBack, -Math.PI / 2, list[i]);
+  let k = nBack;
+  for (const [z, ry] of [[z0 + 0.22, 0], [z1 - 0.22, Math.PI]]) for (let j = 0; j < 3 && k < list.length; j++, k++) frame(x0 + 0.9 + j * 1.05, FLOOR + 2.05, z, ry, list[k]);
+}
+
 // ------------------------------------------------------------------ a shop front in a bay
 // bay: { x0: the open front, x1: the back wall, z0, z1 }.  host: { group, P(geo, color, x, y, z, ry), box(...), block(x, z, hw, hl, top), lights, ceil, glass }
 // Returns { def, products: [{ item, x, z, y }], till: { x, z }, stand: { x, y, z } | null, center, clerk }.
@@ -371,7 +400,7 @@ export function buildStore(def, bay, host) {
   box(0.76, 0.05, s1 - s0 + 0.42, def.col, back - 0.4, FLOOR + 0.975, (s0 + s1) / 2);
   ceil.push({ geo: B(0.03, 1.6, s1 - s0 + 0.4), color: 0xffffff, x: back - 0.03, y: FLOOR + 1.85, z: (s0 + s1) / 2 });
   lights.push({ geo: B(0.05, 0.05, s1 - s0), color: 0xffffff, x: back - 0.06, y: FLOOR + 2.62, z: (s0 + s1) / 2 });
-  for (const y of [1.75, 2.25]) ceil.push({ geo: B(0.42, 0.03, s1 - s0 + 0.3), color: 0xaaa59b, x: back - 0.24, y: FLOOR + y, z: (s0 + s1) / 2 });   // two upper shelves of stock (evenly lit, or their undersides go olive)
+  if (def.id !== 'posters') for (const y of [1.75, 2.25]) ceil.push({ geo: B(0.42, 0.03, s1 - s0 + 0.3), color: 0xaaa59b, x: back - 0.24, y: FLOOR + y, z: (s0 + s1) / 2 });   // two upper shelves of stock (evenly lit, or their undersides go olive)
   const products = [], detail = group.userData.detail || group;
   const { show, finish } = productBaker(detail);
   def.items.forEach((item, i) => {
@@ -380,7 +409,7 @@ export function buildStore(def, bay, host) {
     show(makeOf(item)(), back - 0.42, y + 0.03, z, -Math.PI / 2, 1);
     // the stock on the two shelves above (a grand prix model is many small meshes: the plain little car stands in for it up there)
     const stock = item.look === 'f1' ? LOOK.car(item.c, item.a) : makeOf(item);
-    for (const yy of [1.765, 2.265]) show(stock(), back - 0.24, FLOOR + yy, z, -Math.PI / 2 + (i % 2 ? 0.3 : -0.3), 0.75);
+    if (def.id !== 'posters') for (const yy of [1.765, 2.265]) show(stock(), back - 0.24, FLOOR + yy, z, -Math.PI / 2 + (i % 2 ? 0.3 : -0.3), 0.75);
     products.push({ item, x: back - 1.35, z, y: FLOOR });
   });
   {                                                              // the price rail: every price on one strip along the shelf's edge
@@ -393,6 +422,7 @@ export function buildStore(def, bay, host) {
     rail.scale.y = 0.11 / (Lz * chh / cw); rail.position.set(back - 0.785, FLOOR + 0.93, s0 + Lz / 2); rail.rotation.y = -Math.PI / 2; detail.add(rail);
   }
   finish();
+  if (def.id === 'posters') posterWalls(def, { x0, back, z0, z1, s0, s1 }, host, detail);
   // the counter and the till at the far end, with the apple-shaped pay pad
   const tz = z1 - 2.4, tx = x1 - 2.6;
   box(1.9, 1.0, 0.75, 0xf4f2ee, tx, FLOOR + 0.5, tz); box(1.95, 0.05, 0.8, 0x2b2f36, tx, FLOOR + 1.03, tz); box(1.9, 0.5, 0.04, def.col, tx, FLOOR + 0.6, tz - 0.39);
@@ -421,12 +451,17 @@ export function createShopping(api) {
   const price = (x) => (api.promoOn() ? 0 : x.price);
   const total = () => cart.reduce((s, x) => s + price(x), 0);
   const tag = (x) => (price(x) ? price(x) + '🪙' : 'FREE');
+  function rewardLine(n = 0) {
+    const nx = nextReward(points), after = points + n;
+    if (!nx) return `⭐ Rewards: ${points} points · Platinum, the top level!`;
+    return after >= nx.at ? `⭐ Rewards: paying for these gets you to ${nx.tier}: a free ${nx.item.name}!` : `⭐ Rewards: ${points} points · ${nx.at - after} more thing${nx.at - after > 1 ? 's' : ''} to ${nx.tier} (a free ${nx.item.name})`;
+  }
   function showHud() {
     if (!hud) { hud = document.createElement('div'); hud.style.cssText = 'position:fixed;top:84px;right:14px;z-index:40;background:rgba(12,20,30,.86);color:#fff;font:600 13px "Segoe UI",Verdana,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,210,59,.7);max-width:260px;display:none'; document.body.appendChild(hud); }
     if (!cart.length) { hud.style.display = 'none'; return; }
     hud.style.display = 'block';
     hud.innerHTML = `<div style="font-size:14px;margin-bottom:4px">🛒 ${store ? store.name : 'Cart'}</div>` + cart.slice(-6).map((x) => `<div style="opacity:.9">${x.emoji} ${x.name} <span style="float:right;margin-left:10px">${tag(x)}</span></div>`).join('') +
-      (cart.length > 6 ? `<div style="opacity:.6">…and ${cart.length - 6} more</div>` : '') + `<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:6px;padding-top:5px">${cart.length} item${cart.length > 1 ? 's' : ''} · <b>${total() ? total() + '🪙' : 'FREE'}</b><br><span style="opacity:.7">Pay at the counter by the PAY HERE sign.</span></div>`;
+      (cart.length > 6 ? `<div style="opacity:.6">…and ${cart.length - 6} more</div>` : '') + `<div style="border-top:1px solid rgba(255,255,255,.25);margin-top:6px;padding-top:5px">${cart.length} item${cart.length > 1 ? 's' : ''} · <b>${total() ? total() + '🪙' : 'FREE'}</b><br><span style="opacity:.7">Pay at the counter by the PAY HERE sign.</span><br><span style="color:#ffd23b;font-size:12px">${rewardLine(cart.length)}</span></div>`;
   }
   function add(item, def) {
     if (store && store.id !== def.id && cart.length) { api.toast(`🛒 Pay for your things at ${store.name} first, or walk away to put them back.`, 4500); return; }
@@ -446,9 +481,15 @@ export function createShopping(api) {
     if (t) api.addCoins(-t);
     let trains = 0;
     for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
-    points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
+    const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
+    const won = REWARDS.filter((r) => before < r.at && points >= r.at);
     api.toast(`✅ Paid${t ? ' ' + t + '🪙' : ''} with ${method}. ${cart.length} thing${cart.length > 1 ? 's are' : ' is'} in your backpack (press 1).${trains ? ` 🚂 ${trains} new train${trains > 1 ? 's' : ''}: spawn from any yellow circle.` : ''}`, 7000);
     if (api.onPaid) api.onPaid(t, cart.length);
+    won.forEach((r, k) => setTimeout(() => {
+      api.give(r.item.id); if (r.coins) api.addCoins(r.coins);
+      api.toast(`⭐ REWARDS ${r.tier.toUpperCase()}! You have bought ${r.at} things. Here is a ${r.item.emoji} ${r.item.name}${r.coins ? ` and ${r.coins}🪙` : ''}: it is in your backpack, and nobody sells it.`, 9000);
+      if (api.onReward) api.onReward(r);
+    }, 7200 + k * 9200));
     cart = []; store = null; showHud(); closePanel();
   }
   function openCheckout(def, cards) {
@@ -465,6 +506,7 @@ export function createShopping(api) {
         <div style="font-size:20px;font-weight:700;margin-bottom:2px">🧾 ${def.name}</div><div style="opacity:.6;font-size:13px;margin-bottom:10px">Checkout</div>
         ${cart.map((x, i) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:14px"><span>${x.emoji} ${x.name}</span><span>${tag(x)} <a data-rm="${i}" style="color:#ff8a80;cursor:pointer;margin-left:6px">✕</a></span></div>`).join('')}
         <div style="border-top:1px solid rgba(255,255,255,.2);margin:10px 0 8px;padding-top:8px;font-size:17px;font-weight:700;display:flex;justify-content:space-between"><span>Total</span><span>${t ? t + '🪙' : 'FREE'}</span></div>
+        <div style="font-size:13px;margin-bottom:6px;color:#ffd23b">${rewardLine(cart.length)}</div>
         <div style="font-size:13px;opacity:.75;margin-bottom:8px">You have ${api.getCoins()}🪙${api.promoOn() ? ' · promo code is on: everything is free' : ''}</div>
         ${api.promoOn() ? '' : `<div style="margin-bottom:10px"><input data-promo placeholder="Promo code" style="padding:8px 10px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font:14px inherit;width:150px"> <button data-apply style="${btn};background:#444;color:#fff">Apply</button></div>`}
         <div style="font-size:13px;opacity:.75">Pay with</div>
@@ -483,7 +525,7 @@ export function createShopping(api) {
   }
   return {
     add, clear, openCheckout, price, tag,
-    get cart() { return cart; }, get store() { return store; }, get points() { return points; }, get open() { return !!panel; },
+    get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },
   };
