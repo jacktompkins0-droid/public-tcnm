@@ -64,7 +64,7 @@ try {
   await page.send('Page.enable'); await page.send('Runtime.enable'); await page.send('Performance.enable'); await page.send('Network.enable');
   await page.send('Emulation.setDeviceMetricsOverride', { width: opt.width, height: opt.height, deviceScaleFactor: opt.dpr, mobile: false });
   const probe = fs.readFileSync(path.join(here, 'probe.js'), 'utf8');
-  const popts = { canvas: opt.mem, gl: opt.mem, walk: opt.mem };
+  const popts = { canvas: opt.mem, gl: opt.mem, walk: opt.mem, canvasWho: opt.mem && !!opt.evalFile };
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__PERF_OPTS=${JSON.stringify(popts)};\n${probe}` });
 
   // network bookkeeping from the browser's side (bytes on the wire, protocol, cache)

@@ -16,11 +16,13 @@
   window.addEventListener('unhandledrejection', (e) => P.errors.push('rejection: ' + String(e.reason && e.reason.message || e.reason)));
 
   // ---- canvases ---------------------------------------------------------------------------------
+  // (opts.canvasWho) which line of the game made each canvas: the first two frames of the stack outside this file
+  const who = () => String(new Error().stack).split('\n').slice(3, 5).map(l => (l.match(/\/src\/([^)\s]+?):\d+\)?$/) || l.match(/([^/\s]+:\d+):\d+\)?$/) || [0, l.trim()])[1].replace(/:(\d+)$/, ':$1')).join(' < ');
   if (O.canvas) {
     const ce = Document.prototype.createElement;
     Document.prototype.createElement = function (tag, ...rest) {
       const el = ce.call(this, tag, ...rest);
-      if (typeof tag === 'string' && tag.toLowerCase() === 'canvas') { P.canvases.push(new WeakRef(el)); P.canvasMade++; }
+      if (typeof tag === 'string' && tag.toLowerCase() === 'canvas') { P.canvases.push(new WeakRef(el)); P.canvasMade++; if (O.canvasWho) el.__who = who(); }
       return el;
     };
     if (window.OffscreenCanvas) {
@@ -34,6 +36,12 @@
     return { made: P.canvasMade, alive, bytes, big };
   };
   P.canvasTally = canvasTally;
+  // bytes of canvas still alive, by the line that made it (needs opts.canvasWho)
+  P.canvasBy = () => {
+    const m = {};
+    for (const r of P.canvases) { const c = r.deref(); if (!c) continue; const k = c.__who || '?'; (m[k] = m[k] || { n: 0, bytes: 0 }); m[k].n++; m[k].bytes += c.width * c.height * 4; }
+    return Object.entries(m).map(([k, v]) => ({ who: k, ...v })).sort((a, b) => b.bytes - a.bytes).slice(0, 60);
+  };
   P.canvasSizes = () => {
     const m = {};
     for (const r of P.canvases) { const c = r.deref(); if (!c) continue; const k = c.width + 'x' + c.height; (m[k] = m[k] || { n: 0, bytes: 0 }); m[k].n++; m[k].bytes += c.width * c.height * 4; }
