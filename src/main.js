@@ -42,7 +42,7 @@ import {
 } from './legostock.js';
 import { buildAirports } from './airports.js';
 import { buildPublicAirports, setShopLabels } from './bigairports.js';
-import { installShopItems, createShopping, SHOP_ITEMS } from './shop.js';
+import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
@@ -3862,7 +3862,7 @@ initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: d
 const ownsItem = (id) => inventory.includes(id) || backpackHas(id);
 const shopping = createShopping({
   toast, getCoins: () => coins, addCoins, promoOn: () => promoFree, applyPromo,
-  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); wearBought(id); },
   owns: ownsItem,
   trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
@@ -3870,7 +3870,7 @@ const shopping = createShopping({
 setStoreHooks({ owns: ownsItem, toast });
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
-const isWearable = (id) => !!(SHOP_ITEMS[id] && WEAR[SHOP_ITEMS[id].look]);
+const isWearable = (id) => !!(SHOP_ITEMS[id] && (WEAR[SHOP_ITEMS[id].look] || (SHOP_ITEMS[id].wear && SHIRTS[SHOP_ITEMS[id].wear])));   // (a COTA tee wears as its own print)
 const inspector = createInspector({
   camera, scene, toast,
   make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : makeHeldItem(id); },
@@ -6850,6 +6850,14 @@ for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.
 SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
 // shirts bought in the shops: worn from your hand (X, then E), the backpack, or the Character menu once you own one
 for (const x of Object.values(SHOP_ITEMS)) if (x.look === 'shirt') SHIRTS['shop:' + x.id] = { label: `${x.emoji} ${x.name.replace(/ (Team Shirt|Tee)$/, '')}`, color: x.c, shop: x.id, tex: () => { if (!x._tex) { x._tex = new THREE.CanvasTexture(shirtPrintCanvas(x)); x._tex.colorSpace = THREE.SRGBColorSpace; } return x._tex; } };
+// the COTA store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
+for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 COTA ' + t.name.replace('COTA × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
+function wearBought(id) {
+  const x = SHOP_ITEMS[id]; if (!x || !x.wear || !SHIRTS[x.wear]) return;
+  ownedShirts.add(x.wear); saveSuitcase();
+  if (!look.lightsOut && !look.tKit) { if (!look.print) look.shirtBeforePrint = look.shirt; look.print = x.wear; look.shirt = SHIRTS[x.wear].color; player.applyLook(look); applyShirtPrint(); saveLook(); }
+  setTimeout(() => toast(`👕 You are wearing your new ${x.name}. Change shirts any time in 🧍 Character.`, 6000), 2500);
+}
 const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
 let _printDecal = null;
 function applyShirtPrint() {
@@ -6870,11 +6878,16 @@ if (look.print && !ownedShirts.has(look.print) && !(SHIRTS[look.print] && SHIRTS
 applyShirtPrint();
 // 👕🧢 put on a shirt or a hat you bought: its colour, and for a shirt its print, curved round your chest
 function wearItem(id) {
-  const x = SHOP_ITEMS[id], as = x && WEAR[x.look];
+  const x = SHOP_ITEMS[id], as = x && (x.wear && SHIRTS[x.wear] ? 'cota' : WEAR[x.look]);
   if (!as) return;
   if (mode !== 'walk') { toast('🧍 Step off first, then change.', 3000); return; }
   if (look.tKit || look.lightsOut) { setLightsOutShirt(false); look.lightsOut = false; look.tKit = false; }
-  if (as === 'shirt') {
+  if (as === 'cota') {                                     // a COTA store tee (shop.js COTA_TEES): its own print, kept in the wardrobe
+    ownedShirts.add(x.wear); saveSuitcase();
+    if (!look.print) look.shirtBeforePrint = look.shirt;
+    look.print = x.wear; look.shirt = SHIRTS[x.wear].color;
+    toast(`👕 You are wearing the ${x.name}. Change back any time in 🧍 Character.`, 4500);
+  } else if (as === 'shirt') {
     if (!look.print) look.shirtBeforePrint = look.shirt;
     look.print = 'shop:' + id; look.shirt = x.c;
     toast(`👕 You are wearing the ${x.name}. Change back any time in 🧍 Character.`, 4500);
@@ -9985,7 +9998,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
