@@ -175,7 +175,7 @@ function rigAt(parent, look, x, y, z, yaw, scale = 0.64) {
 export function buildCotaPaddock(root, o) {
   const group = new THREE.Group(); root.add(group);
   const detail = new THREE.Group(); group.add(detail);             // people, screens, small things: hidden when far
-  const parts = [], glass = [], lights = [];
+  const parts = [], glass = [], lights = [], ceil = [];
   const rng = mulberry32(5512);
   const amen = o.amenities, ctx = { amenities: amen, labels: o.labels };
   const W = (a, n) => A(a, n);
@@ -191,8 +191,9 @@ export function buildCotaPaddock(root, o) {
   const out = { motorhomes: [], gate: null, lounge: null, demos: {}, unlockZones: [], seats: [], fx: [] };
 
   // ================================================================ the ground: paving over the new part of the paddock
-  for (let a = PADDOCK.a0 + 4; a < PADDOCK.a1 - 4; a += 10) P(B(80, 0.05, 10.02), Math.round(a / 10) % 2 ? 0xbcbec2 : 0xb3b6ba, a + 5, 153, 0.025);
+  for (let a = PADDOCK.a0 + 4; a < PADDOCK.a1 - 4; a += 10) P(B(80, 0.05, 10.02), Math.round(a / 10) % 2 ? 0xa7aaae : 0xa1a4a8, a + 5, 153, 0.025);
   P(B(26, 0.05, 4), 0xb9bbbf, 63, 76, 0.03);                         // the paddock street out to the gate
+  P(B(48, 0.05, 15), 0xb9bbbf, 93.6, 71, 0.03);                      // outside: the way from the footbridge's stairs to the gate
 
   // ================================================================ the security fence
   // 2.6 m panels on posts every 3 m, a black scrim printed PADDOCK · PASS HOLDERS ONLY on both faces
@@ -322,7 +323,7 @@ export function buildCotaPaddock(root, o) {
     S.ceil.push({ geo: B(0.03, h - 0.2, w - 0.8), color: 0xffffff, x: PX - 0.12, y: FLOOR + h / 2, z: 0 });
     sign(S.group, 'STRATEGY ROOM · TEAM ONLY', '#17181b', '#f2c12e', 2.8, 0.36, PX - 0.12, FLOOR + 2.7, 0, -Math.PI / 2, { lit: true, px: 1024 });
     sign(S.group, team.name.toUpperCase(), hex(c1), light(c1) ? '#111111' : '#ffffff', 5.0, 0.9, PX - 0.12, FLOOR + 3.3, -9, -Math.PI / 2, { lit: true, px: 1024 });
-    tv(S.detail, 3.2, 1.8, PX - 0.13, FLOOR + 2.1, 8.5, -Math.PI / 2);
+    tv(S.detail, 3.2, 1.8, PX - 0.17, FLOOR + 2.1, 8.5, -Math.PI / 2);
     S.box(0.06, 1.9, 3.3, 0x111214, PX - 0.1, FLOOR + 2.1, 8.5);
     // hospitality: the bar down the left wall, round tables, guests, the host
     S.box(8, 1.05, 0.8, c1, 6.5, FLOOR + 0.525, -16.4); S.box(8.1, 0.05, 0.9, 0x2b2d31, 6.5, FLOOR + 1.07, -16.4); S.block(6.5, -16.4, 4.05, 0.45, FLOOR + 1.2);
@@ -341,10 +342,10 @@ export function buildCotaPaddock(root, o) {
     S.box(0.6, 1.0, 3.6, 0x17181b, PX - 0.45, FLOOR + 0.5, -4.0); S.glass.push({ geo: B(0.55, 1.1, 3.5), color: 0xffffff, x: PX - 0.45, y: FLOOR + 1.55, z: -4.0 }); S.block(PX - 0.45, -4.0, 0.3, 1.8, FLOOR + 2.1);
     for (let k = 0; k < 4; k++) { S.P(CY(0.1, 0.04, 0.22, 16), 0xd9b13b, PX - 0.45, FLOOR + 1.25, -5.2 + k * 0.8); S.P(CY(0.02, 0.03, 0.12, 10), 0xd9b13b, PX - 0.45, FLOOR + 1.07, -5.2 + k * 0.8); }
     // the strategy room: the video wall on the back wall, two team pages either side, two rows of desks with screens
-    tv(S.detail, 6.4, 3.6, d - 0.1, FLOOR + 2.2, 0, -Math.PI / 2);
+    tv(S.detail, 6.4, 3.6, d - 0.15, FLOOR + 2.2, 0, -Math.PI / 2);
     S.box(0.08, 3.8, 6.6, 0x111214, d - 0.08, FLOOR + 2.2, 0);
     const SM = new THREE.MeshBasicMaterial({ map: strat[t].t, toneMapped: false });
-    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.0), SM); m.position.set(d - 0.1, FLOOR + 2.4, sd * 7.2); m.rotation.y = -Math.PI / 2; S.detail.add(m); S.box(0.06, 2.1, 3.7, 0x111214, d - 0.08, FLOOR + 2.4, sd * 7.2); }
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.0), SM); m.position.set(d - 0.15, FLOOR + 2.4, sd * 7.2); m.rotation.y = -Math.PI / 2; S.detail.add(m); S.box(0.06, 2.1, 3.7, 0x111214, d - 0.08, FLOOR + 2.4, sd * 7.2); }
     for (const x of [15.4, 18.6]) {
       S.box(0.8, 0.06, 11, 0xf0eee9, x, FLOOR + 0.75, 0); for (const z of [-5.3, 5.3]) S.box(0.75, 0.72, 0.06, 0x8a8f96, x, FLOOR + 0.37, z); S.block(x, 0, 0.42, 5.55, FLOOR + 0.8);
       for (let k = 0; k < 4; k++) {
@@ -380,8 +381,8 @@ export function buildCotaPaddock(root, o) {
     Q(B(0.06, 1.15, a1 - a0), 0xffffff, am, n0 + 0.6, 0.62); { const [x, z] = W(am, n0 + 0.6); addBlocker(x, z, YAW, 0.25, (a1 - a0) / 2, yb + 11, FL - 0.4); }
     glass.push((() => { const [x, z] = W(am, n0 + 0.62); return { geo: B(0.04, 1.1, a1 - a0), color: 0xffffff, x, y: FL + 0.6, z, ry: YAW }; })());
     Q(B(0.12, 0.08, a1 - a0), 0x8a8f96, am, n0 + 0.6, 1.22);
-    { const [x, z] = W(am, nm); lights.push(...Array.from({ length: 4 }, (_, k) => ({ geo: B(0.2, 0.05, a1 - a0 - 4), color: 0xfff6e0, x: x + (k - 1.5) * 4 * Math.cos(YAW), y: yb + 10.85, z: z - (k - 1.5) * 4 * Math.sin(YAW), ry: YAW }))); }
-    { const [x, z] = W(am, nm); parts.push({ geo: B(n1 - n0 - 0.6, 0.04, a1 - a0 - 0.6), color: 0xdcd9d2, x, y: yb + 10.88, z, ry: YAW }); }
+    { const [x, z] = W(am, nm); lights.push(...Array.from({ length: 4 }, (_, k) => ({ geo: B(0.2, 0.05, a1 - a0 - 4), color: 0xfff6e0, x: x + (k - 1.5) * 4 * Math.cos(YAW), y: yb + 10.8, z: z - (k - 1.5) * 4 * Math.sin(YAW), ry: YAW }))); }
+    { const [x, z] = W(am, nm); ceil.push({ geo: B(n1 - n0 - 0.6, 0.04, a1 - a0 - 0.6), color: 0xffffff, x, y: yb + 10.84, z, ry: YAW }); }
     // the back wall inside: lining, PADDOCK CLUB, the lift doors
     Q(B(0.1, 5.1, a1 - a0 - 0.6), 0xe6e3dc, am, n1 - 0.45, 2.6);
     signAt('PADDOCK CLUB · ABOVE THE GARAGES', '#0f2a4a', '#d9b13b', 12, 1.0, -270, n1 - 0.52, 5.65 + 3.4 + (yb - gyA(-270)), FACE_MN, { lit: true, px: 2048 });
@@ -396,7 +397,7 @@ export function buildCotaPaddock(root, o) {
     const seatMount = new THREE.Object3D(); group.add(seatMount);
     const seatRide = { name: 'Paddock Club couch', emoji: '🛋', mounts: [seatMount], seat: { x: 0, y: 0, z: 0 }, board: { x: 0, y: 0, z: 0 }, camDist: 6, eye: { x: 0, y: 1.2, z: 0.05 } };
     for (let a = a0 + 6; a <= a1 - 6; a += 8) for (const n of [49.5, 54.5]) {
-      if (a > -250 && a < -230 && n > 52) continue;                         // (the way from the lift to the glass)
+      if (a > -250 && a < -230) continue;                                   // (the way from the lift to the glass)
       const col = [0x2b3a55, 0x3a2f4a, 0x24413a][Math.floor(rl() * 3)];
       Q(B(0.95, 0.45, 2.6), col, a, n, 0.225); Q(B(0.3, 0.55, 2.6), col, a, n + 0.6, 0.6); for (const s of [-1, 1]) Q(B(1.2, 0.62, 0.22), col, a + s * 1.4, n + 0.05, 0.31);
       Q(B(0.9, 0.06, 1.5), 0x17181b, a, n - 1.5, 0.44); Q(B(0.8, 0.4, 0.08), 0x2b2d31, a, n - 1.5, 0.2);
@@ -409,7 +410,7 @@ export function buildCotaPaddock(root, o) {
         const [bx, bz] = W(a, n - 1.0); seatRide.board = { x: bx, y: FL + 0.05, z: bz }; c.boardRide(seatRide);
       } });
     }
-    for (let a = a0 + 10; a <= a1 - 10; a += 20) { const [x, z] = W(a, n0 + 2.2); tv(detail, 2.2, 1.24, x, yb + 10.15, z, FACE_N); Q(B(0.06, 1.3, 2.3), 0x111214, a, n0 + 2.17, 10.15 - 5.65); Q(B(0.04, 0.6, 0.04), 0x2b2d31, a, n0 + 2.2, 10.85 - 5.65); }
+    for (let a = a0 + 10; a <= a1 - 10; a += 20) { const [x, z] = W(a, n0 + 2.24); tv(detail, 2.2, 1.24, x, yb + 10.15, z, FACE_N); Q(B(0.06, 1.3, 2.3), 0x111214, a, n0 + 2.17, 10.15 - 5.65); Q(B(0.04, 0.6, 0.04), 0x2b2d31, a, n0 + 2.2, 10.85 - 5.65); }
     { const m = new THREE.Mesh(mergeParts(people), PART_MAT); detail.add(m); }
     // the lift: a glass shaft against the garages' back wall, on the paddock street
     const LA = -240, LN = n1 + 2.0;
@@ -482,7 +483,7 @@ export function buildCotaPaddock(root, o) {
   }
   // a demo stage: a low round plinth with a ring of light, a turntable on top, a sign on a post in front
   const stage = (a, n, r, title, sub, col) => {
-    P(CY(r, r + 0.15, 0.4, 40), 0x1b1d22, a, n, 0.2); PL(new THREE.TorusGeometry(r + 0.02, 0.04, 6, 48), col, a, n, 0.4, 0); lights[lights.length - 1].rx = Math.PI / 2;
+    P(CY(r, r + 0.15, 0.4, 40), 0x1b1d22, a, n, 0.2); PL(new THREE.TorusGeometry(r + 0.02, 0.04, 6, 48), col, a, n, 0.4, 0); lights[lights.length - 1].rx = Math.PI / 2; lights[lights.length - 1].ry = 0;
     P(CY(r - 0.4, r - 0.4, 0.06, 40), 0x2b2d31, a, n, 0.43);
     { const [x, z] = W(a, n); addWalkable(x, z, 0, r * 0.7, r * 0.7, gyA(a) + 0.4); }
     P(B(0.1, 1.2, 0.1), 0x2b2d31, a, n - r - 1.0, 0.6); P(B(0.08, 0.8, 1.6), 0x17181b, a, n - r - 1.0, 1.4, 0, { rz: -0.3 });
@@ -580,7 +581,7 @@ export function buildCotaPaddock(root, o) {
       const fxState = { on: 0, t: 0 };
       if (R.fx === 'smoke') {
         // a smoke machine on a flight case; E: a burst of (harmless, stage) smoke rolls out over the floor
-        P(B(0.8, 0.6, 1.2), 0x17181b, a, n0 + CD - 0.8, 0.45); P(CY(0.12, 0.12, 0.3, 14), 0x5a5f66, a, n0 + CD - 1.3, 0.85, 0, { rx: Math.PI / 2 }); block(a, n0 + CD - 0.8, 0.45, 0.65, 0.8);
+        P(B(0.8, 0.6, 1.2), 0x17181b, a, n0 + CD - 0.8, 0.45); P(CY(0.12, 0.12, 0.3, 14), 0x5a5f66, a, n0 + CD - 1.5, 0.6, 0, { rz: Math.PI / 2 }); block(a, n0 + CD - 0.8, 0.45, 0.65, 0.8);
         const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(230,232,236,0.9)'); gr.addColorStop(1, 'rgba(230,232,236,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
         const puffs = Array.from({ length: 26 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; detail.add(sp); return { sp, t: 0, v: [0, 0] }; });
         const [sx0, sz0] = W(a, n0 + CD - 1.4);
@@ -594,7 +595,7 @@ export function buildCotaPaddock(root, o) {
       } else if (R.fx === 'light') {
         // a tunnel of LED panels: five red lights go on one by one and go out; E runs the start sequence
         const mats = Array.from({ length: 5 }, () => new THREE.MeshBasicMaterial({ color: 0x2a0606, toneMapped: false }));
-        for (let k = 0; k < 5; k++) { const [x, z] = W(a - 3.2 + k * 1.6, n0 + CD - 0.1); const m = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), mats[k]); m.position.set(x, gyA(a) + 1.9, z); m.rotation.y = FACE_MN; detail.add(m); P(B(0.05, 1.0, 1.0), 0x111214, a - 3.2 + k * 1.6, n0 + CD - 0.08, 1.9); }
+        for (let k = 0; k < 5; k++) { const [x, z] = W(a - 3.2 + k * 1.6, n0 + CD - 0.1); const m = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), mats[k]); m.position.set(x, gyA(a) + 1.35, z); m.rotation.y = FACE_MN; detail.add(m); P(B(0.05, 1.0, 1.0), 0x111214, a - 3.2 + k * 1.6, n0 + CD - 0.08, 1.35); }
         const strips = new THREE.MeshBasicMaterial({ color: 0x1b6fd8, toneMapped: false });
         for (const s of [-1, 1]) { const [x, z] = W(a + s * (CW / 2 - 0.15), nm); const m = new THREE.Mesh(new THREE.PlaneGeometry(CD - 0.4, 0.12), strips); m.position.set(x, gyA(a) + 2.4, z); m.rotation.y = s > 0 ? FACE_MA : FACE_A; detail.add(m); const m2 = m.clone(); m2.position.y = gyA(a) + 0.4; detail.add(m2); }
         let hue = 0;
@@ -698,26 +699,26 @@ export function buildCotaPaddock(root, o) {
     }
     S.box(1.2, 0.4, 1.2, 0xd9b13b, 4.2, FLOOR + 0.2, -8.4); S.box(1.2, 0.4, 1.2, 0xd9b13b, 4.2, FLOOR + 0.2, 8.4);
     { const m = new THREE.Mesh(mergeParts(ppl), PART_MAT); S.detail.add(m); }
-    tv(S.detail, 3.2, 1.8, 3.8, FLOOR + 2.3, -w / 2 + 0.42, 0); S.box(3.3, 1.9, 0.06, 0x111214, 3.8, FLOOR + 2.3, -w / 2 + 0.39);
+    tv(S.detail, 3.2, 1.8, 3.8, FLOOR + 2.3, -w / 2 + 0.46, 0); S.box(3.3, 1.9, 0.06, 0x111214, 3.8, FLOOR + 2.3, -w / 2 + 0.39);
     S.finish(); o.footprints.push([a, FRONT + d / 2, w / 2 + 0.5, d / 2 + 0.5]);
   }
 
   // ================================================================ the paddock fan zone: helmet wall, trophy photo, pit board
   {
-    const a0 = -278, a1 = -206, nW = 186;
+    const a0 = -266, a1 = -218, nW = 186;
     // the helmet wall: every driver's helmet in two rows, lit, with the names under them
     P(B(0.5, 4.2, a1 - a0), 0x17181b, (a0 + a1) / 2, nW, 2.1); block((a0 + a1) / 2, nW, 0.3, (a1 - a0) / 2, 4.2);
-    signAt('THE HELMET WALL · EVERY DRIVER ON THE GRID', '#17181b', '#f2c12e', 22, 0.8, (a0 + a1) / 2, nW - 0.27, 3.75, FACE_MN, { lit: true, px: 2048 });
+    signAt('THE HELMET WALL · EVERY DRIVER ON THE GRID', '#17181b', '#f2c12e', 18, 0.7, (a0 + a1) / 2, nW - 0.27, 3.75, FACE_MN, { lit: true, px: 2048 });
     const helmets = [];
     TEAMS.forEach((t, ti) => t.drivers.forEach(([name, code, num], k) => {
-      const i = ti * 2 + k, row = i < 11 ? 0 : 1, col = i % 11, a = a0 + 4 + col * ((a1 - a0 - 8) / 10), y = row ? 1.2 : 2.55;
-      P(B(0.5, 0.06, 0.9), 0x2b2d31, a, nW - 0.5, y - 0.03);
-      helmets.push({ geo: new THREE.SphereGeometry(0.17, 20, 14), color: k ? t.c[1] === 0xf4f4f4 ? t.c[0] : t.c[1] : t.helmet, a, y: y + 0.17, sz: 1.12 });
-      helmets.push({ geo: B(0.27, 0.07, 0.1), color: 0x10161c, a, y: y + 0.19, dn: -0.14 });
-      helmets.push({ geo: B(0.36, 0.025, 0.3), color: t.c[0], a, y: y + 0.26, dn: 0 });
-      signAt(`${code} ${num}`, '#17181b', '#ffffff', 0.8, 0.18, a, nW - 0.27, y - 0.22, FACE_MN, { lit: true, px: 256 });
+      const i = ti * 2 + k, row = i < 11 ? 0 : 1, col = i % 11, a = a0 + 3 + col * ((a1 - a0 - 6) / 10), y = row ? 0.9 : 2.2;
+      P(B(0.8, 0.06, 1.0), 0x2b2d31, a, nW - 0.65, y - 0.03);
+      helmets.push({ geo: new THREE.SphereGeometry(0.32, 22, 16), color: k ? t.c[1] === 0xf4f4f4 ? t.c[0] : t.c[1] : t.helmet, a, y: y + 0.33, sz: 1.12 });
+      helmets.push({ geo: B(0.5, 0.13, 0.16), color: 0x10161c, a, y: y + 0.36, dn: -0.27 });
+      helmets.push({ geo: B(0.66, 0.05, 0.56), color: t.c[0], a, y: y + 0.5, dn: 0 });
+      signAt(`${code} ${num}`, '#17181b', '#ffffff', 1.1, 0.24, a, nW - 0.27, y - 0.25, FACE_MN, { lit: true, px: 256 });
     }));
-    for (const h of helmets) P(h.geo, h.color, h.a, nW - 0.55 + (h.dn || 0), h.y, -Math.PI / 2, h.sz ? { sz: h.sz } : {});
+    for (const h of helmets) P(h.geo, h.color, h.a, nW - 0.75 + (h.dn || 0), h.y, -Math.PI / 2, h.sz ? { sz: h.sz } : {});
     PL(B(0.1, 0.05, a1 - a0 - 2), 0xfff6e0, (a0 + a1) / 2, nW - 0.9, 3.3);
     // the trophy on a plinth: the photo spot
     { const a = -230, n = 160;
@@ -741,6 +742,29 @@ export function buildCotaPaddock(root, o) {
     for (let k = 0; k < 8; k++) { const a = -270 + (k % 4) * 9, n = 140 + Math.floor(k / 4) * 8; for (let j = 0; j < 3; j++) P(CY(0.34, 0.34, 0.36, 22), j % 2 ? 0xe8322b : 0x17181b, a, n, 0.18 + j * 0.37); block(a, n, 0.35, 0.35, 1.1); }
   }
 
+  // ================================================================ street life: planters with shrubs, benches, lamps along the paths
+  {
+    const bush = [], rb = mulberry32(404);
+    const planter = (a, n) => {
+      P(B(1.4, 0.6, 3.6), 0x5a5f66, a, n, 0.3); P(B(1.2, 0.05, 3.4), 0x4a3a2a, a, n, 0.58);
+      for (let k = 0; k < 4; k++) { const [x, z] = W(a + (k - 1.5) * 0.85, n + (rb() - 0.5) * 0.3); bush.push({ geo: new THREE.IcosahedronGeometry(0.42 + rb() * 0.16, 1), color: [0x3f6b34, 0x4f7a3a, 0x355e2e][k % 3], x, y: gyA(a) + 0.9 + rb() * 0.1, z }); }
+      block(a, n, 0.75, 1.85, 1.1);
+    };
+    const bench = (a, n, face) => { P(B(0.45, 0.06, 1.8), 0x8b6a45, a, n, 0.45, face); P(B(0.06, 0.4, 1.8), 0x8b6a45, a, n + (face ? -0.2 : 0.2), 0.7, face); for (const s of [-0.75, 0.75]) P(B(0.45, 0.45, 0.06), 0x2b2d31, a + s, n, 0.22, face); block(a, n, 0.3, 0.95, 0.9); };
+    const lamp = (a, n) => { P(CY(0.07, 0.09, 5.0, 12), 0x2b2d31, a, n, 2.5); P(B(0.9, 0.12, 0.3), 0x2b2d31, a, n - 0.35, 5.0); PL(B(0.7, 0.04, 0.22), 0xfff6e0, a, n - 0.35, 4.93); block(a, n, 0.12, 0.12, 5.0); };
+    // the avenue behind the motorhomes (n 116..124): planters and lamps between the motorhomes' backs and the demos
+    for (let a = -470; a <= 70; a += 30) { if (Math.abs(a + 130) < 10) continue; planter(a, 121.5); if (a < 60) lamp(a + 15, 122.5); }
+    // round the demos and the fan zone: benches facing the stages
+    for (const a of [-394, -378, -362]) bench(a, 126.5, Math.PI);
+    for (const a of [-250, -236, -222]) bench(a, 150, Math.PI);
+    // the open lawn-coloured east end: a little park with lawn, planters, benches and lamps
+    P(B(36, 0.04, 60), 0x5f8f48, 20, 150, 0.03);
+    for (const [a, n] of [[-6, 134], [46, 134], [-6, 166], [46, 166]]) planter(a, n);
+    for (const [a, n, f] of [[10, 140, Math.PI], [30, 140, Math.PI], [10, 160, 0], [30, 160, 0]]) bench(a, n, f);
+    for (const [a, n] of [[-12, 150], [52, 150]]) lamp(a, n);
+    const m = new THREE.Mesh(mergeParts(bush), PART_MAT); m.castShadow = true; group.add(m);
+  }
+
   // ================================================================ the team trucks, at the back by the fence
   {
     const list = [];
@@ -752,6 +776,7 @@ export function buildCotaPaddock(root, o) {
   { const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   if (glass.length) { const gm = new THREE.Mesh(mergeParts(glass), new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.28, roughness: 0.06, side: THREE.DoubleSide, depthWrite: false })); gm.renderOrder = 2; group.add(gm); }
   if (lights.length) group.add(new THREE.Mesh(mergeParts(lights), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  if (ceil.length) group.add(new THREE.Mesh(mergeParts(ceil), new THREE.MeshBasicMaterial({ color: 0xd3d1ca })));   // (a ceiling in shade goes olive under the sky's light: evenly lit, as the shops' are)
 
   // ---- each frame
   let bcT = 0, stT = 0;
