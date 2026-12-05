@@ -1491,3 +1491,46 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Airport maps, direction signs, adverts, people to talk to, hanging planes and a grand prix car (5 Dec 2026)
+
+`src/wayfinding.js` new (called once from `terminal.js`, so it is in all five big terminals); `bigairports.js` passes the
+airport's name and id; `preload.js` regenerated.
+
+- **Airport maps:** four directory boards per terminal (inside the front doors, by the arrivals carousels, just past
+  security, among the gates): 3.4 m x 1.9 m, lit, both sides. The map is drawn from the terminal's own layout (gates with
+  their real labels, A1–A10 at Galveston Island; food court, shops, lounges upstairs, playground, model trains, show car,
+  security, check-in, baggage claim, information, taxis, the one-way exit, the doors and curb; the Skyway at Galveston
+  Island; the Lower Level across the road at Galveston Island and Austin). Each side is drawn the way its reader faces:
+  the top of the map is straight ahead, left is left, a red YOU ARE HERE. Big labels that are nudged so none covers another.
+  E beside a board explains how to read it.
+- **Direction signs:** 15 per terminal, hung from the roof on rods at 5.7–6.8 m: yellow arrow and white words on navy (as
+  the terminal's own signs). The words on each face are worked out from where the sign hangs: ↑ what is ahead (the gates
+  that way, the shops, the lounges...), ← → what is beside you.
+- **Adverts:** ten lit double-sided panels on stands (1.2 x 1.8 m faces) for the game's own things: the Durango &
+  Silverton, COTA race weekend, TCNM Airways, driverless taxis, the Lower Level (or the Skyway), Brick Toys. The pictures
+  are the game's own models (K-28 and tender, the T Racing car, an airliner, the taxi) drawn by `storeplay.js snapshot`
+  one per frame a moment after you arrive; a painted placeholder until then. All of them share one atlas texture.
+- **People to talk to:** nine per terminal, full rigs (`gfx/human.js`), breathing and turning to look at you within 5 m,
+  hidden beyond 70 m. E cycles each one's lines: the airport ambassador by the map (directions), a dad and his son
+  going to see Grandma, a pilot, a cleaner, a plane spotter at the window, a grand prix fan by the show car, a flight
+  attendant, a train fan at the playground (the K-28), a traveller at the lounge stair (mentions BONO). Family-friendly.
+- **Displays:** a red radial biplane hung over the landside hall between security and baggage claim, and a supersonic delta
+  over the airside concourse (`buildLightPlane` biplane and delta, real sizes 7.6 m and 24 m), each on four cables to the
+  roof with E for a fact about it. A grand prix car on a plinth with a lit name wall and a rope inside the front doors,
+  a different team from the airport's own show car (Austin T Racing, Galveston Island Ferrari, San Antonio Red Bull,
+  Telluride McLaren, Aspen Mercedes).
+- **How nothing overlaps:** every floor spot is tested against the terminal's blockers and the crowd's keep-out list
+  (including the lounge level, the playground, the stores and the model railroad shop) and moved along the hall until it is
+  clear; hung things are tested against everything tall (roof columns and their struts, gate numbers, the show car's sign,
+  the departures board, the claim signs, the lounge deck and stair, the playground and slide, the model railroad shop).
+  What is placed becomes a blocker and goes into the crowd's keep-out list. `term.way.log` lists anything that was moved.
+- **Tested** (headless Chromium, swiftshader): all five terminals build with no page errors; every board, sign, advert,
+  person and display placed at all five (only an advert and the flight attendant moved, by 2 m and 1.5 m); pictures of the
+  maps from both sides at Austin and Galveston Island, the concourse and hall signs, the biplane, the delta, the F1 plinth,
+  the adverts with their rendered pictures, the ambassador, the dad and son, the plane spotter; walking with the player's
+  own `updateWalk` from the front door to security and past the F1 plinth; the boards block you as they should.
+- **Not tested:** by hand on a real graphics card; night; phones; Concourse B has no map board yet; the crowd was not
+  watched for a long time around the new things (they are in its keep-out list).
+- **Known:** the nine rigs are about 15,000 triangles each (hidden beyond 70 m); each terminal draws four 1280 x 720 map
+  pictures; map emoji need an emoji font (shown as a box without one).
