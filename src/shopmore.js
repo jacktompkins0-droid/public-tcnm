@@ -32,7 +32,7 @@ const fit = new Map();                                           // a road car's
 const LOOKS = {
   // a die-cast road or race car: the game's own road car (gfx/roadcar.js) at scale k on a black base
   roadmodel: (c, a, o = {}) => () => {
-    const car = buildRoadCar({ type: o.type || 'super', color: c, accent: a ?? null, static: true, lod: true, cabin: false, stripe: o.stripe });
+    const car = buildRoadCar({ type: o.type || 'super', color: c, accent: a ?? null, static: true, lod: true, cabin: false, stripe: o.stripe, number: o.number });
     if (!fit.has(o.type)) { const b = new THREE.Box3().setFromObject(car); fit.set(o.type, { w: b.max.x - b.min.x, l: b.max.z - b.min.z }); }
     const k = o.k ?? 1 / 18, f = fit.get(o.type), g = new THREE.Group();
     car.scale.setScalar(k); car.position.y = 0.014; g.add(car);
@@ -96,8 +96,8 @@ const printed = (name, emoji, price, base, accent, print, extra = {}) => {   // 
   const key = 'tee:' + slug(name), draw = () => teeCanvas({ base, accent, ...print });
   return it(name, emoji, price, 'shirt', base, accent ?? base, { o: { print: () => canvasTex(key, draw) }, printCanvas: draw, ...extra });
 };
-const roadModel = (name, price, type, c, a, k, extra = {}, sub) => it(name, '🚗', price, 'roadmodel', c, a, { o: { type, k, stripe: extra.stripe }, sub, stockLook: 'box' });   // (boxed on the upper shelves)
-const lemans = (car, num, year, type, c, stripe, a, sub) => roadModel(`${car} #${num} 1:18`, 45, type, c, a ?? null, 1 / 18, { stripe }, sub || `Le Mans 24 Hours · ${year}`);
+const roadModel = (name, price, type, c, a, k, extra = {}, sub) => it(name, '🚗', price, 'roadmodel', c, a, { o: { type, k, stripe: extra.stripe, number: extra.number }, sub, stockLook: 'box' });   // (boxed on the upper shelves)
+const lemans = (car, num, year, type, c, stripe, a, sub) => roadModel(`${car} #${num} 1:18`, 45, type, c, a ?? null, 1 / 18, { stripe, number: type === 'hypercar' ? num : undefined }, sub || `Le Mans 24 Hours · ${year}`);
 const animal = (kind, price) => it(`${ANIMALS[kind].name} Die-Cast`, { longhorn: '🐂', bison: '🦬', horse: '🐎', zebra: '🦓', elephant: '🐘', giraffe: '🦒', lion: '🦁', tiger: '🐅', grizzly: '🐻', polar: '🐻‍❄️', moose: '🫎', deer: '🦌', rhino: '🦏', hippo: '🦛', wolf: '🐺', goat: '🐐', camel: '🐫', armadillo: '🦔' }[kind] || '🐾', price, 'animal', 0x6e4a2f, 0x6e4a2f, { o: { kind }, sub: 'Die-cast animal · hand painted' });
 
 export const SHOP_STREET = {
@@ -126,10 +126,10 @@ export const SHOP_STREET = {
   lemans: { id: 'lemansdiecast', name: 'LE MANS DIECAST', col: 0x1c3d82, fg: '#ffffff', clerk: 0x1c3d82,
     blurb: 'Models of the cars that won and raced the Le Mans 24 Hours, 1:18.',
     items: [
-      lemans('Ferrari 499P', 51, '2023 winner', 'super', 0xd40000, 0xf2d000), lemans('Ferrari 499P', 50, '2024 winner', 'super', 0xd40000, WHT), lemans('Ferrari 499P', 83, '2025 winner · AF Corse', 'super', 0xf2c400, 0xd40000),
-      lemans('Toyota GR010 Hybrid', 8, '2022 winner', 'super', WHT, 0xd40000, BLK), lemans('Porsche 919 Hybrid', 2, '2017 winner', 'super', WHT, 0xd4141e), lemans('Porsche 963', 6, 'Hypercar', 'super', WHT, BLK, 0xd40000),
-      lemans('Cadillac V-Series.R', 2, 'Hypercar', 'super', BLK, 0xf2c12e), lemans('Peugeot 9X8', 93, 'Hypercar', 'super', 0x3a3d42, 0xb6e000), lemans('Corvette C8.R', 3, 'GT class winner', 'super', 0xf2c400, BLK),
-      lemans('Porsche 917K Gulf', 20, '1970–71', 'super', 0x8fc3e8, 0xf47c20), lemans('Mazda 787B', 55, '1991 winner', 'super', 0xf47c20, 0x2e9e4f), lemans('Ford GT40 Mk II', 2, '1966 winner', 'super', BLK, 0xc8ccd0),
+      lemans('Ferrari 499P', 51, '2023 winner', 'hypercar', 0xd40000, 0xf2d000), lemans('Ferrari 499P', 50, '2024 winner', 'hypercar', 0xd40000, WHT), lemans('Ferrari 499P', 83, '2025 winner · AF Corse', 'hypercar', 0xf2c400, 0xd40000),
+      lemans('Toyota GR010 Hybrid', 8, '2022 winner', 'hypercar', WHT, 0xd40000, BLK), lemans('Porsche 919 Hybrid', 2, '2017 winner', 'hypercar', WHT, 0xd4141e), lemans('Porsche 963', 6, 'Hypercar', 'hypercar', WHT, BLK, 0xd40000),
+      lemans('Cadillac V-Series.R', 2, 'Hypercar', 'hypercar', BLK, 0xf2c12e), lemans('Peugeot 9X8', 93, 'Hypercar', 'hypercar', 0x3a3d42, 0xb6e000), lemans('Corvette C8.R', 3, 'GT class winner', 'super', 0xf2c400, BLK),
+      lemans('Porsche 917K Gulf', 20, '1970–71', 'super', 0x8fc3e8, 0xf47c20), lemans('Mazda 787B', 55, '1991 winner', 'hypercar', 0xf47c20, 0x2e9e4f), lemans('Ford GT40 Mk II', 2, '1966 winner', 'super', BLK, 0xc8ccd0),
       lemans('Jaguar D-Type', 6, '1955 winner', 'roadster', 0x0f4d32, WHT),
     ] },
   texas: { id: 'texasdiecast', name: 'TEXAS DIECAST', col: 0xbf0a30, fg: '#ffffff', clerk: 0x002868,
