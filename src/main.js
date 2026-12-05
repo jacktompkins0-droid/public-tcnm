@@ -10987,7 +10987,13 @@ toast(isTouchDevice
 // freezes hard, the last breadcrumb survives in localStorage and the next
 // boot reports exactly which system it died in. Each write costs ~µs.
 let bbFrame = 0;
-const BB = (m) => { try { localStorage.tcnm_bb = m + '|' + bbFrame; } catch (err) {} };
+// (dev) set window.__tcnmProf = {} and each part's time in ms is added up there, keyed by breadcrumb name
+let bbLast = null, bbT = 0;
+const BB = (m) => {
+  const P = window.__tcnmProf;
+  if (P) { const n = performance.now(); if (bbLast) P[bbLast] = (P[bbLast] || 0) + n - bbT; bbLast = m === 'end' ? null : m; bbT = n; }
+  try { localStorage.tcnm_bb = m + '|' + bbFrame; } catch (err) {}
+};
 {
   try {
     const last = localStorage.tcnm_bb;
@@ -11619,12 +11625,18 @@ function frame() {
   refreshDeleteButtons();
   BB('smoke');
   smoke.update(dt);
+  BB('clouds');
   updateClouds(clouds, dt);
+  BB('terrain');
   updateTerrainStream(camera.position.x, camera.position.z);
+  BB('lod');
   updateTrackLod(camera.position.x, camera.position.z);
   updateTreeLod(camera.position.x, camera.position.z);
+  BB('groundfx');
   updateGroundFx(camera, dt);
+  BB('xmas');
   xmasFx.update(dt, performance.now() / 1000);
+  BB('cull');
   updateCulling(scene, camera.position, dt);
   BB('birthday');
   birthdayFx.update(dt, trains);

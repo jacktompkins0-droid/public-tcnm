@@ -30,7 +30,7 @@ import { broadleafGeometry, TREE_MAT } from './gfx/trees.js';
 import { addLamp } from './gfx/nightlights.js';
 import { sign, personParts, mergeColored } from './terminal.js';
 import { buildStore, SHOP_ITEMS } from './shop.js';
-import { snapshot } from './storeplay.js';
+import { snapshot, pictureSlot } from './storeplay.js';
 import { LEGO_BUILD_SETS } from './legosets.js';
 
 export const LEGOLAND = { x0: 2388, x1: 2520, z0: 1370, z1: 1500, y: 2.8 };
@@ -415,7 +415,7 @@ export function buildLegoland(scene) {
     train.update(dt);
     mini.update(dt);
     if (near) { school.update(dt); tables.update(dt, px, pz); }
-    if (artPumped < boxArts.length && near) {              // one box picture a frame, once the game can draw pictures
+    if (artPumped < boxArts.length && Math.hypot(px - (X0 + X1) / 2, pz - (Z0 + Z1) / 2) < 250 && pictureSlot()) {   // (only close by, and not every frame)              // one box picture a frame, once the game can draw pictures
       const a = boxArts[artPumped];
       const m = modelOf(a.set, a.set.steps.length);
       const pic = snapshot(m, 360, 270, { yaw: 0.75, pitch: 0.4 });

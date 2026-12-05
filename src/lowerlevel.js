@@ -130,6 +130,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
     root = new THREE.Group(); root.name = 'lower-level-' + hub.id; root.position.set(ox, HB, oz); root.rotation.y = yaw; scene.add(root);
     const top = new THREE.Group(); top.position.set(ox, SURF, oz); top.rotation.y = yaw; scene.add(top);
     const b2 = new THREE.Group(); b2.position.set(ox, B2, oz); b2.rotation.y = yaw; scene.add(b2);
+    state.groups = [root, top, b2];
     const H = makeFrame(root, 0, 0, 0, HW, yaw, HB);                    // the hall itself
     const T = makeFrame(top, 0, 0, 0, HW, yaw, SURF);                   // what stands on the terminal floor
     const D = makeFrame(b2, 0, 0, 0, HW, yaw, B2);                      // the test-drive level
@@ -456,7 +457,11 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
   }
 
   function update(dt, viewer) {
-    if (!state.built) { if (viewer && Math.hypot(viewer.x - ox, viewer.z - oz) < 700) build(); return; }
+    const vd = viewer ? Math.hypot(viewer.x - ox, viewer.z - oz) : 0;
+    if (!state.built) { if (viewer && vd < 700) build(); return; }
+    // once built it stayed drawn from anywhere (200+ draw calls seen from COTA, 5 km away): hide it beyond 900 m
+    const show = vd < 900;
+    if (state.groups && state.groups[0].visible !== show) for (const g of state.groups) g.visible = show;
     if (state.street) state.street.update(viewer);
     const r = state.ride;
     if (r && r.sim && !r.justArrived) { r.t += dt; if (r.t > 12) { r.justArrived = true; if (api.toast) r.finish(api.toast); state.ride = null; } }

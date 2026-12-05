@@ -169,8 +169,17 @@ export function posterTexture(name) {
   if (p.kind !== 'skyline') waiting.push({ key, p, t, cv });
   return t;
 }
+// Drawing a picture builds a whole model, renders it and reads the pixels back: a stutter of its own. Posters, LEGO
+// box art and airport ads share this slot, so at most one picture is drawn every PIC_GAP ms, not one every frame.
+const PIC_GAP = 250;
+let picLast = -1e9;
+export function pictureSlot() {
+  const n = performance.now();
+  if (n - picLast < PIC_GAP) return false;
+  picLast = n; return true;
+}
 export function pumpPictures() {
-  if (!R || !waiting.length) return;
+  if (!R || !waiting.length || !pictureSlot()) return;
   const job = waiting.shift();
   try {
     const m = posterModel(job.p); if (!m) return;
