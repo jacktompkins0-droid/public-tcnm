@@ -99,6 +99,14 @@ places still built from boxes.
 spec (length, radius, span, engines, tail). Liveries are the game's own airlines (`LIVERIES` in `src/bigairports.js`).
 Look at it in `dev/plane.html?t=<type>&v=q`.
 
+Inside: `src/gfx/cabin.js` builds the walk-in cabin from the same numbers the outside uses (`group.userData.cabin`
+from `buildJetliner`): `cabinPlan` lays out floor, seats (layout by fuselage radius, business at the front, no row 13),
+front toilet and galley and the collision rects; `buildCabin` makes the meshes. `src/planecabin.js` walks you about
+in it (the plane's own frame: +z is the nose, +x the door side) and keeps your head under the curved lining.
+`src/gfx/jetbridge.js` is the hollow, walkable jet bridge (`setCab(floor)` moves the cab to a door sill);
+`src/bigairports.js` registers its floors and walls and docks it (`dockBridge`, `bridgeAt`). Look at a cabin in
+`dev/cabin.html?t=<type>&v=aisle|aft|seat|win|lav|door|biz|front|out|cut`.
+
 ## People
 
 `src/gfx/human.js`: `makeRig()`, `dressRig(rig, look)`, `animateHuman(rig, state, dt)`. Never build a

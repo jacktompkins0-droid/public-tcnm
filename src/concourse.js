@@ -7,6 +7,7 @@
 //     -> { group, blockers, walkables, spots: { gateDoors, amenities }, bridges, shopBays, update }
 // In the airport's own frame, like terminal.js: X0 is the gate face (jet bridges go out toward -x), X1 the back.
 import * as THREE from 'three';
+import { buildJetBridge } from './gfx/jetbridge.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { sign, between } from './terminal.js';
 import { buildStore } from './shop.js';
@@ -116,20 +117,12 @@ export function buildConcourse(o) {
   const bridges = [];
   for (const g of gates) {
     const gz = g.z, dz = doorOf(g), rx = X0 - 14, cabX = X0 - 31.5, cabZ = gz - 4.0, yIn = FLOOR, yRot = 1.6, yCab = 3.0;
-    between(parts, [X0, yIn + 1.6, dz], [rx + 2, yRot + 1.6, dz], 3.0, 3.0, 0xd8dbe0);
-    between(dark, [X0 - 0.5, yIn + 1.6, dz], [rx + 2.2, yRot + 1.6, dz], 2.2, 2.4, 0xffffff);
-    P(CYL(2.3, 2.3, 3.2, 20), 0xc9cdd2, rx, yRot + 1.6, dz);
-    P(CYL(0.45, 0.6, yRot, 12), 0x8a8f96, rx, yRot / 2, dz);
-    between(parts, [rx - 1.6, yRot + 1.6, dz + 0.4], [cabX + 2.4, yCab + 1.6, cabZ - 0.6], 3.2, 3.2, 0xdfe2e6);
-    between(parts, [rx - 8, yRot + 1.75, dz + 1.4], [cabX + 1.2, yCab + 1.55, cabZ - 0.2], 3.0, 2.9, 0xc9cdd2);
-    box(3.4, 3.0, 2.8, 0xb9bec5, cabX, yCab + 1.6, cabZ); box(3.0, 2.6, 0.6, 0x2b2f36, cabX, yCab + 1.6, cabZ + 1.5);
-    const legX = cabX + 4.5, legZ = cabZ - 1.0;
-    for (const s of [-1, 1]) box(0.35, yCab + 0.2, 0.35, 0x8a8f96, legX, (yCab + 0.2) / 2, legZ + s * 1.0);
-    box(0.6, 0.5, 2.6, 0xf2c12e, legX, 0.55, legZ); for (const s of [-1, 1]) P(CYL(0.42, 0.42, 0.35, 14), BLACK, legX, 0.42, legZ + s * 1.1, 0, 0, Math.PI / 2);
     sign(group, 'GATE ' + g.label, '#f2c12e', '#1d2738', 2.2, 0.7, rx + 7, yRot + 3.5, dz - 1.52, Math.PI, {});
     for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; walkables.push({ x: X0 - (X0 - rx - 2) * t, z: dz, hw: (X0 - rx - 2) / 12 + 0.05, hl: 1.2, top: yIn + (yRot - 0.0) * t }); }
     for (const s of [-1, 1]) block(X0 - (X0 - rx) / 2, dz + s * 1.5, (X0 - rx) / 2, 0.15, yRot + 3.5);
-    bridges.push({ gz, cab: { x: cabX, z: cabZ } });
+    // the bridge itself: hollow, walkable, its cab rising to each aeroplane's door (gfx/jetbridge.js)
+    const jb = buildJetBridge({ AX: X0, dz, rx, cabX, cabZ, yIn: 0.45, yRot }); jb.setCab(yCab + 0.1); group.add(jb.group);
+    bridges.push({ gz, cab: { x: cabX, z: cabZ }, jb });
     const bx = X0 - 20, bz = gz + 9;                                         // a tug and a cart of bags
     box(1.4, 1.0, 2.4, 0xf2c12e, bx, 0.6, bz); box(1.2, 0.6, 1.0, 0x2b2f36, bx, 1.3, bz - 0.4);
     box(1.5, 0.15, 2.8, DSTEEL, bx, 0.6, bz + 3.4); box(1.5, 1.2, 0.08, 0x8a8f96, bx, 1.2, bz + 3.4 - 1.36);

@@ -352,9 +352,12 @@ export function initRealism({ renderer, scene, camera, sun }) {
     } else { slowRuns = 0; fastRuns = 0; }
   }
 
-  function render(dt) {
+  function render(dt, opts) {
     govern();
+    const skipAO = !!(opts && opts.noAO && gtao && gtao.enabled);    // e.g. inside a cabin; the governor's choice is kept
+    if (skipAO) gtao.enabled = false;
     composer.render(dt);
+    if (skipAO) gtao.enabled = true;
   }
 
   // debug: a straight-down map picture of the real scene (TCNM.gfx.topDown(x, z, halfSize))

@@ -109,6 +109,7 @@ export function buildJetliner(spec, liv, tailLogo) {
   const zS = zN - noseLen, zA = zT + tailLen;                        // nose shoulder, start of the tail cone
   const BODY = liv.body, BELLY = liv.belly, CHEAT = liv.cheat, TAILC = liv.tail;
   const geos = [], parts = [];
+  let humpGeo = null;
   const group = new THREE.Group();
 
   // ---- fuselage ----
@@ -131,16 +132,17 @@ export function buildJetliner(spec, liv, tailLogo) {
   if (spec.hump) {                                                   // the upper deck of a jumbo
     const h = [], z0 = zS - L * 0.3, z1 = zS + noseLen * 0.42;
     for (let i = 0; i <= 10; i++) { const t = i / 10, e = Math.sin(Math.PI * Math.pow(t, 0.75)), r = R * (0.2 + 0.52 * Math.pow(e, 0.6)); h.push({ z: z0 + t * (z1 - z0), r, y: cy + R * 0.92 - r * 0.62 + R * 0.06 * e }); }
-    geos.push(loftTube(h, (z, s, c, i) => (i >= 7 && i <= 8 && s > 0.1 && s < 0.7 && Math.abs(c) > 0.1 ? GLASS : BODY), 24));
+    humpGeo = loftTube(h, (z, s, c, i) => (i >= 7 && i <= 8 && s > 0.1 && s < 0.7 && Math.abs(c) > 0.1 ? GLASS : BODY), 24);   // (its own mesh: it reaches down into the main deck, so the cabin hides it)
   }
 
   // ---- cabin windows and doors ----
   const sideX = (s) => R * Math.sqrt(1 - s * s), winY = cy + R * wy;
   const win0 = zA + 1.2, win1 = zS - 0.4;
   if (!spec.freighter) {
-    const pitch = spec.winPitch ?? 0.52, w = B(0.035, 0.34, 0.24);
-    for (let z = win0; z < win1; z += pitch) for (const sd of [-1, 1]) parts.push({ geo: w, color: GLASS, x: sd * (sideX(wy) + 0.004), y: winY, z, rz: sd * -Math.asin(wy) * 0.9 });
-    if (spec.hump) for (let z = zS - L * 0.2; z < zS + noseLen * 0.02; z += pitch) for (const sd of [-1, 1]) parts.push({ geo: w, color: GLASS, x: sd * R * 0.5, y: cy + R * 1.13, z, rz: sd * -0.5 });
+    // each window is one pane facing out (not a box): from inside the cabin (gfx/cabin.js) you look out through it
+    const pitch = spec.winPitch ?? 0.52, wq = [-1, 1].map((sd) => { const g = new THREE.PlaneGeometry(0.24, 0.34); g.rotateY(sd * HALF); return g; });
+    for (let z = win0; z < win1; z += pitch) for (const sd of [-1, 1]) parts.push({ geo: wq[(sd + 1) / 2], color: GLASS, x: sd * (sideX(wy) + 0.006), y: winY, z, rz: sd * -Math.asin(wy) * 0.9 });
+    if (spec.hump) for (let z = zS - L * 0.2; z < zS + noseLen * 0.02; z += pitch) for (const sd of [-1, 1]) parts.push({ geo: wq[(sd + 1) / 2], color: GLASS, x: sd * R * 0.5, y: cy + R * 1.13, z, rz: sd * -0.5 });
   }
   const doors = spec.doors ?? [zS - 1.2, zA + 2.4];
   const dh = Math.min(1.9, R * 0.95), dw = 0.86;
@@ -148,7 +150,7 @@ export function buildJetliner(spec, liv, tailLogo) {
     const x = sd * (sideX(0.12) + 0.012), y = cy + R * 0.12 - 0.05;
     parts.push({ geo: B(0.03, dh, 0.045), color: 0x6a6f77, x, y, z: dz - dw / 2 }, { geo: B(0.03, dh, 0.045), color: 0x6a6f77, x, y, z: dz + dw / 2 });
     parts.push({ geo: B(0.03, 0.045, dw), color: 0x6a6f77, x: x - sd * 0.06, y: y + dh / 2, z: dz }, { geo: B(0.03, 0.045, dw), color: 0x6a6f77, x: x + sd * 0.03, y: y - dh / 2, z: dz });
-    parts.push({ geo: B(0.035, 0.22, 0.16), color: GLASS, x: x + sd * 0.004, y: y + dh * 0.22, z: dz });
+    { const g = new THREE.PlaneGeometry(0.16, 0.22); g.rotateY(sd * HALF); parts.push({ geo: g, color: GLASS, x: x + sd * 0.02, y: y + dh * 0.22, z: dz }); }   // (a pane facing out: the open door seen from the cabin shows no box)
   }
   if (spec.freighter) { const dz = zS - 4.5, x = -(sideX(0.3) + 0.012); for (const [a, b, c, yy, zz] of [[0.04, 0.05, 3.4, cy + R * 0.72, dz], [0.04, 0.05, 3.4, cy - R * 0.1, dz], [0.04, R * 0.82, 0.05, cy + R * 0.31, dz - 1.7], [0.04, R * 0.82, 0.05, cy + R * 0.31, dz + 1.7]]) parts.push({ geo: B(a, b, c), color: 0x6a6f77, x, y: yy, z: zz }); }
 
@@ -156,7 +158,7 @@ export function buildJetliner(spec, liv, tailLogo) {
   const chord = spec.chord ?? L * 0.19, tipC = chord * (spec.taper ?? 0.26), half = span / 2;
   const sweep = Math.tan((spec.sweep ?? 27) * Math.PI / 180);
   const wingZ = spec.wingZ ?? (spec.rear ? -L * 0.02 : L * 0.045) + chord * 0.45;      // leading edge at the root
-  const high = !!spec.prop, wingY = high ? cy + R * 0.86 : cy - R * 0.52, dihedral = high ? 0.0 : 0.095;
+  const high = !!spec.prop, wingY = high ? cy + R * 1.02 : cy - R * 0.52, dihedral = high ? 0.0 : 0.095;
   const rootX = high ? 0 : R * 0.55;
   const tipLE = (sd) => [sd * half, wingY + (half - rootX) * dihedral, wingZ - (half - rootX) * sweep];
   for (const sd of [-1, 1]) {
@@ -164,7 +166,7 @@ export function buildJetliner(spec, liv, tailLogo) {
     if (!high && spec.winglet !== false) { const t = tipLE(sd); geos.push(tint(wingPanel(t, tipC, [t[0] + sd * tipC * 0.22, t[1] + tipC * 1.25, t[2] - tipC * 0.75], tipC * 0.42, 0.1, 0.08), TAILC)); }
   }
   if (!high) parts.push({ geo: B(R * 1.5, R * 0.5, chord * 1.15), color: BELLY, y: cy - R * 0.78, z: wingZ - chord * 0.5 });   // the fairing where the wings meet the body
-  else parts.push({ geo: B(R * 1.3, R * 0.3, chord * 0.9), color: BODY, y: cy + R * 0.9, z: wingZ - chord * 0.5 });
+  else parts.push({ geo: B(R * 1.3, R * 0.3, chord * 0.9), color: BODY, y: cy + R * 0.98, z: wingZ - chord * 0.5 });   // (the high wing sits on the cabin roof, clear of the headroom inside)
 
   // ---- engines ----
   const eR = spec.engR ?? R * 0.56, eLen = spec.engLen ?? eR * 3.3, pods = [];
@@ -178,7 +180,8 @@ export function buildJetliner(spec, liv, tailLogo) {
       const bl = [];
       for (let k = 0; k < 6; k++) { const b = B(0.2, 1.75, 0.05); b.translate(0, 0.95, 0); b.rotateY(0.5); b.rotateZ(k * Math.PI / 3); bl.push(tint(b, 0x1d1f23)); }
       const pm = new THREE.Mesh(mergeColored(bl), AIR_PAINT); pm.position.set(x, y, z + 0.85); pm.userData.spinProp = true; group.add(pm); props.push(pm);
-      parts.push({ geo: B(0.16, 2.2, 0.16), color: DARK, x, y: y - 1.3, z: z - 1.2 });                // the main gear folds out of the engine pod
+      const mrr = Math.max(0.46, R * 0.28), legH = y - 0.2 - mrr;
+      parts.push({ geo: B(0.16, legH, 0.16), color: DARK, x, y: (y - 0.2 + mrr) / 2, z: z - 1.2 });     // the main gear folds out of the engine pod
     }
   } else if (spec.rear) {
     for (const sd of [-1, 1]) { const x = sd * (R + eR * 0.95), y = cy + R * 0.42, z = zA + eLen * 0.5; enginePod(eR, eLen, BODY, geos, x, y, z); parts.push({ geo: B(eR * 0.9, 0.22, eLen * 0.55), color: BODY, x: sd * (R + eR * 0.2), y, z }); }
@@ -222,6 +225,7 @@ export function buildJetliner(spec, liv, tailLogo) {
   mesh.castShadow = true; mesh.receiveShadow = true;
   group.add(mesh);
   group.children.unshift(group.children.pop());                      // the body first (the lights are measured from it)
+  if (humpGeo) { const hm = new THREE.Mesh(humpGeo, AIR_PAINT); hm.castShadow = true; hm.receiveShadow = true; hm.name = 'hump'; group.add(hm); }
 
   // ---- the airline's name on the cabin, and its mark on the fin ----
   if (liv.name) {
@@ -241,6 +245,12 @@ export function buildJetliner(spec, liv, tailLogo) {
   group.userData.door = { z: doors[0], y: cy + R * 0.12 - dh / 2, side: R };
   group.userData.size = { L, R, span, cy, top: finTip[1] };
   group.userData.seat = { x: 0, y: cy + R * 0.5, z: L * 0.05 };      // where the camera looks while you ride (you are hidden inside)
+  // everything gfx/cabin.js needs to fit a walk-in cabin inside this body: the fuselage stations, doors, windows, wing box
+  group.userData.cabin = {
+    spec, L, R, cy, zS, zA, noseLen, tailLen, st, doors, dh, dw, winY, wy, win0, win1, winPitch: spec.winPitch ?? 0.52,
+    wingY, wingZ, chord, rootX, high, wingTop: wingY + 0.5 * (high ? 0.15 : 0.13) * chord,
+    body: BODY, cheat: CHEAT, tail: TAILC,
+  };
   return group;
 }
 
