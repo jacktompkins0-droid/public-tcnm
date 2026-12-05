@@ -44,7 +44,69 @@ const HELP = `(() => {
       await wait(300);
       T.renderer.render(T.scene, T.camera);
       const pl = T.player.group.position;
-      return { tris: T.renderer.info.render.triangles, calls: T.renderer.info.render.calls, night: +T.weatherFx.state.nightness.toFixed(2), standsAboveQuay: +(pl.y - p.top).toFixed(2) };
+      return { tris: T.renderer.info.render.triangles, calls: T.renderer.info.render.calls, night: +T.weatherFx.state.nightness.toFixed(2), standsAboveQuay: +(pl.y - p.top).toFixed(2), quayAboveSea: +(p.top - p.sea).toFixed(2) };
+    },
+    // the first group of one kind of animal: go there and look at it from dist metres, the camera h above its feet
+    async animal(kind, sky, dist, h, nth) {
+      const w = T.alaska.fx.wildlife;
+      if (!w) return { none: 'no wildlife' };
+      const G = w.groups.filter((g) => g.kind === kind && g.built && (g.built.list.length || g.built.fly.length))[nth || 0];
+      if (!G) return { none: kind };
+      window.__tcnmFreeze = false; window.__tcnmDt = 1 / 60;
+      T.weatherFx.setSky(sky || 'day');
+      const a0 = G.built.list[0];
+      await T.alaska.goTo(a0 && dist ? { x: a0.x + 5, z: a0.z + 5 } : { x: G.x, z: G.z });      // (beside the animal, so the ground under it is built)
+      for (let i = 0; i < 300; i++) { T.step(); if (i % 20 === 19) await wait(20); }
+      window.__tcnmFreeze = true;
+      let a = a0, up = 1.0;
+      if (!a) { const m = T.camera.matrix.clone(); G.built.wings.getMatrixAt(0, m); a = { x: m.elements[12], y: m.elements[13], z: m.elements[14], yaw: 0 }; up = 0; }
+      const ang = a.yaw + 0.95;
+      const fov = T.camera.fov;
+      if (dist) { const cx = a.x + Math.sin(ang) * dist, cz = a.z + Math.cos(ang) * dist; T.camera.position.set(cx, Math.max(a.y + h, up ? T.heightAt(cx, cz) + 1.3 : -1e9), cz); }      // (never from under the hillside)
+      else { T.camera.position.set(G.x, G.y + 3, G.z); T.camera.fov = 5; T.camera.updateProjectionMatrix(); }      // dist 0: from the railway, through a long lens
+      T.camera.lookAt(a.x, a.y + up, a.z);
+      T.camera.updateMatrixWorld(true); T.settleCull(); T.renderer.render(T.scene, T.camera);
+      await wait(300);
+      T.renderer.render(T.scene, T.camera);
+      T.camera.fov = fov; T.camera.updateProjectionMatrix();
+      const feet = G.built.list.map((q) => +(q.y - T.heightAt(q.x, q.z)).toFixed(2)), t1 = T.renderer.info.render.triangles;
+      T.player.group.visible = false; w.group.visible = false; T.renderer.render(T.scene, T.camera); const t0 = T.renderer.info.render.triangles;
+      w.group.visible = true; T.renderer.render(T.scene, T.camera); const t2 = T.renderer.info.render.triangles; T.player.group.visible = true;
+      return { kind, fromTrack: Math.round(Math.hypot(a.x - G.x, a.z - G.z)), animals: G.built.list.length + G.built.fly.length, feetAboveGround: feet, tris: t1, wildlifeTris: t2 - t0 };
+    },
+    // every train in ARR_TRAINS: build it, set it on the Alaska rails (the main line north of Anchorage, then the
+    // Whittier branch), run it 300 frames at 12 m/s and see that it moved and every car is still on the rails
+    async trains() {
+      if (!T.alaska.fx) await T.alaska.goTo('anchorage');
+      const fx = T.alaska.fx, M = await import('/src/alaska-stock.js'), { Train } = await import('/src/train.js'), out = [];
+      const P = T.camera.position.clone();
+      for (const def of M.ARR_TRAINS) {
+        const row = { id: def.id };
+        try {
+          const cars = def.make(), len = cars.reduce((n, c) => n + c.length + 1, -1);
+          row.cars = cars.length; row.length = +len.toFixed(1);
+          for (const [name, table, s0] of [['main', fx.tracks.lay.main, fx.tracks.S.anchorage + 700 + len], ['whittier', fx.tracks.lay.whittier, 420 + len]]) {
+            const tr = new Train('test ' + def.id, table, cars, s0, { maxSpeed: 18 });
+            tr.addToScene(T.scene); tr.place();
+            let worst = 0, bad = 0;
+            tr.v = 12;
+            for (let i = 0; i < 300; i++) tr.update(1 / 60);
+            for (const c of cars) { const g = c.group.position; if (!isFinite(g.x + g.y + g.z)) { bad++; continue; } table.posAt(table.closestS(g.x, g.z), P); worst = Math.max(worst, Math.hypot(P.x - g.x, P.z - g.z), Math.abs(P.y - g.y)); }
+            row[name] = { moved: +(tr.sFront - s0).toFixed(1), worstOffRail: +worst.toFixed(2), bad };
+            for (const c of cars) T.scene.remove(c.group);
+          }
+        } catch (e) { row.error = String(e && e.stack || e).slice(0, 300); }
+        out.push(row);
+      }
+      return out;
+    },
+    // the three trains the dispatcher runs: let two and a half minutes pass and say where each is
+    async dispatcher() {
+      const ops = T.alaska.fx.ops, before = ops.rows().map((r) => ({ id: r.id, where: r.where, s: Math.round(r.s) }));
+      window.__tcnmFreeze = false; window.__tcnmDt = 0.25;
+      for (let i = 0; i < 600; i++) { T.step(); if (i % 40 === 39) await wait(10); }
+      window.__tcnmDt = 1 / 60;
+      return { before, after: ops.rows().map((r) => ({ id: r.id, where: r.where, moving: r.moving, s: Math.round(r.s), v: +r.v.toFixed(1) })), lengths: [...ops.units].map((u) => [u.id, +u.train.length.toFixed(1)]), errors: ops.errors, ships: Object.keys(ops.ships).filter((k) => ops.ships[k]) };
     },
     // every built town: how near its solid things and its slabs come to any Alaska track, which solid things overlap, what floats
     check() {
@@ -105,7 +167,8 @@ const NIGHT_VIEWS = new Set(['anchorage-depot-platform', 'anchorage-depot-street
 // [name, port, the spot to go to, camera [along, out, height above the quay], target]
 const PORT_VIEWS = [
   ['seward-port-from-the-water', 'seward', 'Seward dock', [-95, 150, 26], [0, 74, 8]],
-  ['seward-port-quay-and-ship', 'seward', 'Seward dock', [-70, 62, 5], [10, 76, 9]],
+  ['seward-port-quay-and-ship', 'seward', 'Seward dock', [-84, 70, 4], [10, 77, 6]],
+  ['seward-port-wharf-piles', 'seward', 'Seward dock', [-128, 84, 1.5], [-60, 76, -1]],
   ['seward-port-dock-tracks', 'seward', 'Seward dock', [-60, -2, 9], [10, 30, 3]],
   ['whittier-port-from-the-water', 'whittier', 'Whittier dock', [-100, 150, 28], [-10, 60, 10]],
   ['whittier-port-and-begich-towers', 'whittier', 'Whittier dock', [70, 60, 14], [-30, -30, 14]],
@@ -122,6 +185,19 @@ for (const [name, id, spot, cam, tgt] of PORT_VIEWS) {
   if (only && !only.includes(id + '-port')) continue;
   steps.push({ name, js: `window.__ak.port('${id}', '${spot}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'day')`, shot: name + '.png', wait: 400 });
   if (night && PORT_NIGHT.has(name)) steps.push({ name: name + '-night', js: `window.__ak.port('${id}', '${spot}', ${JSON.stringify(cam)}, ${JSON.stringify(tgt)}, 'night', 120)`, shot: name + '-night.png', wait: 400 });
+}
+if (!only || only.includes('trains')) {
+  steps.push({ name: 'arr-trains-build-and-run', js: `window.__ak.trains()` });
+  steps.push({ name: 'dispatcher-150s', js: `window.__ak.dispatcher()` });
+  // arriving by the menu: the player's own camera, untouched
+  steps.push({ name: 'anchorage-arrival-own-camera', js: `(async () => { window.__tcnmFreeze = false; window.TCNM.weatherFx.setSky('day'); await window.TCNM.alaska.goTo('anchorage'); for (let i = 0; i < 180; i++) window.TCNM.step(); const p = window.TCNM.player.group.position, c = window.TCNM.camera.position; return { player: [p.x, p.y, p.z].map(Math.round), camera: [c.x, c.y, c.z].map(Math.round) }; })()`, shot: 'anchorage-arrival-own-camera.png', wait: 400 });
+}
+const wild = !only || only.includes('wildlife');
+if (wild) {
+  steps.push({ name: 'wildlife-build-all', js: `JSON.stringify(window.TCNM.alaska.fx.wildlife ? window.TCNM.alaska.fx.wildlife.buildNow() : 'no wildlife')` });
+  for (const [kind, dist, h, nth] of [['moose', 9, 1.6, 0], ['moose', 12, 1.8, 2], ['bear', 7, 1.3, 0], ['caribou', 16, 2.2, 0], ['sheep', 9, 1.2, 0], ['sheep', 14, 1.6, 1], ['eagle', 7, 1.5, 0]])
+    steps.push({ name: `wildlife-${kind}${nth ? '-' + nth : ''}`, js: `window.__ak.animal('${kind}', 'day', ${dist}, ${h}, ${nth})`, shot: `wildlife-${kind}${nth ? '-' + nth : ''}.png`, wait: 400 });
+  if (night) steps.push({ name: 'northern-lights-fairbanks', js: `window.__ak.view('fairbanks', [0, -9, 6], [400, -9, 190], 'night', 120).then((r) => ({ ...r, wild: window.TCNM.alaska.fx.wildlife.stats() }))`, shot: 'northern-lights-fairbanks.png', wait: 400 });
 }
 if (checks) {
   steps.push({ name: 'checks', js: `JSON.stringify(window.__ak.check())` });
