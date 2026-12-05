@@ -118,13 +118,13 @@ export function checkRandom(root, files, allow = []) {
   return out;
 }
 
-// Owner's rule: no snakes anywhere in the game.
+// Owner's rule: no snakes anywhere in the game. (The station Rattlesnake Flats keeps its name: Michael's call, 5 Dec 2026.)
 export function checkSnakes(root, files) {
   const out = [];
   for (const f of files) {
     const raw = fs.readFileSync(f, 'utf8');
     raw.split('\n').forEach((l, i) => {
-      if (/\b(snakes?|rattlesnakes?|serpents?|cobras?|pythons?|vipers?)\b/i.test(l) && !/no snakes?|never a snake|bugbot-ok:\s*snake/i.test(l)) out.push({ check: 'snakes', file: path.relative(root, f), line: i + 1, level: 'warn', msg: 'mentions a snake: ' + l.trim().slice(0, 100) });
+      if (/\b(snakes?|rattlesnakes?|serpents?|cobras?|pythons?|vipers?)\b/i.test(l) && !/no snakes?|never a snake|Rattlesnake Flats|bugbot-ok:\s*snake/i.test(l)) out.push({ check: 'snakes', file: path.relative(root, f), line: i + 1, level: 'warn', msg: 'mentions a snake: ' + l.trim().slice(0, 100) });
     });
   }
   return out;

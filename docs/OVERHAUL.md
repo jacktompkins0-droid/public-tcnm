@@ -2931,3 +2931,27 @@ Michael chose five levels and to build it on Shadow Key, the existing spy island
 - **Known:** the Gadget Lab is dim inside (no lamp, to avoid an extra light in every shader; it has emissive ceiling
   panels); bad guys walk through the crates (only level 5's containers are solid); there is no getaway car or chase
   in a vehicle yet; the phone missions list is another thread's (it was told about `status()` and `tcnm:agent`).
+
+## Bug bot and a bug hunt over main (5 Dec 2026, branch claude/project-thread-63yt3x)
+
+Michael: "make a bot to check for bugs in the current code". Closed out early on his word ("no new features"), so only
+safe fixes went in.
+
+- **The bot:** `node dev/bugbot.mjs` (add `--overlap` for the overlap check, `--quick` for no browser, `--only <place>`).
+  It writes `dev/bugbot/report.md` and exits 1 on a bug. Checks: every `src` file parses; every import names a real file
+  and a real export (catches half-merged PRs); no name declared twice in a file; the owner's rules (snakes, seeded
+  random); saves read but never written or the other way; keys and element ids used by more than one file; every node
+  test in `dev/test-*.mjs`; then the game in headless Chrome (`dev/bugbot/smoke.js` through `dev/peek.mjs`): every
+  place in the G teleport menu (110), every phone app, the walking keys, buying a shop item, saves parse, all 313 roster
+  trains build, a game minute of frames, with any page error or console.error counted as a bug.
+- **Found on main (b01af9b) and fixed:** the How to play pages opened on every load, though "Start" saves
+  `tcnm_howto` (nothing read it back). Now they open on the first visit only; the How to play button still opens them.
+  A comment that called a street light "cobra-head" now says "curved-arm" (no snakes rule).
+- **Found, all fine:** all 10 node tests pass; every import resolves; no page errors at any of the 110 places; every
+  train builds.
+- **Found, not changed:** the station "Rattlesnake Flats" keeps its name (Michael decided; the bot allows it). 135 `Math.random()` calls remain in older files
+  (wildlife, nightlife, weather, fireworks, smoke, spy missions, mini-games, main.js flights and snack machines); they
+  are effects and game luck, not layout, so the world still loads the same; the bot lists them as warnings.
+  `src/multiplayer.js` must keep its real random (room codes, player ids). Keys E, W, S, X and others are read in several
+  files; each is guarded by its own mode, listed as warnings.
+- **Not tested:** multiplayer rooms with two players, touch controls, a real graphics card.
