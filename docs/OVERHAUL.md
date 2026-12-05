@@ -2307,8 +2307,7 @@ plane and overlap.
   2 cm up (was 2 mm). Whittier tank farm: blue band and rings 7 / 5 cm out from the tank (were 2 / 1.2 cm). Gantry
   crane (`gfx/crane.js`): trolley rail top 10 cm under the top beams (was 2 cm). `gfx/shed.js` windows: glass 4 cm
   proud of the frame, mullions in front of it.
-- **Sea** (`alaska-terrain.js`): `polygonOffset` on the sea so the land wins where the beach meets it at a low angle
-  (the shoreline flickered along its whole length from afar).
 - **Left as they are**: faces hidden inside a solid or underneath (roof tops under a roof slab, fan undersides) that
-  the scan also lists; neighbouring tracks' ballast beds overlap where they run side by side (very nearly the same
+  the scan also lists; the sea's "flicker" in the pictures is its moving waves (the sea bed is 8 m under it, far
+  too deep to fight; a `polygonOffset` on the sea was tried and made it worse, so it was taken out again); neighbouring tracks' ballast beds overlap where they run side by side (very nearly the same
   colour, shared track code); thin rails and ties shimmer far off (that is aliasing, not z-fighting).
