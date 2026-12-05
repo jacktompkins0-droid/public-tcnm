@@ -233,7 +233,7 @@
       check(dt);
       ran += dt;
     }
-    return { ran: Math.round(ran * 10) / 10, ms: Math.round(performance.now() - t0), now: now(), phase: ops.phase, day: ops.dayNo };
+    return { ran: Math.round(ran * 10) / 10, ms: Math.round(performance.now() - t0), now: now(), phase: ops.phase, day: ops.dayNo, heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null };
   };
   // draw frames for real (for a picture, and so the culler and the level-of-detail settle as they do in play)
   // still = true: for a picture. The railroad is held where it is and the sky is set to day while the frames are

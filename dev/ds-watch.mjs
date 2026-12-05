@@ -47,6 +47,17 @@ try {
   chrome = await launchChrome({ width: opt.width, height: opt.height, headless: !opt.headful, debugPort: opt.debugPort });
   const page = await chrome.newPage();
   await page.send('Page.enable'); await page.send('Runtime.enable');
+  // A page that dies (out of memory, say) never answers: say so and stop, instead of waiting for ever.
+  let died = null;
+  await page.send('Inspector.enable').catch(() => {});
+  page.on('Inspector.targetCrashed', () => { died = 'the page crashed'; });
+  const rawEval = page.eval.bind(page);
+  page.eval = (expr, o = {}) => new Promise((res, rej) => {
+    const limit = (o.timeout || 60000) + 30000;
+    const t = setInterval(() => { if (died) { clearInterval(t); clearTimeout(k); rej(new Error(died)); } }, 500);
+    const k = setTimeout(() => { clearInterval(t); rej(new Error(`the page did not answer in ${limit / 1000} s`)); }, limit);
+    rawEval(expr, o).then((v) => { clearInterval(t); clearTimeout(k); res(v); }, (e) => { clearInterval(t); clearTimeout(k); rej(e); });
+  });
   await page.send('Emulation.setDeviceMetricsOverride', { width: opt.width, height: opt.height, deviceScaleFactor: 1, mobile: false });
   page.on('Runtime.exceptionThrown', (p) => result.loadConsole.push('EXCEPTION ' + (p.exceptionDetails.exception?.description || p.exceptionDetails.text).slice(0, 400)));
   page.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'warning') result.loadConsole.push(p.type + ' ' + p.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 400)); });
@@ -91,7 +102,7 @@ try {
       while (left > 0.05) {
         const r = await page.eval(`DSW.advance(${left}, ${opt.dt}, 6000)`, { timeout: 120000 });
         left -= r.ran;
-        if (Date.now() - last > 30000) { last = Date.now(); log(`  … ${Math.round(+val - left)} of ${val} s, D&S clock ${r.now}, ${r.phase}, day ${r.day}, so far ${JSON.stringify(await page.eval('DSW.summary()'))}`); }
+        if (Date.now() - last > 30000) { last = Date.now(); log(`  … ${Math.round(+val - left)} of ${val} s, D&S clock ${r.now}, ${r.phase}, day ${r.day}, heap ${r.heapMB} MB, so far ${JSON.stringify(await page.eval('DSW.summary()'))}`); }
       }
       res = { ran: +val, wallSeconds: Math.round((Date.now() - w0) / 1000), summary: await page.eval('DSW.summary()') };
     } else if (cmd === 'until') {
