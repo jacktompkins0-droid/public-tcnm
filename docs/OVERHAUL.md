@@ -2775,38 +2775,6 @@ your homes.
   F1 ART GALLERY, SIXTH STREET MUSIC and BLUEBONNET FLOWERS.
 - **Not tested:** frame rate on a real graphics card with several insides built at once; every one of the 209 shops walked
   into (only the ones above); the night look of the fronts.
-<<<<<<< HEAD
-## Walmart Houston, Target Austin, die-casts, monster truck stand, gingerbread kits (5 Dec 2026)
-
-- **Asked (Michael, from Jack):** a Walmart with lots of things in Houston and a Target in Austin; ship and GT3
-  die-casts at both and online; monster truck die-casts at the monster truck show and Walmart; gingerbread house
-  and train kits at Target that you build at home, E for each step, then pick 1 of 6 decorations.
-- **src/bigbox.js:** one shared big-box builder (`buildBigBoxStores`). Walmart Supercenter at x 2594..2642,
-  z 1277..1335 (front east, car park to x 2694); Target at x 1800..1842, z 196..268 (front west, car park from
-  x 1748), each on its own levelled lot (route.js FIELD_LEVELS 'walmart', 'target'). Car park with bays, lamps,
-  cart corrals and parked cars; glass vestibules; numbered aisles with department banners; coolers; a bikes and
-  TVs platform; checkout lanes (Walmart 7, Target 12) that pay with Apple Pay; customer service; Starbucks at
-  Target. Products are baked into one mesh per material and filled only within 260 m (shown within 190 m).
-  Hook `TCNM.bigBoxFx` (byId.walmart/target: facings(), lanes; near(x, z); checkClear()).
-- **src/bigboxgoods.js:** what they sell, through `extendShop` (stores 'walmart_houston', 'target_austin'): about
-  670 facings each of real-brand groceries, snacks, toys, LEGO, electronics, sports, clothes, home and school,
-  Target's Holiday aisle; 18 ship die-casts, 14 GT3 die-casts, 11 monster trucks (1:24, and 1:64 for the Monster
-  Jam ones). One 4096 label atlas for all the boxes. `ONLINE_DIECASTS` goes into the Four Seasons Orders app
-  (fourseasons.js `addOnlineItems`), charged as Walmart.com or Target.com and delivered to the mail room.
-- **src/monsterstand.js:** Monster Truck Merch stand just outside the arena's ring railway (x 2930..2942,
-  z 1170..1178, open to the north): the 11 trucks, tees, a cap, foam finger, ear defenders.
-- **src/gingerbread.js:** Target's Gingerbread House Kit and Train Kit. At any home with display shelves, E starts
-  the build (the kit is used up), E for each of 8 steps, then 1-6 picks Candy Canes, Gumdrops, Snowy Icing,
-  Peppermints, Rainbow Sprinkles or Fairy Lights. The finished house or train (`ginger_<kind>_<deco>`) goes to the
-  backpack and onto the shelves like anything else. Progress saved in localStorage `tcnm_ginger`; Esc stops and
-  keeps your place. Hook `TCNM.gingerFx`.
-- **Tested headless:** bought the house kit at Target with E, paid at a lane with Apple Pay, built it at Jack's
-  Collection, picked Snowy Icing, unpacked it onto the shelves; ordered a Porsche 911 GT3 R 1:18 online (in the
-  Orders list). Pictures of both stores and the stand. `node dev/overlap-check.mjs`: 0 solids, rails, roads,
-  airports, page errors.
-- **Not tested:** frame rate on a real graphics card inside the stores; the 1:64 trucks' look up close; walking
-  the full car park by hand.
-=======
 ## COTA: walk-in back of the team garages, a livelier paddock street (5 Dec 2026, branch claude/project-thread-wsk2gh)
 
 The owner asked to "go to the back of the garages and see the data people and the cars, and make the entire paddock
@@ -2852,4 +2820,33 @@ feel better". New file `src/cotagarages.js` (called from `cotapaddock.js`, which
   walking people or the drivers (they pass through it).
 - **Known:** the merged people are the low-poly crowd style, so up close they are plain; the garages are wide (43.6 m
   each, 11 teams over 480 m), so the bays have open floor between them.
->>>>>>> origin/main
+## Walmart Houston, Target Austin, die-casts, monster truck stand, gingerbread kits (5 Dec 2026)
+
+- **Asked (Michael, from Jack):** a Walmart with lots of things in Houston and a Target in Austin; ship and GT3
+  die-casts at both and online; monster truck die-casts at the monster truck show and Walmart; gingerbread house
+  and train kits at Target that you build at home, E for each step, then pick 1 of 6 decorations.
+- **src/bigbox.js:** one shared big-box builder (`buildBigBoxStores`). Walmart Supercenter at x 2594..2642,
+  z 1277..1335 (front east, car park to x 2694); Target at x 1800..1842, z 196..268 (front west, car park from
+  x 1748), each on its own levelled lot (route.js FIELD_LEVELS 'walmart', 'target'). Car park with bays, lamps,
+  cart corrals and parked cars; glass vestibules; numbered aisles with department banners; coolers; a bikes and
+  TVs platform; checkout lanes (Walmart 7, Target 12) that pay with Apple Pay; customer service; Starbucks at
+  Target. Products are baked into one mesh per material and filled only within 260 m (shown within 190 m).
+  Hook `TCNM.bigBoxFx` (byId.walmart/target: facings(), lanes; near(x, z); checkClear()).
+- **src/bigboxgoods.js:** what they sell, through `extendShop` (stores 'walmart_houston', 'target_austin'): about
+  670 facings each of real-brand groceries, snacks, toys, LEGO, electronics, sports, clothes, home and school,
+  Target's Holiday aisle; 18 ship die-casts, 14 GT3 die-casts, 11 monster trucks (1:24, and 1:64 for the Monster
+  Jam ones). One 4096 label atlas for all the boxes. `ONLINE_DIECASTS` goes into the Four Seasons Orders app
+  (fourseasons.js `addOnlineItems`), charged as Walmart.com or Target.com and delivered to the mail room.
+- **src/monsterstand.js:** Monster Truck Merch stand just outside the arena's ring railway (x 2930..2942,
+  z 1170..1178, open to the north): the 11 trucks, tees, a cap, foam finger, ear defenders.
+- **src/gingerbread.js:** Target's Gingerbread House Kit and Train Kit. At any home with display shelves, E starts
+  the build (the kit is used up), E for each of 8 steps, then 1-6 picks Candy Canes, Gumdrops, Snowy Icing,
+  Peppermints, Rainbow Sprinkles or Fairy Lights. The finished house or train (`ginger_<kind>_<deco>`) goes to the
+  backpack and onto the shelves like anything else. Progress saved in localStorage `tcnm_ginger`; Esc stops and
+  keeps your place. Hook `TCNM.gingerFx`.
+- **Tested headless:** bought the house kit at Target with E, paid at a lane with Apple Pay, built it at Jack's
+  Collection, picked Snowy Icing, unpacked it onto the shelves; ordered a Porsche 911 GT3 R 1:18 online (in the
+  Orders list). Pictures of both stores and the stand. `node dev/overlap-check.mjs`: 0 solids, rails, roads,
+  airports, page errors.
+- **Not tested:** frame rate on a real graphics card inside the stores; the 1:64 trucks' look up close; walking
+  the full car park by hand.
