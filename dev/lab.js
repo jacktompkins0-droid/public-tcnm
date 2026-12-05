@@ -99,6 +99,8 @@ if (m === 'human') {
   }
 } else if (m === 'train') {
   const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'christmas', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  // mod=<file,file> adds more modules from src/ to look for builders in (e.g. mod=alaska-stock)
+  if (Q.get('mod')) mods.push(...await Promise.all(Q.get('mod').split(',').map((n) => import(`../src/${n}.js`))));
   const names = (Q.get('k') || 'buildGenesis').split(',');
   let x = 0;
   const built = [];
