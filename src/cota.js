@@ -20,6 +20,8 @@ import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
+import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
+import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -216,9 +218,11 @@ export function buildCota(scene) {
 
   // ---- round the lap (cotacircuit.js): fences, footbridges, more grandstands, the Observation Tower ----
   const extras = buildCircuitExtras(group, { track, pit: PIT, A, trackY, YAW, crowdParts, mainStand, garage: { a0: G0, a1: G1 },
+    pit2: SUPPORT_PIT_BASE, garage2: { s0: SUPPORT_PIT_BASE.g0, s1: SUPPORT_BAYS.g1 },        // the support pit lane and garages on the back straight (cotasupport.js)
     tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) } });
   extras.footbridge(96, 38, 46, 'PADDOCK  ·  CIRCUIT OF THE AMERICAS');      // the main one: grandstand side to the paddock
-  for (const s of [1320, 3660, 5050, 5750, 8240]) extras.footbridge(s, 37, 37);
+  for (const s of [1320, 3660, 5750, 8240]) extras.footbridge(s, 37, 37);
+  extras.footbridge(5050, 48, 37, 'SUPPORT PADDOCK  ·  GT3  ·  LE MANS');       // (over the support pit lane too: its outside stairs land past the pit fence)
   extras.grandstand('TURN 1 GRANDSTAND', 560, 0, 120, 24);
   extras.grandstand('TURN 12 GRANDSTAND', 6560, 0, 100, 18);
   extras.grandstand('TURN 15 GRANDSTAND', 7650, 0, 90, 16);
@@ -407,6 +411,10 @@ export function buildCota(scene) {
     laps: LAPS, pit: PIT, seed: 2026, gridWait: 25, cooldown: 80, scheduled: true,
     onEvent: (text, kind) => { for (const f of listeners) f(text, kind); },
   });
+  // the support series (F3, F2, GT3, Le Mans): their own races, pit lane, garages and paddocks on the back straight
+  const supportRaces = makeSupportRaces({ L, at: (s) => { track.posAt(s, _a); track.tanAt(s, _t); return { x: _a.x, y: _a.y, z: _a.z, tx: _t.x, tz: _t.z }; } },
+    (text, kind, id) => { for (const f of listeners) f(text, kind, id); });
+  const support = buildCotaSupport(group, { track, races: supportRaces });
   // the weekend runs on the game's clock (cotaweekend.js): Friday practice, Saturday qualifying, Sunday the race.
   // Until main.js hands over the clock (setClock) the race runs on by itself, a weekend a day of nothing but racing.
   const dayStore = { get() { try { return parseInt(localStorage.getItem('tcnm_cota_day'), 10); } catch (e) { return null; } }, set(n) { try { localStorage.setItem('tcnm_cota_day', String(n)); } catch (e) { /* no storage */ } } };
@@ -519,9 +527,13 @@ export function buildCota(scene) {
     get weekend() { return weekend; }, headline,
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
-    setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore }); },
-    update(dt, near = true) {
+    setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
+    support,
+    // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
+    live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
+    update(dt, near = true, cam = null) {
       if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
+      support.update(dt, cam || support.center, weekend);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       race.cars.forEach((c, k) => {
         const b = bodies[k], vis = !c.gone;

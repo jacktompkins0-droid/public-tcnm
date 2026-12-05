@@ -1022,9 +1022,10 @@ function cotaBoard(show) {
   cotaBoardEl.style.display = 'block';
   if ((cotaBoardT -= 1 / 60) > 0) return;
   cotaBoardT = 0.25;
-  const R = cotaFx.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
+  const live = cotaFx.live ? cotaFx.live() : { race: cotaFx.race, headline: cotaFx.headline() };
+  const R = live.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
   const q = R.isTimed() || R.state === 'togrid' || R.state === 'idle';
-  const hl = cotaFx.headline(), W = cotaFx.weekend;
+  const hl = live.headline, W = cotaFx.weekend;
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
   let html = `<div class="h"><span>🏁 ${hl.title.replace(/^COTA /, '')}</span><span>${hl.status}</span></div>`;
   if (W && R.state === 'idle') html += `<div class="e">${W.dayName} ${W.fmtHour(W.hour)}. ${W.drivers === 'circuit' ? 'The drivers are in the paddock.' : W.drivers === 'hotel' ? 'The drivers are at the Four Seasons in Austin.' : 'The drivers are on the road with their police escort.'}</div>`;
@@ -9710,6 +9711,7 @@ function teleportCoords() {
   tryPut('Austin Amtrak', () => amtrakFx.spawn);
   tryPut('Austin–Bergstrom (NY flights)', () => bigAirportsFx.byId.hub_austin.terminalFront);
   tryPut('Circuit of the Americas', () => cotaFx.spawn);
+  tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
   tryPut('Tesla Roadster', () => ({ x: 1372, z: 408 }));
   tryPut('Cybertruck', () => ({ x: 1410, z: 378 }));
@@ -11672,7 +11674,7 @@ function frame() {
   if (nearPlaces(attractionsFx)) attractionsFx.update(dt);
   {
     const nearCota = nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800);
-    cotaFx.update(dt, nearCota);
+    cotaFx.update(dt, nearCota, camera.position);
     if (cotaFx.paddock) {                                          // the paddock: its gate, TVs and effects, and security for anyone inside without a pass
       player.worldPos(_pw);
       cotaFx.paddock.update(dt, nearCota, _pw.x, _pw.z);
