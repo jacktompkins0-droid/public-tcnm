@@ -1270,3 +1270,27 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## v58: walk-around aeroplanes (cabins, business class, the front toilet, walking down the jet bridge)
+
+- **Built:** every airliner type has a cabin you walk about in, made from the outside's own numbers (windows line up
+  with the outside ones; the lining has real holes for windows and doors). Seat layout by width: 2-2 turboprop, 3-3,
+  2-3-2, 3-3-3, 3-4-3, with business (1-2-1 or 2-2-2) at the front behind a curtain; seated passengers with faces,
+  cabin crew at the doors, bins with row numbers, reading lights, galleys, EXIT signs. Freighters have cargo pallets.
+  The front toilet (right side) opens while parked: toilet, sink, mirror, F flushes; in flight the seat-belt sign
+  keeps it shut. C sits down / stands (you are buckled in below 120 m). Business class is the reward for three flights.
+- **Jet bridges** are now hollow and walkable: fixed tunnel, rotunda, telescoping tunnel and a cab that drives to the
+  height of each aeroplane's own door sill (they were all one height). You board by walking down the bridge into the
+  door; the ticket, bag and security checks are made at the door and turn you back if one is missing. When you land
+  you stand up, walk out of the front door and are on the bridge at the gate.
+- **Tested (headless, pictures):** San Antonio gate 1 to Telluride in a turboprop: walk in, sit, take off, stand at
+  cruise, auto-seated for landing, held at the gate, walk out onto the docked bridge. Lab close-ups of all seven types.
+- **Fixed while testing:** sky through the ceiling near the door of small cabins (standing eye was above the curved
+  lining; the eye now stays 0.24 m under it), heads that looked like empty bowls from behind (open hair cap replaced
+  by a closed shell), the seated eye lower than the other passengers' (1.16 → 1.22 m), the view turning sideways
+  when you sit, crew standing in the toilet corridor, the bridge cab's last walk step above its floor, a stowed tray
+  table sticking out flat.
+- **Not tested:** a Jumbo or Widebody cabin in the game (lab only); night; by hand on a phone; the bridge door is not
+  drawn open on the bridge side; bridge walls use a 2.0 m `botY` so you can still walk on the apron under them.
+- **Known:** cabins are 50k–350k triangles (built only while you are aboard); you can walk into a freighter.
+

@@ -97,7 +97,7 @@ export function cabinPlan(c, opts = {}) {
   const zFront = zS + noseLen * 0.22, zRear = Math.min(zA + 0.6, door1 - 1.7);
   const hwF = hwAt(0, 0.05);
   const P = { floorY, zFront, zRear, door0, door1, hwF, hwAt, rl, yc, solids: [], seats: [], rows: [], freighter: !!c.spec.freighter, R, dw, dh };
-  P.eyeStand = 1.62; P.eyeSit = 1.16;
+  P.eyeStand = 1.62; P.eyeSit = 1.22;
   const solid = (x0, x1, z0, z1, tag) => P.solids.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), tag });
 
   // the front: toilet (right, -x), galley (left, +x) against the flight-deck bulkhead, the cross-aisle at the door
@@ -247,7 +247,7 @@ function seatParts(parts, s, P, colors) {
     parts.push({ geo: B(cw - 0.02, 0.66, 0.035), color: SHELL, x, y: f + 0.79, z: z0 - 0.01, rx: -0.2 });                       // its shell
     parts.push({ geo: B(cw - 0.06, 0.2, 0.012), color: colors.cover, x, y: f + 1.03, z: z0 + 0.06, rx: -0.2 });               // headrest cover
     parts.push({ geo: B(0.2, 0.13, 0.012), color: 0x121821, x, y: f + 0.92, z: z0 - 0.06, rx: -0.2 });                         // the screen in the back of it
-    parts.push({ geo: B(cw - 0.1, 0.02, 0.24), color: SHELL, x, y: f + 0.7, z: z0 - 0.17, rx: -0.2 });                         // tray table, stowed (seen edge on)
+    parts.push({ geo: B(cw - 0.12, 0.22, 0.02), color: SHELL, x, y: f + 0.66, z: z0 - 0.04, rx: -0.2 });                        // tray table, stowed flat against the seat back
     for (const o of [-1, 1]) parts.push({ geo: B(0.05, 0.05, 0.4), color: 0x4a4f57, x: x + o * (w / 2 - 0.018), y: f + 0.6, z: z0 + 0.26 }, { geo: B(0.035, 0.24, 0.05), color: FRAME, x: x + o * (w / 2 - 0.018), y: f + 0.46, z: z0 + 0.1 });
   } else {
     // a wide business seat in a shell with side consoles
@@ -293,7 +293,7 @@ function personParts(parts, s, P, r) {
   parts.push({ geo: CY(0.05, 0.055, 0.12, 7), color: skin, x, y: hy - 0.15, z: hzz });
   parts.push({ geo: SP(0.11, 10, 7), color: skin, x, y: hy, z: hzz, sx: 0.92, sy: 1.1 });
   faceParts(parts, x, hy, hzz + 0.1, skin);
-  parts.push({ geo: new THREE.SphereGeometry(0.118, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), color: hair, x, y: hy + 0.015, z: hzz - 0.012, rx: -0.35 });
+  parts.push({ geo: SP(0.112, 10, 7), color: hair, x, y: hy + 0.03, z: hzz - 0.035 });   // hair: a closed shell over the top and back, the face stays clear (an open cap looked like a bowl from behind)
   if (r() < 0.35) parts.push({ geo: CY(0.085, 0.07, 0.28, 7), color: hair, x, y: hy - 0.14, z: hzz - 0.075, sz: 0.6 });               // long hair
 }
 // a cabin attendant standing (facing dir: +1 toward the nose, -1 aft)
@@ -308,7 +308,7 @@ function crewParts(parts, x, z, dir, P, colors) {
   parts.push({ geo: SP(0.11, 12, 9), color: skin, x, y: f + 1.62, z, sx: 0.92, sy: 1.1 });
   if (dir > 0) faceParts(parts, x, f + 1.62, z + 0.1, skin);
   else { const fp = []; faceParts(fp, 0, 0, 0.1, skin); for (const q of fp) parts.push({ ...q, x: x + q.x, y: f + 1.62 + q.y, z: z - q.z, ry: Math.PI }); }
-  parts.push({ geo: new THREE.SphereGeometry(0.118, 9, 4, 0, Math.PI * 2, 0, Math.PI * 0.55), color: 0x2a1d14, x, y: f + 1.635, z: z - dir * 0.012, rx: -dir * 0.35 });
+  parts.push({ geo: SP(0.112, 9, 7), color: 0x2a1d14, x, y: f + 1.65, z: z - dir * 0.035 });
   parts.push({ geo: SP(0.07, 6, 5), color: 0x2a1d14, x, y: f + 1.6, z: z - dir * 0.12 });                                              // bun
 }
 
@@ -501,7 +501,7 @@ export function buildCabin(c, opts = {}) {
   // EXIT signs over every door
   for (const dz of [door0, door1]) for (const sd of [-1, 1]) texts.push({ cell: 62, w: 0.24, h: 0.12, x: sd * (P.hwAt(dz, c.dh + 0.12) - 0.04), y: f + c.dh + 0.14, z: dz, ry: -sd * HALF });
   // ceiling lights down the middle of the front entry
-  lamp(0.5, 0.012, 0.5, 0xfff6e4, 0, P.yc(door0) + P.rl(door0) - 0.07, door0);
+  lamp(0.3, 0.012, 0.3, 0xfff6e4, 0, P.yc(door0) + P.rl(door0) - 0.07, door0);
   // the crew: one by the front galley, one at the back
   crewParts(parts, -(hwF - 0.42), door0 + 0.05, -1, P, colors);                                       // (by the door opposite, out of the way)
   crewParts(parts, -0.3, P.rearGalley.z1 + 0.35, 1, P, colors);

@@ -152,8 +152,11 @@ export function createPlaneCabin({ toast }) {
   // eyes in the aeroplane's frame: standing in the aisle, or sitting in the seat
   function eye(out) {
     const P = S.P;
-    if (S.seated) return out.set(S.seated.x, P.floorY + (S.seated.cls === 'business' ? 1.2 : 1.16), S.seated.z0 + (S.seated.cls === 'business' ? 0.3 : 0.24));
-    return out.set(S.x, P.floorY + P.eyeStand + Math.sin(S.bob) * 0.012, S.z);
+    if (S.seated) return out.set(S.seated.x, P.floorY + (S.seated.cls === 'business' ? 1.26 : 1.22), S.seated.z0 + (S.seated.cls === 'business' ? 0.3 : 0.24));
+    // keep the head under the curved lining: small cabins (turboprops) have under 1.9 m of headroom off-centre
+    const r = P.rl(S.z), roof = P.yc(S.z) + Math.sqrt(Math.max(0, r * r - S.x * S.x));
+    const y = Math.min(P.floorY + P.eyeStand, roof - 0.24);
+    return out.set(S.x, y + Math.sin(S.bob) * 0.012, S.z);
   }
   function flush() {
     if (!S.f || !inLav()) return false;

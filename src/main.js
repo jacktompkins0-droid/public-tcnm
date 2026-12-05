@@ -7060,7 +7060,7 @@ const touchUI = initTouchUI();
 // --- input ---------------------------------------------------------------------
 const keys = new Set();
 let mode = 'walk';            // walk | ride | drive | car | cabin (inside an airliner)
-let cabinBase = null;         // the airliner's heading last frame (the first-person view turns with it)
+let cabinBase = null, cabinWasSeated = false;         // the airliner's heading last frame (the first-person view turns with it)
 let driveCam = 'chase';       // chase | cab
 // currentPad declared earlier (near refreshMenus) so boot-time menu refresh is safe
 
@@ -11575,6 +11575,8 @@ function frame() {
     const g = planeCabin.plane.plane, base = g.rotation.y;
     if (cabinBase != null) { let d = base - cabinBase; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; rig.yaw += d; }
     else { rig.yaw = base + (planeCabin.seated ? Math.PI : Math.PI * 0.35); rig.pitch = 0.05; }   // (seated: facing forward; just in at the door: looking across and down the aisle)
+    if (planeCabin.seated && !cabinWasSeated) { rig.yaw = base + Math.PI; rig.pitch = 0.05; }   // sitting down (by a key, or buckled in for landing): face the seat in front
+    cabinWasSeated = !!planeCabin.seated;
     cabinBase = base;
     planeCabin.eye(_v1);
     rig.mode = 'cab';
@@ -11612,7 +11614,7 @@ function frame() {
       ? { group: activeEntry.train.loco.group, offset: activeEntry.train.loco.cabPos } : null);
   }
 
-  if (mode !== 'cabin') cabinBase = null;
+  if (mode !== 'cabin') { cabinBase = null; cabinWasSeated = false; }
   if (insideFP && !(mode === 'inside' && player.riding && player.riding.interior && player.riding.interior.eye)) {
     insideFP = false; insideBase = null; insideCar = null;
     if (mode === 'walk' || mode === 'inside' || mode === 'ride') player.group.visible = true;
