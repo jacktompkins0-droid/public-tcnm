@@ -2081,6 +2081,119 @@ Continues the entry above (same asks from Michael). Branch `claude/project-threa
   (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
   animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
 
+## COTA race weekend over three game days, a 15-lap race, each team's car changing every weekend (5 Dec 2026)
+
+Asked for (brief item 3): spread the COTA weekend over two or three in-game days (practice, qualifying, race) and make
+the race much longer, closer to real F1 distance. Later in the day: "make all the cars get a chance at being more
+powerful so everyone can have different fortunes, Charles needs to start in the top 10 most of the time", and "cars are
+the same for both teammates, skill differs".
+
+- **The weekend runs on the game's clock** (new pure module `src/cotaweekend.js`): three game days that repeat. A game
+  day turns over at the game's 6:00 AM (the day cycle's wrap); which weekend day it is is kept in
+  `localStorage tcnm_cota_day`. Friday: Practice 1 10:00–12:30, Practice 2 14:00–16:30. Saturday: Practice 3
+  10:00–12:30, Qualifying 14:00 (about 2¼ game hours). Sunday: cars to the grid 8:30, lights out about 9:10, chequered
+  flag about 5:30–6 PM, podium, every car back in its garage by about 7 PM. Between sessions the cars stand in their
+  garages (`'idle'`). `main.js` hands the clock over with `cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE)`.
+- **Catching up:** if the clock jumps (the time-warp bubble, a nap, a reload in the middle of a session) the race is
+  run on 12 s of race a frame until it matches the clock. A reload at 1 PM on Sunday finds the race on lap 6 or 7 after
+  about two seconds. A race starts from its scheduled time; a practice or qualifying entered late starts then.
+- **The race module** (`cotarace.js`) gained `opts.scheduled` with `newWeekend()`, `startPractice(name, seconds)`,
+  `startQuali()`, `startRaceDay()` (grid from qualifying, or from the drivers' form if the weekend was entered on
+  Sunday), a `'practice'` state (staggered runs: out-lap, two or three timed laps, in-lap, back in the garage; the flag
+  falls a lap and an in-lap before the window ends, so every car is in by then) and `results` per session. Without
+  `scheduled` it loops as before (`dev/test-cotarace.mjs` unchanged and passing).
+- **15 laps** of this 9.8 km circuit (about 150 km, the owner's pick of three on 5 Dec): about 45–48 real minutes,
+  about 8½ game hours. Pit stops come at the same share of the distance as the old 6-lap plans, tyres wear
+  `min(1, 10 / laps)` as fast per lap, and lock-ups are `min(1, 5 / laps)` as likely per corner with a crash now the
+  rare end of one (5 %, was 9 % rising to 40 % on worn tyres): about 3 cars out a race on average (0 to 8 over 25 races).
+- **Car and driver:** pace = this weekend's car (one seeded draw per team, up to 2.6 % apart, the same for both drivers)
+  × the driver's own fixed skill (`SKILL` in `cotarace.js`). Charles Leclerc has the highest skill: over 40 weekends he
+  qualified in the top ten 31 times, on pole 8 times, and nine different drivers took pole.
+- **Drivers:** they sleep at the Four Seasons in Austin (built in another thread, `fourseasons.js`). `driversAt(day, hour)`
+  and `DRIVE` in `cotaweekend.js`: hotel until 7:30 (7:00 on Sunday), 30 game minutes on the road, at the circuit until
+  17:00 Fri, 17:30 Sat, 19:30 Sun, 30 minutes back. The paddock walkers are hidden while the drivers are not at the
+  circuit. Hook for other files: `TCNM.cotaFx.weekend` (`day`, `dayName`, `hour`, `session`, `drivers`, `next`, `setDay`).
+- **Screens:** the big screen and the corner board show the session ("COTA PRACTICE 2 · 41:10"), between sessions the
+  day and the next session ("COTA · SATURDAY · NEXT: QUALIFYING 2:00 PM"), and the board says where the drivers are.
+- **Tested:** `node dev/test-cotaweekend.mjs` (three whole game days at the clock's own speed: all five sessions on their
+  days and in their windows, lap times for at least ten cars in each practice, a 15-lap race finishing in the
+  afternoon, every car back in its garage after every session, no NaN, the drivers' timetable, catching up at 1 PM on
+  Sunday, Leclerc's grid over 40 weekends); `node dev/test-cotarace.mjs` still passes. In the loaded game (headless
+  Chromium, software renderer, the weekend day and the clock moved with `weekend.setDay` and `weatherFx.advance`): no page
+  errors; Friday 10:23 Practice 1 with 16 cars out and the paddock drivers shown; Friday 8 PM the drivers hidden
+  (at the hotel); Sunday 9:28 lap 1 of 15 with all 22 cars running; pictures of the big screen and the corner board in
+  practice and after the flag, and of a car on the straight in the race, looked at. Fixed on the way: the big screen
+  drew 10 rows a column, so cars 21 and 22 were drawn over 11 and 12 (now 11 a column); a car being pushed out of its
+  garage said "OUT" like a crashed one (now "LEAVING"). `node dev/overlap-check.mjs`: clean (nothing solid was added).
+- **Not tested:** by hand; a real graphics card's frame rate while catching up (about 120 race steps a frame, measured
+  at about 6 ms in node); Monday after a weekend while the player is away for several game days in one jump (it catches
+  up session by session only for the session the clock is in; sessions skipped whole are skipped).
+- **Known:** the race starts at 9 AM, not the real 2 PM, so that 15 laps finish in daylight; qualifying is still one
+  flying lap each, not Q1/Q2/Q3; practice tyre choice is random.
+## The Four Seasons Hotel, Austin: your home (Level 16, Apartment 44), the drivers' hotel, the mail room, the F1 Lounge, breakfast (5 Dec 2026)
+
+Asked for (items 1, 2, 4 and 5 of the owner's Four Seasons brief; item 3, the multi-day race weekend, is another thread's
+`cotaweekend.js`): a luxury Four Seasons the player can go into and up, with people in it; the player lives on Level 16 in
+Apartment 44; a mail room where phone orders and paddock passes arrive and are picked up; a Four Seasons where the F1
+drivers stay for the race weekend; an exclusive F1 lounge in the hotel; breakfast. All in `src/fourseasons.js`
+(`TCNM.fourSeasons`), on the lakeside block x 1923..1987, z 671..713 in downtown Austin (now in austin.js `KEEP`, so no
+city building is put there). The real Four Seasons Austin is on Lady Bird Lake downtown, so that is where it stands.
+
+- **The building:** a 60 x 37 m limestone podium (the lobby floor, 6 m high, glass to the street and to the lake) and a
+  40 x 24 m tower, Levels 2 to 20 at 3.5 m (Level 16's floor is 57.3 m up), 74.8 m to the top of the glass plus a stone
+  crown with the hotel's name lit on all four sides. Glass from `CityBatch.facade` (lights up at night like the city),
+  limestone corner piers, fins every 3.2 m and a band at every floor; a roof garden on the podium; a canopy, planters,
+  flags, a doorman and the drivers' shuttle stop on the forecourt. The hotel's mark is an original drawing, not the
+  real logo.
+- **Floors and lifts:** only floors with something to see have insides (lobby, 16, 18, 20), each drawn only while you are
+  on it. E at the lift doors opens a panel of floors (click, or keys 1 to 4, Esc). Every floor is an `addInterior` room with
+  walls as blockers that start at its own floor (`botY`), so floors do not block each other.
+- **Lobby:** marble floor with a compass inlay, chandeliers, reception (E: where everything is), concierge (E: opens the
+  phone's new 📦 Orders app), two lounge groups, flowers, guests checking in, the OFFICIAL DRIVERS' HOTEL banner over
+  the lifts, and the drivers' board (E, and drawn on it): where the drivers are now and today's times.
+- **Mail room:** east of the lifts. Lockers (44 is gold), parcel shelves, a counter and a clerk; parcels that have come
+  for you stand on the counter. E collects them all into the backpack.
+- **Orders (phone, 📦 Orders):** the COTA Paddock Pass (300) and the F1 Lounge Card (500), both new items, and every
+  thing the COTA stores sell. Paid with Apple Pay (`applePay.charge`; BONO makes it free). Each order comes to the mail
+  room 20 game minutes later (counted while you play, wherever you are; kept in localStorage `tcnm_fs_orders`).
+- **Paddock Pass:** `src/paddockpass.js` `hasPaddockPass(owns)` (BONO, or the pass in the inventory or backpack) is the one
+  check for COTA's paddock gates. The fence, turnstiles and guards are the COTA paddock thread's (`cotapaddock.js`); this
+  work first had its own small fence and gate and took it out so the two would not fight.
+- **Level 16, Apartment 44:** a corridor of residents' doors (41 to 46) with neighbours and a housekeeper; 44 is the red
+  door with HOME on it, straight across from the lifts. Inside: a living room over the lake (sofa, TV showing live timing
+  with E, rug, a dining table for two), a kitchen with an island and fruit, a fridge (E), a shelf with your helmet (red,
+  white and light blue, 16), a little train and a trophy, a T Racing poster; a bedroom (E on the bed: sleep until 6:45
+  the next morning, which moves the race weekend on a day) and a bathroom.
+- **Drivers:** Level 18 is the Drivers' Floor: a suite door per team in the team's colour with both drivers' names,
+  a chequered stripe, a security desk (E), DO NOT DISTURB signs that glow while the drivers sleep. Six drivers you can talk
+  to (E) sit at the drivers' long table at breakfast and stand about the F1 Lounge in the evening; at night they are
+  asleep; during the day they are at COTA. When is read from `cotaFx.weekend.drivers` ('hotel', 'toCircuit', 'circuit',
+  'toHotel') and `.hour`, `.dayName`, `.schedule` from the race weekend thread, so the hotel follows its timetable
+  (Sunday's earlier start included). Without that hook it uses a plain day (hotel before 7:30 and after 19:00).
+- **Four Seasons F1 Lounge, Level 20:** walnut floor with chequered inlays, the T Racing TR-26 show car (`buildF1Car`) on a
+  plinth under a ring of light, the Pit Wall Bar (mocktails, E), a helmet wall with all eleven teams, armchairs by the lake
+  windows with guests, a screen with live timing from COTA (E). The lift asks `allLoungeAccess` first (BONO or the
+  All-Lounge Pass), then the Paddock Pass, then the F1 Lounge Card; without any, it offers the card through Apple Pay.
+- **Breakfast, Lakeside:** the restaurant along the lake glass: cold and hot buffets with food on them, a juice bar,
+  tables with cloths and set places, guests (only during breakfast), the drivers' reserved long table. 6:30 to 11:00 AM;
+  E at the hostess or a buffet sits you at a table with a plate in front of you; free for residents.
+- **Tested** (headless Chromium, software renderer): the game loads with no page errors; `checkClear()` empty;
+  `node dev/overlap-check.mjs`: nothing from this work (two of its own collision boxes touching were moved apart).
+  Pictures looked at and corrected: outside from the lake and the street, lobby, lobby lounge, Lakeside, mail room, Level 16
+  corridor, Apartment 44 both ways, Level 18, the F1 Lounge both ways (it was too dark: lighter ceiling and floor; the car
+  was on the screen sofas). A scripted walk with the real walking code (`player.updateWalk`): street → doors → lifts;
+  lift to 16 → corridor → through 44's door → round the island → into the bedroom → bed; sleep (clock to 6:45 the next
+  day); order the pass (charged 300) and a second order refused; after 20 game minutes the arrival message; collected at
+  the mail room → in the backpack (`ownsItem` true); lift to 20 (opened by the pass) and walked about; back to the lobby,
+  breakfast (sat at a table, plate shown, drivers at their table); walked into the mail room to the counter.
+  `F.update` costs about 0.001 ms a frame.
+- **Not tested:** by hand; on a real graphics card or a phone; night (the lit name, the glowing DO NOT DISTURB) was not
+  looked at; the Apple Pay sheet itself for these orders (the test paid straight through); the race weekend hook itself
+  (that thread's file was not on main yet: read defensively, tested with the plain day).
+- **Known:** about 312,000 triangles in all (the lobby 100,000, the F1 Lounge 43,000; the staff are light crowd figures,
+  only the doorman and the six drivers are full rigs); the upper floors are drawn only when you are on them. Floors 2 to 15,
+  17 and 19 have no insides. The lobby's stone looks a little olive under the game's sky light. Sleeping at, say, 7 AM
+  sleeps a whole day round to 6:45 the next morning.
 ## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
 
 - **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread
