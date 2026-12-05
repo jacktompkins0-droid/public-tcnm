@@ -199,7 +199,7 @@ function streetLife(root, { lines = [], holes = [], people = [] }) {
   const at = (r, d, off = 0) => (r.ax === 'x' ? [d, r.c + r.s * off] : [r.c + r.s * off, d]);
 
   const grey = 0x7d8388;
-  function lamp(x, z, r) {                                   // a cobra-head street light, its arm over the roadway
+  function lamp(x, z, r) {                                   // a curved-arm street light, its arm over the roadway
     rod('metal', x, z, WALK_Y, WALK_Y + 0.7, 0.2, grey, POLE);
     rod('metal', x, z, WALK_Y + 0.7, WALK_Y + 7.5, 0.085, grey, POLE);
     const dx = r.ax === 'z' ? -r.s : 0, dz = r.ax === 'x' ? -r.s : 0;
