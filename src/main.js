@@ -43,6 +43,8 @@ import {
 import { buildAirports } from './airports.js';
 import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
+import { createApplePay } from './applepay.js';
+import { createInflight } from './inflight.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
@@ -3749,7 +3751,9 @@ function tickEventProgress(dt) {
 
 // --- coins, the Store, and freight jobs --------------------------------------
 let coins = +(localStorage.getItem('tcnm_coins') || 0);
+let applePayFx = null;                       // (applepay.js, made with the shops below: a kiosk's spend is paid by tapping the phone)
 function addCoins(n) {
+  if (n < 0 && applePayFx) applePayFx.noteSpend(Math.min(coins, -n));
   coins = Math.max(0, coins + n);
   try { localStorage.setItem('tcnm_coins', coins); } catch (e) {}
   setCoins(coins);
@@ -3868,6 +3872,7 @@ const shopping = createShopping({
   trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
+applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
 setStoreHooks({ owns: ownsItem, toast });
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
@@ -6078,6 +6083,15 @@ function gateWaitLabel(f, label, destCity) {
 // leaves once you sit down; after landing you stand up and walk out of the front door onto the bridge. The toilet at the
 // front opens while it is parked. Business Class is the reward for flying: from your third flight on, you sit up front.
 const planeCabin = createPlaneCabin({ toast });
+// 🥨 the snack-and-show round on flights over two minutes (inflight.js); it goes when the cabin does
+const inflightFx = createInflight({ toast, applePay: applePayFx, cabin: planeCabin });
+{ const leave = planeCabin.leave; planeCabin.leave = () => { inflightFx.reset(); leave(); }; }
+// real seconds from pushback to the gate for f's trip (the same sum tickets.js times flights with)
+function tripSecOf(f) {
+  const at = (id) => (id === 'ny' ? { x: newYorkFx.airport.gate.x, z: newYorkFx.airport.gate.z } : bigAirportsFx.byId[id]);
+  const a = at(f.fromId), b = at(f.toId);
+  return a && b ? 300 + Math.hypot(a.x - b.x, a.z - b.z) / 120 : 0;
+}
 let cabinArrived = false;                    // landed, parked, waiting for you to walk off
 const _cabV = new THREE.Vector3();
 function flightsFlown() { return +(localStorage.getItem('tcnm_flightsFlown') || 0); }
@@ -8956,6 +8970,8 @@ window.addEventListener('keydown', (e) => {
       }
     } else if (e.code === 'KeyF') {
       if (!planeCabin.flush()) toast(planeCabin.inLav ? '' : '🚻 The toilet is at the very front, on the right as you face the cockpit.', 3500);
+    } else if (e.code === 'KeyE' && inflightFx.use()) {
+      // the Snack & Show menu at the trolley
     } else if (e.code === 'KeyE') {
       const dest = f.toId === 'ny' ? 'New York' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '?';
       const alt = Math.round(Math.max(0, f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) * 3.28);
@@ -9011,7 +9027,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyR') enterRoadster();
     if (e.code === 'KeyH' && dsFx) dsFx.summon();
-    if (e.code === 'KeyE' && nearestAction) nearestAction.go();
+    if (e.code === 'KeyE' && nearestAction) { applePayFx.begin(nearestAction.label); try { nearestAction.go(); } finally { applePayFx.end(); } }   // (anything it costs is paid by Apple Pay)
   } else if (mode === 'fly') {
     if (flight && flight.manual) {
       if (e.code === 'KeyE') {
@@ -10010,7 +10026,7 @@ function scanInteractions() {
         go: () => {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
             a.use({ toast, boardRide, player, addCoins, coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
-              shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } } });
+              shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; if (!applePayFx.checkout(def, shopping, ownedCards())) shopping.openCheckout(def, ownedCards()); } } });
           } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
             if (packShirt(id) === false) toast('🏁 You already have both Scuderia shirts, the 16 and the 44!', 4500);
@@ -11067,6 +11083,7 @@ function frame() {
     const parked = f.phase === 'park';
     const info = bigAirportsFx.byId[f.atId], bz = parked && info && f.gateIdx != null && info.bridgeAt ? info.bridgeAt(f.gateIdx) : null;
     const doorOpen = parked && !(f.cabinGo && f.waitT < 5) && !!(bz ? bz.docked : true);
+    inflightFx.update(dt, { f, alt: f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z), tripSec: tripSecOf(f) });
     if (planeCabin.update(dt, moveDir.x, moveDir.z, { parked, doorOpen }) === 'exit') {
       if (!cabinArrived && f.cabinGo) { /* the doors are shutting */ }
       else exitCabin(f);
@@ -11868,7 +11885,7 @@ function frame() {
     const ftAlt = Math.round(Math.max(0, f.plane.position.y - heightAt(f.plane.position.x, f.plane.position.z)) * 3.28);
     const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] ? bigAirportsFx.byId[f.toId].city : '?');
     setTrainPanel(f.plane.userData.planeName || 'Airliner', mph, null, false, false);
-    setPrompt(planeCabin.prompt({ parked: f.phase === 'park', arrived: cabinArrived, status: f.phase === 'park' ? '' : `to ${destCity} · ${ftAlt} ft · ${mph} mph` }));
+    setPrompt(inflightFx.prompt() || planeCabin.prompt({ parked: f.phase === 'park', arrived: cabinArrived, status: f.phase === 'park' ? '' : `to ${destCity} · ${ftAlt} ft · ${mph} mph` }));
   } else if (mode === 'fly' && riddenAirliner) {
     const f = riddenAirliner;
     const mph = Math.round((f.v || 0) * 2.237);
@@ -12128,7 +12145,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, inspector, wearItem, giveItem, SHOP_ITEMS, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, planeCabin, enterCabin, exitCabin, departCabin, getMode: () => mode, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, applePay: applePayFx, inflight: inflightFx, ownsItem, backpackItems, inspector, wearItem, giveItem, SHOP_ITEMS, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, planeCabin, enterCabin, exitCabin, departCabin, getMode: () => mode, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

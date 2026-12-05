@@ -1578,3 +1578,40 @@ airport's name and id; `preload.js` regenerated.
   ramp houses over the tunnel mouths are plain; Austin stations still have the old box vending machine, benches and
   turnstiles; the Austin platform is 0.8 m above the rail, so the new car's floor is a 0.2 m step up; the tunnel
   lining is flattened under the ramp-house roofs for the first 50 m so it does not poke through.
+## Phone apps, Apple Pay and the in-flight snack-and-show round (5 Dec 2026)
+
+- **Phone** (`src/phone.js`): the 📱 button now opens a home screen (the game clock, your coins, and the apps):
+  ✈️ **Airport** (the old Departures / Find a flight / My Flights tabs and 💼 Work, nothing lost),  **Pay** and
+  💼 **Work** (a shortcut to the Airport app's Work tab). "‹ Apps" goes back. A check-in desk still opens the Airport
+  app directly as that airport's ticket desk. `window.__tcnm_openApp('airport' | 'pay' | 'work')` opens one.
+- **Apple Pay** (`src/applepay.js`, `TCNM.applePay`): a Wallet (the TCNM Coin Card, plus any credit card from the Card
+  Desk; tap one to pay with it), the latest 25 payments, and a "Pay" button for the cart you have. Every payment comes
+  out of your coins; with BONO on everything is still free.
+  - At any store's PAY HERE counter, **E** now slides up the Apple Pay sheet (the things, the total, your card) and
+    **E** again pays (Face ID ring, green tick). "Other ways to pay" opens the old checkout (coins, a card, the promo
+    box), which is unchanged. Esc cancels. This is one hook in `main.js` (the `shop.checkout` callback) and `pay` added
+    to what `createShopping` returns, so every store that uses `buildStore` (airports, lower level, COTA) gets it.
+  - At a kiosk that takes coins on E (café, food court, vending, newsstand, gift shop, brick sets) the phone pays by
+    itself: a small " Pay ✓" tick shows and the payment is listed in the app (`applePay.begin/end` round the E action,
+    `noteSpend` in `addCoins`).
+- **Snack-and-show round** (`src/inflight.js`, `src/inflightshows.js`, `src/gfx/trolley.js`, `TCNM.inflight`): on a
+  flight longer than two minutes (real time, pushback to gate: `MIN_TRIP_S`; today every route is at least five), once
+  the aeroplane is above 150 m and the seat-belt sign is off, a cabin attendant (the shared human rig) pushes a
+  full-size galley trolley (0.30 × 0.81 × 1.03 m, the new shared builder `buildGalleyCart`) down the aisle beside your
+  row, stops every few rows and stops at yours. **E** by the trolley opens Snack & Show: six free snacks and drinks,
+  three treats paid with Apple Pay, and four short shows for your screen (Trains of the World, How Planes Fly, Pit
+  Stop!, Night Sky: drawn live on a canvas with real facts, about 48 s each, Esc stops one). The trolley waits 30 s for
+  you, goes on to the back, returns to the galley and is put away; it also goes back if the descent starts. Trolley and
+  attendant are a solid in the cabin plan (you cannot walk through them, and they wait if you stand in the way).
+- **Tested** (headless, Playwright, the loaded game, no page errors): the home screen and all three apps, the ticket
+  desk; a shirt bought at a Galveston store through the real E key (sheet up, E, Face ID, paid 25, in the backpack,
+  listed in the app); "Other ways to pay" into the old checkout and paid with coins; the Pay button in the phone app;
+  Esc cancels with nothing paid; the food court by E (2 coins, tick, listed); Austin to New York in a narrow-body:
+  the trolley came out at cruise, stopped at row 11, the E prompt, the menu, an ice cream paid with Apple Pay (3 coins),
+  went to the back, returned and was put away before the descent; pictures of the trolley in the aisle, the menu, the
+  sheet and the four shows.
+- **Not tested:** a twin-aisle or turboprop cabin with the trolley (the aisle is chosen from your own row, and the
+  round is skipped if the aisle is not clear); business class; walking into the trolley by hand; the descent cutting a
+  round short; a touch screen; night.
+- **Known:** the snacks are not things you hold or keep; the shows are simple 2-D cartoons on an overlay, not on the 3-D
+  seat screen; kiosk payments that are free under BONO show no tick.

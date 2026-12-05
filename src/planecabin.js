@@ -177,7 +177,7 @@ export function createPlaneCabin({ toast }) {
   return {
     enter, leave, update, sit, sitMine, stand, eye, flush, prompt,
     get plane() { return S.f; }, get seated() { return S.seated; }, get mySeat() { return S.mySeat; }, get cls() { return S.cls; },
-    get plan() { return S.P; }, get inLav() { return !!S.f && inLav(); }, get pos() { return { x: S.x, z: S.z }; },
+    get plan() { return S.P; }, get group() { return S.cab ? S.cab.group : null; }, get inLav() { return !!S.f && inLav(); }, get pos() { return { x: S.x, z: S.z }; },
     set pos(p) { S.x = p.x; S.z = p.z; },
   };
 }
