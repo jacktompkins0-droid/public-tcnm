@@ -17,6 +17,8 @@ import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
 import { buildLounges } from './lounges.js';
+import { buildWayfinding } from './wayfinding.js';
+import { buildTerminalExtras } from './terminalextras.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -720,6 +722,8 @@ export function buildTerminal(o) {
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
   // ---- the lounge level over the concourse and the train playground (lounges.js) ----
   const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
+  // ---- the Ferrari Lounge (free) and the Sky Playground at the north end of the airside hall (terminalextras.js) ----
+  const extras = buildTerminalExtras({ group, detail, AX, SX, ZL, FLOOR, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
@@ -732,7 +736,7 @@ export function buildTerminal(o) {
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
-  avoid.push(...lounges.avoid);
+  avoid.push(...lounges.avoid, ...extras.avoid);
   if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
@@ -740,6 +744,11 @@ export function buildTerminal(o) {
   if (o.claimAt) for (const iz of [62, 92, 122, 152]) avoid.push([SX + 6.6, SX + 8.4, iz - 0.9, iz + 0.9]);   // the baggage hoods on the ends of the check-in belts (baggage.js, at the hub that has the baggage system)
   const chairs = [];
   for (const [tx, tz] of tables) { avoid.push([tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3]); for (let a = 0; a < 4; a++) { const ca = a * Math.PI / 2; chairs.push({ x: tx + Math.cos(ca) * 0.85, z: tz + Math.sin(ca) * 0.85, yaw: Math.atan2(-Math.cos(ca), -Math.sin(ca)) }); } }
+  // ---- airport maps, direction signs, adverts, people to talk to, the hanging planes and the grand prix car (wayfinding.js) ----
+  // (after everything else is in blockers/avoid: it checks each spot against them and moves it until it is clear)
+  const way = buildWayfinding({ group, detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL, city, airportName: o.airportName, hubId: o.hubId, team,
+    satellite: !!o.extraDoors, blockers, avoid, spots, claims: spots.claim, lounges, stores: stores.length });
+  avoid.push(...way.avoid);
   const crowd = buildTerminalCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 7) * 31 + 5, AX, SX, BX, ZL, gatesZ, blockers, avoid, lanes: LANES, exitZ: EXIT_Z, entrances,
     islands: [62, 92, 122, 152], islandX: [SX + 8, BX - 7], islandCol, claim: spots.claim, chairs, gateBase: 0 });
 
@@ -754,11 +763,12 @@ export function buildTerminal(o) {
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
     crowd.update(dt, near, ctx);
-    if (near) lounges.update(dt);
+    if (near) { lounges.update(dt); extras.update(dt); }
+    if (near) way.update(dt, ctx && ctx.viewer);
   }
   return {
     stores,
-    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges, extras, way,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

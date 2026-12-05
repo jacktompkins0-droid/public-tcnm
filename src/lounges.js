@@ -6,7 +6,8 @@
 //                 balustrade; off the gallery are a reception and three glass-walled lounges:
 //                   · the SKY LOUNGE, sponsored by a grand prix team, for travellers with 2,500 coins;
 //                   · the PADDOCK CLUB of the airport's own team (its show car inside), for 25,000 coins;
-//                   · the TEN-HOUR CLUB, only for the Ten-Hour Railroader badge (10 hours played; no promo code opens it).
+//                   · the TEN-HOUR CLUB, for the Ten-Hour Railroader badge (10 hours played).
+//                 The promo code BONO or the All-Lounge Pass (loungepass.js; sold at the reception desk) opens all three.
 //                 Each has a bar (free drinks), a cabinet of free team merchandise, armchairs, a race on the big screen.
 //                 The doors slide open for you once you have shown you may go in; from inside they always open.
 //   PLAYGROUND    on the concourse floor south of it (x AX+22..SX, z -234..-174), fenced: a spiral tube slide down from
@@ -22,6 +23,8 @@ import { buildK28, buildK28Tender } from './steamer.js';
 import { INTERIOR_MAT } from './gfx/materials.js';
 import { TEAMS, T_RACING, DRIVERS } from './cotarace.js';
 import { LOUNGE_DRINKS, LOUNGE_ITEMS, teamSlug } from './loungeitems.js';
+import { allLoungeAccess, accessWords, ALL_LOUNGE_PASS, ALL_LOUNGE_PASS_PRICE } from './loungepass.js';
+import { SHOP_ITEMS } from './shop.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 18) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -37,7 +40,7 @@ const teamByName = (n) => (n === T_RACING.name ? T_RACING : TEAMS.find((t) => t.
 
 // a parts list in its own frame (front +z, floor y = 0) baked and put down at x, y, z turned by yaw
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-function placeParts(out, list, x, y, z, yaw = 0) {
+export function placeParts(out, list, x, y, z, yaw = 0) {
   for (const p of list) {
     const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
     _e.set(p.rx || 0, p.ry || 0, p.rz || 0); _q.setFromEuler(_e);
@@ -48,7 +51,7 @@ function placeParts(out, list, x, y, z, yaw = 0) {
 }
 
 // ---------------------------------------------------------------- furniture (real sizes; front +z, floor at 0)
-function armchair(c, leg = 0x2b2d31) {     // 0.86 wide, seat at 0.46, arms 0.62, back 0.86
+export function armchair(c, leg = 0x2b2d31) {     // 0.86 wide, seat at 0.46, arms 0.62, back 0.86
   return [
     { geo: B(0.86, 0.22, 0.8), color: c, y: 0.19 },                           // base
     { geo: B(0.62, 0.14, 0.62), color: c, y: 0.39, z: 0.06 },                // seat cushion (top 0.46)
@@ -58,26 +61,26 @@ function armchair(c, leg = 0x2b2d31) {     // 0.86 wide, seat at 0.46, arms 0.62
     ...[[-0.36, -0.33], [0.36, -0.33], [-0.36, 0.33], [0.36, 0.33]].map(([x, z]) => ({ geo: CYL(0.025, 0.02, 0.08, 10), color: leg, x, y: 0.04, z })),
   ];
 }
-function sofa(c, w = 2.1) {
+export function sofa(c, w = 2.1) {
   const p = [{ geo: B(w, 0.22, 0.86), color: c, y: 0.19 }, { geo: B(w, 0.56, 0.16), color: c, y: 0.58, z: -0.35, rx: -0.12 }];
   for (const s of [-1, 1]) p.push({ geo: B(0.14, 0.34, 0.86), color: c, x: s * (w / 2 - 0.07), y: 0.45 });
   const n = Math.round((w - 0.28) / 0.62), cw = (w - 0.28) / n;
   for (let i = 0; i < n; i++) { const x = -w / 2 + 0.14 + cw * (i + 0.5); p.push({ geo: B(cw - 0.02, 0.14, 0.66), color: c, x, y: 0.39, z: 0.06 }, { geo: B(cw - 0.04, 0.32, 0.1), color: c, x, y: 0.62, z: -0.25, rx: -0.14 }); }
   return p;
 }
-function coffeeTable(top = 0x2b2d31, leg = 0xc9ced4) {
+export function coffeeTable(top = 0x2b2d31, leg = 0xc9ced4) {
   return [{ geo: CYL(0.42, 0.42, 0.04, 28), color: top, y: 0.44 }, { geo: CYL(0.04, 0.04, 0.4, 12), color: leg, y: 0.22 }, { geo: CYL(0.26, 0.28, 0.03, 24), color: leg, y: 0.015 }];
 }
-function stool(seat, metal = 0xc9ced4) {
+export function stool(seat, metal = 0xc9ced4) {
   return [{ geo: CYL(0.2, 0.18, 0.08, 20), color: seat, y: 0.74 }, { geo: CYL(0.03, 0.03, 0.7, 10), color: metal, y: 0.37 }, { geo: CYL(0.2, 0.22, 0.03, 20), color: metal, y: 0.015 },
     { geo: new THREE.TorusGeometry(0.17, 0.012, 6, 20), color: metal, y: 0.3, rx: HALF }];
 }
-function plant(pot = 0x8a8f96) {
+export function plant(pot = 0x8a8f96) {
   return [{ geo: CYL(0.3, 0.24, 0.6, 20), color: pot, y: 0.3 }, { geo: CYL(0.28, 0.28, 0.02, 20), color: 0x3a2a1e, y: 0.59 },
     { geo: new THREE.IcosahedronGeometry(0.5, 1), color: 0x3f7d3a, y: 1.15, sy: 1.2 }, { geo: new THREE.IcosahedronGeometry(0.34, 1), color: 0x4f8f46, x: 0.18, y: 1.55, z: 0.1 },
     { geo: CYL(0.03, 0.04, 0.6, 8), color: 0x5b4632, y: 0.85 }];
 }
-function bench(w = 1.8, seat = 0xb8875a, metal = 0x4a4f57) {     // a park bench, seat 0.45 high
+export function bench(w = 1.8, seat = 0xb8875a, metal = 0x4a4f57) {     // a park bench, seat 0.45 high
   const p = [];
   for (let k = 0; k < 3; k++) p.push({ geo: B(w, 0.035, 0.12), color: seat, y: 0.45, z: -0.16 + k * 0.15 });
   for (let k = 0; k < 2; k++) p.push({ geo: B(w, 0.1, 0.03), color: seat, y: 0.62 + k * 0.14, z: -0.3, rx: -0.2 });
@@ -87,14 +90,14 @@ function bench(w = 1.8, seat = 0xb8875a, metal = 0x4a4f57) {     // a park bench
 
 // ---------------------------------------------------------------- drawn pictures
 const texCache = new Map();
-function canvasTex(key, w, h, draw) {
+export function canvasTex(key, w, h, draw) {
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set(key, t); return t;
 }
 const hexs = (c) => '#' + c.toString(16).padStart(6, '0');
 // the race on the lounge screens: a track map with the cars on it and the timing tower down the side
-function raceTex(seed) {
+export function raceTex(seed) {
   return canvasTex('race|' + seed, 1024, 576, (g, W, H) => {
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0d1626'); bg.addColorStop(1, '#16253d'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     // the circuit, as a closed wiggly loop
@@ -118,7 +121,7 @@ function raceTex(seed) {
     g.fillStyle = '#e10600'; g.fillRect(W - 150, 30, 120, 40); g.fillStyle = '#fff'; g.font = 'bold 26px "Segoe UI", Verdana, sans-serif'; g.fillText('● LIVE', W - 136, 50);
   });
 }
-function plaqueTex(lines, bg, fg, accent) {
+export function plaqueTex(lines, bg, fg, accent) {
   return canvasTex('plaque|' + lines.join('|') + bg + fg, 1024, 640, (g, W, H) => {
     g.fillStyle = bg; g.fillRect(0, 0, W, H); g.strokeStyle = accent; g.lineWidth = 10; g.strokeRect(14, 14, W - 28, H - 28);
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -128,7 +131,7 @@ function plaqueTex(lines, bg, fg, accent) {
 
 // ---------------------------------------------------------------- a swept half-pipe (the slide's trough)
 // path: points [x, y, z]; r: inner radius; makes the inside and the outside of a U-shaped trough, open at the top
-function trough(path, r, t, segs = 16) {
+export function trough(path, r, t, segs = 16) {
   const inner = [], outer = [], N = path.length;
   const up = new THREE.Vector3(0, 1, 0), T = new THREE.Vector3(), S = new THREE.Vector3(), U = new THREE.Vector3();
   const ring = (k, rad, out) => {
@@ -248,8 +251,9 @@ export function buildLounges(o) {
     box(0.06, 0.32, 0.5, 0x10161c, dx + 0.1, LY + 1.32, dz - 0.8);
     solid(dx - 0.5, dx + 0.5, dz - 1.85, dz + 1.85, LY + 1.1, LY - 0.3);
     person(dx + 0.75, LY, dz + 0.4, -HALF, { ...STAFF, shirt: 0x1f4d7a, skin: 0xe0b184, hair: 0x5a3a22, long: true });
+    spots.amenities.push({ x: dx - 1.2, z: dz, y: LY, r: 1.8, kind: 'loungepass', label: `🎫 Press E — the All-Lounge Pass (${fmt(ALL_LOUNGE_PASS_PRICE)} coins): every lounge, every airport`, use: (ctx) => sellPass(ctx) });
     // the board of lounges on the back wall
-    const tex = plaqueTex(['THE LOUNGES', `${partner.name} Sky Lounge  ·  2,500 coins`, `${team.name} Paddock Club  ·  25,000 coins`, 'Ten-Hour Club  ·  Ten-Hour Railroader badge', 'Drinks and team merchandise free inside'], '#13233f', '#e8eef7', '#f2c12e');
+    const tex = plaqueTex(['THE LOUNGES', `${partner.name} Sky Lounge  ·  2,500 coins`, `${team.name} Paddock Club  ·  25,000 coins`, 'Ten-Hour Club  ·  Ten-Hour Railroader badge', 'BONO or an All-Lounge Pass opens all three'], '#13233f', '#e8eef7', '#f2c12e');
     const bm = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.0), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); bm.position.set(X1 - 0.12, LY + 2.0, -96); bm.rotation.y = -HALF; detail.add(bm);
     box(0.1, 3.2, 5.0, 0x2b2f36, X1 - 0.06, LY + 2.0, -96);
     placeParts(parts, plant(), GX + 0.8, LY, -93.0); solid(GX + 0.4, GX + 1.2, -93.4, -92.6, LY + 1.6, LY - 0.3);
@@ -305,7 +309,7 @@ export function buildLounges(o) {
     });
     const room = { x0: GX, x1: X1, z0, z1 };
     doors.push({ L, z: doorZ, leaves, block: doorBlock, room, open: 0, pass: false });
-    spots.amenities.push({ x: GX - 1.3, z: doorZ, y: LY, r: 1.9, kind: 'lounge', label: `🛋️ Press E — ${L.badge ? 'show your Ten-Hour Railroader badge' : 'show your coins'} at the ${L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
+    spots.amenities.push({ x: GX - 1.3, z: doorZ, y: LY, r: 1.9, kind: 'lounge', label: `🛋️ Press E — ${L.badge ? 'show your Ten-Hour Railroader badge' : 'show your coins'} (or BONO / All-Lounge Pass) at the ${L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
       use: (ctx) => tryDoor(L.id, ctx) });
 
     // the bar: a counter across the back half, the back bar against the glass, stools in front, the bartender
@@ -408,14 +412,30 @@ export function buildLounges(o) {
   function tryDoor(id, ctx) {
     playerRef = ctx.player || playerRef;
     const d = doors.find((q) => q.L.id === id), L = d.L;
+    const tn = L.team.name, nice = L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(tn.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), tn);   // ("McLaren", not "Mclaren")
+    // BONO or the All-Lounge Pass opens every lounge, badge or no badge (the owner, 5 Dec 2026)
+    const why = allLoungeAccess(ctx.owns);
+    if (why) { d.pass = true; ctx.toast(`🎫 "Welcome to the ${nice}." You show ${accessWords(why)} and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); return; }
     if (L.badge) {
       if (ctx.hasBadge && ctx.hasBadge(L.badge)) { d.pass = true; ctx.toast('🏆 "Welcome to the Ten-Hour Club." The doors slide open. Free drinks at the bar, a gold #16 helmet in the cabinet.', 6500); }
-      else ctx.toast('🏆 The Ten-Hour Club is only for Ten-Hour Railroaders: play for 10 hours to earn the badge (press I to see how far you are). A promo code cannot open this one.', 7500);
+      else ctx.toast('🏆 The Ten-Hour Club is for Ten-Hour Railroaders (play for 10 hours: press I to see how far you are), or anyone with an All-Lounge Pass (reception desk) or the BONO code.', 7500);
       return;
     }
     const have = ctx.coins ? ctx.coins() : 0;
-    if (have >= L.coins) { d.pass = true; ctx.toast(`🛋️ "Welcome to the ${L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}." You show your ${fmt(have)} coins and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); }
-    else ctx.toast(`🛋️ This lounge is for travellers with ${fmt(L.coins)} coins or more. You have ${fmt(have)}. (Nothing is taken: you only need to have them.)`, 6500);
+    if (have >= L.coins) { d.pass = true; ctx.toast(`🛋️ "Welcome to the ${nice}." You show your ${fmt(have)} coins and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); }
+    else ctx.toast(`🛋️ This lounge is for travellers with ${fmt(L.coins)} coins or more (you have ${fmt(have)}; nothing is taken), or anyone with an All-Lounge Pass from the reception desk or the BONO code.`, 7000);
+  }
+  // the reception desk sells the All-Lounge Pass, through the same cart and checkout as the shops (free with BONO)
+  const DESK = { id: 'lounge_desk', name: 'LOUNGE RECEPTION', blurb: 'The All-Lounge Pass opens every lounge at every airport.' };
+  function sellPass(ctx) {
+    playerRef = ctx.player || playerRef;
+    const why = allLoungeAccess(ctx.owns);
+    if (why) { ctx.toast(`🎫 "You are all set: ${accessWords(why)} opens every lounge at every airport. Enjoy!"`, 5000); return; }
+    const item = SHOP_ITEMS[ALL_LOUNGE_PASS];
+    if (!item || !ctx.shop) { ctx.toast('🎫 The All-Lounge Pass is sold at the Card Desk.', 4000); return; }
+    const p = playerRef && playerRef.group ? playerRef.group.position : null;
+    const where = p ? { x: p.x, z: p.z, r: 8 } : null;
+    ctx.shop.add(item, DESK, where); ctx.shop.checkout(DESK, where);
   }
   let drinkNext = 0;
   function bar(ctx) {
