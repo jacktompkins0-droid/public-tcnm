@@ -11,6 +11,10 @@
 //   addDisplayRoom({ id, name, slots, kiosk: { x, z, y }, center: { x, z }, radius })
 // "slots" are shelf runs: one per bay (between two uprights) and row. They are filled in the order given, each thing
 // taking its own width, so put the runs you want filled first at the front of the list.
+// Posters and paintings hang on the walls instead (Dec 2026): give the room wall runs, made with wallRun(), as
+//   addDisplayRoom({ ..., walls: [wallRun({ x, z, y (bottom of the band), yaw (the way the wall faces), len, h })] })
+// and anything the game says hangs (api.hangs(id): a poster, a painting, or a model with userData.poster / userData.hang)
+// goes up there side by side, centred in the band, at its real size. When the walls are full, the rest go on a shelf.
 // shelfUnit's front faces local +z turned by yaw (three.js rotation.y). An island is two units back to back
 // (islandUnit). addDisplayRoom may be called before or after main.js makes the manager (createDisplayRooms).
 //
@@ -54,6 +58,12 @@ export function shelfUnit(parts, glow, o) {
   });
   return slots;
 }
+// a band of wall where posters and paintings hang: { x, y (the band's bottom), z (on the wall's face), yaw (the way it
+// faces, as shelfUnit), len (along the wall), h (the band's height) }. Several bands one above the other make rows.
+export function wallRun(o) {
+  const yaw = o.yaw || 0, c = Math.cos(yaw), s = Math.sin(yaw);
+  return { x: o.x, y: o.y, z: o.z, yaw, len: o.len, h: o.h || 0.9, ax: c, az: -s, nx: s, nz: c, wall: true };
+}
 // fill order: one unit face at a time (in the order of faceOrder, unit numbers), and in each face the rows in
 // rowOrder (row indexes, eye height first by default), left to right
 export function fillOrder(runs, faceOrder = null, rowOrder = [1, 2, 0, 3, 4, 5]) {
@@ -90,7 +100,7 @@ export function createDisplayRooms(api) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* this visit only */ } };
   const rooms = [], byId = {};
   const protos = new Map();                         // id -> { o: model at real size, box }, made once
-  const GAP = 0.05, PAD = 0.04;                     // between two things on a shelf; at each end of a run
+  const GAP = 0.05, PAD = 0.04, WGAP = 0.22;                     // between two things on a shelf; at each end of a run
   const _v = new THREE.Vector3(), _f = new THREE.Vector3(), _b = new THREE.Box3();
 
   function proto(id) {
@@ -110,13 +120,29 @@ export function createDisplayRooms(api) {
     return { turn, k, w: Math.max(0.03, sx * k) };
   }
   // where everything stands: the list in order, packed along the runs. Things that do not fit get place null.
+  // a poster or painting: on the next wall band with room, centred in it, standing just off the wall
+  function hang(room, p) {
+    const W = room.walls;
+    while (W && room.wr < W.length) {
+      const run = W[room.wr], k = Math.min(1, run.h / Math.max(p.size.y, 1e-3), (run.len - 2 * PAD) / Math.max(p.size.x, 1e-3)), w = p.size.x * k;
+      if (room.wused + w + PAD <= run.len) {
+        const off = -run.len / 2 + room.wused + w / 2, out = 0.012 + (p.size.z * k) / 2;
+        room.wused += w + WGAP;
+        return { x: run.x + run.ax * off + run.nx * out, y: run.y + (run.h - p.size.y * k) / 2, z: run.z + run.az * off + run.nz * out, yaw: run.yaw, k, top: run.y + (run.h + p.size.y * k) / 2, wall: true };
+      }
+      room.wr++; room.wused = PAD;
+    }
+    return null;
+  }
+  const hangs = (id, p) => (api.hangs ? api.hangs(id) : false) || !!(p.o.userData && (p.o.userData.poster || p.o.userData.hang));
   function layout(room) {
-    room.place = [];
+    room.place = []; room.wr = 0; room.wused = PAD;
     let r = 0, used = PAD;
     for (const id of room.list) {
       const p = proto(id);
       if (!p) { room.place.push(null); continue; }
-      let pl = null;
+      let pl = hangs(id, p) ? hang(room, p) : null;
+      if (pl) { room.place.push(pl); continue; }
       while (r < room.slots.length) {
         const run = room.slots[r], fp = footprint(p, run);
         if (used + fp.w + PAD <= run.len || used === PAD) {
@@ -248,7 +274,7 @@ export function createDisplayRooms(api) {
       const s = room.place[i];
       if (!s || room.flying.has(i)) continue;
       const dx = s.x - px, dz = s.z - pz;
-      if (dx * dx + dz * dz > 2.4 * 2.4 || s.y < py - 0.6 || s.y > py + 2.6) continue;
+      if (dx * dx + dz * dz > 2.4 * 2.4 || s.y < py - 0.6 || s.y > py + (s.wall ? 3.8 : 2.6)) continue;   // (posters can hang high)
       _v.set(s.x - cp.x, (s.y + s.top) / 2 - cp.y, s.z - cp.z);
       const d = _v.length(); if (d < 1e-3) continue;
       const ang = Math.acos(Math.max(-1, Math.min(1, _v.dot(_f) / d)));
@@ -305,7 +331,7 @@ export function createDisplayRooms(api) {
   manager = {
     rooms, byId, addRoom, update, action, unpack, takeBack,
     looking: () => (looking ? looking.room.list[looking.i] : null),
-    stats: () => rooms.map((r) => ({ id: r.id, shelfMetres: +r.shelfLen.toFixed(1), shown: r.list.length, placed: r.place ? r.place.filter(Boolean).length : null, built: r.built, flying: r.flying.size, extras: r.extras.length, tris: r.merged ? r.merged.geometry.attributes.position.count / 3 : 0 })),
+    stats: () => rooms.map((r) => ({ id: r.id, shelfMetres: +r.shelfLen.toFixed(1), wallMetres: +(r.walls || []).reduce((n, w) => n + w.len, 0).toFixed(1), hung: r.place ? r.place.filter((p) => p && p.wall).length : null, shown: r.list.length, placed: r.place ? r.place.filter(Boolean).length : null, built: r.built, flying: r.flying.size, extras: r.extras.length, tris: r.merged ? r.merged.geometry.attributes.position.count / 3 : 0 })),
   };
   for (const d of PENDING.splice(0)) addRoom(d);
   return manager;
