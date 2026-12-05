@@ -480,7 +480,7 @@ export function buildPublicAirports(scene, hubs) {
       const term = buildTerminal({
         AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
         extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
-        claimAt: plan.satellite ? [[SX + 13, 226], [SX + 31, 226]] : null, claimBags: plan.satellite ? 3 : 9,   // (beside the baggage hall, at the check-in end: baggage.js feeds them)
+        claimAt: [[SX + 13, 226], [SX + 31, 226]], claimBags: 3,   // (beside the baggage hall, at the check-in end: baggage.js feeds them; every big airport has one since 5 Dec 2026)
         city: hub.city, airportName: hub.name, hubId: hub.id, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
@@ -549,7 +549,7 @@ export function buildPublicAirports(scene, hubs) {
     }
       };
       wireStores(term.stores); T.stores = term.stores;
-      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
+      { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
       if (plan.satellite) {
         // ---- Concourse B and the Skyway ----
         const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES, gateBase: gatesA.length });

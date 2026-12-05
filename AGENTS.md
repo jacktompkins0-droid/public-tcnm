@@ -76,7 +76,10 @@ truck, bus); a new type is a new entry there (sizes, the side outline of the top
 `src/baggage.js` is the worked example of vehicles that follow planned paths around aeroplanes: `makePath(points with
 corner radii)` gives a path, `place(obj, path, s)` puts a vehicle (and its trailers, at `s - offset`) on it, legs can be
 driven in reverse. `planeInfo(f)` works out every clearance from the aeroplane's own sizes (`JET_TYPES`). Shared road:
-one owner at a time (`roadOwner`). Hold an aeroplane at its gate with `f.bagHold` / `f.fuelHold`. Test with
+one owner at a time (`roadOwner`). Hold an aeroplane at its gate with `f.bagHold` / `f.fuelHold`. Every big airport has the
+hall, tugs, loaders and fuel trucks (`fuelInfo`: a truck alone for the types the loader cannot reach). The little
+airfields' fuel truck and tug are `src/fieldservice.js`: it checks a whole route against every parked aeroplane's box
+(`route`, `clearPath`) before a vehicle leaves its bay; `service.probe()` says why a route was refused. Test with
 `/home/claude/test/bag.mjs`-style scripted runs that measure clearance every step, never by eye alone.
 
 ## Light aeroplanes
