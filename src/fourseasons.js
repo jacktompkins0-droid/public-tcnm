@@ -34,7 +34,7 @@ import { TEAMS } from './cotarace.js';
 import { extendShop, SHOP_ITEMS, COTA_STORES } from './shop.js';
 import { allLoungeAccess, accessWords } from './loungepass.js';
 import { ITEM_CATALOG } from './items.js';
-import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder, wallRun } from './displayroom.js';
 
 // ---------------------------------------------------------------- where it stands
 export const FS = { x0: 1923, x1: 1987, z0: 671, z1: 713 };          // the whole block, sidewalk to sidewalk (austin.js KEEP)
@@ -650,7 +650,7 @@ export function buildFourSeasons(scene) {
       addBlocker(sx, sz + 0.25, 0, sw / 2, 0.2, y + 2.35, y - 0.2); fp('display shelves', sx - sw / 2, sz, sx + sw / 2, sz + 0.45, 16);
       const kiosk = { x: 1955.5, z: 699.6, y, yaw: 0 };
       kioskParts(L.parts, L.glow, kiosk, { body: C.walnut, top: C.red, glow: 0xffe6b0 }); addBlocker(kiosk.x, kiosk.z, 0, 0.4, 0.3, y + 1.1, y - 0.2); fp('display stand', kiosk.x - 0.4, kiosk.z - 0.3, kiosk.x + 0.4, kiosk.z + 0.3, 16);
-      addDisplayRoom({ id: 'fourseasons_apt44', name: 'Apartment 44', slots: fillOrder(slots), kiosk, center: { x: 1955, z: 698.6 }, radius: 7 }); }
+      addDisplayRoom({ id: 'fourseasons_apt44', name: 'Apartment 44', slots: fillOrder(slots), walls: [wallRun({ x: sx, z: sz + 0.05, y: y + 2.42, yaw: 0, len: sw, h: 0.7 })], kiosk, center: { x: 1955, z: 698.6 }, radius: 7 }); }
     L.ceil.push({ geo: B(ax1 - ax0 - 0.3, 0.03, az1 - az0 - 0.3), color: 0xfbf7ee, x: (ax0 + ax1) / 2, y: y + CEIL - 0.05, z: (az0 + az1) / 2 });
     addLamp(1952, y + 2.9, 699, { floor: y }); addLamp(1960, y + 2.9, 700, { floor: y });
     amenities.push({ x: 1950.6, z: 701.3, y, r: 1.6, label: '📺 Press E — watch the race on TV', use: () => say(tvWords(), 7000) });
