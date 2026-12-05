@@ -14,6 +14,7 @@
 // The escalator is fourteen zones each one metre higher than the last, so you walk up it and down it.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
+import { traced } from './world.js';
 import { sign, between } from './terminal.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -33,7 +34,7 @@ export function buildSkyway(o) {
   const group = new THREE.Group();
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;
   const parts = [], glass = [], lights = [], ceil = [];
-  const blockers = [], walkables = [], interiors = [], spots = [];
+  const blockers = traced(), walkables = traced(), interiors = traced(), spots = [];
   const block = (x, z, hw, hl, top, bot) => blockers.push({ x, z, hw, hl, top, bot });
 
   // ------------------------------------------------------------------ one station

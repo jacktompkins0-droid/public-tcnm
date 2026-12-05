@@ -19,6 +19,7 @@ import { JET_TYPES } from './gfx/airliner.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (a, b, h, s = 14) => new THREE.CylinderGeometry(a, b, h, s);
+const HALL_MOUTH = 246;                           // (hub-local z) no stand's side lane may come nearer the hall than this
 const F = 0.28;                                   // the hall floor and the apron paint, above the hub's ground level
 export const BAG_ROAD_X = 385.2;                  // the head-of-stand road (hub-local x)
 const ROAD_X = BAG_ROAD_X;
@@ -29,7 +30,7 @@ const HIVIS2 = { shirt: 0xff7a1a, pants: 0x22262e, skin: 0x8d5a3b, hair: 0x15151
 const BAGCOL = [0xc0392b, 0x2e6da4, 0x46603a, 0x6b4f2a, 0x1d2738, 0x8e44ad, 0xd98e2b, 0x2b2f36, 0x3f8f8a, 0x9a2f5b, 0x55585e, 0x1f4d7a];
 
 // ---- a path: straight runs joined by round corners; at(s) gives the place and heading s metres along it ----
-function makePath(wp) {
+export function makePath(wp) {
   const P = [];
   const push = (x, z) => { const l = P[P.length - 1]; if (!l || Math.hypot(l[0] - x, l[1] - z) > 1e-4) P.push([x, z]); };
   for (let i = 0; i < wp.length; i++) {
@@ -72,7 +73,7 @@ function personGeo(look, pose, x, y, z, ry) {
   return g;
 }
 function wheels(parts, hw, zs, r, w = 0.26) { for (const z of zs) for (const s of [-1, 1]) parts.push({ geo: CYL(r, r, w, 14), color: 0x17181b, x: s * hw, y: r, z, rz: Math.PI / 2 }); }
-function buildTug() {
+export function buildTug() {
   const g = new THREE.Group(), p = [];
   const Y = 0xf2c12e, D = 0x2b2f36;
   p.push({ geo: B(1.3, 0.42, 2.6), color: Y, y: 0.5 });                              // the low frame
@@ -97,7 +98,7 @@ function buildTug() {
   g.userData.beacon = beacon;
   return g;
 }
-function buildCart() {
+export function buildCart() {
   const p = [], Fc = 0x5d6c82, D = 0x2b2f36;
   p.push({ geo: B(1.5, 0.1, 2.9), color: Fc, y: 0.56 });                             // the bed
   p.push({ geo: B(1.3, 0.12, 2.5), color: D, y: 0.46 });
@@ -135,36 +136,42 @@ function buildLoader() {
   return g;
 }
 
-// a low-profile refueller (low enough to pass under the jet bridges): cab forward, an oval tank, a hose cabinet
+// a low-profile refueller (low enough to pass under the jet bridges): cab forward, an oval tank, a hose cabinet.
+// o.L: its length (7 m for the airliner trucks; the little airfields' avgas trucks are 6 m), o.fuel: the words on the tank
+// ('JET A-1', or 'AVGAS 100LL'), o.band: the tank's band colour.
 const TRUCK_L = 7.0;
-function buildFuelTruck() {
+export function buildFuelTruck(o = {}) {
+  const L = o.L ?? TRUCK_L, fr = L / 2, fuel = o.fuel || 'JET A-1', band = o.band ?? 0xc0392b;
   const g = new THREE.Group(), p = [], Wt = 0xf1f0ec, D = 0x2b2f36, R = 0xc0392b, GL = 0x1c2a36;
-  p.push({ geo: B(2.0, 0.3, TRUCK_L - 0.3), color: D, y: 0.62 });                    // the frame
-  p.push({ geo: B(2.1, 1.0, 1.7), color: Wt, y: 1.2, z: 2.55 });                     // the cab: low, with a raked screen
-  { const s = B(2.0, 0.62, 0.06); s.rotateX(-0.42); p.push({ geo: s, color: GL, y: 1.42, z: 3.33 }); }
-  { const n = B(2.1, 0.5, 0.5); p.push({ geo: n, color: Wt, y: 0.98, z: 3.42 }); }
-  for (const sd of [-1, 1]) { p.push({ geo: B(0.05, 0.42, 0.95), color: GL, x: sd * 1.06, y: 1.42, z: 2.7 }); p.push({ geo: B(0.2, 0.12, 0.06), color: 0xfff3c4, x: sd * 0.75, y: 0.95, z: 3.69 }); p.push({ geo: B(0.16, 0.1, 0.05), color: R, x: sd * 0.85, y: 0.8, z: -TRUCK_L / 2 + 0.1 }); }
-  p.push({ geo: B(2.14, 0.18, 0.2), color: D, y: 0.62, z: 3.6 });                    // bumpers
-  p.push({ geo: B(2.14, 0.18, 0.2), color: D, y: 0.62, z: -TRUCK_L / 2 + 0.05 });
-  { const t = CYL(0.62, 0.62, 3.9, 20); t.rotateX(Math.PI / 2); t.scale(1.55, 0.92, 1); p.push({ geo: t, color: Wt, y: 1.27, z: -0.75 }); }   // the tank (oval, low)
-  for (const z of [-2.7, 1.2]) { const e = new THREE.SphereGeometry(0.62, 16, 10); e.scale(1.55, 0.92, 0.35); p.push({ geo: e, color: Wt, y: 1.27, z }); }
-  p.push({ geo: B(2.0, 0.1, 3.7), color: R, y: 1.27, z: -0.75 });                    // a red band round the tank
-  p.push({ geo: B(0.5, 0.06, 3.6), color: 0x9aa1aa, y: 1.86, z: -0.75 });            // the walkway and hatches on top
-  for (const z of [-1.9, -0.7, 0.5]) p.push({ geo: CYL(0.2, 0.2, 0.08, 12), color: D, y: 1.9, z });
-  p.push({ geo: B(2.06, 0.9, 0.8), color: 0xd9dbde, y: 1.2, z: 1.55 });              // the hose and meter cabinet behind the cab
-  p.push({ geo: CYL(0.3, 0.3, 0.2, 16), color: D, x: 1.05, y: 1.2, z: 1.55, rz: Math.PI / 2 });   // the hose reel
-  wheels(p, 0.9, [2.5, -1.4, -2.5], 0.42, 0.3);
+  const t0 = -fr + 0.8, t1 = fr - 2.3, tl = t1 - t0, tc = (t0 + t1) / 2;          // the tank, from behind the hose cabinet to the back
+  p.push({ geo: B(2.0, 0.3, L - 0.3), color: D, y: 0.62 });                          // the frame
+  p.push({ geo: B(2.1, 1.0, 1.7), color: Wt, y: 1.2, z: fr - 0.95 });                // the cab: low, with a raked screen
+  { const s = B(2.0, 0.62, 0.06); s.rotateX(-0.42); p.push({ geo: s, color: GL, y: 1.42, z: fr - 0.17 }); }
+  { const n = B(2.1, 0.5, 0.5); p.push({ geo: n, color: Wt, y: 0.98, z: fr - 0.08 }); }
+  for (const sd of [-1, 1]) { p.push({ geo: B(0.05, 0.42, 0.95), color: GL, x: sd * 1.06, y: 1.42, z: fr - 0.8 }); p.push({ geo: B(0.2, 0.12, 0.06), color: 0xfff3c4, x: sd * 0.75, y: 0.95, z: fr + 0.19 }); p.push({ geo: B(0.16, 0.1, 0.05), color: R, x: sd * 0.85, y: 0.8, z: -fr + 0.1 }); }
+  p.push({ geo: B(2.14, 0.18, 0.2), color: D, y: 0.62, z: fr + 0.1 });              // bumpers
+  p.push({ geo: B(2.14, 0.18, 0.2), color: D, y: 0.62, z: -fr + 0.05 });
+  { const t = CYL(0.62, 0.62, tl, 20); t.rotateX(Math.PI / 2); t.scale(1.55, 0.92, 1); p.push({ geo: t, color: Wt, y: 1.27, z: tc }); }   // the tank (oval, low)
+  for (const z of [t0, t1]) { const e = new THREE.SphereGeometry(0.62, 16, 10); e.scale(1.55, 0.92, 0.35); p.push({ geo: e, color: Wt, y: 1.27, z }); }
+  p.push({ geo: B(2.0, 0.1, tl - 0.2), color: band, y: 1.27, z: tc });              // a band round the tank
+  p.push({ geo: B(0.5, 0.06, tl - 0.3), color: 0x9aa1aa, y: 1.86, z: tc });          // the walkway and hatches on top
+  for (let k = 0; k < (tl > 3.4 ? 3 : 2); k++) p.push({ geo: CYL(0.2, 0.2, 0.08, 12), color: D, y: 1.9, z: t0 + 0.75 + k * 1.2 });
+  p.push({ geo: B(2.06, 0.9, 0.8), color: 0xd9dbde, y: 1.2, z: fr - 1.95 });         // the hose and meter cabinet behind the cab
+  p.push({ geo: CYL(0.3, 0.3, 0.2, 16), color: D, x: 1.05, y: 1.2, z: fr - 1.95, rz: Math.PI / 2 });   // the hose reel
+  wheels(p, 0.9, L > 6.5 ? [fr - 1, -fr + 2.1, -fr + 1] : [fr - 1, -fr + 1.2], 0.42, 0.3);
   const m = new THREE.Mesh(mergeParts(p), PART_MAT); m.castShadow = true; g.add(m);
   const lab = (t, bg, fg, w, h, x, y, z, ry) => sign(g, t, bg, fg, w, h, x, y, z, ry, {});
-  lab('JET A-1', '#f1f0ec', '#c0392b', 2.2, 0.5, 1.0, 1.5, -0.75, Math.PI / 2); lab('JET A-1', '#f1f0ec', '#c0392b', 2.2, 0.5, -1.0, 1.5, -0.75, -Math.PI / 2);
-  lab('FLAMMABLE', '#c0392b', '#ffffff', 1.3, 0.3, 0, 0.95, -TRUCK_L / 2 - 0.06, Math.PI);
+  const bandCss = '#' + band.toString(16).padStart(6, '0');
+  lab(fuel, '#f1f0ec', bandCss, Math.min(2.2, tl * 0.6), 0.5, 1.0, 1.5, tc, Math.PI / 2); lab(fuel, '#f1f0ec', bandCss, Math.min(2.2, tl * 0.6), 0.5, -1.0, 1.5, tc, -Math.PI / 2);
+  lab('FLAMMABLE', '#c0392b', '#ffffff', 1.3, 0.3, 0, 0.95, -fr - 0.06, Math.PI);
   const hose = new THREE.Group(); hose.visible = false; g.add(hose); g.userData.hose = hose;
+  g.userData.reel = [1.05, 1.2, fr - 1.95]; g.userData.L = L;
   return g;
 }
 // the hose from the truck's cabinet up to the fuelling point under the wing, and the fueller holding it
-function setHose(truck, tx, ty, tz) {
+export function setHose(truck, tx, ty, tz) {
   const h = truck.userData.hose; while (h.children.length) { const c = h.children.pop(); c.geometry.dispose(); }
-  const pts = [[1.05, 1.2, 1.55], [1.5, 0.35, 3.2], [tx * 0.7 + 0.4, 0.3, tz * 0.6], [tx, 0.9, tz - 0.5], [tx, ty, tz]], parts = [];
+  const r0 = truck.userData.reel || [1.05, 1.2, 1.55], pts = [r0, [1.5, 0.35, r0[2] + 1.65], [tx * 0.7 + 0.4, 0.3, tz * 0.6], [tx, 0.9, tz - 0.5], [tx, ty, tz]], parts = [];
   for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz); const gg = CYL(0.05, 0.05, L, 8); gg.rotateX(Math.PI / 2); gg.rotateX(-Math.atan2(dy, Math.hypot(dx, dz))); gg.rotateY(Math.atan2(dx, dz)); parts.push({ geo: gg, color: 0x1b1c20, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2 }); }
   parts.push({ geo: CYL(0.09, 0.07, 0.25, 10), color: 0xc9ced4, x: tx, y: ty - 0.1, z: tz });
   h.add(new THREE.Mesh(mergeParts(parts), PART_MAT));
@@ -189,6 +196,24 @@ function addHoldDoor(plane, sp, aH) {
   const d = { pivot, hole, rim, open: 0 };
   plane.userData.bagDoor = d;
   return d;
+}
+
+// the suitcase every bag in the game is drawn with (instanced): rounded corners, a zip ridge, a handle on top
+let _caseGeo = null;
+export function bagCaseGeo() {
+  if (_caseGeo) return _caseGeo;
+  _caseGeo = (() => {                                                            // the plain cases: rounded corners, a zip ridge, a handle on top
+    const w = 0.72, d = 0.5, h = 0.42, r = 0.07, sh = new THREE.Shape(), x0 = -w / 2 + r, x1 = w / 2 - r, z0 = -d / 2 + r, z1 = d / 2 - r;
+    sh.moveTo(x0, -d / 2); sh.lineTo(x1, -d / 2); sh.absarc(x1, z0, r, -Math.PI / 2, 0); sh.lineTo(w / 2, z1); sh.absarc(x1, z1, r, 0, Math.PI / 2);
+    sh.lineTo(x0, d / 2); sh.absarc(x0, z1, r, Math.PI / 2, Math.PI); sh.lineTo(-w / 2, z0); sh.absarc(x0, z0, r, Math.PI, 1.5 * Math.PI);
+    const body = new THREE.ExtrudeGeometry(sh, { depth: h - 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, curveSegments: 4 });
+    body.rotateX(-Math.PI / 2); body.translate(0, -(h - 0.05) / 2, 0);
+    const zip = B(w + 0.03, 0.018, d + 0.03);
+    const handle = new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI); handle.translate(0, h / 2, 0);
+    const parts = [body, zip, handle].map((g) => { g = g.toNonIndexed(); g.deleteAttribute('uv'); return g; });
+    return mergeGeometries(parts);
+  })();
+  return _caseGeo;
 }
 
 // ============================================================================================================
@@ -278,13 +303,15 @@ export function buildBaggage(o) {
   sign(detail, 'FROM CHECK-IN', '#20262e', '#ffffff', 3.2, 0.5, 412, UP + 1.5, WALLZ + 0.4, 0, {});
   // the sort lines: bags for one flight slide off the collector, down a ramp and along a short belt into a waiting cart
   const SORT = [410, 416, 422], parked = [];
+  // the three gates the sort carts are for: A1, A4 and A9 at Galveston (ten gates), 1, 3 and 5 at the six-gate airports
+  const gA = plan.gates.filter((g) => g.conc === 'A'), SORTG = (gA.length >= 9 ? [0, 3, 8] : [0, 2, 4]).map((k) => gA[Math.min(k, gA.length - 1)].label);
   for (const [i, x] of SORT.entries()) {
     const p = [[x, UP - 0.25, COLZ + 0.55], [x, 1.25, 257.4], [x, 1.1, 257.7], [x, 1.1, 261.9], [x, 0.95, 262.9]];
     run(p.slice(0, 2), { legs: false, frame: 0x9aa1aa, top: 0xc9ced4, rails: 0x9aa1aa }); run(p.slice(2, 4));
     box(0.12, UP - 1.2, 0.12, STEEL, x - 0.45, (UP - 1.2) / 2 + 0.3, 255.2); box(0.12, UP - 1.2, 0.12, STEEL, x + 0.45, (UP - 1.2) / 2 + 0.3, 255.2);
     flow(p, 0.95, 3, 80 + i * 6);
     block(x, 259.6, 0.65, 2.4, 1.4);
-    sign(detail, ['GATE A1', 'GATE A4', 'GATE A9'][i], '#1d2738', '#ffd23b', 1.5, 0.4, x, 2.5, 261.9, 0, { lit: true });
+    sign(detail, 'GATE ' + SORTG[i], '#1d2738', '#ffd23b', 1.5, 0.4, x, 2.5, 261.9, 0, { lit: true });
     box(0.06, 1.2, 0.06, DK, x, 1.75, 261.95);
     const c = buildCart(); c.position.set(x, F, 263.95); c.rotation.y = Math.PI / 2; detail.add(c); parked.push({ obj: c, n: 3 + i, seed: 100 + i * 9 });
     block(x, 263.95, 1.6, 0.85, 1.4);
@@ -367,17 +394,7 @@ export function buildBaggage(o) {
   // ---- every bag you can see: instanced, refilled each frame. Most are plain cases in a dozen colours; one in four
   //      is merch: the red 16, the blue 44, a case with a steam train on it, a red-white-and-blue striped one ----
   const MAXB = 260, MAXS = 70, NSPEC = 4;
-  const caseGeo = (() => {                                                            // the plain cases: rounded corners, a zip ridge, a handle on top
-    const w = 0.72, d = 0.5, h = 0.42, r = 0.07, sh = new THREE.Shape(), x0 = -w / 2 + r, x1 = w / 2 - r, z0 = -d / 2 + r, z1 = d / 2 - r;
-    sh.moveTo(x0, -d / 2); sh.lineTo(x1, -d / 2); sh.absarc(x1, z0, r, -Math.PI / 2, 0); sh.lineTo(w / 2, z1); sh.absarc(x1, z1, r, 0, Math.PI / 2);
-    sh.lineTo(x0, d / 2); sh.absarc(x0, z1, r, Math.PI / 2, Math.PI); sh.lineTo(-w / 2, z0); sh.absarc(x0, z0, r, Math.PI, 1.5 * Math.PI);
-    const body = new THREE.ExtrudeGeometry(sh, { depth: h - 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2, curveSegments: 4 });
-    body.rotateX(-Math.PI / 2); body.translate(0, -(h - 0.05) / 2, 0);
-    const zip = B(w + 0.03, 0.018, d + 0.03);
-    const handle = new THREE.TorusGeometry(0.07, 0.016, 6, 12, Math.PI); handle.translate(0, h / 2, 0);
-    const parts = [body, zip, handle].map((g) => { g = g.toNonIndexed(); g.deleteAttribute('uv'); return g; });
-    return mergeGeometries(parts);
-  })();
+  const caseGeo = bagCaseGeo();
   const bagMesh = new THREE.InstancedMesh(caseGeo, new THREE.MeshLambertMaterial(), MAXB);
   bagMesh.frustumCulled = false; bagMesh.castShadow = true; bagMesh.count = 0; detail.add(bagMesh);
   const specTex = (() => {
@@ -449,7 +466,18 @@ export function buildBaggage(o) {
   // front of the right wing (the baggage is behind it), then backs out onto the road and goes home
   const DEPOT = [{ x: 377, z: 266 }, { x: 371.5, z: 266 }];
   const trucks = DEPOT.map((d, i) => { const k = { i, obj: buildFuelTruck(), d, path: null, s: 0, v: 0, rev: false, state: 'idle', job: null, t: 0 }; k.obj.position.set(d.x, F, d.z); k.obj.rotation.y = Math.PI; group.add(k.obj); return k; });
-  const fuelSpot = (I) => { const sp = I.sp, chord = sp.chord ?? sp.L * 0.19, wingZ = sp.wingZ ?? sp.L * 0.045 + chord * 0.45; const sweep = Math.tan((sp.sweep ?? 27) * Math.PI / 180); return { wingZ, a: wingZ + 3.6 + TRUCK_L / 2, l: 9.5, tank: wingZ - (8.2 - 0.55 * sp.R) * sweep - 1.1 }; };   // (tank: the fuelling point, under the wing 8 m out)
+  // where the truck stands and where its hose goes, from the aeroplane's own wing (gfx/airliner.js keeps the numbers in
+  // userData.cabin): low wings are fuelled from under the wing 8.2 m out; a high wing (the turboprop) from under it just
+  // well outboard of the propeller, the hose reaching up to it. a: the truck's middle (ahead of the wing), l: its distance
+  // out from the centre line, tank: the fuelling point (along), Lx: (out), hy: its height above the hub's ground.
+  const fuelSpot = (I) => {
+    const sp = I.sp, cab = (I.f && I.f.plane.userData.cabin) || {}, chord = cab.chord ?? sp.chord ?? sp.L * 0.19;
+    const wingZ = cab.wingZ ?? (sp.wingZ ?? (sp.rear ? -sp.L * 0.02 : sp.L * 0.045) + chord * 0.45), sweep = Math.tan((sp.sweep ?? 27) * Math.PI / 180);
+    const high = cab.high ?? !!sp.prop, rootX = cab.rootX ?? (high ? 0 : 0.55 * sp.R), dih = high ? 0 : 0.095;
+    const Lx = high ? Math.min(sp.span / 2 - 2, sp.R + 6.2) : 8.2, back = Math.min(1.1, 0.35 * chord);
+    const wingY = cab.wingY ?? (high ? I.cy + 1.02 * sp.R : I.cy - 0.52 * sp.R);
+    return { wingZ, a: wingZ + 3.6 + TRUCK_L / 2, l: 9.5, Lx, tank: wingZ - (Lx - rootX) * sweep - back, hy: 0.26 + wingY + (Lx - rootX) * dih - 0.075 * chord - 0.1 };
+  };
   function startTruck(k, job) {
     const I = job.I, fs = fuelSpot(I), zf = I.pz + fs.l;
     k.job = job; k.fs = fs; job.f.fuelHold = true; k.state = 'waitRoad';
@@ -458,15 +486,15 @@ export function buildBaggage(o) {
     k.out = makePath([{ x: I.px + fs.a, z: zf }, { x: ROAD_X, z: zf, r: 4.5 }, { x: ROAD_X, z: zf - 10 }]);                 // (driven in reverse: the tail swings toward the nose line, the cab ends up facing home)
     k.home = makePath([{ x: ROAD_X, z: zf - 10 }, { x: ROAD_X, z: 281, r: 4.1 }, { x: k.d.x, z: 281, r: 4.1 }, { x: k.d.x, z: k.d.z }]);
     // where the hose goes: under the wing, well outboard of the engine (the truck faces the tail: the aeroplane is on its left)
-    const hoseY = 0.26 + I.cy - 0.52 * I.R + (8.2 - 0.55 * I.R) * 0.095 - 0.18 - F;
-    setHose(k.obj, fs.l - 8.2, hoseY, fs.a - fs.tank);
+    setHose(k.obj, fs.l - fs.Lx, fs.hy - F, fs.a - fs.tank);
   }
   function updateTruck(k, dt) {
     const job = k.job; if (!job) return;
     const I = job.I, f = job.f;
     if (f.phase !== 'park' || f.gateIdx !== job.gate) job.dead = true;
-    if (k.state === 'waitRoad' && (job.hurry || job.dead)) { k.state = 'idle'; k.job = null; f.fuelHold = false; return; }   // not needed after all
-    if (k.state === 'waitRoad') { if (roadOwner === null && job.loader.state !== 'waitRoad') { roadOwner = k; k.state = 'go'; k.path = k.go; k.s = 0; k.v = 0; k.rev = false; } }
+    if (job.fuelOnly && (f.pax || (job.perm && f.waitT !== Infinity))) job.hurry = true;            // (a truck out on its own: someone has boarded, finish up)
+    if (k.state === 'waitRoad' && (job.hurry || job.dead)) { k.state = 'idle'; k.job = null; f.fuelHold = false; f.fuelBusy = false; return; }   // not needed after all
+    if (k.state === 'waitRoad') { if (roadOwner === null && (!job.loader || job.loader.state !== 'waitRoad')) { roadOwner = k; k.state = 'go'; k.path = k.go; k.s = 0; k.v = 0; k.rev = false; } }
     else if (k.state === 'go') {
       const blocked = k.s <= k.sHold && (movingNear(I) || ((job.hurry || job.released) && f.phase === 'park'));   // (if the aeroplane is leaving, wait on the road until it has gone, then turn round at the stand)
       const lim = blocked ? k.sHold : k.path.L;
@@ -492,7 +520,7 @@ export function buildBaggage(o) {
     } else if (k.state === 'home') {
       const done = drive(k, dt, k.path.L, 7.5); place(k.obj, k.path, k.s, false);
       if (roadOwner === k && k.obj.position.x < ROAD_X - 5 && k.s > 30) roadOwner = null;
-      if (done) { if (roadOwner === k) roadOwner = null; k.state = 'idle'; k.job = null; f.fuelHold = false; }
+      if (done) { if (roadOwner === k) roadOwner = null; k.state = 'idle'; k.job = null; f.fuelHold = false; f.fuelBusy = false; f.fuelNext = now + 600; }
     }
   }
 
@@ -505,12 +533,45 @@ export function buildBaggage(o) {
     let dh = f.plane.rotation.y - (yaw + Math.PI / 2); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (Math.abs(dh) > 0.05) return null;
     group.worldToLocal(_v.copy(f.plane.position));
     const R = sp.R, half = sp.span / 2 + 0.5, cy = (sp.gear ?? R * 0.78) + R;
-    const lc = (half + 25.5) / 2; if (lc - half < 1.5) return null;                  // the lane between this wingtip and the widest neighbour's
+    // the lane between this wingtip and the widest neighbour's (Galveston's gates are 48 m apart and take spans up to 45 m:
+    // the neighbour's tip is 25.5 m away; the six-gate airports' are 96 m apart and take any aeroplane, up to 62 m)
+    const next = plan.gates.filter((g) => g.conc === 'A' && g.z > G.z + 1).reduce((a, g) => (a && a.z < g.z ? a : g), null);
+    const nb = next ? (next.z - G.z) - Math.min(next.maxSpan, 64) / 2 : 25.5;
+    const lc = (half + Math.min(nb, half + 24)) / 2; if (lc - half < 1.5) return null;
+    if (_v.z + lc > HALL_MOUTH) return null;                                         // (the last gate before the hall: its lane would run through the hall's mouth)
     const aH = -0.18 * sp.L, aT = aH - 3, l1 = R + 9, rU = (lc - l1) / 2;
     let l2 = l1 + 5.2, r2 = 2.6; if (lc - l2 < 3.6) { l2 = lc - 3.6; r2 = (l2 - l1) / 2; }   // (the way out: a tight turn that stays behind the wing and inside the winglet)
     const tipLat = 0.707 * R;
     return { f, sp, px: _v.x, pz: _v.z, R, cy, half, lc, aH, aT, l1, l2, r2, rU, aEnd: aT - (HITCH + PITCH * (NCART - 1) + 2.4) - rU,
       zc: _v.z + lc, tipLat, sillY: 0.26 + cy - 0.707 * R + 0.12, eLat: tipLat + 0.3 + (BOOM_L + BOOM_PIVOT) };
+  }
+  // an aeroplane the baggage crew cannot work (engines on the tail, propellers on the wings: no room beside the rear hold)
+  // still gets its fuel: a truck goes out on its own, with the same holds and the same one-at-a-time road
+  function fuelInfo(f) {
+    const G = plan.gates[f.gateIdx]; if (!G || G.conc !== 'A') return null;
+    const T = JET_TYPES.find((t) => t.typeName === f.plane.userData.airlinerType), sp = T && T.spec; if (!sp) return null;
+    let dh = f.plane.rotation.y - (yaw + Math.PI / 2); dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (Math.abs(dh) > 0.05) return null;
+    group.worldToLocal(_v.copy(f.plane.position));
+    const R = sp.R, cy = (sp.gear ?? R * 0.78) + R;
+    const next = plan.gates.filter((g) => g.conc === 'A' && g.z > G.z + 1).reduce((a, g) => (a && a.z < g.z ? a : g), null);
+    const tipNext = next ? next.z - Math.min(next.maxSpan, 64) / 2 : G.z + 25.5;     // (where the next stand's widest wingtip can reach)
+    if (_v.z + 9.5 + 1.05 + 2.5 > tipNext || _v.z + 9.5 > HALL_MOUTH - 10) return null;  // the truck must fit, 2.5 m clear of it, and not in the hall's mouth
+    return { f, sp, px: _v.x, pz: _v.z, R, cy, half: sp.span / 2 + 0.5 };
+  }
+  let fuelPickT = 0, lastFuel = -1e9;
+  function pickFuel(far) {
+    if (far || now < fuelPickT) return; fuelPickT = now + 2;
+    const k = trucks.find((x) => x.state === 'idle'); if (!k || trucks.some((x) => x.state === 'waitRoad')) return;
+    for (const f of planes) {
+      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.fuelBusy || f.pax || f.swapFor || now < (f.fuelNext || 0)) continue;   // (swapFor: gateops.js has its relief on the way, so do not start on it)
+      const G = plan.gates[f.gateIdx], perm = f.waitT === Infinity; if (!G) continue;
+      if (!perm && (f.held || now - lastFuel < 90 || (G.z < 0 && !api.eager))) continue;
+      if (planeInfo(f)) continue;                                                    // (the baggage job brings its own truck)
+      const I = fuelInfo(f); if (!I) continue;
+      f.fuelBusy = true; if (!perm) lastFuel = now;
+      startTruck(k, { f, I, gate: f.gateIdx, perm, fuelOnly: true, loader: null, t0: now, hurry: false, dead: false, released: false });
+      return;
+    }
   }
   const pathOut = (I, from) => makePath([{ x: from.x, z: from.z }, { x: ROAD_X, z: BAY.z, r: 4 }, { x: ROAD_X, z: I.zc, r: 4 },
     { x: I.px + I.aEnd, z: I.zc, r: I.rU }, { x: I.px + I.aEnd, z: I.pz + I.l1, r: I.rU }, { x: I.px + I.aT, z: I.pz + I.l1 }]);
@@ -585,9 +646,9 @@ export function buildBaggage(o) {
     if (far) return null;
     let best = null, bs = -1e9;
     for (const f of planes) {
-      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.pax || now < (f.bagNext || 0)) continue;
+      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.pax || f.swapFor || now < (f.bagNext || 0)) continue;
       const perm = f.waitT === Infinity;
-      if (!perm && (now - lastTransient < (api.eager ? 20 : 90) || f.held || (f.gateIdx < 5 && !api.eager))) continue;     // (a jet that is only passing through is held for its bags only at the near gates; at any gate while you are on the tug: workmode.js)
+      if (!perm && (now - lastTransient < (api.eager ? 20 : 90) || f.held || (plan.gates[f.gateIdx].z < 0 && !api.eager))) continue;     // (a jet that is only passing through is held for its bags only at the near gates; at any gate while you are on the tug: workmode.js)
       const I = planeInfo(f); if (!I) continue;
       const sc = (perm ? 1000 : 0) + I.pz;
       if (sc > bs) { bs = sc; best = I; }
@@ -800,10 +861,12 @@ export function buildBaggage(o) {
     for (const l of loaders) if (l.job && laneBusy(l.job)) { const g = l.job.gate + 1; for (const a of planes) if (a.phase === 'park' && a.atId === hub.id && a.gateIdx === g) a.laneHold = true; }
     for (const l of loaders) updateLoader(l, dt);
     for (const t of tugs) updateTug(t, dt, d > 1000);
+    pickFuel(d > 1000);
     for (const k of trucks) updateTruck(k, dt);
     stepChecked(dt);
     // a safety net: never hold an aeroplane for ever
     for (const t of tugs) if (t.job && now - t.job.t0 > 900 && !t.job.dead) { t.job.dead = true; t.job.f.bagHold = false; t.job.f.fuelHold = false; }
+    for (const k of trucks) if (k.job && now - k.job.t0 > 900 && !k.job.dead) { k.job.dead = true; k.job.f.fuelHold = false; }
     // flights of bags
     for (let i = hops.length - 1; i >= 0; i--) { const h = hops[i]; h.t += dt; if (h.t >= h.dur) { hops.splice(i, 1); if (h.done) h.done(); } }
     for (let i = arrBags.length - 1; i >= 0; i--) { arrBags[i].s += dt * 1.3; if (arrBags[i].s >= abLen[abLen.length - 1]) { if (claims.length) { const k = (nextClaim++) % claims.length; tunnel.push({ t: 9 + k * 7, k, ci: arrBags[i].ci }); } arrBags.splice(i, 1); } }
@@ -843,10 +906,10 @@ export function buildBaggage(o) {
   for (const t of tugs) { place(t.obj, t.path, t.s, false); for (let k = 0; k < NCART; k++) place(t.carts[k].obj, t.path, t.s - HITCH - PITCH * k, false); }
 
   // (for the baggage job, workmode.js) the hall's carousel, the three sort carts and the bags you can lift and drop, in the hall's frame
-  const api = { group, amenities, update, tugs, loaders, trucks, planeInfo, claimBags, arrBags, get roadOwner() { return roadOwner; },
+  const api = { group, amenities, update, tugs, loaders, trucks, planeInfo, fuelInfo, claimBags, arrBags, get roadOwner() { return roadOwner; },
     passengerBag, checked, inHall, onCar, onLoad: null, eager: false, F,
     carousel: { x: CAR.cx, z: CAR.cz, S: CAR.S, R: CAR.R, y: CAR.y },
-    sortCarts: parked.slice(0, 3).map((pc, i) => ({ pc, gate: ['A1', 'A4', 'A9'][i], x: pc.obj.position.x, z: pc.obj.position.z })),
+    sortCarts: parked.slice(0, 3).map((pc, i) => ({ pc, gate: SORTG[i], x: pc.obj.position.x, z: pc.obj.position.z })),
     bay: { ...BAY }, arr: { ...ARR }, HALL_DOOR,
     // lift a bag off the make-up carousel (one fewer goes round for a while); a traveller's own bag if there is one
     takeBag() { if (onCar.length) return onCar.shift(); if (taken >= 8) return -1; taken++; takenT = 25; return seq++; },

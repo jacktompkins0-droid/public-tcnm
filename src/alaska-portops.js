@@ -578,13 +578,16 @@ export function createPort(layout, opt = {}) {
     const atW = ['whittier', 'engines to the train', 'brake test'].includes(rd.st) || (rd.st === 'held' && rd.track === 'Y2');
     const coming = ['anchorage', 'inbound', 'held at the home signal'].includes(rd.st) || (rd.st === 'held' && !atW);
     const rc = S.consists.R, rem = rc && rd.st !== 'anchorage' ? Math.max(0, lowOf(rc) - Y1.z0) / 12 + 45 : TRIP;
-    const arr = coming ? Math.max(arrW(n), t + rem) : arrW(n + 1);
+    // a train that is not on its way yet cannot be back sooner than one trip from now: never show a time already past
+    const arrPlan = coming ? arrW(n) : arrW(n + 1);
+    const arr = coming ? Math.max(arrW(n), t + rem) : Math.max(arrPlan, t + TRIP);
     trains.push({ name: 'Whittier Turn', from: 'Anchorage', verb: 'arr', track: 'Track 1', cars: coming ? S.consists.R ? carsIn(S.consists.R.parts) : rd.cars : null, when: arr, time: clock(arr), in: Math.round(arr - t),
-      status: !coming ? 'Scheduled' : rd.st === 'inbound' ? (t > arrW(n) + 30 ? 'Delayed' : 'On the branch') : rd.st.startsWith('held') ? 'Held · ' + (rd.st === 'held' ? 'main line busy' : 'yard throat busy') : 'Due' });
-    const dep = atW ? Math.max(depW(n), t + (rd.st === 'whittier' ? 200 : rd.st === 'engines to the train' ? 60 : 0)) : coming ? depW(n) : depW(n + 1);
+      status: !coming ? (arr > arrPlan + 30 ? 'Delayed' : 'Scheduled') : rd.st === 'inbound' ? (t > arrW(n) + 30 ? 'Delayed' : 'On the branch') : rd.st.startsWith('held') ? 'Held · ' + (rd.st === 'held' ? 'main line busy' : 'yard throat busy') : 'Due' });
+    const depPlan = atW || coming ? depW(n) : depW(n + 1);   // (a train still to come cannot leave before it has arrived and been turned)
+    const dep = atW ? Math.max(depW(n), t + (rd.st === 'whittier' ? 200 : rd.st === 'engines to the train' ? 60 : 0)) : Math.max(depPlan, arr + 300);
     const y2 = standing('Y2').reduce((a, c) => a + (c.parts[0] === 'K' ? 2 : 3), 0);
     trains.push({ name: 'Whittier Turn', from: 'to Anchorage', verb: 'dep', track: 'Track 2', cars: rd.st === 'brake test' || (rd.st === 'held' && atW) ? rd.cars : y2, when: dep, time: clock(dep), in: Math.round(dep - t),
-      status: !atW ? 'Scheduled' : rd.st === 'held' ? 'Held · main line busy' : rd.st === 'brake test' ? 'Ready' : t > depW(n) ? 'Delayed · loading' : 'Loading' });
+      status: !atW ? (dep > depPlan + 30 ? 'Delayed' : 'Scheduled') : rd.st === 'held' ? 'Held · main line busy' : rd.st === 'brake test' ? 'Ready' : t > depW(n) ? 'Delayed · loading' : 'Loading' });
     return { clock: clock(t), t, ships, trains, shunter: S.shunter.job, crane: S.crane.st === 'working' ? (S.crane.hold ? 'Working the rail cars' : 'Working the ship') : 'Idle',
       farm: Math.round(S.farm / S.FARM_MAX * 100), filled: S.berth.map((x, b) => !!S.ships.find((s) => s.berth === b && (s.st === 'moored' || s.st === 'ready to sail'))) };
   }

@@ -255,9 +255,9 @@ function buildMainStreet(scene) {
     // tin star above the door (two rotated boxes)
     parts.push({ geo: new THREE.BoxGeometry(0.5, 0.5, 0.08), color: TRIM, x: -1.2, y: 2.5, z: d / 2 + 0.36 });
     parts.push({ geo: new THREE.BoxGeometry(0.5, 0.5, 0.08), color: TRIM, x: -1.2, y: 2.5, z: d / 2 + 0.36, rz: Math.PI / 4 });
-    const g = placeBuilding(scene, staticMesh(parts), -3512.3, -1232.4, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, staticMesh(parts), -3509.8, -1231.7, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
     const sign = paintedSign(['SHERIFF'], { w: 3.2, h: 0.85, bg: '#3a3a3e', fg: '#e8e0cc', sizes: [52], canvasH: 96 });
-    const [sx, sz] = lw(-3512.3, -1232.4, YAW_A, 0, d / 2 + 0.36);
+    const [sx, sz] = lw(-3509.8, -1231.7, YAW_A, 0, d / 2 + 0.36);
     sign.position.set(sx, g + 3.55, sz);
     sign.rotation.y = YAW_A;
     scene.add(sign);

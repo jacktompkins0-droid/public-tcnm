@@ -1,13 +1,21 @@
-// phone.js — the phone's Flights app: book a ticket on the airlines' timetable (tickets.js), with connecting
+// phone.js — the player's phone. It opens on a home screen of apps:
+//   ✈️ Airport    the Flights app below (Departures, Find a flight, My Flights) and 💼 Work (workmode.js)
+//    Pay        Apple Pay (applepay.js): your Wallet cards, pay for the cart, the latest payments
+//   💼 Work       straight into the Airport app's Work tab
+// window.__tcnm_openApp('airport' | 'pay' | 'work') opens one from elsewhere.
+//
+// The Airport app: book a ticket on the airlines' timetable (tickets.js), with connecting
 // flights when there is no direct one. Booking never moves you; you travel to the airport yourself
 // (the G map's airport stops put you on the curb). Your boarding passes live in My Flights, and you show the
 // phone at bag drop, security and the gate.
 // The check-in desks in a terminal sell the same tickets: main.js calls window.__tcnm_openFlights({ desk: hubId }),
 // which opens this panel as that airport's ticket desk (Departures from there).
 import { toast } from './hud.js';
+import { APPLE_SVG } from './applepay.js';
 
 let open = false;
 let root = null;
+let app = 'home';                // home | airport | pay
 let tab = 'departures';          // departures | search | myflights
 let depFrom = null;              // airport shown on Departures (null = the one you are at)
 let depAirline = '';
@@ -60,10 +68,21 @@ function paint() {
   const tk = TK();
   const content = root.querySelector('#phone-content');
   const tabs = root.querySelector('#phone-tabs');
-  if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
   const title = root.querySelector('#phone-title');
-  if (title) title.textContent = desk ? `🎫 Ticket desk · ${tk.city(desk)}` : '📱 Phone';
+  if (desk) app = 'airport';
+  if (title) title.innerHTML = desk && tk ? `🎫 Ticket desk · ${esc(tk.city(desk))}` : app === 'home' ? '📱 Phone' : `<button type="button" id="phone-back" style="background:none;border:none;color:#0a84ff;font:600 15px sans-serif;cursor:pointer;padding:0 6px 0 0;">‹ Apps</button> ${app === 'pay' ? 'Apple Pay' : '✈️ Airport'}`;
+  const back = root.querySelector('#phone-back');
+  if (back) back.addEventListener('click', () => { app = 'home'; paint(); });
   paintWidget();
+  tabs.style.display = app === 'airport' ? 'flex' : 'none';
+  content.style.background = '';
+  if (app === 'home') { paintHome(content); return; }
+  if (app === 'pay') {
+    const AP = window.TCNM && window.TCNM.applePay;
+    if (AP) AP.paintApp(content, paint); else content.innerHTML = '<p class="ph-empty">Apple Pay is still loading…</p>';
+    return;
+  }
+  if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
   tabs.innerHTML = [['departures', 'Departures'], ['search', 'Find a flight'], ['myflights', `My Flights (${tk.list().length})`], ...(desk ? [] : [['work', '💼 Work']])]
     .map(([t, nm]) => `<button type="button" class="ph-tab${tab === t ? ' on' : ''}" data-tab="${t}">${nm}</button>`).join('');
   tabs.querySelectorAll('.ph-tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; picked = null; paint(); }));
@@ -142,13 +161,47 @@ function paint() {
   }
 }
 
+// the home screen: the apps, a big clear icon each, and your next flight under them
+const APPS = [
+  { id: 'airport', name: 'Airport', icon: '✈️', bg: 'linear-gradient(160deg,#2f7de1,#0b3d91)' },
+  { id: 'pay', name: 'Apple Pay', icon: 'PAY', bg: 'linear-gradient(160deg,#1c1c1e,#000)' },
+  { id: 'work', name: 'Work', icon: '💼', bg: 'linear-gradient(160deg,#ff9f0a,#c25e00)' },
+];
+function paintHome(content) {
+  const AP = window.TCNM && window.TCNM.applePay;
+  const icon = (a) => a.icon === 'PAY'
+    ? `<span style="display:inline-flex;align-items:center;gap:1px;font:600 17px -apple-system,'Segoe UI',sans-serif;color:#fff;">${appleSvg(17)}Pay</span>`
+    : `<span style="font-size:34px;">${a.icon}</span>`;
+  const tk = TK(), T = window.TCNM;
+  const clock = tk ? (tk.held() ? '' : tk.fmt(tk.nowAbs())) : '';
+  const coins = T && T.applePay ? `<div style="text-align:center;color:#ffd23b;font:600 14px sans-serif;margin-top:6px;">🪙 ${T.applePay.coins} coins</div>` : '';
+  content.style.background = 'radial-gradient(120% 80% at 20% 0%,#2a4b8d 0%,#16213e 45%,#0b0f1c 100%)';
+  content.innerHTML = `${clock ? `<div style="text-align:center;padding:26px 0 4px;font:200 54px -apple-system,'Segoe UI',sans-serif;letter-spacing:1px;">${esc(clock.replace(/\s?[AP]M$/i, ''))}</div><div style="text-align:center;color:#c7c7cc;font:500 14px sans-serif;">TCNM Railway time</div>` : ''}${coins}
+    <div style="padding:22px 18px 8px;display:grid;grid-template-columns:repeat(3,1fr);gap:22px 10px;">
+      ${APPS.map((a) => `<button type="button" class="ph-app" data-app="${a.id}">
+        <span class="ph-ico" style="background:${a.bg};">${icon(a)}</span><span class="ph-nm">${a.name}</span></button>`).join('')}
+    </div>
+    <p style="color:#8e8e93;font-size:12px;text-align:center;margin:18px 16px 0;line-height:1.4;">Tap an app. ${AP && AP.log.length ? `Last payment: ${esc(AP.log[0].m)}.` : ''}</p>`;
+  content.querySelectorAll('.ph-app').forEach((b) => b.addEventListener('click', () => openApp(b.dataset.app)));
+}
+const appleSvg = (h) => APPLE_SVG(h, '#fff');
+function openApp(id) {
+  if (!root) return false;
+  desk = null;
+  if (id === 'work') { app = 'airport'; tab = 'work'; }
+  else { app = id === 'pay' ? 'pay' : id === 'airport' ? 'airport' : 'home'; if (app === 'airport' && tab === 'work') tab = 'departures'; }
+  picked = null; open = true; root.style.display = 'flex';
+  paint();
+  return true;
+}
+
 function closePhone() { open = false; desk = null; if (root) root.style.display = 'none'; }
 // open the panel on a tab; { desk: hubId } makes it that airport's ticket desk
 function openFlights(o = {}) {
   if (!root) return false;
   desk = o.desk || null;
   if (desk) { depFrom = desk; sFrom = desk; }
-  tab = o.tab || 'departures'; picked = null;
+  app = 'airport'; tab = o.tab || 'departures'; picked = null;
   open = true; root.style.display = 'flex';
   paint();
   return true;
@@ -156,7 +209,7 @@ function openFlights(o = {}) {
 function togglePhone() {
   open = !open;
   if (!root) return;
-  if (open) desk = null;                 // the 📱 button is always your own phone
+  if (open) { desk = null; app = 'home'; }   // the 📱 button is always your own phone, on its home screen
   root.style.display = open ? 'flex' : 'none';
   if (open) paint();
 }
@@ -193,13 +246,16 @@ function ensurePhone() {
     #phone-content .ph-row{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:2px solid #333;background:#2c2c2e;color:#fff;font:600 15px sans-serif;cursor:pointer;line-height:1.35;}
     #phone-content .ph-row.on{border-color:#0a84ff;background:#123;}
     #phone-content .ph-row span{font-weight:500;color:#c7c7cc;font-size:13px;}
+    #phone-content .ph-app{background:none;border:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;font:500 13px sans-serif;}
+    #phone-content .ph-ico{width:66px;height:66px;border-radius:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px #0008;}
+    #phone-content .ph-app:hover .ph-ico{filter:brightness(1.15);}
     #phone-content .ph-empty{color:#c7c7cc;line-height:1.4;padding:12px;}
   `;
   document.head.appendChild(style);
   root.querySelector('#phone-close').addEventListener('click', closePhone);
   root.addEventListener('click', (e) => { if (e.target === root) closePhone(); });
   // keep the countdowns fresh while it is open
-  setInterval(() => { if (!open) return; paintWidget(); if (tab === 'myflights') paint(); }, 5000);
+  setInterval(() => { if (!open) return; paintWidget(); if (app === 'airport' && tab === 'myflights') paint(); }, 5000);
 }
 
 export function initPhone() {
@@ -207,6 +263,7 @@ export function initPhone() {
   window.__tcnm_togglePhone = togglePhone;
   window.__tcnm_closePhone = closePhone;
   window.__tcnm_openFlights = openFlights;
+  window.__tcnm_openApp = openApp;
   window.addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.code === 'Escape') { closePhone(); e.stopPropagation(); e.preventDefault(); }

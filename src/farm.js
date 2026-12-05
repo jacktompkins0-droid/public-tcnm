@@ -107,15 +107,17 @@ export function buildFarm(scene) {
   // =========================== GRAIN ELEVATOR ===============================
   // tall tan elevator beside the rails — where the grain hoppers get loaded
   {
-    const X = 1295, Z = -350, W = 5, D = 5, h = 11;
+    // (5 Dec 2026: stood at x 1295, right on the farm spur, which runs past here north-north-west. Now 6 m west of it,
+    //  with the chute turned to reach over the wagons from the side instead of pointing at the ground.)
+    const X = 1289.5, Z = -350, W = 5, D = 5, h = 11;
     const parts = [
       { geo: B(W + 0.4, 0.4, D + 0.4), color: ROOF_GREY, y: 0.2 },
       { geo: B(W, h, D), color: 0xd8c79a, y: h / 2 + 0.4 },                 // main tower
       { geo: B(W + 1.0, 2.6, D + 1.0), color: 0xc2b074, y: h + 1.7 },       // head house
       { geo: roofGeo(W + 1.2, 1.0, D + 1.2), color: ROOF_GREY, y: h + 3.5 },// roof
-      // a loading chute angling down toward the track (south, -z)
-      { geo: B(0.7, 0.7, 4.5), color: METAL, x: 0, y: 3.0, z: -D / 2 - 1.8, rx: 0.6 },
-      { geo: B(1.2, 1.0, 1.0), color: METAL, x: 0, y: 1.2, z: -D / 2 - 3.4 }, // spout head
+      // a loading chute angling down toward the track (east, +x), its spout over the hopper wagons' roofs
+      { geo: B(3.6, 0.7, 0.7), color: METAL, x: W / 2 + 1.5, y: 5.6, z: 0, rz: -0.45 },
+      { geo: B(0.9, 0.8, 0.9), color: METAL, x: W / 2 + 3.1, y: 4.7, z: 0 }, // spout head
     ];
     // vertical ribs
     for (const sx of [-1, 1]) parts.push({ geo: B(0.18, h, 0.2), color: 0xb7a778, x: sx * (W / 2), y: h / 2 + 0.4, z: D / 2 });
