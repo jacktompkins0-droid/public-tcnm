@@ -1946,3 +1946,46 @@ doing maintenance, more at the ends of the line and in the towns.
   plain shed beside the loop, not a dump pit over the rails; no turntable (loops only); a seventh train on the
   Whittier branch deadlocked the single track and was left out; towns themselves got nothing new this round (only
   the yards and the Nenana loop did); there is no timetable board in the stations yet.
+
+## Alaska, finished: Whittier and the port together, more at the towns and ends, departure boards, a real excavator (5 Dec 2026)
+
+Continues the entry above (same asks from Michael). Branch `claude/project-thread-cxylua`.
+
+- **Found:** the Glacier Discovery's Whittier loop (from the previous round) ran straight across all four of the new
+  port's yard tracks and through its tank farm, and the port's road freight ("Whittier Turn") asked the dispatcher for
+  a key (`blk-seward-anchorage`) the new dispatcher does not have, so nothing kept it apart from the timetable's trains.
+  The port also ran on its own clock and stood still while you were away, which would have frozen any key it held.
+- **Fixed:** the Whittier loop now leaves the branch west of the port's home signal (`ALASKA_LOOPS` atX 290), with
+  Whittier's platform and depot on its 100 m straight stem (`WHITTIER_STATION` moved there). The port runs on the
+  railway's clock (`ops.attach`), and its road freight holds every key from the port to the Ship Creek loop
+  (`WHITTIER_TURN_KEYS`) with `ops.grant` / `ops.release`, giving them back once its rear is clear (`long.fr`, `long.an`
+  in `alaska-portops.js makeLayout`). While it waits the keys are reserved for it (`ops.reserve`): trains not already
+  on that stretch are not let on, so it is never starved and nothing can jam. The Ship Creek and Whittier loops' keys
+  were split into a junction key (`shipJ`, `whtJ`) and the loop itself, so a train standing at either platform does
+  not block the port's freight going past.
+- **Built:** a Ship Creek platform on the outside of the Ship Creek loop (canopy, shelter, benches, car park, bus,
+  taxi; `alaska-towns.js` 'shipcreek'); at Seward the Alaska SeaLife Center and the Mile 0 sign; at Fairbanks five
+  low downtown blocks across the road, the log Morris Thompson centre and a Golden Heart City sign; departure boards
+  on six platforms, and when you walk onto any of seven platforms the board for that station shows top left with the
+  next trains (`alaska-boot.js tickBoard`, `TCNM.alaska.boardHtml(id)`; every stop's departures are now kept by the
+  dispatcher, not only the ends of runs). A shared excavator model, `src/gfx/excavator.js` (crawler belts with grousers,
+  rollers, sprocket and idler; curved boom, tapered stick, bucket with teeth; hydraulic rams that re-aim themselves as
+  the arm moves; 5,800 triangles; lab `dev/lab.html?m=exc&v=q|side|front|rear|top|dig`), used by both the main-map
+  construction site and the Alaska track gangs.
+- **Tested:** `node dev/test-alaska.mjs` (151 passed); `node dev/test-alaska-ops.mjs 24` (22 passed, closest 5.5 m);
+  `node dev/test-alaska-port.mjs` (passes); new `node dev/test-alaska-whittier.mjs 12` (the real port controller and
+  the dispatcher together on the real layout: no port car within 3.6 m of a timetable train, closest 5.5 m on
+  side-by-side tracks; the freight holds the keys whenever it is out; 17 freights in 12 h, lateness steady at 4–6
+  minutes; 13 passed). In the loaded game (`dev/alaska-trains-steps.mjs`, `ONLY=check,places`): no page error; every
+  train, yard rake, port car and the Whittier Turn on the rails and coupled, now and after an hour away; all towns
+  build with 0 floating and 0 buried probes; pictures looked at of the Whittier loop from the air, the Whittier
+  platform, Ship Creek with the Glacier Discovery standing at it, the SeaLife Center, Fairbanks downtown, the board at
+  Anchorage, and a track gang's new excavator loading the tipper. Lab pictures of the excavator from four sides.
+  `node dev/overlap-check.mjs`: clean (it checks the main map; Alaska is built later, on the way there).
+- **Not tested:** by hand; the board panel's look in a real browser (its text was read); the main-map construction
+  site's operator controls with the new excavator (same joints and names, not driven); frame rate on a real card.
+- **Known:** the board's minutes come from the dispatcher's forecast, which does not know about the port's freight,
+  so a train held for it leaves a few minutes later than the board said; the Glacier Discovery's cars sit up to
+  0.43 m off the centre line on the Whittier loop's sharp turnout (the same chord effect as on the other R 75 m
+  loops); with the port freight on the line the Coastal Classic and Seward Freight make about a third fewer trips
+  (they wait up to 11 minutes at Seward and Ship Creek); still no turntable (loops only).

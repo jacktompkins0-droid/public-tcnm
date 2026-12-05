@@ -95,4 +95,22 @@ if (want('works')) {
   steps.push({ name: 'Anchorage yard cars', shot: 'yard-anchorage.png',
     js: `(async () => { const T = window.TCNM, e = T.trains.find((q) => q.def && q.def.id === 'arr-yard-anchorageYard'); if (!e) return 'none'; const g = e.train.cars[4].group.position; await T.alaska.goTo({ x: g.x - 12, z: g.z }); await __ak2.run(60); window.__tcnmFreeze = true; T.camera.position.set(g.x - 45, g.y + 22, g.z - 70); T.camera.lookAt(g.x, g.y, g.z); T.camera.updateMatrixWorld(true); T.settleCull(); T.renderer.render(T.scene, T.camera); await __ak2.wait(400); T.renderer.render(T.scene, T.camera); return { cars: e.train.cars.length, yards: T.trains.filter((q) => q.standing).length }; })()` });
 }
+// ONLY=places: the new platforms, buildings and boards at the towns and ends of the line, and the port of Whittier
+// running with the timetable
+const look = (x, z, cx, cy, cz, ty = 2) => `const T = window.TCNM; window.__tcnmFreeze = true; const y = T.heightAt(${x}, ${z}); T.camera.position.set(${x} + ${cx}, y + ${cy}, ${z} + ${cz}); T.camera.lookAt(${x}, y + ${ty}, ${z}); T.camera.updateMatrixWorld(true); T.settleCull(); T.renderer.render(T.scene, T.camera); await __ak2.wait(400); T.renderer.render(T.scene, T.camera);`;
+if (want('places')) {
+  const at = (id, al, out) => `const a = window.TCNM.alaska.fx.tracks.at['${id}'], sd = (a.side || 1), nx = a.dir.z * sd, nz = -a.dir.x * sd, X = a.x + a.dir.x * ${al} + nx * ${out}, Z = a.z + a.dir.z * ${al} + nz * ${out};`;
+  steps.push({ name: 'build the towns', js: `(async () => { const T = window.TCNM; await T.alaska.goTo('anchorage'); await __ak2.run(10); T.alaska.fx.towns.buildNow(); return T.alaska.fx.towns.stats(); })()` });
+  for (const [name, id, al, out, cx, cy, cz] of [
+    ['whittier-platform', 'whittier', 0, 8, 40, 14, -30], ['whittier-air', 'whittier', 0, 60, -200, 170, -160],
+    ['shipcreek-platform', 'shipcreek', 0, 10, 45, 12, 35], ['seward-sealife', 'seward', -30, 60, 40, 18, -45],
+    ['fairbanks-downtown', 'fairbanks', 0, 95, -70, 30, -90], ['anchorage-board', 'anchorage', 56, 7, 6, 3, 8],
+  ]) steps.push({ name: 'place ' + name, shot: 'place-' + name + '.png',
+    js: `(async () => { ${at(id, al, out)} await window.TCNM.alaska.goTo({ x: X, z: Z }); await __ak2.run(60); ${look('X', 'Z', cx, cy, cz)} return { x: Math.round(X), z: Math.round(Z) }; })()` });
+  steps.push({ name: 'the departure board at Anchorage (what it says)', js: `window.TCNM.alaska.boardHtml('anchorage').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')` });
+  steps.push({ name: 'the departure board at Whittier', js: `window.TCNM.alaska.boardHtml('whittier').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')` });
+  steps.push({ name: 'the port road freight and the keys', js: `(() => { const fx = window.TCNM.alaska.fx, P = fx.bigPort; const held = [...fx.ops.keys].filter(([k, u]) => u.name === 'ARR Whittier Turn').map(([k]) => k); return { road: P && P.port.S.road.st, late: P && Math.round(P.port.S.road.late), out: P && P.port.S.stats.trainsOut, held, errors: fx.ops.errors }; })()` });
+  steps.push({ name: 'excavator close', shot: 'excavator-gang.png',
+    js: `(async () => { const T = window.TCNM, g = T.alaska.fx.works.gangs[1]; await T.alaska.goTo({ x: g.x + 4 * g.side, z: g.z }); await __ak2.run(200); window.__tcnmFreeze = true; let ex = null; T.alaska.fx.works.group.traverse((o) => { if (!ex && o.name === 'excavator') { const p = o.getWorldPosition(o.position.clone()); if (Math.hypot(p.x - g.x, p.z - g.z) < 60) ex = p; } }); if (!ex) return 'no excavator near'; const y = ex.y; T.camera.position.set(ex.x + 10, y + 5, ex.z + 9); T.camera.lookAt(ex.x, y + 1.6, ex.z); T.camera.updateMatrixWorld(true); T.settleCull(); T.renderer.render(T.scene, T.camera); await __ak2.wait(400); T.renderer.render(T.scene, T.camera); return { at: [Math.round(ex.x), Math.round(ex.z)] }; })()` });
+}
 export default steps;

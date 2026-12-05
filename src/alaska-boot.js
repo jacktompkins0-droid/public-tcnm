@@ -207,7 +207,7 @@ const board = { el: null, id: null, next: 0 };
 const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function boardHtml(id) {
   const name = fx.tracks.at[id].name;
-  const rows = alaskaTimetable(3600, name).slice(0, 7);
+  const rows = alaskaTimetable(3600, name).filter((r) => r.to !== r.from).slice(0, 7);          // (not a train only running round its loop)
   const here = new Set(fx.ops.units.filter((u) => !u.moving && u.where === name).map((u) => u.name));
   const mins = (s) => (s < 45 ? 'now' : `${Math.round(s / 60)} min`);
   let h = `<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid #f6c21c;padding-bottom:4px;margin-bottom:6px">`
