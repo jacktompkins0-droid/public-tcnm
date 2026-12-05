@@ -37,7 +37,7 @@ const FLOOR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 
 
 // a building's frame: origin at the middle of its open front, at ground level; x runs in, z across.
 // facing: +1 = the front looks toward +n (into the fan zone from the south), -1 = toward -n (onto the paddock street)
-function site(root, a, nFront, facing) {
+export function site(root, a, nFront, facing) {
   const [gx, gz] = A(a, nFront), gy = trackY(a) - 0.06, ry = facing > 0 ? YAW + Math.PI : YAW;
   const group = new THREE.Group(); group.position.set(gx, gy, gz); group.rotation.y = ry; root.add(group);
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;
@@ -61,7 +61,7 @@ function site(root, a, nFront, facing) {
 
 // the shell of a shop: floor, three walls, a flat roof with a canopy over the front, a fascia with the name, glass
 // either side of a wide open entrance. o: { w (across), d (deep), h (inside height), wall, trim, name, bg, fg, door }
-function shell(S, o) {
+export function shell(S, o) {
   const { w, d, h } = o, door = o.door ?? 7, side = (w - door) / 2;
   S.floor.push({ geo: B(d + 1.2, FLOOR, w), color: o.floor ?? 0xdcd8d0, x: d / 2 - 0.6, y: FLOOR / 2, z: 0 });   // floor slab, a step up from the paving
   S.room(d / 2, 0, d / 2, w / 2 - 0.3, FLOOR + h);                                                   // a room: the camera stays inside it
@@ -85,7 +85,7 @@ function shell(S, o) {
 }
 
 // the store at the back: shop.js's shelf, till and clerk in a bay 6 m deep; amenities in world coordinates
-function storeAtBack(S, def, w, d, ctx) {
+export function storeAtBack(S, def, w, d, ctx) {
   const st = buildStore(def, { x0: d - 6.2, x1: d, z0: -w / 2 + 0.35, z1: w / 2 - 0.35 }, { group: S.group, P: S.P, box: S.box, block: S.block, lights: S.lights, ceil: S.ceil, glass: S.glass });
   const [cx, cz] = S.W(st.center.x, st.center.z), where = { def, x: cx, z: cz, r: Math.max(w, d) / 2 + 8 };
   for (const pr of st.products) {
@@ -97,12 +97,12 @@ function storeAtBack(S, def, w, d, ctx) {
   return st;
 }
 
-const person = (S, look, x, z, face, scale = 0.64) => {
+export const person = (S, look, x, z, face, scale = 0.64) => {
   const rig = makeRig(); dressRig(rig, look); rig.root.scale.setScalar(scale);
   const h = new THREE.Group(); h.add(rig.root); h.position.set(x, FLOOR, z); h.rotation.y = face; animateHuman(rig, { speed: 0 }, 0);
   h.traverse((m) => { if (m.isMesh) m.castShadow = true; }); S.detail.add(h); return rig;
 };
-const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
+export const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
 
 // ---------------------------------------------------------------- a brick-built car, life size: LEGO's own kind of
 // show piece, so here bricks are the right material. Studs on every top face. Nose to +z.
