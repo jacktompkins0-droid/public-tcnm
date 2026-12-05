@@ -2775,6 +2775,51 @@ your homes.
   F1 ART GALLERY, SIXTH STREET MUSIC and BLUEBONNET FLOWERS.
 - **Not tested:** frame rate on a real graphics card with several insides built at once; every one of the 209 shops walked
   into (only the ones above); the night look of the fronts.
+## COTA: walk-in back of the team garages, a livelier paddock street (5 Dec 2026, branch claude/project-thread-wsk2gh)
+
+The owner asked to "go to the back of the garages and see the data people and the cars, and make the entire paddock
+feel better". New file `src/cotagarages.js` (called from `cotapaddock.js`, which hands it the broadcast picture);
+`cota.js` changed where the garage shell is built.
+
+- **Doorways:** every garage's back wall has two doorways (u = garage middle +/- 7 m, 2.2 x 2.7 m) onto the paddock
+  street; the back wall's blocker is cut round them (`GARAGE_DOORS` etc. exported from `cotagarages.js`). The walls
+  between garages are solid now (they had no blocker). The old dark door panels, the team partition and the grey
+  boxes along the back are gone (replaced by what is below).
+- **Engineering room** (n 58.4..64): a glass wall with a team-coloured dado and doorways in line with the back doors,
+  then two rows of data desks: one at the glass facing the cars, one facing the timing wall on the back wall. Engineers
+  in team shirts with headsets (most seats taken), three screens each: live timing (all 22 cars, sectors, tyres,
+  status), the car's telemetry, the TV. The telemetry page is live from the race: speed / throttle / brake traces
+  sampled five times a second from `c.v`, gear, tyre temperatures, battery, the lap; when the car is in the garage it
+  replays a "last lap" worked out from the circuit's own bends (`lapTrace`). Only the nearest garage's pages are
+  redrawn (0.2 s), the timing wall once a second.
+- **Car bays:** pale epoxy floor with the bays and jack pads painted in team colours, booms with air lines, a screen
+  over each bay, roll cabinets, tool boards, spare front wings, tyre racks in blankets, jacks, wheel guns, a fire
+  extinguisher. Crew of four round each car while it is parked; when it is out they wait at the front. Five animated
+  mechanics walk between the cabinets, racks, cars and glass in the garage you are in. A parked car is solid.
+- **Garage front:** posts and team belts at n 45.1, solid (no walking into the pit lane). The belt in front of a bay
+  is let down while its car drives in or out. E prompts: the engineers (live words from the data) and the mechanics
+  (facts about pit stops, tyres, the wheel).
+- **Fixes found on the way:** the garage floor was one slab at the height of a = -240, so it stood 0.4 m proud at the
+  west end and under the ground at the east end; now one slab per garage at its own height. The paddock street was a
+  single box at one height too (buried east of about a = -200, floating at the west end); it is now a paved strip on
+  the straight's climb (slabs, joints, a drain channel). The Paddock Club floor over the garages now has `under` set,
+  so people walking in the garages below are not lifted onto it.
+- **Paddock street:** the outside of every garage in team colours with door frames, lights, the team's name twice
+  and a TV with the broadcast (not at Williams, where the Paddock Club lift stands); lamps with UNITED STATES GRAND PRIX
+  banners between the garages; olive trees in team planters at every motorhome door; 18 people walking (team staff,
+  guests, media with cameras), crossing now and then; an electric paddock shuttle (Cybercab) going round the street
+  that stops when you are in front of it.
+- **Tested** (headless, swiftshader): walked from the street through a back door, the engineering room and the glass
+  doorway to the car (floor height right, prompts show), stopped at the garage front (n 45.8); a practice session
+  started: belts drop and crews move out as cars leave, live telemetry draws; pictures of every part;
+  `node dev/overlap-check.mjs`: 0 solids, rails, roads, airports (it caught the engineers' desk blockers reaching
+  through the glass: fixed). No page errors.
+- **Not tested:** frame rate on a real graphics card (each garage's inside is about 110,000 triangles, drawn only
+  within 110 m; the 23 new walking people are about 21,000 triangles each and only drawn near you); night; the
+  drivers' new route through the glass doorway was not watched end to end; the shuttle does not stop for the
+  walking people or the drivers (they pass through it).
+- **Known:** the merged people are the low-poly crowd style, so up close they are plain; the garages are wide (43.6 m
+  each, 11 teams over 480 m), so the bays have open floor between them.
 ### Working model railways and model airports at the four mainland airports (5 Dec 2026)
 
 Asked for: the train and aeroplane shops at Austin, San Antonio, Telluride and Aspen had no layouts (only Galveston's
