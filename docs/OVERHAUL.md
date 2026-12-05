@@ -2714,6 +2714,45 @@ play), and the airports should be packed with aeroplanes.
   York jet still descends steeply on its last 400 m into New York (its old path, unchanged). Ground crew jobs are
   slow (one perm job at the timetable gate can take five minutes), so most aeroplanes come and go without a tug.
 
+### Multiplayer: friends see what you wear and what you are in, with far less traffic (5 Dec 2026)
+
+Builds on PR 72 (team jackets and hoodies), merged into this branch so friends can see them.
+
+- **What friends now see** (`src/main.js` remote avatars, `src/mplook.js` packing): your shirt and trousers colours,
+  dress, hat style and colour, the badge on a shop cap, the printed shirt you wear (airport city shirts, Scuderia
+  16/44, shop and COTA tees), the Lights Out shirt, a team jacket or hoodie with its prints, your size, the item in
+  your hand and your suitcase. Before, every friend was a default figure in a colour made from their name.
+- **What you are in:** a street car (as before), a Cybercab and a go-kart are drawn as a copy with you sitting in it
+  (`GHOSTS`); trains, rides, planes, helicopters, boats, the ATV, bus, golf, digger, cabins and berths show you
+  where you really are (your world position now, not the local one: a friend on a ride used to show up near the
+  middle of the map) with the name tag saying what you are doing ("🚁 Jack · flying a helicopter"). Driving one
+  of your own trains: the tag rides on that train's cab on the friend's screen. Seated avatars sit (legs and arms).
+  A teleport jumps the avatar there instead of gliding across the map. Older copies of the game still see the car.
+- **Traffic** (`src/multiplayer.js`): a pose goes only when it changed (to the centimetre), with a small heartbeat
+  every 3 s; name, host flag, look and vehicle only when they change; a shared train's cars and paint go once,
+  then only where it is, and a train standing still sends a heartbeat every 4 s. Measured with
+  `node dev/test-mpsync.mjs` (Firebase replaced by a recorder, 60 s each), old → new: standing 1007 → 14 B/s,
+  walking 1287 → 427 B/s, driving 1842 → 432 B/s, a moving shared train 5909 → 1081 B/s, a parked one 5955 → 8 B/s.
+  Room codes and player ids use `crypto.getRandomValues` instead of `Math.random()`.
+- **Go-kart seat** (`src/karting.js`): your own driver sat a metre above the kart (feet at 0.5 m, so hips at 1.4 m);
+  now the hips are on the seat at 0.42 m, for any player size. Friends get the same seat.
+- **Test hooks:** `TCNM.mp.sync(list)` (feed fake friends), `TCNM.mp.update(dt)`, `TCNM.mp.avatars`,
+  `TCNM.mp.myPose()` (what you would send), `TCNM.mp.stats()` (bytes sent this session).
+- **Tested:** `node dev/test-mpsync.mjs` (16 checks: packing, unknown ids dropped, no `undefined` written, the
+  traffic numbers). Headless game (peek.mjs, solo, fake friends fed through `TCNM.mp.sync` from `encodeLook` /
+  `vehicleFor`): no page errors; pictures of four walkers (McLaren jacket + badge cap + popcorn, Scuderia 16 shirt
+  + cowboy hat + suitcase at a smaller size, Lights Out dress, a hoodie from behind with its back print), a red
+  Tesla, a Cybercab with the friend sitting inside, a go-kart with the friend in it; leaving the cab puts them back
+  on their feet where it was; a friend who leaves is removed. `myPose()` while walking in a jacket and in a kart.
+  `node dev/overlap-check.mjs`: nothing new (0 solids, rails, roads, airports, no page errors).
+- **Not tested:** two real browsers in one Firebase room (the cloud machine has no Firebase); the train-cab tag on a
+  real shared train; a friend in a plane or helicopter at speed; frame rate with four dressed friends (each
+  friend is one rig, as before, plus at most two small print meshes); my own kart from outside (the camera test
+  could not find a clear view in the karting hall; the seat numbers were checked, and the friend's kart uses them).
+- **Known:** a friend's Cybercab and go-kart are copies, so the real cab on your screen keeps driving its own route;
+  aeroplanes, helicopters and boats are not copied (only the name tag and, where visible, the person); owned F1
+  cars in garages and display shelves are not shared (your friend sees their own); a grown-up in a Cybercab seat
+  nearly touches the glass roof (the cab's own passengers sit the same way).
 
 ### Phone Music app with our own F1-style songs (5 Dec 2026)
 
@@ -2820,6 +2859,28 @@ feel better". New file `src/cotagarages.js` (called from `cotapaddock.js`, which
   walking people or the drivers (they pass through it).
 - **Known:** the merged people are the low-poly crowd style, so up close they are plain; the garages are wide (43.6 m
   each, 11 teams over 480 m), so the bays have open floor between them.
+## More display shelves, more to buy, posters on the walls (5 Dec 2026)
+
+Michael: "please make there be more display shelfs as well as more thing to buy", then "posters and painting go in houses".
+
+- **More shelves** (`displayroom.js` rooms; new runs go on the END of each room's list, so what is already on show keeps its place):
+  Jack's Collection gets a third island running north-south between the west wall and the two islands (x HX-47.7,
+  z HZ+18..30) and a low two-row cabinet under the north glass (x HX-49.8..-34.8, kept low for the helipad view): 326 →
+  412 m of shelf. The Sky Mansion gets a second wall unit on the theater's south wall (x CX+13..23.5, z CZ-8.84, east of
+  the lounge's side sofa): 62 → 110 m. Aspen Lodge gets an 18 m unit along the loft's west glass (x CX-25.8, z CZ-28..-10):
+  56 → 124 m. Apartment 44 is too small for more.
+- **Posters and paintings hang on the walls**: `wallRun({ x, y, z, yaw, len, h })` bands passed as `walls` to
+  `addDisplayRoom`; `api.hangs(id)` (main.js: look `poster` or `painting`, or `hang: true` on the item; or a model with
+  `userData.poster` / `userData.hang`) sends a thing to the walls, centred in its band at real size; when the walls are
+  full it goes on a shelf. Jack's: a white gallery wall inside the east glass south of the door (two rows, 7.4 m) and high
+  on the west wall each side of the room's name. Sky Mansion: two rows above both units. Aspen: a cream board on top of
+  each unit (the walls are glass). Apartment 44: one row over the shelves. X / E reach posters up to 3.8 m above you.
+- **More to buy** (`shopmore.js`, so it shows up in the stores, the backpack and the shelves like the rest): F1 STORE adds
+  all eleven 2026 teams' cars at 1:18, the Aston Martin safety car and Mercedes-AMG medical car (1:18), an F1 steering
+  wheel replica and a pit board (two new looks, `f1wheel` and `pitboard`); LE MANS DIECAST adds BMW M Hybrid V8, Lamborghini
+  SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
+  too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
+  Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
 ## Walmart Houston, Target Austin, die-casts, monster truck stand, gingerbread kits (5 Dec 2026)
 
 - **Asked (Michael, from Jack):** a Walmart with lots of things in Houston and a Target in Austin; ship and GT3
