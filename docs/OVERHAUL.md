@@ -1492,6 +1492,183 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
 
+## Airport maps, direction signs, adverts, people to talk to, hanging planes and a grand prix car (5 Dec 2026)
+
+`src/wayfinding.js` new (called once from `terminal.js`, so it is in all five big terminals); `bigairports.js` passes the
+airport's name and id; `preload.js` regenerated.
+
+- **Airport maps:** four directory boards per terminal (inside the front doors, by the arrivals carousels, just past
+  security, among the gates): 3.4 m x 1.9 m, lit, both sides. The map is drawn from the terminal's own layout (gates with
+  their real labels, A1–A10 at Galveston Island; food court, shops, lounges upstairs, playground, model trains, show car,
+  security, check-in, baggage claim, information, taxis, the one-way exit, the doors and curb; the Skyway at Galveston
+  Island; the Lower Level across the road at Galveston Island and Austin). Each side is drawn the way its reader faces:
+  the top of the map is straight ahead, left is left, a red YOU ARE HERE. Big labels that are nudged so none covers another.
+  E beside a board explains how to read it.
+- **Direction signs:** 15 per terminal, hung from the roof on rods at 5.7–6.8 m: yellow arrow and white words on navy (as
+  the terminal's own signs). The words on each face are worked out from where the sign hangs: ↑ what is ahead (the gates
+  that way, the shops, the lounges...), ← → what is beside you.
+- **Adverts:** ten lit double-sided panels on stands (1.2 x 1.8 m faces) for the game's own things: the Durango &
+  Silverton, COTA race weekend, TCNM Airways, driverless taxis, the Lower Level (or the Skyway), Brick Toys. The pictures
+  are the game's own models (K-28 and tender, the T Racing car, an airliner, the taxi) drawn by `storeplay.js snapshot`
+  one per frame a moment after you arrive; a painted placeholder until then. All of them share one atlas texture.
+- **People to talk to:** nine per terminal, full rigs (`gfx/human.js`), breathing and turning to look at you within 5 m,
+  hidden beyond 70 m. E cycles each one's lines: the airport ambassador by the map (directions), a dad and his son
+  going to see Grandma, a pilot, a cleaner, a plane spotter at the window, a grand prix fan by the show car, a flight
+  attendant, a train fan at the playground (the K-28), a traveller at the lounge stair (mentions BONO). Family-friendly.
+- **Displays:** a red radial biplane hung over the landside hall between security and baggage claim, and a supersonic delta
+  over the airside concourse (`buildLightPlane` biplane and delta, real sizes 7.6 m and 24 m), each on four cables to the
+  roof with E for a fact about it. A grand prix car on a plinth with a lit name wall and a rope inside the front doors,
+  a different team from the airport's own show car (Austin T Racing, Galveston Island Ferrari, San Antonio Red Bull,
+  Telluride McLaren, Aspen Mercedes).
+- **How nothing overlaps:** every floor spot is tested against the terminal's blockers and the crowd's keep-out list
+  (including the lounge level, the playground, the stores and the model railroad shop) and moved along the hall until it is
+  clear; hung things are tested against everything tall (roof columns and their struts, gate numbers, the show car's sign,
+  the departures board, the claim signs, the lounge deck and stair, the playground and slide, the model railroad shop).
+  What is placed becomes a blocker and goes into the crowd's keep-out list. `term.way.log` lists anything that was moved.
+- **Tested** (headless Chromium, swiftshader): all five terminals build with no page errors; every board, sign, advert,
+  person and display placed at all five (only an advert and the flight attendant moved, by 2 m and 1.5 m); pictures of the
+  maps from both sides at Austin and Galveston Island, the concourse and hall signs, the biplane, the delta, the F1 plinth,
+  the adverts with their rendered pictures, the ambassador, the dad and son, the plane spotter; walking with the player's
+  own `updateWalk` from the front door to security and past the F1 plinth; the boards block you as they should.
+- **Not tested:** by hand on a real graphics card; night; phones; Concourse B has no map board yet; the crowd was not
+  watched for a long time around the new things (they are in its keep-out list).
+- **Known:** the nine rigs are about 15,000 triangles each (hidden beyond 70 m); each terminal draws four 1280 x 720 map
+  pictures; map emoji need an emoji font (shown as a box without one).
+## The subways look nicer (5 Dec 2026)
+
+- **Three new shared builders in `src/gfx/`:**
+  - `metrocar.js` `buildMetroCar({ body, band, stripe, name, number, dest, note, ends })`: a modern driverless metro /
+    airport people-mover car at real size (12.4 m over the noses, 2.86 m wide, roof 3.56 m, floor 1.0 m). A raked
+    glass nose at each end (a lofted shape with one big windscreen you look out of), a rounded roof, sides painted as
+    a picture (two pairs of doors, a window band, colour bands, name, number), a lit inside with padded benches, poles,
+    handrails and a route map over each door, real trucks, a lit destination sign, white lights at the leading end
+    and red at the other (`setDirection`). `ends: ['nose' | 'flat', …]` gives an end wall with a gangway for the
+    middle of a longer train. Lab: `dev/lab.html?m=train&mod=gfx/metrocar&k=buildMetroCar&view=three|side|nose|inside`.
+  - `tubetunnel.js` `buildTubeTunnel({ P, railY, s0, s1, wet, floorAt, ceilAt, style })`: the inside of a bored
+    tunnel: segment rings with joints and bolt pockets, an LED fitting every 12 m on both walls, a cable tray, an
+    escape walkway with a handrail and a yellow edge, a track slab with sleepers (instanced) and rails at 1.435 m.
+    Where `wet(s)` it is a steel-ribbed glass tube in a water room (kept under the sea bed by `floorAt`) with light
+    coming down, a sandy bottom, sea grass, and 44 schools of fish and eight sea turtles that swim (instanced, moved
+    and drawn only while you are near; no snakes, no eels). `style: 'gold'` is the dark lining with gold rings.
+  - `stationkit.js`: station surfaces whose pictures repeat in metres (`SURF.tile`, `terrazzo`, `tactile`, `slats`,
+    `panel`, `concrete`, `granite`; `uvBoxes`, `addSurfaces`), `lightbox` (lit adverts for places in the game: COTA,
+    the Durango & Silverton, the ferry, GABICO, the airport, Austin Metro), `departureBoard`, `clock`.
+- **Airport Subway (Houston bay shore ⇄ Galveston Island International, `src/airisland.js`):** the box car is now
+  `buildMetroCar` in white, light blue and red; the platform is 1.0 m above the rails (was 0.6) so it is level with the
+  car's floor, with five steps up from the street. Both stations: tiled walls with a green name band, a terrazzo
+  platform with a granite edge and tactile strip, a metal slat ceiling with three light lines, platform screen doors
+  lined up with the car's doors (a lit sign over each), round steel columns, a slatted bench, a clock, a departures
+  board, three lit adverts, a glass canopy over the way in. The tunnel is `buildTubeTunnel` with the glass sea tube.
+  Same footprints, blockers and walkable floors as before (the screen-door gaps moved to the new doors).
+- **Jack Line (`src/jackmansion.js`):** the tunnel is `buildTubeTunnel({ style: 'gold' })`. Jack's own car and the two
+  halls are unchanged.
+- **Austin Metro (`src/subway.js`, one line in `src/main.js`):** the train is three `buildMetroCar` cars (nose, middle,
+  nose) in white, blue and yellow. The four station rooms have tiled walls, terrazzo platforms with a tactile strip,
+  slat ceilings, round columns in the station's colour and three lit adverts on the far wall.
+- **Tested** (headless, Playwright, pictures looked at): the car in the lab from four views; in the game the Houston
+  and airport platforms, the car at the platform and from inside, the way in from the street, the dry tunnel, the sea
+  tube with fish, the Jack Line tunnel, Austin Downtown with the train in it. Walked with the game's own collision
+  from the street door up the steps to the boarding spot at both Airport Subway stations (ends at platform height);
+  ran the Airport Subway both ways (43 s each, arrives) and the Jack Line one way (20 s); no page errors.
+  `node --check` on every changed file; `src/preload.js` regenerated.
+- **Not tested:** boarding with the real E key and the full ride watched frame by frame; night; a real graphics card
+  (frame rate); phones; the other three Austin stations by picture (same code as Downtown); the Island Trolley and the
+  New York subway were not changed.
+- **Known:** the Airport Subway and Jack Line tunnels are still unlit pictures (no real lamps light the car); the
+  ramp houses over the tunnel mouths are plain; Austin stations still have the old box vending machine, benches and
+  turnstiles; the Austin platform is 0.8 m above the rail, so the new car's floor is a 0.2 m step up; the tunnel
+  lining is flattened under the ramp-house roofs for the first 50 m so it does not poke through.
+## Phone apps, Apple Pay and the in-flight snack-and-show round (5 Dec 2026)
+
+- **Phone** (`src/phone.js`): the 📱 button now opens a home screen (the game clock, your coins, and the apps):
+  ✈️ **Airport** (the old Departures / Find a flight / My Flights tabs and 💼 Work, nothing lost),  **Pay** and
+  💼 **Work** (a shortcut to the Airport app's Work tab). "‹ Apps" goes back. A check-in desk still opens the Airport
+  app directly as that airport's ticket desk. `window.__tcnm_openApp('airport' | 'pay' | 'work')` opens one.
+- **Apple Pay** (`src/applepay.js`, `TCNM.applePay`): a Wallet (the TCNM Coin Card, plus any credit card from the Card
+  Desk; tap one to pay with it), the latest 25 payments, and a "Pay" button for the cart you have. Every payment comes
+  out of your coins; with BONO on everything is still free.
+  - At any store's PAY HERE counter, **E** now slides up the Apple Pay sheet (the things, the total, your card) and
+    **E** again pays (Face ID ring, green tick). "Other ways to pay" opens the old checkout (coins, a card, the promo
+    box), which is unchanged. Esc cancels. This is one hook in `main.js` (the `shop.checkout` callback) and `pay` added
+    to what `createShopping` returns, so every store that uses `buildStore` (airports, lower level, COTA) gets it.
+  - At a kiosk that takes coins on E (café, food court, vending, newsstand, gift shop, brick sets) the phone pays by
+    itself: a small " Pay ✓" tick shows and the payment is listed in the app (`applePay.begin/end` round the E action,
+    `noteSpend` in `addCoins`).
+- **Snack-and-show round** (`src/inflight.js`, `src/inflightshows.js`, `src/gfx/trolley.js`, `TCNM.inflight`): on a
+  flight longer than two minutes (real time, pushback to gate: `MIN_TRIP_S`; today every route is at least five), once
+  the aeroplane is above 150 m and the seat-belt sign is off, a cabin attendant (the shared human rig) pushes a
+  full-size galley trolley (0.30 × 0.81 × 1.03 m, the new shared builder `buildGalleyCart`) down the aisle beside your
+  row, stops every few rows and stops at yours. **E** by the trolley opens Snack & Show: six free snacks and drinks,
+  three treats paid with Apple Pay, and four short shows for your screen (Trains of the World, How Planes Fly, Pit
+  Stop!, Night Sky: drawn live on a canvas with real facts, about 48 s each, Esc stops one). The trolley waits 30 s for
+  you, goes on to the back, returns to the galley and is put away; it also goes back if the descent starts. Trolley and
+  attendant are a solid in the cabin plan (you cannot walk through them, and they wait if you stand in the way).
+- **Tested** (headless, Playwright, the loaded game, no page errors): the home screen and all three apps, the ticket
+  desk; a shirt bought at a Galveston store through the real E key (sheet up, E, Face ID, paid 25, in the backpack,
+  listed in the app); "Other ways to pay" into the old checkout and paid with coins; the Pay button in the phone app;
+  Esc cancels with nothing paid; the food court by E (2 coins, tick, listed); Austin to New York in a narrow-body:
+  the trolley came out at cruise, stopped at row 11, the E prompt, the menu, an ice cream paid with Apple Pay (3 coins),
+  went to the back, returned and was put away before the descent; pictures of the trolley in the aisle, the menu, the
+  sheet and the four shows.
+- **Not tested:** a twin-aisle or turboprop cabin with the trolley (the aisle is chosen from your own row, and the
+  round is skipped if the aisle is not clear); business class; walking into the trolley by hand; the descent cutting a
+  round short; a touch screen; night.
+- **Known:** the snacks are not things you hold or keep; the shows are simple 2-D cartoons on an overlay, not on the 3-D
+  seat screen; kiosk payments that are free under BONO show no tick.
+## Ferrari Lounge, lounge access for everyone with BONO or a pass, the Sky Playground, the Hangar Below (5 Dec 2026)
+
+Asked for by Michael (items 9 and 15 of his 15-point brief): a Ferrari lounge with a Ferrari car in it, free for anyone;
+BONO or an all-lounge pass bought in a shop opens every lounge with no badge in the way; a smaller aeroplane playground at
+the larger airports only; something to build or explore underneath the airports, reached from inside the airport.
+
+- **Lounge access** (`src/loungepass.js`, new): `allLoungeAccess(owns)` is true with the BONO promo code on (it reads
+  main.js's own `tcnm_promo` flag) or with the **All-Lounge Pass** in your things. It is asked first at every lounge door:
+  the Sky Lounge, the Paddock Club and the Ten-Hour Club upstairs (`lounges.js tryDoor`; the Ten-Hour Club used to say
+  "a promo code cannot open this one") and the old 10- and 20-badge lounges on the concourse floor (`main.js`). The coin
+  and badge ways in still work as before for players with neither.
+- **The All-Lounge Pass** is a one-off thing (1,500 coins, free with BONO): sold at the Card Desk (`shop.js`, the `bank`
+  store, Concourse B at Galveston Island) and at **every lounge reception desk upstairs** (E at the desk puts it in the
+  cart and opens the ordinary checkout, so coins, Apple Pay and cards all work). It is not a card you can pay with.
+- **Ferrari Lounge** (`src/terminalextras.js`, new; at all five big terminals): on the airside floor at the north end,
+  against the security wall (terminal frame x SX-18..SX, z ZL-36..ZL-1.2). An open doorway, no check of any kind. Inside:
+  the Ferrari SF-26 (`buildF1Car`, no. 16) turning on a 6.6 m turntable behind a rope, a red Ferrari road car
+  (`buildRoadCar` `super`) on a plinth, a bar (E: a free drink), a cabinet (E: a free Ferrari cap, then a model car),
+  red and black armchairs along the glass, the race on a screen, the yellow shield on the wall, a host at the door.
+- **Sky Playground** (same file; the five big terminals only, never the small airfields; 17.5 x 30 m against the train
+  playground's 22 x 62): a kid-size jet you walk into up its tail ramp (a 2.7 m barrel with a real inside, seats, a
+  cockpit: E to "fly"), a control tower with steps up and a slide down (E on the platform), three spring-rocker planes
+  (E rocks them), a runway painted on the soft floor, benches, a fence with two gaps on the concourse side.
+- **The Hangar Below** (`src/underairport.js`, `src/modelkits.js`, new; San Antonio, Telluride and Aspen, the three big
+  airports with no Lower Level): a 36 x 28 m hall 6.4 m under the gate hall, reached by a **glass lift inside the
+  terminal** (airside, by the security wall just south of the Sky Playground; the terminal's floor is not cut).
+  North side: four workbenches, each with a model aeroplane kit built **one press of E per step** (5, 6 and 8 steps,
+  and a 16-step big display kit); the model is the real `buildLightPlane` made small and grows on the bench from the
+  nose back (a clipping plane per bench); the finished model goes in your backpack. South side: storeextras.js's 1:150
+  model airport with its flying jets, and a full-size red biplane to walk round. The surface walkables over the hall
+  (terminal floor, apron) are given `under`, so they do not lift someone who is down there.
+- **Kept clear of:** the lounge level (z -168..-92), the train playground (z -234..-172), the concourse shops (z up to
+  161 at Austin), the gate lounges' carpets (x up to AX+19.5) and the tree columns (x AX+20). B2 under the Lower Level
+  at Galveston Island and Austin is the stores thread's Shop Street: nothing of this is there.
+- **Tested** in the loaded game (headless Chromium, software GL; no page errors): top-down plans of the Austin and
+  Galveston Island terminals to find free floor; pictures of the lounge from outside and inside, the playground, the jet's
+  cabin, the tower, the hall, a bench, the lift (Austin, San Antonio, Telluride). Walking with the player's real
+  collision (`player.updateWalk`): in through the lounge door and round the turntable to the far corner; up the jet's
+  ramp to the cockpit (floor +0.36 m); up the tower's steps to the platform (+1.5 m). All three upstairs lounge doors
+  with nothing (refused), with BONO (opened), with the pass (opened). A 5-step kit built to the end (the model given)
+  and 9 steps of the 16-step kit. The lift down and up at Telluride (feet on the hall floor, then back on the terminal
+  floor; `groundHeightAt` right on both levels).
+- **Fixed while testing:** the tower's steps were 1.1 m between rail blockers (you are 1.1 m wide: nobody could go up);
+  the aisle past the turntable was 0.95 m (the turntable and road car moved 1.2 m east); the slide ended on the fence
+  (tower moved 2.5 m north); the jet's belly band was on its side; the lift shaft in the terminal was not drawn.
+- **Not tested:** by hand; a phone; night; buying the pass through the checkout with a click (the item and the cart call
+  were checked, the panel was not clicked); the two slide rides end to end; the 10/20-badge rooms' door with a real
+  E press (the rule is one line in main.js); Aspen and Galveston Island looked at only in plan or not at all;
+  frame rate (each terminal gains about four draw calls plus two cars; the hall is built only within 600 m).
+- **Known:** `src/preload.js` was not regenerated (other work is changing it at the same time; run
+  `node dev/perf/import-graph.mjs --preload` after the merges). The kit's "growing from the nose" is a cut through the
+  finished model, not separate parts. Snow or rain particles still fall inside the terminal (old). If the Lower Level
+  is moved under the Galveston Island and Austin terminals, check it against the north end used here.
+
 ## Lower Level moved inside the terminal (5 Dec 2026)
 
 Michael: "The airport lower level needs to be in the airport." It was under the plaza across the curb road, entered by a
@@ -1513,3 +1690,10 @@ glass pavilion outside.
 - Not done: an escalator (stairs and a lift only). Not tested: the terminal crowd actually avoiding the well (it is in
   their avoid list), frame rate on a real device.
 - For other work: PR 43's map boards and signs must point to the stairs at the place above, not the plaza.
+
+Follow-up (same day): merged the latest main (PRs 43, 45, 47, 48) into this branch. The airport map boards, the hanging
+signs' "Lower Level shops" target and the ambassador's directions (src/wayfinding.js, PR 43) pointed at the old plaza
+pavilion across the road; they now point at the stair well, which wayfinding gets as `o.floorHole` from terminal.js.
+The plaza strip is gone from the map. `way.maps[i].faces` holds the two drawn map canvases so a test can read them.
+Checked headless at both airports: the game loads with no page errors and both maps show the Lower Level inside the
+landside hall. Not re-walked after the merge.
