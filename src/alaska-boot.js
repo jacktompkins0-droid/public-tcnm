@@ -25,7 +25,7 @@ const SITE_HIDE = 3200;
 // people, and the wildlife. Their files are NOT in this branch, and asking for a file that is not there puts
 // an error in the console, so each is asked for only when switched on here. Set to true in the branch that has
 // src/alaska-towns.js / src/alaska-wildlife.js; nothing else needs to change.
-const BUILDOUT = { towns: false, wildlife: false };
+const BUILDOUT = { towns: true, wildlife: false };
 
 let host = null;
 let fx = null;          // the built region (null until first visit)

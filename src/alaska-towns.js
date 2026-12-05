@@ -35,7 +35,8 @@ import { mulberry32 } from './util.js';
 import { buildARRGP40 } from './alaska-stock.js';
 
 const BUILD_R = 1500, HIDE_R = 1700, DETAIL_R = 420;
-const CONC = 0xb7b4aa, ASPH = 0x3f4145, GRAVEL = 0x8c877c, CREAM = 0xe7e0cc, STEEL = 0x6f757c, BLUE = 0x12305f, YELLOW = 0xf6c21c, FILL = 0x7c7868;
+// (the kit's flat colours are not gamma-corrected: they show lighter than their hex, so these are chosen dark)
+const CONC = 0x55534c, ASPH = 0x1a1b1d, GRAVEL = 0x3d3a31, CREAM = 0xe7e0cc, STEEL = 0x6f757c, BLUE = 0x12305f, YELLOW = 0xf6c21c, FILL = 0x25271b, LINE = 0xc9c9c4, YLINE = 0xb8900f, APRON = 0x4a4944, PAD = 0x444543;
 const ARR_PAL = { body: 0xd9cfae, trim: 0x1f3a66, accent: 0x1f3a66 };
 const PX = K.PXM, rgb = K.rgb;
 const F0 = Site.frame(0, 0, 0, 0), UV1 = [0, 0, 1, 1];
@@ -93,7 +94,7 @@ function crowd(list) {
 
 // ------------------------------------------------------------------ the kit one town is built with
 function makeKit(S, town, env) {
-  const { a, side, rng } = town, shift = town.def.shift || 0, cars = {}, folk = [], extras = [];
+  const { a, side, rng } = town, shift = town.def.shift || 0, cars = {}, folk = [], extras = [], probes = [];
   const pt = (al, out = 0) => trackPoint(a, side, al - shift, out);
   const gy = (x, z) => env.groundAt(x, z);
   // a flat-coloured quad (world coordinates) that shows toward the direction (dx, dy, dz), whatever order its corners come in
@@ -102,7 +103,7 @@ function makeKit(S, town, env) {
     if ((ay * bz - az * by) * dx + (az * bx - ax * bz) * dy + (ax * by - ay * bx) * dz < 0) S.quad('paint', F0, A, D, C, B, UV1, col); else S.quad('paint', F0, A, B, C, D, UV1, col);
   };
   const k = {
-    pt, rng, S, side,
+    pt, rng, S, side, probes,
     // the height of the drawn ground: at a point given along / out (plus a little, to lie on it), or under a point of a frame
     ground(al, out, lift = 0) { const p = pt(al, out); return gy(p.x, p.z) + lift; },
     groundUnder(F, lx, lz) { const p = Site.at(F, lx, 0, lz); return gy(p[0], p[2]); },
@@ -131,6 +132,7 @@ function makeKit(S, town, env) {
         const al = al0 + (al1 - al0) * i / n, pa = pt(al, out0), pb = pt(al, out1), y = pa.y + top, ox = pa.nx * sg, oz = pa.nz * sg;
         const A = [pa.x, y, pa.z], B = [pb.x, y, pb.z];
         const fa = [pa.x - ox * nearRun, y - drop, pa.z - oz * nearRun], fb = [pb.x + ox * farRun, y - drop, pb.z + oz * farRun];      // the feet of the slopes
+        if (drop > 1) probes.push([fa[0], fa[2], fa[1], y, 'slab'], [fb[0], fb[2], fb[1], y, 'slab']);
         if (i) {
           S.quad('paint', F0, A0, A, B, B0, UV1, col, true);
           if (drop) { toward(a0, fa, A, A0, nearRun ? sc : shade(col, 0.82), -ox, 0.4, -oz); toward(b0, fb, B, B0, fc, ox, 0.4, oz); }
@@ -150,10 +152,12 @@ function makeKit(S, town, env) {
     // a frame on a slab (its floor at `top` above the rail). turn: see yawOf (0 = its front faces the track)
     on(al, out, top, turn = 0) { const p = pt(al, out); return Site.frame(p.x, p.y + top, p.z, yawOf(p, turn)); },
     // a frame on open ground for a building w wide by d deep: high enough to clear the ground under all of it, on a footing
-    stand(al, out, w, d, turn = 0, foot = 0x8f8b82, depth = 3) {
+    stand(al, out, w, d, turn = 0, foot = 0x3d3b36, depth = 3) {
       const p = pt(al, out), yaw = yawOf(p, turn), y = env.groundTop(p.x, p.z, yaw, w / 2 + 0.4, d / 2 + 0.4) + 0.12;
       const F = Site.frame(p.x, y, p.z, yaw);
+      if (!depth) return F;
       S.box(F, 0, -depth / 2, 0, w + 0.3, depth, d + 0.3, foot);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = Site.at(F, sx * w / 2, 0, sz * d / 2); probes.push([q[0], q[2], y - depth, y, 'stand']); }
       return F;
     },
     // ground that follows the lie of the land (a gravel street, a road): corners in along / out
@@ -183,7 +187,7 @@ function makeKit(S, town, env) {
         if (i % 2 === 0) { S.box(F, 0, h - 0.08, zout * 0.5, 0.3, 0.08, 1.2, 0xfff3c4); S.lamp(F, 0, h - 0.3, zout * 0.5); }
         const p = pt(al, outPost); S.blockers.push([p.x, p.z, p.yaw, 0.2, 0.2, p.y + top + h]);
       }
-      k.slab(al0 - 0.6, al1 + 0.6, out0, out1, top + h + 0.48, 0xd9dcdf, { skirt: 0.25, under: 0.25, walk: false, step: 7.5 });
+      k.slab(al0 - 0.6, al1 + 0.6, out0, out1, top + h + 0.48, 0x80848a, { skirt: 0.25, under: 0.25, walk: false, step: 7.5 });
     },
     // a name board on two posts, lettered on both faces: yellow on blue
     board(al, out, y, text, w = 4.2, turn = 'n') {
@@ -196,7 +200,7 @@ function makeKit(S, town, env) {
     // a row of parking bays along the track (2.9 m each) with cars in some of them
     carRow(al0, al1, out, y, turn, fill = 0.7, type = null) { for (let al = al0; al <= al1; al += 2.9) if (rng() < fill) k.car(type || ['sedan', 'suv', 'pickup', 'suv', 'pickup', 'electric'][Math.floor(rng() * 6)], al, out, y, turn); },
     // the white lines of a row of bays: from out0 to out1, one every 2.9 m
-    bays(al0, al1, out0, out1, top) { for (let al = al0; al <= al1 + 0.01; al += 2.9) k.paint(al - 0.07, al + 0.07, out0, out1, top + 0.01, 0xe8e8e2); },
+    bays(al0, al1, out0, out1, top) { for (let al = al0; al <= al1 + 0.01; al += 2.9) k.paint(al - 0.07, al + 0.07, out0, out1, top + 0.01, LINE); },
     // someone standing: turn 0 = facing the track
     person(al, out, y, turn = 0, look = null) { const p = pt(al, out); folk.push({ x: p.x, y, z: p.z, yaw: yawOf(p, turn), look: look ?? Math.floor(rng() * 5) }); },
     // any other model (a city block, a shed, an engine): stood at a frame; kept with the town
@@ -232,7 +236,7 @@ function moderneWall(g, W, H, o) {
   g.fillStyle = rgb(CREAM); g.fillRect(0, 0, W, H);
   for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(90,80,60,${0.02 + rng() * 0.03})`; g.fillRect(rng() * W, 0, 6 + rng() * 30, H); }          // weather streaks
   g.fillStyle = rgb(0xb9b09c); g.fillRect(0, H - 0.8 * PX, W, 0.8 * PX);
-  g.fillStyle = 'rgba(0,0,0,0.2)'; for (let k2 = 0; k2 < 3; k2++) g.fillRect(0, (0.3 + k2 * 0.2) * PX, W, 0.05 * PX);
+  g.fillStyle = 'rgba(0,0,0,0.2)'; for (let k2 = 0; k2 < 3; k2++) g.fillRect(0, (0.26 + k2 * 0.16) * PX, W, 0.05 * PX);
   g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(0, 0, W, 0.1 * PX);
   for (let i = 0; i < o.bays; i++) {
     const cx = (i + 0.5) * bw, ww = Math.min(2.0 * PX, bw * 0.56), x = cx - ww / 2, yTop = H - (0.95 + (o.floors - 1) * FLOOR + 2.5) * PX, yBot = H - 0.95 * PX;
@@ -251,7 +255,7 @@ function moderneWall(g, W, H, o) {
       if (f < o.floors - 1) { g.fillStyle = '#39443f'; g.fillRect(x, wy - 1.3 * PX, ww, 1.3 * PX); g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 2; g.strokeRect(x, wy - 1.3 * PX, ww, 1.3 * PX); }
     }
   }
-  if (o.name) K.paintLetters(g, o.name, W / 2, H - (o.nameY ?? 4.2) * PX, W * 0.5, (o.nameH ?? 0.75) * PX, '#1c2b44', 'rgba(255,255,255,0.3)');     // raised metal letters
+  if (o.name) K.paintLetters(g, o.name, W / 2, H - (o.nameY ?? 4.2) * PX, W * 0.62, (o.nameH ?? 0.75) * PX, '#1c2b44', 'rgba(255,255,255,0.3)');     // raised metal letters
   return lit;
 }
 // a flat-roofed concrete block w by d by h, its four walls painted with moderneWall; front is +z
@@ -327,7 +331,7 @@ function lodge(S, F, o) {
 // a platform with a white edge and a yellow line, lamps down its length
 function platform(k, al0, al1, out1, top, col = CONC, lamps = true) {
   k.slab(al0, al1, 2.3, out1, top, col, { run: 2.5 });
-  k.paint(al0, al1, 2.3, 2.5, top, 0xe8e8e2); k.paint(al0, al1, 2.9, 3.15, top, 0xe2b21c);
+  k.paint(al0, al1, 2.3, 2.5, top, LINE); k.paint(al0, al1, 2.9, 3.15, top, YLINE);
   if (lamps) for (let al = al0 + 6; al < al1 - 3; al += 24) k.mast(al, out1 - 0.45, k.pt(al).y + top, 6.2, 1.3);
 }
 // a flagpole with the flag of Alaska (eight gold stars on blue: the Big Dipper and the North Star) or the Stars and Stripes
@@ -370,10 +374,10 @@ const TOWNS = [
       // one level slab for the platform, the depot and the forecourt; the platform runs on north and south of it
       k.slab(-62, 62, 2.3, 59, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH });
       platform(k, -108, -62, 8.5, TOP); platform(k, 62, 108, 8.5, TOP);
-      k.paint(-62, 62, 2.3, 2.5, TOP, 0xe8e8e2); k.paint(-62, 62, 2.9, 3.15, TOP, 0xe2b21c);
+      k.paint(-62, 62, 2.3, 2.5, TOP, LINE); k.paint(-62, 62, 2.9, 3.15, TOP, YLINE);
       // the depot: three storeys in the middle, a two-storey wing each side; its doors are on both long sides
       const D = k.on(0, 18, TOP);
-      moderneBlock(S, D, 34, 13, 12.6, 3, { door: true, name: 'ANCHORAGE', backDoor: true, backName: 'ALASKA RAILROAD', nameY: 11.45, nameH: 0.62, seed: 3 });
+      moderneBlock(S, D, 34, 13, 13.3, 3, { door: true, name: 'ANCHORAGE', backDoor: true, backName: 'ALASKA RAILROAD', nameY: 11.78, nameH: 1.0, seed: 3 });
       moderneBlock(S, Site.sub(D, -27.4, 0, 0), 20.8, 11, 8.8, 2, { noRight: true, seed: 11 });
       moderneBlock(S, Site.sub(D, 27.4, 0, 0), 20.8, 11, 8.8, 2, { noLeft: true, seed: 17 });
       S.box(D, 0, 3.75, -8.2, 9.6, 0.3, 3.4, 0xd9dcdf); for (const sx of [-4.4, 4.4]) S.tube(D, sx, 0, -9.6, 0.12, 0.12, 3.6, STEEL, 8, 'iron');   // the canopy over the street doors
@@ -383,7 +387,7 @@ const TOWNS = [
       // the forecourt: a drop-off lane at the doors, then the car park; flags by the door
       k.paint(-58, 58, 27, 59, TOP, ASPH);
       k.bays(-55, 55, 31.4, 42.6, TOP); k.bays(-55, 55, 47.4, 58.6, TOP);
-      k.paint(-55, 55, 36.93, 37.07, TOP + 0.01, 0xe8e8e2); k.paint(-55, 55, 52.93, 53.07, TOP + 0.01, 0xe8e8e2);
+      k.paint(-55, 55, 36.93, 37.07, TOP + 0.01, LINE); k.paint(-55, 55, 52.93, 53.07, TOP + 0.01, LINE);
       k.carRow(-53.55, 53.6, 34.2, y0, Math.PI, 0.62); k.carRow(-53.55, 53.6, 39.8, y0, 0, 0.5); k.carRow(-53.55, 53.6, 50.2, y0, Math.PI, 0.55); k.carRow(-53.55, 53.6, 55.8, y0, 0, 0.4);
       k.car('taxi', -9, 29, y0, 'n', 0xf2c417); k.car('taxi', -2.5, 29, y0, 'n', 0xf2c417); k.car('bus', 15, 29.3, y0, 'n', 0xe9e9e6);
       { const Fg = k.on(0, 25.6, TOP); flag(S, Fg, -6.8, 0, 'us'); flag(S, Fg, 6.2, 0, 'ak'); }
@@ -391,26 +395,29 @@ const TOWNS = [
       k.board(-70, 7.6, y0, 'ANCHORAGE'); k.board(70, 7.6, y0, 'ANCHORAGE');
       // First Avenue along the back of the car park, and downtown beyond it
       k.drape(-175, 175, 65, 74, ASPH, 'paint');
-      k.drape(-175, 175, 69.4, 69.6, 0xe2b21c, 'paint', 0.14, 5);
+      k.drape(-175, 175, 69.4, 69.6, YLINE, 'paint', 0.14, 5);
+      k.drape(-175, 175, 118, 126, ASPH, 'paint');
+      for (const al of [-45, 44.5]) k.drape(al - 4, al + 4, 74, 118, ASPH, 'paint');
+      for (const al of [-45, 44.5]) k.drape(al - 4, al + 4, 126, 165, ASPH, 'paint');
       const blocks = [[-140, 94, 30, 24, 16, 'brick'], [-104, 97, 26, 26, 34, 'office'], [-66, 94, 32, 22, 22, 'brick'], [-24, 101, 30, 30, 74, 'glass'], [22, 96, 34, 24, 28, 'office'], [64, 99, 28, 28, 52, 'glass'], [104, 94, 30, 22, 18, 'brick'], [142, 97, 28, 26, 40, 'office'], [-90, 140, 30, 26, 46, 'glass'], [0, 144, 36, 26, 30, 'office'], [84, 142, 30, 26, 62, 'glass']];
       for (const [al, out, w, d, h, style] of blocks) {
-        const F = k.stand(al, out, w + 4, d + 4, 'out', 0x9b9d99, 9), tint = [0xffffff, 0xe9dcc4, 0xd8e2ea, 0xf0e6d2][Math.floor(rng() * 4)];
+        const F = k.stand(al, out, w + 4, d + 4, 'out', PAD, 9), tint = [0xffffff, 0xe9dcc4, 0xd8e2ea, 0xf0e6d2][Math.floor(rng() * 4)];
         const b = h > 45 ? buildTower({ w, d, h, style, tint, seed: 220 + al, crown: ['flat', 'step', 'slab'][Math.floor(rng() * 3)], podium: false }) : buildBlock({ w, d, h, style, tint, seed: 220 + al });
         k.add(b, F); k.block(F, w / 2 + 0.3, d / 2 + 0.3, h);
       }
       // ---- across the tracks: the engine shop, its apron, a shop track with an engine on it, fuel and sand ----
       {
         const AP = -0.25, yA = k.pt(-290).y + AP;
-        k.slab(-326, -222, -9.5, -61, AP, 0xa9a69c, { run: 3 });
+        k.slab(-326, -222, -9.5, -61, AP, APRON, { run: 3 });
         const F = k.on(-290, -46, AP - 0.68);
         const shed = buildShed({ w: 48, d: 24, eave: 9.5, roof: 'gable', rise: 3.2, wall: 0xd3d8dc, trim: BLUE, roofColor: 0x8d959c, seed: 41, windows: { sill: 5.6, h: 1.6 },
           doors: [{ side: 'front', at: -14, w: 5.4, h: 6.6, kind: 'roller' }, { side: 'front', at: 0, w: 5.4, h: 6.6, kind: 'roller' }, { side: 'front', at: 14, w: 5.4, h: 6.6, kind: 'roller' }, { side: 'left', at: 0, w: 2.4, h: 2.6, kind: 'glass' }] });
         k.add(shed.group, F); k.block(F, 24.3, 12.3, 14);
         S.front(Site.sub(F, 0, 0, 12.22), -10, 8.3, 10, 9.7, 0.05, (g, W, H) => { g.fillStyle = rgb(BLUE); g.fillRect(0, 0, W, H); K.paintLetters(g, 'ALASKA RAILROAD   LOCOMOTIVE SHOP', W / 2, H / 2, W - 40, H * 0.5, rgb(YELLOW), 'rgba(0,0,0,0.3)'); }, 0.5);
         // the shop track: ballast, ties, two rails, a stop at each end; a GP40-2 stands on it
-        k.slab(-316, -262, -19.4, -22.6, -0.16, 0x7d776c, { skirt: 0, walk: false, step: 6 });
-        for (let al = -315.5; al <= -262.4; al += 0.62) S.box(k.on(al, -21, -0.16), 0, 0.06, 0, 0.24, 0.12, 2.6, 0x4a3a2a);
-        for (const e of [-0.7175, 0.7175]) k.slab(-316, -262, -21 + e - 0.04, -21 + e + 0.04, 0, 0x6a625a, { skirt: 0.14, walk: false, step: 6 });
+        k.slab(-316, -262, -19.4, -22.6, -0.16, 0x57534b, { skirt: 0, walk: false, step: 6 });
+        for (let al = -315.5; al <= -262.4; al += 0.62) S.box(k.on(al, -21, -0.16), 0, 0.06, 0, 0.24, 0.12, 2.6, 0x30261c);
+        for (const e of [-0.7175, 0.7175]) k.slab(-316, -262, -21 + e - 0.04, -21 + e + 0.04, 0, 0x3d3833, { skirt: 0.14, walk: false, step: 6 });
         K.bufferStop(S, k.on(-316.4, -21, -0.14, 's')); K.bufferStop(S, k.on(-261.6, -21, -0.14, 'n'));
         const eng = buildARRGP40('3004'), E = k.on(-284, -21, 0, 'n');
         k.add(eng.group, E); k.block(E, 1.6, eng.length / 2 + 0.2, eng.topY + 0.4);
@@ -436,14 +443,14 @@ const TOWNS = [
   { id: 'talkeetna', centre: [20, 50], spot: [-22, 4.6], clear: [[10, 30, 70], [34, 90, 70]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP, rng = k.rng;
-      k.slab(-46, 46, 2.3, 17, TOP, 0xb5a488, { run: 2.5, farRun: 6, farCol: GRAVEL });
-      k.paint(-46, 46, 2.3, 2.5, TOP, 0xe8e8e2);
+      k.slab(-46, 46, 2.3, 17, TOP, 0x4d4335, { run: 2.5, farRun: 6, farCol: GRAVEL });
+      k.paint(-46, 46, 2.3, 2.5, TOP, LINE);
       for (const al of [-34, -12, 12, 34]) K.lampPost(S, k.on(al, 5.4, TOP), 0, 0);
       K.depot(S, k.on(0, 11.4, TOP), { len: 15, d: 6.5, name: 'TALKEETNA', pal: ARR_PAL, seed: 33 });
       k.board(-30, 6.4, y0, 'TALKEETNA', 3.8); k.board(30, 6.4, y0, 'TALKEETNA', 3.8);
       for (const al of [-10, 10]) K.bench(S, k.on(al, 7.4, TOP), 0, 0);
       // Main Street runs away from the track at the north end of the platform: gravel, buildings facing it from both sides
-      k.drape(28, 38, 21, 118, 0xa39a86, 'dirt');
+      k.drape(28, 38, 19.5, 118, 0x77705f, 'dirt');
       street(k, S, 28, 38, [
         ['n', 33, 'store', { w: 10, d: 12, sign: "NAGLEY'S STORE", pal: { body: 0x8a3b2c, trim: 0xefe6d2, accent: 0x3a2a22 }, seed: 5 }],
         ['s', 35, 'store', { w: 9, d: 12, floors: 2, sign: 'FAIRVIEW INN', pal: { body: 0xe4ded0, trim: 0x2f5a3a, accent: 0x2f5a3a }, balcony: true, seed: 6 }],
@@ -456,8 +463,8 @@ const TOWNS = [
         ['n', 98, 'cabin', { w: 6, d: 7, kind: 'batten', porch: true, seed: 14 }],
         ['s', 102, 'cabin', { w: 6, d: 7, kind: 'log', seed: 15, pal: { body: 0x6f5238, trim: 0xd9cfae, accent: 0x5a3a26 } }],
       ]);
-      { const F = k.stand(43, 24.5, 4.2, 0.6, 0);
-        for (const sx of [-1.8, 1.8]) S.box(F, sx, 1.45, 0, 0.16, 2.9, 0.16, 0x5a3a26);
+      { const F = k.stand(43, 24.5, 4.2, 0.6, 0, 0, 0);
+        for (const sx of [-1.8, 1.8]) S.box(F, sx, 0.95, 0, 0.16, 3.9, 0.16, 0x5a3a26);
         S.front(F, -2.0, 1.5, 2.0, 2.9, 0.09, (g, W, H) => { g.fillStyle = '#3b5a3a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e8dcc0'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'WELCOME TO', W / 2, H * 0.24, W - 30, H * 0.2, '#e8dcc0'); K.paintLetters(g, 'BEAUTIFUL DOWNTOWN', W / 2, H * 0.5, W - 30, H * 0.22, '#e8dcc0'); K.paintLetters(g, 'TALKEETNA', W / 2, H * 0.78, W - 30, H * 0.26, '#f6c21c'); });
         S.box(F, 0, 2.2, -0.02, 4.0, 1.4, 0.06, 0x2f4a30); }
       for (const [al, out, t] of [[29.5, 30, 0], [29.5, 47, 0], [36.5, 57, Math.PI], [29.5, 64, 0], [36.5, 90, Math.PI]]) k.car(['pickup', 'suv', 'pickup'][Math.floor(rng() * 3)], al, out, k.ground(al, out, 0.12), t);
@@ -468,8 +475,8 @@ const TOWNS = [
   { id: 'denali', centre: [0, 45], spot: [-40, 4.8], clear: [[0, 34, 120], [60, 30, 60], [-60, 28, 60]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(0).y + TOP, PARK = { body: 0x6b4a2e, trim: 0x2f4a30, accent: 0x2f4a30 };
-      platform(k, -70, 70, 8.0, TOP, 0xb0aa9c);
-      k.slab(-34, 34, 8.0, 52, TOP, 0xa9a498, { run: 3, farRun: 4 });
+      platform(k, -70, 70, 8.0, TOP, 0x504d46);
+      k.slab(-34, 34, 8.0, 52, TOP, 0x4b4943, { run: 3, farRun: 4 });
       K.depot(S, k.on(-16, 13.8, TOP), { len: 20, d: 7, name: 'DENALI PARK', pal: PARK, seed: 34 });
       // the visitor centre: a log hall with a glass gable, facing the track across the plaza
       lodge(S, k.on(12, 41, TOP), { w: 30, d: 13, h: 4.2, surf: 'log', roof: 0x3d5a45, name: 'DENALI VISITOR CENTER', glassW: 9, pal: { body: 0x7a5a3c, trim: 0x2f4a30, accent: 0x5a3a26 } });
@@ -484,7 +491,7 @@ const TOWNS = [
       for (let i = 0; i < 5; i++) k.car('bus', 43 + i * 12.6, 14.5, y0, 'n', i % 2 ? 0x6f8a55 : 0xc9b98a);
       for (let i = 0; i < 2; i++) k.car('bus', 52 + i * 12.6, 31, y0, 's', 0xc9b98a);
       k.slab(-92, -34, 8, 40, TOP, ASPH, { run: 3 });
-      k.bays(-89, -37, 12.4, 23.6, TOP); k.paint(-89, -37, 17.93, 18.07, TOP + 0.01, 0xe8e8e2); k.bays(-89, -37, 29.6, 35.2, TOP);
+      k.bays(-89, -37, 12.4, 23.6, TOP); k.paint(-89, -37, 17.93, 18.07, TOP + 0.01, LINE); k.bays(-89, -37, 29.6, 35.2, TOP);
       k.carRow(-87.55, -38, 15.2, y0, Math.PI, 0.6); k.carRow(-87.55, -38, 20.8, y0, 0, 0.5); k.carRow(-87.55, -38, 32.4, y0, 0, 0.5, 'suv');
       for (const al of [-80, -50]) k.mast(al, 18, y0, 8, 0.4);
       for (const al of [50, 80]) k.mast(al, 22.5, y0, 8, 2);
@@ -496,7 +503,7 @@ const TOWNS = [
     build(k, S) {
       const y0 = k.pt(0).y, AP = -0.25, yA = y0 + AP, DARK = 0x4f555c, CLAD = 0x8f979e, COAL = 0x17181b;
       // a section house and a short platform on the east side
-      k.slab(-14, 14, 2.3, 13, 0.3, 0x9a9488, { run: 2.5 });
+      k.slab(-14, 14, 2.3, 13, 0.3, 0x46423b, { run: 2.5 });
       K.railShed(S, k.on(0, 9.2, 0.3), { w: 5.5, d: 4.2, pal: ARR_PAL, sign: 'HEALY' }); K.lampPost(S, k.on(5, 5.6, 0.3), 0, 0);
       k.board(-9, 5.4, y0 + 0.3, 'HEALY', 3);
       // the yard west of the spur
@@ -529,24 +536,24 @@ const TOWNS = [
       const TOP = 0.3, y0 = k.pt(0).y + TOP;
       k.slab(-52, 52, 2.3, 60, TOP, CONC, { run: 3, farRun: 8, farCol: ASPH });
       platform(k, -96, -52, 8.5, TOP); platform(k, 52, 96, 8.5, TOP);
-      k.paint(-52, 52, 2.3, 2.5, TOP, 0xe8e8e2); k.paint(-52, 52, 2.9, 3.15, TOP, 0xe2b21c);
+      k.paint(-52, 52, 2.3, 2.5, TOP, LINE); k.paint(-52, 52, 2.9, 3.15, TOP, YLINE);
       // the depot of 2005: a long hall, its glass gable and doors toward the car park; the platform canopy on the track side
       lodge(S, k.on(0, 19.5, TOP, 'out'), { w: 46, d: 15, h: 4.8, surf: 'clap', roof: 0x3f5f52, name: 'FAIRBANKS', glassW: 11, pal: { body: 0xc9a66a, trim: 0x5b3d2a, accent: 0x5b3d2a } });
       k.canopy(-30, 30, 2.6, 10.4, 9.4, TOP);
       for (const al of [-24, -8, 8, 24]) K.bench(S, k.on(al, 11.0, TOP), 0, 0);
       for (const al of [-40, 41]) baggageCart(k, S, k.on(al, 6.5, TOP, 'n'));
       k.paint(-50, 50, 33, 60, TOP, ASPH);
-      k.bays(-47, 47, 37.4, 48.6, TOP); k.paint(-47, 47, 42.93, 43.07, TOP + 0.01, 0xe8e8e2); k.bays(-47, 47, 54, 59.6, TOP);
+      k.bays(-47, 47, 37.4, 48.6, TOP); k.paint(-47, 47, 42.93, 43.07, TOP + 0.01, LINE); k.bays(-47, 47, 54, 59.6, TOP);
       k.carRow(-45.55, 45.6, 40.2, y0, Math.PI, 0.6); k.carRow(-45.55, 45.6, 45.8, y0, 0, 0.5); k.carRow(-45.55, 45.6, 56.8, y0, 0, 0.5);
       k.car('bus', -16, 35, y0, 'n', 0xe9e9e6); k.car('taxi', 13, 34.8, y0, 'n', 0xf2c417);
       { const Fg = k.on(24, 31.4, TOP); flag(S, Fg, 0, 0, 'us'); flag(S, Fg, 3.2, 0, 'ak'); }
       for (const al of [-40, -14, 14, 40]) k.mast(al, 51.3, y0, 9, 2.2);
       k.board(-64, 7.6, y0, 'FAIRBANKS'); k.board(64, 7.6, y0, 'FAIRBANKS');
       k.drape(-150, 150, 66, 75, ASPH, 'paint');
-      k.drape(-150, 150, 70.4, 70.6, 0xe2b21c, 'paint', 0.14, 5);
+      k.drape(-150, 150, 70.4, 70.6, YLINE, 'paint', 0.14, 5);
       // across the tracks beside the yard: the freight shed and its yard
       { const AP = -0.25, yA = k.pt(-300).y + AP;
-        k.slab(-328, -272, -9.5, -54, AP, 0xa9a69c, { run: 3 });
+        k.slab(-328, -272, -9.5, -54, AP, APRON, { run: 3 });
         const F = k.on(-300, -42, AP - 0.68);
         const shed = buildShed({ w: 40, d: 18, eave: 7.5, roof: 'gable', rise: 2.8, wall: 0xcfd6dc, trim: BLUE, roofColor: 0x8d959c, seed: 43, doors: [{ side: 'front', at: -12, w: 4.6, h: 4.8, kind: 'dock' }, { side: 'front', at: 0, w: 4.6, h: 4.8, kind: 'dock' }, { side: 'front', at: 12, w: 4.6, h: 4.8, kind: 'dock' }] });
         k.add(shed.group, F); k.block(F, 20.3, 9.3, 11.5);
@@ -559,8 +566,8 @@ const TOWNS = [
   { id: 'seward', side: -1, shift: 300, centre: [300, 40], spot: [278, 4.8], clear: [[300, 30, 75], [322, 88, 60]],
     build(k, S) {
       const TOP = 0.3, y0 = k.pt(300).y + TOP, rng = k.rng;
-      k.slab(262, 345, 2.3, 17, TOP, 0xb0aa9c, { run: 2.5, farRun: 6, farCol: GRAVEL });
-      k.paint(262, 345, 2.3, 2.5, TOP, 0xe8e8e2); k.paint(262, 345, 2.9, 3.15, TOP, 0xe2b21c);
+      k.slab(262, 345, 2.3, 17, TOP, 0x504d46, { run: 2.5, farRun: 6, farCol: GRAVEL });
+      k.paint(262, 345, 2.3, 2.5, TOP, LINE); k.paint(262, 345, 2.9, 3.15, TOP, YLINE);
       K.depot(S, k.on(300, 11.6, TOP), { len: 18, d: 7, name: 'SEWARD', pal: ARR_PAL, seed: 31 });
       k.board(272, 6.4, y0, 'SEWARD', 3.6); k.board(334, 6.4, y0, 'SEWARD', 3.6);
       for (const al of [270, 285, 315, 330]) K.lampPost(S, k.on(al, 5.6, TOP), 0, 0);
@@ -607,10 +614,13 @@ export function buildAlaskaTowns(env) {
     t.def.build(k, S);
     S.build(g, env.addBlocker, env.addWalkable);
     const n = k.finish(g, detail);
+    // nothing may float (its fill or footing must reach into the ground) or be buried (the ground above its floor)
+    let floats = 0, buried = 0;
+    for (const [x, z, foot, top] of k.probes) { const gh = env.groundAt(x, z); if (foot > gh + 0.03) floats++; if (top < gh - 0.05) buried++; }
     g.add(detail);
     S.setNight(night);
     group.add(g);
-    t.built = { S, g, detail, stats: { ...n, tris: tris(g), sheets: S.sheets.length, blockers: S.blockers.length, walkables: S.walkables.length, lamps: S.lamps.length, ms: Math.round(performance.now() - t0) } };
+    t.built = { S, g, detail, stats: { ...n, floats, buried, probes: k.probes.length, tris: tris(g), sheets: S.sheets.length, blockers: S.blockers.length, walkables: S.walkables.length, lamps: S.lamps.length, ms: Math.round(performance.now() - t0) } };
   }
   const api = {
     group, sites, spots, stations: towns.map((t) => t.id), towns,
