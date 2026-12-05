@@ -470,6 +470,7 @@ export function buildKartTrack(scene, V) {
     update,
     track: TRACK,
     aiKarts,
+    venue: V,                          // (main.js sets venue.onFinish(pos, bestLap) for prizes and the mission board)
     createGame: (ctx) => createGame(ctx, { aiKarts, sim, placeAI, V }),
   };
 }

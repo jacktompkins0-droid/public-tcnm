@@ -3062,3 +3062,39 @@ life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps it
 - **Not tested / known:** riding along in the flatbed to the lift by hand; walking every aisle with the real walker (aisles
   behind the small islands in the Toy & Book Room are 1.1 m); the player cannot ride the car lift (it only carries cars);
   the lobby ceiling reads dark olive in the low-quality render.
+### Mission board: missions, daily challenges and goals that pay coins and win special trains (5 Dec 2026)
+
+- **What:** `src/missions.js` (the board), `src/phonemissions.js` (🎯 Missions app on the phone, beside Maps and Trains),
+  `src/missiontrains.js` (7 special trains, in `ROSTER` as `MISSION_ROSTER`, locked until won). Saved in localStorage
+  `tcnm_missionboard` (added to the multiplayer `SOLO_KEYS`, so a shared game never reads or writes it).
+- **Missions (one at a time, from the phone):** 🚆 timetable run (get any train you drive or ride to a station 1 to 6 km
+  away before the clock; on time pays a bonus), 📦 delivery run (a dispatcher freight job from the nearest dispatcher,
+  +20 on delivery), 🏁 race day (top 3 in a kart race at COTA Karting or New Braunfels Speedway: 60 / 40 / 25),
+  🚕 taxi shift (a street car is brought to you; three passengers wave at the kerb ahead on the road you are on; fare by
+  distance, a tip for a quick drop), 📸 photo hunt (three places from the G list; E within 35 m takes the picture, with
+  a white flash), 🕶️ secret agent (a slot: `window.TCNM.agentJob` from the agent thread is read automatically, its
+  `start(level, { travel: true })`, `abort()` and its `tcnm:agent` event; or any job can call `TCNM.missions.registerAgent`).
+  A tall coloured light stands over the target and a banner under the job banner shows the arrow, distance and clock.
+- **Daily challenges:** three a day from 12 (picked by a seed made from the date, so the same all day), paid when done,
+  +50 for all three. **Goals:** eight running totals with three tiers each; one tier of seven of them wins a train
+  (On-Time Limited, Courier Freight, Checkered Flag Special, Yellow Cab Flyer, Shutterbug Steamer, Daily Star, Mission
+  Master). Everything is paid at once (no claim button) with a toast.
+- **Counted from:** `bumpMission('jobs'|'spy')` (now always told to the board, even with no festival on), a new
+  `tickMissionBoard(dt)` in `main.js` (train km while driving, station stops of the train you are with), the work-mode
+  pay, Cybercab fares, flights landing (both old flight paths), both kart venues' `onFinish` (`karting.js` now returns
+  `venue`), the COTA sims (`ctx.note`). Test hooks: `TCNM.missions` (`_test`), `TCNM.nearestAction`.
+- **Tested** (`node dev/test-missions.mjs`, headless, 19 checks, all pass): the app and its sections; the daily three
+  are stable; a timetable run with a real spawned train under your control pays on arrival (the target was moved to the
+  train to save driving 1.6 km); a delivery run hands out and pays a real freight job; race day 2nd place; a taxi shift
+  brings a real car and pays three fares (stops moved to the car, the arrival test is the real one); a photo hunt
+  picked 3 places and E at each took the picture (through the real key handler); goal tiers pay and unlock the Yellow
+  Cab Flyer; all 7 special trains build; the agent slot with a stand-in `agentJob` and with `registerAgent`; no page
+  errors. Pictures looked at: the app, all 7 trains (side by side in a plain scene), the beacon from a car, the waving
+  passenger. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports; nothing solid was added).
+- **After merging main (with the real Secret Agent job):** the test reads its 5 levels (Training Day … The Glitch Vault) on the phone; 19 of 19 pass; overlap check clean.
+- **Not tested:** driving a whole timetable run or taxi fare by hand; the taxi shift outside Austin's roads (it uses the
+  nearest road table, any road); how the passenger looks at the real kerb at night; the agent levels with the agent
+  thread's real code (only a stand-in with the same hooks); a phone screen narrower than 440 px.
+- **Known:** the passenger is a full rig (one more set of draw calls while waiting); a summoned car can appear on grass
+  beside the road (cars.js `spawnCarNear`, unchanged). A timetable run or taxi shift running when the game closes is
+  dropped on the next load (they depend on where the train or car was); races, photo hunts and deliveries carry over.
