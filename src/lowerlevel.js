@@ -1,8 +1,9 @@
-// lowerlevel.js — the airport's LOWER LEVEL: a shopping hall under the arrivals plaza, across the curb road from the
-// terminal's front doors, at Galveston Island International (with a big Target) and Austin–Bergstrom (a Walmart).
+// lowerlevel.js — the airport's LOWER LEVEL: a shopping hall under the terminal's landside hall, at Galveston Island
+// International (with a big Target) and Austin–Bergstrom (a Walmart). Where: LOWER_AT below.
 //
-//   Surface: a glass pavilion over a stair well (real stairs you walk down, 37 steps of 18 cm) and a glass lift.
-//            The ground is opened over the well, so from the plaza you look straight down into the hall.
+//   Terminal: an opening in the floor between the baggage claim and the south entrance, with a glass balustrade, real
+//            stairs going down (37 steps of 18 cm) and a glass lift beside them. terminal.js leaves the floor open there
+//            (lowerLevelHole), and world.js addUnderCut takes the terminal's floor and walls away for anyone down here.
 //   Lower Level (7 m down): a 10 m wide mall walk from the stairs, the big store along one side, and along the
 //            other the F1 SIM CENTRE (eight racing rigs, a leaderboard, the APXGP team shop) and the TESLA
 //            showroom. A full-size APXGP car stands in the walk.
@@ -10,13 +11,13 @@
 //            You ride two laps in a Model Y. Beside it SHOP STREET (shopstreet.js): seven stores, down the glass lift
 //            at the east end of the walk.
 //
-// In the airport's own frame (bigairports.js: x away from the runway toward the curb, z along the terminal):
-// buildLowerLevel({ scene, hub, gy, store: 'target'|'walmart', at: { x, z } })
+// buildLowerLevel({ scene, hub })  (hub: a PUBLIC_AIRPORTS entry with a LOWER_AT place)
 //   -> { amenities, rides, update(dt, viewer), built }   built lazily the first time you come within 700 m.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
-import { heightAt, addBlocker, addInterior, addTerrainHole } from './world.js';
+import { heightAt, addBlocker, addInterior, addTerrainHole, addUnderCut } from './world.js';
 import { sign } from './terminal.js';
+import { addDryBox } from './gfx/water.js';
 import { buildStore, LOWER_STORES, APXGP } from './shop.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildRoadCar } from './gfx/roadcar.js';
@@ -27,7 +28,7 @@ import { buildShopStreet } from './shopstreet.js';
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const FLOOR = 0.3;                       // (as shop.js: a store's floor sits 0.3 above its frame)
-const DEPTH = 7;                         // the Lower Level's frame is 7 m under the plaza; B2 another 7 m down
+const DEPTH = 7;                         // the Lower Level's frame is 7 m under the terminal floor; B2 another 7 m down
 const HALL = { x0: 0, x1: 56, z0: -36, z1: 36, H: 5.4 };   // the hall, in its own frame (x away from the terminal)
 const WALK = 5;                          // the mall walk is z -5..5
 const TERRAZZO = 0xd9d5cc, WHITE = 0xf1f0ec, STEEL = 0x4a4f57, CHROME = 0xc9ced4, BLACK = 0x17181b, GOLD = 0xc9a227;
@@ -91,13 +92,33 @@ function simScreenTex(seed) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 535, z: 20 } }) {
+// Where the Lower Level is, in each airport's own frame (bigairports.js: x from the runway toward the curb, z along the
+// terminal). It is under the terminal's landside hall: the stairs go down from the floor between the baggage claim and
+// the south entrance (hub z -112 to -100, x 478 to 482), and the hall runs on along the terminal, under it and the
+// curb road (hub x 444 to 516, z -100 to -44). rot turns the hall's own frame: -pi/2 = the hall's x runs along hub +z.
+export const LOWER_AT = {
+  hub_houston: { x: 480, z: -100, rot: -Math.PI / 2, store: 'target' },
+  hub_austin: { x: 480, z: -100, rot: -Math.PI / 2, store: 'walmart' },
+};
+const NSTEP = 37, STEP_RUN = 0.3, STEP_HALF = 1.6;
+// the opening in the terminal floor over the stairs, in the airport's frame: [x0, x1, z0, z1] (terminal.js leaves it open)
+export function lowerLevelHole(hubId) {
+  const at = LOWER_AT[hubId]; if (!at) return null;
+  const x0 = -0.4 - NSTEP * STEP_RUN - 0.4, x1 = -0.3, w = STEP_HALF + 0.27;          // the flight's run in hall x, and its half width
+  const c = Math.cos(at.rot), s = Math.sin(at.rot), P = (x, z) => [at.x + x * c + z * s, at.z - x * s + z * c];
+  const pts = [P(x0, -w), P(x0, w), P(x1, -w), P(x1, w)];
+  return [Math.min(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[1]))];
+}
+
+export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
+  store = store || at.store;
   const amenities = [], rides = [];
-  const c = Math.cos(hub.yaw), sn = Math.sin(hub.yaw), yaw = hub.yaw;
-  const W = (lx, lz) => [hub.x + lx * c + lz * sn, hub.z - lx * sn + lz * c];
-  const HW = (x, z) => W(at.x + x, at.z + z);                           // hall frame -> world
-  const [ox, oz] = HW(0, 0);
-  const SURF = heightAt(...HW(-6, 0));                                  // the plaza over the stairs
+  const hc = Math.cos(hub.yaw), hs = Math.sin(hub.yaw);
+  const W = (lx, lz) => [hub.x + lx * hc + lz * hs, hub.z - lx * hs + lz * hc];
+  const yaw = hub.yaw + (at.rot || 0), c = Math.cos(yaw), sn = Math.sin(yaw);
+  const [ox, oz] = W(at.x, at.z);
+  const HW = (x, z) => [ox + x * c + z * sn, oz - x * sn + z * c];      // hall frame -> world
+  const SURF = heightAt(hub.x, hub.z) + 0.3;                             // the terminal's floor (terminal.js FLOOR over the airfield's level)
   const HB = SURF - DEPTH, HY = HB + FLOOR, B2 = HB - DEPTH, B2Y = B2 + FLOOR;   // frames and walking floors
   const BIG = LOWER_STORES[store] || LOWER_STORES.target;
   const state = { built: false, lap: 0, testCar: null, ride: null, simT: 0, boards: [] };
@@ -110,7 +131,7 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     const top = new THREE.Group(); top.position.set(ox, SURF, oz); top.rotation.y = yaw; scene.add(top);
     const b2 = new THREE.Group(); b2.position.set(ox, B2, oz); b2.rotation.y = yaw; scene.add(b2);
     const H = makeFrame(root, 0, 0, 0, HW, yaw, HB);                    // the hall itself
-    const T = makeFrame(top, 0, 0, 0, HW, yaw, SURF);                   // the pavilion on the plaza
+    const T = makeFrame(top, 0, 0, 0, HW, yaw, SURF);                   // what stands on the terminal floor
     const D = makeFrame(b2, 0, 0, 0, HW, yaw, B2);                      // the test-drive level
     const rng = mulberry32(hub.id.length * 977 + 13);
     const { x0, x1, z0, z1 } = HALL, Hh = HALL.H, len = z1 - z0, wid = x1 - x0, xm = (x0 + x1) / 2;
@@ -132,8 +153,8 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     addInterior(...HW(xm - 0.5, 0), yaw, wid / 2 + 0.6, len / 2, HY, HB + FLOOR + Hh);
     sign(H.group, 'LOWER LEVEL', '#16324f', '#ffffff', 5.0, 0.7, x0 + 0.2, FLOOR + 3.9, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla · Shop Street ↓ B2` });
 
-    // ================================================================ STAIRS AND LIFT up to the plaza
-    const NS = 37, RISE = (SURF - HY) / NS, RUN = 0.3, SX0 = -0.4 - NS * RUN, SW = 1.6;   // the flight runs down toward +x into the hall
+    // ================================================================ STAIRS AND LIFT up to the terminal
+    const NS = NSTEP, RISE = (SURF - HY) / NS, RUN = STEP_RUN, SX0 = -0.4 - NS * RUN, SW = STEP_HALF;   // the flight runs down toward +x into the hall
     for (let k = 0; k < NS; k++) {
       const xk = SX0 + (k + 0.5) * RUN, fy = SURF - (k + 1) * RISE;       // the step's top, in the world
       H.box(RUN + 0.02, fy - HB + 0.4, 2 * SW, 0xb9b6ae, xk, (fy - HB - 0.4) / 2 + 0.0, 0);
@@ -142,38 +163,44 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     }
     addInterior(...HW(-0.2, 0), yaw, 0.25, SW, HY, HY + 3);
     for (const sz of [-1, 1]) {                                                                          // the well's side walls and handrails
-      H.box(NS * RUN + 0.4, DEPTH + 0.2, 0.25, 0xe3e0d8, (SX0 - 0.4) / 2, DEPTH / 2, sz * (SW + 0.13));
+      H.box(NS * RUN + 0.4, DEPTH - 0.05, 0.25, 0xe3e0d8, (SX0 - 0.4) / 2, (DEPTH - 0.05) / 2, sz * (SW + 0.13));
       H.block((SX0 - 0.4) / 2, sz * (SW + 0.13), (NS * RUN + 0.4) / 2, 0.15, DEPTH - 0.3);
       const L = Math.hypot(NS * RUN, SURF - HY), ang = Math.atan2(SURF - HY, NS * RUN);
       H.P(CY(0.03, 0.03, L, 10), CHROME, (SX0 - 0.4) / 2, (DEPTH + FLOOR) / 2 + 0.9, sz * (SW - 0.05), 0, 0, Math.PI / 2 - ang);
     }
     H.box(NS * RUN + 0.6, 0.3, 2 * SW + 0.6, 0xe3e0d8, (SX0 - 0.4) / 2, -0.4, 0);                         // (under the flight: nothing to see from the hall)
     { const [hx, hz] = HW((SX0 - 0.4) / 2, 0); addTerrainHole(hx, SURF - 2, hz, yaw, (NS * RUN) / 2 + 0.2, 4, SW + 0.25); }
-    // the pavilion on the plaza: a glass box over the well, open at the curb end, a roof that sails out over the door
-    const PX0 = SX0 - 1.2, PX1 = 0.4, PW = SW + 2.6;
-    T.box(PX1 - PX0 + 0.6, 0.06, 2 * PW, 0xb9b6ae, (PX0 + PX1) / 2, 0.03, 0);
-    T.box(PX1 - PX0 + 3.6, 0.35, 2 * PW + 1.2, WHITE, (PX0 + PX1) / 2 - 1.5, 4.0, 0);
-    T.ceil.push({ geo: B(PX1 - PX0 + 3.4, 0.03, 2 * PW + 1.0), color: 0xf6f5f1, x: (PX0 + PX1) / 2 - 1.5, y: 3.81, z: 0 });
-    for (const [x, z] of [[PX0, -PW], [PX0, PW], [PX1, -PW], [PX1, PW]]) T.box(0.18, 4.0, 0.18, STEEL, x, 2.0, z);
-    for (const sz of [-1, 1]) { T.glass.push({ geo: B(PX1 - PX0, 3.8, 0.04), color: 0xffffff, x: (PX0 + PX1) / 2, y: 1.95, z: sz * PW }); T.block((PX0 + PX1) / 2, sz * PW, (PX1 - PX0) / 2, 0.1, 3.5); }
-    T.glass.push({ geo: B(0.04, 3.8, 2 * PW), color: 0xffffff, x: PX1, y: 1.95, z: 0 }); T.block(PX1, 0, 0.1, PW, 3.5);
-    for (const sz of [-1, 1]) {                                                                          // glass balustrade round the well
+    // In the terminal: a glass balustrade round the opening, the lift beside it, and signs over the top of the stairs.
+    // The floor itself is left open by terminal.js (lowerLevelHole), and the walk floor and walls overhead are cut away for
+    // anyone down here (world.js addUnderCut).
+    for (const sz of [-1, 1]) {
       T.glass.push({ geo: B(NS * RUN, 1.05, 0.03), color: 0xffffff, x: (SX0 - 0.4) / 2 + 0.2, y: 0.55, z: sz * (SW + 0.25) });
       T.box(NS * RUN, 0.05, 0.08, CHROME, (SX0 - 0.4) / 2 + 0.2, 1.1, sz * (SW + 0.25));
+      for (let x = SX0; x <= -0.3; x += 2.4) T.box(0.05, 1.1, 0.05, CHROME, x, 0.55, sz * (SW + 0.25));
       T.block((SX0 - 0.4) / 2 + 0.6, sz * (SW + 0.25), NS * RUN / 2 - 0.4, 0.08, 1.1, -0.3);
     }
-    T.box(0.1, 1.1, 2 * SW + 0.5, CHROME, -0.3, 0.55, 0); T.block(-0.3, 0, 0.08, SW + 0.25, 1.1, -0.3);
-    sign(T.group, 'LOWER LEVEL', '#16324f', '#ffffff', 6.0, 0.8, (PX0 + PX1) / 2 - 1.5, 4.55, 0, -Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla · stairs and lift` });
+    T.glass.push({ geo: B(0.03, 1.05, 2 * SW + 0.5), color: 0xffffff, x: -0.3, y: 0.55, z: 0 }); T.box(0.08, 0.05, 2 * SW + 0.5, CHROME, -0.3, 1.1, 0); T.block(-0.3, 0, 0.08, SW + 0.25, 1.1, -0.3);
+    for (const sz of [-1, 1]) T.box(0.08, 1.1, 0.08, STEEL, SX0 - 0.4, 0.55, sz * (SW + 0.25));       // the posts at the top, where you step on
+    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.3, 4.2, 0, -Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla` });
+    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.26, 4.2, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla` });
+    T.box(0.06, 0.06, 0.06, STEEL, SX0 - 0.28, 4.62, 0); for (const sz of [-1, 1]) T.box(0.03, 3.2, 0.03, STEEL, SX0 - 0.28, 4.6 + 1.6, sz * 2.0);
     // the lift: a glass shaft beside the stairs, a car that goes down to the hall
-    const LZ = -(PW + 1.6);
-    T.glass.push({ geo: B(2.2, 4.2, 2.2), color: 0xffffff, x: -1.6, y: 2.1, z: LZ }); T.box(2.4, 0.2, 2.4, STEEL, -1.6, 4.3, LZ); for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) T.box(0.12, 4.3, 0.12, STEEL, -1.6 + dx, 2.15, LZ + dz);
-    T.block(-1.6, LZ, 1.15, 1.15, 4.2);
+    const LZ = -(SW + 2.3);
+    T.glass.push({ geo: B(2.2, 3.4, 2.2), color: 0xffffff, x: -1.6, y: 1.7, z: LZ }); T.box(2.4, 0.2, 2.4, STEEL, -1.6, 3.5, LZ); for (const [dx, dz] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) T.box(0.12, 3.5, 0.12, STEEL, -1.6 + dx, 1.75, LZ + dz);
+    T.block(-1.6, LZ, 1.15, 1.15, 3.4);
     sign(T.group, 'LIFT', '#16324f', '#ffffff', 1.2, 0.4, -2.75, 2.6, LZ, -Math.PI / 2, { lit: true, px: 512, sub: 'Lower Level' });
     H.glass.push({ geo: B(2.2, Hh, 2.2), color: 0xffffff, x: 1.4, y: FLOOR + Hh / 2, z: -(WALK - 1.6) }); H.block(1.4, -(WALK - 1.6), 1.15, 1.15, FLOOR + Hh);
-    sign(H.group, 'LIFT', '#16324f', '#ffffff', 1.2, 0.4, 2.55, FLOOR + 2.6, -(WALK - 1.6), Math.PI / 2, { lit: true, px: 512, sub: 'Plaza · Terminal' });
+    sign(H.group, 'LIFT', '#16324f', '#ffffff', 1.2, 0.4, 2.55, FLOOR + 2.6, -(WALK - 1.6), Math.PI / 2, { lit: true, px: 512, sub: 'Terminal · check-in' });
+    sign(H.group, 'TERMINAL  ↑', '#16324f', '#ffffff', 3.2, 0.6, 0.3, FLOOR + 3.6, SW + 1.2, Math.PI / 2, { lit: true, sub: 'check-in · gates · baggage claim' });
     { const [lx, lz] = HW(-3.2, LZ), [hx, hz] = HW(3.4, -(WALK - 1.6));
       amenities.push({ x: lx, z: lz, y: SURF, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift down to the Lower Level', use: (ctx) => { ctx.moveTo(hx, HY, hz); ctx.toast(`🛗 *ding* Lower Level: ${BIG.name}, the F1 Sim Centre and Tesla.`, 5000); } });
-      amenities.push({ x: hx, z: hz, y: HY, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift up to the plaza', use: (ctx) => { ctx.moveTo(lx, SURF, lz); ctx.toast('🛗 *ding* Plaza level. The terminal is across the road.', 4000); } }); }
+      amenities.push({ x: hx, z: hz, y: HY, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift up to the terminal', use: (ctx) => { ctx.moveTo(lx, SURF, lz); ctx.toast('🛗 *ding* Terminal: check-in, security and baggage claim.', 4000); } }); }
+    // The hall is below the Gulf's level, and the sea is one flat sheet right across the map: no water is drawn in here.
+    { const pts = [HW(SX0 - 1, -(SW + 1)), HW(SX0 - 1, SW + 1), HW(HALL.x1 + 1, HALL.z0 - 1), HW(HALL.x1 + 1, HALL.z1 + 1), HW(HALL.x0 - 1, HALL.z0 - 1), HW(HALL.x0 - 1, HALL.z1 + 1)];
+      addDryBox(Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1])), SURF); }
+    // nothing of the terminal overhead is in the way down here, and its floor is open over the stairs
+    addUnderCut(...HW((HALL.x0 + HALL.x1) / 2, 0), yaw, (HALL.x1 - HALL.x0) / 2 + 0.7, (HALL.z1 - HALL.z0) / 2 + 0.7, SURF - 1.0);
+    addUnderCut(...HW((SX0 - 0.4) / 2, 0), yaw, (NS * RUN) / 2 + 0.2, SW + 0.12, SURF - 1.0, true);
 
     // ================================================================ THE BIG STORE (north side, its front on the walk)
     {
@@ -428,23 +455,9 @@ export function buildLowerLevel({ scene, hub, gy, store = 'target', at = { x: 53
     }
   }
 
-  // Below the sea (Galveston Island's hall is under the Gulf's water level): while you are down here the sea's big flat
-  // planes (river.js, userData.waterY) would cut straight through the room, so they are hidden until you come up.
-  let seas = null, hidSea = false;
-  function underground(v) {
-    if (!v || v.y > SURF - 1.2) return false;
-    const dx = v.x - ox, dz = v.z - oz, lx = dx * c - dz * sn, lz = dx * sn + dz * c;
-    return lx > -16 && lx < HALL.x1 + 1 && lz > HALL.z0 - 1 && lz < HALL.z1 + 1;
-  }
   function update(dt, viewer) {
     if (!state.built) { if (viewer && Math.hypot(viewer.x - ox, viewer.z - oz) < 700) build(); return; }
-    const down = underground(viewer);
     if (state.street) state.street.update(viewer);
-    if (down !== hidSea) {
-      if (!seas) seas = scene.children.filter((o) => o.userData && o.userData.waterY != null && o.userData.waterY > HB);
-      for (const m of seas) m.visible = !down;
-      hidSea = down;
-    }
     const r = state.ride;
     if (r && r.sim && !r.justArrived) { r.t += dt; if (r.t > 12) { r.justArrived = true; if (api.toast) r.finish(api.toast); state.ride = null; } }
     const tc = state.testCar;

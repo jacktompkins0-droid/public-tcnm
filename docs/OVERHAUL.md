@@ -1494,6 +1494,8 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
 
 ## Shop Street: the F1 Store and six more stores (5 Dec 2026)
 
+**Moved with the Lower Level (later on 5 Dec):** the Lower Level went inside the terminal (LOWER_AT in lowerlevel.js, PR 49), and Shop Street went with it because it is built in the hall frame: it is now under the terminal side of the hall, airport frame x 444..483, z -98..-45, 14 m down. Where this entry says "under the plaza", read "under the Lower Level inside the terminal". Retested after the move: walking test reached every shelf and till at both airports, lifts go to the right floors, no page errors.
+
 Asked for (Michael's brief, items 3 and 5 without the Durango & Silverton shops): a Formula One merch store with the F1
 logo, a fresh foods store, Le Mans, Texas and animal diecast stores (no snakes), more travel-essential and general
 clothing stores (not Ferrari clothing), each with a clear selection to pick from.
@@ -1551,3 +1553,25 @@ clothing stores (not Ferrari clothing), each with a clear selection to pick from
 - **Known:** the Le Mans cars are all the road supercar shape (the D-Type the roadster) in each car's colours, with
   the number only in the name; the store walls are plain white; the lift is a press-E lift like the hall's others, not a
   moving car; there is one street lobby and no stairs; the Le Mans and Texas upper shelves show plain boxes.
+
+## Lower Level moved inside the terminal (5 Dec 2026)
+
+Michael: "The airport lower level needs to be in the airport." It was under the plaza across the curb road, entered by a
+glass pavilion outside.
+- **Where now** (`LOWER_AT` in `src/lowerlevel.js`, both Galveston Island and Austin): the stairs and glass lift go down
+  from the terminal's landside floor between the baggage claim and the south entrance, airport frame x 478 to 482,
+  z -112 to -100 (lift at x 484, z -102). The hall is under the terminal and the curb road: airport x 444 to 516,
+  z -100 to -44, 7 m down; B2 (Tesla track) under its curb-side half, x 486 to 516. The hall's own frame is turned
+  -90 degrees (hall x runs along airport +z); everything inside it is unchanged.
+- The pavilion on the plaza is gone, and so is the `austin_plaza` land level (route.js), which only it needed.
+- `terminal.js` `floorHole`: the terminal floor is left open over the stairs and the crowd walks round it.
+- `world.js` `addUnderCut`: a room dug under a building. Below its level, the building's walk floor and walls overhead
+  are ignored (walking, blockers, camera); a `hole` cut takes the floor away over a stair well.
+- `gfx/water.js` `addDryBox`: the sea is one flat sheet across the map and both halls are below it; no water is drawn inside
+  a dry box. This replaces hiding the whole sea while you were underground.
+- Tested headless at both airports: `player.updateWalk` down the stairs from the terminal floor, round the hall, back up;
+  the balustrade stops you walking into the well; standing in the terminal above the hall you stay on the terminal floor;
+  lifts, sim rig, test drive and buying the APXGP mini as before. Pictures at ultra quality from the terminal and below.
+- Not done: an escalator (stairs and a lift only). Not tested: the terminal crowd actually avoiding the well (it is in
+  their avoid list), frame rate on a real device.
+- For other work: PR 43's map boards and signs must point to the stairs at the place above, not the plaza.

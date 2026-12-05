@@ -27,6 +27,15 @@ function normals() {
 
 const LIGHT = GFX.quality === 'medium';            // touch devices: fewer ripple layers
 
+// Dry boxes: rooms dug below the water level (the airports' Lower Level under Galveston Island, lowerlevel.js). The
+// sea is one flat sheet across the whole map, so it would cut through such a room; no water is drawn inside a box.
+// Each is (x0, z0, x1, z1) in the world, for water below `top`. Up to four.
+const DRY = { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, DRY_TOP = { value: [0, 0, 0, 0] }, DRY_N = { value: 0 };
+export function addDryBox(x0, z0, x1, z1, top) {
+  if (DRY_N.value >= 4) { console.warn('addDryBox: only four dry boxes'); return; }
+  DRY.value[DRY_N.value].set(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)); DRY_TOP.value[DRY_N.value] = top; DRY_N.value++;
+}
+
 //   shore: false for water in a built basin (a swimming pool), which has no bank to foam against
 export function makeWaterMaterial(opts = {}) {
   const { color = 0x1d5872, opacity = 0.9, side = THREE.FrontSide, scale = 1, strength = 0.55, flow = 1, shore = true, river = false } = opts;
@@ -48,6 +57,7 @@ export function makeWaterMaterial(opts = {}) {
     shader.uniforms.uWScale = { value: scale };
     shader.uniforms.uWStrength = { value: strength };
     shader.uniforms.uWFlow = { value: flow };
+    shader.uniforms.uDry = DRY; shader.uniforms.uDryTop = DRY_TOP; shader.uniforms.uDryN = DRY_N;
     shader.uniforms.tGmHeight = GROUND_MAP.tGmHeight;
     shader.uniforms.uGmHeight = GROUND_MAP.uGmHeight;
     shader.vertexShader = shader.vertexShader
@@ -67,6 +77,7 @@ export function makeWaterMaterial(opts = {}) {
         varying vec3 vWaterPos;
         uniform sampler2D tWaterN;
         uniform float uTime, uWScale, uWStrength, uWFlow;
+        uniform vec4 uDry[4]; uniform float uDryTop[4]; uniform int uDryN;
         #ifdef WATER_RIVER
           varying vec3 vWaterFlow;
         #endif
@@ -82,6 +93,9 @@ export function makeWaterMaterial(opts = {}) {
           return n;
         }`)
       .replace('#include <color_fragment>', /* glsl */`#include <color_fragment>
+        for (int i = 0; i < 4; i++) {
+          if (i < uDryN && vWaterPos.y < uDryTop[i] && vWaterPos.x > uDry[i].x && vWaterPos.z > uDry[i].y && vWaterPos.x < uDry[i].z && vWaterPos.z < uDry[i].w) discard;
+        }
         wFoam = 0.0;
         {
           vec2 p = vWaterPos.xz * uWScale;

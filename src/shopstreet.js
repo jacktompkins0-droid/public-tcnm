@@ -107,7 +107,7 @@ export function buildShopStreet(ctx) {
     use: (c) => { c.moveTo(ux, HY, uz); c.toast('🛗 *ding* Lower Level.', 3000); } });
 
   details.push(R.detail);
-  // the models and people down here are drawn only while you are on B2 (from the Lower Level or the plaza the floor hides them)
+  // the models and people down here are drawn only while you are on B2 (from the Lower Level or the terminal the floor hides them)
   let shown = true;
   function update(viewer) {
     const on = !!viewer && viewer.y != null && viewer.y < HY - 1.5;
