@@ -25,6 +25,8 @@ import {
 import { buildRedFreightLoco, buildRedHopper, buildTNLoco, buildTNCoalHopper, buildTNGrainHopper, buildTNBoxcar } from './stock6.js';
 import { buildGreenLoco, buildGreenHopper } from './stock7.js';
 import { NEW_TRAIN_ROSTER, NY_SPECIAL_ROSTER, buildNySubwayCar } from './stock8.js';
+import { MISSION_ROSTER } from './missiontrains.js';
+import { buildMissions } from './missions.js';
 import { LUXURY_ROSTER } from './luxury.js';
 import { buildSnackCar, buildOldSnackCar, buildDSSnackCar, buildWoodCoach } from './woodcoach.js';
 import { buildSteamer, buildSteamTender } from './steamer.js';
@@ -235,7 +237,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana|tcnm_missionboard)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -1171,7 +1173,7 @@ status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
 const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []),
-  pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); } });
+  pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
 // 🚓 the F1 drivers' police escort between the Four Seasons and COTA on race weekend mornings and evenings (cotaescort.js)
 escortFx = buildCotaEscort(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, end: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] } });
 // is the convoy on the road, which way, and how far through its trip window (0..1)? The race weekend's clock says
@@ -3214,6 +3216,8 @@ const ROSTER = [
   ...NEW_TRAIN_ROSTER,
   // --- New York specials (only on the NY spawn pad) ---
   ...NY_SPECIAL_ROSTER,
+  // --- the mission board's special trains (missiontrains.js), won from goals in the 🎯 Missions app ---
+  ...MISSION_ROSTER,
 ];
 
 // Festival trains that aren't already hand-built get a real consist so the
@@ -3698,7 +3702,9 @@ function updateEventBanner() {
   }
 }
 
+let missionBoard = null;                 // 🎯 the mission board (missions.js), made after the cars and karts below
 function bumpMission(type, amount, opts = {}) {
+  if (missionBoard && (type === 'jobs' || type === 'spy')) missionBoard.note(type, amount);
   if (!activeEvent || eventsDone.has(activeEvent.id)) return;
   const trainIds = getEventTrainIds(activeEvent);
   let dirty = false;
@@ -6525,6 +6531,7 @@ function updateAirliners(dt) {
           f.pax = false;
           screened = true;
           toast('✈ Welcome to New York! Thanks for flying — subway M · Amtrak Penn · airport home!', 7500);
+          if (missionBoard) missionBoard.note('flight', 1);
           ticketsFx.onLand('ny');
           if (suitcase.flying) unpackSuitcase();
         }
@@ -7341,7 +7348,7 @@ function exitVegasWatch() {
 let fairRide = null;   // { ride, mount } while you're aboard a ride
 // 💼 work a shift at a big airport (baggage handler or security officer), from the phone's Work tab (workmode.js)
 const workFx = createWorkMode({
-  scene, player, toast, addCoins: (n) => addCoins(n), airports: bigAirportsFx, hubIds: HUB_IDS,
+  scene, player, toast, addCoins: (n) => { addCoins(n); if (n > 0 && missionBoard) missionBoard.note('work', n); }, airports: bigAirportsFx, hubIds: HUB_IDS,
   clock: () => weatherFx.state.timeOfDay, getMode: () => mode, getRide: () => (fairRide ? fairRide.ride : null),
   boardRide: (r) => boardRide(r), exitRide: () => exitRide(), closePhone: () => { if (window.__tcnm_closePhone) window.__tcnm_closePhone(); },
 });
@@ -7654,6 +7661,7 @@ const nbKartGame = kartFx.createGame({ scene, player, camera, setMode, toast, ke
 const cotaKartGame = cotaFx.park.kart.createGame({ scene, player, camera, setMode, toast, keys });
 let kartGame = nbKartGame;
 cotaFx.park.kartVenue.onFinish = (pos) => {                // win a race against the house karts: the COTA Karting Trophy
+  if (missionBoard) missionBoard.note('kart', 1, { pos, venue: 'cota' });
   if (pos !== 1) return;
   addCoins(25);
   if (!ownsItem('cota_prize_kart')) { if (addToBackpack('cota_prize_kart', true) < 0) giveItem('cota_prize_kart', false); toast('🏆 You won at COTA Karting! The COTA Karting Trophy is in your backpack, and +25 🪙', 7000); }
@@ -7662,6 +7670,52 @@ cotaFx.park.kartVenue.onFinish = (pos) => {                // win a race against
 
 // --- 🚗 Drivable street cars: hop into a parked car and drive the roads --------
 const carGame = carsFx.createGame({ scene, player, camera, setMode, toast, keys });
+
+// --- 🎯 the mission board (missions.js): missions, daily challenges and goals on the phone's Missions app ------
+if (kartFx.venue) kartFx.venue.onFinish = (pos) => { if (missionBoard) missionBoard.note('kart', 1, { pos, venue: 'nb' }); };
+function trainYouAreWith() {             // the train you drive, ride or walk about in (as checkJobDelivery)
+  if (mode === 'drive' && activeEntry) return activeEntry.train;
+  if ((mode === 'ride' || mode === 'inside') && player.riding) { const e = entryOfCar(player.riding); if (e) return e.train; }
+  return null;
+}
+function unlockMissionTrain(id) {
+  if (unlocked.has(id)) return false;
+  unlocked.add(id);
+  try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ }
+  refreshMenus();
+  return true;
+}
+missionBoard = buildMissions(scene, {
+  toast: (m, t) => toast(m, t), addCoins: (n) => addCoins(n), unlockTrain: unlockMissionTrain, heightAt: (x, z) => heightAt(x, z),
+  stations, roadTables: roadsFx.tables,
+  playerXZ: () => spyPlayerXZ(), yaw: () => spyFacingYaw(),
+  trainXZ: () => { const t = trainYouAreWith(); const c = t && (t.loco || t.cars[0]); return c ? { x: c.group.position.x, z: c.group.position.z } : null; },
+  carState: () => { if (mode !== 'car' || !carGame.active) return null; const st = carGame.state(); return { x: st.x, z: st.z, v: st.v, yaw: st.yaw }; },
+  startCar: () => { player.worldPos(_pw); return carGame.summonAndStart(_pw.x, _pw.z); },
+  offerFreight: () => { player.worldPos(_pw); let best = null, bd = Infinity; for (const d of jobsFx.dispatchers) { const k = Math.hypot(d.x - _pw.x, d.z - _pw.z); if (k < bd) { bd = k; best = d; } } const job = best ? jobsFx.offerJob(best.name) : null; if (job) setActiveJob(job); return job; },
+  freightJob: () => activeJob,
+  places: () => { const listed = new Set(teleportItems([]).map((i) => i.name)), all = teleportCoords(), out = new Map(); for (const [k, v] of all) if (listed.has(k)) out.set(k, v); return out; },
+  teleport: (name) => teleportPick(name),
+  now: () => performance.now() / 1000,
+});
+// train distance and station stops for the board (the festival counters above only run during an event)
+let _mbLast = null, _mbStation = null, _mbStT = 0;
+function tickMissionBoard(dt) {
+  missionBoard.update(dt);
+  const t = trainYouAreWith(), c = t && (t.loco || t.cars[0]);
+  if (!c) { _mbLast = null; return; }
+  const p = c.group.position;
+  if (mode === 'drive' && _mbLast) { const step = Math.hypot(p.x - _mbLast.x, p.z - _mbLast.z); if (step > 0.01 && step < 80) missionBoard.note('km', step); }
+  _mbLast = { x: p.x, z: p.z };
+  _mbStT -= dt;
+  if (_mbStT > 0) return;
+  _mbStT = 0.5;
+  let here = null;
+  for (const st of stations) if (Math.hypot(p.x - st.x, p.z - st.z) < 40) { here = st.name; break; }
+  if (here && here !== _mbStation) missionBoard.note('station', 1, { stationName: here });
+  if (here) _mbStation = here;
+  else if (_mbStation) { const s0 = stations.find((s) => s.name === _mbStation); if (!s0 || Math.hypot(p.x - s0.x, p.z - s0.z) > 120) _mbStation = null; }
+}
 
 function enterRoadster() {
   const car = carsFx.cars.find((c) => c.model === 'roadster');
@@ -7974,6 +8028,7 @@ function updateFlight(dt) {
       player.spawn(dest.gate.x + 6, dest.gate.z + 6);
       setMode('walk');
       toast(`✈ Welcome to ${airportName[toId]}! Your plane is heading to the hangar.`);
+      if (missionBoard) missionBoard.note('flight', 1);
     }
     flight = { plane, phase: 'home', toId, fromId: toId, marks: null, v: 4, path: hangarHop(plane, toId), s: 0 };
     return;
@@ -9780,6 +9835,10 @@ function scanInteractions() {
   if (mode !== 'walk' || spawnMenuOpen() || teleportMenuOpen() || storeMenuOpen() || characterMenuOpen() || trainPaintMenuOpen()) return;
   player.worldPos(_pw);
   let bestD = 6.5;
+  {                                                        // 📸 a photo hunt spot (35 m round it; anything you stand right at wins)
+    const shot = missionBoard.scan(_pw.x, _pw.z, 99);
+    if (shot) nearestAction = { label: shot.label, go: shot.go };
+  }
   {
     const g = vegasFx.gate;
     const d = Math.hypot(g.x - _pw.x, g.z - _pw.z);
@@ -10285,7 +10344,7 @@ function scanInteractions() {
         label: a.label,
         go: () => {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
-            a.use({ toast, boardRide, player, addCoins, coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+            a.use({ toast, boardRide, player, addCoins, note: (k, n, i) => missionBoard.note(k, n, i), coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
               shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; if (!applePayFx.checkout(def, shopping, ownedCards())) shopping.openCheckout(def, ownedCards()); } } });
           } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
@@ -11380,6 +11439,7 @@ function frame() {
   if (mode === 'golf') golfGame.update(dt);
   if (mode === 'kart') kartGame.update(dt);
   if (mode === 'car') carGame.update(dt);
+  tickMissionBoard(dt);   // 🎯 mission board: timers, taxi pick-ups, train km and station stops
   if (dsFx && carGame.active) {
     const st = carGame.state();
     dsFx.blockIfNeeded('car', st.x, st.z, () => {
@@ -12402,6 +12462,8 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
+  get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
+  missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,

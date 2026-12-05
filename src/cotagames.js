@@ -94,6 +94,7 @@ export function simLap(ctx, rigName = 'COTA F1 SIM', test = null) {      // (tes
     if (pb) { best = lap; try { localStorage.setItem('tcnm_cota_sim_best', String(best)); } catch (e) { /* this visit */ } }
     const champ = lap <= T.ideal * 1.04, first = champ && !ctx.owns('cota_prize_sim');
     if (champ) ctx.addCoins(15); if (first) ctx.give('cota_prize_sim');
+    if (ctx.note) ctx.note('sim', 1);
     st.result = { lap, pb, champ, first };
     ctx.toast(`🏎️ ${rigName}: ${fmt(lap)}${pb ? ' · personal best!' : ''}${champ ? ' · +15 🪙' : ''}${first ? ` · the ${prize('cota_prize_sim').name} is yours!` : ''}`, 7000);
   }
@@ -230,6 +231,7 @@ export function pitStopSim(ctx) {
     if (pb) { best = t; try { localStorage.setItem('tcnm_cota_pit_best', String(best)); } catch (e) { /* this visit */ } }
     const win = t < 3.5, first = win && !ctx.owns('cota_prize_wheelgun');
     if (win) ctx.addCoins(15); if (first) ctx.give('cota_prize_wheelgun');
+    if (ctx.note) ctx.note('sim', 1);
     st.result = { t, pb, win, first };
     ctx.toast(`🔧 Pit stop: ${t.toFixed(2)} s${pb ? ' · personal best!' : ''}${win ? ' · +15 🪙' : ''}${first ? ' · the Golden Wheel Gun is yours!' : ''}`, 7000);
   }
