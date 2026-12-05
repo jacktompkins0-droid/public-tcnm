@@ -2881,3 +2881,53 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
+
+
+### Secret Agent job: Gadget Lab, five levels, gadgets, the Glitch Gang (5 Dec 2026)
+
+The owner asked for a secret agent job: pick a level, go and get devices, fight bad guys, in the spirit of spy films
+(but the game's own agency, villains and gadgets, and family-friendly: sleepy darts and arrests, nobody is hurt).
+Michael chose five levels and to build it on Shadow Key, the existing spy island. Finishing missions earns special trains.
+
+- **Built:**
+  - `src/agentlevels.js` (pure rules, no three.js): `LEVELS` (5), `GADGETS` (Stun Watch, Smoke Pen, Chameleon Jacket,
+    Jet Sneakers, EMP Coin), `AGENT_TRAINS`, `planLevel` (seeded layout of devices, patrol loops, cameras, laser rings),
+    `sees` (vision cone), `pickStunTarget` (camera looks along -sin/-cos yaw), `levelPay` (stars: finish, clean sweep,
+    never caught), `unlockedLevels`. Node test: `node dev/test-agentjob.mjs` (11 checks).
+  - `src/agentjob.js`: the **Gadget Lab** on Shadow Key (open-fronted `buildShed` hall, 22 x 12 m, at spy-island
+    centre x+1, z-40, facing the HQ bunker; walls by `addRoomWalls`, floor walkable), a **mission board** (drawn screen,
+    E opens the pick menu: 5 levels, then Agency drop / brief / quit), five **pedestals** with the gadgets under glass.
+    A level: take its new gadget from the glowing pedestal (E), use the board's 🚁 Agency drop (or travel), find the
+    glowing devices (E), dodge or stun the bad guys (C = Stun Watch dart, J = gadget, Shift+J = switch gadget).
+    Bad guys are real `Player` bodies (walls, ground, walk cycle) dressed by `LOOKS`; green → red vision cones; they
+    patrol, half-see you and stop to look, chase (share of a sprint by level), search, and when they catch you march
+    you back to the site's entry (3 catches = mission off). Stunned ones lie down with 💤, then 🚓 ARRESTED and are
+    taken away. Cameras sweep (seen ~1 s = alarm: the gang chases you); level 5 has three blinking laser rings round the
+    vault (tripping one = alarm), opened by the EMP Coin or by putting Count Glitch to sleep. Level 4's boss Fast Freddie
+    Fuse runs from you and tires; Count Glitch needs 3 darts.
+  - Sites (open flat ground, checked against blockers and rails): 1 Shadow Key training yard (3674, 2130); 2 the
+    field between the river and the Austin Passenger Yard (1800, 858); 3 the lawn north of Galveston Island
+    International (3022, 2560); 4 the far west lot at COTA, cotalayout a -680 n -150 (1510, -3124); 5 the Glitch Gang
+    hideout in the Mesa Wells desert (-343, 17). Site props (crates, cameras, lasers, containers) exist only while
+    their level runs; level 5's two containers add blockers then (they stay in the list after the level; harmless).
+  - Special trains in `ROSTER` (locked until earned): `agent_shadowrunner` Shadow Runner (level 2, black/cyan F-unit +
+    3 coaches), `agent_midnight` Midnight Express (level 4, black/gold high-speed set), `agent_shadowkey` Shadow Key
+    Special (level 5, silver A-A F-units + 3 coaches). Level 1 also gives the Official Spy Badge if you lack it.
+  - Small changes elsewhere: `player.speedMul` (Jet Sneakers), `setJob({ html })` banner in `hud.js`, keys C and J in
+    the loading-screen key manual, `tcnm_agent` kept out of multiplayer saves, Gadget Lab always on the G list, a
+    Shadow Key op cannot start during an agent level (and the other way round), spyhq.js palms skip the lab's ground,
+    and the island's walkable moved from +0.4 to +0.75 (the grass top: everyone's feet sank 35 cm into it before).
+  - Hooks: `TCNM.agentJob` (`status()` for a phone list, `start(n, { travel })` (the phone's Missions app: takes you to the pedestal or the site), `abort()`, `mission`, `save`, `grab(i)`, `sleepAll()`,
+    `reset()`); window event `tcnm:agent` { level, stars, coins, train } when a level is finished.
+- **Tested** (headless, dev/peek.mjs scripts): level 1 played through with real keys: board prompt, menu pick,
+  pedestal E, agency drop, bad guys patrol, a C dart puts one to sleep and it is arrested 2 s later, standing in front
+  of one gets you caught and put back at the entry, devices grabbed → +150 coins and the save. Levels 2-5: gadget
+  pedestal, drop, J gadget (smoke used, sneakers speed 1.75, EMP), every bad guy's feet on the ground, cameras and
+  lasers built, level 5 vault prompt, bosses arrested, all five finished, the three trains unlocked and built
+  (51k, 53k, 70k triangles). Pictures of the lab, the board, a bad guy, each site from above and the trains.
+  No page errors. `node dev/test-agentjob.mjs` passes. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports).
+- **Not tested:** a real person playing it with mouse and keyboard (the chase difficulty is a guess); touch controls
+  (C and J have no on-screen buttons yet); night; multiplayer; frame rate on a real graphics card with 8 bad guys.
+- **Known:** the Gadget Lab is dim inside (no lamp, to avoid an extra light in every shader; it has emissive ceiling
+  panels); bad guys walk through the crates (only level 5's containers are solid); there is no getaway car or chase
+  in a vehicle yet; the phone missions list is another thread's (it was told about `status()` and `tcnm:agent`).
