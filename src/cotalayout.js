@@ -17,10 +17,17 @@ export function trackY(a) {
 }
 // the ground is made level (following the straight's gentle climb) over the paddock, the grandstand and the fan zone
 export const FLAT = { a0: -560, a1: 520, n0: -270, n1: 125, feather: 45 };
+// the paddock reaches further into the infield than that (cotapaddock.js: its fence runs round a -492..86, n 42..196)
+export const PADDOCK_FLAT = { a0: -505, a1: 100, n0: 100, n1: 205, feather: 45 };
 export function flatAt(x, z) {                                    // -> [weight 0..1, height] or null
   const dx = x - O[0], dz = z - O[2], a = dx * ux + dz * uz, n = dx * uz - dz * ux;
-  const F = FLAT, e = F.feather;
-  if (a < F.a0 - e || a > F.a1 + e || n < F.n0 - e || n > F.n1 + e) return null;
-  const k = (v, lo, hi) => { const t = Math.min(v - lo, hi - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
-  return [Math.min(k(a, F.a0 - e, F.a1 + e), k(n, F.n0 - e, F.n1 + e)), trackY(Math.max(F.a0, Math.min(F.a1, a))) - 0.06];
+  const k = (v, lo, hi, e) => { const t = Math.min(v - lo, hi - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+  let w = 0;
+  for (const F of [FLAT, PADDOCK_FLAT]) {
+    const e = F.feather;
+    if (a < F.a0 - e || a > F.a1 + e || n < F.n0 - e || n > F.n1 + e) continue;
+    w = Math.max(w, Math.min(k(a, F.a0 - e, F.a1 + e, e), k(n, F.n0 - e, F.n1 + e, e)));
+  }
+  if (w <= 0) return null;
+  return [w, trackY(Math.max(FLAT.a0, Math.min(FLAT.a1, a))) - 0.06];
 }
