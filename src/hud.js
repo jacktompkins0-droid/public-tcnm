@@ -529,6 +529,9 @@ export function initSpawnMenu(callbacks) {
   document.getElementById('menu-close').addEventListener('click', () => callbacks.onClose());
 }
 
+// the lines drawn on the map (main.js initMap): the phone's Maps app draws the same railways
+export function mapLinesForApps() { return mapLine || []; }
+
 // --- teleport menu ---------------------------------------------------------------
 // 🔎 The search box at the top filters the cards live. It works on the cards in the list (not on the
 // list main.js passed in), so cards other files add themselves (luggage.js's "Your suitcase") are found
@@ -616,9 +619,18 @@ function tpSearchReset(count) {
 // capture-phase listeners in legoland.js, storeplay.js and the rest. This listener is added when hud.js is
 // first loaded, before any other file adds one, so it runs first and stops the key going any further. Key-ups
 // still go through so a key held down when the menu opened is let go of properly.
+// Any other text box can ask for the same by having a data-nogamekeys attribute (the phone's Maps and Train times
+// search boxes do); there Esc just lets go of the box.
 window.addEventListener('keydown', (e) => {
   const q = document.getElementById('tp-search');
-  if (!q || e.target !== q) return;
+  const t = e.target;
+  if (t && t !== q && t.dataset && 'nogamekeys' in t.dataset) {
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); t.blur(); }
+    else if (e.key === 'Enter' && typeof t.__onEnter === 'function') { e.preventDefault(); t.__onEnter(); }
+    return;
+  }
+  if (!q || t !== q) return;
   e.stopImmediatePropagation();
   if (e.key === 'Escape') {
     e.preventDefault();
