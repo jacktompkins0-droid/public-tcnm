@@ -118,6 +118,26 @@ export const ROADCAR_TYPES = {
     win: [[-0.35, 0.8]], screenF: [0.15, 0.95], screenR: [-1.6, -0.55], doors: [-0.45, 0.85], mirror: 0.98,
     front: plainEnd, rear: plainEnd, kit: 'hypercar', flush: true, rows: 1, seat: { x: 0.3, y: 0.3, z: 0.2 },
   },
+  // a GT3 race car (Porsche 911 GT3 R, Ferrari 296 GT3, Corvette Z06 GT3.R size): 4.6 m long, 2.04 m wide, 1.24 m high, fat
+  // arches over wide slicks, a deep splitter, louvres over the front wheels, a big rear wing on swan-neck mounts (kitGT3)
+  gt3: {
+    L: 4.62, W: 2.04, H: 1.24, clear: 0.09, belt: 0.8, wr: 0.355, ww: 0.3, wws: [0.3, 0.33], tumble: 0.48, crown: 0.03, axles: [1.36, -1.26], wheel: 'sport',
+    taperF: 0.22, endF: 0.7, bowF: 0.15, liftF: 0.0, taperR: 0.06, bowR: 0.04, liftR: 0.12, hips: [-1.26, 0.045, 0.75], waist: [0.05, 0.06, 0.6],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.31, 0.98], [-1.85, 1.02], [-0.7, 1.23], [-0.05, 1.24], [0.78, 0.92], [1.7, 0.76], [2.31, 0.5]],
+    win: [[-0.62, 0.72]], screenF: [-0.05, 0.85], screenR: [-1.8, -0.7], doors: [-0.62, 0.78], mirror: 0.74,
+    front: plainEnd, rear: plainEnd, kit: 'gt3', flush: true, rows: 1, seat: { x: 0.36, y: 0.32, z: 0.05 },
+  },
+  // an LMP2 prototype (Oreca 07): 4.75 m long, 1.9 m wide, 1.045 m high, a closed cockpit with a roof air scoop, a long
+  // tail with a shark fin and a full-width wing (kitLmp2: the Hypercar's parts plus the scoop)
+  lmp2: {
+    L: 4.75, W: 1.9, H: 1.045, clear: 0.07, belt: 0.64, wr: 0.34, ww: 0.29, wws: [0.29, 0.33], tumble: 0.7, crown: 0.02, axles: [1.48, -1.53], wheel: 'sport',
+    taperF: 0.32, endF: 0.75, bowF: 0.1, liftF: 0.0, taperR: 0.04, bowR: 0.02, liftR: 0.12, hips: [-1.5, 0.025, 0.75], waist: [0.1, 0.07, 0.75],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.375, 0.9], [-1.6, 0.92], [-0.6, 1.04], [0.1, 1.045], [0.85, 0.7], [1.65, 0.56], [2.375, 0.33]],
+    win: [[-0.4, 0.78]], screenF: [0.1, 0.92], screenR: [-1.5, -0.6], doors: [-0.5, 0.82], mirror: 0.95,
+    front: plainEnd, rear: plainEnd, kit: 'lmp2', flush: true, rows: 1, seat: { x: 0.3, y: 0.3, z: 0.15 },
+  },
   electric: {
     L: 4.72, W: 1.85, H: 1.44, axles: [1.44, -1.435], wheel: 'aero', taperF: 0.19, wr: 0.335,
     top: [[-2.36, 0.95], [-2.0, 1.04], [-0.75, 1.42], [0.2, 1.44], [1.05, 1.0], [2.0, 0.86], [2.36, 0.7]],
@@ -723,6 +743,35 @@ function kitHypercar(K) {
     K.text(String(P.number), zc, yc, 0.17, 0x0c0d0f, 'trim', 0.014);
   }
 }
+// an LMP2: the Hypercar's parts, and the air scoop on the roof behind the driver
+function kitLmp2(K) {
+  kitHypercar(K);
+  const { S, P, p, t } = K, y = topY(S, -0.75);
+  p.box(0.3, 0.2, 0.7, P.accent ?? P.paint, 0, y + 0.08, -0.85); t.box(0.22, 0.12, 0.02, 0x050506, 0, y + 0.1, -0.49);
+}
+// a GT3 car: lamp strips, a carbon splitter with canards, louvres over the front wheels, a big wing on swan necks, a
+// diffuser, tow straps, the race number in a white panel on each door and the roof (P.number)
+function kitGT3(K) {
+  const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214, acc = P.accent ?? P.paint;
+  for (const s of [1, -1]) F.strip('trim', HEAD, s > 0 ? 0.48 * w : -0.92 * w, s > 0 ? 0.92 * w : -0.48 * w, [fy(0.56), fy(0.7)], undefined, 0.01);
+  F.strip('trim', GRILLE, -0.62 * w, 0.62 * w, [fy(0.1), fy(0.4)], undefined, 0.006);
+  t.box(S.W - 0.04, 0.03, 0.34, CARB, 0, 0.07, S.z1 - 0.12);                                                  // splitter
+  for (const s of [1, -1]) { t.box(0.26, 0.012, 0.16, CARB, s * (S.W / 2 - 0.12), 0.34, S.z1 - 0.32, 0, 0, s * 0.2); t.box(0.24, 0.012, 0.14, CARB, s * (S.W / 2 - 0.1), 0.24, S.z1 - 0.3, 0, 0, s * 0.15); }   // canards
+  for (const s of [1, -1]) topStrip(S, sk, 'trim', 0x050506, s > 0 ? 0.45 : -0.85, s > 0 ? 0.85 : -0.45, 1.1, 1.6, 0.008);   // louvres over the front wheels
+  topStrip(S, sk, 'paint', acc, -0.12, 0.12, -2.2, 2.2, 0.007);                                                // a stripe over the top
+  const zW = S.z0 + 0.25, yW = topY(S, S.z0 + 0.3) + 0.32;
+  t.box(S.W - 0.18, 0.04, 0.38, CARB, 0, yW, zW, 0.14); p.box(S.W - 0.2, 0.014, 0.1, acc, 0, yW + 0.03, zW + 0.13, 0.14);      // the wing and its painted lip
+  for (const s of [1, -1]) { t.box(0.02, 0.32, 0.48, CARB, s * (S.W / 2 - 0.09), yW - 0.06, zW); t.box(0.03, 0.34, 0.08, CARB, s * 0.32, yW - 0.12, zW - 0.12, -0.5); }   // end plates, swan necks
+  R.strip('trim', TAIL, -0.9 * v, -0.55 * v, [ry(0.68), ry(0.78)], undefined, 0.01); R.strip('trim', TAIL, 0.55 * v, 0.9 * v, [ry(0.68), ry(0.78)], undefined, 0.01);
+  R.strip('trim', CARB, -0.9 * v, 0.9 * v, [ry(0.0), ry(0.32)], undefined, 0.006);
+  for (let x = -0.7; x <= 0.71; x += 0.35) t.box(0.02, 0.12, 0.34, CARB, x, 0.15, S.z0 + 0.2);                  // diffuser fins
+  t.box(0.05, 0.06, 0.12, 0xd11a1a, 0.55, 0.32, S.z1 + 0.02); t.box(0.05, 0.06, 0.12, 0xd11a1a, -0.4, 0.4, S.z0 - 0.02);   // tow straps
+  if (P.number != null) {
+    const zc = 0.05, yc = 0.48;
+    sideStrip(S, sk, 'trim', WHITE, zc - 0.28, zc + 0.28, yc - 0.17, yc + 0.17, 0.009, 1);
+    K.text(String(P.number), zc, yc, 0.2, 0x0c0d0f, 'trim', 0.014);
+  }
+}
 // Ferrari F8 Tributo: a low nose with two big intakes and an S-duct, lamps along the wing tops, four round tail lamps
 function kitSuper(K) {
   const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214, YEL = 0xf2c300;
@@ -962,7 +1011,7 @@ function kitBus(K) {
   R.plate(0, 1.72, K.plate);
   R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text('16', 0, 2.62, 0.15, AMBER, 0.014);
 }
-const KITS = { hypercar: kitHypercar, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
+const KITS = { hypercar: kitHypercar, gt3: kitGT3, lmp2: kitLmp2, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
 
 // ---- putting it together, with a cache ----
 const _parts = new Map();
