@@ -114,6 +114,37 @@ order, so pre-rotate geometry rather than combining `rx` with `ry`; `buildBlock`
 `TrackTable.allOpen` or the game draws and grades it as track; two tracks less than 16 m apart must be at the
 same height or the higher one is left in the air (world.js holds the ground down to the lower).
 
+## The build-out (towns, wildlife): how it plugs in
+
+Branch `fix/alaska-buildout` builds on this one; its contract is `docs/alaska-buildout.md` on that branch.
+`alaska-boot.js` already makes the calls it asks for, behind two switches near the top of the file:
+
+```js
+const BUILDOUT = { towns: false, wildlife: false };
+```
+
+Set each to `true` in the branch that has `src/alaska-towns.js` / `src/alaska-wildlife.js` (they are off here
+because asking the browser for a file that is not there puts an error in the console). With them on:
+
+- `buildAlaskaTowns(env)` and `buildAlaskaWildlife(env)` are called from `loadAlaskaRegion()` with
+  `env = { parent, tracks, addBlocker, addWalkable, groundTop, groundAt }`. If one throws, the error is logged and
+  the railway is still built.
+- `towns.stations` is passed to `buildAlaskaScenery(..., { skip })`, so the plain depot, platform and lamps of
+  `alaska-scenery.js` are left out at those stations. Buffer stops and the off-grid places stay.
+- `towns.sites` are added to the forest's tree-free circles; `towns.spots` replace the standing spots (the G-menu
+  teleports use them).
+- `update(dt, { x, z })` runs every frame the region is shown; `setNight(k)` is called when the game's
+  `weatherFx.state.nightness` changes (main.js passes it in as `nightness`).
+
+This was run once with stand-in modules (not committed): both builders were called with that `env`, `update` ran
+each frame, `setNight(0)` was sent by day, the depot at the stand-in's station was skipped, and the teleport used
+its spot. The real towns and wildlife have not been run through it.
+
+`alaska-stock.js` on that branch makes the trains longer (Denali Star about 113 m, coal train about 80 m).
+The sidings here are 226 to 400 m and the station platforms 40 to 84 m; the stop positions in
+`alaska-integration.js` (`routes.*.stops`) were set for the shorter trains and have NOT been checked with the
+longer ones.
+
 ## What was changed in the merged files
 
 As merged, `startAlaskaRegion` built everything at start-up, and it could not have run: the lines were closed
@@ -145,6 +176,10 @@ expected distances. So most files were rewritten rather than patched:
 
 ## Tested
 
+`node dev/test-alaska.mjs` checks the plain maths (bounds, the spawn filter, the clamp, the land function): 92 checks.
+`node dev/alaska-check.mjs --steps <file>` drives the real game in headless Chrome.
+
+
 See the pull request description for the numbers of the last run. In short (headless Chrome, `?gfx=medium&fresh`):
 the game loads with no console errors; nothing of Alaska but the three small files is fetched before going;
 the teleport builds the region in about 0.3 s; rail is 0.67 to 0.90 m above the ground along every track; a
@@ -158,7 +193,8 @@ and frees its ground; coming back shows it.
 - No shared ship builder exists in the game: the ship at each quay is built in `alaska-ports.js`. There is
   about 6 m of water between the quay wall and the ship's side (the shared crane's reach is fixed).
 - Trains turn at the ends by the engine changing ends instantly (no run-round move is shown).
-- Ship calls put cars on the dock siding and the coastal freight collects them, but there is no visible
-  loading by the crane.
+- Ship cars are for show: each ship call sets a block of cars on the dock siding at Seward or Whittier and the
+  next call replaces them. No train collects or delivers them, the crane does not load them, and no train
+  runs on the Whittier branch at all (the coastal freight runs Seward to Anchorage).
 - Not tried: High/Ultra graphics, night lighting at the stations, multiplayer, the minimap in Alaska, driving
   an ARR train by hand, ground cover (grass, rocks) in Alaska.
