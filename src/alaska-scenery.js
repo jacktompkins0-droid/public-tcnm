@@ -25,7 +25,7 @@ const STATION_PLAN = {
   denali: { len: 20, plat: 76, name: 'DENALI PARK', seed: 34 },
   healy: { len: 0, sign: 'HEALY', side: 1 },
   fairbanks: { len: 26, plat: 84, name: 'FAIRBANKS', centre: true, seed: 35 },
-  whittier: { len: 14, plat: 40, name: 'WHITTIER', seed: 36 },
+  whittier: { len: 14, plat: 70, name: 'WHITTIER', seed: 36 },
 };
 
 // Returns { group, sites: [{ x, z, r }] (where no tree may stand), spots: { id: { x, z } } (where to stand at each
@@ -78,7 +78,7 @@ export function buildAlaskaScenery(parent, tracks, env, opts = {}) {
   };
   stop(lay.main, false); stop(lay.main, true); stop(lay.whittier, true);
   stop(lay.sewardPort, false); stop(lay.sewardDock, false); stop(lay.anchorageYard, true);
-  stop(lay.healySpur, false); stop(lay.fairbanksYard, true); stop(lay.whittierDock, true);
+  stop(lay.fairbanksYard, true); stop(lay.whittierDock, true);            // (the Healy spur runs on into its turning loop)
 
   // ---- off-grid places ----
   const OX = ALASKA_ORIGIN[0], OZ = ALASKA_ORIGIN[2];

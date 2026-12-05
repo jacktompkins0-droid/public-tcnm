@@ -1,179 +1,176 @@
-// alaskaops.js — Alaska Railroad operations.
-// A small dispatcher: three trains shuttle over the single line under block keys, with station stops and
-// layovers, and ships exchange cars on the dock tracks at Seward and Whittier.
-// Only ARR consists run here. The player free-roams and rides.
+// alaskaops.js — Alaska Railroad operations: a dispatcher, a timetable, and the trains that keep to them.
 //
-// PURE: no three.js and no imports, so it runs in node (dev/test-alaska.mjs drives it for simulated hours
-// with stand-in trains). The host supplies everything that touches the game:
-//   host.routes    { star, coast, coal }, each { up, down, stops: { name: s } }
-//                    up / down   the same rails as two tables, one running north and one south, so the engine
-//                                always leads (a Train's first car is at its front, facing up its table)
-//                    stops       where the MIDDLE of a standing train goes, measured along `up`
-//   host.sidings   { seward, whittier }, each { table, s }: the dock track ship cars stand on, s = its middle
+// Every train runs round a CLOSED cycle (alaska-integration.js builds them): out along the line, round the
+// turning loop at the far end, back, and round the loop at the home end. So an engine always leads and nothing
+// ever jumps: a train turns by driving round a loop, the way a real railroad turns a train on a loop or a wye.
+//
+// SAFETY. The line is single track. Each stretch of single line (and each loop, platform and siding berth) has a
+// KEY. Before a train leaves a stop it must hold the key of every section between where it stands and where it
+// will stop next; it asks for all of them at once and takes none until it can have them all (so two trains can
+// never each hold half of what the other needs). As its rear clears a section it hands that key back. Two
+// Denali Stars pass at Hurricane: the northbound one stands on the main, the southbound one on the siding.
+//
+// TIMETABLE. There is no clock to wait for: a train leaves a stop when its call is over and the line ahead is
+// clear. But the railway always starts the same way and runs on its own clock whether or not anybody is in
+// Alaska (when you arrive the dispatcher is run forward to the present, fast, with no drawing: catchUp), so it
+// is the same railway every time, and forecast() can say when each train will next leave each end of its run.
+//
+// PURE: no three.js and no imports, so it runs in node (dev/test-alaska-ops.mjs drives it for simulated days).
+// The host supplies:
+//   host.cycles   { id: { table (closed), L, keys: { key: [[c0, c1], …] }, stops: [{ id, name, c, dwell, terminus }], limit(c) } }
+//   host.services [{ id, name, cycle, make() -> cars, start (stop id), delay, speed, kind: 'pass' | 'freight' }]
+//   host.sidings  { seward, whittier }, each { table, s }: the dock tracks ship cars stand on
 //   host.spawn(name, cars, table, sFront, info) -> entry with .train { sFront, v, length, update(dt), place() }
-//   host.unspawn(entry, keepCars)   take a train off the railway (keepCars: its cars are about to be reused)
-//   host.makeARRLoco(number, type), host.makeARRPassenger(n), host.makeARRFreight(types)
-//   host.random()  a seeded 0..1 source (never Math.random: the railway runs the same every time)
-//   host.onRadio(line), host.warn(text)
+//   host.unspawn(entry, keepCars), host.makeARRFreight(types), host.random(), host.onRadio(line), host.warn(text)
 
 const GAP = 1.0;                // between cars (train.js COUPLER_GAP)
-const ACC = 0.45, BRK = 0.7;    // m/s²
+const ACC = 0.4, BRK = 0.6;     // m/s²
 
-export const ALASKA_STOPS = ['seward', 'portage', 'anchorage', 'talkeetna', 'denali', 'healy', 'fairbanks'];
-const NAMES = { seward: 'Seward', portage: 'Portage', anchorage: 'Anchorage', talkeetna: 'Talkeetna', denali: 'Denali Park', healy: 'Healy', fairbanks: 'Fairbanks', whittier: 'Whittier' };
+const wrap = (s, L) => ((s % L) + L) % L;
 
 export function createAlaskaOps(host) {
-  const { routes, sidings } = host;
-  const V = { pass: 16, freight: 13 };
+  const { cycles, sidings } = host;
   const rnd = host.random || (() => 0.5);
 
-  let now = 0, DT = 0.25;
-  const units = new Set(), scripts = [], keys = new Map();
-  const radio = [], errors = [];
-  const ships = { seward: null, whittier: null };      // the cars a ship left on each dock track
+  let now = 0, DT = 0.25, fast = false;
+  const units = [], scripts = [], keys = new Map(), attached = [];
+  const radio = [], errors = [], log = [], departures = [];
+  const ships = { seward: null, whittier: null };
   const say = (who, text) => {
     const line = { t: now, who, text };
     radio.push(line);
     if (radio.length > 50) radio.shift();
-    if (host.onRadio) host.onRadio(line);
+    if (host.onRadio && !fast) host.onRadio(line);
   };
-
   const lengthOf = (cars) => cars.reduce((a, c) => a + c.length + GAP, -GAP);
-  const tableOf = (u) => (u.dir > 0 ? u.route.up : u.route.down);
-  // a stop, measured along the table the unit is on now
-  const sOf = (u, stop) => (u.dir > 0 ? u.route.stops[stop] : u.route.up.L - u.route.stops[stop]);
-  // where the front of a train of this length stands when its middle is at the stop (kept on the track)
-  const frontAt = (u, stop, len) => Math.max(len + 1, Math.min(tableOf(u).L - 1, sOf(u, stop) + len / 2));
 
-  function mkUnit(id, name, route, dir, cars, stop) {
-    const u = { id, name, route, dir, cars, entry: null, train: null, where: stop, moving: false };
-    u.entry = host.spawn(name, cars, tableOf(u), frontAt(u, stop, lengthOf(cars)), { id, route: route.id });
-    u.train = u.entry.train;
-    units.add(u);
-    u.train.place();
-    return u;
+  // ---- where a key's sections lie ahead of a point: intervals [a, b] measured forward from `u0` ----
+  // does any part of [d0, d1] (forward distances from u0, d1 >= d0) lie on one of the cycle's spans of `key`?
+  function touches(cy, key, u0, d0, d1) {
+    const spans = cy.keys[key];
+    if (!spans) return false;
+    const L = cy.L;
+    for (const [a, b] of spans) {
+      const da = wrap(a - u0, L), db = da + (b - a);
+      // the span may also lie one lap back (it covers u0 itself)
+      if (db >= d0 && da <= d1) return true;
+      if (db - L >= d0 && da - L <= d1) return true;
+    }
+    return false;
   }
+  const keysOn = (cy, u0, d0, d1) => Object.keys(cy.keys).filter((k) => touches(cy, k, u0, d0, d1));
 
-  // One key per stretch of single line: only its holder may be on it.
-  // (The keys used to be handed out and then ignored: a refused train waited once and went anyway.)
-  const blockKey = (a, b) => (ALASKA_STOPS.indexOf(a) < ALASKA_STOPS.indexOf(b) ? `blk-${a}-${b}` : `blk-${b}-${a}`);
-  function grant(u, key) {
-    const holder = keys.get(key);
-    if (holder && holder !== u) return false;
-    if (!holder) { keys.set(key, u); say('Dispatcher', `${u.name} has the key ${key.slice(4)}.`); }
+  // A reservation (reserve()): someone outside the timetable (the port's road freight) is waiting for a set of keys.
+  // While it waits, a train that holds none of them may not take any of them, so the trains already inside the
+  // set run on out of it and nobody new comes in; the set comes free and the waiting train gets it. (A train that
+  // already holds one of them may take more: it is on its way out, and stopping it there could jam the line.)
+  // It can jam (a train inside the set may need a loop or platform an outside train is standing on), so a
+  // reservation holds for RES_ON seconds at most, then lapses for RES_OFF seconds to let the trains sort themselves
+  // out, and only then may be made again.
+  let reserved = null;
+  const RES_ON = 240, RES_OFF = 150;
+  const reserving = () => reserved && now - reserved.since < RES_ON;
+  function tryTake(u, want) {
+    if (reserving() && reserved.who !== u && want.some((k) => reserved.set.has(k)) && ![...u.held].some((k) => reserved.set.has(k))) return false;
+    for (const k of want) { const h = keys.get(k); if (h && h !== u) return false; }
+    for (const k of want) if (!keys.has(k)) { keys.set(k, u); u.held.add(k); }
     return true;
   }
-  function release(u, key) {
-    if (keys.get(key) === u) { keys.delete(key); say('Dispatcher', `${key.slice(4)} released.`); }
-  }
-  function* acquire(u, key) {
-    let told = false;
-    while (!grant(u, key)) {
-      if (!told) { told = true; say('Dispatcher', `${u.name}, hold at ${NAMES[u.where] || u.where}: ${keys.get(key).name} is on the line.`); }
-      yield* wait(5);
-    }
+  function give(u, k) { if (keys.get(k) === u) { keys.delete(k); u.held.delete(k); } }
+
+  // ---- one train ----
+  // It is set down at its start stop once the keys of where it would stand are free (the timetable has two
+  // trains on most cycles, which would otherwise be set down on top of each other).
+  function* enter(sv) {
+    const cy = cycles[sv.cycle];
+    const i0 = Math.max(0, cy.stops.findIndex((q) => q.id === sv.start));
+    const st = cy.stops[i0];
+    const cars = sv.cars0 || sv.make();
+    sv.cars0 = null;
+    const len = lengthOf(cars);
+    const front = wrap(st.c + len / 2, cy.L), rear = wrap(front - len, cy.L);
+    const u = { id: sv.id, name: sv.name, sv, cy, cars, len, stop: i0, where: st.name, moving: false, held: new Set(), waitedFor: 0, waits: [], trips: 0, maxStand: 0, standSince: now, entry: null, train: null };
+    const need = keysOn(cy, rear, 0, len);
+    while (!tryTake(u, need)) yield* wait(5);
+    u.entry = host.spawn(sv.name, cars, cy.table, front, { id: sv.id, cycle: sv.cycle, kind: sv.kind });
+    u.train = u.entry.train;
+    if (!fast) u.train.place();
+    units.push(u);
+    yield* service(u);
   }
 
-  // run forward along the unit's table until the middle of the train is at the stop
-  function* run(u, stop, vmax) {
-    const tr = u.train;
-    const target = frontAt(u, stop, tr.length);
+  function* wait(sec) { const t = now + sec; while (now < t) yield; }
+
+  // run forward until the middle of the train is at cycle position c (always forward round the cycle)
+  function* run(u, c, vmax) {
+    const tr = u.train, cy = u.cy, L = cy.L, len = u.len;
+    const start = tr.sFront, total = wrap(c + len / 2 - start, L);
+    let done = 0;
     u.moving = true;
-    for (;;) {
-      const d = target - tr.sFront;
-      if (d <= 0.2) break;
-      const want = Math.min(vmax, Math.sqrt(2 * BRK * d) + 0.25);
-      tr.v = Math.min(want, tr.v + ACC * DT);
-      if (tr.v * DT > d) tr.v = d / DT;                 // never past the mark
-      tr.update(DT);
+    while (total - done > 0.15) {
+      const d = total - done;
+      const lim = cy.limit ? Math.min(cy.limit(tr.sFront), cy.limit(wrap(tr.sFront - len, L)), cy.limit(wrap(tr.sFront - len / 2, L))) : vmax;
+      const ahead = cy.limitAhead ? cy.limitAhead(tr.sFront) : vmax;
+      const want = Math.min(vmax, lim, ahead, Math.sqrt(2 * BRK * d) + 0.2);
+      let v = tr.v < want ? Math.min(want, tr.v + ACC * DT) : Math.max(want, tr.v - BRK * 1.6 * DT);
+      if (v * DT > d) v = d / DT;
+      tr.v = v;
+      done += v * DT;
+      if (fast) tr.sFront = wrap(tr.sFront + v * DT, L);
+      else { tr.update(DT); tr.sFront = wrap(start + done, L); }
+      // hand back each key whose sections the train has now cleared (none of them left between its rear and the stop)
+      if (u.held.size) {
+        const rear = wrap(tr.sFront - len, L), left = Math.max(total - done, u.until == null ? 0 : wrap(u.until + len / 2 - tr.sFront, L));
+        for (const k of [...u.held]) if (!touches(cy, k, rear, 0, len + left)) give(u, k);
+      }
       yield;
     }
     tr.v = 0;
-    tr.place();
+    tr.sFront = wrap(start + total, L);
+    if (!fast) tr.place();
     u.moving = false;
-    u.where = stop;
   }
 
-  function* wait(sec) {
-    const t = now + sec;
-    while (now < t) yield;
-  }
-
-  // At a terminal the engine runs round its train: the same cars stand on the same rails, but the train now
-  // faces the other way (it moves to the table that runs the other way, engine leading).
-  function turn(u) {
-    const tr = u.train, sRear = tr.sFront - tr.length;
-    host.unspawn(u.entry, true);
-    u.dir = -u.dir;
-    u.cars = [u.cars[0], ...u.cars.slice(1).reverse()];
-    u.entry = host.spawn(u.name, u.cars, tableOf(u), u.route.up.L - sRear, { id: u.id, route: u.route.id });
-    u.train = u.entry.train;
-    u.train.place();
-  }
-
-  // Denali Star: Anchorage, Talkeetna, Denali Park, Fairbanks and back, for ever
-  function* denaliStar() {
-    const cars = [...host.makeARRLoco('4015', 'sd70'), ...host.makeARRPassenger(4)];
-    const u = mkUnit('star', 'ARR Denali Star', routes.star, +1, cars, 'anchorage');
-    say('Dispatcher', 'Denali Star ready at Anchorage.');
-    yield* wait(60);
-    const line = ['anchorage', 'talkeetna', 'denali', 'fairbanks'], dwell = { talkeetna: 45, denali: 90 };
+  function* service(u) {
+    const cy = u.cy, sv = u.sv, n = cy.stops.length;
+    u.standSince = now;
+    if (sv.delay) yield* wait(sv.delay);
     for (;;) {
-      const way = u.dir > 0 ? line : line.slice().reverse();
-      for (let i = 0; i < way.length - 1; i++) {
-        const key = blockKey(way[i], way[i + 1]);
-        yield* acquire(u, key);
-        say('Dispatcher', `Denali Star leaving ${NAMES[way[i]]} for ${NAMES[way[i + 1]]}.`);
-        yield* run(u, way[i + 1], V.pass);
-        release(u, key);
-        if (dwell[way[i + 1]]) yield* wait(dwell[way[i + 1]]);
+      const here = cy.stops[u.stop];
+      // dwell, then (at a terminus) wait for the timetable
+      yield* wait(here.dwell || 20);
+      // ask for every key between here and the next stop that is not a call on the way (a `pass` stop: the
+      // train stops there but keeps its keys), all at once
+      const next = (u.stop + 1) % n, to = cy.stops[next];
+      let far = next;
+      if (!here.pass) while (cy.stops[far].pass && far !== u.stop) far = (far + 1) % n;
+      const rear = wrap(u.train.sFront - u.len, cy.L);
+      const span = here.pass ? 0 : u.len + wrap(cy.stops[far].c + u.len / 2 - u.train.sFront, cy.L);
+      const want = here.pass ? [] : keysOn(cy, rear, 0, span);
+      let told = false;
+      const t0 = now;
+      u.wanting = want;
+      while (!tryTake(u, want)) {
+        if (!told) { told = true; const who = want.map((k) => keys.get(k)).find((h) => h && h !== u); say('Dispatcher', `${u.name}, hold at ${here.name}: ${who ? who.name : 'the line'} has the road.`); }
+        yield* wait(sv.kind === 'pass' ? 1 : 3);            // (a passenger train asks more often, so it tends to go first)
       }
-      say('Dispatcher', `Denali Star arrived ${NAMES[u.where]}.`);
-      yield* wait(120);
-      turn(u);
-      yield* wait(90);
+      u.wanting = null;
+      u.waitedFor = Math.max(u.waitedFor, now - t0);
+      if (now - t0 > 1) { u.waits.push({ t: Math.round(t0), at: here.name, sec: Math.round(now - t0) }); if (u.waits.length > 400) u.waits.shift(); }
+      u.maxStand = Math.max(u.maxStand, now - u.standSince);
+      if (here.terminus || told) say('Dispatcher', `${u.name} departing ${here.name} for ${to.name}.`);
+      // (every stop's departures are kept: the boards at the stations show them; terminus marks the ends of runs)
+      departures.push({ t: now, train: u.name, id: u.id, from: here.name, to: (cy.stops.slice(next).concat(cy.stops).find((q) => q.terminus) || to).name, terminus: !!here.terminus, kind: sv.kind });
+      if (departures.length > 2000) departures.splice(0, 1000);
+      u.where = `${here.name} → ${to.name}`;
+      if (!here.pass) u.until = cy.stops[far].c;
+      yield* run(u, to.c, sv.speed);
+      u.stop = next; u.where = to.name; u.arrived = now; u.standSince = now;
+      if (to.terminus) { u.trips++; say('Dispatcher', `${u.name} arrived ${to.name}.`); }
     }
   }
 
-  // a freight that shuttles between two sidings clear of the main line, under one key
-  function* shuttle(u, a, b, key, who, layover) {
-    for (;;) {
-      const to = u.dir > 0 ? b : a;
-      yield* acquire(u, key);
-      say(who, `${u.name} leaving ${NAMES[u.where]} for ${NAMES[to]}.`);
-      yield* run(u, to, V.freight);
-      release(u, key);
-      say(who, `${u.name} arrived ${NAMES[to]}, clear of the main.`);
-      yield* wait(layover * 0.6);
-      turn(u);
-      yield* wait(layover * 0.4);
-    }
-  }
-
-  // Coastal freight: the Seward dock track to the Anchorage yard track and back
-  function* coastalFreight() {
-    yield* wait(0.8);
-    const cars = [...host.makeARRLoco('3012', 'gp40'), ...host.makeARRFreight(['well', 'well', 'box'])];
-    const u = mkUnit('coast', 'ARR Coastal Freight', routes.coast, +1, cars, 'seward');
-    say('Yardmaster', 'Coastal freight ready at Seward.');
-    yield* wait(110);
-    yield* shuttle(u, 'seward', 'anchorage', blockKey('seward', 'anchorage'), 'Yardmaster', 240);
-  }
-
-  // Healy coal: the mine spur at Healy to the Fairbanks yard track and back. It shares Denali–Fairbanks with
-  // the Denali Star, so one of them waits for the other.
-  function* healyCoal() {
-    yield* wait(1.6);
-    const cars = [...host.makeARRLoco('4022', 'sd70'), ...host.makeARRFreight(['hopper', 'hopper', 'hopper', 'hopper'])];
-    const u = mkUnit('coal', 'ARR Healy Coal', routes.coal, +1, cars, 'healy');
-    say('Dispatcher', 'Healy coal ready on the mine spur.');
-    yield* wait(200);
-    yield* shuttle(u, 'healy', 'fairbanks', blockKey('denali', 'fairbanks'), 'Dispatcher', 200);
-  }
-
-  // Ship call: the cars a ship left last time go back aboard, and the new ones are set on the dock track.
-  // One block of cars per port at a time, so the docks never fill up (they used to be dropped on the main
-  // line every 45 seconds, on top of each other).
+  // ---- ship calls: the cars a ship left last time go back aboard, new ones are set on the dock track ----
   function receiveCarsFromShip(port, carSpecs) {
     const sd = sidings && sidings[port];
     if (!sd) return null;
@@ -181,18 +178,15 @@ export function createAlaskaOps(host) {
     const cars = host.makeARRFreight(carSpecs && carSpecs.length ? carSpecs : ['well', 'hopper']);
     const len = lengthOf(cars);
     const sFront = Math.max(len + 1, Math.min(sd.table.L - 1, sd.s + len / 2));
-    const entry = host.spawn(`ARR ship cars at ${NAMES[port]}`, cars, sd.table, sFront, { id: 'ship-' + port, standing: true });
+    const entry = host.spawn(`ARR ship cars at ${port === 'seward' ? 'Seward' : 'Whittier'}`, cars, sd.table, sFront, { id: 'ship-' + port, standing: true });
     entry.train.place();
     ships[port] = { entry, cars };
-    say('Yardmaster', `Ship unloaded ${cars.length} cars at ${NAMES[port]}. Set on the dock track for pickup.`);
+    say('Yardmaster', `Ship unloaded ${cars.length} cars at ${port === 'seward' ? 'Seward' : 'Whittier'}. Set on the dock track.`);
     return entry;
   }
-
   const SHIP_LOADS = [['well', 'well', 'box'], ['hopper', 'box'], ['well', 'box', 'box'], ['well', 'well']];
   function* shipCalls() {
-    yield* wait(2.4);
     receiveCarsFromShip('seward', SHIP_LOADS[0]);
-    yield* wait(0.8);
     receiveCarsFromShip('whittier', SHIP_LOADS[1]);
     for (let n = 0; ; n++) {
       yield* wait(300);
@@ -200,23 +194,37 @@ export function createAlaskaOps(host) {
     }
   }
 
-  // The services are started once (they used to be started again on every frame of the first second).
   let started = false;
   function start() {
     started = true;
-    scripts.push(denaliStar(), coastalFreight(), healyCoal(), shipCalls());
+    for (const sv of host.services) scripts.push(enter(sv));
+    scripts.push(shipCalls());
   }
 
-  function tick(dt) {
-    if (!(dt > 0)) return;
-    now += dt;
-    DT = dt;
-    if (!started) start();
+  // Something else that runs on the railway's clock and shares its keys (the port of Whittier's road freight,
+  // alaska-bigport.js): step(dt) is called every step, fast or not, with dt at most 0.5 s, so it is always where the
+  // trains are. It takes keys with grant() and gives them back with release().
+  function attach(step) { attached.push(step); }
+  // all of `list` at once for `who`, or none (true if `who` now holds them all)
+  function grant(who, list) { if (!who.held) who.held = new Set(); const got = tryTake(who, list); if (got && reserved && reserved.who === who) reserved = null; return got; }
+  function reserve(who, list) {
+    if (reserved && reserved.who !== who) return;
+    if (!list) { reserved = null; return; }
+    if (!reserved || now - reserved.since >= RES_ON + RES_OFF) reserved = { who, set: new Set(list), since: now };
+  }
+  function release(who, list) { for (const k of list) give(who, k); }
+  const isFree = (who, list) => list.every((k) => !keys.has(k) || keys.get(k) === who);
+
+  function stepAll() {
+    for (const f of attached) {
+      for (let left = DT; left > 1e-9; left -= 0.5) {
+        try { f(Math.min(0.5, left)); } catch (e) { errors.push(String(e && e.stack || e)); if (host.warn) host.warn('attached routine: ' + (e && e.message || e)); attached.splice(attached.indexOf(f), 1); break; }
+      }
+    }
     for (let i = scripts.length - 1; i >= 0; i--) {
       try {
         if (scripts[i].next().done) scripts.splice(i, 1);
       } catch (e) {
-        // one broken routine must not throw on every frame: note it, stop that routine, keep the others
         errors.push(String(e && e.stack || e));
         if (host.warn) host.warn('routine stopped: ' + (e && e.message || e));
         scripts.splice(i, 1);
@@ -224,10 +232,52 @@ export function createAlaskaOps(host) {
     }
   }
 
+  function tick(dt) {
+    if (!(dt > 0)) return;
+    if (!started) start();
+    now += dt;
+    DT = dt;
+    stepAll();
+  }
+
+  // Run the railway forward to time t (seconds) without drawing anything: the trains are where they would be
+  // had they run all along. Steps of `step` seconds.
+  function catchUp(t, step = 1) {
+    if (!started) start();
+    if (t <= now) return 0;
+    fast = true;
+    let n = 0;
+    try {
+      while (now < t) { const d = Math.min(step, t - now); now += d; DT = d; stepAll(); n++; }
+    } finally { fast = false; }
+    for (const u of units) u.train.place();
+    if (departures.length > 400) departures.splice(0, departures.length - 400);
+    return n;
+  }
+
+  // The timetable. The railway always starts the same way and runs on its own clock, so what it will do next can
+  // be worked out: a copy of the dispatcher with stand-in trains is run up to now and then `ahead` seconds on,
+  // and its departures from the termini are the timetable. (Kept for a minute: it costs a few milliseconds.)
+  let fc = null;
+  function forecast(ahead = 1800) {
+    if (fc && now - fc.at < 60 && fc.ahead >= ahead) return fc.rows.filter((r) => r.t >= now);
+    const lens = {};
+    for (const u of units) lens[u.id] = u.cars.map((c) => ({ length: c.length }));
+    const shadow = createAlaskaOps({
+      cycles, sidings: null, onRadio: null, warn: null,
+      services: host.services.map((sv) => ({ ...sv, cars0: null, make: () => lens[sv.id] || sv.make() })),
+      spawn(name, cars, table, sFront) { return { train: { sFront, v: 0, length: lengthOf(cars), update() {}, place() {} } }; },
+      unspawn() {}, makeARRFreight: (t) => t.map(() => ({ length: 13 })), random: () => 0.5,
+    });
+    shadow.catchUp(now + ahead, 1);
+    fc = { at: now, ahead, rows: shadow.departures.filter((r) => r.t >= now).map((r) => ({ ...r, inSec: Math.round(r.t - now) })) };
+    return fc.rows;
+  }
+
   return {
-    tick, receiveCarsFromShip, units, say, grant, release, keys, radio, errors, ships,
+    tick, catchUp, forecast, departures, receiveCarsFromShip, units, say, keys, radio, errors, ships, log, attach, grant, release, isFree, reserve,
     get now() { return now; },
-    // where every train is, for boards and tests
-    rows: () => [...units].map((u) => ({ id: u.id, name: u.name, dir: u.dir, where: u.where, moving: u.moving, s: u.train.sFront, v: u.train.v })),
+    get started() { return started; },
+    rows: () => units.map((u) => ({ id: u.id, name: u.name, where: u.where, moving: u.moving, s: u.train.sFront, v: u.train.v, held: [...u.held], trips: u.trips })),
   };
 }

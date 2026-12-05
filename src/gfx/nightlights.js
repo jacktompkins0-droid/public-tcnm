@@ -286,7 +286,7 @@ export function initNightLights({ scene, camera }) {
       order.length = 0;
       for (const e of list) {
         const tr = e.train || e, loco = tr && tr.cars && tr.cars[0];
-        if (!loco || !loco.group || loco.group.visible === false) continue;
+        if (!loco || !loco.group || loco.group.visible === false || e.noLights) continue;      // noLights: cars set out with no engine (no headlight, no markers)
         const d = loco.group.position.distanceToSquared(camera.position);
         if (d < 1200 * 1200) { tr._nd = d; order.push(tr); }
       }
