@@ -2881,3 +2881,27 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
+
+### Speed pass (5 Dec 2026, evening)
+
+Measured headless (software graphics, so compare places, do not read as frame rates) by teleporting to each big area
+and timing 30–40 frames, split by the frame's own breadcrumbs. New dev hook: set `window.__tcnmProf = {}` and each
+part of the frame (the `BB('…')` names in `main.js`, now also `clouds`, `terrain`, `lod`, `groundfx`, `xmas`, `cull`)
+adds its milliseconds there.
+
+- **Found:** the first ~40 frames after starting, and 10 frames on reaching Houston, each drew one picture
+  (`pumpPictures` posters, LEGOLAND box art from 700 m, airport ads): a whole model built, rendered and read back
+  every frame, 1.3–1.5 s a frame on the test machine, the "freezes" on arriving. Airport lower levels
+  (`lowerlevel.js`) were built when near and then drawn from anywhere: 270 draw calls of Galveston's hall seen from COTA.
+- **Fixed:** `storeplay.js` `pictureSlot()`: posters, box art and ads share one slot, one picture every 250 ms at most.
+  LEGO box art only within 250 m of the park. Lower levels hidden beyond 900 m.
+- **Not fixed, next steps:** ground streaming (`updateTerrainStream`) spends its 4–10 ms budget every frame while tiles
+  are queued; terminal detail groups, the airport and Jack subway tunnels and Houston city parts are still drawn from
+  3–5 km (radius > 55 m, so `cull.js` leaves them alone): a whole-group distance hide like `registerFarCar` would
+  cut COTA's ~2,600 drawn meshes a lot. `groundfx` costs ~9 ms a frame in New York. LEGO box-art models are not
+  disposed after their picture. Nothing tested on a real graphics card or by hand.
+- **Tested:** merged with main (multiplayer, music, teamwear), `node dev/overlap-check.mjs` 0 overlaps and 0 page errors;
+  headless loads of Four Seasons, Houston, Galveston, COTA and Telluride with no page errors. The re-measure cannot
+  show the picture fix on this machine (each frame takes over 250 ms here, so the slot is always free); on a real
+  computer it means at most four pictures a second instead of one every frame. Telluride still has one very long
+  first frame on arrival in software graphics (in the render, probably shader compiling): not looked into.
