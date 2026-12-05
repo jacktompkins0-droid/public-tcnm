@@ -1312,6 +1312,16 @@ export const ROADS = [
     id: 'austin-6th', closed: true, speed: 9, city: true,
     points: [[1520, 500], [2120, 500], [2120, 612], [1520, 612]],
   },
+  // (Dec 2026) the three streets that used to stop short of the tracks on both sides now cross them too, at gated
+  // crossings like the others: the streets at z 440 and 560 on one circuit, z 664 on another
+  {
+    id: 'austin-440-560', closed: true, speed: 9, city: true,
+    points: [[1520, 440], [2120, 440], [2120, 560], [1520, 560]],
+  },
+  {
+    id: 'austin-664', closed: true, speed: 9, city: true,
+    points: [[1520, 664], [2120, 664], [2120, 612], [1520, 612]],
+  },
   {
     id: 'austin-congress', closed: true, speed: 9, city: true,
     points: [[1836, 440], [1836, 720], [1740, 720], [1740, 440]],
@@ -1356,7 +1366,7 @@ ROADS.push({
 export const AUSTIN_GRID = {
   avenues: [1520, 1680, 1740, 1836, 1916, 1994, 2120],
   streets: [340, 440, 500, 560, 612, 664, 720],
-  cross: [340, 500, 612, 720],
+  cross: [340, 440, 500, 560, 612, 664, 720],   // every street crosses the tracks (440, 560, 664 since Dec 2026; they used to stop short)
   rail: [[1610.5, 1637.5], [2054.5, 2069.5]],
   roadHalf: 4, walk: 3,            // roadway half-width, sidewalk width
   westExits: [612, 664],           // where the highway meets West Avenue (in, and back out)

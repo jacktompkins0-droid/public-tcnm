@@ -175,6 +175,7 @@ export function createGateOps(o) {
       zones: sat ? [{ x0: 60, x1: 160, z0: -372, z1: -280 }] : H.plan.gates.map((g) => ({ x0: LANE6 - 31, x1: LANE6 + 31, z0: g.z - 38, z1: g.z + 38 })),
       zoneOwner: [],
     };
+    { const zs = H.plan.gates.map((g) => g.z).sort((a, b) => a - b); G[id].tight = zs.some((z, k) => k && z - zs[k - 1] < 60); }   // (gates 48 m apart)
   }
   // where along a path an aeroplane's outline is inside each crossing: [{ i, enter, leave }]
   function zoneSpans(A, path, plane, rev) {
@@ -245,9 +246,11 @@ export function createGateOps(o) {
     let R = Math.min(40, gx - lane - 2);
     let E = R + 1, yFirst = false;
     if (!A.sat) {
-      // room for the next aeroplane to pass in front of our nose into the gate? Then it goes first.
+      // room for the next aeroplane to pass in front of our nose into the gate? Then it goes first. (Not where the gates
+      // are 48 m apart, as at the ten-gate airports: the nose would stand in the next gate's crossing, which the one
+      // coming in needs too, and they would wait for each other.)
       const full = ol.L / 2 + 31 + 16;
-      if (gz + full + ol.L / 2 + 3 <= APRON_Z) { E = Math.max(E, full); yFirst = true; }
+      if (!A.tight && gz + full + ol.L / 2 + 3 <= APRON_Z) { E = Math.max(E, full); yFirst = true; }
       else { R = 28; E = R + 1; }                       // (no: a tight turn, and we cross the lead-in before it comes)
     }
     const push = groundPath([A.W(gx, gz), A.W(lane, gz, R), A.W(lane, gz + E)]);
@@ -560,11 +563,17 @@ export function createGateOps(o) {
     // the crossings ahead: take one if it is free, else stop short of it; give it back once the tail is out
     if (g.zones) {
       const A = G[id], brake = g.v * g.v / (2 * A_DEC) + 8;
-      for (const e of g.zones) {
+      const Z = g.zones;
+      for (let j = 0; j < Z.length; j++) {
+        const e = Z[j];
         if (g.s > e.leave + 1) { if (A.zoneOwner[e.i] === f) A.zoneOwner[e.i] = null; continue; }
         if (A.zoneOwner[e.i] === f) continue;
         if (g.s + brake < e.enter) break;
-        if (zoneFree(A, e.i, f) && stop >= e.enter) A.zoneOwner[e.i] = f;       // (not while we must wait before it anyway)
+        // the crossings we will be in at the same time as this one (where gates are 48 m apart they overlap): all of them
+        // at once or none, so that two aeroplanes never each hold half of what the other needs (Dec 2026, ten gates)
+        let ok = zoneFree(A, e.i, f), lv = e.leave; const set = [e];
+        for (let k = j + 1; k < Z.length && Z[k].enter <= lv; k++) { const e2 = Z[k]; if (A.zoneOwner[e2.i] === f) continue; set.push(e2); lv = Math.max(lv, e2.leave); if (!zoneFree(A, e2.i, f)) ok = false; }
+        if (ok && stop >= e.enter) { for (const x of set) A.zoneOwner[x.i] = f; }    // (not while we must wait before it anyway)
         else if (g.s < e.enter) { stop = Math.min(stop, Math.max(g.s, e.enter - 2)); break; }
       }
     }
