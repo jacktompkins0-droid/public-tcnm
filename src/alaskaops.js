@@ -154,7 +154,9 @@ export function createAlaskaOps(host) {
       if (now - t0 > 1) { u.waits.push({ t: Math.round(t0), at: here.name, sec: Math.round(now - t0) }); if (u.waits.length > 400) u.waits.shift(); }
       u.maxStand = Math.max(u.maxStand, now - u.standSince);
       if (here.terminus || told) say('Dispatcher', `${u.name} departing ${here.name} for ${to.name}.`);
-      if (here.terminus) departures.push({ t: now, train: u.name, id: u.id, from: here.name, to: (cy.stops.slice(next).concat(cy.stops).find((q) => q.terminus) || to).name });
+      // (every stop's departures are kept: the boards at the stations show them; terminus marks the ends of runs)
+      departures.push({ t: now, train: u.name, id: u.id, from: here.name, to: (cy.stops.slice(next).concat(cy.stops).find((q) => q.terminus) || to).name, terminus: !!here.terminus, kind: sv.kind });
+      if (departures.length > 2000) departures.splice(0, 1000);
       u.where = `${here.name} → ${to.name}`;
       if (!here.pass) u.until = cy.stops[far].c;
       yield* run(u, to.c, sv.speed);

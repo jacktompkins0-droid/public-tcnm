@@ -25,7 +25,7 @@ const STATION_PLAN = {
   denali: { len: 20, plat: 76, name: 'DENALI PARK', seed: 34 },
   healy: { len: 0, sign: 'HEALY', side: 1 },
   fairbanks: { len: 26, plat: 84, name: 'FAIRBANKS', centre: true, seed: 35 },
-  whittier: { len: 14, plat: 40, name: 'WHITTIER', seed: 36 },
+  whittier: { len: 14, plat: 70, name: 'WHITTIER', seed: 36 },
 };
 
 // Returns { group, sites: [{ x, z, r }] (where no tree may stand), spots: { id: { x, z } } (where to stand at each

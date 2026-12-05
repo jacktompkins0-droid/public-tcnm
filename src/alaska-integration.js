@@ -241,6 +241,8 @@ export function layAlaskaTracks() {
   frame(main, sHur, 'hurricane', 'Broad Pass', H.side);
   frame(main, sGird, 'twentymile', 'Twentymile', 1);
   frame(main, sGw, 'girdwood', 'Girdwood', -1);
+  // the Ship Creek platform, on the outside of the Ship Creek loop where its trains stop (alaska-towns.js builds it)
+  frame(LP.anchorageSouth.track, LP.anchorageSouth.track.L * 0.5, 'shipcreek', 'Anchorage (Ship Creek)', -LP.anchorageSouth.spec.side);
   const carve = [main, whittier, ...Object.values(loops).map((q) => q.track)];
   return { lay, carve, cycles, loops, keys: Object.keys(KEYS), portKeys: WHITTIER_TURN_KEYS, sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
 }
