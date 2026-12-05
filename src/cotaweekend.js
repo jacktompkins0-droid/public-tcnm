@@ -8,7 +8,8 @@
 //
 // createWeekend(race, { cycle, store }) -> W; W.update(clockT, realDt) each frame instead of race.step(dt).
 //   clockT: the game clock, 0..1 a day (weatherFx.state.clockT); cycle: real seconds in a game day (7680);
-//   store: { get() -> number|null, set(n) } keeps which weekend day it is between visits (localStorage in the game).
+//   store: { get() -> number|null, set(n) } keeps the game days counted so far between visits (localStorage in the game),
+//   so W.weekendNo (which race weekend it is) carries on after a reload.
 // When the clock jumps (the time-warp bubble, a nap, a reload in the middle of a session) the race is run on faster,
 // a few game minutes each frame, until it has caught up with the clock.
 
@@ -58,6 +59,7 @@ export function createWeekend(race, { cycle = 7680, store = null } = {}) {
     on: true,
     get day() { return (days % 3) + 1; },
     get dayName() { return DAY_NAMES[days % 3]; },
+    get weekendNo() { return Math.floor(days / 3) + 1; },        // Race Weekend 1, 2, 3 ... (a Paddock Pass is good for one)
     hour: 6,
     get session() { return race.state === 'idle' ? 'none' : active ? active.session : 'none'; },
     get sessionName() { return race.state === 'idle' ? '' : active ? active.name : ''; },
@@ -66,10 +68,10 @@ export function createWeekend(race, { cycle = 7680, store = null } = {}) {
     get catchingUp() { return behind > 2; },
     driversAt, sessionAt, schedule: SCHEDULE, fmtHour,
     // tests: jump to a weekend day (1..3)
-    setDay(d) { days = Math.floor(days / 3) * 3 + ((d - 1) % 3); if (store) store.set(days % 3); },
+    setDay(d) { days = Math.floor(days / 3) * 3 + ((d - 1) % 3); if (store) store.set(days); },
   };
   W.update = function (clockT, dt) {
-    if (lastT != null && clockT < lastT - 0.5) { days++; if (store) store.set(days % 3); }      // past 6 AM: the next day
+    if (lastT != null && clockT < lastT - 0.5) { days++; if (store) store.set(days); }      // past 6 AM: the next day
     lastT = clockT;
     const h = W.hour = hourOf(clockT), day = W.day, absT = (days + (((clockT % 1) + 1) % 1)) * cycle;
     const wk = Math.floor(days / 3);
