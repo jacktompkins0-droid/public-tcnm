@@ -15,6 +15,7 @@ import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
 import { buildConcourse } from './concourse.js';
+import { buildModelHall } from './modelhall.js';
 import { STORES, HUB_STORES, buildStore } from './shop.js';
 import { LEMANS_STORE, LEMANS_BAY, lemansFront } from './lemansstores.js';
 import { buildSkyway, SKY_PL, SKY_FLOOR } from './skyway.js';
@@ -511,6 +512,7 @@ export function buildPublicAirports(scene, hubs) {
         stores: HUB_STORES[hub.id] || [], buildStore,
         landStores: [{ def: LEMANS_STORE, bay: LEMANS_BAY, front: lemansFront }],   // LE MANS 24 · CAR STORE in every big terminal's landside hall
         floorHole: lowerLevelHole(hub.id),
+        modelHall: (room, host) => buildModelHall(hub.id, room, host),   // the working train and airport layouts (modelhall.js; not Galveston, which has its own)
       });
       term.group.position.set(hub.x, gy, hub.z);
       term.group.rotation.y = yaw;

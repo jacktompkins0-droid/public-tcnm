@@ -25,7 +25,7 @@
 // createRace(track, opts) -> race; race.step(dt) moves it on. track = { L, at(s) -> { x, y, z, tx, tz } }.
 // race.cars[i] = { name, code, team, colors, x, y, z, yaw, state, pos, tyre, wear, ... }
 
-const VTOP = 91, ALAT = 31, BRAKE = 40, ACC = 13.5, PIT_V = 22, LANE_V = 3.2;
+const VTOP0 = 91, ALAT0 = 31, BRAKE0 = 40, ACC0 = 13.5, PIT_V = 22, LANE_V = 3.2;
 const STEP = 2;                                   // metres between samples of the circuit
 // The grid is the real one: the eleven teams of the 2026 season, their cars' names, their colours and their drivers
 // with their own numbers (the owner's choice, 30 Nov 2026: "the same livery and name as the real F1 cars and same
@@ -72,12 +72,21 @@ const PLANS = [
 
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+// opts (besides laps, pit, seed, ...), for the support series (cotasupport.js):
+//   entry: [{ name, code, num, teamIndex, team, colors, cls, skill, k }]  the cars (default: the F1 grid). k: how fast this
+//          car's class is next to the fastest class in the race (multi-class racing, Le Mans: Hypercar 1, LMP2 less);
+//   perf: { vtop, alat, brake, acc }  the fastest class's car (default: a 2026 F1 car);
+//   stintLaps: an endurance race: a stop for fuel, tyres and a driver change every this many laps.
+// A race can be run for a time instead of laps: startRaceDay({ laps, until }) (until: race seconds; when it is up, the
+// leader is shown the chequered flag the next time it crosses the line). The pit lane can be on either side of the
+// track: pit.lane < 0 is to the left (outside of the back straight), and the garages are out that way too.
 export function createRace(track, opts = {}) {
   const L = track.L, N = Math.round(L / STEP), ds = L / N;
-  const LAPS = opts.laps ?? 6;
-  const WEAR_K = Math.min(1, 10 / LAPS);                         // a soft tyre lasts about a third of the race, a hard two-thirds
+  const VTOP = opts.perf?.vtop ?? VTOP0, ALAT = opts.perf?.alat ?? ALAT0, BRAKE = opts.perf?.brake ?? BRAKE0, ACC = opts.perf?.acc ?? ACC0;
+  let LAPS = opts.laps ?? 6, WEAR_K = Math.min(1, 10 / LAPS);    // a soft tyre lasts about a third of the race, a hard two-thirds
   const stopLap = (k) => Math.max(1, Math.round(k * LAPS / 6));
-  const pit = opts.pit;              // { in0, in1, out0, out1, lane, lim0, lim1, box(teamIndex) -> s }  (s along the circuit)
+  const pit = opts.pit;              // { in0, in1, out0, out1, lane, lim0, lim1, box(teamIndex, mate, car) -> s }  (s along the circuit)
+  const PSIDE = pit && pit.lane < 0 ? -1 : 1;                    // which side of the track the pit lane and garages are on
   // ---- the circuit, sampled: where it is, which way it goes, how sharply it bends ----
   const X = new Float64Array(N), Y = new Float64Array(N), Z = new Float64Array(N), TX = new Float64Array(N), TZ = new Float64Array(N), K = new Float64Array(N);
   for (let i = 0; i < N; i++) { const p = track.at(i * ds); X[i] = p.x; Y[i] = p.y; Z[i] = p.z; const l = Math.hypot(p.tx, p.tz) || 1; TX[i] = p.tx / l; TZ[i] = p.tz / l; }
@@ -118,10 +127,12 @@ export function createRace(track, opts = {}) {
 
   // ---- the cars ----
   let rng = mulberry(opts.seed ?? 7);
-  const cars = DRIVERS.map(([name, code, num], i) => ({
-    name, code, teamIndex: Math.floor(i / 2), team: TEAMS[Math.floor(i / 2)].name, colors: TEAMS[Math.floor(i / 2)].c, num,
-    x: 0, y: 0, z: 0, yaw: 0, steer: 0, wheel: 0,
-  }));
+  const cars = opts.entry ? opts.entry.map((e) => ({ ...e, mate0: e.mate, skill0: e.skill, x: 0, y: 0, z: 0, yaw: 0, steer: 0, wheel: 0 }))
+    : DRIVERS.map(([name, code, num], i) => ({
+      name, code, teamIndex: Math.floor(i / 2), team: TEAMS[Math.floor(i / 2)].name, colors: TEAMS[Math.floor(i / 2)].c, num,
+      x: 0, y: 0, z: 0, yaw: 0, steer: 0, wheel: 0,
+    }));
+  const NTEAM = Math.max(...cars.map((c) => c.teamIndex)) + 1;
   const R = { cars, corners, laps: LAPS, L, events: [], state: 'grid', timer: 0, lights: 0, flag: 'green', vsc: 0, clock: 0, lap: 0, podium: null, raceNo: 0, profile: V, curvature: K };
   const say = (text, kind = 'info') => { R.events.push({ t: R.clock, text, kind }); if (R.events.length > 40) R.events.shift(); if (opts.onEvent) opts.onEvent(text, kind); };
   const turnName = (c) => (c ? 'Turn ' + c.n : 'the straight');
@@ -133,7 +144,7 @@ export function createRace(track, opts = {}) {
   // further in than the box line.) Driving out is the same path backwards: the crew push the car out, tail first,
   // so that it ends on the box line facing down the pit lane.
   const GP = (() => {
-    const depth = pit ? (pit.garage ?? pit.lane + pit.boxSide + 20) - (pit.lane + pit.boxSide) : 20, pts = [];
+    const depth = pit ? Math.abs((pit.garage ?? pit.lane + pit.boxSide + 20 * PSIDE) - (pit.lane + pit.boxSide)) : 20, pts = [];
     const b = [[-14, 0], [-5, 0], [0, 4], [0, Math.min(12, depth)]];
     for (let k = 0; k <= 20; k++) { const t = k / 20, m = 1 - t, w = [m * m * m, 3 * m * m * t, 3 * m * t * t, t * t * t]; pts.push([0, 1].map((j) => w[0] * b[0][j] + w[1] * b[1][j] + w[2] * b[2][j] + w[3] * b[3][j])); }
     if (depth > 12) pts.push([0, depth]);
@@ -149,22 +160,30 @@ export function createRace(track, opts = {}) {
   function freshCar(c, ci) {
     Object.assign(c, {
       lane: 0, wantLane: 0, v: 0, state: 'garage', stint: 0, wear: 0, damage: 0, lock: null, spin: 0, spinYaw: 0, wide: 0, wideDir: 0,
-      inPit: false, boxT: 0, boxOff: 0, mate: ci % 2, stops: 0, contactT: 0, gapM: 0, out: false, outT: 0, finished: false, finishT: 0, lapsDone: 0,
+      inPit: false, boxT: 0, boxOff: 0, mate: c.mate0 ?? ci % 2, stops: 0, contactT: 0, gapM: 0, out: false, outT: 0, finished: false, finishT: 0, lapsDone: 0,
       smoke: 0, gap: null, lastCorner: null, passing: null, crashYaw: 0, gone: false, toGarage: false, stopAt: null, onGrid: false, q: null, qT0: 0, qbest: null,
     });
   }
   function park(c) {                                               // put a car in its garage bay, standing still
-    const box = pit ? pit.box(c.teamIndex, c.mate) : 0;
+    const box = pit ? pit.box(c.teamIndex, c.mate, c) : 0;
     c.gar = { mode: 'parked', d: GP.L, base: box }; c.dist = box; c.v = 0; c.inPit = false; c.boxT = 0; c.boxOff = 0; c.lane = 0; c.wantLane = 0; c.toGarage = false; c.stopAt = null;
   }
   function plans() {
-    for (const c of cars) { const p = PLANS[Math.floor(rng() * PLANS.length)], plan = { tyres: p.tyres, stops: p.stops.map(stopLap) }; c.plan = plan; c.stint = 0; c.tyre = plan.tyres[0]; c.wear = 0; }
+    for (const c of cars) {
+      let plan;
+      if (opts.stintLaps) {                                      // endurance: a stop every stint (a lap sooner or later for some)
+        const n = opts.stintLaps, off = Math.floor(rng() * 2), stops = [];
+        for (let l = n - off; l < LAPS + n; l += n) stops.push(l);
+        plan = { tyres: stops.map(() => 'M').concat('M'), stops };
+      } else { const p = PLANS[Math.floor(rng() * PLANS.length)]; plan = { tyres: p.tyres, stops: p.stops.map(stopLap) }; }
+      c.plan = plan; c.stint = 0; c.tyre = plan.tyres[0]; c.wear = 0;
+    }
   }
   function newWeekend() {                                          // a new weekend: everyone in the garages, fresh cars and drivers' form
     rng = mulberry((opts.seed ?? 7) + R.raceNo * 1013);
     R.raceNo++;
-    R.carPace = TEAMS.map(() => 1 - rng() * CAR_SPREAD);          // this weekend's car for each team
-    cars.forEach((c, ci) => { freshCar(c, ci); c.skill = SKILL[c.code] ?? 0.99; c.pace = R.carPace[c.teamIndex] * c.skill; c.aggr = 0.6 + rng() * 0.8; c.tyre = 'S'; park(c); c.pos = ci + 1; });
+    R.carPace = Array.from({ length: NTEAM }, () => 1 - rng() * (opts.spread ?? CAR_SPREAD));   // this weekend's car for each team
+    cars.forEach((c, ci) => { freshCar(c, ci); c.skill = c.skill0 ?? SKILL[c.code] ?? 0.99; c.pace = R.carPace[c.teamIndex] * c.skill * (c.k ?? 1); c.aggr = 0.6 + rng() * 0.8; c.tyre = 'S'; park(c); c.pos = ci + 1; });
     R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.pole = null; R.lights = 0; R.gridReady = false; R.results = {};
     leaderTimes.clear();
     R.state = 'idle'; R.session = 'none'; R.timer = 0; R.sessionClock0 = R.clock;
@@ -182,10 +201,12 @@ export function createRace(track, opts = {}) {
     for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
     order.forEach((ci, k) => { cars[ci].runAt = first + k * spread + rng() * spread * 0.4; });
   }
-  function startQuali() {
+  // o: { max (seconds before every car still out is put back in its garage), spread (seconds between cars leaving) }
+  function startQuali(o = {}) {
     if (R.state !== 'idle' && R.state !== 'quali') parkAll();
+    R.qualiMax = o.max ?? QUALI_MAX;
     for (const c of cars) { c.q = null; c.qbest = null; c.tyre = 'S'; c.wear = 0; c.gap = null; }
-    stagger(8, 5); cars.forEach((c, k) => { c.pos = k + 1; });
+    stagger(8, o.spread ?? 5); cars.forEach((c, k) => { c.pos = k + 1; });
     R.state = 'quali'; R.timer = 0; R.session = 'quali'; R.sessionClock0 = R.clock; R.gridReady = false;
     say('Qualifying: the pit lane is open. One flying lap each, the fastest starts on pole.', 'quali');
     place();
@@ -200,23 +221,29 @@ export function createRace(track, opts = {}) {
     place();
   }
   // race day: from the garages to the grid (the grid from qualifying, or from the drivers' form if there was none)
-  function startRaceDay() {
+  function startRaceDay(o = {}) {
+    if (o.laps) { LAPS = o.laps; WEAR_K = Math.min(1, 10 / LAPS); R.laps = LAPS; }
+    R.until = o.until ?? null; R.leadCross = null;
     if (R.state !== 'idle' && R.state !== 'parc') parkAll();
     if (!R.gridReady) {
       const order = cars.map((c, i) => i).sort((a, b) => cars[b].pace - cars[a].pace + (rng() - 0.5) * 0.006);
       R.qorder = order.map((ci) => cars[ci]); gridFrom(order);
       say(`The grid is set from the drivers' form: ${cars[order[0]].name} starts on pole.`, 'pole');
-    }
+    } else if (cars.some((c) => c.stopAt == null)) gridFrom(R.qorder.map((c) => cars.indexOf(c)));   // (a practice after qualifying put the cars away)
     for (const c of cars) { c.onGrid = false; c.q = null; }
     R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.lights = 0; leaderTimes.clear();
     R.state = 'togrid'; R.timer = 0; R.session = 'race'; R.sessionClock0 = R.clock;
-    for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * 6;
+    for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * (opts.gridGap ?? 6);
     say('Race day! The cars are leaving the garages for the grid.', 'togrid');
   }
   // the grid from an order of cars (fastest first): slot, lane and the spot to stop on, a lap and a bit from the garages
   function gridFrom(order) {
     plans();
-    order.forEach((ci, slot) => { const c = cars[ci]; c.grid = slot + 1; c.pos = slot + 1; c.gridLane = slot % 2 ? 3 : -3; c.stopAt = 2 * L - (14 + slot * 8.5); c.onGrid = false; c.runAt = R.clock + 6 + slot * 6; });
+    // (the grid is the first time round past the pit exit: a lap and a bit from the main pit lane, half a lap from the back straight's)
+    order.forEach((ci, slot) => {
+      const c = cars[ci], off = 14 + slot * 8.5, box = pit ? pit.box(c.teamIndex, c.mate, c) : L - 300, exit = pit ? ((pit.out1 - box) % L + L) % L : 300;
+      c.grid = slot + 1; c.pos = slot + 1; c.gridLane = slot % 2 ? 3 : -3; c.stopAt = Math.ceil((box + exit + off + 60) / L) * L - off; c.onGrid = false; c.runAt = R.clock + 6 + slot * 6;
+    });
   }
   function toGrid() { R.state = 'grid'; R.session = 'race'; R.timer = opts.gridWait ?? 20; R.lights = 0; for (const c of cars) { c.state = 'grid'; c.v = 0; } }
 
@@ -239,7 +266,7 @@ export function createRace(track, opts = {}) {
       const x = X[i] + (X[j] - X[i]) * t, z = Z[i] + (Z[j] - Z[i]) * t, tx = TX[i] + (TX[j] - TX[i]) * t, tz = TZ[i] + (TZ[j] - TZ[i]) * t;
       c.y = Y[i] + (Y[j] - Y[i]) * t;
       if (c.gar) {                                                 // in or by the garage: on the garage path
-        const [, gl, hu, hl] = GP.at(c.gar.d), lat = pit.lane + pit.boxSide + gl;
+        const [, gl, hu, hl0] = GP.at(c.gar.d), lat = pit.lane + pit.boxSide + gl * PSIDE, hl = hl0 * PSIDE;
         c.x = x + tz * lat; c.z = z - tx * lat; c.yaw = Math.atan2(tx * hu + tz * hl, tz * hu - tx * hl);
         continue;
       }
@@ -257,14 +284,14 @@ export function createRace(track, opts = {}) {
     const base = c.gar.base;
     for (const o of cars) {
       if (o === c || o.gone) continue;
-      if (o.gar) { if (o.gar.mode !== 'parked' && Math.abs(((o.gar.base - base + L * 1.5) % L) - L / 2) < 32) return false; continue; }
+      if (o.gar) { if (o.gar.mode !== 'parked' && Math.abs(((o.gar.base - base + L * 1.5) % L) - L / 2) < (opts.garageGap ?? 32)) return false; continue; }
       const d = ((base - (((o.dist % L) + L) % L)) % L + L) % L;
-      if (o.inPit && (d < 80 || d > L - 10) && lateralFor(o) > pit.lane + 1.5) return false;
+      if (o.inPit && (d < 80 || d > L - 10) && lateralFor(o) * PSIDE > Math.abs(pit.lane) + 1.5) return false;
     }
     c.gar.mode = 'out'; c.state = 'out'; return true;
   }
   const gS = (a) => (a.gar ? a.gar.base + GP.at(a.gar.d)[0] : a.dist);
-  const gLat = (a) => (a.gar ? pit.lane + pit.boxSide + GP.at(a.gar.d)[1] : lateralFor(a));
+  const gLat = (a) => (a.gar ? pit.lane + pit.boxSide + GP.at(a.gar.d)[1] * PSIDE : lateralFor(a));
   // the garage path, either way; true while the car is on it
   function stepGarage(c, dt) {
     const g = c.gar;
@@ -293,8 +320,9 @@ export function createRace(track, opts = {}) {
     // tyres: worse as they wear, much worse past 70 %
     const T = TYRES[c.tyre], gripLoss = c.wear * 0.05 + Math.max(0, c.wear - 0.7) * 0.45;
     let k = c.pace * T.grip * (1 - gripLoss) * (1 - c.damage * 0.03);
-    if (R.vsc > 0) k = Math.min(k, 0.6);
-    if (c.q === 'out' || c.q === 'in' || R.state === 'togrid') k = Math.min(k, 0.86);  // out-laps, in-laps and the lap to the grid are not flat out
+    const ck = c.k ?? 1;
+    if (R.vsc > 0) k = Math.min(k, 0.6 * ck);
+    if (c.q === 'out' || c.q === 'in' || R.state === 'togrid') k = Math.min(k, 0.86 * ck);  // out-laps, in-laps and the lap to the grid are not flat out
     if (c.q === 'fly') k *= 1.006;                                                       // new soft tyres, low fuel
     let target = V[i] * k;
     // driving to a spot and stopping on it (the grid slot)
@@ -308,7 +336,7 @@ export function createRace(track, opts = {}) {
     if (c.inPit && pit) {
       const inLim = ((s - pit.lim0 + L) % L) < ((pit.lim1 - pit.lim0 + L) % L);
       if (inLim) target = Math.min(target, PIT_V);
-      const box = (pit.box(c.teamIndex, c.mate) - (c.toGarage ? 14 : 0) + L) % L, toBox = ((box - s + L) % L);
+      const box = (pit.box(c.teamIndex, c.mate, c) - (c.toGarage ? 14 : 0) + L) % L, toBox = ((box - s + L) % L);
       const wantOff = c.boxT > 0 || (c.boxT === 0 && toBox < (c.toGarage ? 80 : 45)) ? pit.boxSide : 0;
       c.boxOff += Math.max(-3 * dt, Math.min(3 * dt, wantOff - c.boxOff));
       if (c.boxT === 0 && toBox < 60 && toBox < L / 2) target = Math.min(target, Math.max(c.toGarage ? 3 : 0, Math.sqrt(2 * 9 * Math.max(0, toBox - 0.3))));
@@ -320,7 +348,7 @@ export function createRace(track, opts = {}) {
           c.boxT = -1; c.stint++; c.stops++; c.tyre = c.plan.tyres[Math.min(c.stint, c.plan.tyres.length - 1)] || 'H';
           if (c.stint >= c.plan.tyres.length) c.tyre = c.wear > 0 ? 'H' : c.tyre;
           c.wear = 0; c.damage = 0;
-          say(`${c.code} is out of the pits on ${TYRES[c.tyre].name} tyres.`);
+          say(opts.stintLaps ? `${c.code} is out again: fuel, new tyres and a fresh driver.` : `${c.code} is out of the pits on ${TYRES[c.tyre].name} tyres.`);
         } else return;
       }
     }
@@ -429,7 +457,7 @@ export function createRace(track, opts = {}) {
       R.timer += dt;
       for (const c of cars) if (c.gar && c.gar.mode === 'parked' && c.q == null && R.timer >= c.runAt && leaveGarage(c)) { c.q = 'out'; c.tyre = 'S'; c.wear = 0; }
       const done = cars.every((c) => c.q === 'done' || c.gone);
-      if (done || R.timer > QUALI_MAX) {
+      if (done || R.timer > (R.qualiMax ?? QUALI_MAX)) {
         for (const c of cars) if (!(c.gar && c.gar.mode === 'parked')) park(c);
         const order = cars.map((c, i) => i).sort((a, b) => (cars[a].qbest ?? 1e9) - (cars[b].qbest ?? 1e9) || cars[b].pace - cars[a].pace);
         const p = cars[order[0]]; R.pole = p.qbest != null ? { name: p.name, code: p.code, team: p.team, time: p.qbest } : null;
@@ -499,7 +527,7 @@ export function createRace(track, opts = {}) {
       const lapsNow = Math.floor(c.dist / L);
       const timed = R.state === 'quali' || R.state === 'practice';
       if (timed && lapsNow > c.lapsDone && !c.inPit) {
-        const prac = R.state === 'practice', over = prac && R.timer >= R.sessionMax;
+        const prac = R.state === 'practice', over = prac && R.timer + (opts.lapGuess ?? 0) >= R.sessionMax;   // (lapGuess: no lap that would end after the flag)
         const cross = R.clock - (c.dist - lapsNow * L) / Math.max(1, c.v);
         if (c.q === 'out') { if (over) c.q = 'in'; else { c.q = 'fly'; c.qT0 = cross; } }
         else if (c.q === 'fly') {
@@ -515,9 +543,12 @@ export function createRace(track, opts = {}) {
       }
       if (R.state !== 'race' && R.state !== 'finish') c.lapsDone = lapsNow;
       // into the pits to drive back into the garage: after the in-lap, after the race, or the session is over
-      if (pit && !c.inPit && !c.out && (c.q === 'in' || (c.finished && R.state !== 'race'))) {
+      // (opts.inAtFinish: a pit lane far from the line. Once the flag is out every car comes in at the pit entry,
+      // finished or not: it is classified where it is)
+      const flagIn = opts.inAtFinish && (R.state === 'finish' || R.state === 'done') && !c.finished;
+      if (pit && !c.inPit && !c.out && (c.q === 'in' || (c.finished && R.state !== 'race') || flagIn)) {
         const s = ((c.dist % L) + L) % L;
-        if (((pit.in0 - s + L) % L) < c.v * 0.12 + 1) { c.inPit = true; c.toGarage = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; c.passing = null; }
+        if (((pit.in0 - s + L) % L) < c.v * 0.12 + 1) { if (flagIn) { c.finished = true; c.finishT = R.clock; } c.inPit = true; c.toGarage = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; c.passing = null; }
       }
       if (c.inPit && !c.toGarage) { const s = ((c.dist % L) + L) % L; if (((s - pit.out1 + L) % L) < 40 && c.boxT !== 0) { c.inPit = false; c.boxT = 0; } }
     }
@@ -535,8 +566,11 @@ export function createRace(track, opts = {}) {
         const lapsDone = Math.max(0, Math.floor(c.dist / L));
         if (lapsDone > c.lapsDone) {
           c.lapsDone = lapsDone;
-          if (c === lead) R.lap = Math.min(LAPS, lapsDone + 1);
-          if (!c.finished && (lapsDone >= LAPS || R.state === 'finish') && !c.out) {
+          if (c === lead) R.lap = R.until != null ? lapsDone + 1 : Math.min(LAPS, lapsDone + 1);
+          // a timed race: the leader is flagged at the last crossing before the time is up (its next one would be after it)
+          let timeUp = false;
+          if (c === lead && R.until != null) { const lapT = R.clock - (R.leadCross ?? R.clock0); R.leadCross = R.clock; timeUp = R.clock - R.clock0 + lapT * 1.03 >= R.until; }
+          if (!c.finished && (lapsDone >= LAPS || R.state === 'finish' || timeUp) && !c.out) {
             c.finished = true; c.finishT = R.clock;
             if (R.state === 'race') { R.state = 'finish'; R.flag = 'chequered'; R.winner = c; say(`${c.name} wins the race for ${c.team}!`, 'win'); }
           }
@@ -546,14 +580,15 @@ export function createRace(track, opts = {}) {
           const s = ((c.dist % L) + L) % L, nearIn = ((pit.in0 - s + L) % L) < c.v * 0.12 + 1;
           const planned = c.plan.stops[c.stint], dueLap = planned != null && c.lapsDone + 1 >= planned;
           const early = c.wear > 0.86 || c.damage > 0 || (R.vsc > 0 && planned != null && c.lapsDone + 3 >= planned);
-          if (nearIn && (dueLap || early) && c.lapsDone < LAPS - 1) { c.inPit = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; if (early && !dueLap && R.vsc > 0) say(`${c.code} dives into the pits under the safety car.`, 'pit'); else say(`${c.code} comes into the pits.`, 'pit'); }
+          const lastLap = R.until != null ? R.clock - R.clock0 > R.until - 200 : c.lapsDone >= LAPS - 1;   // (no stop on the last lap)
+          if (nearIn && (dueLap || early) && !lastLap) { c.inPit = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; if (early && !dueLap && R.vsc > 0) say(`${c.code} dives into the pits under the safety car.`, 'pit'); else say(`${c.code} comes into the pits.`, 'pit'); }
         }
       }
       // positions and gaps
       ord.forEach((c, k) => { c.pos = k + 1; const t = leaderTimes.get(Math.floor(c.dist / 100)); c.gap = k === 0 ? 0 : t != null ? Math.max(0, R.clock - t) : null; });
       let p = ord.length;
       for (const c of cars) if (c.out) c.pos = ++p;
-      if (R.state === 'finish' && (cars.every((c) => c.out || c.finished) || R.clock - R.winner.finishT > 150)) {
+      if (R.state === 'finish' && (cars.every((c) => c.out || c.finished) || R.clock - R.winner.finishT > (opts.finishWait ?? 150))) {
         // everyone still running has crossed the line (back-markers a lap down too)
         const fin = finishOrder();
         R.podium = fin.slice(0, 3).map((c) => ({ name: c.name, code: c.code, team: c.team, colors: c.colors }));
@@ -562,15 +597,16 @@ export function createRace(track, opts = {}) {
         say(`Podium: ${R.podium.map((q, k) => `${k + 1}. ${q.name}`).join(', ')}.`, 'podium');
       }
       // cars that have finished slow down and cruise round
-      for (const c of cars) if (c.finished) c.pace = Math.min(c.pace, 0.62);
+      for (const c of cars) if (c.finished) c.pace = Math.min(c.pace, (opts.cruise ?? 0.62) * (c.k ?? 1));
     }
-    if (R.state === 'done') for (const c of cars) if (!c.out) c.pace = Math.min(c.pace, 0.62);
+    if (R.state === 'done') for (const c of cars) if (!c.out) c.pace = Math.min(c.pace, (opts.cruise ?? 0.62) * (c.k ?? 1));
     // crashed cars are taken away; once the race is over they are back in their garages for next time
     if (R.state === 'done') for (const c of cars) if (c.out && R.clock - c.outT > 20 && !c.gar) { c.gone = true; }
     place();
   };
   R.reset = reset;
-  Object.assign(R, { newWeekend, startQuali, startPractice, startRaceDay, results: {} });
+  Object.assign(R, { newWeekend, startQuali, startPractice, startRaceDay, results: {}, parkAll, park });
+  R.laps = LAPS;
   R.order = () => cars.filter((c) => !c.gone || R.state === 'quali' || R.state === 'parc' || R.state === 'practice' || R.state === 'idle').sort((a, b) => a.pos - b.pos);
   R.fmt = fmt;
   R.isQuali = () => R.state === 'quali' || R.state === 'parc';
