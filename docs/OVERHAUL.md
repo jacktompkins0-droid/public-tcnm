@@ -2293,5 +2293,6 @@ Asked for by Michael: "Add a search bar in the teleport menu."
   `node --check` on every changed file.
 - **Not tested:** by hand at 60 fps; a phone (the stand works through the same E action button, the shelf X has no
   touch button yet); night; walking in from the terrace on foot (placed by spawning inside).
-- **Known:** Apartment 44 at the Four Seasons (PR 60) gets a unit once that PR is on main (place agreed with that
-  thread: the corridor wall, x 1949.2..1954.0, back at z 693.65, floor 57.3, stand at x 1955.5, z 699.6).
+- **Apartment 44** (Four Seasons, `src/fourseasons.js`, Level 16): a walnut four-row unit (13.6 m of shelf) on the
+  corridor wall between the kitchen and the front door, the stand beside the sofa; tested the same way (35 things,
+  picture looked at).
