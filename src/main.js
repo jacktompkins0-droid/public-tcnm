@@ -11921,7 +11921,9 @@ function frame() {
       cabRoom.renderViews(renderer, scene, activeEntry.train);
     }
     gfx.update(dt);
-    if (!window.__tcnmNoRender) gfx.render(dt);
+    // inside an aeroplane the ambient-occlusion pass reads the land outside through the cabin walls (a faint ghost
+    // of the airport over the bins), so it sits out while you are aboard
+    if (!window.__tcnmNoRender) gfx.render(dt, mode === 'cabin' ? { noAO: true } : undefined);
     BB('end');
   } catch (err) { reportFrameError(err); }
 }

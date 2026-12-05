@@ -1289,7 +1289,8 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   lining; the eye now stays 0.24 m under it), heads that looked like empty bowls from behind (open hair cap replaced
   by a closed shell), the seated eye lower than the other passengers' (1.16 → 1.22 m), the view turning sideways
   when you sit, crew standing in the toilet corridor, the bridge cab's last walk step above its floor, a stowed tray
-  table sticking out flat.
+  table sticking out flat, and a faint ghost of the airport over the cabin walls (the ambient-occlusion pass read the
+  land outside through them; it now sits out while you are aboard: `gfx.render(dt, { noAO: true })`).
 - **Not tested:** a Jumbo or Widebody cabin in the game (lab only); night; by hand on a phone; the bridge door is not
   drawn open on the bridge side; bridge walls use a 2.0 m `botY` so you can still walk on the apron under them.
 - **Known:** cabins are 50k–350k triangles (built only while you are aboard); you can walk into a freighter.
