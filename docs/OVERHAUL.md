@@ -1832,3 +1832,43 @@ fuel trucks at all airports that service planes with proper clearances and holds
   looked at); nothing registered by the new signs, ads, people or lounges overlaps the carousels (blockers checked at
   all five hubs). The Lower Level stairs inside the terminal (PR 49, x 478..484, z -112..-100) are over 300 m from the
   carousels (z 226) and the hall (z 239..290).
+## Overlap cleanup and a check you can run again (5 Dec 2026)
+
+- **The check:** `node dev/overlap-check.mjs` loads the game headless (Chrome, no network needed), builds all five
+  airport terminals and runs `dev/overlap/check.js` in the page. It lists solid things standing inside each other
+  (collision boxes from different builders), buildings on open track, roads through buildings (`ROADS` and Jack's
+  road), airports closer than 60 m, and cylinder helpers called with radius and height swapped. It exits 1 if it
+  finds anything. Overlaps that are meant are listed with a reason in `dev/overlap/allow.json`. To make the report
+  name the line that made each box, `world.js` records where `addBlocker`/`addWalkable`/`addInterior` were called
+  from, only when `window.__tcnmTrace` is set (the check sets it; the game never does).
+- **Airports** (`terminal.js`): three older additions were sealed boxes dropped on top of other things. The model
+  railroad shop (a 32 x 22 m black box straddling security and covering the souvenir shop) is now a real walk-in room
+  on the landside at x SX+10..SX+34, z 176..198. The RC track (a 16 x 12 m box over a gate's seats) is an open pen at
+  x AX+22..AX+36, z 164..176. The sleep pods moved off the gate seat rows to x AX+30, z 181..195. All three are in the
+  crowd's avoid list. Several props were 6 to 16 m cones because a cylinder helper was called as (radius, height,
+  segments) in a file whose helper takes (top, bottom, height, segments): fixed in `terminal.js` and `ships.js`.
+- **Everything else, moved rather than removed:**
+  - the roundhouse stood on top of the turntable pit and across the Turntable Lead, facing away from it; it now fans
+    out from the pit's centre on the far side, doors toward the turntable (`main.js`; trees kept off it in `world.js`);
+  - Jack's road began beside Durango's depot and ran under the depot and through the seven brick blocks on the track
+    side of Main Avenue, minivan included; it now begins past the hotel at the head of the avenue (`jackroad.js`);
+  - station depots and platforms that a junction or a later connector ran through now pick the clear side of the line,
+    or slide along it (`structures.js buildStations`); trains stop where they did;
+  - Galveston Strand: the cream building was on the trolley loop's turn (now at the east end of the row), the sage one
+    was skimmed by the trolley (9 m east), the tan one by connector-3 (3 m east);
+  - the LEGO factory hall was on the woods main line and its siding crossed that line (hall, pad, siding, dock and
+    yard moved 14 m east);
+  - the monster arena's four light towers were on the arena loop's corners (7 m in); the movie set's hotel front was on
+    the F1 spur; the farm's grain elevator was on its spur; Durango's back-street houses were 1 m from the line (2.5 m
+    back); a ski cabin, Telluride's sheriff office, a north-woods log stack and an old-mine ore spot were all too close
+    to a track; two hiking-trail trees stood in a halt building and beside the line (trail trees now step aside);
+  - an Austin lot building and San Antonio's glass house stood on the highway (lots now keep 6 m off `ROADS`).
+- **Tested:** the check comes back clean (0 solids, 0 on track, 0 roads, 0 airports, 0 cylinders, no page errors);
+  top-down pictures of the new airport rooms at Austin and Galveston, the roundhouse, the Strand, the LEGO factory,
+  Durango's back street and the new start of Jack's road.
+- **Not tested:** nothing was played by hand; the minivan was not ridden from its new Durango stop; the museum
+  exhibits inside the moved roundhouse were not looked at close up; night.
+- **Known:** the check does not look at things without a collision box (signs, lamps, plants), at floating or sunk
+  objects, or at people. `overlapDiag` also counts 202 track-on-track spots and 5 places where ground is over rails;
+  those are not in this report and were not looked at. The turntable's three aprons still point south, not at the
+  roundhouse. Bandera's airfield sits over connector-13's tunnel, which is as intended.

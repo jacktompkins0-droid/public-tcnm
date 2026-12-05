@@ -180,7 +180,7 @@ export function buildMonsterArena(scene) {
   {
     const parts = [];
     const lampParts = []; // bright lamp faces on their own non-fog material
-    for (const [lx, lz] of [[CX - 104, CZ - 80], [CX + 104, CZ - 80], [CX - 104, CZ + 80], [CX + 104, CZ + 80]]) {
+    for (const [lx, lz] of [[CX - 97, CZ - 73], [CX + 97, CZ - 73], [CX - 97, CZ + 73], [CX + 97, CZ + 73]]   /* 7 m in from the corners: the arena loop cuts each corner */) {
       const lg = heightAt(lx, lz);
       const dx = Math.sign(CX - lx), dz = Math.sign(CZ - lz);
       parts.push({ geo: B(1.5, 30, 1.5), color: 0x4a4d52, x: lx, y: lg + 15, z: lz });

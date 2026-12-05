@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { buildJetBridge } from './gfx/jetbridge.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { traced } from './world.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
@@ -146,10 +147,10 @@ export function buildTerminal(o) {
   const group = new THREE.Group();
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;     // signs, people, belts: only drawn when you are near
   const rng = mulberry32(o.seed || 7);
-  const parts = [], glass = [], lights = [], dark = [], ceil = [];
+  const parts = traced(), glass = [], lights = [], dark = [], ceil = [];
   const P = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => parts.push({ geo, color, x, y, z, ry, rx, rz });
   const box = (w, h, d, color, x, y, z, ry = 0) => P(B(w, h, d), color, x, y, z, ry);
-  const blockers = [], walkables = [], interiors = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
+  const blockers = traced(), walkables = traced(), interiors = traced(), spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (AX + BX) / 2;
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
@@ -416,7 +417,7 @@ export function buildTerminal(o) {
       const row = Math.floor(k / 5);
       const col = k % 5;
       box(0.62, 0.36, 0.65, cols[k], ins(8.2) + (col - 2) * 1.15, FLOOR + 0.58 + row * 0.65, zc);
-      if (k % 4 === 0) P(CYL(0.12, 0.06, 6), 0xf2c12e, ins(8.2) + (col - 2) * 1.15, FLOOR + 0.8 + row * 0.65, zc);
+      if (k % 4 === 0) P(CYL(0.12, 0.12, 0.06, 12), 0xf2c12e, ins(8.2) + (col - 2) * 1.15, FLOOR + 0.8 + row * 0.65, zc);
     }
     // glass front
     glass.push({ geo: B(0.04, 1.9, 6.2), color: 0xffffff, x: ins(7.4), y: FLOOR + 1.2, z: zc });
@@ -480,103 +481,118 @@ export function buildTerminal(o) {
   box(7, 0.08, 7, 0x6fc3df, AX + 12, FLOOR + 0.04, 70); for (let k = 0; k < 6; k++) box(0.8, 0.8, 0.8, [0xff6fb5, 0xf2c12e, 0x3de0ff][k % 3], AX + 10 + (k % 3) * 1.6, FLOOR + 0.48, 68 + (k > 2) * 2.6);
   spots.amenities.push({ x: AX + 12, z: 70, kind: 'play', label: '🧸 Press E — kids play area' });
 
-  // ---- special mini F1 RC shop & track ----
-  box(16, 3.2, 12, 0x1a1a22, AX + 22, FLOOR + 1.6, 55); // shop shell
-  box(14, 0.08, 10, 0x2a2a30, AX + 22, FLOOR + 0.04, 55); // track
-  box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 50);
-  box(12, 0.04, 0.3, 0xf2c12e, AX + 22, FLOOR + 0.1, 60);
-  box(0.3, 0.04, 8, 0xf2c12e, AX + 16, FLOOR + 0.1, 55);
-  box(0.3, 0.04, 8, 0xf2c12e, AX + 28, FLOOR + 0.1, 55);
-  // high-detail mini F1 RC cars
-  for (let i = 0; i < 4; i++) {
+  // ---- mini F1 RC track, model railroad shop and sleep pods ----
+  // (5 Dec 2026, overlap clean-up. These three stood across the gate seats and the shops: the RC shop was a sealed 16 m box
+  //  over the gate 2 seating with its track and cars shut inside, the sleep pods sat on the gate seat rows, and the model
+  //  railroad shop was a sealed 32 x 22 m box straddling the security wall and swallowing the souvenir shop. Their round
+  //  parts were also made with CYL(radius, height, segments), which this file reads as CYL(top, bottom, HEIGHT): the
+  //  "boilers" were 12 m cones sticking out of the roof. Now: an open RC pen and the pods on the free airside floor past
+  //  the gates at z 164..196, the model railroad shop a real walk-in room on the free landside floor at z 176..198.)
+  const RCX = AX + 22, RCZ = 164;                                             // the RC pen: x RCX..RCX+14, z RCZ..RCZ+12
+  {
+    const x0 = RCX, x1 = RCX + 14, z0 = RCZ, z1 = RCZ + 12, xc = (x0 + x1) / 2, zc = (z0 + z1) / 2;
+    box(14, 0.06, 12, 0x2a2a30, xc, FLOOR + 0.03, zc);                          // the track surface
+    box(10, 0.065, 6, 0x3f7d3a, xc, FLOOR + 0.035, zc);                         // the infield
+    for (const z of [z0 + 1.5, z1 - 1.5]) box(11, 0.07, 0.25, 0xf2c12e, xc, FLOOR + 0.04, z);
+    for (const x of [x0 + 1.5, x1 - 1.5]) box(0.25, 0.07, 9, 0xf2c12e, x, FLOOR + 0.04, zc);
+    for (let k = 0; k < 8; k++) box(0.5, 0.071, 0.5, k % 2 ? 0x111111 : 0xf4f4f4, x0 + 3 + (k % 2) * 0.5, FLOOR + 0.04, z0 + 0.75 + (k >> 1) * 0.5 - 0.75);   // start line
+    // a waist-high barrier round it (red and white), open nowhere: you race from the stand at the -x side
+    const rail = (cx, cz, w, d) => { box(w, 0.9, d, 0xf4f4f4, cx, FLOOR + 0.45, cz); box(w + 0.02, 0.18, d + 0.02, 0xc8102e, cx, FLOOR + 0.8, cz); block(cx, cz, w / 2, d / 2, FLOOR + 0.9); };
+    rail(xc, z0, 14, 0.15); rail(xc, z1, 14, 0.15); rail(x0, zc, 0.15, 12); rail(x1, zc, 0.15, 12);
+    // the drivers' stand with its sign
+    box(1.2, 1.0, 3.0, 0x1a1a22, x0 - 1.0, FLOOR + 0.5, zc); box(1.25, 0.05, 3.05, 0xc8102e, x0 - 1.0, FLOOR + 1.02, zc); block(x0 - 1.0, zc, 0.6, 1.5, FLOOR + 1.0);
+    for (const s2 of [-1, 1]) box(0.1, 2.9, 0.1, DSTEEL, x0 - 1.4, FLOOR + 1.45, zc + s2 * 1.9);
+    sign(group, 'MINI F1 RC RACING', '#c8102e', '#ffffff', 4.2, 0.8, x0 - 1.42, FLOOR + 2.6, zc, -Math.PI / 2, { lit: true });
+    // the cars on the grid (they point along +x)
     const cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46];
-    const cx = AX + 17 + i * 2.2;
-    // chassis
-    box(1.0, 0.12, 0.42, cols[i], cx, FLOOR + 0.12, 53);
-    // cockpit
-    box(0.35, 0.14, 0.28, 0x1a1a1d, cx - 0.05, FLOOR + 0.22, 53);
-    // rear wing with endplates
-    box(0.75, 0.05, 0.55, 0x1a1a1d, cx - 0.35, FLOOR + 0.26, 53);
-    box(0.04, 0.18, 0.12, 0x1a1a1d, cx - 0.35, FLOOR + 0.2, 53.22);
-    box(0.04, 0.18, 0.12, 0x1a1a1d, cx - 0.35, FLOOR + 0.2, 52.78);
-    // front wing
-    box(0.35, 0.03, 0.4, 0x1a1a1d, cx + 0.35, FLOOR + 0.16, 53);
-    // wheels with tires
-    for (const wx of [-0.32, 0.32]) for (const wz of [-0.16, 0.16]) {
-      P(CYL(0.11, 0.06, 8), 0x1a1a1d, cx + wx, FLOOR + 0.08, 53 + wz, 0, 0, Math.PI/2);
-      P(CYL(0.06, 0.04, 6), 0x3a3a40, cx + wx, FLOOR + 0.08, 53 + wz, 0, 0, Math.PI/2);
+    for (let i = 0; i < 4; i++) {
+      const cx = x0 + 4 + i * 1.6, cz = z0 + 1.5;
+      box(1.0, 0.12, 0.42, cols[i], cx, FLOOR + 0.16, cz);                          // chassis
+      box(0.35, 0.14, 0.28, 0x1a1a1d, cx - 0.05, FLOOR + 0.26, cz);                  // cockpit
+      box(0.12, 0.05, 0.55, 0x1a1a1d, cx - 0.45, FLOOR + 0.36, cz);                  // rear wing and its endplates
+      for (const s2 of [-1, 1]) box(0.16, 0.18, 0.03, 0x1a1a1d, cx - 0.45, FLOOR + 0.28, cz + s2 * 0.28);
+      box(0.12, 0.03, 0.5, 0x1a1a1d, cx + 0.5, FLOOR + 0.12, cz);                    // front wing
+      for (const wx of [-0.32, 0.32]) for (const wz of [-0.24, 0.24]) {
+        P(CYL(0.11, 0.11, 0.09, 14), 0x1a1a1d, cx + wx, FLOOR + 0.17, cz + wz, 0, Math.PI / 2);
+        P(CYL(0.065, 0.065, 0.1, 10), 0x8a8f96, cx + wx, FLOOR + 0.17, cz + wz, 0, Math.PI / 2);
+      }
     }
-  }
-  spots.amenities.push({ x: AX + 22, z: 55, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
-
-  // ---- high-quality model railroad shop ----
-  // shop shell with glass front and lighting
-  box(32, 5.0, 22, 0x1e1e26, AX + 50, FLOOR + 2.5, 40);
-  box(30, 0.12, 20, 0x2c2c34, AX + 50, FLOOR + 0.06, 40);
-  box(28, 0.08, 0.08, 0xf2c12e, AX + 50, FLOOR + 4.6, 40); // ceiling light strip
-  // glass display front
-  glass.push({ geo: B(0.06, 3.2, 18), color: 0xffffff, x: AX + 34, y: FLOOR + 1.8, z: 40 });
-
-  // 1/8 scale steam locomotives with better shape
-  for (let i = 0; i < 3; i++) {
-    const cols = [0xc8102e, 0x1a3a6a, 0xf2c12e];
-    const bx = AX + 38 + i * 7;
-    // boiler
-    P(CYL(0.55, 3.2, 12), cols[i], bx, FLOOR + 1.35, 30);
-    // cab
-    box(1.4, 1.6, 1.3, 0x2a2a30, bx + 1.8, FLOOR + 1.5, 30);
-    // smokestack and dome
-    P(CYL(0.18, 0.6, 8), 0x1a1a1d, bx - 0.8, FLOOR + 1.9, 30);
-    P(CYL(0.22, 0.35, 8), cols[i], bx + 0.3, FLOOR + 1.75, 30);
-    // headlight
-    P(CYL(0.12, 0.08, 8), 0xf2c12e, bx - 1.4, FLOOR + 1.2, 30);
-    // driving wheels with flanges
-    for (const wx of [-1.2, 0, 1.2]) {
-      P(CYL(0.42, 0.12, 10), 0x1a1a1d, bx + wx, FLOOR + 0.45, 30.55, 0, 0, Math.PI/2);
-      P(CYL(0.28, 0.08, 8), 0x3a3a40, bx + wx, FLOOR + 0.45, 30.55, 0, 0, Math.PI/2);
-    }
-    // tender
-    box(2.4, 1.3, 1.2, 0x2a2a30, bx + 3.6, FLOOR + 1.1, 30);
-    // pedestal
-    box(6.5, 0.15, 2.2, 0x4a4a52, bx + 1.5, FLOOR + 0.2, 30);
+    spots.amenities.push({ x: x0 - 2.2, z: zc, kind: 'minif1', label: '🏎️ Press E — race mini F1 RC cars' });
   }
 
-  // high-quality N-scale layout
-  box(18, 0.5, 12, 0x4a3a28, AX + 54, FLOOR + 0.9, 48); // wood table
-  box(16, 0.1, 10, 0x2e5a32, AX + 54, FLOOR + 1.2, 48); // scenery base
-  // mainline track with ties
-  for (let k = 0; k < 8; k++) {
-    box(14, 0.015, 0.06, 0x6a6a6a, AX + 54, FLOOR + 1.28, 44 + k * 1.1);
-    for (let t = 0; t < 12; t++) box(0.04, 0.02, 0.25, 0x5a4030, AX + 48 + t * 1.1, FLOOR + 1.26, 44 + k * 1.1);
-  }
-  // mountains / hills
-  P(CYL(2.2, 0.8, 16), 0x6a7a5a, AX + 50, FLOOR + 1.6, 46);
-  P(CYL(1.6, 0.6, 12), 0x5a6a4a, AX + 58, FLOOR + 1.5, 50);
-  // tiny stations and buildings with roofs
-  for (let b = 0; b < 4; b++) {
-    box(0.8, 0.5, 0.6, 0xe8e6e1, AX + 49 + b * 2.2, FLOOR + 1.45, 45);
-    box(0.9, 0.12, 0.7, 0x8a4a32, AX + 49 + b * 2.2, FLOOR + 1.75, 45);
-  }
-  // river
-  box(3, 0.04, 8, 0x4a90c8, AX + 56, FLOOR + 1.22, 47);
-  spots.amenities.push({ x: AX + 50, z: 40, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
-
-  // ---- high-quality sleep pods ----
+  // sleep pods, in a row past the RC track (each a capsule on a plinth: lid, mattress, pillow, status light)
   for (let i = 0; i < 4; i++) {
-    const pz = 50 + i * 4.5;
-    // base and shell
-    box(2.4, 0.3, 1.6, 0x1a2a4a, AX + 8, FLOOR + 0.2, pz);
-    box(2.2, 1.4, 1.4, 0x2a3a5a, AX + 8, FLOOR + 0.95, pz);
-    // curved-style glass lid (segmented)
-    box(1.9, 0.06, 1.2, 0x9fd8f0, AX + 8, FLOOR + 1.65, pz);
-    box(1.6, 0.04, 1.0, 0x7fd4ff, AX + 8, FLOOR + 1.7, pz);
-    // interior pillow and mattress
-    box(1.4, 0.12, 0.9, 0xe8e6e1, AX + 8, FLOOR + 0.45, pz);
-    box(0.4, 0.15, 0.35, 0xf0f0f0, AX + 7.4, FLOOR + 0.55, pz);
-    // status light and control panel
-    box(0.25, 0.35, 0.2, 0x3ddc84, AX + 7.1, FLOOR + 0.5, pz);
-    box(0.4, 0.15, 0.08, 0x2a2a30, AX + 8.8, FLOOR + 0.7, pz);
-    spots.amenities.push({ x: AX + 8, z: pz, kind: 'sleeppod', label: '🛌 Press E — enter sleep pod' });
+    const px = AX + 30, pz = 181 + i * 4.5;
+    box(2.4, 0.3, 1.6, 0x1a2a4a, px, FLOOR + 0.15, pz);
+    box(2.2, 0.9, 1.4, 0x2a3a5a, px, FLOOR + 0.75, pz);                          // the tub
+    box(1.4, 0.12, 0.9, 0xe8e6e1, px + 0.2, FLOOR + 1.26, pz);                     // mattress, showing through the open lid
+    box(0.4, 0.15, 0.6, 0xf0f0f0, px - 0.65, FLOOR + 1.36, pz);                    // pillow
+    box(1.9, 0.06, 1.2, 0x9fd8f0, px + 0.1, FLOOR + 1.75, pz - 0.05, 0);            // lid, held open a little
+    box(0.25, 0.3, 0.06, 0x3ddc84, px - 1.0, FLOOR + 0.8, pz + 0.72);               // status light and panel on the aisle side
+    box(0.4, 0.15, 0.06, 0x2a2a30, px - 0.5, FLOOR + 0.8, pz + 0.72);
+    block(px, pz, 1.2, 0.8, FLOOR + 1.8);
+    spots.amenities.push({ x: px, z: pz + 1.4, kind: 'sleeppod', label: '🛌 Press E — enter sleep pod' });
+  }
+
+  // ---- the model railroad shop: a walk-in room on the landside floor past the check-in islands ----
+  // three 1/8-scale steam engines on plinths along the back wall, an N-scale layout table in the middle
+  const MR = { x0: SX + 10, x1: SX + 34, z0: 176, z1: 198 };
+  {
+    const { x0, x1, z0, z1 } = MR, xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, H = 4.2, WALLC = 0x3a3d44;
+    box(W, 0.02, D, 0x2c2c34, xc, FLOOR + 0.012, zc);                            // floor
+    box(W + 0.3, 0.25, D + 0.3, 0x8a8f96, xc, FLOOR + H + 0.12, zc);              // roof slab over it
+    ceil.push({ geo: B(W - 0.4, 0.04, D - 0.4), color: 0xffffff, x: xc, y: FLOOR + H - 0.03, z: zc });
+    const wall = (cx, cz, w, d) => { box(w, H, d, WALLC, cx, FLOOR + H / 2, cz); block(cx, cz, w / 2, d / 2, FLOOR + H); };
+    wall(xc, z1, W, 0.25); wall(x0, zc, 0.25, D); wall(x1, zc, 0.25, D);
+    // the shop front (facing the check-in islands, -z): glass either side of a 4 m doorway, a fascia with the sign
+    const dx0 = xc - 2, dx1 = xc + 2;
+    for (const [a, b2] of [[x0, dx0], [dx1, x1]]) {
+      box(b2 - a, 0.5, 0.25, WALLC, (a + b2) / 2, FLOOR + 0.25, z0); block((a + b2) / 2, z0, (b2 - a) / 2, 0.15, FLOOR + 2.8);
+      glass.push({ geo: B(b2 - a - 0.2, 2.6, 0.05), color: 0xffffff, x: (a + b2) / 2, y: FLOOR + 1.8, z: z0 });
+    }
+    for (const x of [x0, dx0, dx1, x1]) box(0.15, 3.2, 0.15, CHROME, x, FLOOR + 1.6, z0);
+    box(W, 1.0, 0.3, WALLC, xc, FLOOR + H - 0.5, z0);
+    sign(group, 'MODEL RAILROAD SHOP', '#1e1e26', '#f2c12e', 9, 0.8, xc, FLOOR + H - 0.5, z0 - 0.17, Math.PI, { lit: true, sub: '1/8 STEAM  ·  N-SCALE LAYOUT' });
+    lights.push({ geo: B(W - 2, 0.08, 0.08), color: 0xf2c12e, x: xc, y: FLOOR + H - 0.2, z: z1 - 0.3 });
+    // 1/8-scale steam engines, front toward -x, each with its tender on a plinth
+    const LOCO = [0xc8102e, 0x1a3a6a, 0x2e5a32];
+    for (let i = 0; i < 3; i++) {
+      const bx = x0 + 4 + i * 7.6, bz = z1 - 2.6, yP = FLOOR + 0.3, col = LOCO[i];
+      box(7.2, 0.3, 2.2, 0x4a4a52, bx + 1.4, FLOOR + 0.15, bz); block(bx + 1.4, bz, 3.6, 1.1, FLOOR + 2.5);
+      for (const s2 of [-1, 1]) box(7.0, 0.05, 0.06, 0x9aa1aa, bx + 1.4, yP + 0.03, bz + s2 * 0.47);   // rails on the plinth
+      box(4.4, 0.3, 0.8, 0x1a1a1d, bx - 0.1, yP + 0.55, bz);                                           // frame
+      for (const wx of [-1.1, 0, 1.1]) for (const s2 of [-1, 1]) {
+        P(CYL(0.42, 0.42, 0.1, 20), 0x1a1a1d, bx + wx + 0.3, yP + 0.45, bz + s2 * 0.5, 0, Math.PI / 2);
+        P(CYL(0.3, 0.3, 0.11, 16), col, bx + wx + 0.3, yP + 0.45, bz + s2 * 0.5, 0, Math.PI / 2);
+      }
+      for (const s2 of [-1, 1]) box(2.4, 0.06, 0.05, 0x9aa1aa, bx + 0.3, yP + 0.45, bz + s2 * 0.57);  // side rods
+      P(CYL(0.24, 0.24, 0.1, 14), 0x1a1a1d, bx - 1.6, yP + 0.25, bz + 0.47, 0, Math.PI / 2); P(CYL(0.24, 0.24, 0.1, 14), 0x1a1a1d, bx - 1.6, yP + 0.25, bz - 0.47, 0, Math.PI / 2);
+      P(CYL(0.55, 0.55, 3.2, 20), col, bx - 0.2, yP + 1.35, bz, 0, 0, Math.PI / 2);                    // boiler
+      P(CYL(0.58, 0.58, 0.3, 20), 0x1a1a1d, bx - 1.9, yP + 1.35, bz, 0, 0, Math.PI / 2);               // smokebox front
+      P(CYL(0.13, 0.13, 0.1, 12), 0xf2e8a0, bx - 2.08, yP + 1.95, bz, 0, 0, Math.PI / 2);             // headlight
+      P(CYL(0.16, 0.2, 0.6, 14), 0x1a1a1d, bx - 1.4, yP + 2.15, bz);                                   // stack
+      P(CYL(0.2, 0.24, 0.32, 14), 0xc9a227, bx + 0.2, yP + 2.02, bz);                                  // dome
+      box(1.4, 1.7, 1.3, 0x2a2a30, bx + 2.0, yP + 1.6, bz); box(1.55, 0.08, 1.45, col, bx + 2.0, yP + 2.48, bz);   // cab and roof
+      box(2.2, 1.3, 1.2, 0x2a2a30, bx + 3.9, yP + 1.05, bz);                                           // tender
+      for (const wx of [3.3, 4.5]) for (const s2 of [-1, 1]) P(CYL(0.25, 0.25, 0.1, 14), 0x1a1a1d, bx + wx, yP + 0.25, bz + s2 * 0.47, 0, Math.PI / 2);
+    }
+    // the N-scale layout on its table
+    const tx = xc, tz = zc - 1.5;
+    box(12, 0.85, 7, 0x4a3a28, tx, FLOOR + 0.425, tz); block(tx, tz, 6.1, 3.6, FLOOR + 1.0);          // wood table
+    box(11.6, 0.1, 6.6, 0x2e5a32, tx, FLOOR + 0.9, tz);                                                // scenery base
+    for (let k = 0; k < 4; k++) {                                                                       // four running lines with ties
+      const z = tz - 2.2 + k * 1.1;
+      box(10.6, 0.015, 0.06, 0x6a6a6a, tx, FLOOR + 0.97, z);
+      for (let t = 0; t < 24; t++) box(0.04, 0.02, 0.25, 0x5a4030, tx - 5.2 + t * 0.45, FLOOR + 0.96, z);
+    }
+    P(CYL(0.9, 1.6, 0.8, 16), 0x6a7a5a, tx - 3.6, FLOOR + 1.35, tz + 2.3);                              // hills
+    P(CYL(0.6, 1.1, 0.6, 14), 0x5a6a4a, tx + 4.2, FLOOR + 1.25, tz + 2.5);
+    for (let b2 = 0; b2 < 4; b2++) {                                                                   // little station and buildings
+      box(0.8, 0.5, 0.6, 0xe8e6e1, tx - 1.5 + b2 * 1.2, FLOOR + 1.2, tz + 2.5);
+      box(0.9, 0.12, 0.7, 0x8a4a32, tx - 1.5 + b2 * 1.2, FLOOR + 1.51, tz + 2.5);
+    }
+    box(1.6, 0.03, 6.4, 0x4a90c8, tx + 2.4, FLOOR + 0.955, tz);                                       // river (under the line on a bridge)
+    spots.amenities.push({ x: xc, z: z0 + 1.8, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
   }
 
   // ---- the grand prix show car on a turning stand in the middle of the concourse ----
@@ -720,8 +736,9 @@ export function buildTerminal(o) {
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
     [AX + 23.8, AX + 33.8, 34.8, 45.2], [AX + 24.8, AX + 35.2, -44.2, -35.8],                              // the badge lounges
-    [AX + 14, AX + 30, 49, 61], [AX + 34, AX + 66, 29, 51], [AX + 45, AX + 63, 42, 54], [AX + 36, AX + 57, 28.8, 31.2],   // RC track, model railroad shop
-    [AX + 6.8, AX + 9.2, 49.2, 64.3], [AX + 9.6, AX + 13.6, 67.6, 71],          // sleep pods, the play area's blocks
+    [RCX - 1.7, RCX + 14.2, RCZ - 0.2, RCZ + 12.2], [AX + 28.7, AX + 31.3, 180, 196],      // RC track and its stand, sleep pods
+    [MR.x0 - 0.2, MR.x1 + 0.2, MR.z0 - 0.2, MR.z1 + 0.2],                        // the model railroad shop (nobody in the crowd goes in)
+    [AX + 9.6, AX + 13.6, 67.6, 71],                                              // the play area's blocks
     [SX - 9, SX, 50, 88], [SX - 9, SX, -24, -14], [SX, SX + 9, 14, 48],         // the open-fronted shops
     [SX - 1.7, SX, -73.2, -51.4],                                               // vending machines and the arcade
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],

@@ -17,7 +17,7 @@ const ORE_TYPES = [
 // Ore clusters near existing mines / hills (in-world, walkable)
 const ORE_SPOTS = [
   // Old mine area
-  [-920, -500], [-940, -530], [-900, -480], [-960, -510], [-880, -520],
+  [-920, -500], [-940, -530], [-900, -480], [-961, -512.5], [-880, -520],
   // Gold mine hill
   [-680, 420], [-720, 440], [-700, 400], [-740, 410], [-660, 450],
   // Near big mine / desert edge

@@ -153,18 +153,20 @@ function buildWesternStreet(scene) {
   }
 
   // 3) HOTEL — the tall one, two rows of windows
+  // (5 Dec 2026: was 12 m wide at x 1241: the F1 spur crosses the street line at x 1245.5 and ran through its east end.
+  //  Now 10 m wide at x 1235, so the spur passes in the gap between the hotel and the jail.)
   {
-    const w = 12, h = 8.4;
+    const w = 10, h = 8.4;
     const parts = falseFrontParts(w, h, 0xc97f6a, 0x8a4a38);
     parts.push({ geo: new THREE.BoxGeometry(w + 1.0, 0.4, 0.6), color: 0x8a4a38, y: h - 1.4 }); // belt cornice
-    for (const lx of [-4.2, -1.4, 1.4, 4.2]) {
+    for (const lx of [-3.6, -1.2, 1.2, 3.6]) {
       parts.push({ geo: new THREE.BoxGeometry(1.2, 1.5, 0.1), color: GLASS, x: lx, y: 2.4, z: 0.15 });
       parts.push({ geo: new THREE.BoxGeometry(1.2, 1.5, 0.1), color: GLASS, x: lx, y: 5.5, z: 0.15 });
     }
     parts.push({ geo: new THREE.BoxGeometry(1.4, 2.4, 0.1), color: DARK, y: 1.2, z: 0.16 });
-    const g = placeFacade(scene, parts, 1241, STREET_Z, w, h);
+    const g = placeFacade(scene, parts, 1235, STREET_Z, w, h);
     const sign = paintedSign(['HOTEL'], { w: 4.4, h: 1.1, bg: '#2e5a3a', fg: '#f0e6c8', sizes: [60], canvasW: 512, canvasH: 128 });
-    sign.position.set(1241, g + 7.5, STREET_Z + 0.24);
+    sign.position.set(1235, g + 7.5, STREET_Z + 0.24);
     scene.add(sign);
   }
 

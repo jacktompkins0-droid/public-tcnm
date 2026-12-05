@@ -780,6 +780,27 @@ function heightLand(x, z) {
   return out;
 }
 
+
+// Dev only: with window.__tcnmTrace set before the game loads, every blocker, floor and room
+// remembers which file and line made it, so dev/overlap-check.mjs can name who overlaps whom.
+let _srcNext = null;
+// the next addBlocker / addWalkable / addInterior is credited to src (for builders that hand over local lists)
+export function nextSrc(src) { _srcNext = src || null; }
+function traceSrc() {
+  if (!globalThis.__tcnmTrace) return undefined;
+  const st = (new Error().stack || '').split('\n');
+  const out = [];
+  for (let i = 1; i < st.length && out.length < 3; i++) if (!/\/world\.js/.test(st[i])) out.push(st[i].replace(/^.*\/src\//, '').replace(/:\d+\)?\s*$/, ''));
+  return out.length ? out.join(' < ') : undefined;
+}
+// Dev only: a list of local collision boxes (terminal.js, concourse.js…) whose entries remember who pushed them.
+export function traced(arr = []) {
+  if (!globalThis.__tcnmTrace) return arr;
+  const push = arr.push;
+  arr.push = function (...items) { const src = traceSrc(); for (const it of items) if (it && typeof it === 'object' && !it.src) it.src = src; return push.apply(this, items); };
+  return arr;
+}
+
 // walkable platforms etc. registered by structures.js (oriented boxes)
 export const WALKABLES = [];
 // under (optional): for a deck high over a street. Feet below this height walk on beneath it.
@@ -790,7 +811,8 @@ export function addWalkable(cx, cz, yaw, halfW, halfL, topY, under = null) {
     console.warn('addWalkable: ignored bad platform', cx, cz, yaw, halfW, halfL, topY);
     return;
   }
-  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, under });
+  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, under, src: traceSrc() });
+  if (_srcNext) { WALKABLES[WALKABLES.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 // --- trains are solid matter you can climb on -------------------------------
@@ -926,8 +948,9 @@ function tunnelFloor(x, z, feetY, surf) {
 export function addInterior(cx, cz, yaw, halfW, halfL, floorY, ceilY) {
   INTERIORS.push({
     cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, floorY,
-    ceilY: ceilY == null ? floorY + 4 : ceilY,
+    ceilY: ceilY == null ? floorY + 4 : ceilY, src: traceSrc(),
   });
+  if (_srcNext) { INTERIORS[INTERIORS.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 function insideZone(zone, x, z) {
@@ -990,7 +1013,8 @@ function underCut(x, z, y) {
 // botY (optional) = where the building's foundations stop. Anything deeper —
 // a subway platform under a tower — can be walked through freely.
 export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
-  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY });
+  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY, src: traceSrc() });
+  if (_srcNext) { BLOCKERS[BLOCKERS.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 // Four walls of a rectangular room with a doorway gap on the +local-Z face
@@ -1645,6 +1669,7 @@ function siteClear(x, z) {
   for (const p of FLAT_PADS) {
     if (Math.hypot(x - p.x, z - p.z) < p.r + 15) return false;
   }
+  if (Math.hypot(x - 1162, z + 116) < 46) return false;       // the turntable pit and the roundhouse beyond it (end of the Turntable Lead)
   for (const a of PUBLIC_AIRPORTS) if (airfieldBlend(x, z, a) > 0.5) return false;
   for (const f of FIELD_LEVELS) if (fieldLevelBlend(x, z, f) > 0.5) return false;
   if (river) {
