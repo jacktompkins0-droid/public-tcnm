@@ -77,7 +77,6 @@ export function layAlaskaTracks() {
   const wMid = [100, 140].map((d) => { rough.posAt(d, _t); return [_t.x, mainY(_t.x, _t.z), _t.z]; });
   const whittier = new OpenTrack([...lead, ...wMid, ...wOff], 1024, false, wOpts);
   whittier.name = 'alaska-whittier';
-  const wStation = whittier.closestS(ALASKA_ORIGIN[0] + WHITTIER_STATION.x, ALASKA_ORIGIN[2] + WHITTIER_STATION.z);
 
   // --- sidings (each its own short table, drawn). Positive `lat` is the +x side of the main heading north. ---
   const G = TRACK_GAP;
@@ -132,7 +131,7 @@ export function layAlaskaTracks() {
 
   // single-line sections. Each is [track, s0, s1] stretches; a train must hold a section's key while any part
   // of it is on one of those stretches.
-  const sW = whittier.L, Lm = main.L;
+  const Lm = main.L, sWT = LP.whittier.sT;
   const KEYS = {
     // south of Anchorage
     sewL: [[lp('seward').t, 0, 1e9], [main, 0, S.seward + 60]],                                   // the Seward loop, its turnout and the platform
@@ -143,9 +142,15 @@ export function layAlaskaTracks() {
     P2: [[main, sGird + 200, sGw - 200]],                                                             // Twentymile to Girdwood
     gwM: [[main, sGw - 200, sGw + 200]], gwS: [[lay.girdwood2, 0, 1e9]],                              // Girdwood siding, the same way
     P3: [[main, sGw + 200, sLoopOnMain('anchorageSouth') + 30]],                                      // Girdwood to the Ship Creek loop
-    shipL: [[lp('anchorageSouth').t, 0, 1e9], [main, sLoopOnMain('anchorageSouth') - 50, sLoopOnMain('anchorageSouth') + 30]],
-    W1: [[whittier, 175, wStation - 110]],                                                     // the branch, Whittier station
-    whtL: [[lp('whittier').t, 0, 1e9], [whittier, wStation - 110, sW]],                       // the loop and Whittier station
+    // the Ship Creek loop: its turnout on the main (shipJ) and the loop itself, where the platform is (shipL)
+    shipJ: [[main, sLoopOnMain('anchorageSouth') - 50, sLoopOnMain('anchorageSouth') + 30], [lp('anchorageSouth').t, 0, 45], [lp('anchorageSouth').t, lp('anchorageSouth').t.L - 45, 1e9]],
+    shipL: [[lp('anchorageSouth').t, 45, lp('anchorageSouth').t.L - 45]],
+    // the branch as far as the Whittier loop, then the loop (Whittier's platform is on its stem). The branch
+    // beyond the loop's turnout is the port's own trunk and yard (alaska-bigport.js): no train of this timetable
+    // goes there, and the port's road freight holds these keys while it is on the branch or the main line
+    W1: [[whittier, 175, sWT - 40]],
+    whtJ: [[whittier, sWT - 40, sWT + 40], [lp('whittier').t, 0, 45], [lp('whittier').t, lp('whittier').t.L - 45, 1e9]],   // the turnout
+    whtL: [[lp('whittier').t, 45, lp('whittier').t.L - 45]],                                                             // the stem and the loop
     // north of Anchorage
     ancL: [[lp('anchorageNorth').t, 0, 1e9], [main, sLoopOnMain('anchorageNorth') - 30, S.anchorage - 110]],
     ancP: [[main, S.anchorage - 110, S.anchorage + 110]],
@@ -160,6 +165,8 @@ export function layAlaskaTracks() {
     fbk: [[main, S.fairbanks - 110, Lm], [lp('fairbanks').t, 0, 1e9]],
   };
 
+  // Whittier's platform: the middle of the Whittier loop's stem (a straight stretch the train runs in on and out on)
+  const wSpec = LP.whittier.spec, wPlat = wSpec.R * wSpec.gamma * Math.PI / 180 + wSpec.stem / 2;
   const nT = LP.nenana.sT, fT = LP.fairbanks.sT, aNT = LP.anchorageNorth.sT, aST = LP.anchorageSouth.sT, sT = LP.seward.sT, wT = LP.whittier.sT;
   const spurJ = lay.healySpur.L;               // the spur's end that joins the main (north)
   const mid = (t, k) => t.L * k;
@@ -205,8 +212,7 @@ export function layAlaskaTracks() {
       { id: 'shipcreek', t: lp('anchorageSouth').t, s: lp('anchorageSouth').t.L * 0.5, dir: 1, name: 'Anchorage (Ship Creek)', dwell: 70, terminus: true },
       { id: 'girdwood-s', t: lay.girdwood2, s: lay.girdwood2.L / 2, dir: -1, name: 'Girdwood', dwell: 20 },
       { id: 'twentymile-s', t: lay.girdwood, s: lay.girdwood.L / 2, dir: -1, name: 'Twentymile', dwell: 6 },
-      { id: 'whittier', t: whittier, s: wStation, dir: 1, name: 'Whittier', dwell: 45 },
-      { id: 'whittier-w', t: whittier, s: wStation, dir: -1, name: 'Whittier', dwell: 45, terminus: true },
+      { id: 'whittier', t: lp('whittier').t, s: wPlat, dir: 1, name: 'Whittier', dwell: 90, terminus: true },
     ]),
     // the Healy coal train: loads under the tipple on the spur, north to Nenana, round the loop at the
     // power plant, back south, into the spur, round the Healy loop, and under the tipple again
@@ -231,13 +237,18 @@ export function layAlaskaTracks() {
     at[id] = { id, name, s, table, x: _p.x, y: _p.y, z: _p.z, dir: { x: _t.x / l, z: _t.z / l }, side };
   };
   for (const s of ALASKA_STATIONS) frame(main, S[s.id], s.id, s.name, s.side);
-  frame(whittier, wStation, 'whittier', WHITTIER_STATION.name, WHITTIER_STATION.side);
+  frame(LP.whittier.track, wPlat, 'whittier', WHITTIER_STATION.name, wSpec.side);
   frame(main, sHur, 'hurricane', 'Broad Pass', H.side);
   frame(main, sGird, 'twentymile', 'Twentymile', 1);
   frame(main, sGw, 'girdwood', 'Girdwood', -1);
   const carve = [main, whittier, ...Object.values(loops).map((q) => q.track)];
-  return { lay, carve, cycles, loops, keys: Object.keys(KEYS), sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
+  return { lay, carve, cycles, loops, keys: Object.keys(KEYS), portKeys: WHITTIER_TURN_KEYS, sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
 }
+
+// The keys the port of Whittier's road freight (alaska-bigport.js) holds from the moment it leaves one end of its run
+// until it is clear of the last of them: the branch from the port to Portage and the main line from Portage to the
+// Ship Creek loop. (North of that it runs onto the port's own loop beside the main, which no timetable train uses.)
+export const WHITTIER_TURN_KEYS = ['whtJ', 'W1', 'P1', 'girdM', 'P2', 'gwM', 'P3', 'shipJ'];
 
 // One closed cycle from pieces of track. Returns { id, table (closed, not drawn), L, keys: { name: [[c0, c1], …] },
 // stops: [{ id, name, c (cycle s of the stop's middle), dwell, terminus }] in running order }.
@@ -323,7 +334,7 @@ export const ALASKA_SERVICES = [
     make: () => [...makeARRLoco('4320', 'sd70'), ...makeARRPassenger(4)] },
   { id: 'seward-freight', name: 'ARR Seward Freight', cycle: 'coast', start: 'shipcreek', kind: 'freight', speed: 13, delay: 50,
     make: () => [...makeARRLoco('4008', 'sd70'), ...makeARRFreight(['well', 'well', 'box', 'tank', 'flat', 'box'])] },
-  { id: 'glacier', name: 'ARR Glacier Discovery', cycle: 'glacier', start: 'whittier-w', kind: 'pass', speed: 16, delay: 25,
+  { id: 'glacier', name: 'ARR Glacier Discovery', cycle: 'glacier', start: 'whittier', kind: 'pass', speed: 16, delay: 25,
     make: () => [...makeARRLoco('3009', 'gp40'), ...makeARRPassenger(3)] },
   { id: 'coal', name: 'ARR Healy Coal', cycle: 'coal', start: 'tipple', kind: 'freight', speed: 13, delay: 30,
     make: () => [...makeARRLoco('4011', 'sd70'), ...makeARRLoco('4014', 'sd70'), ...makeARRFreight(['hopper', 'hopper', 'hopper', 'hopper', 'hopper', 'hopper'])] },

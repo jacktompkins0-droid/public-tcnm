@@ -33,7 +33,7 @@ export function createAlaskaOps(host) {
   const rnd = host.random || (() => 0.5);
 
   let now = 0, DT = 0.25, fast = false;
-  const units = [], scripts = [], keys = new Map();
+  const units = [], scripts = [], keys = new Map(), attached = [];
   const radio = [], errors = [], log = [], departures = [];
   const ships = { seward: null, whittier: null };
   const say = (who, text) => {
@@ -60,7 +60,13 @@ export function createAlaskaOps(host) {
   }
   const keysOn = (cy, u0, d0, d1) => Object.keys(cy.keys).filter((k) => touches(cy, k, u0, d0, d1));
 
+  // A reservation (reserve()): someone outside the timetable (the port's road freight) is waiting for a set of keys.
+  // While it waits, a train that holds none of them may not take any of them, so the trains already inside the
+  // set run on out of it and nobody new comes in; the set comes free and the waiting train gets it. (A train that
+  // already holds one of them may take more: it is on its way out, and stopping it there could jam the line.)
+  let reserved = null;
   function tryTake(u, want) {
+    if (reserved && reserved.who !== u && want.some((k) => reserved.set.has(k)) && ![...u.held].some((k) => reserved.set.has(k))) return false;
     for (const k of want) { const h = keys.get(k); if (h && h !== u) return false; }
     for (const k of want) if (!keys.has(k)) { keys.set(k, u); u.held.add(k); }
     return true;
@@ -188,7 +194,22 @@ export function createAlaskaOps(host) {
     scripts.push(shipCalls());
   }
 
+  // Something else that runs on the railway's clock and shares its keys (the port of Whittier's road freight,
+  // alaska-bigport.js): step(dt) is called every step, fast or not, with dt at most 0.5 s, so it is always where the
+  // trains are. It takes keys with grant() and gives them back with release().
+  function attach(step) { attached.push(step); }
+  // all of `list` at once for `who`, or none (true if `who` now holds them all)
+  function grant(who, list) { if (!who.held) who.held = new Set(); const got = tryTake(who, list); if (got && reserved && reserved.who === who) reserved = null; return got; }
+  function reserve(who, list) { if (!reserved || reserved.who === who) reserved = list ? { who, set: new Set(list) } : null; }
+  function release(who, list) { for (const k of list) give(who, k); }
+  const isFree = (who, list) => list.every((k) => !keys.has(k) || keys.get(k) === who);
+
   function stepAll() {
+    for (const f of attached) {
+      for (let left = DT; left > 1e-9; left -= 0.5) {
+        try { f(Math.min(0.5, left)); } catch (e) { errors.push(String(e && e.stack || e)); if (host.warn) host.warn('attached routine: ' + (e && e.message || e)); attached.splice(attached.indexOf(f), 1); break; }
+      }
+    }
     for (let i = scripts.length - 1; i >= 0; i--) {
       try {
         if (scripts[i].next().done) scripts.splice(i, 1);
@@ -243,7 +264,7 @@ export function createAlaskaOps(host) {
   }
 
   return {
-    tick, catchUp, forecast, departures, receiveCarsFromShip, units, say, keys, radio, errors, ships, log,
+    tick, catchUp, forecast, departures, receiveCarsFromShip, units, say, keys, radio, errors, ships, log, attach, grant, release, isFree, reserve,
     get now() { return now; },
     get started() { return started; },
     rows: () => units.map((u) => ({ id: u.id, name: u.name, where: u.where, moving: u.moving, s: u.train.sFront, v: u.train.v, held: [...u.held], trips: u.trips })),

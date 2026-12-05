@@ -59,7 +59,7 @@ export const ALASKA_STATIONS = [
   { id: 'healy', name: 'Healy', x: 20, z: 5800, side: 0 },
   { id: 'fairbanks', name: 'Fairbanks', x: 0, z: 8600, side: 1 },
 ];
-export const WHITTIER_STATION = { id: 'whittier', name: 'Whittier', x: 640, z: -2890, side: -1 };
+export const WHITTIER_STATION = { id: 'whittier', name: 'Whittier', x: 451, z: -2756, side: -1 };   // on the Whittier loop's stem, west of the port
 
 // Sidings and yards (simplified for dispatcher)
 export const ALASKA_YARDS = {
@@ -119,7 +119,7 @@ export const ALASKA_LOOPS = [
   { id: 'nenana', name: 'Nenana power plant loop', line: 'main', atZ: 7150, dir: 1, side: 1, gamma: 60, stem: 20, R: 75 },
   { id: 'healy', name: 'Healy loop', line: 'healySpur', dir: -1, side: 1, gamma: 50, stem: 10, R: 75 },
   { id: 'seward', name: 'Seward loop', line: 'main', atZ: -4250, dir: -1, side: 1, gamma: 95, stem: 10, R: 75 },
-  { id: 'whittier', name: 'Whittier loop', line: 'whittier', atX: 755, dir: 1, side: -1, gamma: 112, stem: 0, R: 75 },
+  { id: 'whittier', name: 'Whittier loop', line: 'whittier', atX: 290, dir: 1, side: -1, gamma: 80, stem: 100, R: 75 },
 ];
 // The passing siding at Broad Pass, half way (by the clock) between Anchorage and Fairbanks: the two Denali
 // trains meet here

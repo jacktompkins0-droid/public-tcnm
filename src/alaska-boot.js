@@ -78,7 +78,7 @@ export function loadAlaskaRegion() {
     };
     const towns = await extra(BUILDOUT.towns, './alaska-towns.js', 'buildAlaskaTowns');
     // where the towns build a depot and platform, the plain station of alaska-scenery.js is left out
-    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: [...((towns && towns.stations) || []), ...(portLay ? ['whittier'] : [])], noStop: portLay ? [tracks.lay.whittier] : [] });
+    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: [...((towns && towns.stations) || [])], noStop: portLay ? [tracks.lay.whittier] : [] });
     await breathe();
     const ports = portsMod.buildAlaskaPorts(root, tracks, env, { bigWhittier: !!portLay });
     let bigPort = null;
