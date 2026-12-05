@@ -60,6 +60,21 @@ const V = [
   ['06-tram-line-whole-from-above', 'anch', [-150, 30, 62], [0, 74, 0], 'day', `async () => { const t = T.alaska.fx.tram; t.hold('downtown'); await __pp.steps(30); return t.state(); }`, 'tram'],
   ['07-tram-at-night', 'anch', [-16, 80.5, 2.4], [3, 71.75, 1.8], 'night', `async () => { const t = T.alaska.fx.tram; t.hold('depot'); await __pp.steps(60); return t.state(); }`, 'tram'],
   ['08-tram-end-of-line-ship-creek', 'anch', [-92, 80, 3], [-114, 71.75, 1.6], 'day', `async () => { const t = T.alaska.fx.tram; t.hold('shipcreek'); await __pp.steps(30); return t.state(); }`, 'tram'],
+  // ---- the port of Whittier ----
+  ['10-whole-port-from-above-two-ships-in', 'whit', [-330, -150, 85], [-120, 10, 0], 'day', `async () => { const p = T.alaska.port; return { st: p.state(), stats: p.stats() }; }`, 'port'],
+  ['11-yard-from-above', 'whit', [-330, -70, 60], [-170, -8, 0], 'day', null, 'port'],
+  ['12-schedule-board-at-the-port-office', 'whit', [-113, 24, 2.2], [-136, 30, 4.4], 'day', null, 'port'],
+  ['13-berths-from-the-east', 'whit', [230, -160, 70], [40, 0, 0], 'day', null, 'port'],
+  // ---- close looks, for checking the models (ONLY=dbg, to a scratch folder) ----
+  ['d1-quay-crane-ship', 'whit', [-158, 58, 3.5], [-118, 72, 8], 'day', null, 'dbg'],
+  ['d2-shunter-on-engine-track', 'whit', [-70, 11, 1.6], [-52, 5.5, 1.2], 'day', null, 'dbg'],
+  ['d3-ladder', 'whit', [-356, 7, 4.5], [-262, -8, 2], 'day', null, 'dbg'],
+  ['d4-bridge-barge', 'whit', [18, -16, 7], [70, 0, 1], 'day', `async () => { const p = T.alaska.port; const t = p.until((S) => S.ships.some((s) => s.berth === 1 && s.st === 'moored' && s.ramp >= 1), 2000); return { t, st: p.state() }; }`, 'dbg'],
+  ['d5-pier-tanker', 'whit', [16, -44, 9], [100, -70, 3], 'day', null, 'dbg'],
+  ['d6-rack-tank-farm', 'whit', [-134, -8, 4], [-100, -32, 2.5], 'day', null, 'dbg'],
+  ['d7-yard-east-end', 'whit', [-22, -36, 5], [-48, -12, 0], 'day', null, 'dbg'],
+  ['d8-anchorage-loop', 'anch', [-340, 40, 14], [-480, 4, 0], 'day', null, 'dbg'],
+  ['d9-ship-deck-from-crane', 'whit', [-150, 100, 30], [-118, 88, 6], 'day', null, 'dbg'],
 ];
 
 const steps = [{ name: 'help', js: HELP }];

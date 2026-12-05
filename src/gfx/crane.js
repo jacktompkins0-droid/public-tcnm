@@ -130,7 +130,17 @@ export function buildGantryCrane() {
   const QUAY_X = 0, SHIP_X = -27, HI = -4, LO_QUAY = -(H - 3.6), LO_SHIP = -(H - 9);
   let n = 0;
   const ease = (t) => t * t * (3 - 2 * t);
+  // (the port of Whittier works its crane box by box) pose(x, y): the trolley x metres from the quay track
+  // (negative: out over the water), the spreader y below it. After the first call update() only blinks the beacon.
+  let manual = false;
+  function pose(x, y) {
+    manual = true;
+    trolley.position.x = x; spreader.position.y = y; spreader.rotation.z = 0;
+    for (const c of cables) c.scale.y = -y - 0.3;
+    for (const b of boxes) b.visible = false;
+  }
   function update(time) {
+    if (manual) { beaconMat.emissiveIntensity = 1.2 + Math.sin(time * 3) * 1.0; return; }
     const T = 26, ph = (time % T) / T;
     const cyc = Math.floor(time / T);
     if (cyc !== n) n = cyc;
@@ -151,5 +161,5 @@ export function buildGantryCrane() {
     beaconMat.emissiveIntensity = 1.2 + Math.sin(time * 3) * 1.0;
   }
   update(0);
-  return { group, update };
+  return { group, update, pose, H };
 }

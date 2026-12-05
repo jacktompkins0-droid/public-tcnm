@@ -87,7 +87,7 @@ export function makeLayout(measure, long, veh) {
   return {
     R,
     qSpot: measure('Q', PLAN.Q_SPOT), tSpot: measure('T', PLAN.T_SPOT), home: measure('D', PLAN.HOME),
-    veh: { S: 12.6, E: 33.6, F: 42.8, K: 29, X: 47, Y: 47, Z: 47, ...veh },
+    veh: { S: 11.6, E: 31.6, F: 42.8, K: 19, X: 29, Y: 29, Z: 29, ...veh },      // (what alaska-bigport.js's models measure)
   };
 }
 export function nominalLayout(veh) {
