@@ -2707,3 +2707,41 @@ play), and the airports should be packed with aeroplanes.
   that ends starts the next, closing the phone shows the pill, its ⏸ stops the music, volume is saved, no page errors.
 - **Not tested:** how it sounds on real speakers (nobody here could listen), Safari/iPad (WebAudio there needs a tap
   first, which the phone gives), the music playing alongside the game's other sounds on a real machine.
+## Austin's walk-in shops (5 Dec 2026, branch claude/project-thread-8ydx0l)
+
+The owner: "in Austin I want as many of those shops as possible to be able to actually sell stuff", plus a Formula race
+wear store, a Le Mans diecast store, an arts and crafts store and an F1 painting store whose paintings and posters go up in
+your homes.
+
+- **Which shops:** `austin.js` now picks every street-front lot that can hold a walk-in shop (`shopFront`: not an edge
+  lot, not a tower, a front 8.5 to 30 m wide and at least 10 m deep, not facing the tracks): **209 shops** all over
+  downtown. On those lots the building starts one storey up (`SHOP_STOREY` 4.65 m) and its blocker starts there too; the
+  shop band facade, awnings and signs on the front side are left off (drawn into `NULL_B`, so the seeded random numbers
+  stay in step and every other building in Austin is exactly where it was). The lots are listed in `AUSTIN_SHOP_LOTS`.
+- **The shops** (`src/austinshops.js`): a glass front with a door and stall risers, corner piers, a fascia in the store's
+  colour with its name lit on it, floor, ceiling with light strips, walls with lit linings, blockers, a walkable floor and an
+  interior room. All 209 outsides are 5 merged meshes plus one sign mesh per kind of store (19). The insides
+  (shop.js `buildStore` shelf with prices, till with the Apple Pay pad, clerk; up to 16 display tables with three things on
+  each, every one with its own E prompt) are built for the nearest shop within 70 m, one at a time, and taken down past
+  110 m; their blockers are added the first time only. Paid for through the same cart and checkout as the airports
+  (`applePayFx.checkout`), into the backpack. Hooks: `TCNM.austinShops` (`count`, `byKind`, `find(kind)`, `fitOutNow(i)`,
+  `shops`).
+- **What they sell** (`src/austinstores.js`, 19 stores, about 11 of each round town): FORMULA RACE WEAR (team tees with
+  the F1 logo for 9 teams, 4 driver tees, 6 team caps, gloves, lanyard; tees are worn like every 'shirt'), LE MANS DIECAST
+  (the Shop Street's list, same ids), ARTS & CRAFTS (paint tin, brushes, pencils, Crayola crayons, canvas, easel,
+  sketchbook, clay, yarn, glitter glue, beads, acrylics, origami), F1 ART GALLERY (13 paintings: 8 team cars, Senna,
+  Schumacher, Lauda, COTA Turn 1, Austin skyline; 11 Austin Grand Prix posters), CONGRESS TOY CO., SIXTH STREET MUSIC,
+  LONGHORN WESTERN WEAR, BURNT ORANGE SPORTS, LONE STAR CANDY, CONGRESS AVE BAKERY, BARTON SPRINGS ICE CREAM, BOOKPEOPLE,
+  BLUEBONNET FLOWERS, KEEP AUSTIN WEIRD, GAME ON AUSTIN, AUSTIN MODEL TRAINS, and Austin branches of TEXAS DIECAST, WILD
+  ANIMALS DIECAST and the market. The owner's four are the first four shops on 6th Street nearest Congress Avenue.
+  New looks: painting, canvas, paintset, brushes, pencils, crayons, yarn, clay, easel, guitar, ukulele, ball, boots,
+  bouquet, pot, donut, cupcake, lollipop, jar, kite, bat (a friendly plush one), controller, model. No snakes.
+- **Paintings** are look 'painting' (a framed canvas on a strut, its picture painted on a canvas in brush strokes,
+  seeded) with `hang: true`; the gallery posters are look 'poster' with `hang: true`. The display rooms thread's wall
+  hanging (PR #73) hangs either at the four homes; before that they stand on the display shelves like anything else.
+- **Tested** (headless, dev/peek.mjs): all 209 shops built with no page errors; walked into FORMULA RACE WEAR on 6th
+  Street, E on a shelf item put "Lewis Hamilton No. 44 Tee" in the cart, E at the till opened the Apple Pay sheet; pictures
+  of the front from the pavement, the inside, the street from above, and the insides of LE MANS DIECAST, ARTS & CRAFTS,
+  F1 ART GALLERY, SIXTH STREET MUSIC and BLUEBONNET FLOWERS.
+- **Not tested:** frame rate on a real graphics card with several insides built at once; every one of the 209 shops walked
+  into (only the ones above); the night look of the fronts.
