@@ -19,6 +19,7 @@ import { TEAMS } from './cotarace.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { posterTexture } from './storeplay.js';
 import { cotaTeeTex, legoBoxTex } from './gfx/f1art.js';
+import { ALL_LOUNGE_PASS_PRICE } from './loungepass.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -29,10 +30,14 @@ const dark = (c, k = 0.6) => (((c >> 16 & 255) * k) << 16) | (((c >> 8 & 255) * 
 
 // ------------------------------------------------------------------ what a thing looks like in the hand (about real size)
 const LOOK = {
-  shirt: (c, a = 0xffffff) => () => mesh([                       // a folded team shirt: body, sleeves, a chest band, the collar
-    { geo: B(0.34, 0.4, 0.05), color: c, y: 0.24 }, { geo: B(0.14, 0.13, 0.05), color: c, x: -0.22, y: 0.37, rz: 0.5 }, { geo: B(0.14, 0.13, 0.05), color: c, x: 0.22, y: 0.37, rz: -0.5 },
-    { geo: B(0.345, 0.07, 0.054), color: a, y: 0.29 }, { geo: CY(0.05, 0.05, 0.02, 14), color: dark(c), y: 0.445, rx: HALF, z: 0.02 },
-  ]),
+  shirt: (c, a = 0xffffff, o = {}) => () => {                   // a folded team shirt: body, sleeves, a chest band, the collar
+    const m = mesh([
+      { geo: B(0.34, 0.4, 0.05), color: c, y: 0.24 }, { geo: B(0.14, 0.13, 0.05), color: c, x: -0.22, y: 0.37, rz: 0.5 }, { geo: B(0.14, 0.13, 0.05), color: c, x: 0.22, y: 0.37, rz: -0.5 },
+      ...(o.print ? [] : [{ geo: B(0.345, 0.07, 0.054), color: a, y: 0.29 }]), { geo: CY(0.05, 0.05, 0.02, 14), color: dark(c), y: 0.445, rx: HALF, z: 0.02 },
+    ]);
+    if (!o.print) return m;                                      // a shirt with its own print (shopmore.js): the print on its chest
+    const g = new THREE.Group(); g.add(m, picMesh(o.print(), 0.3, 0.1875, 0, 0.25, 0.027)); return g;
+  },
   cap: (c, a = 0xffffff) => () => mesh([
     { geo: new THREE.SphereGeometry(0.11, 16, 10, 0, Math.PI * 2, 0, HALF), color: c, y: 0.14 }, { geo: B(0.17, 0.014, 0.13), color: c, y: 0.145, z: 0.14 },
     { geo: CY(0.012, 0.012, 0.01, 8), color: a, y: 0.252 }, { geo: B(0.09, 0.05, 0.004), color: a, y: 0.19, z: 0.108, rx: -0.3 },
@@ -239,7 +244,9 @@ export const STORES = [
   { id: 'bank', name: 'CARD DESK · CREDIT CARDS', col: 0x0b5e45, fg: '#ffffff', clerk: 0x0b5e45,
     blurb: 'A card to pay with. Keep it in your backpack and pick it at any checkout.',
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
-      it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n }))] },
+      it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n })),
+      // the pass that opens every airport lounge (loungepass.js); one each, it is not a way to pay
+      it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Ferrari Lounge is free anyway.' })] },
 ];
 // The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
 // both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
@@ -379,6 +386,17 @@ const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.va
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
 export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES, ...REWARDS.map((r) => r.item)].map((x) => [x.id, x]));
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
+// More stores from another file (shopmore.js: the Shop Street, and stores added to the concourses): their own looks,
+// and their items given ids and made known to the backpack, the wardrobe and the checkout like everything above.
+// Call at module load, before main.js runs installShopItems. looks: { name: (c, a, o) => () => Object3D }
+export const shopMesh = mesh;
+export function extendShop({ looks = {}, stores = [] } = {}) {
+  Object.assign(LOOK, looks);
+  for (const s of stores) {
+    if (!ALL_STORES.includes(s)) ALL_STORES.push(s);
+    for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not there'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; SHOP_ITEMS[x.id] = x; }
+  }
+}
 export function installShopItems(CATALOG) {
   for (const x of Object.values(SHOP_ITEMS)) CATALOG[x.id] = { name: x.name, emoji: x.emoji, desc: x.sub ? (x.look === 'f1' ? `Grand prix car model · ${x.sub}` : x.sub) : (ALL_STORES.find((s) => s.id === x.store) || {}).name || 'From the airport shops.', make: makeOf(x) };
 }
@@ -481,7 +499,7 @@ export function buildStore(def, bay, host) {
     box(0.32, 0.03, Math.min(0.5, pitch * 0.8), 0x2b2f36, back - 0.42, y + 0.015, z);                              // riser
     show(makeOf(item)(), back - 0.42, y + 0.03, z, -Math.PI / 2, 1);
     // the stock on the two shelves above (a grand prix model is many small meshes: the plain little car stands in for it up there)
-    const stock = item.look === 'f1' ? LOOK.car(item.c, item.a) : makeOf(item);
+    const stock = item.look === 'f1' ? LOOK.car(item.c, item.a) : item.stockLook ? LOOK[item.stockLook](item.c, item.a) : makeOf(item);   // (stockLook: boxed models up there, shopmore.js)
     if (def.id !== 'posters') for (const yy of [1.765, 2.265]) show(stock(), back - 0.24, FLOOR + yy, z, -Math.PI / 2 + (i % 2 ? 0.3 : -0.3), 0.75);
     products.push({ item, x: back - 1.35, z, y: FLOOR });
   });
@@ -542,6 +560,7 @@ export function createShopping(api) {
     if (item.train && cart.some((x) => x.id === item.id)) { api.toast('🚂 That train is already in your cart.', 3000); return; }
     if (item.train && cart.filter((x) => x.train).length >= 10) { api.toast('🚂 Ten trains is the most you can buy in one go.', 3500); return; }
     if (item.card && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('💳 You already have that card.', 3000); return; }
+    if (item.pass && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('🎫 You already have the All-Lounge Pass. Every lounge door opens for you.', 3500); return; }
     if (cart.length >= 30) { api.toast('🛒 Your cart is full. Pay for these first.', 3000); return; }
     store = def; cart.push(item); showHud();
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
@@ -597,7 +616,7 @@ export function createShopping(api) {
     document.body.appendChild(panel);
   }
   return {
-    add, clear, openCheckout, price, tag,
+    add, clear, openCheckout, pay, price, tag,
     get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },

@@ -980,6 +980,21 @@ export function interiorAt(x, z, feetY) {
 
 // solid buildings: oriented boxes the player can't walk through
 export const BLOCKERS = [];
+// Rooms dug under a building (the airports' Lower Level, lowerlevel.js). Inside a cut, someone whose feet are below
+// levelY does not meet the floors (walkables) and walls (blockers) of the building overhead: anything whose top is
+// above levelY. A hole (a stair well) also takes the overhead floor away for everyone standing over it.
+export const UNDER_CUTS = [];
+export function addUnderCut(cx, cz, yaw, halfW, halfL, levelY, hole = false) {
+  UNDER_CUTS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, levelY, hole });
+}
+// the cut this point is under (feet below its level), or a hole it stands over; else null
+function underCut(x, z, y) {
+  for (let i = 0; i < UNDER_CUTS.length; i++) {
+    const c = UNDER_CUTS[i];
+    if ((c.hole || (y != null && y < c.levelY)) && insideZone(c, x, z)) return c;
+  }
+  return null;
+}
 // botY (optional) = where the building's foundations stop. Anything deeper —
 // a subway platform under a tower — can be walked through freely.
 export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
@@ -1006,7 +1021,9 @@ export function addRoomWalls(cx, cz, yaw, halfW, halfL, topY, doorHalfW = 1.15) 
 
 // push a position out of any building it overlaps (player radius included)
 export function resolveBlockers(pos, radius = 0.55) {
+  const cut = UNDER_CUTS.length ? underCut(pos.x, pos.z, pos.y) : null;
   for (const b of BLOCKERS) {
+    if (cut && !cut.hole && b.topY > cut.levelY) continue;   // a wall of the building overhead, not down here
     const dx = pos.x - b.cx, dz = pos.z - b.cz;
     if (Math.abs(dx) > b.halfW + b.halfL + 3 || Math.abs(dz) > b.halfW + b.halfL + 3) continue;
     if (pos.y > b.topY - 0.3) continue; // above the roof — not blocked
@@ -1030,8 +1047,10 @@ export function resolveBlockers(pos, radius = 0.55) {
 export function clearFraction(ax, ay, az, bx, by, bz) {
   let best = 1;
   const minX = Math.min(ax, bx), maxX = Math.max(ax, bx), minZ = Math.min(az, bz), maxZ = Math.max(az, bz);
+  const cut = UNDER_CUTS.length ? underCut(ax, az, Math.max(ay, by)) : null;      // (a camera in a room under a building)
   for (let i = 0; i < BLOCKERS.length; i++) {
     const b = BLOCKERS[i];
+    if (cut && !cut.hole && b.topY > cut.levelY) continue;
     const reach = b.halfW + b.halfL;
     if (b.cx < minX - reach || b.cx > maxX + reach || b.cz < minZ - reach || b.cz > maxZ + reach) continue;
     // the line in the box's own frame
@@ -1101,8 +1120,10 @@ export function groundHeightAt(x, z, feetY) {
   if (feetY == null) {
     if (under < Infinity) h = under;
   } else if (stairHit) h = stair;
+  const cut = UNDER_CUTS.length ? underCut(x, z, feetY) : null;
   for (const w of WALKABLES) {
     if (w.under !== null && feetY != null && feetY < w.under) continue;
+    if (cut && w.topY > cut.levelY) continue;              // the building's floor overhead (or over the stair well)
     if (insideZone(w, x, z)) h = Math.max(h, w.topY);
   }
   if (_deckCount) {

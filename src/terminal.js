@@ -16,6 +16,8 @@ import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
 import { buildLounges } from './lounges.js';
+import { buildWayfinding } from './wayfinding.js';
+import { buildTerminalExtras } from './terminalextras.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -153,8 +155,16 @@ export function buildTerminal(o) {
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
 
   // ---- floor: polished terrazzo with darker bands; carpet in the gate lounges ----
-  box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
-  for (let z = -ZL + 6; z < ZL; z += 12) box(BX - AX, 0.012, 0.25, 0xb7b2a8, mid, FLOOR + 0.003, z);
+  if (o.floorHole) {                                   // an opening in the floor (the stairs down to the Lower Level, lowerlevel.js): [x0, x1, z0, z1]
+    const [hx0, hx1, hz0, hz1] = o.floorHole, fx0 = AX - 0.3, fx1 = BX + 0.3, fz0 = -ZL - 0.3, fz1 = ZL + 0.3;
+    box(fx1 - fx0, 0.3, hz0 - fz0, TERRAZZO, mid, 0.15, (fz0 + hz0) / 2); box(fx1 - fx0, 0.3, fz1 - hz1, TERRAZZO, mid, 0.15, (hz1 + fz1) / 2);
+    box(hx0 - fx0, 0.3, hz1 - hz0, TERRAZZO, (fx0 + hx0) / 2, 0.15, (hz0 + hz1) / 2); box(fx1 - hx1, 0.3, hz1 - hz0, TERRAZZO, (hx1 + fx1) / 2, 0.15, (hz0 + hz1) / 2);
+  } else box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
+  for (let z = -ZL + 6; z < ZL; z += 12) {
+    const fh = o.floorHole;
+    if (fh && z > fh[2] - 0.2 && z < fh[3] + 0.2) { box(fh[0] - AX, 0.012, 0.25, 0xb7b2a8, (AX + fh[0]) / 2, FLOOR + 0.003, z); box(BX - fh[1], 0.012, 0.25, 0xb7b2a8, (fh[1] + BX) / 2, FLOOR + 0.003, z); }
+    else box(BX - AX, 0.012, 0.25, 0xb7b2a8, mid, FLOOR + 0.003, z);
+  }
   box(0.4, 0.012, len, 0xa9a399, SX - 6, FLOOR + 0.003, 0);
   for (const gz of gatesZ) box(18, 0.02, 30, CARPET, AX + 10.5, FLOOR + 0.008, gz);
 
@@ -704,6 +714,8 @@ export function buildTerminal(o) {
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
   // ---- the lounge level over the concourse and the train playground (lounges.js) ----
   const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
+  // ---- the Ferrari Lounge (free) and the Sky Playground at the north end of the airside hall (terminalextras.js) ----
+  const extras = buildTerminalExtras({ group, detail, AX, SX, ZL, FLOOR, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
@@ -715,14 +727,20 @@ export function buildTerminal(o) {
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
-  avoid.push(...lounges.avoid);
+  avoid.push(...lounges.avoid, ...extras.avoid);
   if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
   for (const z of LANES) avoid.push([SX - 1.5, SX - 0.9, z - 1.2, z - 0.6]);
+  if (o.floorHole) { const [hx0, hx1, hz0, hz1] = o.floorHole; avoid.push([hx0 - 0.6, hx1 + 3.6, hz0 - 0.8, hz1 + 3.4]); }   // the stair well and lift down to the Lower Level
   if (o.claimAt) for (const iz of [62, 92, 122, 152]) avoid.push([SX + 6.6, SX + 8.4, iz - 0.9, iz + 0.9]);   // the baggage hoods on the ends of the check-in belts (baggage.js, at the hub that has the baggage system)
   const chairs = [];
   for (const [tx, tz] of tables) { avoid.push([tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3]); for (let a = 0; a < 4; a++) { const ca = a * Math.PI / 2; chairs.push({ x: tx + Math.cos(ca) * 0.85, z: tz + Math.sin(ca) * 0.85, yaw: Math.atan2(-Math.cos(ca), -Math.sin(ca)) }); } }
+  // ---- airport maps, direction signs, adverts, people to talk to, the hanging planes and the grand prix car (wayfinding.js) ----
+  // (after everything else is in blockers/avoid: it checks each spot against them and moves it until it is clear)
+  const way = buildWayfinding({ group, detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL, city, airportName: o.airportName, hubId: o.hubId, floorHole: o.floorHole, team,
+    satellite: !!o.extraDoors, blockers, avoid, spots, claims: spots.claim, lounges, stores: stores.length });
+  avoid.push(...way.avoid);
   const crowd = buildTerminalCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 7) * 31 + 5, AX, SX, BX, ZL, gatesZ, blockers, avoid, lanes: LANES, exitZ: EXIT_Z, entrances,
     islands: [62, 92, 122, 152], islandX: [SX + 8, BX - 7], islandCol, claim: spots.claim, chairs, gateBase: 0 });
 
@@ -737,11 +755,12 @@ export function buildTerminal(o) {
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
     crowd.update(dt, near, ctx);
-    if (near) lounges.update(dt);
+    if (near) { lounges.update(dt); extras.update(dt); }
+    if (near) way.update(dt, ctx && ctx.viewer);
   }
   return {
     stores,
-    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges, extras, way,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

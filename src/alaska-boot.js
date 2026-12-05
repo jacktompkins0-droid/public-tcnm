@@ -25,7 +25,9 @@ const SITE_HIDE = 3200;
 // people, and the wildlife. Their files are NOT in this branch, and asking for a file that is not there puts
 // an error in the console, so each is asked for only when switched on here. Set to true in the branch that has
 // src/alaska-towns.js / src/alaska-wildlife.js; nothing else needs to change.
-const BUILDOUT = { towns: true, wildlife: true };
+// cityTram: the Anchorage streetcar (src/alaska-tram.js).
+// bigPort: the working port of Whittier (src/alaska-bigport.js draws it, src/alaska-portops.js runs it).
+const BUILDOUT = { towns: true, wildlife: true, cityTram: true, bigPort: true };
 
 let host = null;
 let fx = null;          // the built region (null until first visit)
@@ -59,11 +61,16 @@ export function loadAlaskaRegion() {
     const { tracks } = rail;
     world.addTerrainTrack(tracks.lay.main);
     world.addTerrainTrack(tracks.lay.whittier);
+    // (the port of Whittier lays its yard, quay and barge tracks before any rail is drawn or the land is made)
+    let portMod = null, portLay = null;
+    if (BUILDOUT.bigPort) {
+      try { portMod = await import('./alaska-bigport.js'); portLay = portMod.layPortTracks(tracks, world); } catch (e) { console.error('[Alaska] the port tracks failed:', e); portLay = null; }
+    }
     for (const t of Object.values(tracks.lay)) root.add(track.buildTrackMeshes(t, { closed: false }));
     await breathe();
     // 2. towns (the build-out, when it is there), stations, ports, wildlife
     const env = { addBlocker: world.addBlocker, addWalkable: world.addWalkable };
-    const benv = { parent: root, tracks, ...env, groundTop: terrainMod.alaskaGroundTop, groundAt: terrainMod.alaskaMeshHeightAt };
+    const benv = { parent: root, tracks, ...env, groundTop: terrainMod.alaskaGroundTop, groundAt: terrainMod.alaskaMeshHeightAt, scene: host.scene, trains: host.trains };
     // (one of these failing must not take the railway down with it)
     const extra = async (on, file, fn) => {
       if (!on) return null;
@@ -71,16 +78,19 @@ export function loadAlaskaRegion() {
     };
     const towns = await extra(BUILDOUT.towns, './alaska-towns.js', 'buildAlaskaTowns');
     // where the towns build a depot and platform, the plain station of alaska-scenery.js is left out
-    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: (towns && towns.stations) || [] });
+    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: [...((towns && towns.stations) || []), ...(portLay ? ['whittier'] : [])], noStop: portLay ? [tracks.lay.whittier] : [] });
     await breathe();
-    const ports = portsMod.buildAlaskaPorts(root, tracks, env);
+    const ports = portsMod.buildAlaskaPorts(root, tracks, env, { bigWhittier: !!portLay });
+    let bigPort = null;
+    if (portLay) { try { bigPort = portMod.buildBigPort({ ...benv, ports, ops: rail.ops, host, lay: portLay, blockers: world.BLOCKERS }); } catch (e) { console.error('[Alaska] the port failed:', e); } }
     await breathe();
     const wildlife = await extra(BUILDOUT.wildlife, './alaska-wildlife.js', 'buildAlaskaWildlife');
+    const tram = await extra(BUILDOUT.cityTram, './alaska-tram.js', 'buildAlaskaTram');
     // 3. the land (tiles are built round the camera, a little each frame), the forest and the sea
-    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || [])] });
+    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || []), ...((bigPort && bigPort.sites) || [])] });
     root.add(terrain.extras);
     host.scene.add(root);
-    fx = { ...rail, root, scenery, ports, towns, wildlife, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
+    fx = { ...rail, root, scenery, ports, towns, wildlife, tram, bigPort, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
     shown = true;
     console.log(`[Alaska] region built in ${fx.buildMs} ms`);
     return fx;
@@ -118,10 +128,10 @@ export function tickAlaskaRegion(dt, x, z) {
   }
   if (fx.ports.seward.group.visible || fx.ports.whittier.group.visible) fx.ports.update(clock);
   // the build-out: towns hide themselves when far, animals move; windows and lamps follow the game's night
-  if (fx.towns || fx.wildlife) {
+  {
     _viewer.x = x; _viewer.z = z;
     const k = host.nightness ? host.nightness() : 0;
-    for (const b of [fx.towns, fx.wildlife]) {
+    for (const b of [fx.towns, fx.wildlife, fx.tram, fx.bigPort]) {
       if (!b) continue;
       if (b.update) b.update(dt, _viewer);
       if (b.setNight && Math.abs(k - (b.__night ?? -1)) > 0.004) { b.__night = k; b.setNight(k); }
@@ -134,6 +144,7 @@ const _viewer = { x: 0, z: 0 };
 const TELEPORTS = [
   { name: '🏔 Alaska Railroad', state: 'AK · Anchorage depot · ride the Denali Star', spot: 'anchorage', hello: 'Anchorage, Alaska. The Denali Star runs north to Fairbanks; freights work the ports at Seward and Whittier.' },
   { name: 'Seward (Alaska)', state: 'AK · the port on Resurrection Bay', spot: 'Seward dock', hello: 'Seward, Alaska. Ships swap freight cars with the railroad on the dock tracks.' },
+  { name: 'Whittier (Alaska)', state: 'AK · the working port: ships, the crane, the Canada rail barge', spot: 'Whittier dock', hello: 'Whittier, Alaska. Three berths, a crane, a yard and a shunter. Walk up to a schedule board, or press , (comma), to see what is due.' },
   { name: 'Denali Park (Alaska)', state: 'AK · under the great mountain', spot: 'denali', hello: 'Denali Park, Alaska. The mountain is to the west of the line.' },
   { name: 'Fairbanks (Alaska)', state: 'AK · the north end of the line', spot: 'fairbanks', hello: 'Fairbanks, Alaska. The end of the line: trains turn here.' },
 ];
@@ -176,7 +187,7 @@ export function getAlaskaOps() { return fx ? fx.ops : null; }
 
 // for tests and the console (window.TCNM.alaska)
 const api = {
-  get fx() { return fx; }, get loading() { return !!loading; }, get failed() { return failed; }, get shown() { return shown; },
+  get fx() { return fx; }, get port() { return fx && fx.bigPort; }, get loading() { return !!loading; }, get failed() { return failed; }, get shown() { return shown; },
   load: loadAlaskaRegion, goTo: goToAlaska, tick: tickAlaskaRegion, teleport: alaskaTeleport, items: alaskaTeleportItems, location: alaskaLocation,
 };
 export { api as alaskaRegion };
