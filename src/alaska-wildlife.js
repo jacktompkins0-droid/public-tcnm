@@ -22,134 +22,14 @@
 
 import * as THREE from 'three';
 import { mergeParts, mulberry32 } from './util.js';
+import { ANIMALS, ANIMAL_BODY as BODY } from './gfx/wildlifekit.js';
 import { ALASKA_SEA_Y, ALASKA_ORIGIN, alaskaForest, alaskaSnow } from './alaska.js';
 
 const BUILD_R = 800, SHOW_R = 700;
 const MAT = new THREE.MeshLambertMaterial({ vertexColors: true });      // smooth shaded (the shared PART_MAT is faceted)
 
-// ---------------------------------------------------------------- shapes
-const _v = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), _mid = new THREE.Vector3();
-// a tapered tube from a to b (radius ra at a, rb at b)
-function seg(a, b, ra, rb = ra, n = 6) {
-  _v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const L = Math.max(1e-4, _v.length()), g = new THREE.CylinderGeometry(rb, ra, L, n, 1);
-  _q.setFromUnitVectors(_up, _v.normalize());
-  return g.applyMatrix4(_m.compose(_mid.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), _q, _one));
-}
-// A ball of radius 1 with n sides and `rings` rings. (Not THREE.SphereGeometry: in the game that is given at least
-// 728 triangles however few are asked for, and an animal is twenty of them.)
-function unitSphere(n, rings) {
-  const pos = [], idx = [];
-  for (let j = 0; j <= rings; j++) { const v = j / rings * Math.PI; for (let i = 0; i <= n; i++) { const u = i / n * 2 * Math.PI; pos.push(-Math.cos(u) * Math.sin(v), Math.cos(v), Math.sin(u) * Math.sin(v)); } }
-  for (let j = 0; j < rings; j++) for (let i = 0; i < n; i++) {
-    const a = j * (n + 1) + i + 1, b = j * (n + 1) + i, c = (j + 1) * (n + 1) + i, d = (j + 1) * (n + 1) + i + 1;
-    if (j !== 0) idx.push(a, b, d);
-    if (j !== rings - 1) idx.push(b, c, d);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  return g;
-}
-// an ellipsoid at c; pitch tips its +z end down, roll tips its +x end up
-function ball(c, rx, ry = rx, rz = rx, pitch = 0, roll = 0, n = 10) {
-  const g = unitSphere(n, Math.max(4, n - 2)).scale(rx, ry, rz);
-  if (roll) g.rotateZ(roll);
-  if (pitch) g.rotateX(pitch);
-  return g.translate(c[0], c[1], c[2]);
-}
-
-// what each four-legged animal is made from. h: height of the back at the shoulder; len: the barrel; g: its radius
-const SPEC = {
-  moose: { h: 1.85, len: 2.0, g: 0.47, hump: 0.22, col: 0x33241a, leg: 0x6b5d50, legR: 0.062, neck: 0.75, rise: 0.45, neckR: 0.62, hl: 0.62, hr: 0.17, muzzle: 1.05, pitch: 0.55, ear: 0.13, tail: 0.05 },
-  bear: { h: 1.15, len: 1.6, g: 0.42, hump: 0.2, col: 0x49301d, leg: 0x38251a, legR: 0.1, neck: 0.3, rise: 0.05, neckR: 0.72, hl: 0.5, hr: 0.27, muzzle: 0.5, hoof: 0x2a1c14, pitch: 0.3, ear: 0.085, noseCol: 0x7a5c40, tail: 0.04 },
-  caribou: { h: 1.2, len: 1.45, g: 0.33, hump: 0.08, col: 0x6e5d4b, leg: 0x4e4236, legR: 0.045, neck: 0.6, rise: 0.55, neckR: 0.6, neckCol: 0xe4ddcc, hl: 0.42, hr: 0.12, muzzle: 0.8, pitch: 0.4, ear: 0.08, rump: 0xd8d0be, tail: 0.05 },
-  sheep: { h: 0.9, len: 1.1, g: 0.27, hump: 0.04, col: 0xeeeadd, leg: 0xe2dccb, legR: 0.04, neck: 0.27, rise: 0.5, neckR: 0.7, hl: 0.3, hr: 0.11, muzzle: 0.75, pitch: 0.5, ear: 0.06, tail: 0.04 },
-};
-
-// A four-legged animal facing +z, feet on y = 0. pose: 0 standing, 1 head down (grazing), 2 mid-stride.
-// Returns its parts and at(f, u, s): a point f metres forward of the middle of the head, u above it, s to the side.
-function quadruped(o, pose) {
-  const parts = [], add = (geo, color) => parts.push({ geo, color });
-  const { h, len, g } = o, yb = h - g * 0.95, zf = len * 0.36, zr = -len * 0.36;
-  add(ball([0, yb, 0], g * 0.92, g * 0.95, len * 0.5), o.col);                                               // the barrel
-  add(ball([0, yb + g * (0.12 + o.hump), zf * 0.85], g * 0.9, g * (1.02 + o.hump), len * 0.27), o.col);      // shoulders
-  add(ball([0, yb + g * 0.05, zr * 0.9], g * 0.9, g * 0.95, len * 0.26), o.rump || o.col);                   // haunches
-  add(ball([0, yb + g * 0.35, -len * 0.5 - o.tail * 0.5], o.tail, o.tail * 1.7, o.tail, -0.5), o.rump || o.col);
-  const top = yb - g * 0.1;
-  [[1, zf, 0], [-1, zf, 1], [1, zr, 1], [-1, zr, 0]].forEach(([sx, z, ph]) => {
-    const sw = pose === 2 ? (ph ? 0.17 : -0.17) * h : 0;                     // walking: the diagonal pairs swing together
-    const x = sx * g * 0.5, hip = [x, top, z], knee = [x * 0.94, top * 0.5, z + sw * 0.4 + (z > 0 ? 0.02 : -0.06) * h], foot = [x * 0.92, 0.07, z + sw];
-    add(seg(hip, knee, o.legR * 2.0, o.legR * 1.05), o.col);
-    add(seg(knee, foot, o.legR, o.legR * 0.82), o.leg);
-    add(seg(foot, [foot[0], 0, foot[2]], o.legR * 1.1, o.legR * 1.3, 6), o.hoof || 0x1c1815);
-    add(ball(knee, o.legR * 1.12, o.legR * 1.12, o.legR * 1.12, 0, 0, 6), o.col);                    // the joint, rounded
-  });
-  const nb = [0, yb + g * 0.45, zf + len * 0.1], down = pose === 1;
-  const hd = down ? [0, Math.max(o.hl * 0.45 + 0.08, nb[1] - o.neck * 1.5), nb[2] + o.neck * 0.8] : [0, nb[1] + o.neck * o.rise, nb[2] + o.neck * Math.sqrt(1 - o.rise * o.rise)];
-  add(seg(nb, hd, g * o.neckR, Math.min(g * o.neckR * 0.6, o.hr * 0.8), 8), o.neckCol || o.col);
-  const pitch = down ? 1.2 : o.pitch, F = [-Math.sin(pitch), Math.cos(pitch)], U = [Math.cos(pitch), Math.sin(pitch)];
-  const hc = [0, hd[1] + F[0] * o.hl * 0.3, hd[2] + F[1] * o.hl * 0.3];
-  const at = (f, u, s = 0) => [s, hc[1] + F[0] * f + U[0] * u, hc[2] + F[1] * f + U[1] * u];
-  add(ball(hc, o.hr * 0.85, o.hr, o.hl * 0.55, pitch), o.col);
-  add(ball(at(o.hl * 0.5, -o.hr * 0.12), o.hr * o.muzzle * 0.8, o.hr * o.muzzle * 0.78, o.hl * 0.3, pitch), o.noseCol || o.col);
-  add(ball(at(o.hl * 0.76, -o.hr * 0.1), o.hr * 0.3, o.hr * 0.26, o.hr * 0.2, pitch, 0, 6), 0x15110e);       // the nose
-  for (const sx of [-1, 1]) {
-    add(ball(at(-o.hl * 0.3, o.hr * 0.85, sx * o.hr * 0.8), o.ear * 0.45, o.ear, o.ear * 0.3, pitch - 0.4, sx * -0.5, 6), o.col);
-    add(ball(at(o.hl * 0.12, o.hr * 0.42, sx * o.hr * 0.72), 0.022, 0.022, 0.022, 0, 0, 5), 0x0c0a08);       // eyes
-  }
-  return { parts, at, pitch };
-}
-
-function moose(kind) {            // 0 a bull, 1 a cow browsing, 2 a cow walking
-  const q = quadruped(SPEC.moose, kind === 0 ? 0 : kind === 1 ? 1 : 2), add = (geo, color) => q.parts.push({ geo, color }), o = SPEC.moose;
-  add(seg(q.at(0.05, -0.16), q.at(0.0, -0.42), 0.06, 0.03, 6), o.col);                                         // the bell under the throat
-  if (kind === 0) for (const sx of [-1, 1]) {                                                                  // palmate antlers
-    const A = 0xcdbb98, root = q.at(-0.16, 0.16, sx * 0.09), out = q.at(-0.2, 0.3, sx * 0.42), palm = q.at(-0.26, 0.5, sx * 0.72);
-    add(seg(root, out, 0.035, 0.03, 6), A);
-    add(ball(palm, 0.33, 0.028, 0.2, q.pitch * 0.6, sx * 0.55), A);
-    for (let i = 0; i < 5; i++) { const f = -0.42 + i * 0.1, b = q.at(f, 0.56 + i * 0.012, sx * (0.82 + 0.03 * i)); add(seg(b, q.at(f + 0.03, 0.74 - Math.abs(i - 2) * 0.03, sx * (0.98 + 0.02 * i)), 0.022, 0.006, 5), A); }
-    add(seg(out, q.at(0.12, 0.34, sx * 0.5), 0.022, 0.006, 5), A);                                             // the brow tine
-  }
-  return q.parts;
-}
-function bear(kind) { return quadruped(SPEC.bear, kind ? 1 : 0).parts; }       // 0 looking about, 1 nose to the ground
-function caribou(kind) {          // 0 standing, 1 grazing, 2 walking
-  const q = quadruped(SPEC.caribou, kind), add = (geo, color) => q.parts.push({ geo, color }), A = 0xb9a686, big = kind === 0 ? 1 : 0.7;
-  for (const sx of [-1, 1]) {
-    const p = [[-0.1, 0.11, 0.05], [-0.3, 0.42, 0.2], [-0.34, 0.74, 0.32], [-0.12, 0.98, 0.3], [0.1, 1.06, 0.24]].map(([f, u, s]) => q.at(f * big, u * big, sx * s * big));
-    for (let i = 0; i < 4; i++) add(seg(p[i], p[i + 1], 0.024 - i * 0.004, 0.02 - i * 0.004, 5), A);
-    add(seg(p[1], q.at(0.2 * big, 0.3 * big, sx * 0.1 * big), 0.016, 0.006, 5), A);                           // the brow shovel, out over the nose
-    add(seg(p[2], q.at(-0.56 * big, 0.86 * big, sx * 0.36 * big), 0.014, 0.005, 5), A);
-    add(seg(p[3], q.at(-0.02 * big, 1.2 * big, sx * 0.4 * big), 0.012, 0.005, 5), A);
-  }
-  return q.parts;
-}
-function sheep(kind) {            // 0 a ram, full curl; 1 a ewe grazing, short horns
-  const q = quadruped(SPEC.sheep, kind), add = (geo, color) => q.parts.push({ geo, color }), H = 0xc2a268;
-  for (const sx of [-1, 1]) {
-    const N = kind === 0 ? 7 : 3, R = kind === 0 ? 0.15 : 0.1, pts = [];
-    for (let i = 0; i <= N; i++) { const t = i / N, a = -0.3 + t * (kind === 0 ? 4.6 : 1.6); pts.push(q.at(-0.1 - R * Math.sin(a), 0.07 + R * Math.cos(a) - R * 0.35, sx * (0.055 + 0.13 * t))); }
-    for (let i = 0; i < N; i++) add(seg(pts[i], pts[i + 1], 0.042 * (1 - i / N) + 0.01, 0.042 * (1 - (i + 1) / N) + 0.008, 6), H);
-  }
-  return q.parts;
-}
-function eagle() {                // gliding, wings spread 2.3 m, facing +z
-  const p = [], add = (geo, color) => p.push({ geo, color }), B = 0x2b2119, W = 0xf2f0e8;
-  add(ball([0, 0, 0], 0.1, 0.09, 0.3), B);
-  add(ball([0, 0.03, 0.33], 0.065, 0.062, 0.075), W);
-  add(seg([0, 0.025, 0.38], [0, -0.012, 0.47], 0.026, 0.007, 6), 0xe8b21c);
-  add(ball([0, 0.0, -0.42], 0.15, 0.012, 0.17), W);
-  for (const sx of [-1, 1]) {
-    add(ball([sx * 0.4, 0.03, 0.02], 0.36, 0.02, 0.2, 0, sx * 0.08), B);
-    add(ball([sx * 0.84, 0.075, -0.02], 0.27, 0.015, 0.17, 0, sx * 0.14), B);
-    for (let i = 0; i < 5; i++) add(seg([sx * 1.0, 0.1, 0.1 - i * 0.055], [sx * (1.17 - i * 0.012), 0.135, 0.07 - i * 0.07], 0.016, 0.005, 4), B);
-  }
-  return p;
-}
-const MAKE = { moose, bear, caribou, sheep, eagle };
-const BODY = { moose: [0.5, 1.35, 2.3], bear: [0.5, 1.1, 1.5], caribou: [0.38, 1.0, 1.6], sheep: [0.33, 0.75, 1.3] };   // half width, half length, height: its blocker
+// the animals' shapes are shared with the Durango & Silverton's (gfx/wildlifekit.js)
+const MAKE = { moose: ANIMALS.moose, bear: ANIMALS.bear, caribou: ANIMALS.caribou, sheep: ANIMALS.sheep, eagle: ANIMALS.eagle };
 
 // ---------------------------------------------------------------- the northern lights
 function auroraMesh() {

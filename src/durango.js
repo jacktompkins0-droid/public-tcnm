@@ -9,8 +9,12 @@ import { buildDsTowns } from './dstowns.js';
 import * as K from './gfx/oldwest.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { makeWaterMaterial, riverFlowMaterial, addRiverFlow } from './gfx/water.js';
-import { heightAt, meshHeightAt, addBlocker, addWalkable, resolveBlockers, addInterior, addTerrainHole } from './world.js';
+import { heightAt, meshHeightAt, addBlocker, addWalkable, resolveBlockers, addInterior, addTerrainHole, BLOCKERS, wayDist, dsMeadow, dsWetAt } from './world.js';
+import { buildDsWildlife } from './dswildlife.js';
+import { buildDsViews } from './dsviews.js';
+import { JACK_HOUSE } from './jackmansion.js';
 import { buildDsMineRide } from './dsmine.js';
+import { buildDsShops } from './dsshops.js';
 
 const CRUISE = 11.5;
 
@@ -409,7 +413,8 @@ function buildDurangoTown(scene, frame, ctx) {
   // the big hotel at the head of the avenue: red brick, white trim, three floors
   { const F = TF(0, 200 + 2, 0); footing(F, 18, 13); K.brickBlock(TS, F, { w: 18, d: 13, floors: 3, sign: 'HOTEL', shop: 'DINING ROOM · PARLOR', seed: 99, pal: { body: 0x9c3b30, trim: 0xf0ebe0, accent: 0x2f3a33 } }); }
   // houses on the back streets
-  [62, 90, 118, 146, 168].forEach((out, i) => { const F = TF(-30, out, 1); footing(F, 5.6, 7); K.cabin(TS, F, { w: 5.6, d: 7, kind: 'clap', pal: K.PALETTES[(i + 1) % K.PALETTES.length], seed: 70 + i, porch: true, h: 2.8 }); });
+  // (these stood at -30, with their porches on the rails, which run 25 m west of the avenue: now across the line from the town, facing it)
+  [62, 90, 118, 146, 168].forEach((out, i) => { const F = TF(-41, out, 1); footing(F, 5.6, 7); K.cabin(TS, F, { w: 5.6, d: 7, kind: 'clap', pal: K.PALETTES[(i + 1) % K.PALETTES.length], seed: 70 + i, porch: true, h: 2.8 }); });
   [64, 98, 174].forEach((out, i) => { const F = TF(40, out, -1); footing(F, 5.4, 6.6); K.cabin(TS, F, { w: 5.4, d: 6.6, kind: i % 2 ? 'batten' : 'clap', pal: K.PALETTES[(i + 4) % K.PALETTES.length], seed: 80 + i, porch: i !== 1, h: 2.8 }); });
   // street lamps, hitching rails, a wagon or two
   for (const out of [50, 86, 122, 158]) for (const a of [-6.4, 6.4]) { const p = at(a, out); K.lampPost(TS, K.Site.frame(p.x, heightAt(p.x, p.z), p.z, 0), 0, 0); }
@@ -796,6 +801,38 @@ export function startDurango(ctx) {
   for (const ts of townSites) towns.sites.push(ts);
   // the old mine at Silverton, and the little train you ride round it
   const mine = buildDsMineRide(scene, rail, { heightAt, meshHeightAt, addBlocker, addWalkable, addInterior, addTerrainHole });
+  // the clothing stores and train stores in both towns (dsshops.js); they sell through main.js's cart (ctx.shop)
+  const shopsFx = buildDsShops(scene, rail, { heightAt, meshHeightAt, addBlocker, addWalkable, addInterior, durango: townFrame, shop: ctx.shop });
+  const _viewer = new THREE.Vector3();
+  // the views (overlooks, aspen groves, wildflowers: dsviews.js) and the animals (dswildlife.js). Both ask the same
+  // questions of the land; `blocked` is every blocker in the mountains kept in a 16 m grid so the asking is cheap.
+  const land = (() => {
+    const CELL = 16, grid = new Map();
+    let seen = 0;
+    const sync = () => {
+      if (BLOCKERS.length < seen) { grid.clear(); seen = 0; }
+      for (; seen < BLOCKERS.length; seen++) {
+        const b = BLOCKERS[seen];
+        if (!(b.cx < -4200 && b.cx > -15000)) continue;
+        const R = Math.hypot(b.halfW, b.halfL), i0 = Math.floor((b.cx - R) / CELL), i1 = Math.floor((b.cx + R) / CELL), j0 = Math.floor((b.cz - R) / CELL), j1 = Math.floor((b.cz + R) / CELL);
+        if ((i1 - i0) * (j1 - j0) > 400) continue;                       // (nothing that big is a thing to walk round)
+        for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i * 8192 + j; let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(b); }
+      }
+    };
+    const blocked = (x, z, pad = 0) => {
+      sync();
+      const i0 = Math.floor((x - pad) / CELL), i1 = Math.floor((x + pad) / CELL), j0 = Math.floor((z - pad) / CELL), j1 = Math.floor((z + pad) / CELL);
+      for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+        const c = grid.get(i * 8192 + j);
+        if (c) for (const b of c) { const dx = x - b.cx, dz = z - b.cz, lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos; if (Math.abs(lx) < b.halfW + pad && Math.abs(lz) < b.halfL + pad) return true; }
+      }
+      return false;
+    };
+    return { heightAt, groundAt: meshHeightAt, addBlocker, addWalkable, wayDist, meadow: dsMeadow, wet: dsWetAt, blocked };
+  })();
+  const jackKeep = [{ x: JACK_HOUSE.x, z: JACK_HOUSE.z - 60, r: 470 }];      // Jack's Mansion, its station, railway and gardens
+  const viewsFx = buildDsViews(scene, rail, { ...land, toast, avoid: jackKeep });
+  const wildFx = buildDsWildlife({ ...land, parent: scene, rail, keepOut: [...jackKeep, ...viewsFx.keepOut] });
 
   const riverFx = river ? buildDsRiverFx(scene, river) : null;
   // a few people and a hiking trail at two of the halts, on the side away from the passing track
@@ -959,9 +996,10 @@ export function startDurango(ctx) {
     table: lay.main,
     ops,
     get driving() { return driving; },
-    update(dt) { const step = Math.min(dt, 0.1); ops.tick(step); runSpeeders(step); updateBoards(dt); town.update(dt); if (riverFx) riverFx.update(dt); towns.setNight(nightness()); mine.update(step); },
+    update(dt) { const step = Math.min(dt, 0.1); ops.tick(step); runSpeeders(step); updateBoards(dt); town.update(dt); if (riverFx) riverFx.update(dt); towns.setNight(nightness()); shopsFx.setNight(nightness()); mine.update(step); player.worldPos(_viewer); shopsFx.update(dt, _viewer); viewsFx.setNight(nightness()); viewsFx.update(dt, _viewer); wildFx.update(dt, _viewer); },
     mine,
     towns,
+    shops: shopsFx, views: viewsFx, wildlife: wildFx,
     speeders,
     // for tests: where each train is in its day
     state() { const o = { now: Math.round(ops.now), phase: ops.phase, yard: ops.yardBusy, units: ops.units.size }; for (const t of services()) o[t.id] = t.where; return o; },
@@ -996,6 +1034,8 @@ export function startDurango(ctx) {
       };
       const bus = town.scan(x, z);
       if (bus) keep(bus.d, bus);
+      { const sh = shopsFx.scan(x, z, ctx.shopLabels); if (sh) keep(sh.d, sh); }
+      { const v = viewsFx.scan(x, z); if (v) keep(v.d, v); }
       { const d = mine.near(x, z); if (d != null && d < 4.5 && ctx.boardRide) keep(d, { label: '⛏ Press E — ride the little train through the old mine', go: () => { ctx.boardRide(mine.ride); mine.depart(4); } }); }
       for (const b of boards) {
         const d = Math.hypot(b.x - x, b.z - z);

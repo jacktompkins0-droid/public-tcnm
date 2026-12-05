@@ -137,6 +137,14 @@ export function dsBand(x, z) {
   return smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x)) * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z)) * (1 - smoothstep(650, 1500, d));
 }
 export function carvingTracks() { return tracks; }
+// The meadows between the stands of the D&S forest: no pine is planted where this is under 0.36 (tileTrees goes by
+// it; dswildlife.js and dsviews.js stand their animals, aspens, flowers and overlooks by it). `lim` lower = further
+// in from the edge of the trees.
+export function dsMeadow(x, z, lim = 0.36) { return fbm(x * 0.006 + 2.2, z * 0.006, 2) < lim; }
+// how far the nearest graded way out in the open is (any railway or road), up to R; Infinity beyond
+export function wayDist(x, z, R = 60) { const n = tracks.length ? nearestTrack(x, z, R) : null; return n ? n.d : Infinity; }
+// in, or within `pad` of, the D&S river, its pool or its lake?
+export function dsWetAt(x, z, pad = 0) { return dsWet(x, z, pad); }
 
 // --- one spatial index for every track ------------------------------------------
 // Terrain is built from hundreds of thousands of height probes, and each probe
@@ -1460,7 +1468,7 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
       if (dsBand(x, z) <= 0.05) continue;
       const d = dsDistance(x, z);
       if (roll > (d < 320 ? 1 : d < 800 ? 0.5 : 0.24)) continue;
-      if (fbm(x * 0.006 + 2.2, z * 0.006, 2) < 0.36) continue;       // meadows between the stands
+      if (dsMeadow(x, z)) continue;                                  // meadows between the stands
       if (!siteClear(x, z)) continue;
       const h = heightAt(x, z);
       if (h > DS_TREELINE - 12 || slopeAt(x, z) > 1.25) continue;

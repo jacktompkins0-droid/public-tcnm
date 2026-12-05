@@ -119,6 +119,8 @@ Object.assign(LOOK, {
   cone: (c, a = 0xf4e1c1) => () => mesh([{ geo: CY(0.035, 0.004, 0.12, 16), color: 0xc98d4a, y: 0.06 }, { geo: new THREE.SphereGeometry(0.036, 16, 12), color: c, y: 0.13 }, { geo: new THREE.SphereGeometry(0.03, 14, 10), color: a, y: 0.18 }]),
   cup: (c, a = 0xffffff) => () => mesh([{ geo: CY(0.045, 0.035, 0.06, 18), color: a, y: 0.03 }, { geo: new THREE.SphereGeometry(0.04, 16, 10, 0, Math.PI * 2, 0, HALF), color: c, y: 0.058 }, { geo: B(0.012, 0.07, 0.004), color: 0xff6fb5, x: 0.02, y: 0.09, rz: -0.3 }]),
 });
+// another file's own kind of product (dsshops.js: the Durango & Silverton's model trains): add its look here
+export function addLook(name, make) { LOOK[name] = make; }
 // ------------------------------------------------------------------ the stores
 const F1 = [                                                       // the teams: real ones (the owner's choice) and the game's own
   ['Ferrari', 0xdc0000, 0xfff200], ['McLaren', 0xff8000, 0x17181b], ['Mercedes', 0xc8ccd0, 0x00a19b], ['Red Bull', 0x1e2a5a, 0xdb0a40], ['Williams', 0x005aff, 0xffffff],
