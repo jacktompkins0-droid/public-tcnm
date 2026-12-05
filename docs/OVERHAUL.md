@@ -3007,6 +3007,7 @@ sell show up properly on the shelves at home.
   Cab Flyer; all 7 special trains build; the agent slot with a stand-in `agentJob` and with `registerAgent`; no page
   errors. Pictures looked at: the app, all 7 trains (side by side in a plain scene), the beacon from a car, the waving
   passenger. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports; nothing solid was added).
+- **After merging main (with the real Secret Agent job):** the test reads its 5 levels (Training Day … The Glitch Vault) on the phone; 19 of 19 pass; overlap check clean.
 - **Not tested:** driving a whole timetable run or taxi fare by hand; the taxi shift outside Austin's roads (it uses the
   nearest road table, any road); how the passenger looks at the real kerb at night; the agent levels with the agent
   thread's real code (only a stand-in with the same hooks); a phone screen narrower than 440 px.

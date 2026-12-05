@@ -55,7 +55,10 @@ try {
   await page.click('#phone-content .ph-app[data-app="missions"]');
   await sleep(200);
   const txt = await M(() => document.getElementById('phone-content').innerText);
-  ok(/Pick a mission/.test(txt) && /Today's challenges/.test(txt) && /Goals/.test(txt) && /Secret agent/.test(txt) && /Coming soon/.test(txt), 'the app shows the missions, challenges, goals and the secret agent slot (coming soon)');
+  const realAgent = await M(() => !!(window.TCNM.agentJob && window.TCNM.agentJob.status));
+  ok(/Pick a mission/.test(txt) && /Today's challenges/.test(txt) && /Goals/.test(txt) && /Secret agent/.test(txt) && (realAgent ? /Level 1/.test(txt) : /Coming soon/.test(txt)),
+    'the app shows the missions, challenges, goals and the secret agent slot (' + (realAgent ? 'the real agent job\'s levels' : 'coming soon') + ')');
+  if (realAgent) console.log('     agent levels: ' + (txt.match(/Level \d[^\n]*/g) || []).join(' | '));
   await shot('missions-app');
   await M(() => window.__tcnm_closePhone());
 
@@ -201,6 +204,7 @@ try {
   {
     const r = await M(() => {
       const T = window.TCNM, B = T.missions; let started = null;
+      const real = T.agentJob;
       T.agentJob = { status: () => [1, 2, 3, 4, 5].map((n) => ({ level: n, code: 'OP' + n, place: 'Place ' + n, gadget: 'Gadget ' + n, reward: n * 50, train: n === 2 ? 'agent_shadowrunner' : null, open: n <= 2, done: n === 1, stars: n === 1 ? 2 : 0 })), start: (lv) => { started = lv; } };
       window.__tcnm_openApp('missions');
       const t = document.getElementById('phone-content').innerText;
@@ -211,7 +215,7 @@ try {
       const before = B.done;
       window.dispatchEvent(new CustomEvent('tcnm:agent', { detail: { level: 2, stars: 3, coins: 100, train: 'agent_shadowrunner' } }));
       const res = { shows: /Level 2: OP2/.test(t) && /⭐⭐ Level 1/.test(t), dis, locked, go, started, counted: B.done - before, active: !!B.active };
-      delete T.agentJob;
+      if (real) T.agentJob = real; else delete T.agentJob;
       return res;
     });
     ok(r.shows && r.dis === 3 && !r.locked && r.go && r.started === 2 && r.counted === 1 && !r.active, 'TCNM.agentJob levels show on the phone (3 locked), level 2 starts it, its tcnm:agent event finishes the mission ' + JSON.stringify(r));
