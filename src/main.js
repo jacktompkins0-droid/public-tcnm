@@ -188,6 +188,7 @@ import { startDurango } from './durango.js';
 import { buildDsRail, layDsTracks } from './dsrail.js';
 import { buildDsRiver } from './dsriver.js';
 import { setStoreHooks } from './storeextras.js';
+import { trainModel, jetModel } from './collectmodels.js';
 import { initSnapshot, pumpPictures, itemPicture, createInspector, WEAR, shirtPrintCanvas, capLogoCanvas, makePosterFlat } from './storeplay.js';
 import { chestDecalGeometry } from './gfx/human.js';
 import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES, PLAYER_SCALE } from './player.js';
@@ -3989,13 +3990,22 @@ const shopping = createShopping({
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
 applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
-setStoreHooks({ owns: ownsItem, toast });
+setStoreHooks({ owns: ownsItem, toast, trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); return d ? d.make() : null; } });   // (trainMake: the model layouts run the real trains, modelhall.js)
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
 const isWearable = (id) => !!(SHOP_ITEMS[id] && (WEAR[SHOP_ITEMS[id].look] || (SHOP_ITEMS[id].wear && SHIRTS[SHOP_ITEMS[id].wear])));   // (a COTA tee wears as its own print)
+// a bought model train or model jet is the real thing small on a shelf and when you look at it (collectmodels.js)
+const collectorModel = (x) => {
+  if (!x) return null;
+  try {
+    if (x.train) { const d = ROSTER.find((r) => r.id === x.train); return d ? trainModel(d.make()) : null; }
+    if (x.look === 'plane') return jetModel(x);
+  } catch (e) { return null; }
+  return null;
+};
 const inspector = createInspector({
   camera, scene, toast,
-  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : makeHeldItem(id); },
+  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : collectorModel(x) || makeHeldItem(id); },
   name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
   wearable: isWearable, wear: (id) => wearItem(id),
   onOpen: () => { if (player.heldMesh) player.heldMesh.visible = false; },
@@ -4006,7 +4016,7 @@ const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron',
 const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
 const displayFx = createDisplayRooms({
   scene, camera, toast,
-  make: (id) => { const x = SHOP_ITEMS[id], sp = ITEM_CATALOG[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : sp && sp.make ? sp.make() : null; },
+  make: (id) => { const x = SHOP_ITEMS[id], sp = ITEM_CATALOG[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : collectorModel(x) || (sp && sp.make ? sp.make() : null); },
   name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
   collect: (max) => {
     const out = takeFromBackpack(showable, max);

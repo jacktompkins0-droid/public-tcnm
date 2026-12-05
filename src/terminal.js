@@ -547,6 +547,7 @@ export function buildTerminal(o) {
   // ---- the model railroad shop: a walk-in room on the landside floor past the check-in islands ----
   // three 1/8-scale steam engines on plinths along the back wall, an N-scale layout table in the middle
   const MR = { x0: SX + 10, x1: SX + 34, z0: 176, z1: 198 };
+  let hall = null;
   {
     const { x0, x1, z0, z1 } = MR, xc = (x0 + x1) / 2, zc = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, H = 4.2, WALLC = 0x3a3d44;
     box(W, 0.02, D, 0x2c2c34, xc, FLOOR + 0.012, zc);                            // floor
@@ -562,7 +563,10 @@ export function buildTerminal(o) {
     }
     for (const x of [x0, dx0, dx1, x1]) box(0.15, 3.2, 0.15, CHROME, x, FLOOR + 1.6, z0);
     box(W, 1.0, 0.3, WALLC, xc, FLOOR + H - 0.5, z0);
-    sign(group, 'MODEL RAILROAD SHOP', '#1e1e26', '#f2c12e', 9, 0.8, xc, FLOOR + H - 0.5, z0 - 0.17, Math.PI, { lit: true, sub: '1/8 STEAM  ·  N-SCALE LAYOUT' });
+    // at the four mainland hubs a working model railway and model airport fill the room (modelhall.js, o.modelHall)
+    hall = o.modelHall ? o.modelHall(MR, { detail, block, FLOOR }) : null;
+    sign(group, hall ? hall.title : 'MODEL RAILROAD SHOP', '#1e1e26', '#f2c12e', 9, 0.8, xc, FLOOR + H - 0.5, z0 - 0.17, Math.PI, { lit: true, sub: hall ? hall.sub : '1/8 STEAM  ·  N-SCALE LAYOUT' });
+    if (hall) for (const sp of hall.spots) spots.amenities.push({ x: sp.x, z: sp.z, r: sp.r, kind: 'storeextra', label: sp.label, use: sp.use });
     lights.push({ geo: B(W - 2, 0.08, 0.08), color: 0xf2c12e, x: xc, y: FLOOR + H - 0.2, z: z1 - 0.3 });
     // 1/8-scale steam engines, front toward -x, each with its tender on a plinth
     const LOCO = [0xc8102e, 0x1a3a6a, 0x2e5a32];
@@ -586,8 +590,9 @@ export function buildTerminal(o) {
       box(2.2, 1.3, 1.2, 0x2a2a30, bx + 3.9, yP + 1.05, bz);                                           // tender
       for (const wx of [3.3, 4.5]) for (const s2 of [-1, 1]) P(CYL(0.25, 0.25, 0.1, 14), 0x1a1a1d, bx + wx, yP + 0.25, bz + s2 * 0.47, 0, Math.PI / 2);
     }
-    // the N-scale layout on its table
+    // the N-scale layout on its table (where the room has no working layouts)
     const tx = xc, tz = zc - 1.5;
+    if (!hall) {
     box(12, 0.85, 7, 0x4a3a28, tx, FLOOR + 0.425, tz); block(tx, tz, 6.1, 3.6, FLOOR + 1.0);          // wood table
     box(11.6, 0.1, 6.6, 0x2e5a32, tx, FLOOR + 0.9, tz);                                                // scenery base
     for (let k = 0; k < 4; k++) {                                                                       // four running lines with ties
@@ -602,7 +607,8 @@ export function buildTerminal(o) {
       box(0.9, 0.12, 0.7, 0x8a4a32, tx - 1.5 + b2 * 1.2, FLOOR + 1.51, tz + 2.5);
     }
     box(1.6, 0.03, 6.4, 0x4a90c8, tx + 2.4, FLOOR + 0.955, tz);                                       // river (under the line on a bridge)
-    spots.amenities.push({ x: xc, z: z0 + 1.8, kind: 'modellayout', label: '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
+    }
+    spots.amenities.push({ x: xc, z: z0 + 1.8, kind: 'modellayout', label: hall ? '🚂 Press E — say hello to the model shop keeper' : '🚂 Press E — model railroad shop (1/8 steam & N-scale layout)' });
   }
 
   // ---- the grand prix show car on a turning stand in the middle of the concourse ----
@@ -784,11 +790,12 @@ export function buildTerminal(o) {
     }
     crowd.update(dt, near, ctx);
     if (near) { lounges.update(dt); extras.update(dt); }
+    if (hall) hall.update(dt, near ? (ctx && ctx.viewer) || null : { x: 1e9, z: 1e9 });
     if (near) way.update(dt, ctx && ctx.viewer);
   }
   return {
     stores,
-    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges, extras, way,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges, extras, way, hall,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

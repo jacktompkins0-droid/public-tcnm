@@ -2931,3 +2931,50 @@ Michael chose five levels and to build it on Shadow Key, the existing spy island
 - **Known:** the Gadget Lab is dim inside (no lamp, to avoid an extra light in every shader; it has emissive ceiling
   panels); bad guys walk through the crates (only level 5's containers are solid); there is no getaway car or chase
   in a vehicle yet; the phone missions list is another thread's (it was told about `status()` and `tcnm:agent`).
+### Working model railways and model airports at the four mainland airports (5 Dec 2026)
+
+Asked for: the train and aeroplane shops at Austin, San Antonio, Telluride and Aspen had no layouts (only Galveston's
+Concourse B had them, PR 36). Give each airport its own working layout, each a bit different, and make what those shops
+sell show up properly on the shelves at home.
+
+- **Where:** the airside store wall at those four terminals is full (see the Le Mans store note), so the layouts went into
+  the landside MODEL RAILROAD SHOP room every terminal already had (terminal frame x SX+10..SX+34, z 176..198). Its old
+  N-scale table (boxes and flat bars) is gone at those four (kept at Galveston's Terminal A). The room is now
+  "MODEL TRAINS & PLANES": the railway table against the x0 wall, the airport table against the x1 wall (both
+  x 5.55 m by 15.3 m, z 177.3..192.6), a 12.6 m walk between, the 1/8 steam engines still along the back.
+- **Code:** `src/modelhall.js` (`buildModelHall(hubId, room, host)`, passed into `buildTerminal` as `o.modelHall` from
+  bigairports.js). A generic table builder (works facing either way), `railLayout(theme)` and `airLayout(theme)`, and the
+  eight themes. `storeextras.js` now exports its path, strip, texture and bake helpers and a `trainMake` hook (main.js
+  hands it the ROSTER), so **the trains on each layout are the real trains that airport's train shop sells**, at 1:48.
+  - Austin: Colorado River across the table under two through-truss bridges, the Capitol and downtown towers, a twisting
+    little circuit with the red tower, a grandstand and three F1 cars racing. Daylight + Tesla Car Train. Airport:
+    the river and skyline behind it, a hot-air balloon drifting, Capitol Air and Jack Air flying.
+  - San Antonio: brush country, a red flat-topped mesa with the tunnel, the Alamo front (real outline, at about 1:48),
+    the River Walk with three tour boats going round, umbrellas and cypresses, a windmill turning, longhorns. Desert
+    Runner + H-E-B Grocery Express. Airport: desert, mesas, a cargo apron with a freighter, the tall tower with its pod.
+  - Telluride: narrow gauge (On3 rails). The outer line climbs 20 cm onto a long curved timber trestle over a creek
+    at one end; a snowy peak with two tunnels at the other; Bridal Veil-style falls (moving water) down a rock bluff
+    with a power house on top; a mine headframe; a colourful Victorian town. Durango & Silverton + Galloping Goose.
+    Airport: the runway on top of a mesa 30 cm up with cliffs all round, a valley town and river below, mountains
+    behind; a turboprop and a regional jet take off over the edge.
+  - Aspen: deep snow, a gondola with ten cabins running up the mountain over three towers, two skiers coming down,
+    seven skaters on the pond, chalets, a church, a Christmas tree, snowmen. Aspen Ski Express + Glacier Express.
+    Airport: snowbanks, an FBO apron of private jets, two snowplows driving the road, mountains at both ends.
+  - E at the front of each table says what is running and which shop past security sells it.
+- **Home shelves:** `src/collectmodels.js`. A bought train (any `shop_trains_*` item, so Galveston's too) now stands on
+  a display shelf, and in the X look-at view, as the real train (engine and two cars) at HO 1:87 on a walnut plinth with
+  track; a model jet (any `look: 'plane'` item) is the real airliner at 1:200 in its airline's colours on a desk stand
+  (type chosen by airline name, the same type the layouts park). Store shelves and the item in your hand are unchanged.
+- **Tested (headless, swiftshader):** all four terminals build with no page errors; pictures of all eight layouts
+  (several angles each) and fixes from them (rivers were hidden under their banks; the waterfall cliff was a grey
+  block); trains, jets, balloon, boats, windmill, gondola, skaters, skiers, plows, race cars all move. Walked
+  (`AT.walkTo`, real collision) from the check-in hall into the room at Austin and Telluride to both tables and pressed
+  E on each. Home: 32 trains and jets from the four shops unpacked onto Jack's Collection shelves, all 32 placed,
+  pictured (unpack took 0.75 s to build the 32 models). `node dev/overlap-check.mjs`: 0 solids, 0 rails, 0 roads,
+  0 page errors.
+- **Cost:** a railway table is 170,000 to 225,000 triangles (most of it the real trains), an airport 42,000 to 71,000;
+  updating both is under 0.03 ms a frame. The layouts are drawn and moved only within 45 m of the room.
+- **Not tested / known:** frame rate on a real graphics card in the room; pictures at night; the X look-at view of a
+  train was not opened in a test (it uses the same model as the shelf); each X look-at of a train builds a fresh model and
+  does not free its geometry afterwards (small leak per look). The weather's falling snow shows inside the room
+  (as it did before). Galveston's Terminal A room still has the old N-scale table. The trains are full detail (not lod).
