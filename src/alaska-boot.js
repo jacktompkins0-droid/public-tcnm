@@ -25,7 +25,8 @@ const SITE_HIDE = 3200;
 // people, and the wildlife. Their files are NOT in this branch, and asking for a file that is not there puts
 // an error in the console, so each is asked for only when switched on here. Set to true in the branch that has
 // src/alaska-towns.js / src/alaska-wildlife.js; nothing else needs to change.
-const BUILDOUT = { towns: true, wildlife: true };
+// cityTram: the Anchorage streetcar (src/alaska-tram.js).
+const BUILDOUT = { towns: true, wildlife: true, cityTram: true };
 
 let host = null;
 let fx = null;          // the built region (null until first visit)
@@ -63,7 +64,7 @@ export function loadAlaskaRegion() {
     await breathe();
     // 2. towns (the build-out, when it is there), stations, ports, wildlife
     const env = { addBlocker: world.addBlocker, addWalkable: world.addWalkable };
-    const benv = { parent: root, tracks, ...env, groundTop: terrainMod.alaskaGroundTop, groundAt: terrainMod.alaskaMeshHeightAt };
+    const benv = { parent: root, tracks, ...env, groundTop: terrainMod.alaskaGroundTop, groundAt: terrainMod.alaskaMeshHeightAt, scene: host.scene, trains: host.trains };
     // (one of these failing must not take the railway down with it)
     const extra = async (on, file, fn) => {
       if (!on) return null;
@@ -76,11 +77,12 @@ export function loadAlaskaRegion() {
     const ports = portsMod.buildAlaskaPorts(root, tracks, env);
     await breathe();
     const wildlife = await extra(BUILDOUT.wildlife, './alaska-wildlife.js', 'buildAlaskaWildlife');
+    const tram = await extra(BUILDOUT.cityTram, './alaska-tram.js', 'buildAlaskaTram');
     // 3. the land (tiles are built round the camera, a little each frame), the forest and the sea
     const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || [])] });
     root.add(terrain.extras);
     host.scene.add(root);
-    fx = { ...rail, root, scenery, ports, towns, wildlife, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
+    fx = { ...rail, root, scenery, ports, towns, wildlife, tram, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
     shown = true;
     console.log(`[Alaska] region built in ${fx.buildMs} ms`);
     return fx;
@@ -118,10 +120,10 @@ export function tickAlaskaRegion(dt, x, z) {
   }
   if (fx.ports.seward.group.visible || fx.ports.whittier.group.visible) fx.ports.update(clock);
   // the build-out: towns hide themselves when far, animals move; windows and lamps follow the game's night
-  if (fx.towns || fx.wildlife) {
+  {
     _viewer.x = x; _viewer.z = z;
     const k = host.nightness ? host.nightness() : 0;
-    for (const b of [fx.towns, fx.wildlife]) {
+    for (const b of [fx.towns, fx.wildlife, fx.tram]) {
       if (!b) continue;
       if (b.update) b.update(dt, _viewer);
       if (b.setNight && Math.abs(k - (b.__night ?? -1)) > 0.004) { b.__night = k; b.setNight(k); }
