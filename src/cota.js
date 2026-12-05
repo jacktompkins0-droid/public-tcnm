@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
-import { PTS, at as A, trackY, yawAlong } from './cotalayout.js';
+import { PTS, at as A, trackY, yawAlong, shift } from './cotalayout.js';
 import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
 import { buildCircuitExtras } from './cotacircuit.js';
 import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBaker, makeOf } from './shop.js';
@@ -22,6 +22,8 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
 const YAW = yawAlong(), YAW_N = [Math.cos(YAW), -Math.sin(YAW)];      // YAW_N: the +n direction (into the circuit)
 const LAPS = 6;
+// the end of the COTA rail line (main.js builds the line to it from the Utah main), where it was first drawn, moved with the circuit
+const STATION = (() => { const [x, z] = shift(9492, -720); return { x, y: 18, z }; })();
 
 function mesh(parts, mat = PART_MAT) { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
 
@@ -535,11 +537,11 @@ export function buildCota(scene) {
       screenT -= dt;
       if (screenT <= 0) { screenT = 1; drawScreen(); }
     },
-    center: { x: 10000, z: -2100 },
+    center: (() => { const [x, z] = shift(10000, -2100); return { x, z }; })(),
     spawn: (() => { const [x, z] = A(300, -160); return { x, z }; })(),
-    station: { x: 9492, y: 18, z: -720 },
+    station: STATION,
     marker: (() => { const [x, z] = A(300, -160); return { name: 'Circuit of the Americas', x, z }; })(),
     mapPts,
-    places: [{ x: 10000, z: -2100 }, { x: 9000, z: -1600 }, { x: 11200, z: -1800 }, (() => { const [x, z] = A(-240, 76); return { x, z }; })()],
+    places: [[10000, -2100], [9000, -1600], [11200, -1800]].map(([x0, z0]) => { const [x, z] = shift(x0, z0); return { x, z }; }).concat([ (() => { const [x, z] = A(-240, 76); return { x, z }; })()]),
   };
 }
