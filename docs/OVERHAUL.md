@@ -2820,3 +2820,25 @@ feel better". New file `src/cotagarages.js` (called from `cotapaddock.js`, which
   walking people or the drivers (they pass through it).
 - **Known:** the merged people are the low-poly crowd style, so up close they are plain; the garages are wide (43.6 m
   each, 11 teams over 480 m), so the bays have open floor between them.
+## More display shelves, more to buy, posters on the walls (5 Dec 2026)
+
+Michael: "please make there be more display shelfs as well as more thing to buy", then "posters and painting go in houses".
+
+- **More shelves** (`displayroom.js` rooms; new runs go on the END of each room's list, so what is already on show keeps its place):
+  Jack's Collection gets a third island running north-south between the west wall and the two islands (x HX-47.7,
+  z HZ+18..30) and a low two-row cabinet under the north glass (x HX-49.8..-34.8, kept low for the helipad view): 326 →
+  412 m of shelf. The Sky Mansion gets a second wall unit on the theater's south wall (x CX+13..23.5, z CZ-8.84, east of
+  the lounge's side sofa): 62 → 110 m. Aspen Lodge gets an 18 m unit along the loft's west glass (x CX-25.8, z CZ-28..-10):
+  56 → 124 m. Apartment 44 is too small for more.
+- **Posters and paintings hang on the walls**: `wallRun({ x, y, z, yaw, len, h })` bands passed as `walls` to
+  `addDisplayRoom`; `api.hangs(id)` (main.js: look `poster` or `painting`, or `hang: true` on the item; or a model with
+  `userData.poster` / `userData.hang`) sends a thing to the walls, centred in its band at real size; when the walls are
+  full it goes on a shelf. Jack's: a white gallery wall inside the east glass south of the door (two rows, 7.4 m) and high
+  on the west wall each side of the room's name. Sky Mansion: two rows above both units. Aspen: a cream board on top of
+  each unit (the walls are glass). Apartment 44: one row over the shelves. X / E reach posters up to 3.8 m above you.
+- **More to buy** (`shopmore.js`, so it shows up in the stores, the backpack and the shelves like the rest): F1 STORE adds
+  all eleven 2026 teams' cars at 1:18, the Aston Martin safety car and Mercedes-AMG medical car (1:18), an F1 steering
+  wheel replica and a pit board (two new looks, `f1wheel` and `pitboard`); LE MANS DIECAST adds BMW M Hybrid V8, Lamborghini
+  SC63, Audi R10 TDI, Peugeot 908, Ford GT and Porsche 911 GT1-98 (so the Le Mans car stores in the terminals have them
+  too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
+  Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
