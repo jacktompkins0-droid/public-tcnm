@@ -443,7 +443,17 @@ export function buildTerminal(o) {
   });
   // the stores with a cart and a checkout (shop.js), along the same wall north of the old shops: o.stores, 16 m each
   // (o.buildStore is shop.js's builder, handed in because shop.js already imports this file)
-  const stores = (o.stores || []).map((def, k) => o.buildStore(def, { x0: SX - 5.7, x1: SX - 0.15, z0: 94 + k * 17, z1: 110 + k * 17 }, { group, P, box, block, lights, ceil, glass }));
+  const airStores = (o.stores || []).map((def, k) => o.buildStore(def, { x0: SX - 5.7, x1: SX - 0.15, z0: 94 + k * 17, z1: 110 + k * 17 }, { group, P, box, block, lights, ceil, glass }));
+  // stores in the landside hall against the glass front, o.landStores = [{ def, bay(BX), front(def, bay, host, BX) }]
+  // (LE MANS 24 · CAR STORE, lemansstores.js: z -140..-116, between the south doors and the roof columns)
+  const landAvoid = [], landBays = [];
+  const landStores = (o.landStores || []).map(({ def, bay, front }) => {
+    const b = bay(BX), st = o.buildStore(def, b, { group, P, box, block, lights, ceil, glass });
+    landAvoid.push([b.x0 - 0.3, b.x1, b.z0 - 0.3, b.z1 + 0.3]); landBays.push({ ...b, name: def.name });
+    if (front) front(def, b, { detail, box, block, avoid: landAvoid, spots, FLOOR }, BX);
+    return st;
+  });
+  const stores = [...airStores, ...landStores];
   // food court: counters along the wall with lit menus, tables and chairs in front
   [['TACOS', 0xe8432f], ['PIZZA', 0x2e7d46], ['BURGERS', 0xd9811a], ['COFFEE', 0x6b4a2c]].forEach(([n, c], k) => {
     const zc = -30 - k * 7;
@@ -745,7 +755,8 @@ export function buildTerminal(o) {
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
   avoid.push(...lounges.avoid, ...extras.avoid);
-  if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
+  if (airStores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * airStores.length - 1]);
+  avoid.push(...landAvoid);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
   for (const z of LANES) avoid.push([SX - 1.5, SX - 0.9, z - 1.2, z - 0.6]);
@@ -756,7 +767,7 @@ export function buildTerminal(o) {
   // ---- airport maps, direction signs, adverts, people to talk to, the hanging planes and the grand prix car (wayfinding.js) ----
   // (after everything else is in blockers/avoid: it checks each spot against them and moves it until it is clear)
   const way = buildWayfinding({ group, detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL, city, airportName: o.airportName, hubId: o.hubId, floorHole: o.floorHole, team,
-    satellite: !!o.extraDoors, blockers, avoid, spots, claims: spots.claim, lounges, stores: stores.length });
+    satellite: !!o.extraDoors, blockers, avoid, spots, claims: spots.claim, lounges, stores: airStores.length, landBays });
   avoid.push(...way.avoid);
   const crowd = buildTerminalCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 7) * 31 + 5, AX, SX, BX, ZL, gatesZ, blockers, avoid, lanes: LANES, exitZ: EXIT_Z, entrances,
     islands: [62, 92, 122, 152], islandX: [SX + 8, BX - 7], islandCol, claim: spots.claim, chairs, gateBase: 0 });

@@ -33,6 +33,7 @@ import { addLamp } from './gfx/nightlights.js';
 import { TEAMS } from './cotarace.js';
 import { extendShop, SHOP_ITEMS, COTA_STORES } from './shop.js';
 import { allLoungeAccess, accessWords } from './loungepass.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
 
 // ---------------------------------------------------------------- where it stands
 export const FS = { x0: 1923, x1: 1987, z0: 671, z1: 713 };          // the whole block, sidewalk to sidewalk (austin.js KEEP)
@@ -599,6 +600,15 @@ export function buildFourSeasons(scene) {
       L.box(1.3, 0.05, 1.3, C.marbleDk, 1961.3, y + 0.04, 696.4);
       addBlocker(1959.6, az0 + 0.45, 0, 0.6, 0.3, y + 1.0, y - 0.2); addBlocker(1961.3, 696.4, 0, 0.72, 0.7, y + 2.1, y - 0.2);
     }
+    // display shelves (displayroom.js) on the corridor wall between the kitchen and the front door: E at the stand by the
+    // sofa puts everything you have bought on show here
+    { const sx = 1951.6, sz = az0 + 0.18, sw = 3.5;
+      const slots = shelfUnit(L.parts, L.glow, { x: sx, z: sz, y, yaw: 0, width: sw, rows: [0.32, 0.82, 1.32, 1.82], height: 2.35,
+        colors: { frame: C.walnut, shelf: C.white, back: C.cream, glow: 0xffe6b0 } });
+      addBlocker(sx, sz + 0.25, 0, sw / 2, 0.2, y + 2.35, y - 0.2); fp('display shelves', sx - sw / 2, sz, sx + sw / 2, sz + 0.45, 16);
+      const kiosk = { x: 1955.5, z: 699.6, y, yaw: 0 };
+      kioskParts(L.parts, L.glow, kiosk, { body: C.walnut, top: C.red, glow: 0xffe6b0 }); addBlocker(kiosk.x, kiosk.z, 0, 0.4, 0.3, y + 1.1, y - 0.2); fp('display stand', kiosk.x - 0.4, kiosk.z - 0.3, kiosk.x + 0.4, kiosk.z + 0.3, 16);
+      addDisplayRoom({ id: 'fourseasons_apt44', name: 'Apartment 44', slots: fillOrder(slots), kiosk, center: { x: 1955, z: 698.6 }, radius: 7 }); }
     L.ceil.push({ geo: B(ax1 - ax0 - 0.3, 0.03, az1 - az0 - 0.3), color: 0xfbf7ee, x: (ax0 + ax1) / 2, y: y + CEIL - 0.05, z: (az0 + az1) / 2 });
     addLamp(1952, y + 2.9, 699, { floor: y }); addLamp(1960, y + 2.9, 700, { floor: y });
     amenities.push({ x: 1950.6, z: 701.3, y, r: 1.6, label: '📺 Press E — watch the race on TV', use: () => say(tvWords(), 7000) });

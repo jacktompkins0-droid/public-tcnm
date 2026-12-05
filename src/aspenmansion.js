@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
 import { heightAt, addWalkable, addBlocker, ASPEN_PEAK } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -236,6 +237,18 @@ export function buildAspenMansion(scene) {
   buildSlotTrack(CX + 13, CZ - 13);
   buildModelTrain(CX - 13, CZ - 13);
   nameSign('GAME LOFT', CX, RY - 0.8, Z0 + 0.3, 9, 1.5);
+  // display shelves (displayroom.js) along the loft's north glass, between the bowling lanes and the arcade row:
+  // E at the stand puts everything you have bought on show
+  {
+    const parts = [], glow = [], sx = CX - 5, sz = Z0 + 0.2, sw = 14;
+    const slots = shelfUnit(parts, glow, { x: sx, z: sz, y: FY2, yaw: 0, width: sw, rows: [0.32, 0.82, 1.32, 1.82], height: 2.35,
+      colors: { frame: TIMBER_D, shelf: LOGW, back: CREAM, glow: WARM } });
+    addBlocker(sx, sz + 0.25, 0, sw / 2, 0.2, FY2 + 2.35, FY2 - 0.2);
+    const kiosk = { x: CX + 4, z: Z0 + 2.6, y: FY2, yaw: 0 };
+    kioskParts(parts, glow, kiosk, { body: TIMBER, top: TIMBER_D, glow: WARM }); addBlocker(kiosk.x, kiosk.z, 0, 0.4, 0.3, FY2 + 1.1, FY2 - 0.2);
+    M(parts); G(glow);
+    addDisplayRoom({ id: 'aspen_lodge', name: "Jack's Lodge", slots: fillOrder(slots), kiosk, center: { x: sx + 2, z: sz + 3 }, radius: 11 });
+  }
 
   // =========================================================================
   // 6. THE GONDOLA (valley station near town → lodge terrace)
