@@ -4,6 +4,7 @@
 //   💼 Work       straight into the Airport app's Work tab
 //   🗺️ Maps       a map of the world: search or tap a place and teleport there (phonemaps.js)
 //   🚆 Trains     train times: every line's next stops, the Durango & Silverton, Alaska (phonetrains.js)
+//   🎵 Music      TCNM Railway's own racing themes and piano pieces, made live with WebAudio (phonemusic.js)
 //   📦 Orders     the Four Seasons concierge: order a Paddock Pass or COTA things, delivered to the hotel mail room
 // window.__tcnm_openApp('airport' | 'pay' | 'work' | 'orders') opens one from elsewhere.
 //
@@ -17,6 +18,7 @@ import { toast } from './hud.js';
 import { APPLE_SVG } from './applepay.js';
 import { buildMapsApp } from './phonemaps.js';
 import { buildTrainsApp } from './phonetrains.js';
+import { buildMusicApp } from './phonemusic.js';
 
 // apps that live in their own files: { id, name, icon, bg, title, paint(content, repaint), close?(), live? }
 // (live: repainted every 5 s while open). Added in initPhone; a new one is one entry there.
@@ -276,7 +278,7 @@ function ensurePhone() {
 }
 
 export function initPhone() {
-  for (const x of [buildMapsApp({ close: () => closePhone(), toast }), buildTrainsApp({ toast })]) { EXTRA.set(x.id, x); APPS.push(x); }
+  for (const x of [buildMapsApp({ close: () => closePhone(), toast }), buildTrainsApp({ toast }), buildMusicApp()]) { EXTRA.set(x.id, x); APPS.push(x); }
   ensurePhone();
   window.__tcnm_togglePhone = togglePhone;
   window.__tcnm_closePhone = closePhone;
