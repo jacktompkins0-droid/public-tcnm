@@ -4,7 +4,8 @@
 // checkout, the backpack and the wardrobe like the other stores' things.
 //
 //   F1 STORE            official Formula 1 things with the F1 logo: logo tees and a hoodie (worn when you put them on), caps,
-//                       a beanie, a 1:18 car, the trophy, a mug, a flag
+//                       a beanie, a 1:18 car, the trophy, a mug, a flag; every 2026 team's car at 1:18, the safety and
+//                       medical cars, a steering wheel replica and a pit board (Dec 2026)
 //   FRESH MARKET        fruit, vegetables, bread, dairy, juice
 //   LE MANS DIECAST     1:18 models of Le Mans 24 Hours cars, from the Jaguar D-Type to the Ferrari 499P
 //   TEXAS DIECAST       Texas Highway Patrol, pickups, a METRO bus, an H-E-B truck, a Texas & Pacific steam engine,
@@ -18,6 +19,7 @@ import { extendShop, shopMesh, HUB_STORES } from './shop.js';
 import { buildRoadCar } from './gfx/roadcar.js';
 import { animalParts, ANIMALS, lowBall } from './gfx/animals.js';
 import { teeCanvas, canvasTex } from './gfx/shopart.js';
+import { TEAMS } from './cotarace.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -82,6 +84,23 @@ const LOOKS = {
   socks: (c, a = WHT) => () => shopMesh([-1, 1].flatMap((s) => [{ geo: B(0.07, 0.2, 0.025), color: c, x: s * 0.045, y: 0.14 }, { geo: B(0.07, 0.06, 0.1), color: c, x: s * 0.045, y: 0.03, z: 0.04 }, { geo: B(0.072, 0.03, 0.027), color: a, x: s * 0.045, y: 0.23 }])),
   shades: (c = BLK, a = 0x2b2f36) => () => shopMesh([...[-1, 1].map((s) => ({ geo: CY(0.026, 0.026, 0.006, 16), color: a, x: s * 0.034, y: 0.04, rx: HALF })), { geo: B(0.02, 0.006, 0.006), color: c, y: 0.05 },
     ...[-1, 1].map((s) => ({ geo: B(0.005, 0.006, 0.13), color: c, x: s * 0.062, y: 0.05, z: -0.065 })), { geo: B(0.15, 0.03, 0.14), color: 0xf4f2ee, y: 0.012, z: -0.04 }]),
+  // an F1 steering wheel replica on a little stand: the carbon body, two grips, the screen, coloured buttons and rotaries
+  f1wheel: (c = 0x1d2024, a = F1RED) => () => {
+    const y = 0.15, P = [{ geo: B(0.14, 0.012, 0.09), color: BLK, y: 0.006 }, { geo: CY(0.008, 0.008, 0.08, 8), color: 0x9aa1aa, y: 0.05, z: -0.01 },
+      { geo: B(0.2, 0.11, 0.035), color: c, y }, { geo: B(0.12, 0.035, 0.036), color: c, y: y - 0.065 }];
+    for (const s of [-1, 1]) P.push({ geo: B(0.045, 0.14, 0.05), color: BLK, x: s * 0.12, y: y - 0.01 }, { geo: B(0.05, 0.08, 0.008), color: 0x3a3d42, x: s * 0.07, y, z: -0.024 });
+    P.push({ geo: B(0.09, 0.045, 0.004), color: 0x2b6fd6, y: y + 0.025, z: 0.019 }, { geo: B(0.1, 0.008, 0.004), color: a, y: y + 0.053, z: 0.019 });
+    [[-0.07, 0.03, a], [0.07, 0.03, 0xf2c12e], [-0.07, -0.01, 0x1f78d1], [0.07, -0.01, 0x2e9e4f], [-0.03, -0.035, WHT], [0.03, -0.035, 0xf28c1e]].forEach(([x, dy, col]) => P.push({ geo: CY(0.009, 0.009, 0.008, 12), color: col, x, y: y + dy, z: 0.02, rx: HALF }));
+    for (const x of [-0.035, 0.035]) P.push({ geo: CY(0.012, 0.012, 0.012, 14), color: 0xc8ccd0, x, y: y - 0.025, z: 0.022, rx: HALF });
+    return shopMesh(P);
+  },
+  // a pit board on its stand: a black board with yellow number strips, as held over the pit wall
+  pitboard: (c = BLK, a = 0xf2c12e) => () => {
+    const P = [{ geo: B(0.2, 0.014, 0.1), color: BLK, y: 0.007 }, { geo: CY(0.008, 0.008, 0.2, 8), color: 0x9aa1aa, y: 0.1 }, { geo: B(0.3, 0.38, 0.016), color: c, y: 0.39 }, { geo: B(0.32, 0.4, 0.012), color: 0x9aa1aa, y: 0.39, z: -0.006 }];
+    [0.52, 0.44, 0.36, 0.28].forEach((yy, i) => P.push({ geo: B(i === 1 ? 0.12 : 0.24, 0.055, 0.02), color: i === 0 ? WHT : a, x: i === 1 ? -0.06 : 0, y: yy }));
+    P.push({ geo: B(0.08, 0.055, 0.02), color: 0xc8102e, x: 0.08, y: 0.44 });
+    return shopMesh(P);
+  },
   shuttle: (c = WHT, a = BLK) => () => {                       // the Space Shuttle orbiter, 1:200
     const P = [{ geo: CY(0.024, 0.024, 0.16, 16), color: c, y: 0.04, z: -0.01, rx: HALF }, { geo: CY(0.0, 0.024, 0.05, 16), color: a, y: 0.04, z: 0.095, rx: HALF },
       { geo: B(0.13, 0.008, 0.09), color: c, y: 0.022, z: -0.045 }, { geo: B(0.07, 0.008, 0.06), color: a, y: 0.021, z: -0.05 }, { geo: B(0.006, 0.07, 0.045), color: c, y: 0.085, z: -0.07 }];
@@ -111,6 +130,11 @@ export const SHOP_STREET = {
       it('F1 Beanie', '🧶', 15, 'beanie', BLK, F1RED), it('F1 Show Car 1:18', '🏎️', 60, 'f1', BLK, F1RED, { o: { style: 1, number: 1, helmet: F1RED }, sub: 'Formula 1 show car · 1:18' }),
       it('F1 World Champion Trophy Replica', '🏆', 70, 'trophy', 0xc9ced4, BLK), it('F1 Logo Mug', '☕', 10, 'mug', BLK, F1RED), it('F1 Water Bottle', '💧', 12, 'bottle', F1RED, WHT),
       it('F1 Logo Flag', '🏁', 12, 'flag', BLK, F1RED), it('F1 Backpack', '🎒', 35, 'bag', BLK, F1RED), it('F1 Umbrella', '☂️', 20, 'umbrella', F1RED, BLK),
+      // (added Dec 2026: more to collect) every 2026 team's car at 1:18, the safety and medical cars, a steering wheel, a pit board
+      ...TEAMS.map((t) => it(`${t.name} ${t.car} 1:18 Model`, '🏎️', 55, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet, size: 14 / 18 }, sub: `Formula 1 2026 · ${t.name} · 1:18` })),
+      roadModel('F1 Safety Car 1:18 · Aston Martin', 45, 'super', 0x00594f, 0xcedc00, 1 / 18, { stripe: 0xcedc00 }, 'Official F1 Safety Car'),
+      roadModel('F1 Medical Car 1:18 · Mercedes-AMG', 40, 'suv', 0xc8ccd0, 0xd40000, 1 / 18, { stripe: 0xd40000 }, 'Official F1 Medical Car'),
+      it('F1 Steering Wheel Replica', '🎮', 90, 'f1wheel', 0x1d2024, F1RED, { sub: 'Formula 1 · full size, on a stand' }), it('F1 Pit Board', '🪧', 20, 'pitboard', BLK, 0xf2c12e, { sub: 'Formula 1 · pit wall board' }),
     ] },
   fresh: { id: 'freshmarket', name: 'FRESH MARKET', col: 0x2e7d46, fg: '#ffffff', clerk: 0x2e7d46,
     blurb: 'Fresh fruit, vegetables, bread and cold drinks for the trip.',
@@ -131,6 +155,9 @@ export const SHOP_STREET = {
       lemans('Cadillac V-Series.R', 2, 'Hypercar', 'hypercar', BLK, 0xf2c12e), lemans('Peugeot 9X8', 93, 'Hypercar', 'hypercar', 0x3a3d42, 0xb6e000), lemans('Corvette C8.R', 3, 'GT class winner', 'super', 0xf2c400, BLK),
       lemans('Porsche 917K Gulf', 20, '1970–71', 'super', 0x8fc3e8, 0xf47c20), lemans('Mazda 787B', 55, '1991 winner', 'hypercar', 0xf47c20, 0x2e9e4f), lemans('Ford GT40 Mk II', 2, '1966 winner', 'super', BLK, 0xc8ccd0),
       lemans('Jaguar D-Type', 6, '1955 winner', 'roadster', 0x0f4d32, WHT),
+      lemans('BMW M Hybrid V8', 20, 'Hypercar', 'hypercar', WHT, 0x1c69d4, 0xd4141e), lemans('Lamborghini SC63', 63, 'Hypercar', 'hypercar', 0x8cc63f, BLK),
+      lemans('Audi R10 TDI', 8, '2006 winner', 'hypercar', 0xc8ccd0, 0xd4141e, BLK), lemans('Peugeot 908 HDi FAP', 9, '2009 winner', 'hypercar', 0x3a3d42, WHT),
+      lemans('Ford GT', 68, '2016 GT class winner', 'super', 0x1c3d82, WHT), lemans('Porsche 911 GT1-98', 26, '1998 winner', 'super', WHT, 0xd4141e),
     ] },
   texas: { id: 'texasdiecast', name: 'TEXAS DIECAST', col: 0xbf0a30, fg: '#ffffff', clerk: 0x002868,
     blurb: 'Texas on wheels (and wings and rails): patrol cars, pickups, a METRO bus, a steam engine and the Space Shuttle.',
@@ -141,10 +168,14 @@ export const SHOP_STREET = {
       roadModel('Houston Fire Engine 1:50', 35, 'truck', 0xc8102e, WHT, 1 / 50, { stripe: 0xf4f4f4 }, 'Houston Fire Department'), roadModel('Galveston Beach Patrol SUV 1:24', 28, 'suv', WHT, 0xf2c12e, 1 / 24, { stripe: 0x1f78d1 }, 'Galveston Island Beach Patrol'),
       it('Texas & Pacific No. 610 HO Model', '🚂', 60, 'loco', 0x23262a, BLK, { sub: 'Texas steam · 2-10-4 · HO scale' }), it('Texas Eagle HO Model', '🚆', 50, 'loco', 0x1c3d82, 0xc8ccd0, { sub: 'Amtrak Texas Eagle · HO scale' }),
       it('Southwest Airlines 737 1:200', '✈️', 25, 'plane', 0x304cb2, 0xf9b612, { sub: 'Southwest · Dallas Love Field' }), it('Space Shuttle 1:200', '🚀', 40, 'shuttle', WHT, BLK, { sub: 'Johnson Space Center · Houston' }),
+      roadModel('Tesla Cybertruck 1:24', 35, 'angular', 0xc0c4c8, null, 1 / 24, {}, 'Built in Austin · Giga Texas'), roadModel('Tesla Cybercab 1:24', 30, 'cybercab', 0xc0c4c8, null, 1 / 24, {}, 'The Austin robotaxi'),
+      roadModel('Tesla Model Y 1:24', 28, 'electric', WHT, null, 1 / 24, {}, 'Made at Giga Texas'), roadModel('Texas School Bus 1:50', 25, 'bus', 0xf2b800, BLK, 1 / 50, { stripe: BLK }, 'Yellow school bus'),
+      roadModel('Dallas Police Car 1:24', 28, 'police', 0x1c3d82, WHT, 1 / 24, {}, 'Dallas Police · die-cast'), it('Union Pacific Big Boy HO Model', '🚂', 70, 'loco', 0x23262a, 0xd9b13b, { sub: 'Union Pacific 4014 · HO scale' }),
+      it('American Airlines 787 1:200', '✈️', 30, 'plane', 0xc8ccd0, 0xc8102e, { sub: 'American Airlines · Dallas/Fort Worth' }),
     ] },
   animals: { id: 'animaldiecast', name: 'WILD ANIMALS DIECAST', col: 0x6e4a2f, fg: '#f2e6c8', clerk: 0x2e7d46,
     blurb: 'Die-cast animals from Texas, the mountains and the savanna, hand painted.',
-    items: ['longhorn', 'bison', 'armadillo', 'horse', 'elephant', 'giraffe', 'lion', 'tiger', 'zebra', 'rhino', 'hippo', 'grizzly', 'polar', 'moose']
+    items: ['longhorn', 'bison', 'armadillo', 'horse', 'elephant', 'giraffe', 'lion', 'tiger', 'zebra', 'rhino', 'hippo', 'grizzly', 'polar', 'moose', 'deer', 'wolf', 'goat', 'camel']
       .map((k) => animal(k, { elephant: 14, giraffe: 14, longhorn: 12, bison: 12, armadillo: 8 }[k] || 10)) },
   travel: { id: 'travelessentials', name: 'TRAVEL ESSENTIALS', col: 0x1f78d1, fg: '#ffffff', clerk: 0x1f78d1,
     blurb: 'Everything you forgot to pack.',
