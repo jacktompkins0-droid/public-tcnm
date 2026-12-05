@@ -49,6 +49,26 @@ const KEEP = [
   { x0: 1999, z0: 668, x1: 2053, z1: 716 },                  // the Grand Prix Plaza (f1delivery.js, f1garages.js)
 ];
 
+// (5 Dec 2026) walk-in shops: chosen street-front lots get a real ground floor you can walk into (austinshops.js builds
+// the shop: glass front, shelves, till); the building here starts above it. Filled while buildAustin runs.
+export const AUSTIN_SHOP_LOTS = [];
+export const SHOP_STOREY = 4.65;                             // the shop's floor-to-ceiling plus its roof slab: the building starts here
+const NULL_B = { box() {}, sign() {}, geo() {}, facade() {} }; // (draws nothing: keeps the seeded random numbers in step on a shop lot)
+// which side of a lot can be a walk-in shop's front, or null. Low and mid-rise buildings only, deep and wide enough
+// for a shelf, a till and room to walk round.
+function shopFront(lot, h, cell) {
+  if (cell.edge || h >= 50) return null;
+  const w = lot.x1 - lot.x0, d = lot.z1 - lot.z0;
+  let best = null, bl = 0;
+  for (const k of 'snew') {
+    if (!lot.open[k] || lot.rail[k]) continue;
+    const len = k === 'n' || k === 's' ? w : d, deep = k === 'n' || k === 's' ? d : w;
+    if (len < 8.5 || len > 30 || deep < 10) continue;
+    if (len > bl + 0.5) { best = k; bl = len; }
+  }
+  return best;
+}
+
 const pick = (arr, rng) => arr[Math.floor(rng() * arr.length) % arr.length];
 const round35 = (h) => Math.max(FLOOR * 2, Math.round(h / FLOOR) * FLOOR);
 
@@ -384,12 +404,15 @@ function addBuilding(B, lot, h, rng, n, flavour) {
   if (flavour === 'old' || (low && r < 0.75) || (!low && r < 0.3)) { style = 'brick'; tint = pick(BRICK_TINTS, rng); }
   else if (r < 0.78) { style = 'office'; tint = pick(OFFICE_TINTS, rng); }
   else { style = 'glass'; tint = pick(GLASS_TINTS, rng); }
-  B.facade(style, variant, w, h, d, cx, G, cz, { tint, roof: style === 'brick' ? 0x4a4744 : C.roof });
+  const front = lot.shopFront, S0 = front ? SHOP_STOREY : 0;
+  B.facade(style, variant, w, h - S0, d, cx, G + S0, cz, { tint, roof: style === 'brick' ? 0x4a4744 : C.roof });
   if (shop) {
-    B.facade('shop', (n + 2) % 3, w + 0.24, 4.2, d + 0.24, cx, G, cz, { sides: shop, roof: null });
-    if (low || rng() < 0.5) awnings(B, cx, cz, w, d, shop, rng, n);
-    shopSigns(B, cx, cz, w, d, shop, rng, low ? 0.9 : 0.55);
+    const band = front ? shop.replace(front, '') : shop;     // (a walk-in shop's own glass front is austinshops.js's)
+    if (band) B.facade('shop', (n + 2) % 3, w + 0.24, 4.2, d + 0.24, cx, G, cz, { sides: band, roof: null });
+    if (low || rng() < 0.5) awnings(front ? NULL_B : B, cx, cz, w, d, shop, rng, n);
+    shopSigns(front ? NULL_B : B, cx, cz, w, d, shop, rng, low ? 0.9 : 0.55);
   }
+  if (front) AUSTIN_SHOP_LOTS.push({ x0, x1, z0, z1, front, h, old: flavour === 'old', style });
   // cornice / parapet; old brick fronts get a taller false front on the street side
   B.box(style === 'brick' ? 'matte' : 'metal', w + 0.45, 0.7, d + 0.45, cx, G + h + 0.35, cz, { color: style === 'brick' ? 0x6e625a : C.trim });
   if (style === 'brick' && low && shop) {
@@ -398,7 +421,7 @@ function addBuilding(B, lot, h, rng, n, flavour) {
     else B.box('matte', 0.5, 1.3, d * 0.6, cx + (k === 'e' ? 1 : -1) * (w / 2 - 0.05), G + h + 1.3, cz, { color: 0x6e625a });
   }
   roofClutter(B, cx, cz, w, d, G + h + 0.1, rng);
-  addBlocker(cx, cz, 0, w / 2, d / 2, G + h, G - 1.5);
+  addBlocker(cx, cz, 0, w / 2, d / 2, G + h, front ? G + SHOP_STOREY - 0.2 : G - 1.5);   // (a shop's own walls block its ground floor)
   return h;
 }
 const MAST = new THREE.CylinderGeometry(0.1, 0.42, 1, 8);
@@ -684,6 +707,7 @@ export function buildAustin(group) {
       }
       const h = heightFor(cx, cz, lot, rng, { edge: cell.edge, old: lot.old });
       if (cell.edge) B.box('matte', w, 3, d, cx, G - 1.4, cz, { color: 0x8c8a84 });        // footing, where the ground falls away
+      lot.shopFront = shopFront(lot, h, cell);
       const top = addBuilding(B, lot, h, rng, n++, lot.old ? 'old' : '');
       stats.built++;
       if (h >= 50) stats.towers++;

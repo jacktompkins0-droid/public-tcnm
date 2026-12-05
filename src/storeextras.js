@@ -31,6 +31,7 @@ const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a
 
 let hooks = { owns: () => false, toast: () => {} };
 export function setStoreHooks(h) { hooks = { ...hooks, ...h }; }
+export const storeHooks = () => hooks;     // (modelhall.js: trainMake(id) -> the real train's cars, from main.js's ROSTER)
 
 // ------------------------------------------------------------------ baking a built model into a few meshes
 // A train car or an aeroplane from the game's builders is dozens of meshes. Small, they are baked: every mesh with the
@@ -72,7 +73,7 @@ export function bake(obj) {
 
 // ------------------------------------------------------------------ paths
 // A closed or open path sampled every `step` metres: at(s) gives { x, y, z, yaw } (yaw: the heading, 0 = +z).
-function samplePath(pts, closed, step = 0.02) {
+export function samplePath(pts, closed, step = 0.02) {
   const P = [];
   const n = pts.length;
   for (let i = 0; i < (closed ? n : n - 1); i++) {
@@ -93,13 +94,13 @@ function samplePath(pts, closed, step = 0.02) {
   return { P, S, total, at, closed };
 }
 // a rounded rectangle (half sizes hx across, hz along, corner radius r), counter-clockwise seen from above, starting mid-front
-function roundRect(hx, hz, r, seg = 24) {
+export function roundRect(hx, hz, r, seg = 24) {
   const pts = [], c = [[hx - r, hz - r, 0], [-hx + r, hz - r, Math.PI / 2], [-hx + r, -hz + r, Math.PI], [hx - r, -hz + r, Math.PI * 1.5]];
   for (const [cx, cz, a0] of c) for (let i = 0; i <= seg; i++) { const a = a0 + (i / seg) * Math.PI / 2; pts.push({ x: cx + r * Math.cos(a), z: cz + r * Math.sin(a) }); }
   return pts;
 }
 // a flat strip along a path between side offsets o0 and o1 (positive = left of travel), at height y, uv u = distance / uLen
-function strip(path, o0, o1, y, uLen = 1) {
+export function strip(path, o0, o1, y, uLen = 1) {
   const pos = [], uv = [], idx = [], P = path.P, n = P.length;
   for (let i = 0; i < n + (path.closed ? 1 : 0); i++) {
     const p = P[i % n], q = P[Math.min(i % n + 1, n - 1)], r = P[Math.max(i % n - 1, 0)];
@@ -115,7 +116,7 @@ function strip(path, o0, o1, y, uLen = 1) {
   return g;
 }
 // a rail: a thin bar along a path, top and both sides, as parts for mergeParts (colour baked)
-function railGeo(path, off, w, h, y) {
+export function railGeo(path, off, w, h, y) {
   const g1 = strip(path, off - w / 2, off + w / 2, y + h), side = (o) => {
     const pos = [], idx = [], P = path.P, n = P.length;
     for (let i = 0; i < n + (path.closed ? 1 : 0); i++) {
@@ -131,7 +132,7 @@ function railGeo(path, off, w, h, y) {
 
 // ------------------------------------------------------------------ textures drawn once
 const texCache = new Map();
-function canvasTex(key, w, h, draw, repeat = false) {
+export function canvasTex(key, w, h, draw, repeat = false) {
   if (texCache.has(key)) return texCache.get(key);
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -139,7 +140,7 @@ function canvasTex(key, w, h, draw, repeat = false) {
   texCache.set(key, t); return t;
 }
 // the ballast and ties of O-scale track: 1 m of it, ties 2.6 m long at 0.6 m spacing (real), so 1/48
-const ballastTex = () => canvasTex('ballast', 1024, 64, (g, w, h) => {
+export const ballastTex = () => canvasTex('ballast', 1024, 64, (g, w, h) => {
   const rnd = mulberry32(7);
   g.fillStyle = '#7c7568'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 9000; i++) { const v = 90 + rnd() * 80 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
@@ -156,7 +157,7 @@ const backdropTex = (kind) => canvasTex('backdrop|' + kind, 4096, 512, (g, w, h)
     g.fillStyle = '#8aa0b0'; for (let i = 0; i < 40; i++) { const x = 1200 + rnd() * 1700, bw = 30 + rnd() * 60, bh = 40 + rnd() * 160; g.fillRect(x, 440 - bh, bw, bh); }
   } else { ridge(300, 30, '#8fa7bd', 5); ridge(360, 22, '#6f8f8c', 6); ridge(420, 12, '#5f7f4a', 8); }
 });
-const runwayTex = () => canvasTex('runway', 4096, 128, (g, w, h) => {       // 3,000 m x 45 m at 1:150 is drawn on the strip
+export const runwayTex = () => canvasTex('runway', 4096, 128, (g, w, h) => {       // 3,000 m x 45 m at 1:150 is drawn on the strip
   g.fillStyle = '#3b3d41'; g.fillRect(0, 0, w, h);
   const rnd = mulberry32(11); for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(rnd() * w, rnd() * h, 3, 2); }
   g.fillStyle = '#f2f2f2';
