@@ -9,6 +9,7 @@
 //   telluride  the Sky Mansion, by Telluride                       (mansion.js)
 //   aspen      Jack's Aspen Lodge, on its own mountain              (aspenmansion.js)
 //   austin     the Grand Prix Plaza in downtown Austin (a display plaza, not a house)
+//   vault      the F1 Hall at Jack's Collection Mansion, beside Jack's Mansion; a car lift takes it up from Jack's road (f1lift.js)
 //
 //   F1_CARS                 the catalogue: { id, name, short, year, team, price, build: buildF1Car options, ferrari }
 //   HOMES                   { id: { name, short, slots } }
@@ -51,6 +52,7 @@ export const HOMES = {
   telluride: { name: 'Sky Mansion, Telluride', short: 'Telluride', slots: 6 },
   aspen: { name: 'Aspen Lodge', short: 'Aspen', slots: 6 },
   austin: { name: 'Grand Prix Plaza, Austin', short: 'Austin plaza', slots: 10 },
+  vault: { name: 'Jack\'s Collection Mansion, F1 Hall', short: 'Collection Mansion', slots: 8 },
 };
 export const HOME_IDS = Object.keys(HOMES);
 
