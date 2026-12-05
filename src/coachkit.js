@@ -6,9 +6,45 @@
 // to the seats. A second, plain picture with the same holes lines the wall on the
 // inside. Two pictures are made per car type (one for each side) so numbers read
 // the right way round on both.
+//
+// The pictures are painted late and not kept. A side is 2048 pixels long, there are four pictures for each car type
+// and about a hundred car types, and painting them all while the game loaded held 0.9 GB of canvases, most of them
+// for cars the player never goes near. Now a picture is painted the first time the graphics card asks for it (the
+// first time anything wearing it is drawn), and its canvas is given back the moment the card has its copy. If the
+// picture is ever asked for again (the graphics context was lost and restored, a second renderer, a texture that was
+// disposed) it is simply painted again: every paint function draws the same thing each time it is called.
 import * as THREE from 'three';
 
 const cache = new Map();
+export const PAINT_STATS = { painted: 0, alive: 0, ms: 0 };          // how many pictures have been painted, how many canvases are held now
+const KEEP_MS = 250;                                                 // an unclaimed canvas is given back after this long
+
+// Two textures (the outside picture and the lining) whose canvases come from one paint() -> { out, ins }.
+function latePair(W, H, paint) {
+  const held = { out: null, ins: null };
+  let timer = 0;
+  const drop = (k) => { const c = held[k]; if (c) { c.width = c.height = 0; held[k] = null; PAINT_STATS.alive--; } };
+  const need = (k) => {
+    if (!held[k]) {
+      const t0 = performance.now(), fresh = paint();
+      for (const j of ['out', 'ins']) { if (held[j]) fresh[j].width = fresh[j].height = 0; else { held[j] = fresh[j]; PAINT_STATS.alive++; } }
+      PAINT_STATS.painted++; PAINT_STATS.ms += performance.now() - t0;
+      clearTimeout(timer);
+      timer = setTimeout(() => { drop('out'); drop('ins'); }, KEEP_MS);   // (whichever of the two the card never asked for)
+    }
+    return held[k];
+  };
+  const tex = (k) => {
+    const t = new THREE.CanvasTexture(null);
+    // three.js reads texture.image (which is texture.source.data) only when it sends the picture to the card
+    Object.defineProperty(t.source, 'data', { configurable: true, enumerable: true, get: () => need(k), set() {} });
+    t.onUpdate = () => drop(k);                                          // called by three.js right after the upload
+    t.userData.late = { width: W, height: H };                           // its size, for tools that must not make it paint
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  };
+  return { out: tex('out'), ins: tex('ins') };
+}
 
 // spec: { key, z0, z1, y0, y1, px = 2048, paint(g, api, frontRight), lining = '#d8d2c6', noLining,
 //         cut(g, api) — optional: fill the parts of the wall that do not exist }
@@ -17,7 +53,7 @@ const cache = new Map();
 function build(spec) {
   const { z0, z1, y0, y1 } = spec;
   const W = spec.px || 2048, H = Math.max(64, Math.round(W * (y1 - y0) / (z1 - z0)));
-  const make = (frontRight) => {
+  const paintSide = (frontRight) => {
     const out = document.createElement('canvas'), ins = document.createElement('canvas');
     out.width = ins.width = W; out.height = ins.height = H;
     const g = out.getContext('2d'), gi = ins.getContext('2d');
@@ -54,10 +90,13 @@ function build(spec) {
         ctx.restore();
       }
     }
-    const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    const outer = new THREE.MeshPhysicalMaterial({ map: tex(out), alphaTest: 0.5, roughness: 0.4, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15 });
+    return { out, ins };
+  };
+  const make = (frontRight) => {
+    const pic = latePair(W, H, () => paintSide(frontRight));
+    const outer = new THREE.MeshPhysicalMaterial({ map: pic.out, alphaTest: 0.5, roughness: 0.4, metalness: 0, clearcoat: 0.8, clearcoatRoughness: 0.15 });
     outer.envMapIntensity = 1.1;
-    const lin = tex(ins);
+    const lin = pic.ins;
     const inner = new THREE.MeshStandardMaterial({ map: lin, alphaTest: 0.5, roughness: 0.9, metalness: 0, emissive: 0xffffff, emissiveMap: lin, emissiveIntensity: 0.4 });
     return { outer, inner };
   };
