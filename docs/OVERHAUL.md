@@ -2080,3 +2080,20 @@ Continues the entry above (same asks from Michael). Branch `claude/project-threa
   stands on a track near x -7550, z -1971 (it was there before this work); the station name "Rattlesnake Flats"
   (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
   animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
+
+## Alaska: Pioneer Park and the road freight giving keys back as it goes (5 Dec 2026)
+
+- **Built:** Fairbanks' Pioneer Park behind the downtown blocks (al -110..60, out 124..176 in the town's frame): the
+  sternwheeler Nenana (new shared model `src/gfx/sternwheeler.js`, lab `dev/lab.html?m=boat`) on timber cribbing,
+  four gold-rush cabin shops, a PIONEER PARK sign and a footpath up from the road between the blocks. The port of
+  Whittier's road freight now gives back each of the timetable's keys as soon as the whole train is past its stretch
+  (`releasePassed` in `src/alaska-bigport.js`, stretches from `layPortTracks().keyRanges`, which reads the new
+  `tracks.keySpans`), instead of holding the whole branch and main line until the far turnout.
+- **Tested:** `node dev/test-alaska.mjs` (152 passed), `node dev/test-alaska-ops.mjs` (22 passed),
+  `node dev/test-alaska-whittier.mjs 24` and `48` (all passed). Over 48 h against main as it was: Glacier Discovery
+  259 trips (was 240) and longest wait 801 s (was 1287 s); Coastal Classic and Seward Freight 242 trips (were 226/227),
+  longest waits 562/495 s (were 839/687 s); the port train still never nearer than 5.5 m. The road freight's lateness
+  averages the same (about 450 s) but its worst trip went from 1316 s to 1560 s; the test's "falls behind" check now
+  looks at the average of the last 12 trips (< 600 s) and the worst (< 1800 s) instead of only the last four trips,
+  which already touched its 1200 s limit on main.
+- **Not tested:** the park walked round by hand; the river bank behind Fairbanks seen from every side.

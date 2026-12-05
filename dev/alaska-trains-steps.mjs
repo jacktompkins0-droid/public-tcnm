@@ -104,7 +104,7 @@ if (want('places')) {
   for (const [name, id, al, out, cx, cy, cz] of [
     ['whittier-platform', 'whittier', 0, 8, 40, 14, -30], ['whittier-air', 'whittier', 0, 60, -200, 170, -160],
     ['shipcreek-platform', 'shipcreek', 0, 10, 45, 12, 35], ['seward-sealife', 'seward', -30, 60, 40, 18, -45],
-    ['fairbanks-downtown', 'fairbanks', 0, 95, -70, 30, -90], ['anchorage-board', 'anchorage', 56, 7, 6, 3, 8],
+    ['fairbanks-downtown', 'fairbanks', 0, 95, -70, 30, -90], ['fairbanks-pioneer-park', 'fairbanks', -40, 150, 60, 22, -70], ['anchorage-board', 'anchorage', 56, 7, 6, 3, 8],
   ]) steps.push({ name: 'place ' + name, shot: 'place-' + name + '.png',
     js: `(async () => { ${at(id, al, out)} await window.TCNM.alaska.goTo({ x: X, z: Z }); await __ak2.run(60); ${look('X', 'Z', cx, cy, cz)} return { x: Math.round(X), z: Math.round(Z) }; })()` });
   steps.push({ name: 'the departure board at Anchorage (what it says)', js: `window.TCNM.alaska.boardHtml('anchorage').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')` });
