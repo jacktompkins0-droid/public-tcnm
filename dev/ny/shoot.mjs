@@ -55,7 +55,7 @@ window.NYS = (() => {
   };
 })();`;
 
-const chrome = await launchChrome({ width: opt.width, height: opt.height, debugPort: 9524 });
+const chrome = await launchChrome({ width: opt.width, height: opt.height, debugPort: 9484 });
 const errors = [];
 let failed = false;
 try {
