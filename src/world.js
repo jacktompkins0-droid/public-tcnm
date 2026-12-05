@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
-import { flatAt as cotaFlatAt } from './cotalayout.js';
+import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
@@ -550,7 +550,7 @@ export function heightRaw(x, z) {
   }
   // Hills under the COTA circuit. The infield stays flat; the ground rises
   // to meet the asphalt, highest at Turn 1.
-  if (x > 8200 && x < 12000 && z < -1000 && z > -3300) {
+  if (x > 8200 + COTA_SHIFT.dx && x < 12000 + COTA_SHIFT.dx && z < -1000 + COTA_SHIFT.dz && z > -3300 + COTA_SHIFT.dz) {
     let best = 1e9, hy = 18;
     for (let i = 0; i < COTA_HILL.length; i++) {
       const p = COTA_HILL[i];

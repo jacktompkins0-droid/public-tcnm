@@ -329,6 +329,18 @@ if (m === 'wheel') {
   sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 50, bottom: -10, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
 }
+if (m === 'boat') {
+  // the sternwheeler (src/gfx/sternwheeler.js). v=q|side
+  const { buildSternwheeler } = await import('../src/gfx/sternwheeler.js');
+  const b = buildSternwheeler({ name: 'NENANA', length: 60 }); scene.add(b.group); b.group.position.y = 0.6;
+  let tris = 0; b.group.traverse((o) => { if (o.isMesh) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), length: b.length };
+  ground.scale.set(1, 3, 1);
+  cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 600);
+  if ((Q.get('v') || 'q') === 'side') { cam.position.set(110, 8, -4); cam.lookAt(0, 7, -4); } else { cam.position.set(62, 30, 70); cam.lookAt(0, 6, -4); }
+  sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 50, bottom: -50, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
 if (m === 'exc') {
   // the excavator (src/gfx/excavator.js). v=q|side|front|rear|top|dig, b=<boom> s=<stick> k=<bucket> h=<house turn>
   const { buildExcavatorModel } = await import('../src/gfx/excavator.js');

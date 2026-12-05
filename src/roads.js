@@ -50,34 +50,44 @@ function liftOver(x, z, y) {
   return y;
 }
 // the road surface height on a bridge at (x, z), or null when (x, z) is not on one
+// A bridge runs along x unless it is given dir: [ux, uz] (a unit vector the way the road runs over it).
+const _ax = (o) => o.dir || [1, 0];
 export function overY(x, z) {
-  for (const o of OVERS) if (Math.abs(z - o.z) < o.width / 2 + 1 && Math.abs(x - o.x) < o.half + o.ramp) return liftOver(x, o.z, heightAt(x, z) + 0.12);
+  for (const o of OVERS) {
+    const [ux, uz] = _ax(o), dx = x - o.x, dz = z - o.z, al = dx * ux + dz * uz, ac = -dx * uz + dz * ux;
+    if (Math.abs(ac) < o.width / 2 + 1 && Math.abs(al) < o.half + o.ramp) return liftOver(o.x + al * ux, o.z + al * uz, heightAt(x, z) + 0.12);
+  }
   return null;
 }
 function buildOverBridge(o) {
   const parts = [], CONC = 0xb4b1a9, DARK = 0x8f8c85;
-  const step = 6, L = o.half + o.ramp;
-  for (let x = o.x - L; x < o.x + L; x += step) {
-    const xc = x + step / 2, g = heightAt(xc, o.z), y = liftOver(xc, o.z, g + 0.12), y0 = liftOver(x, o.z, heightAt(x, o.z) + 0.12), y1 = liftOver(x + step, o.z, heightAt(x + step, o.z) + 0.12);
+  const step = 6, L = o.half + o.ramp, [ux, uz] = _ax(o), ry = Math.atan2(-uz, ux);
+  // (along, across) on the bridge -> world x, z
+  const W = (al, ac) => [o.x + al * ux - ac * uz, o.z + al * uz + ac * ux];
+  const gAt = (al) => { const [x, z] = W(al, 0); return heightAt(x, z); };
+  const yAt = (al) => { const [x, z] = W(al, 0); return liftOver(x, z, heightAt(x, z) + 0.12); };
+  const put = (geo, color, al, y, ac, rz) => { const [x, z] = W(al, ac); parts.push({ geo, color, x, y, z, ry, rz }); };
+  for (let a = -L; a < L; a += step) {
+    const ac0 = a + step / 2, g = gAt(ac0), y = yAt(ac0), y0 = yAt(a), y1 = yAt(a + step);
     const clear = y - g, tilt = Math.atan2(y1 - y0, step);
     if (clear < 0.35) continue;
-    const onRails = railsNear(xc, o.z, 11).length > 0;
-    if (clear < 3.2 && !onRails) parts.push({ geo: B(step + 0.1, clear + 1.2, o.width), color: CONC, x: xc, y: y - 0.12 - (clear + 1.2) / 2, z: o.z, rz: tilt });   // ramp: a solid approach
+    const [cx, cz] = W(ac0, 0), onRails = railsNear(cx, cz, 11).length > 0;
+    if (clear < 3.2 && !onRails) put(B(step + 0.1, clear + 1.2, o.width), CONC, ac0, y - 0.12 - (clear + 1.2) / 2, 0, tilt);   // ramp: a solid approach
     else {
-      parts.push({ geo: B(step + 0.15, 0.9, o.width), color: CONC, x: xc, y: y - 0.58, z: o.z, rz: tilt });                                 // deck
-      for (const s of [-1, 1]) parts.push({ geo: B(step + 0.15, 1.5, 0.5), color: DARK, x: xc, y: y - 1.1, z: o.z + s * (o.width / 2 - 1.6), rz: tilt });   // girders
+      put(B(step + 0.15, 0.9, o.width), CONC, ac0, y - 0.58, 0, tilt);                                 // deck
+      for (const sd of [-1, 1]) put(B(step + 0.15, 1.5, 0.5), DARK, ac0, y - 1.1, sd * (o.width / 2 - 1.6), tilt);   // girders
     }
-    for (const s of [-1, 1]) {                                                                                    // parapets and a rail
-      parts.push({ geo: B(step + 0.15, 0.85, 0.3), color: 0xc9c6bf, x: xc, y: y + 0.3, z: o.z + s * (o.width / 2 - 0.15), rz: tilt });
-      parts.push({ geo: B(step + 0.15, 0.08, 0.08), color: 0x6b7078, x: xc, y: y + 1.05, z: o.z + s * (o.width / 2 - 0.15), rz: tilt });
+    for (const sd of [-1, 1]) {                                                                                    // parapets and a rail
+      put(B(step + 0.15, 0.85, 0.3), 0xc9c6bf, ac0, y + 0.3, sd * (o.width / 2 - 0.15), tilt);
+      put(B(step + 0.15, 0.08, 0.08), 0x6b7078, ac0, y + 1.05, sd * (o.width / 2 - 0.15), tilt);
     }
-    parts.push({ geo: B(step + 0.15, 0.3, 0.6), color: 0xc9c6bf, x: xc, y: y + 0.03, z: o.z, rz: tilt });                 // the strip between the two carriageways
+    put(B(step + 0.15, 0.3, 0.6), 0xc9c6bf, ac0, y + 0.03, 0, tilt);                 // the strip between the two carriageways
   }
-  for (let x = o.x - L; x <= o.x + L; x += 22) {                                                                  // piers, kept off the tracks
-    const g = heightAt(x, o.z), y = liftOver(x, o.z, g + 0.12);
-    if (y - g < 3.2 || railsNear(x, o.z, 7).length) continue;
-    for (const s of [-1, 1]) parts.push({ geo: new THREE.CylinderGeometry(0.7, 0.7, y - g, 14), color: CONC, x, y: g + (y - g) / 2 - 0.6, z: o.z + s * 5 });
-    parts.push({ geo: B(1.6, 1.0, o.width - 2), color: CONC, x, y: y - 1.6, z: o.z });
+  for (let a = -L; a <= L; a += 22) {                                                                  // piers, kept off the tracks
+    const g = gAt(a), y = yAt(a), [px, pz] = W(a, 0);
+    if (y - g < 3.2 || railsNear(px, pz, 7).length) continue;
+    for (const sd of [-1, 1]) put(new THREE.CylinderGeometry(0.7, 0.7, y - g, 14), CONC, a, g + (y - g) / 2 - 0.6, sd * 5, 0);
+    put(B(1.6, 1.0, o.width - 2), CONC, a, y - 1.6, 0, 0);
   }
   const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true;
   return m;
@@ -301,7 +311,8 @@ export function buildRoads(scene) {
     // bridges on this road: the deck clears the highest rail under it by 7.8 m
     const myOvers = (road.over || []).map((o) => {
       let top = -Infinity;
-      for (let x = o.x - o.half; x <= o.x + o.half; x += 4) for (const r of railsNear(x, o.z, 12)) top = Math.max(top, r.y);
+      const [ux, uz] = _ax(o);
+      for (let a = -o.half; a <= o.half; a += 4) for (const r of railsNear(o.x + a * ux, o.z + a * uz, 12)) top = Math.max(top, r.y);
       const ov = { width: 17.6, ...o, deckY: (top > -Infinity ? top : heightAt(o.x, o.z)) + 7.8 };
       OVERS.push(ov);
       return ov;
