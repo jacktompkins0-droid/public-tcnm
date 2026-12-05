@@ -140,6 +140,7 @@ import { buildWimberley } from './wimberley.js';
 import { buildMonsterArena } from './monsterarena.js';
 import { buildSpaceCenter } from './spacecenter.js';
 import { buildSubway } from './subway.js';
+import { buildMetroCar } from './gfx/metrocar.js';
 import { buildSecretMetro } from './secretmetro.js';
 import { buildNewYork } from './newyork.js';
 import { buildAmtrak } from './amtrak.js';
@@ -5322,7 +5323,8 @@ for (const vault of connectors.vaults) {
 // --- the autonomous subway -----------------------------------------------------------
 const subwayDef = { id: 'subway', name: 'Austin Metro', desc: 'Fully autonomous', color: '#7fd4ff', cruise: 15 };
 {
-  const cars = [buildSubwayCar(true), buildSubwayCar(false), buildSubwayCar(false)];
+  const metro = (n, ends) => buildMetroCar({ name: 'AUSTIN METRO', number: 'AM ' + n, body: 0xf4f5f3, band: 0x2a5bd7, stripe: 0xf2b211, text: 0x14284a, dest: ['AUSTIN METRO', 'AUSTIN METRO'], note: 'Downtown · Capitol · Riverside · Stadium', ends });
+  const cars = [metro('101', ['nose', 'flat']), metro('102', ['flat', 'flat']), metro('103', ['flat', 'nose'])];   // gfx/metrocar.js: a driverless metro
   const train = new Train('Austin Metro', subwayFx.table, cars, 120, { maxSpeed: 17 });
   train.addToScene(scene);
   const controller = new NpcController(train,

@@ -1534,3 +1534,47 @@ airport's name and id; `preload.js` regenerated.
   watched for a long time around the new things (they are in its keep-out list).
 - **Known:** the nine rigs are about 15,000 triangles each (hidden beyond 70 m); each terminal draws four 1280 x 720 map
   pictures; map emoji need an emoji font (shown as a box without one).
+## The subways look nicer (5 Dec 2026)
+
+- **Three new shared builders in `src/gfx/`:**
+  - `metrocar.js` `buildMetroCar({ body, band, stripe, name, number, dest, note, ends })`: a modern driverless metro /
+    airport people-mover car at real size (12.4 m over the noses, 2.86 m wide, roof 3.56 m, floor 1.0 m). A raked
+    glass nose at each end (a lofted shape with one big windscreen you look out of), a rounded roof, sides painted as
+    a picture (two pairs of doors, a window band, colour bands, name, number), a lit inside with padded benches, poles,
+    handrails and a route map over each door, real trucks, a lit destination sign, white lights at the leading end
+    and red at the other (`setDirection`). `ends: ['nose' | 'flat', …]` gives an end wall with a gangway for the
+    middle of a longer train. Lab: `dev/lab.html?m=train&mod=gfx/metrocar&k=buildMetroCar&view=three|side|nose|inside`.
+  - `tubetunnel.js` `buildTubeTunnel({ P, railY, s0, s1, wet, floorAt, ceilAt, style })`: the inside of a bored
+    tunnel: segment rings with joints and bolt pockets, an LED fitting every 12 m on both walls, a cable tray, an
+    escape walkway with a handrail and a yellow edge, a track slab with sleepers (instanced) and rails at 1.435 m.
+    Where `wet(s)` it is a steel-ribbed glass tube in a water room (kept under the sea bed by `floorAt`) with light
+    coming down, a sandy bottom, sea grass, and 44 schools of fish and eight sea turtles that swim (instanced, moved
+    and drawn only while you are near; no snakes, no eels). `style: 'gold'` is the dark lining with gold rings.
+  - `stationkit.js`: station surfaces whose pictures repeat in metres (`SURF.tile`, `terrazzo`, `tactile`, `slats`,
+    `panel`, `concrete`, `granite`; `uvBoxes`, `addSurfaces`), `lightbox` (lit adverts for places in the game: COTA,
+    the Durango & Silverton, the ferry, GABICO, the airport, Austin Metro), `departureBoard`, `clock`.
+- **Airport Subway (Houston bay shore ⇄ Galveston Island International, `src/airisland.js`):** the box car is now
+  `buildMetroCar` in white, light blue and red; the platform is 1.0 m above the rails (was 0.6) so it is level with the
+  car's floor, with five steps up from the street. Both stations: tiled walls with a green name band, a terrazzo
+  platform with a granite edge and tactile strip, a metal slat ceiling with three light lines, platform screen doors
+  lined up with the car's doors (a lit sign over each), round steel columns, a slatted bench, a clock, a departures
+  board, three lit adverts, a glass canopy over the way in. The tunnel is `buildTubeTunnel` with the glass sea tube.
+  Same footprints, blockers and walkable floors as before (the screen-door gaps moved to the new doors).
+- **Jack Line (`src/jackmansion.js`):** the tunnel is `buildTubeTunnel({ style: 'gold' })`. Jack's own car and the two
+  halls are unchanged.
+- **Austin Metro (`src/subway.js`, one line in `src/main.js`):** the train is three `buildMetroCar` cars (nose, middle,
+  nose) in white, blue and yellow. The four station rooms have tiled walls, terrazzo platforms with a tactile strip,
+  slat ceilings, round columns in the station's colour and three lit adverts on the far wall.
+- **Tested** (headless, Playwright, pictures looked at): the car in the lab from four views; in the game the Houston
+  and airport platforms, the car at the platform and from inside, the way in from the street, the dry tunnel, the sea
+  tube with fish, the Jack Line tunnel, Austin Downtown with the train in it. Walked with the game's own collision
+  from the street door up the steps to the boarding spot at both Airport Subway stations (ends at platform height);
+  ran the Airport Subway both ways (43 s each, arrives) and the Jack Line one way (20 s); no page errors.
+  `node --check` on every changed file; `src/preload.js` regenerated.
+- **Not tested:** boarding with the real E key and the full ride watched frame by frame; night; a real graphics card
+  (frame rate); phones; the other three Austin stations by picture (same code as Downtown); the Island Trolley and the
+  New York subway were not changed.
+- **Known:** the Airport Subway and Jack Line tunnels are still unlit pictures (no real lamps light the car); the
+  ramp houses over the tunnel mouths are plain; Austin stations still have the old box vending machine, benches and
+  turnstiles; the Austin platform is 0.8 m above the rail, so the new car's floor is a 0.2 m step up; the tunnel
+  lining is flattened under the ramp-house roofs for the first 50 m so it does not poke through.
