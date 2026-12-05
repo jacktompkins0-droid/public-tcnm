@@ -42,8 +42,8 @@ export const ALASKA_MAIN_POINTS = [
 export const WHITTIER_POINTS = [
   [180, 10.0, -2600], // Portage junction (on the main)
   [190, 11.5, -2659], // 60 m south along the main
-  [245, 8.6, -2770],
-  [400, 6.0, -2850],  // through the pass (the Anton Anderson tunnel in real life; an open cut here)
+  [245, 13.6, -2770], // still level with the climbing main beside it (alaska-integration.js sets this height from the main itself)
+  [400, 9.0, -2850],  // down through the pass (the Anton Anderson tunnel in real life; an open cut here)
   [640, 2.6, -2890],  // Whittier
   [900, 2.6, -2960],  // end of track on the dock
 ];
