@@ -141,9 +141,10 @@ each frame, `setNight(0)` was sent by day, the depot at the stand-in's station w
 its spot. The real towns and wildlife have not been run through it.
 
 `alaska-stock.js` on that branch makes the trains longer (Denali Star about 113 m, coal train about 80 m).
-The sidings here are 226 to 400 m and the station platforms 40 to 84 m; the stop positions in
-`alaska-integration.js` (`routes.*.stops`) were set for the shorter trains and have NOT been checked with the
-longer ones.
+A trial merge of this branch with that one (its commit 8f9e7ec, trains only) merged with no conflicts and passed
+the full headless check: no errors, four simulated hours of the dispatcher, no two trains closer than 5.5 m.
+Not looked at: whether the longer trains stand inside the platforms (40 to 84 m here) at their stops
+(`routes.*.stops` in `alaska-integration.js` were set for the shorter trains).
 
 ## What was changed in the merged files
 
