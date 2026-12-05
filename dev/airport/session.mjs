@@ -81,6 +81,7 @@ if (cmd === 'start') {
   await p.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await p.send('Page.addScriptToEvaluateOnNewDocument', { source: HOOK });
   log('loading', URL);
+  await p.send('Network.enable'); await p.send('Network.setCacheDisabled', { cacheDisabled: true });   // (a module changed on disk must not come from Chrome's cache)
   await p.send('Page.navigate', { url: URL });
   await waitLoaded(p);
   p.close();
@@ -88,6 +89,7 @@ if (cmd === 'start') {
   const p = await page();
   await p.send('Page.enable');
   await p.send('Page.addScriptToEvaluateOnNewDocument', { source: HOOK });
+  await p.send('Network.enable'); await p.send('Network.setCacheDisabled', { cacheDisabled: true });   // (a module changed on disk must not come from Chrome's cache)
   await p.send('Page.navigate', { url: URL });
   await waitLoaded(p);
   p.close();

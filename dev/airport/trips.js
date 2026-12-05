@@ -56,6 +56,7 @@
     // 3. a gate with an aeroplane at it
     // (an aeroplane that is staying a while; if it has gone by the time you have walked there, try the next one)
     const parked = () => T.airliners.filter((a) => a.phase === 'park' && a.atId === id && A.gateDoors.some((g) => g.gate === a.gateIdx)).sort((p, q) => q.waitT - p.waitT)[0];
+    if (!parked()) out.waitedForAnAeroplaneSec = AT.until(() => !!parked(), 400, 1 / 20, 20);      // (a quiet airport: wait for one to come in, as a player would)
     let f = parked(), d = null;
     for (let tries = 0; f && tries < 3; tries++) {
       d = A.gateDoors.find((g) => g.gate === f.gateIdx);
