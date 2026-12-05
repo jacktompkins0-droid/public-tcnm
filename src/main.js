@@ -59,6 +59,7 @@ import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from
 import { buildScuderia } from './scuderia.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
 import { PADDOCK_EXPRESS } from './cotapaddock.js';
+const AGENT_MIDNIGHT = { body: 0x101218, stripe: 0xd8b24a, skirt: 0x08090b, roof: 0x22252b };   // the Secret Agent job's level-4 train
 import { buildDriveIn } from './drivein.js';
 import { buildMovieSet } from './movieset.js';
 import { buildVegas, buildVegasLoco, buildVegasCoach } from './vegas.js';
@@ -68,7 +69,7 @@ import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats, warmTrack } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, addTerrainTrack, addWalkable, addBlocker, addInterior, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
+import { initWorld, addTerrainTrack, addWalkable, addBlocker, addRoomWalls, addInterior, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
 import { startGroundFx, updateGroundFx } from './gfx/groundcover.js';
 import { updateCulling, cullStats, guardVisibilityPass } from './gfx/cull.js';
@@ -98,6 +99,8 @@ import {
 import { buildRiverAndBay, buildHarbor } from './river.js';
 import { buildPassengerShips } from './ships.js';
 import { buildSpyHq } from './spyhq.js';
+import { buildAgentJob } from './agentjob.js';
+import { buildFUnitIn, buildCoachIn } from './superchief.js';
 import { buildRoads } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
@@ -188,7 +191,7 @@ import { setStoreHooks } from './storeextras.js';
 import { trainModel, jetModel } from './collectmodels.js';
 import { initSnapshot, pumpPictures, itemPicture, createInspector, WEAR, shirtPrintCanvas, capLogoCanvas, makePosterFlat } from './storeplay.js';
 import { chestDecalGeometry } from './gfx/human.js';
-import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES } from './player.js';
+import { Player, DEFAULT_LOOK, MIN_SCALE, MAX_SCALE, FREE_HAT_STYLES, EVENT_HAT_STYLES, PLAYER_SCALE } from './player.js';
 import { CameraRig } from './camera.js';
 import {
   initHud, setHelp, setPrompt, setTrainPanel, setLocation, setClock, formatGameTime, toggleSchedule, scheduleOpen, scheduleQuery, hideSchedule, setSchedule, setStationLookup, toast,
@@ -241,7 +244,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana|tcnm_agent)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -993,6 +996,16 @@ status('Launching the cruise ship and yacht…'); await breathe();
 const shipsFx = buildPassengerShips(scene);
 status('Hiding Shadow Key…'); await breathe();
 const spyFx = buildSpyHq(scene);
+// 🕵 the Secret Agent job: Gadget Lab + mission board on Shadow Key, five levels against the Glitch Gang (agentjob.js)
+const agentFx = buildAgentJob(scene, {
+  Player, PLAYER_SCALE, getPlayer: () => player, heightAt, groundHeightAt, addBlocker, addWalkable, addRoomWalls,
+  toast, setJob, trackerArrow, showMenu: showTeleportMenu, hideMenu: hideTeleportMenu,
+  addCoins: (n) => addCoins(n),
+  giveItem: (id) => { if (!inventory.includes(id)) giveItem(id, false); },
+  unlockTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
+  camYaw: () => spyFacingYaw(), playerXZ: () => spyPlayerXZ(), getMode: () => mode,
+  busy: () => !!activeSpy, hq: spyFx.center,
+});
 status('Scattering ore blocks…'); await breathe();
 const miningFx = buildMining(scene);
 status('Paving roads and crossings…'); await breathe();
@@ -1561,6 +1574,7 @@ const discoverSpots = [
   ...shipsFx.places,
   ...hadleyFx.places,
   ...spyFx.places,
+  ...agentFx.places.map((p) => ({ ...p, always: true })),
   ...secretMetroFx.places,
   ...carsFx.places,
   { name: 'Event Fairgrounds', x: EVENT_GROUNDS.x, z: EVENT_GROUNDS.z },
@@ -2684,6 +2698,22 @@ const ROSTER = [
     id: 'paddockexpress', name: 'Paddock Express', desc: 'The TCNM demonstration train in its racing black and red — earn it in the COTA paddock', color: '#e10600', locked: true,
     make: () => [buildSpeedLead(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedTail(PADDOCK_EXPRESS)],
     opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
+  },
+  // 🕵 the Secret Agent job's special trains (agentjob.js): earned by finishing levels 2, 4 and 5
+  {
+    id: 'agent_shadowrunner', name: 'Shadow Runner', desc: 'The Shadow Key agency\'s night streamliner — earn it on Secret Agent level 2', color: '#16a6d8', locked: true,
+    make: () => [buildFUnitIn({ body: 0x17191e, accent: 0x16a6d8, number: '42' }), buildCoachIn({ body: 0x1e2128, stripe: 0x16a6d8, roof: 0x111317 }), buildCoachIn({ body: 0x1e2128, stripe: 0x16a6d8, roof: 0x111317 }), buildCoachIn({ body: 0x1e2128, stripe: 0x16a6d8, roof: 0x111317, dome: true })],
+    opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 26 }, cruise: 22,
+  },
+  {
+    id: 'agent_midnight', name: 'Midnight Express', desc: 'Black and gold high-speed set for top agents — earn it on Secret Agent level 4', color: '#d8b24a', locked: true,
+    make: () => [buildSpeedLead(AGENT_MIDNIGHT), buildSpeedCar(AGENT_MIDNIGHT), buildSpeedCar(AGENT_MIDNIGHT), buildSpeedTail(AGENT_MIDNIGHT)],
+    opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
+  },
+  {
+    id: 'agent_shadowkey', name: 'Shadow Key Special', desc: 'The agency\'s own silver streamliner — earn it by beating Count Glitch on Secret Agent level 5', color: '#c9ced6', locked: true,
+    make: () => [buildFUnitIn({ body: 0xc9ced6, accent: 0x15171c, number: '5' }), buildFUnitIn({ body: 0xc9ced6, accent: 0x15171c, number: '6' }), buildCoachIn({ body: 0xc9ced6, stripe: 0x15171c, roof: 0x8e949c }), buildCoachIn({ body: 0xc9ced6, stripe: 0x15171c, roof: 0x8e949c, dome: true }), buildCoachIn({ body: 0xc9ced6, stripe: 0x16a6d8, roof: 0x8e949c })],
+    opts: { maxAccel: 0.8, maxBrake: 1.9, maxSpeed: 28 }, cruise: 24,
   },
   {
     id: 'crusher', name: 'Texas Crusher', desc: 'Monster trucks to the arena!', color: '#e8431f',
@@ -9342,6 +9372,8 @@ window.addEventListener('keydown', (e) => {
   } else if (mode === 'bus') {
     if (e.code === 'KeyE' && dsFx) dsFx.hopBus();
   } else if (mode === 'walk') {
+    if (e.code === 'KeyC' && agentFx.active()) agentFx.stun();                       // 🕵 ⌚ Stun Watch dart
+    if (e.code === 'KeyJ' && agentFx.active()) agentFx.useGadget(e.shiftKey);        // 🕵 your gadget (Shift+J: pick another)
     if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyR') enterRoadster();
     if (e.code === 'KeyH' && dsFx) dsFx.summon();
@@ -9515,6 +9547,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
 }
 // picking a place by its name: the G menu's cards and the phone's Maps app (TCNM.places.go)
 const teleportPick = (name) => {
+  if (agentFx.pick(name)) return;            // 🕵 the Secret Agent mission board
   // 🕵 handler chat while an operation is running
   if (name === SPY_BRIEF_ITEM) {
     hideTeleportMenu();
@@ -10264,6 +10297,11 @@ function scanInteractions() {
     }
   }
 
+  // 🕵 Secret Agent job: the mission board, the gadget pedestals, stolen devices at a mission site
+  {
+    const a = agentFx.nearestAction(_pw.x, _pw.z);
+    if (a && a.d < bestD) { bestD = a.d; nearestAction = { label: a.label, go: a.go }; }
+  }
   // 🕵 Shadow Key spy agents — take an operation, get a briefing, or hand it in
   {
     const agent = spyFx.nearestAgent(_pw.x, _pw.z, 7);
@@ -10289,6 +10327,7 @@ function scanInteractions() {
           nearestAction = {
             label: '🕵 Press E — request a SECRET operation',
             go: () => {
+              if (agentFx.active()) { toast('🕵 You are on a Secret Agent mission. Finish it, or quit it on the Gadget Lab board, first.', 6000); return; }
               const m = spyFx.offerMission(spyTier());
               if (!m) { toast('No missions right now.'); return; }
               setActiveSpy(m);
@@ -11826,6 +11865,7 @@ function frame() {
     const sp = activeSpy ? spyPlayerXZ() : null;
     spyEvents = spyFx.update(dt, activeSpy, sp ? sp.x : 0, sp ? sp.z : 0);
   }
+  agentFx.update(dt);
   if (nearPlaces(miningFx) || heldItemId === 'pickaxe' || heldItemId === 'diamond_pick') miningFx.update(dt);
   // mining: hold E near ore with pickaxe equipped
   if (mode === 'walk' && (heldItemId === 'pickaxe' || heldItemId === 'diamond_pick')
@@ -12569,7 +12609,7 @@ window.TCNM = {
   attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, displayFx, jackSubwayFx, jackRailFx, jackRoadFx, get jackWorkFx() { return jackWorkFx; },
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
-  spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
+  spyFx, agentJob: agentFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
   shopping, applePay: applePayFx, inflight: inflightFx, ownsItem, backpackItems, inspector, wearItem, giveItem, SHOP_ITEMS, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, planeCabin, enterCabin, exitCabin, departCabin, getMode: () => mode, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
