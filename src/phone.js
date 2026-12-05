@@ -1,245 +1,139 @@
-// phone.js — enhanced flight booking: multi-flight, countdown widget, search/filters, plane times, book-ahead.
-// Booking no longer auto-teleports; player travels normally. Flights can be missed.
+// phone.js — the phone's Flights app: book a ticket on the airlines' timetable (tickets.js), with connecting
+// flights when there is no direct one. Booking never moves you; you travel to the airport yourself
+// (the G map's airport stops put you on the curb). Your boarding passes live in My Flights, and you show the
+// phone at bag drop, security and the gate.
 import { toast } from './hud.js';
 
 let open = false;
 let root = null;
+let tab = 'departures';          // departures | search | myflights
+let depFrom = null;              // airport shown on Departures (null = the one you are at)
+let depAirline = '';
+let sFrom = '', sTo = '', sAirline = '';
 let picked = null;
-let tab = 'departures'; // departures | search | myflights | planetimes
-let searchFrom = '';
-let searchTo = '';
-let filterLeaveFromHere = true;
-let filterArriveHere = true;
 
-const MAX_BOOKED = 3;
-if (!window.__tcnm_bookedFlights) window.__tcnm_bookedFlights = [];
+const TK = () => window.TCNM && window.TCNM.tickets;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function cityOf(id) {
-  const T = window.TCNM;
-  if (id === 'ny') return 'NEW YORK';
-  const hub = T && T.bigAirportsFx && T.bigAirportsFx.byId[id];
-  return hub ? hub.city : 'the airport';
+// the airport you are standing in (within ~1.5 km of its middle), or null
+function hereId() {
+  const T = window.TCNM; if (!T || !T.player) return null;
+  const p = T.player.group.getWorldPosition ? T.player.group.getWorldPosition(new T.player.group.position.constructor()) : T.player.group.position;
+  let best = null, bd = 1500;
+  for (const h of T.PUBLIC_AIRPORTS || []) { const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < bd) { bd = d; best = h.id; } }
+  return best;
 }
-
-function flightNo(fromId, toId, gateIdx) {
-  const ids = ((window.TCNM && window.TCNM.PUBLIC_AIRPORTS) || []).map((h) => h.id);
-  const a = Math.max(0, ids.indexOf(fromId));
-  const b = Math.max(0, ids.indexOf(toId));
-  return 'TC' + (101 + a * 40 + b * 7 + (gateIdx || 0));
+function airportOptions(sel, withAny) {
+  const tk = TK();
+  return (withAny ? `<option value="">Any airport</option>` : '') + tk.ids.map((id) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(tk.city(id))}</option>`).join('');
 }
-
-// Approximate real-time minutes until departure based on current state + simple estimates.
-// Gate-parked jets with waitT Infinity are treated as "boarding soon" (~5-15 min).
-// Future/scheduled ones get synthetic ETAs.
-function minutesUntil(row) {
-  if (row.etaMs) return Math.max(0, Math.round((row.etaMs - Date.now()) / 60000));
-  if (row.estMinutes != null) return Math.max(0, Math.round(row.estMinutes));
-  return 30;
+function airlineOptions(sel) {
+  const T = window.TCNM; const seen = new Map();
+  for (const f of (T && T.airliners) || []) { const u = f.plane.userData; if (u.airline && !seen.has(u.airline)) seen.set(u.airline, u.airlineName || u.airline); }
+  return `<option value="">Any airline</option>` + [...seen].map(([id, nm]) => `<option value="${id}"${id === sel ? ' selected' : ''}>${esc(nm)}</option>`).join('');
 }
+const sel = 'width:100%;padding:9px;border-radius:9px;border:1px solid #444;background:#2c2c2e;color:#fff;font:500 14px sans-serif;margin-top:4px;';
+const big = 'margin:12px;padding:14px;border:none;border-radius:14px;background:#007aff;color:#fff;font:700 16px sans-serif;width:calc(100% - 24px);cursor:pointer;';
 
-function getAllFlights() {
-  const live = window.__tcnm_liveFlights || [];
-  const rows = [];
-  for (const f of live) {
-    if (!f.fromId || !f.toId) continue;
-    // only show bookable: parked boarding or inbound with eta under 70 min
-    if (f.phase === 'park' || (f.phase === 'fly' && f.estMinutes != null && f.estMinutes <= 70)) {
-      rows.push({
-        fromId: f.fromId,
-        toId: f.toId,
-        gate: f.gate || 1,
-        gateIdx: (f.gate || 1) - 1,
-        from: f.from || cityOf(f.fromId),
-        to: f.to || cityOf(f.toId),
-        no: f.no || flightNo(f.fromId, f.toId, (f.gate||1)-1),
-        name: f.name || 'Airliner',
-        status: f.status || (f.phase === 'park' ? 'BOARDING' : 'INBOUND'),
-        estMinutes: f.estMinutes != null ? f.estMinutes : 30,
-        etaMs: f.etaMs,
-        real: true,
-        phase: f.phase,
-      });
-    }
-  }
-  // fallback synthetic if live store empty
-  if (rows.length < 3) {
-    const T = window.TCNM;
-    const hubs = ((T && T.PUBLIC_AIRPORTS) || []).map(h => h.id);
-    if (hubs.length > 1) {
-      for (let i = 0; i < 4; i++) {
-        const fromId = hubs[i % hubs.length];
-        const toId = hubs[(i + 1) % hubs.length];
-        if (fromId === toId) continue;
-        const mins = 20 + i * 12;
-        rows.push({
-          fromId, toId, gate: (i % 6)+1, gateIdx: i%6,
-          from: cityOf(fromId), to: cityOf(toId),
-          no: flightNo(fromId, toId, i%6) + 'S',
-          name: 'Scheduled',
-          status: 'SCHEDULED',
-          estMinutes: mins,
-          real: false,
-        });
-      }
-    }
-  }
-  return rows;
-}
-
-function bookFlight(row) {
-  const booked = window.__tcnm_bookedFlights;
-  if (booked.length >= MAX_BOOKED) {
-    toast(`You already have ${MAX_BOOKED} flights booked. Cancel one first.`, 4000);
-    return;
-  }
-  if (booked.some(b => b.no === row.no && b.fromId === row.fromId && b.gate === row.gate)) {
-    toast('You already booked that flight.', 3000);
-    return;
-  }
-  const leaveBy = row.etaMs || (Date.now() + minutesUntil(row) * 60000);
-  const entry = { ...row, bookedAt: Date.now(), leaveBy };
-  booked.push(entry);
-  toast(`✈ ${row.no} booked ${row.from} → ${row.to}. Gate ${row.gate}. You can miss it if you are late.`, 7000);
-  paint();
-}
-
-function cancelFlight(idx) {
-  window.__tcnm_bookedFlights.splice(idx, 1);
-  toast('Flight cancelled.', 2500);
-  paint();
+function inMin(m) { const tk = TK(); const d = Math.round(m - tk.nowAbs()); return d <= 0 ? 'now' : d < 60 ? `in ${d} min` : `in ${Math.floor(d / 60)} h ${d % 60} min`; }
+function rowHtml(r, on, i) {
+  const tk = TK();
+  return `<button type="button" class="ph-row${on ? ' on' : ''}" data-i="${i}">
+    <b>${esc(tk.fmt(r.depAbs))}</b> &nbsp;<b>${esc(r.no)}</b> ${esc(r.from)} → ${esc(r.to)}<br>
+    <span>${esc(r.airlineName)} · gate ${esc(r.gate)} · leaves ${inMin(r.depAbs)} · lands ${esc(tk.fmt(r.arrAbs))}</span></button>`;
 }
 
 function paintWidget() {
-  const widget = root && root.querySelector('#phone-widget');
-  if (!widget) return;
-  const booked = window.__tcnm_bookedFlights || [];
-  if (!booked.length) {
-    widget.innerHTML = '<div style="padding:8px 12px;background:#1c1c1e;color:#aaa;font-size:13px;border-top:1px solid #333;">No upcoming flights</div>';
-    return;
-  }
-  // next flight by leaveBy
-  const next = booked.slice().sort((a, b) => a.leaveBy - b.leaveBy)[0];
-  const mins = Math.max(0, Math.round((next.leaveBy - Date.now()) / 60000));
-  const label = mins === 0 ? 'Departing now' : `leaves in ${mins} real min`;
-  widget.innerHTML = `<div style="padding:10px 12px;background:#0a2a1a;color:#7fe39a;font:600 14px sans-serif;border-top:1px solid #1a5;display:flex;justify-content:space-between;align-items:center;">
-    <span>✈ ${next.no} ${next.from}→${next.to} ${label}</span>
-    <span style="font-size:12px;color:#aaa;">${booked.length}/3 booked</span>
-  </div>`;
+  const w = root && root.querySelector('#phone-widget'); const tk = TK();
+  if (!w || !tk) return;
+  const k = tk.next();
+  if (!k) { w.innerHTML = '<div style="padding:8px 12px;color:#aaa;font-size:13px;border-top:1px solid #333;">No flights booked</div>'; return; }
+  w.innerHTML = `<div style="padding:10px 12px;background:#0a2a1a;color:#7fe39a;font:600 14px sans-serif;border-top:1px solid #1a5;">
+    ✈ ${esc(k.no)} ${esc(k.from)} → ${esc(k.to)} · gate ${esc(k.gate)} · ${esc(tk.status(k))}, leaves ${inMin(k.depAbs)}</div>`;
 }
 
 function paint() {
   if (!root) return;
+  const tk = TK();
   const content = root.querySelector('#phone-content');
   const tabs = root.querySelector('#phone-tabs');
+  if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
   paintWidget();
-
-  // tab buttons
-  tabs.innerHTML = ['departures','search','myflights','planetimes'].map(t => 
-    `<button type="button" class="ph-tab${tab===t?' on':''}" data-tab="${t}">${t==='departures'?'Departures':t==='search'?'Search':t==='myflights'?'My Flights':'Plane Times'}</button>`
-  ).join('');
-  tabs.querySelectorAll('.ph-tab').forEach(btn => {
-    btn.addEventListener('click', () => { tab = btn.dataset.tab; paint(); });
-  });
+  tabs.innerHTML = [['departures', 'Departures'], ['search', 'Find a flight'], ['myflights', `My Flights (${tk.list().length})`]]
+    .map(([t, nm]) => `<button type="button" class="ph-tab${tab === t ? ' on' : ''}" data-tab="${t}">${nm}</button>`).join('');
+  tabs.querySelectorAll('.ph-tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; picked = null; paint(); }));
 
   if (tab === 'departures') {
-    let rows = getAllFlights().filter(r => r.real);
-    if (filterLeaveFromHere) {
-      // simple: prefer current hub if known, else show all
-    }
-    if (!rows.length) {
-      content.innerHTML = '<p class="ph-empty">No flights boarding right now. Try Search for scheduled flights.</p>';
-      return;
-    }
-    if (!picked || !rows.some(r => r.no === picked.no)) picked = rows[0];
-    content.innerHTML = rows.map(r => {
-      const on = picked && picked.no === r.no && picked.fromId === r.fromId;
-      return `<button type="button" class="ph-row${on?' on':''}" data-no="${r.no}" data-from="${r.fromId}" data-gate="${r.gate}">
-        <b>${r.no}</b> ${r.from} → ${r.to}<br><span>Gate ${r.gate} · ${r.name} · ${r.status} · ~${minutesUntil(r)} min</span>
-      </button>`;
-    }).join('') + '<button type="button" id="phone-book" style="margin:12px;padding:14px;border:none;border-radius:14px;background:#007aff;color:#fff;font:700 16px sans-serif;width:calc(100% - 24px);">Book this flight</button>';
-    content.querySelectorAll('.ph-row').forEach(btn => {
-      btn.addEventListener('click', () => {
-        picked = rows.find(r => r.no === btn.dataset.no && r.fromId === btn.dataset.from && String(r.gate) === btn.dataset.gate) || null;
-        paint();
-      });
-    });
-    const bookBtn = content.querySelector('#phone-book');
-    if (bookBtn) bookBtn.addEventListener('click', () => { if (picked) bookFlight(picked); });
+    const from = depFrom || hereId() || 'hub_austin';
+    const rows = tk.timetable({ fromId: from, airline: depAirline || null });
+    content.innerHTML = `<div style="padding:12px 12px 4px;">
+        <label>Leaving from<select id="d-from" style="${sel}">${airportOptions(from, false)}</select></label>
+        <label style="display:block;margin-top:8px;">Airline<select id="d-air" style="${sel}">${airlineOptions(depAirline)}</select></label>
+        <p style="color:#8e8e93;font-size:12px;margin:8px 0 0;">Flights in the next game hour. Pick one, then Book.</p></div>
+      <div style="padding:8px 12px 0;">${rows.length ? rows.map((r, i) => rowHtml(r, picked && picked.id === r.id, i)).join('') : '<p class="ph-empty">No flights from here in the next hour on that airline.</p>'}</div>
+      ${rows.length ? `<button type="button" id="phone-book" style="${big}">${picked ? `Book ${esc(picked.no)} to ${esc(picked.to)}` : 'Pick a flight'}</button>` : ''}`;
+    content.querySelector('#d-from').addEventListener('change', (e) => { depFrom = e.target.value; picked = null; paint(); });
+    content.querySelector('#d-air').addEventListener('change', (e) => { depAirline = e.target.value; picked = null; paint(); });
+    content.querySelectorAll('.ph-row').forEach((b) => b.addEventListener('click', () => { picked = rows[+b.dataset.i]; paint(); }));
+    const bb = content.querySelector('#phone-book');
+    if (bb) bb.addEventListener('click', () => { if (picked && tk.book(picked)) { picked = null; tab = 'myflights'; paint(); } });
   } else if (tab === 'search') {
-    content.innerHTML = `
-      <div style="padding:12px;">
-        <label style="display:block;margin-bottom:8px;">From <input id="s-from" value="${searchFrom}" placeholder="any or city" style="width:100%;padding:8px;border-radius:8px;border:1px solid #444;background:#2c2c2e;color:#fff;"></label>
-        <label style="display:block;margin-bottom:8px;">To <input id="s-to" value="${searchTo}" placeholder="any or city" style="width:100%;padding:8px;border-radius:8px;border:1px solid #444;background:#2c2c2e;color:#fff;"></label>
-        <label style="display:block;margin:8px 0;"><input type="checkbox" id="filt-leave" ${filterLeaveFromHere?'checked':''}> Only leave from current area</label>
-        <label style="display:block;margin:8px 0;"><input type="checkbox" id="filt-arrive" ${filterArriveHere?'checked':''}> Only arrive at selected</label>
-        <button type="button" id="do-search" style="width:100%;padding:12px;border:none;border-radius:12px;background:#007aff;color:#fff;font:700 15px;">Search</button>
-      </div>
-      <div id="search-results" style="padding:0 12px;"></div>`;
-    content.querySelector('#do-search').addEventListener('click', () => {
-      searchFrom = content.querySelector('#s-from').value.trim().toLowerCase();
-      searchTo = content.querySelector('#s-to').value.trim().toLowerCase();
-      filterLeaveFromHere = content.querySelector('#filt-leave').checked;
-      filterArriveHere = content.querySelector('#filt-arrive').checked;
-      const all = getAllFlights();
-      let filtered = all.filter(r => {
-        if (searchFrom && !r.from.toLowerCase().includes(searchFrom) && !r.fromId.includes(searchFrom)) return false;
-        if (searchTo && !r.to.toLowerCase().includes(searchTo) && !r.toId.includes(searchTo)) return false;
-        return true;
-      });
-      const results = content.querySelector('#search-results');
-      if (!filtered.length) {
-        results.innerHTML = '<p class="ph-empty">No matching flights. Try broader search.</p>';
-        return;
-      }
-      results.innerHTML = filtered.map(r => `
-        <button type="button" class="ph-row" data-no="${r.no}" data-from="${r.fromId}" data-gate="${r.gate}">
-          <b>${r.no}</b> ${r.from} → ${r.to}<br><span>Gate ${r.gate} · ~${minutesUntil(r)} min · ${r.status}</span>
-        </button>`).join('');
-      results.querySelectorAll('.ph-row').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const row = filtered.find(r => r.no === btn.dataset.no && r.fromId === btn.dataset.from);
-          if (row) bookFlight(row);
-        });
-      });
-    });
-  } else if (tab === 'myflights') {
-    const booked = window.__tcnm_bookedFlights || [];
-    if (!booked.length) {
-      content.innerHTML = '<p class="ph-empty">No flights booked. Use Departures or Search.</p>';
-      return;
-    }
-    content.innerHTML = booked.map((b, i) => {
-      const mins = Math.max(0, Math.round((b.leaveBy - Date.now()) / 60000));
-      return `<div class="ph-row" style="display:flex;justify-content:space-between;align-items:center;">
-        <div><b>${b.no}</b> ${b.from} → ${b.to}<br><span>Gate ${b.gate} · leaves in ${mins} real min</span></div>
-        <button type="button" data-idx="${i}" class="ph-cancel" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;">Cancel</button>
-      </div>`;
-    }).join('');
-    content.querySelectorAll('.ph-cancel').forEach(btn => {
-      btn.addEventListener('click', () => cancelFlight(parseInt(btn.dataset.idx, 10)));
-    });
-  } else if (tab === 'planetimes') {
-    const booked = window.__tcnm_bookedFlights || [];
+    if (!sFrom) sFrom = hereId() || 'hub_austin';
     content.innerHTML = `<div style="padding:12px;">
-      <h3 style="margin:0 0 12px;">Plane Times — Time until you need to be at the gate</h3>
-      ${booked.length ? booked.map(b => {
-        const mins = Math.max(0, Math.round((b.leaveBy - Date.now()) / 60000));
-        return `<div style="margin-bottom:12px;padding:10px;background:#1a1a1c;border-radius:10px;">
-          <b>${b.no}</b> ${b.from} → ${b.to}<br>
-          Arrive at Gate ${b.gate} in ~${mins} real minutes<br>
-          <span style="color:#aaa;font-size:13px;">Status: ${mins < 5 ? 'Final call — you can still miss it' : 'On time'}</span>
-        </div>`;
-      }).join('') : '<p class="ph-empty">Book flights to see gate arrival times here.</p>'}
-      <p style="color:#888;font-size:12px;margin-top:16px;">Times are real-world minutes. Some delays may occur due to live traffic.</p>
-    </div>`;
+        <label>From<select id="s-from" style="${sel}">${airportOptions(sFrom, false)}</select></label>
+        <label style="display:block;margin-top:8px;">To<select id="s-to" style="${sel}"><option value="">Choose…</option>${airportOptions(sTo, false)}</select></label>
+        <label style="display:block;margin-top:8px;">Airline<select id="s-air" style="${sel}">${airlineOptions(sAirline)}</select></label>
+      </div><div id="s-res" style="padding:0 12px;"></div>`;
+    const fill = () => {
+      const res = content.querySelector('#s-res');
+      if (!sTo) { res.innerHTML = '<p class="ph-empty">Choose where you want to go.</p>'; return; }
+      if (sTo === sFrom) { res.innerHTML = '<p class="ph-empty">You are already there!</p>'; return; }
+      const direct = tk.timetable({ fromId: sFrom, toId: sTo, airline: sAirline || null });
+      let html = '', items = [];
+      if (direct.length) {
+        html += '<h4 style="margin:4px 0 8px;color:#c7c7cc;">Direct</h4>' + direct.map((r) => { items.push([r]); return rowHtml(r, false, items.length - 1); }).join('');
+      } else {
+        const cx = tk.connections(sFrom, sTo);
+        html += `<p class="ph-empty" style="padding:4px 0 8px;">${tk.hasRoute(sFrom, sTo) ? 'No direct flight on that airline in the next hour.' : `No airline flies ${esc(tk.city(sFrom))} to ${esc(tk.city(sTo))} direct.`} Connecting flights:</p>`;
+        html += cx.length ? cx.map((c) => {
+          items.push(c.legs);
+          const [a, b] = c.legs;
+          return `<button type="button" class="ph-row" data-i="${items.length - 1}">
+            <b>${esc(tk.fmt(a.depAbs))} → ${esc(tk.fmt(b.arrAbs))}</b> · 1 stop in ${esc(c.viaCity)}<br>
+            <span>${esc(a.no)} gate ${esc(a.gate)} to ${esc(a.to)}, lands ${esc(tk.fmt(a.arrAbs))}<br>
+            walk to gate ${esc(b.gate)}: ${esc(b.no)} leaves ${esc(tk.fmt(b.depAbs))}</span></button>`;
+        }).join('') : '<p class="ph-empty">No connections in the next hour either. Try later.</p>';
+      }
+      res.innerHTML = html + '<p style="color:#8e8e93;font-size:12px;">Tap a flight to book it.</p>';
+      res.querySelectorAll('.ph-row').forEach((b) => b.addEventListener('click', () => { if (tk.book(items[+b.dataset.i])) { tab = 'myflights'; paint(); } }));
+    };
+    content.querySelector('#s-from').addEventListener('change', (e) => { sFrom = e.target.value; fill(); });
+    content.querySelector('#s-to').addEventListener('change', (e) => { sTo = e.target.value; fill(); });
+    content.querySelector('#s-air').addEventListener('change', (e) => { sAirline = e.target.value; fill(); });
+    fill();
+  } else {
+    const list = tk.list();
+    content.innerHTML = list.length ? list.map((k, i) => `
+      <div style="margin:12px;border-radius:16px;overflow:hidden;background:#f4f4f6;color:#1c1c1e;font-family:sans-serif;">
+        <div style="background:#1f4d7a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;font:700 14px sans-serif;">
+          <span>${esc(k.airlineName)}</span><span>BOARDING PASS${k.legs > 1 ? ` · leg ${k.leg} of ${k.legs}` : ''}</span></div>
+        <div style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+          <div><div style="font:800 26px sans-serif;">${esc(k.fromCode)} → ${esc(k.toCode)}</div>
+            <div style="font-size:13px;color:#555;">${esc(k.from)} to ${esc(k.to)}</div></div>
+          <div style="text-align:right;"><div style="font:800 22px sans-serif;">${esc(k.no)}</div><div style="font-size:13px;color:#555;">${esc(tk.status(k))}</div></div></div>
+        <div style="padding:0 14px 12px;display:flex;justify-content:space-between;font-size:13px;">
+          <span>Gate <b style="font-size:18px;">${esc(k.gate)}</b></span><span>Boards <b>${esc(tk.fmt(k.depAbs - tk.BOARD_OPEN))}</b></span>
+          <span>Leaves <b>${esc(tk.fmt(k.depAbs))}</b></span><span>Lands <b>${esc(tk.fmt(k.arrAbs))}</b></span></div>
+        <div style="padding:8px 14px;border-top:2px dashed #ccc;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font:400 22px monospace;letter-spacing:-2px;color:#333;">▌▍▋▌▎▍▌▋▍▎▌▋▍▌</span>
+          <button type="button" data-i="${i}" class="ph-cancel" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Cancel${k.legs > 1 ? ' trip' : ''}</button></div>
+      </div>`).join('') + '<p style="color:#8e8e93;font-size:12px;padding:0 14px;">Show this at bag drop, security and the gate. Be at the gate before it leaves: the aeroplane will not wait.</p>'
+      : '<p class="ph-empty">No flights booked. Use Departures or Find a flight.</p>';
+    content.querySelectorAll('.ph-cancel').forEach((b) => b.addEventListener('click', () => { const k = list[+b.dataset.i]; if (k) tk.cancel(k.id); paint(); }));
   }
 }
 
-function closePhone() {
-  open = false;
-  if (root) root.style.display = 'none';
-}
-
+function closePhone() { open = false; if (root) root.style.display = 'none'; }
 function togglePhone() {
   open = !open;
   if (!root) return;
@@ -261,9 +155,9 @@ function ensurePhone() {
   root.id = 'phone-overlay';
   root.style.cssText = 'display:none;position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.55);align-items:center;justify-content:center;font-family:sans-serif;color:#fff;';
   root.innerHTML = `
-    <div style="width:min(440px,94vw);height:min(680px,90vh);background:#1c1c1e;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #000;">
+    <div style="width:min(440px,94vw);height:min(720px,92vh);background:#1c1c1e;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #000;">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#000;">
-        <b>Flights</b>
+        <b>✈ Flights</b>
         <button type="button" id="phone-close" style="background:#333;color:#fff;border:none;border-radius:12px;padding:6px 10px;">Close</button>
       </div>
       <div id="phone-tabs" style="display:flex;background:#111;border-bottom:1px solid #333;"></div>
@@ -273,19 +167,19 @@ function ensurePhone() {
   document.body.appendChild(root);
   const style = document.createElement('style');
   style.textContent = `
-    #phone-tabs .ph-tab{flex:1;padding:10px 4px;background:transparent;border:none;color:#aaa;font:600 12px sans-serif;cursor:pointer;}
-    #phone-tabs .ph-tab.on{color:#007aff;border-bottom:2px solid #007aff;}
-    #phone-content .ph-row{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:2px solid #333;background:#2c2c2e;color:#fff;font:600 15px sans-serif;cursor:pointer;}
-    #phone-content .ph-row.on{border-color:#007aff;background:#123;}
+    #phone-tabs .ph-tab{flex:1;padding:11px 4px;background:transparent;border:none;color:#aaa;font:600 13px sans-serif;cursor:pointer;}
+    #phone-tabs .ph-tab.on{color:#0a84ff;border-bottom:2px solid #0a84ff;}
+    #phone-content label{font:600 13px sans-serif;color:#c7c7cc;}
+    #phone-content .ph-row{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px;border-radius:14px;border:2px solid #333;background:#2c2c2e;color:#fff;font:600 15px sans-serif;cursor:pointer;line-height:1.35;}
+    #phone-content .ph-row.on{border-color:#0a84ff;background:#123;}
     #phone-content .ph-row span{font-weight:500;color:#c7c7cc;font-size:13px;}
     #phone-content .ph-empty{color:#c7c7cc;line-height:1.4;padding:12px;}
   `;
   document.head.appendChild(style);
   root.querySelector('#phone-close').addEventListener('click', closePhone);
   root.addEventListener('click', (e) => { if (e.target === root) closePhone(); });
-
-  // refresh widget every 15s while open
-  setInterval(() => { if (open) paintWidget(); }, 15000);
+  // keep the countdowns fresh while it is open
+  setInterval(() => { if (!open) return; paintWidget(); if (tab === 'myflights') paint(); }, 5000);
 }
 
 export function initPhone() {
@@ -294,22 +188,17 @@ export function initPhone() {
   window.addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.code === 'Escape') { closePhone(); e.stopPropagation(); e.preventDefault(); }
+    else e.stopPropagation();          // typing on the phone does not drive the game
   }, true);
 }
 
-export function hasBookedTicket() {
-  return (window.__tcnm_bookedFlights || []).length > 0;
-}
-export function getTicket() {
-  const b = window.__tcnm_bookedFlights || [];
-  return b.length ? b[0] : null;
-}
-export function clearTicket() {
-  window.__tcnm_bookedFlights = [];
-}
+// (older callers)
+export function hasBookedTicket() { return (window.__tcnm_bookedFlights || []).length > 0; }
+export function getTicket() { const tk = TK(); return tk ? tk.next() : null; }
+export function clearTicket() { const tk = TK(); if (tk) for (const k of tk.list().slice()) tk.cancel(k.id); }
 export function presentTicket() {
-  const t = getTicket();
-  if (!t) { toast('Book a flight on your phone first.', 4000); return false; }
-  toast(`${t.no} is booked. Gate ${t.gate} to ${t.to}. You may miss it if late.`, 5000);
+  const k = getTicket();
+  if (!k) { toast('Book a flight on your phone first.', 4000); return false; }
+  toast(`🎫 ${k.no} to ${k.to}, gate ${k.gate}.`, 5000);
   return true;
 }

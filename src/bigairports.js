@@ -786,6 +786,7 @@ export function buildPublicAirports(scene, hubs) {
     attachPlaneLights(group);
     group.userData.planeName = `${liv.name} ${type.typeName}`;
     group.userData.airline = liv.id;
+    group.userData.airlineName = liv.name;
     group.userData.airlinerType = type.typeName;
     group.userData.cruise = type.cruise;
     group.rotation.order = 'YXZ';
