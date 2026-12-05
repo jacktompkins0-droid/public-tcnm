@@ -55,6 +55,8 @@ import { buildGlassMansions } from './glassmansions.js';
 import { buildRealCrossings } from './crossings.js';
 import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from './military.js';
 import { buildScuderia } from './scuderia.js';
+import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
+import { PADDOCK_EXPRESS } from './cotapaddock.js';
 import { buildDriveIn } from './drivein.js';
 import { buildMovieSet } from './movieset.js';
 import { buildVegas, buildVegasLoco, buildVegasCoach } from './vegas.js';
@@ -159,7 +161,7 @@ import { buildCotaEscort } from './cotaescort.js';
 import { buildCotaDropoff } from './cotadropoff.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
-import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR } from './alaska-boot.js';
+import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR, alaskaTimetable } from './alaska-boot.js';
 import { buildFanZone } from './fanzone.js';
 import { TEAMS as COTA_TEAMS } from './cotarace.js';
 import { buildBulletLounge } from './bulletlounge.js';
@@ -2637,6 +2639,11 @@ const ROSTER = [
     id: 'scuderia', name: 'Scuderia Switcher', desc: 'The red and white team engine — earn it at the COTA fan zone', color: '#b8121c', locked: true,
     make: () => [buildScuderiaSwitcher(), buildF1Carrier(0), buildF1Carrier(1), buildBoxcar(0xb8121c), buildCaboose(0xb8121c)],
     opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 20 }, cruise: 16,
+  },
+  {
+    id: 'paddockexpress', name: 'Paddock Express', desc: 'The TCNM demonstration train in its racing black and red — earn it in the COTA paddock', color: '#e10600', locked: true,
+    make: () => [buildSpeedLead(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedTail(PADDOCK_EXPRESS)],
+    opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
   },
   {
     id: 'crusher', name: 'Texas Crusher', desc: 'Monster trucks to the arena!', color: '#e8431f',
@@ -8892,54 +8899,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyG') {
     if (mode === 'walk') {
       const friends = mpFriendTeleportItems();
-      showTeleportMenu([
-        ...friends,
-        { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
-        { name: '🏡 Jack\'s Mansion', state: 'above the Durango line' },
-        { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
-        { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
-        { name: 'Durango Town', state: 'ride the bus through the city' },
-        ...(dsFx && dsFx.towns && dsFx.towns.silvertonSpawn ? [{ name: 'Silverton Town', state: 'end of the Durango & Silverton line · shops' }] : []),
-        { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
-        // always listed so you can reach the secret base / navy ships (they
-        // used to sit past the world edge and were impossible to find)
-        { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
-        { name: 'Shadow Key', state: '🕵 secret spy base' },
-        { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
-        { name: 'New York City', state: '🗽 Broadway Local subway' },
-        { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
-        { name: 'Gold Tunnel', state: '🏔 rare train under the plains' },
-        { name: 'Daylight Tunnel', state: '🏔 rare train under the hill country' },
-        { name: 'Big Boy Tunnel', state: '🏔 rare train under the Pecos' },
-        { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
-        { name: 'Cybertruck', state: '🛻 stainless truck at the Tesla lot' },
-        { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
-        { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
-        { name: 'Montana', state: 'MT · Billings' },
-        ...alaskaTeleportItems(),
-        { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
-        { name: 'Las Vegas', state: 'NV · Neon Limited' },
-        { name: 'San Francisco', state: 'CA' },
-        { name: 'Los Angeles', state: 'CA' },
-        { name: 'Sacramento', state: 'CA' },
-        { name: 'Reno', state: 'NV' },
-        ...specialYards.map((y) => ({ name: y.name, state: y.kind === 'passenger' ? '🚆 passenger trains rest and start here' : '📦 freight trains rest and start here' })),
-        { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
-        { name: 'Cookie Factory', state: '🍪 warm cookies, near the fairgrounds' },
-        { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
-        ...newYorkFx.landmarks.map((lm) => ({
-          name: `${lm.emoji} ${lm.name}`,
-          state: 'New York landmark',
-        })),
-        { name: 'Austin Amtrak', state: '🚂 train to New York' },
-        { name: 'Austin–Bergstrom (NY flights)', state: '✈ fly to New York' },
-        ...stations.filter((s) => !['Las Vegas', 'San Francisco', 'Los Angeles', 'Sacramento', 'Reno'].includes(s.name))
-          .map(s => ({ name: s.name, state: s.state })),
-        ...PUBLIC_AIRPORTS.map(h => ({ name: h.name, state: '✈ big airport' })),
-        ...trailheadSpots.map(t => ({ name: t.name, state: 'secret line' })),
-        ...discoverSpots.filter(p => (p.always || discovered.has(p.key)) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
-          .map(p => ({ name: p.name, state: p.kind === 'secret' ? '🌟 secret place' : 'little town' })),
-      ]);
+      showTeleportMenu(teleportItems(friends));
       if (IS_MP && !friends.length) {
         toast('👥 No other friends in the room yet — when they join, press G to teleport to them!', 5000);
       }
@@ -9208,7 +9168,59 @@ initSpawnMenu({
 });
 refreshMenus();
 
-initTeleportMenu((name) => {
+// every place on the G teleport list (also the phone's Maps app, phonemaps.js, through TCNM.places)
+function teleportItems(friends = mpFriendTeleportItems()) {
+  return [
+    ...friends,
+    { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
+    { name: '🏡 Jack\'s Mansion', state: 'above the Durango line' },
+    { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
+    { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
+    { name: 'Durango Town', state: 'ride the bus through the city' },
+    ...(dsFx && dsFx.towns && dsFx.towns.silvertonSpawn ? [{ name: 'Silverton Town', state: 'end of the Durango & Silverton line · shops' }] : []),
+    { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
+    // always listed so you can reach the secret base / navy ships (they
+    // used to sit past the world edge and were impossible to find)
+    { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
+    { name: 'Shadow Key', state: '🕵 secret spy base' },
+    { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
+    { name: 'New York City', state: '🗽 Broadway Local subway' },
+    { name: 'Crystal Mine', state: '⛏ Texas–New Mexico outskirts' },
+    { name: 'Gold Tunnel', state: '🏔 rare train under the plains' },
+    { name: 'Daylight Tunnel', state: '🏔 rare train under the hill country' },
+    { name: 'Big Boy Tunnel', state: '🏔 rare train under the Pecos' },
+    { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
+    { name: 'Cybertruck', state: '🛻 stainless truck at the Tesla lot' },
+    { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
+    { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
+    { name: 'Montana', state: 'MT · Billings' },
+    ...alaskaTeleportItems(),
+    { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
+    { name: 'Las Vegas', state: 'NV · Neon Limited' },
+    { name: 'San Francisco', state: 'CA' },
+    { name: 'Los Angeles', state: 'CA' },
+    { name: 'Sacramento', state: 'CA' },
+    { name: 'Reno', state: 'NV' },
+    ...specialYards.map((y) => ({ name: y.name, state: y.kind === 'passenger' ? '🚆 passenger trains rest and start here' : '📦 freight trains rest and start here' })),
+    { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
+    { name: 'Cookie Factory', state: '🍪 warm cookies, near the fairgrounds' },
+    { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
+    ...newYorkFx.landmarks.map((lm) => ({
+      name: `${lm.emoji} ${lm.name}`,
+      state: 'New York landmark',
+    })),
+    { name: 'Austin Amtrak', state: '🚂 train to New York' },
+    { name: 'Austin–Bergstrom (NY flights)', state: '✈ fly to New York' },
+    ...stations.filter((s) => !['Las Vegas', 'San Francisco', 'Los Angeles', 'Sacramento', 'Reno'].includes(s.name))
+      .map(s => ({ name: s.name, state: s.state })),
+    ...PUBLIC_AIRPORTS.map(h => ({ name: h.name, state: '✈ big airport' })),
+    ...trailheadSpots.map(t => ({ name: t.name, state: 'secret line' })),
+    ...discoverSpots.filter(p => (p.always || discovered.has(p.key)) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
+      .map(p => ({ name: p.name, state: p.kind === 'secret' ? '🌟 secret place' : 'little town' })),
+  ];
+}
+// picking a place by its name: the G menu's cards and the phone's Maps app (TCNM.places.go)
+const teleportPick = (name) => {
   // 🕵 handler chat while an operation is running
   if (name === SPY_BRIEF_ITEM) {
     hideTeleportMenu();
@@ -9559,7 +9571,64 @@ initTeleportMenu((name) => {
   warmTerrain(st.x, st.z);
   player.spawn(st.x + 3, st.z + 7);
   toast(`🌀 Teleported to ${st.name}!`);
-});
+};
+initTeleportMenu(teleportPick);
+
+// 📱 for the phone's Maps app (phonemaps.js): where each G-list place is on the map, as far as main.js knows it.
+// Places with no spot here (Alaska, friends, the far-off specials) are still listed in the app, just not pinned.
+function teleportCoords() {
+  const out = new Map();
+  const put = (name, p) => { if (name && p && Number.isFinite(p.x) && Number.isFinite(p.z) && !out.has(name)) out.set(name, { x: p.x, z: p.z }); };
+  const tryPut = (name, f) => { try { put(name, f()); } catch (e) { /* not built */ } };
+  for (const st of stations) put(st.name, st);
+  for (const t of trailheadSpots) put(t.name, t);
+  for (const p of discoverSpots) put(p.name, p);
+  for (const h of PUBLIC_AIRPORTS) put(h.name, h);
+  for (const L of newYorkFx.landmarks || []) put(`${L.emoji} ${L.name}`, L.photo || L);
+  tryPut('Durango Town', () => dsFx.townSpawn());
+  tryPut('Silverton Town', () => dsFx.towns.silvertonSpawn);
+  tryPut('🏔 Jack\'s Sky Mansion', () => mansionFx.mansionSpawn);
+  tryPut('🏡 Jack\'s Mansion', () => jackMansionFx.door);
+  tryPut('✈ Jack\'s Airfield', () => jackSubwayFx.stations[1].out);
+  tryPut('✈ Jack\'s Airport', () => JACKS_AIRPORT_AT);
+  tryPut('🚁 The Helicopter', () => heli.group.position);
+  tryPut('Bakery Shop', () => brassShop);
+  tryPut('Cookie Factory', () => cookieFx.places[0]);
+  tryPut('New York City', () => newYorkFx.spawn);
+  tryPut('Austin Amtrak', () => amtrakFx.spawn);
+  tryPut('Austin–Bergstrom (NY flights)', () => bigAirportsFx.byId.hub_austin.terminalFront);
+  tryPut('Circuit of the Americas', () => cotaFx.spawn);
+  tryPut('Crystal Mine', () => arkansasFx.spawn);
+  tryPut('Tesla Roadster', () => ({ x: 1372, z: 408 }));
+  tryPut('Cybertruck', () => ({ x: 1410, z: 378 }));
+  tryPut('Big Mine', () => ({ x: -1038, z: -588 }));
+  tryPut('Wyoming', () => ({ x: 6448, z: 3725 }));
+  tryPut('Montana', () => ({ x: 7608, z: 4124 }));
+  tryPut('Las Vegas Grand Prix', () => vegasFx.gate);
+  for (const v of connectors.vaults || []) tryPut(v.menu, () => v.portal);
+  return out;
+}
+// 📱 for the phone's Train times app (phonetrains.js): the next stops of every train on the arrivals sheet, the
+// Durango & Silverton dispatcher's trains, and Alaska's departures (once Alaska is built)
+function trainTimes() {
+  // (unlike the S board this also lists the trains that are always running, the ones with stations ahead)
+  const main = [];
+  for (const e of trains) {
+    if (e.secret || e.mpRemote || !e.train || !e.train.track) continue;
+    if (!e.permanent && !e.onSheet && Math.abs(e.train.v) > 0.8) e.onSheet = true;
+    if (!e.permanent && !e.onSheet) continue;
+    let stops = [];
+    try { stops = arrivalStops(e); } catch (err) { stops = []; }
+    if (e.permanent && !stops.length) continue;
+    main.push({ name: (e.def && e.def.name) || 'Train', color: (e.def && e.def.color) || '#f2c12e', stops, mine: !e.permanent });
+  }
+  main.sort((a, b) => (b.mine - a.mine) || a.name.localeCompare(b.name));
+  let ds = null;
+  try { if (dsFx) { const r = dsFx.rows(); ds = { phase: r.phase, day: r.day, trains: r.trains.map((t) => ({ name: t.name, text: t.text })) }; } } catch (err) { ds = null; }
+  let alaska = [];
+  try { alaska = alaskaTimetable(3600); } catch (err) { alaska = []; }
+  return { clock: formatGameTime(weatherFx.state.timeOfDay), main, ds, alaska, alaskaBuilt: !!(alaskaFx && alaskaFx.fx) };
+}
 
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -10093,7 +10162,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11490,6 +11559,11 @@ function frame() {
   {
     const nearCota = nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800);
     cotaFx.update(dt, nearCota);
+    if (cotaFx.paddock) {                                          // the paddock: its gate, TVs and effects, and security for anyone inside without a pass
+      player.worldPos(_pw);
+      cotaFx.paddock.update(dt, nearCota, _pw.x, _pw.z);
+      if (nearCota && mode === 'walk') cotaFx.paddock.guard(_pw, ownsItem, { toast, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } });
+    }
     cotaBoard(nearSpot(cotaFx.center.x, cotaFx.center.z, 1900 * 1900));
   }
   BB('hadley');
@@ -12212,6 +12286,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
   tag: tagGame, alaska: alaskaFx, newYorkFx,
+  places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames

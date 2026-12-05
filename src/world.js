@@ -1023,6 +1023,7 @@ function underCut(x, z, y) {
 export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
   BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY, src: traceSrc() });
   if (_srcNext) { BLOCKERS[BLOCKERS.length - 1].src = _srcNext; _srcNext = null; }
+  return BLOCKERS[BLOCKERS.length - 1];          // (a gate can lift it: set topY to -Infinity to open, back to close)
 }
 
 // Four walls of a rectangular room with a doorway gap on the +local-Z face

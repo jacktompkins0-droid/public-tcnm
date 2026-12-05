@@ -2284,6 +2284,150 @@ them look more like the real Tesla Cybercab.
 - **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
   night.
 - **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
+
+- **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread
+  claimed at a -492..86, n 42..196): the fan zone's south row is extended past the PIT STOP SIM with PIT LANE POSTERS
+  (a 291..315) and TURBO ATTACKS · FAN ZONE (a 324..352), fronts at n -237; and trackside, behind the west end of the
+  main grandstand between it and the fence, TRACKSIDE POSTERS (a -482..-458) and TURBO ATTACKS · TRACKSIDE
+  (a -524..-496), fronts at n -64 facing the plaza, backs 17 m behind the fence, with paving to the plaza. The shells,
+  shelves, tills and clerks are cotafans.js's `site`, `shell`, `storeAtBack`, `person` (now exported). main.js's COTA
+  amenity radius went from 700 to 1000 m so the trackside shops' E prompts work (they are ~820 m from the COTA spawn).
+- **Posters:** 34 new posters, sold through the normal cart and checkout (look `poster`, so they go in the backpack,
+  can be held up with X and hung like any other poster): a FRONT WING replica poster for every 2026 team and T Racing,
+  a whole-car REPLICA poster of each, and ten LEGEND posters (Senna's MP4/4 and 97T, Schumacher's F2004, Lauda's 312T,
+  Villeneuve's 126C2, Prost's 641, Mansell's FW14B, Button's BGP 001, Hamilton's W11, Verstappen's RB19). The pictures
+  are drawn from the real game models (`storeplay.js` posterTexture): a new poster kind `wing` cuts the front wing and
+  nose (every triangle in the front fifth of the car) out of `buildF1Car`, and `f1` posters now take a `model` and
+  `helmet`. Each poster shop has 28 framed posters on its side walls, two poster towers, a giant poster on an easel in
+  each window and a bin of rolled posters.
+- **Turbo Attacks cards** (`src/turboattacks.js` pure rules, `src/turbocards.js` faces and screens): 122 cards: all 22
+  drivers in four versions (common, Holo, Gold Signature, Golden Turbo), all 12 cars (11 teams + T Racing) in common
+  and Holo, ten Legends. Odds 78 / 16 / 5 / 1 %, and every 11 cards hold at least one Holo. Packs of 11, 22, 50, 100
+  and 1000 (6, 11, 24, 45, 400 coins) at the pack counter in each card store, paid with Apple Pay (`applePay.charge`,
+  BONO free). Opening a pack says which rare cards came out (on the screen and as a toast). Sorting shows ten cards at
+  a time: tap to check; "Keep n · next ten" keeps the checked ones and archives the rest; a quick sort keeps every rare
+  left (or archives everything left) so a 1000-card case is done in one click. Binder and archive tabs move cards
+  between the two. Seeded (pack number), never Math.random(); saved in localStorage `tcnm_turbo_cards`, including a pack
+  half sorted. Card faces show the driver in their team's race suit and helmet (gfx/human.js) or the car (buildF1Car),
+  drawn once per picture (about 45) with `snapshot`. The COLLECTOR'S WALL in each card store shows your kept cards
+  (rarest first, 36 slots) and redraws when the collection changes; E there opens the binder. Other code gets the
+  system as `TCNM.turboCards` (`kept()`, `cardCanvas(id, w)`, `wallTexture(cols, rows)`, `onChange`); the display rooms
+  thread hangs a card wall in the player's homes with it.
+- **Tested:** `node dev/test-turboattacks.mjs` (71 passed: every driver and car in the set, pack sizes, a rare in
+  every 11, same seed same pack, odds over 20,000 cards, keep/archive by sections of ten, resume half way after a
+  reload, nothing lost; a 1000-card case opens in about 3 ms and sorts in under 1 ms). In the loaded game (headless
+  Chromium): no page errors; bought a 1000-card case through the real Apple Pay sheet (coins 5000 -> 4600), opened it
+  (0.24 s with the first ten pictures drawn on SwiftShader), checked three cards, next ten (3 kept, 7 archived), quick
+  sort (287 kept, 713 archived), binder and archive tabs, Esc closes. Pictures looked at: both poster shops and both
+  card stores inside and out, the Collector's Wall filled, eight posters (four front wings, two cars, two legends) and
+  ten card faces. `node dev/overlap-check.mjs`: clean (0 solids, 0 rails, 0 roads). `node --check` on every changed file.
+- **Not tested:** by hand on a real GPU at 60 fps; a phone (the card screen is laid out for a wide window: five cards
+  a row); walking in with the player's own blocker (the shells are cotafans.js's, which were walk-tested).
+- **Known:** each framed poster is its own mesh and material (about 40 draw calls per poster shop when you are inside
+  or looking in); the Collector's Wall shows the best 36 of your kept cards, not all of them; driver cards show the
+  driver with the helmet on (no faces); the counter screen takes the keys while it is open (Esc leaves).
+
+## 📱 Phone apps: 🗺️ Maps (with 🧭 Directions) and 🚆 Train times (5 Dec 2026)
+
+Asked for by Michael: "make a new app google maps to a teleport location on phone as well as the schedule for trains on a
+app", then "directions in game" (about the Four Seasons).
+
+- **🗺️ Maps** (`src/phonemaps.js`): a map of the world with every railway the corner map draws (`hud.js`
+  `mapLinesForApps`), a red pin for each place on the G list and a blue dot for you. Drag to move, scroll or + − to
+  zoom, ◎ to come back to you. The search box ("Search here") uses the same word-start rule as the G menu's search;
+  Enter or a tap picks a place, and a tapped pin picks the nearest one. The card shows the place, how far it is, and two
+  buttons: **🧭 Directions** and **🌀 Teleport here**. Teleport does exactly what the G card does.
+- **🧭 Directions** (`src/phonedirections.js`, `TCNM`-free test hook `window.__tcnm_directions`): a tall blue light pillar
+  on the place (no fog, so it shows far off), glowing blue arrows on the ground ahead of you along the way, and a blue
+  banner at the top: the place, the distance and an arrow that turns as you look round, with ✕ to stop. Within 20 m:
+  "You have arrived", and it all goes. The Maps map draws the way as a dashed line. The way is the straight line (the
+  game has no road route finder); past 4 km the banner says a train, a plane or the teleport is quicker.
+- **🚆 Train times** (`src/phonetrains.js`): Main lines (your own trains first, then every train always running that has
+  stations ahead, each with its next four stops, the time and "in 3 min"), Durango & Silverton (the dispatcher's trains,
+  as on the D board), Alaska Railroad (the next hour's departures once Alaska has been visited). A "Station or train" box
+  narrows the list; it refreshes every 5 s without losing what you typed.
+- **Wiring:** `phone.js` gained a small list of apps from other files (`EXTRA`: id, name, icon, title, paint, close,
+  live). `main.js`: the G list moved into `teleportItems()` and the G pick into `teleportPick` (same code, now callable),
+  plus `teleportCoords()` and `trainTimes()`, shared as `TCNM.places` and `TCNM.trainTimes`. `hud.js`: any text box
+  with `data-nogamekeys` gets the keys first and stops them, like the G search (both apps' boxes use it).
+- **Tested:** `node dev/test-phoneapps.mjs` (about 3 minutes, headless, real keys): 23 of 23 pass, no page errors.
+  101 of 108 G places have a pin (no pin: the five Alaska places, which are in their own far-off region, and the two
+  special yards). Typing w a s d in the search does not walk; "silverton" → Silverton Town → Teleport here takes you
+  there and closes the phone; Four Seasons → Directions shows the banner ("145 m · follow the blue arrows") and the
+  arrows, and arriving ends it; Trains listed 56 main-line trains with stops, 4 Durango & Silverton trains, the Alaska
+  note; searching "Hudson" kept 1 card; the 5 s refresh kept the text and the keyboard; Esc then Esc closes the phone.
+  Pictures looked at: home screen, Maps with a place picked, Train times, the arrows on the ground in the game, the
+  light pillar over downtown Austin from the air.
+- **Not tested:** a real phone or tablet (pinch zoom is not there; drag and the buttons are); directions while driving or
+  flying (they should work, the guide only reads where you are); Alaska's timetable after a visit (only the "visit
+  first" note was seen).
+- **Known:** the "in N min" on the main-line rows is real minutes while the time beside it is railway time (the same as
+  the S board); arrows lie on the straight way, so they can point through a building.
+
+
+## COTA paddock: fenced with a pass gate, walk-in motorhomes with strategy rooms, Paddock Club over the garages, demos (5 Dec 2026)
+
+The owner's brief, items 1 to 4 (items 5 and 6, the trackside poster shops and the trading card stores, are another
+branch). All in the new `src/cotapaddock.js` (plus `src/gfx/flyingcar.js`), built in cotalayout's `at(a, n)` so it moves
+with the circuit. The paddock is now a -492..86, n 42..196.
+
+- **Fence and gate:** 2.6 m panels on posts every 3 m with a black PADDOCK · PASS HOLDERS ONLY scrim, solid all round
+  (the garages' back wall and the pit lane fence close the track side). The only way in is the PADDOCK ENTRANCE at the
+  foot of the main red footbridge (a 86, n 64..90): a canopy, three way-in glass speed gates with readers, one way-out
+  lane, a security booth and a pass office (both solid), two guards in dark suits, and a board outside saying how to get a
+  pass. E at a reader: with a PADDOCK PASS (item `fs_paddock_pass`, ordered on the phone and picked up at the Four Seasons:
+  the hotel branch owns it) or BONO the reader goes green and the flaps swing open for 4.5 s; without one it goes red and
+  the guard says no. Anyone found inside without a pass (a teleport, a glitch) is walked back out to the gate
+  (`paddock.guard`, run by main.js in walk mode). The gate's lane blocker is lifted by setting its `topY`: `addBlocker`
+  in world.js now returns the blocker it made (nothing else changed there).
+- **Motorhomes:** the eleven solid blocks are now walk-in buildings on the same spots (cotafans.js's `site`/`shell`, now
+  exported): a glass front in the team colours with the closed upper storey above, hospitality inside (bar, round
+  tables, guests, a host, a trophy cabinet, a TV with the live broadcast), and through the door marked STRATEGY ROOM ·
+  TEAM ONLY the strategy room: a video wall with the broadcast, the team's own strategy page either side and on 16
+  desk screens (both cars' positions, gaps, tyres, plan as stints over the race, pit window), seven strategists at two
+  rows of desks. E there: what the strategists think. The broadcast (TCNM SPORTS · LIVE: timing tower, every car on a map
+  of the lap, session, latest news) is one canvas drawn once a second from the race and shared by every TV here; the
+  strategy page is redrawn only for the nearest motorhome. People are terminal.js's merged low-poly people.
+- **Paddock Club over the garages:** a glass lift on the paddock street (a -240) takes pass holders up to the garages'
+  upper floor, a -300..-180: carpet, a ceiling with light strips, end walls, a glass balustrade under the garages' glass,
+  13 couches in two rows facing the pit lane and the start line, coffee tables, guests, a bar, six TVs with the broadcast.
+  E on a couch sits you down to watch (a seat ride like the grandstands').
+- **Demonstrations:** the TCNM PADDOCK EXPRESS (the high-speed builder in black and red, 4 cars, 56 m) on its own 72 m of
+  track with buffer stops and a platform: walk up to it and it unlocks (`unlockZones`, id `paddockexpress`, a new locked
+  entry in ROSTER). The ROBOTAXI (PR #63's Cybercab, `ROADCAR_TYPES.cybercab`) on a slow turntable; the FLYING CAR (new shared builder `buildFlyingCar`: lathed
+  cabin, bubble canopy, four ducted fans whose rotors turn slowly, V tail, skids, nav lights) on a plinth; a show car on a
+  turntable. Display only, each with E for a few true words.
+- **Stores and rooms:** PADDOCK EXCLUSIVES (crew shirts and caps), TYRE & WING SHOP (mini tyres in all five compounds,
+  1:4 front wings; new shop looks `tyre` and `fwing`), TCNM PADDOCK TRAIN SHOP (the Paddock Express as models), the VIP
+  SUITE (couches, a TV, a drinks bar), the DRIVER PREP ROOM (bike, physio bed, cool-down tub, race suit, and a 24-button
+  reaction wall: five lights, average under 450 ms wins the Reaction Wall Medal once). The MAKER GARAGE: four double
+  containers, each a room with its own effect: SMOKE ROOM (a smoke machine, stage smoke rolls out), LIGHT TUNNEL (colour
+  strips and the five start lights), SPARK SHOP (four E presses build a front wing, sparks from the grinder; you get a
+  Paddock-Built Mini Front Wing once), WIND TUNNEL (a half-size car with smoke lines climbing over it, E for full speed).
+- **More:** the helmet wall (all 22 drivers), a trophy photo spot (Paddock Trophy Photo, once), a pit board wall, tyre
+  stacks to sit on, eight team trucks by the back fence, a media pen, tyre trolleys along the garages' back wall, a
+  scooter by every motorhome, planters, benches, lamps, and a little lawn park at the east end.
+- **Ground:** cotalayout.js gained `PADDOCK_FLAT` (a -505..100, n 100..205, 45 m feather), so the level pad reaches the
+  new fence. The COTA amenity radius in main.js went from 700 to 1000 m so the west end's E prompts work (the poster
+  branch makes the same change).
+- **Tested** (headless Chromium, swiftshader): no page errors; `node dev/overlap-check.mjs` clean (one store wall touched
+  a shell wall: the paddock's stores are now 0.3 m narrower inside); `cotaFx.checkClear()` 0. Gate: without a pass the
+  reader refuses and a walk through the lane stops at the flaps (a 86.7); walking round the booth, the pass office and
+  into the north, west and east fences all stop at them; with the lane open you walk through; teleported inside without
+  a pass you are put back outside the gate. Lounge: the lift lands you on the floor (24.33), walking to the glass stops
+  at the balustrade. Paddock Express: built from ROSTER (4 cars, 56 m), and walking up to it put it in `tcnm_unlocks`.
+  `paddock.update` costs 0.11 ms a frame when near. Pictures looked at: the gate from outside, overviews, a motorhome
+  from the street, hospitality, the strategy room with the broadcast, the lounge, the demos, the train, the maker
+  garage, the stores, the prep room, the VIP suite, the helmet wall, the park.
+- **Not tested:** by hand at 60 fps or on a phone; night; every E prompt pressed in the game by a person (the gate, lift,
+  strategy, unlock were driven from scripts; the couch seat, smoke, lights, spark, wind tunnel, reaction wall, trophy,
+  pit board prompts were only seen to be listed); buying in the new stores (they use the same `storeAtBack` as the fan
+  zone's); the Cybercab on the robotaxi stage at full speed by hand.
+- **Known / to do:** the gate asks `hasPaddockPass` in the Four Seasons' `paddockpass.js` (merged into this branch from
+  main): the COTA Paddock Pass from the phone's Orders app, collected at the mail room, or BONO. The broadcast is a timing graphic
+  and a map, not a camera picture. The paddock's paving is plain; the space a -112..-40, n 128..172 is left for the
+  life-size car showroom branch. `src/preload.js` was not regenerated for the two new files (a stale list breaks nothing).
 ## 🏁 LE MANS 24 · CAR STORE at all five big airports (5 Dec 2026)
 
 Asked for by Michael: "make there be some lemans car stores in airports".
