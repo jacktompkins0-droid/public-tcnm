@@ -8859,6 +8859,7 @@ window.addEventListener('keydown', (e) => {
         { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
         { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
+        ...(dsFx && dsFx.towns && dsFx.towns.silvertonSpawn ? [{ name: 'Silverton Town', state: 'end of the Durango & Silverton line · shops' }] : []),
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
@@ -9213,6 +9214,14 @@ initTeleportMenu((name) => {
     warmTerrain(p.x, p.z);
     player.spawn(p.x, p.z);
     toast('Durango. Walk out to the bus stop and press E when the bus is there.', 7000);
+    return;
+  }
+  if (name === 'Silverton Town' && dsFx && dsFx.towns.silvertonSpawn) {
+    hideTeleportMenu();
+    const p = dsFx.towns.silvertonSpawn;
+    warmTerrain(p.x, p.z);
+    player.spawn(p.x, p.z);
+    toast('Silverton. The trains stand in the street behind you; the shops are up on the main street.', 7000);
     return;
   }
   if (name === '🏔 Jack\'s Sky Mansion') {

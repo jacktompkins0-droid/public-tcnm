@@ -1995,3 +1995,40 @@ shop row and the paddock shops (`cota.js`, `cotafans.js`). What was empty: the w
   stands on a track near x -7550, z -1971 (it was there before this work); the station name "Rattlesnake Flats"
   (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
   animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
+
+## 🔎 Search in the G teleport menu (5 Dec 2026)
+
+Asked for by Michael: "Add a search bar in the teleport menu."
+
+- **What it does:** the G menu (and every other list that uses the same menu, when it has 7 or more cards) has a search
+  box at the top. On a computer it has the keyboard as soon as the menu opens, so you press G and just type. Each word
+  you type must start a word of the card's name or its small line ("air" finds the airports, not Fairbanks), ignoring capitals, accents, apostrophes and emoji
+  ("jacks mansion", "galveston air", "lego", "big airport"). Best matches go first: the exact name, then names that
+  start with what you typed, then the rest; cards that only match on the small line come last. "10 of 107" shows how
+  many are left, and "No places match" shows when none are. Enter (or a click) teleports to the highlighted card, ↑ ↓
+  move the highlight, Esc clears the box and a second Esc closes the menu. On a touch screen the box waits for a tap
+  so the keyboard does not cover the list.
+- **Typing never drives the game:** `hud.js` adds a capture-phase keydown listener on `window` when it is first loaded,
+  before any other file adds one, and stops every key typed in the box there. So W/A/S/D, E, G, M, number keys and the
+  capture listeners in `legoland.js`, `storeplay.js`, `storeextras.js` and the rest never see them. Key-ups still go
+  through so a key held when the menu opened is let go of.
+- **Works on the cards, not the list:** it filters the buttons in `#tp-list`, so cards other files add themselves
+  (`luggage.js`'s "Your suitcase") are found too; a MutationObserver re-filters when one appears.
+- **New entry, Silverton Town:** Silverton had no G entry (Durango had "Durango Town"). `dstowns.js` now returns
+  `silvertonSpawn` (town measure x 6, z 40: the open dirt street from the end of the street tracks up to the main
+  street) and `main.js` lists and handles "Silverton Town". Picture looked at: you stand on the street with the
+  stores ahead.
+- **Files:** `src/hud.js` (box, filter, keys), `src/main.js` (two small additions for Silverton only), `src/dstowns.js`
+  (the spot), `dev/test-tpsearch.mjs` (new).
+- **Tested:** `node dev/test-tpsearch.mjs` (about 2.5 minutes, headless Chromium, real key presses through
+  `page.keyboard`): 28 of 28 pass. G opens it with the box focused; typing "wasd egm1 []" types into the box, the
+  player does not move and nothing else opens; galveston, austin bergstrom, lego (LEGOLAND once visited), cota,
+  silverton, durango, anchorage, fairbanks, seward, jacks mansion, new york and SAN ANTONIO each put the right place
+  first; "air" finds the airports but not Fairbanks or the fairgrounds; Esc clears then closes; Enter on "durango town" and on "silverton" teleports there; ↓ moves the highlight; G
+  works again after closing; no page errors. `node --check` on every changed file.
+- **Not tested:** a real phone or tablet (only the touch rule was written); a game pad; the other menus that reuse this
+  one (pilot, Air Depot radio, Bullet and Amtrak boards) were not opened one by one, though they show the box only
+  when they have 7 or more cards.
+- **Known:** places that unlock when visited (LEGOLAND, little towns) are only in the list, and so only found, after the
+  first visit, as before. Shop Street is inside the airport terminals and has no card of its own; search for the
+  airport. The first-visit "How to play" card draws on top of the teleport menu (it did before this change too).
