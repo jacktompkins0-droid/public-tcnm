@@ -39,7 +39,7 @@ function trip(name, from, to, how) {
     ['bag drop', `AT.tBagDrop(${s(from)})`, `${name}-3-bag-drop`, view(from, ...NEAR)],
     ['security', `AT.tSecurity(${s(from)})`, `${name}-4-security`, view(from, ...SEC)],
     ['walk to the gate and wait for boarding', `AT.tGate(${s(from)})`, `${name}-5-gate`, view(from, ...NEAR)],
-    ['board and fly', 'AT.tFly()', `${name}-6-arrived`, view(to, ...NEAR)],
+    ['walk down the jet bridge, sit, fly, walk off', 'AT.tBridgeFly()', `${name}-6-arrived`, view(to, ...NEAR)],
     ['baggage claim', `AT.tClaim(${s(to)})`, `${name}-7-baggage-claim`, view(to, ...CLAIM)],
     ['take the suitcase and walk out', `AT.tGrab(${s(to)})`, `${name}-8-out-at-the-curb`, view(to, ...CURB)],
   ] };
@@ -72,7 +72,7 @@ const newYork = { name: 'austin-newyork-austin', steps: [
   ['bag drop', `AT.tBagDrop('hub_austin')`],
   ['security', `AT.tSecurity('hub_austin')`],
   ['walk to the gate and wait for boarding', `AT.tGate('hub_austin')`, 'newyork-2-austin-gate', view(H.aus, ...NEAR)],
-  ['board and fly to New York', 'AT.tFly()', 'newyork-3-arrived-in-new-york', NYCAM],
+  ['walk down the jet bridge and fly to New York', 'AT.tBridgeFly()', 'newyork-3-arrived-in-new-york', NYCAM],
   ['in New York: on the ground, suitcase with you', 'AT.tNyArrived()'],
   ['New York with no ticket: security and the aeroplane', 'AT.tNyNoTicket()', 'newyork-4-no-ticket', NYCAM],
   ['a suitcase in hand (put there by the test)', `(() => { const c = TCNM.suitcase; c.items.push('city:AUSTIN'); c.state = 'carry'; c.hub = null; return { fail: [], suitcase: c.state }; })()`],

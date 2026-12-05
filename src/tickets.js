@@ -176,7 +176,7 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, held = ()
       (t.toId === 'ny' ? f.role === 'ny_to' : t.fromId === 'ny' ? f.role === 'ny_from' : (f.role === 'gate' || f.role === 'sky'));
     const cands = airliners.filter(ok);
     if (!cands.length) return;
-    cands.sort((p, q) => (q.gateIdx === t.gateIdx) - (p.gateIdx === t.gateIdx) || (q.role === 'gate') - (p.role === 'gate'));
+    cands.sort((p, q) => (!!p.swapFor) - (!!q.swapFor) || (q.gateIdx === t.gateIdx) - (p.gateIdx === t.gateIdx) || (q.role === 'gate') - (p.role === 'gate'));   // (not one that is about to give its gate to an arrival, if another will do: gateops.js)
     const f = cands[0];
     f.ticket = t; t.plane = f;
     f.toId = t.toId; f.waitT = Infinity; f.rotT = 1e9;
