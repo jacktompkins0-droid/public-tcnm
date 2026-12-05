@@ -1492,6 +1492,37 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
 
+## LEGOLAND Houston (5 Dec 2026)
+
+- **Built** (`src/legoland.js`, `src/legosets.js`, shared builder `src/gfx/brick.js`): a brick theme park on the
+  west side of downtown Houston, x 2388..2520, z 1370..1500, levelled at 2.8 m (`route.js FIELD_LEVELS 'legoland'`),
+  gate on the east side at z 1406. Inside: the LEGO Express (a brick engine and four open coaches on a 463 m loop
+  just inside the fence, stops at Brick Junction, press E to ride and E to get off, a path crossing with flashing
+  lamps), the Build & Play hall (ten tables), THE BIG SHOP (`buildStore`, sells the ten sets and nine extras),
+  Miniland Texas (downtown, dome stadium, rocket, San Jacinto Monument, Union Station, port, COTA tower, Galveston
+  pier, airport, a mini train), a DUPLO playground, the Brick Café (free lolly), a driving school with six brick
+  cars, and giant models (minifigure, longhorn, giraffe, T-rex, astronaut).
+- **Building sets:** walk to a table, E sits you down, then E (or Space/Enter) places the next step with a booklet
+  panel showing the step text, parts and a picture; Esc or Q stands up. Ten sets with invented numbers: seven small
+  ones of 5–8 steps and three big ones (Technic monster truck 16, Icons station 18, Icons D&S steam engine 20).
+  Finished sets are remembered (`localStorage tcnm_legoland_built`), go on the MY BUILDS shelf, and pay 10 coins the
+  first time (25 for a big one).
+- **`gfx/brick.js`:** `brickKit(unit)` gives `brick / tile / slope / wheel / round / tube / figure / build()`; sizes
+  in studs and plates; studs are one InstancedMesh and studs covered by another brick are dropped. Use it for any
+  brick-built thing at any scale.
+- `main.js`: seven small hooks (build, places, shop labels + env, amenities, update, `TCNM.legolandFx`).
+- **Tested** in the loaded game (headless, Playwright): no page errors; `legolandFx.checkClear()` empty; walked in
+  through the gate and the fence stops you; sat at a table and built the fire engine through all 7 steps with the
+  real E key (coins paid, saved); boarded the train with E and rode one whole lap back to the platform, then got
+  off; put a shop item in the cart and opened checkout. Park is about 0.6 million triangles in 269 meshes (was
+  2.2 million before the people were merged and hidden studs dropped).
+- **Not tested:** the nine other sets step by step in the game (their models build without errors for the box
+  pictures); night; phones (building needs a key, there is no touch button yet); the crossing lamps and the last
+  round of pictures after the performance pass were rendered but not all looked at closely; frame time on a real
+  GPU.
+- **Known:** 0.6 million triangles is still heavy next to downtown (detail hides beyond 700 m); six staff are full
+  rigs; no sound; the train does not stop for people on the crossing.
+
 ## Shop Street: the F1 Store and six more stores (5 Dec 2026)
 
 **Moved with the Lower Level (later on 5 Dec):** the Lower Level went inside the terminal (LOWER_AT in lowerlevel.js, PR 49), and Shop Street went with it because it is built in the hall frame: it is now under the terminal side of the hall, airport frame x 444..483, z -98..-45, 14 m down. Where this entry says "under the plaza", read "under the Lower Level inside the terminal". Retested after the move: walking test reached every shelf and till at both airports, lifts go to the right floors, no page errors.
