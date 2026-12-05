@@ -66,8 +66,21 @@ export function layAlaskaTracks() {
 
   // Whittier branch: its first 60 m are points taken from the main line itself, heading south from Portage,
   // and are kept fixed, so it leaves the main as a turnout (it used to cross it at right angles).
+  // The main climbs south of Portage while the branch has to come down to the sea. The branch may not start
+  // down until it is well clear: world.js holds the ground down to the LOWER of two tracks less than 16 m
+  // apart, which left the main line 4.7 m in the air beside the branch. So the first point off the main takes
+  // the main's own height there, and the descent starts after it.
   const lead = [0, 20, 40, 60].map((d) => { main.posAt(S.portage - d, _p); return [_p.x, _p.y, _p.z]; });
-  const whittier = new OpenTrack([...lead, ...ALASKA_WHITTIER_POINTS.slice(2)], 1024, false, { minRadius: MAIN_RADIUS, fixed: [[0, 3]] });
+  const wOff = ALASKA_WHITTIER_POINTS.slice(2).map((q) => q.slice());
+  const mainY = (x, z) => { main.posAt(main.closestS(x, z), _p); return _p.y; };
+  wOff[0][1] = mainY(wOff[0][0], wOff[0][2]) - 0.3;
+  const wOpts = { minRadius: MAIN_RADIUS, fixed: [[0, 3]] };
+  // …and two more points on the way out to it, where the branch is 3 to 12 m from the main, at the main's height
+  // (a first table gives where the curve runs; it is not kept)
+  const rough = new OpenTrack([...lead, ...wOff], 256, false, wOpts);
+  TrackTable.allOpen.pop();
+  const wMid = [100, 140].map((d) => { rough.posAt(d, _t); return [_t.x, mainY(_t.x, _t.z), _t.z]; });
+  const whittier = new OpenTrack([...lead, ...wMid, ...wOff], 1024, false, wOpts);
   whittier.name = 'alaska-whittier';
 
   // --- sidings (each its own short table, drawn). Positive `lat` is the +x side of the main heading north:

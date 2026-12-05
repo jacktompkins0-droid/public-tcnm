@@ -42,8 +42,8 @@ export const ALASKA_MAIN_POINTS = [
 export const WHITTIER_POINTS = [
   [180, 10.0, -2600], // Portage junction (on the main)
   [190, 11.5, -2659], // 60 m south along the main
-  [245, 8.6, -2770],
-  [400, 6.0, -2850],  // through the pass (the Anton Anderson tunnel in real life; an open cut here)
+  [245, 13.6, -2770], // still level with the climbing main beside it (alaska-integration.js sets this height from the main itself)
+  [400, 9.0, -2850],  // down through the pass (the Anton Anderson tunnel in real life; an open cut here)
   [640, 2.6, -2890],  // Whittier
   [900, 2.6, -2960],  // end of track on the dock
 ];
@@ -155,7 +155,11 @@ export function alaskaGround(x, z, out = _info) {
     + smoothstep(45, 260, d) * 9 * (fbm(x * 0.011 + 3.1, z * 0.011, 3) - 0.4);
   // Denali: the great white mountain west of the line at Denali Park (it used to be a cone standing ON the track)
   const dd2 = (rx + 820) * (rx + 820) + (rz - 4700) * (rz - 4700);
-  if (dd2 < 1500 * 1500) h += 340 * Math.exp(-dd2 / (470 * 470)) * (0.8 + 0.4 * fbm(x * 0.006, z * 0.006 + 9, 3)) * smoothstep(110, 420, d);
+  if (dd2 < 1500 * 1500) {
+    // ridges and gullies down its flanks (it was a smooth dome), so rock shows through the snow on the steep faces
+    const spur = Math.pow(1 - Math.abs(2 * fbm(x * 0.0085 + 1.7, z * 0.0085 + 4.1, 3) - 1), 1.3);
+    h += 340 * Math.exp(-dd2 / (470 * 470)) * (0.62 + 0.3 * fbm(x * 0.006, z * 0.006 + 9, 3) + 0.38 * spur) * smoothstep(110, 420, d);
+  }
   // a rim of hills round the edge of the pocket, so you never look off the end of the world
   const B = ALASKA_BOUNDS, edge = Math.min(x - B.minX, B.maxX - x, z - B.minZ, B.maxZ - z);
   if (edge < 450) h += (1 - smoothstep(0, 450, edge)) * 120;
@@ -175,9 +179,8 @@ export function alaskaHeight(x, z, base = 0) { return alaskaGround(x, z, _info).
 export function alaskaSnow(x, z, h) {
   const g = alaskaGround(x, z, _info);
   const top = h === undefined ? g.h : h, rz = z - OZ;
-  const line = 78 - 38 * smoothstep(2400, 3600, rz) * (1 - smoothstep(5400, 6600, rz));     // metres above the valley floor
   const n = fbm(x * 0.02 + 5, z * 0.02, 2);
-  return Math.min(1, Math.max(0, (top - g.floor - line - 18 * (n - 0.5)) / 22));
+  return Math.min(1, Math.max(0, (top - g.floor - snowLine(rz) - 18 * (n - 0.5)) / 22));
 }
 
 // How thick the spruce forest is, 0..1 (0 on the snow, in the sea, on the rails and on bare tundra up high).
@@ -189,7 +192,8 @@ export function alaskaForest(x, z, h) {
   const patch = fbm(x * 0.006 + 2.2, z * 0.006, 2);                                           // meadows between the stands
   const north = 1 - 0.55 * smoothstep(6200, 7600, rz);                                         // thinner in the interior
   const pass = 1 - 0.7 * smoothstep(3000, 3800, rz) * (1 - smoothstep(4900, 5500, rz));        // Broad Pass is open tundra
-  return Math.max(0, Math.min(1, (patch - 0.3) * 2.6)) * north * pass * (1 - smoothstep(40, 62, rel));
+  // thick stands with open meadows between them, rather than an even sprinkle
+  return smoothstep(0.3, 0.46, patch) * north * pass * (1 - smoothstep(40, 62, rel));
 }
 // (kept for alaska-filters.js: the old circular zones, now only a rough guide)
 export const ALASKA_FOREST_ZONES = [
@@ -199,24 +203,40 @@ export const ALASKA_FOREST_ZONES = [
 ];
 
 // The colour of the ground at a spot whose final height is h. Writes [r, g, b] (0..1) into out.
+// slope = how steep the ground is there (rise over run; 0 = level). Steep ground is bare rock, and holds no snow.
 const mix3 = (out, c, t) => { out[0] += (c[0] - out[0]) * t; out[1] += (c[1] - out[1]) * t; out[2] += (c[2] - out[2]) * t; };
-const TAIGA_A = [0.27, 0.38, 0.21], TAIGA_B = [0.36, 0.44, 0.25], TUNDRA = [0.47, 0.45, 0.28], ROCK = [0.50, 0.51, 0.49],
-  SNOW = [0.95, 0.96, 0.98], SHINGLE = [0.46, 0.46, 0.43], SEABED = [0.28, 0.32, 0.33], ICE = [0.74, 0.88, 0.93];
-export function alaskaGroundColor(x, z, h, out = [0, 0, 0]) {
+const TAIGA_A = [0.22, 0.33, 0.19], TAIGA_B = [0.30, 0.39, 0.22], MEADOW = [0.45, 0.50, 0.27], TUNDRA = [0.50, 0.46, 0.27],
+  RUSSET = [0.52, 0.33, 0.20], ROCK = [0.42, 0.42, 0.41], ROCK_DARK = [0.29, 0.29, 0.31], SNOW = [0.95, 0.96, 0.98],
+  SHINGLE = [0.46, 0.46, 0.43], SEABED = [0.28, 0.32, 0.33], ICE = [0.74, 0.88, 0.93];
+const snowLine = (rz) => 78 - 38 * smoothstep(2400, 3600, rz) * (1 - smoothstep(5400, 6600, rz));     // metres above the valley floor
+export function alaskaGroundColor(x, z, h, out = [0, 0, 0], slope = 0) {
   const g = alaskaGround(x, z, _info), rel = h - g.floor, rz = z - OZ, rx = x - OX;
   const n = fbm(x * 0.02 + 11, z * 0.02, 2);
+  // forest floor under the stands, lighter grass in the meadows between them (the same patches alaskaForest plants by)
+  const patch = fbm(x * 0.006 + 2.2, z * 0.006, 2);
   out[0] = TAIGA_A[0]; out[1] = TAIGA_A[1]; out[2] = TAIGA_A[2];
   mix3(out, TAIGA_B, n);
-  mix3(out, TUNDRA, Math.max(smoothstep(22, 50, rel) * 0.8, 0.75 * smoothstep(3000, 3800, rz) * (1 - smoothstep(4900, 5500, rz))));
-  mix3(out, ROCK, smoothstep(50, 72, rel));
+  mix3(out, MEADOW, (1 - smoothstep(0.26, 0.4, patch)) * 0.8);
+  // open tundra up high and over Broad Pass, russet and gold in patches
+  const pass = smoothstep(3000, 3800, rz) * (1 - smoothstep(4900, 5500, rz));
+  const tundra = Math.max(smoothstep(22, 50, rel) * 0.85, 0.8 * pass);
+  if (tundra > 0) {
+    mix3(out, TUNDRA, tundra);
+    mix3(out, RUSSET, tundra * smoothstep(0.42, 0.72, fbm(x * 0.013 + 40, z * 0.013 + 7, 2)) * 0.7);
+  }
+  // rock: high up, and wherever the ground is steep (cliffs and gullies)
+  const steep = smoothstep(0.55, 1.0, slope);
+  mix3(out, ROCK, Math.max(smoothstep(50, 72, rel), steep * smoothstep(6, 20, rel)));
+  mix3(out, ROCK_DARK, steep * 0.6 * smoothstep(0.35, 0.65, fbm(x * 0.03 + 3, z * 0.03 + 19, 2)));
   // Portage Glacier: blue ice on the mountainside east of the junction (was a flat plane hanging in the air)
   const gl = Math.exp(-(((rx - 520) * (rx - 520)) / (190 * 190) + ((rz + 2480) * (rz + 2480)) / (120 * 120)));
   if (gl > 0.2 && rel > 12) mix3(out, ICE, smoothstep(0.2, 0.5, gl));
-  const snow = Math.min(1, Math.max(0, (rel - (78 - 38 * smoothstep(2400, 3600, rz) * (1 - smoothstep(5400, 6600, rz))) - 18 * (n - 0.5)) / 22));
-  mix3(out, SNOW, snow);
-  // a dusting on the ground over Broad Pass and at Denali Park, in patches
-  const dust = smoothstep(3200, 3900, rz) * (1 - smoothstep(4900, 5400, rz)) * smoothstep(0.45, 0.7, fbm(x * 0.045, z * 0.045 + 4, 2));
-  if (dust > 0 && g.d > 6) mix3(out, SNOW, dust * 0.75);
+  // snow above the snow line, but not on the steep rock: the faces stay dark, the shelves and gullies fill
+  const snow = Math.min(1, Math.max(0, (rel - snowLine(rz) - 18 * (n - 0.5)) / 22));
+  mix3(out, SNOW, snow * (1 - 0.85 * smoothstep(0.75, 1.25, slope)));
+  // a thin dusting on the higher ground over Broad Pass, in patches (it used to whiten the whole valley floor)
+  const dust = pass * smoothstep(0.5, 0.75, fbm(x * 0.045, z * 0.045 + 4, 2)) * smoothstep(10, 30, rel);
+  if (dust > 0) mix3(out, SNOW, dust * 0.5);
   if (h < ALASKA_SEA_Y + 1.6) mix3(out, SHINGLE, 1 - smoothstep(ALASKA_SEA_Y + 0.5, ALASKA_SEA_Y + 1.6, h));
   if (h < ALASKA_SEA_Y) mix3(out, SEABED, smoothstep(0, 3, ALASKA_SEA_Y - h));
   return out;
