@@ -5310,14 +5310,14 @@ const subwayDef = { id: 'subway', name: 'Austin Metro', desc: 'Fully autonomous'
   const nyLines = newYorkFx.lines || [];
   const lineTrains = [
     // Broadway (2 consists)
-    { lineId: 'broadway', name: 'Broadway Local', color: '#0039a6', stripe: 0x0039a6, nCars: 3, cruise: 14, maxSpeed: 16, startFrac: 0.1, dwell: 12 },
-    { lineId: 'broadway', name: 'Broadway Express', color: '#ff6319', stripe: 0xff6319, nCars: 4, cruise: 15, maxSpeed: 17, startFrac: 0.55, dwell: 9 },
+    { lineId: 'broadway', name: 'Broadway Local', color: '#ee352e', stripe: 0xee352e, nCars: 3, cruise: 14, maxSpeed: 16, startFrac: 0.1, dwell: 12 },
+    { lineId: 'broadway', name: 'Broadway Express', color: '#ff6319', stripe: 0xff6319, nCars: 3, cruise: 15, maxSpeed: 17, startFrac: 0.55, dwell: 9 },
     // Lexington Ave (green)
     { lineId: 'lexington', name: 'Lexington Local', color: '#00933c', stripe: 0x00933c, nCars: 3, cruise: 13, maxSpeed: 16, startFrac: 0.2, dwell: 11 },
     // 7 Flushing (purple)
     { lineId: 'seven', name: '7 Flushing', color: '#b933ad', stripe: 0xb933ad, nCars: 3, cruise: 12, maxSpeed: 15, startFrac: 0.15, dwell: 10 },
     // A Train (blue) — airport connector
-    { lineId: 'atrain', name: 'A Train', color: '#0039a6', stripe: 0x0039a6, nCars: 4, cruise: 14, maxSpeed: 17, startFrac: 0.25, dwell: 11 },
+    { lineId: 'atrain', name: 'A Train', color: '#0039a6', stripe: 0x0039a6, nCars: 3, cruise: 14, maxSpeed: 17, startFrac: 0.25, dwell: 11 },
   ];
   for (const spec of lineTrains) {
     const line = nyLines.find((ln) => ln.id === spec.lineId) || nyLines[0];
@@ -11166,7 +11166,7 @@ function frame() {
   BB('subway');
   subwayFx.update(dt);
   if (nearPlaces(secretMetroFx)) secretMetroFx.update(dt);
-  if (nearPlaces(newYorkFx)) newYorkFx.update(dt);
+  if (nearPlaces(newYorkFx)) newYorkFx.update(dt, camera.position);
   BB('berth');
   if (mode === 'berth' || nearPlaces(berthFx)) berthFx.update(dt, weatherFx.state.dayness);
   if (mode === 'bullet' && bulletTrip) {
@@ -11853,7 +11853,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  tag: tagGame, alaska: alaskaFx,
+  tag: tagGame, alaska: alaskaFx, newYorkFx,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames
