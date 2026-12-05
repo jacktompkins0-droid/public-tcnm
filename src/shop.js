@@ -595,7 +595,7 @@ export function createShopping(api) {
     document.body.appendChild(panel);
   }
   return {
-    add, clear, openCheckout, price, tag,
+    add, clear, openCheckout, pay, price, tag,
     get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },
