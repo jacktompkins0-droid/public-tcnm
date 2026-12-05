@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CUT_HIDE } from './gfx/settings.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, meshHeightAt, addTerrainHole, TUNNEL_INSET, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES } from './world.js';
+import { heightAt, meshHeightAt, addTerrainHole, TUNNEL_INSET, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES, railsNear } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -84,17 +84,46 @@ function house(rng) {
   return mesh;
 }
 
+// Is the strip beside `table` (lateral a0..a1 metres to one side, along s0..s1) clear of every OTHER open track?
+function sideClear(table, s0, s1, a0, a1, margin = 1.8) {
+  for (let s = s0; s <= s1 + 0.01; s += 3) {
+    table.posAt(s, _pos); table.tanAt(s, _tan);
+    const rl = Math.hypot(_tan.z, _tan.x) || 1, rx = _tan.z / rl, rz = -_tan.x / rl;
+    for (let a = a0; a <= a1 + 0.01; a += (a1 - a0) / 3) {
+      const x = _pos.x + rx * a, z = _pos.z + rz * a;
+      const gy = heightAt(x, z);
+      for (const e of railsNear(x, z, margin)) if ((e.t !== table || Math.abs(e.s - s) > 40) && (Math.abs(e.y - _pos.y) < 6 || Math.abs(e.y - gy) < 6)) return false;
+    }
+  }
+  return true;
+}
+
 // stationDefs: STATIONS entries with a `table` attached (their home route)
 export function buildStations(scene, stationDefs) {
   const stations = [];
   for (const st of stationDefs) {
     const table = st.table;
     const s = table.closestS(st.anchor[0], st.anchor[1]);
+    // (5 Dec 2026) where the platform and depot go: beside the stop on the usual side, unless another track runs there
+    // (a junction or a connector laid later ran through the depot at five stations). Then the other side, or slid up to
+    // 16 m along the line; the depot can also slide along its platform. Trains still stop at s.
+    let sp = s, side = 1, dd = 0;
+    const platOK = (ss, sd) => (!table.open || (ss - 22 > 0 && ss + 22 < table.L)) && sideClear(table, ss - 22, ss + 22, Math.min(sd * 1.9, sd * 6.1), Math.max(sd * 1.9, sd * 6.1));
+    const depOK = (sc, sd) => sideClear(table, sc - 5.5, sc + 5.5, Math.min(sd * 6.6, sd * 12.4), Math.max(sd * 6.6, sd * 12.4), 2.4);
+    if (!(platOK(s, 1) && depOK(s, 1))) {
+      let best = null;
+      for (const [ds, sd] of [[0, 1], [0, -1], [8, 1], [-8, 1], [8, -1], [-8, -1], [16, 1], [-16, 1], [16, -1], [-16, -1]]) {
+        if (!platOK(s + ds, sd)) continue;
+        const d = [0, 8, -8, 13, -13, 17, -17].find((q) => depOK(s + ds + q, sd));
+        if (d !== undefined) { best = [ds, sd, d]; break; }
+      }
+      if (best) { sp = s + best[0]; side = best[1]; dd = best[2]; }
+    }
     const group = new THREE.Group();
 
     // platform — walkable
     const platform = staticMesh([{ geo: new THREE.BoxGeometry(4.2, 0.9, 44), color: 0xb8a88e, y: 0 }]);
-    const info = trackSide(table, s, 4.0, platform, 0);
+    const info = trackSide(table, sp, side * 4.0, platform, 0);
     table.posAt(s, _pos);
     platform.position.y = _pos.y + 0.05;
     group.add(platform);
@@ -131,8 +160,8 @@ export function buildStations(scene, stationDefs) {
     ];
     gableRoof(depotParts, 5.2, 9.6, DH, 0x4a3526);
     const depot = staticMesh(depotParts);
-    trackSide(table, s, 9.5, depot, 0);
-    depot.rotation.y += Math.PI / 2;
+    trackSide(table, sp + dd, side * 9.5, depot, 0);
+    depot.rotation.y += side * Math.PI / 2;
     group.add(depot);
     // walls with front door gap + walkable floor so you can go inside
     addRoomWalls(depot.position.x, depot.position.z, depot.rotation.y, DW / 2 - 0.05, DD / 2 - 0.05, depot.position.y + DH + 0.3, DOOR / 2);
@@ -142,7 +171,7 @@ export function buildStations(scene, stationDefs) {
 
     // station name sign on posts
     const sign = nameSign(st.name);
-    trackSide(table, s + 14, 4.6, sign, 3.0);
+    trackSide(table, sp + 14, side * 4.6, sign, 3.0);
     const posts = staticMesh([
       { geo: new THREE.BoxGeometry(0.18, 3.0, 0.18), color: 0x4a3526, x: -2.6, y: 1.5 },
       { geo: new THREE.BoxGeometry(0.18, 3.0, 0.18), color: 0x4a3526, x: 2.6, y: 1.5 },
@@ -157,7 +186,7 @@ export function buildStations(scene, stationDefs) {
       { geo: new THREE.BoxGeometry(0.7, 0.18, 0.3), color: 0x3a3a3e, y: 4.4, x: 0.25 },
       { geo: new THREE.BoxGeometry(0.34, 0.12, 0.3), color: 0xfff3b0, y: 4.3, x: 0.45 },
     ]);
-    const lampInfo = trackSide(table, s - 16, 4.6, lamp);
+    const lampInfo = trackSide(table, sp - 16, side * 4.6, lamp);
     group.add(lamp);
     addNightLamp(lampInfo.x, heightAt(lampInfo.x, lampInfo.z) + 4.3, lampInfo.z, 0xfff0c0, 1.8);
 

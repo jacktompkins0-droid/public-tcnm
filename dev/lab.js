@@ -313,4 +313,20 @@ if (m === 'lp') {
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
   if (Q.get('save')) { renderer.render(scene, cam); fetch('/save?name=' + Q.get('save'), { method: 'POST', body: renderer.domElement.toDataURL('image/jpeg', 0.9) }).catch(() => {}); }
 }
+if (m === 'wheel') {
+  // the observation wheel (src/gfx/ferriswheel.js). v=q|side|front|cabin, t=<seconds turned>
+  const { buildFerrisWheel } = await import('../src/gfx/ferriswheel.js');
+  const fw = buildFerrisWheel({ cabin: [0xf4f4f4, 0xc8102e, 0x1b2a6b] }); scene.add(fw.group); fw.update(Number(Q.get('t')) || 0);
+  ground.scale.set(1, 3, 1);
+  let tris = 0, meshes = 0; fw.group.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), meshes, hubY: fw.hubY };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.1, 600);
+  if (v === 'front') { cam.position.set(0, 20, 75); cam.lookAt(0, 21, 0); }
+  else if (v === 'side') { cam.position.set(75, 20, 0); cam.lookAt(0, 21, 0); }
+  else if (v === 'cabin') { cam.position.set(9, 3.2, 7); cam.lookAt(0, 2.2, 0); }
+  else { cam.position.set(48, 16, 52); cam.lookAt(0, 19, 0); }
+  sun.position.set(30, 50, 40); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 50, bottom: -10, far: 160 }); sun.shadow.camera.updateProjectionMatrix();
+  renderer.setAnimationLoop(() => renderer.render(scene, cam));
+}
 window.__labReady = true;

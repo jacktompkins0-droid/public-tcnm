@@ -96,6 +96,8 @@ export function mergeParts(parts) {
   geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeBoundingSphere();
+  // dev only (window.__tcnmTrace): remember the parts and who merged them, so dev/overlap-check.mjs can say what is where
+  if (globalThis.__tcnmTrace) geo.userData.parts = { by: (new Error().stack || '').split('\n').slice(2, 4).map((l) => l.replace(/^.*\/src\//, '').replace(/:\d+\)?\s*$/, '')).join(' < '), list: parts.map((q) => ({ t: q.geo.type, prm: q.geo.parameters, color: q.color, x: q.x || 0, y: q.y || 0, z: q.z || 0, ry: q.ry || 0, src: q.src })) };
   return geo;
 }
 

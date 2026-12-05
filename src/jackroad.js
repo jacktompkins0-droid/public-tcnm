@@ -53,7 +53,10 @@ function buildVan() {
 
 export function buildJackRoad(scene, rail, env = {}) {
   const group = new THREE.Group(); group.name = 'jack-road'; scene.add(group);
-  const S0 = env.s0 ?? 612, S1 = env.s1 ?? rail.jackS - 56, STEP = 3;
+  // (5 Dec 2026) the road used to begin at 612, beside the depot, and ran under the depot and through the seven brick
+  // blocks on the track side of Main Avenue (the town was built larger after the road). It now begins past the hotel
+  // at the head of the avenue, which is what the note at the top of this file always said.
+  const S0 = env.s0 ?? 860, S1 = env.s1 ?? rail.jackS - 56, STEP = 3;
   // the centre line
   const pts = [];
   // (where the valley floor drops away, at the gorge the railway crosses on its trestle, the road keeps its level
@@ -166,7 +169,7 @@ export function buildJackRoad(scene, rail, env = {}) {
   let calledT = 0, arrived = false;
   const setGoal = (g) => { goal = Math.max(stops[0].s, Math.min(stops[1].s, g)); const d = goal > s ? 1 : -1; if (Math.abs(goal - s) < 0.5) return; if (d !== dirn) v = 0; face = d; dirn = d; at = -1; wait = 0; arrived = false; };
   return {
-    group, van, ride, stops, length: L,
+    group, van, ride, stops, length: L, frameAt: frame,
     get standingAt() { return at; },
     // true once after it reaches a stop or the place it was called to
     takeArrived() { const a = arrived; arrived = false; return a; },

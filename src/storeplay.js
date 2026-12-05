@@ -172,6 +172,7 @@ const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const lum = (c) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114) / 255;
 // The print on a bought shirt: the team or the words, on the shirt's own colour, with its accent band.
 export function shirtPrintCanvas(item) {
+  if (item.printCanvas) return item.printCanvas();                 // a shirt that draws its own print (shopmore.js)
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const g = cv.getContext('2d');
   const base = item.c, acc = item.a ?? 0xffffff, ink = lum(base) > 0.6 ? '#17181b' : '#ffffff';
   g.fillStyle = hex(base); g.fillRect(0, 0, 512, 320);

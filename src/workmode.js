@@ -1,6 +1,6 @@
 // workmode.js — WORK A SHIFT at a big airport, from the 📱 phone's Work tab. Two jobs, both paid in coins:
 //
-//   🧳 BAGGAGE HANDLER (Galveston Island International, the airport with the working baggage system, baggage.js):
+//   🧳 BAGGAGE HANDLER (any of the five big airports: each has the working baggage system, baggage.js):
 //      lift a bag off the make-up carousel, read its tag, put it in the cart for its gate; or climb onto a baggage tug
 //      and ride it out to a parked aeroplane while its bags go up the belt loader (paid for every bag).
 //   🛂 SECURITY OFFICER (any of the big airports): stand at the X-ray screen of the checkpoint's spare lane. A tray
@@ -92,7 +92,7 @@ export function createWorkMode(o) {
     for (const id of hubIds) { const A = hubOf(id); if (!A) continue; const d = Math.hypot(A.security.x - p.x, A.security.z - p.z); if (d < bd) { bd = d; best = id; } }
     return best;
   }
-  const hasBaggage = (id) => { const A = hubOf(id); return !!(A && A.plan && A.plan.satellite); };
+  const hasBaggage = (id) => !!hubOf(id);              // (every big airport has the baggage hall since 5 Dec 2026, baggage.js)
 
   // ---------------------------------------------------------------- the HUD card while on shift
   let hud = null, hudMsg = '', hudT = 0;
@@ -125,7 +125,7 @@ export function createWorkMode(o) {
   function start(kind, hubId) {
     if (shift) end(true);
     if (!hubId || !hubOf(hubId)) { toast('💼 Go to one of the big airports first (G → airports).', 5000); return false; }
-    if (kind === 'bags' && !hasBaggage(hubId)) { toast('🧳 Baggage jobs are at Galveston Island International for now: it is the airport with the whole baggage system.', 6500); return false; }
+    if (kind === 'bags' && !hasBaggage(hubId)) { toast('🧳 Baggage jobs are at the big airports: walk into one of their terminals first.', 6000); return false; }
     if (!canMove()) return false;
     const A = hubOf(hubId);
     if (kind === 'security') { if (!A.terminal) { toast('💼 The terminal is still being built. Walk closer and try again.', 4500); return false; } ensurePost(hubId); }
@@ -170,7 +170,8 @@ export function createWorkMode(o) {
   function holdBag(ci) {
     const B = hubOf(shift.hubId).baggage;
     const col = B.bagColor(ci) ?? 0xd2202a;
-    held = { ci, gate: GATES[(ci * 7 + 3) % 3], color: col };
+    const gates = B.sortCarts && B.sortCarts.length ? B.sortCarts.map((c) => c.gate) : GATES;     // (this airport's own: A1/A4/A9 at Galveston, 1/3/5 elsewhere)
+    held = { ci, gate: gates[(ci * 7 + 3) % gates.length], color: col };
     player.setHeldItem('work-bag', () => {
       const m = buildSuitcase(col); m.scale.setScalar(1 / (player.scale || 0.66));        // (the player is drawn at 0.66: the case is real size)
       const g = new THREE.Group(); m.position.set(0, -0.32 / (player.scale || 0.66), 0); m.rotation.y = Math.PI / 2; g.add(m); return g;
@@ -492,7 +493,7 @@ export function createWorkMode(o) {
       <div style="${card}">
         <div style="font:800 17px sans-serif;">🧳 Baggage handler</div>
         <div style="color:#c7c7cc;font-size:13px;line-height:1.45;margin-top:6px;">Behind the scenes in the baggage hall. Lift bags off the carousel and put each in the cart for its gate (${PAY.sort}🪙 a bag, ${PAY.fullCart}🪙 more for a full cart), or drive a tug out to an aeroplane (${PAY.tugBag}🪙 for every bag loaded, ${PAY.tugTrip}🪙 a trip).</div>
-        ${btn('wk-bags', bagsOk ? 'Start a baggage shift' : 'Only at Galveston Island International for now', '#2e9d57', !bagsOk)}</div>
+        ${btn('wk-bags', bagsOk ? 'Start a baggage shift' : 'Go to a big airport first', '#2e9d57', !bagsOk)}</div>
       <div style="${card}">
         <div style="font:800 17px sans-serif;">🛂 Security officer</div>
         <div style="color:#c7c7cc;font-size:13px;line-height:1.45;margin-top:6px;">Run the X-ray screen at the checkpoint. Clear the bags that are fine (${PAY.clear}🪙), catch the ones that are not (${PAY.catch}🪙), check boarding passes (${PAY.pass}🪙). ${PAY.streak}🪙 bonus for every 10 in a row.</div>

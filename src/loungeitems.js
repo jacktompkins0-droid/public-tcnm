@@ -75,3 +75,6 @@ for (const t of ALL_TEAMS) {
     },
   };
 }
+// the model aeroplanes you build at the Hangar Below's workbenches (modelkits.js, underairport.js) go in the catalogue here too
+import { MODEL_KIT_ITEMS } from './modelkits.js';
+Object.assign(LOUNGE_ITEMS, MODEL_KIT_ITEMS);

@@ -10,7 +10,7 @@
 // per static object.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
-import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS, WALKABLES, INTERIORS } from './world.js';
+import { heightAt, addWalkable, addBlocker, addInterior, BLOCKERS, WALKABLES, INTERIORS, nextSrc } from './world.js';
 import { roofGeo, taperBoxGeo } from './shapes.js';
 import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationlights.js';
 import { buildTerminal } from './terminal.js';
@@ -22,6 +22,7 @@ import { buildBaggage } from './baggage.js';
 import { buildAlpineTram } from './alpinetram.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { TEAMS, T_RACING } from './cotarace.js';
+import { lowerLevelHole } from './lowerlevel.js';
 
 // --- shared palette ----------------------------------------------------------
 const ASPHALT = 0x2f3037;
@@ -479,19 +480,20 @@ export function buildPublicAirports(scene, hubs) {
       const term = buildTerminal({
         AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
         extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
-        claimAt: plan.satellite ? [[SX + 13, 226], [SX + 31, 226]] : null, claimBags: plan.satellite ? 3 : 9,   // (beside the baggage hall, at the check-in end: baggage.js feeds them)
-        city: hub.city, seed: 101 + i * 17, layout,
+        claimAt: [[SX + 13, 226], [SX + 31, 226]], claimBags: 3,   // (beside the baggage hall, at the check-in end: baggage.js feeds them; every big airport has one since 5 Dec 2026)
+        city: hub.city, airportName: hub.name, hubId: hub.id, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
         stores: HUB_STORES[hub.id] || [], buildStore,
+        floorHole: lowerLevelHole(hub.id),
       });
       term.group.position.set(hub.x, gy, hub.z);
       term.group.rotation.y = yaw;
       scene.add(term.group);
       const place = (o2) => {                       // put a built thing's collision into the world (its lists are in the airport's frame)
-        for (const b of o2.blockers) { const [bx, bz] = W(b.x, b.z); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top, b.bot == null ? undefined : gy + b.bot); b.ref = BLOCKERS[BLOCKERS.length - 1]; }
-        for (const w of o2.walkables) { const [wx, wz] = W(w.x, w.z); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
-        for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
+        for (const b of o2.blockers) { const [bx, bz] = W(b.x, b.z); nextSrc(b.src); addBlocker(bx, bz, yaw, b.hw, b.hl, gy + b.top, b.bot == null ? undefined : gy + b.bot); b.ref = BLOCKERS[BLOCKERS.length - 1]; }
+        for (const w of o2.walkables) { const [wx, wz] = W(w.x, w.z); nextSrc(w.src); addWalkable(wx, wz, yaw, w.hw, w.hl, gy + w.top); }
+        for (const z of o2.interiors || []) { const [zx, zz] = W(z.x, z.z); nextSrc(z.src); addInterior(zx, zz, yaw, z.hw, z.hl, gy + z.floorY, gy + z.ceilY); }
       };
       place(term);
       // the jet bridges: walk floors, ceilings (for the camera) and walls into the world; they follow each cab up or down
@@ -547,7 +549,7 @@ export function buildPublicAirports(scene, hubs) {
     }
       };
       wireStores(term.stores); T.stores = term.stores;
-      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
+      { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
       if (plan.satellite) {
         // ---- Concourse B and the Skyway ----
         const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES, gateBase: gatesA.length });

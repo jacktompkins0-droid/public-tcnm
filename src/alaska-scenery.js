@@ -70,6 +70,7 @@ export function buildAlaskaScenery(parent, tracks, env, opts = {}) {
 
   // a timber stop at every dead end
   const stop = (table, atEnd) => {
+    if (!table || (opts.noStop && opts.noStop.includes(table))) return;
     const s = atEnd ? table.L - 0.05 : 0.05, k = atEnd ? 1 : -1;
     table.posAt(s, _p); table.tanAt(s, _t);
     const l = Math.hypot(_t.x, _t.z) || 1, dx = k * _t.x / l, dz = k * _t.z / l;

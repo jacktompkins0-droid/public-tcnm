@@ -128,6 +128,7 @@ function buildPort(parent, table, sMid, o, env) {
   }
   // lamp masts along the back of the crane's ground
   for (let al = a0 + 22; al < a1 - 10; al += 52) {
+    if (o.big && Math.abs(al - 6) < 30) continue;                                     // (where the big port stacks its boxes)
     P(CYL(0.16, 0.26, 19, 12), STEEL, al, CRANE_AT - 10, TOP + 9.5);
     P(B(2.6, 0.35, 1.2), STEEL, al, CRANE_AT - 10, TOP + 19.1);
     P(B(2.4, 0.12, 1.0), 0xfff3c4, al, CRANE_AT - 10, TOP + 18.88);
@@ -157,7 +158,9 @@ function buildPort(parent, table, sMid, o, env) {
   const crane = buildGantryCrane();
   { const [cx, cz] = W(o.craneAl, CRANE_AT); crane.group.position.set(cx - ox, TOP, cz - oz); crane.group.rotation.y = yaw + Math.PI; }
   group.add(crane.group);
-  for (const sgn of [-1, 1]) for (const leg of [-5, 5]) env.addBlocker(...W(o.craneAl + sgn * 7, CRANE_AT + leg), yaw, 0.9, 1.8, TOP + 26);
+  if (!o.big) for (const sgn of [-1, 1]) for (const leg of [-5, 5]) env.addBlocker(...W(o.craneAl + sgn * 7, CRANE_AT + leg), yaw, 0.9, 1.8, TOP + 26);
+  // (the big port brings its own ships, and moves the crane)
+  if (o.big) { parent.add(group); return { group, crane, x: ox, z: oz, top: TOP, sea: ALASKA_SEA_Y, W, yaw, n: { x: nx, z: nz }, dir: { x: dx, z: dz }, craneOut: CRANE_AT }; }
 
   // the ship, moored under the crane, bow down the bay
   const ship = new THREE.Mesh(mergeParts(shipParts(o.seed + 5, -(o.craneAl - o.shipAl))), PART_MAT);
@@ -179,7 +182,7 @@ function buildPort(parent, table, sMid, o, env) {
 
 // tracks: layAlaskaTracks()'s result. env: { addBlocker, addWalkable }.
 // Returns { group, seward, whittier, update(time), sites: [{ x, z, r }] (where no tree may stand), spots }.
-export function buildAlaskaPorts(parent, tracks, env) {
+export function buildAlaskaPorts(parent, tracks, env, opts = {}) {
   const { lay, S } = tracks;
   const group = new THREE.Group();
   group.name = 'alaska-ports';
@@ -208,7 +211,7 @@ export function buildAlaskaPorts(parent, tracks, env) {
   // ---- Whittier: the quay lies south of the branch, out to the end of track ----
   const wl = lay.whittier.L;
   const whittier = buildPort(group, lay.whittier, wl - 112, {
-    name: 'whittier', s0: wl - 232, s1: wl + 9, inner: 9.2, craneAl: 6, shipAl: -6, seed: 502,
+    name: 'whittier', s0: wl - 232, s1: wl + 9, inner: 9.2, craneAl: opts.bigWhittier ? -23.8 : 6, shipAl: -6, seed: 502, big: !!opts.bigWhittier,
     stacks: [[-104, -40], [34, 98]], trucks: [-20, 12], pickups: [-112, 104],
   }, env);
   sites.push({ x: whittier.x + whittier.n.x * 40, z: whittier.z + whittier.n.z * 40, r: 160 });

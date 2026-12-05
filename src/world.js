@@ -780,6 +780,27 @@ function heightLand(x, z) {
   return out;
 }
 
+
+// Dev only: with window.__tcnmTrace set before the game loads, every blocker, floor and room
+// remembers which file and line made it, so dev/overlap-check.mjs can name who overlaps whom.
+let _srcNext = null;
+// the next addBlocker / addWalkable / addInterior is credited to src (for builders that hand over local lists)
+export function nextSrc(src) { _srcNext = src || null; }
+function traceSrc() {
+  if (!globalThis.__tcnmTrace) return undefined;
+  const st = (new Error().stack || '').split('\n');
+  const out = [];
+  for (let i = 1; i < st.length && out.length < 3; i++) if (!/\/world\.js/.test(st[i])) out.push(st[i].replace(/^.*\/src\//, '').replace(/:\d+\)?\s*$/, ''));
+  return out.length ? out.join(' < ') : undefined;
+}
+// Dev only: a list of local collision boxes (terminal.js, concourse.js…) whose entries remember who pushed them.
+export function traced(arr = []) {
+  if (!globalThis.__tcnmTrace) return arr;
+  const push = arr.push;
+  arr.push = function (...items) { const src = traceSrc(); for (const it of items) if (it && typeof it === 'object' && !it.src) it.src = src; return push.apply(this, items); };
+  return arr;
+}
+
 // walkable platforms etc. registered by structures.js (oriented boxes)
 export const WALKABLES = [];
 // under (optional): for a deck high over a street. Feet below this height walk on beneath it.
@@ -790,7 +811,8 @@ export function addWalkable(cx, cz, yaw, halfW, halfL, topY, under = null) {
     console.warn('addWalkable: ignored bad platform', cx, cz, yaw, halfW, halfL, topY);
     return;
   }
-  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, under });
+  WALKABLES.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, under, src: traceSrc() });
+  if (_srcNext) { WALKABLES[WALKABLES.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 // --- trains are solid matter you can climb on -------------------------------
@@ -926,8 +948,9 @@ function tunnelFloor(x, z, feetY, surf) {
 export function addInterior(cx, cz, yaw, halfW, halfL, floorY, ceilY) {
   INTERIORS.push({
     cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, floorY,
-    ceilY: ceilY == null ? floorY + 4 : ceilY,
+    ceilY: ceilY == null ? floorY + 4 : ceilY, src: traceSrc(),
   });
+  if (_srcNext) { INTERIORS[INTERIORS.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 function insideZone(zone, x, z) {
@@ -972,10 +995,26 @@ export function interiorAt(x, z, feetY) {
 
 // solid buildings: oriented boxes the player can't walk through
 export const BLOCKERS = [];
+// Rooms dug under a building (the airports' Lower Level, lowerlevel.js). Inside a cut, someone whose feet are below
+// levelY does not meet the floors (walkables) and walls (blockers) of the building overhead: anything whose top is
+// above levelY. A hole (a stair well) also takes the overhead floor away for everyone standing over it.
+export const UNDER_CUTS = [];
+export function addUnderCut(cx, cz, yaw, halfW, halfL, levelY, hole = false) {
+  UNDER_CUTS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, levelY, hole });
+}
+// the cut this point is under (feet below its level), or a hole it stands over; else null
+function underCut(x, z, y) {
+  for (let i = 0; i < UNDER_CUTS.length; i++) {
+    const c = UNDER_CUTS[i];
+    if ((c.hole || (y != null && y < c.levelY)) && insideZone(c, x, z)) return c;
+  }
+  return null;
+}
 // botY (optional) = where the building's foundations stop. Anything deeper —
 // a subway platform under a tower — can be walked through freely.
 export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
-  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY });
+  BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY, src: traceSrc() });
+  if (_srcNext) { BLOCKERS[BLOCKERS.length - 1].src = _srcNext; _srcNext = null; }
 }
 
 // Four walls of a rectangular room with a doorway gap on the +local-Z face
@@ -998,7 +1037,9 @@ export function addRoomWalls(cx, cz, yaw, halfW, halfL, topY, doorHalfW = 1.15) 
 
 // push a position out of any building it overlaps (player radius included)
 export function resolveBlockers(pos, radius = 0.55) {
+  const cut = UNDER_CUTS.length ? underCut(pos.x, pos.z, pos.y) : null;
   for (const b of BLOCKERS) {
+    if (cut && !cut.hole && b.topY > cut.levelY) continue;   // a wall of the building overhead, not down here
     const dx = pos.x - b.cx, dz = pos.z - b.cz;
     if (Math.abs(dx) > b.halfW + b.halfL + 3 || Math.abs(dz) > b.halfW + b.halfL + 3) continue;
     if (pos.y > b.topY - 0.3) continue; // above the roof — not blocked
@@ -1022,8 +1063,10 @@ export function resolveBlockers(pos, radius = 0.55) {
 export function clearFraction(ax, ay, az, bx, by, bz) {
   let best = 1;
   const minX = Math.min(ax, bx), maxX = Math.max(ax, bx), minZ = Math.min(az, bz), maxZ = Math.max(az, bz);
+  const cut = UNDER_CUTS.length ? underCut(ax, az, Math.max(ay, by)) : null;      // (a camera in a room under a building)
   for (let i = 0; i < BLOCKERS.length; i++) {
     const b = BLOCKERS[i];
+    if (cut && !cut.hole && b.topY > cut.levelY) continue;
     const reach = b.halfW + b.halfL;
     if (b.cx < minX - reach || b.cx > maxX + reach || b.cz < minZ - reach || b.cz > maxZ + reach) continue;
     // the line in the box's own frame
@@ -1093,8 +1136,10 @@ export function groundHeightAt(x, z, feetY) {
   if (feetY == null) {
     if (under < Infinity) h = under;
   } else if (stairHit) h = stair;
+  const cut = UNDER_CUTS.length ? underCut(x, z, feetY) : null;
   for (const w of WALKABLES) {
     if (w.under !== null && feetY != null && feetY < w.under) continue;
+    if (cut && w.topY > cut.levelY) continue;              // the building's floor overhead (or over the stair well)
     if (insideZone(w, x, z)) h = Math.max(h, w.topY);
   }
   if (_deckCount) {
@@ -1624,6 +1669,7 @@ function siteClear(x, z) {
   for (const p of FLAT_PADS) {
     if (Math.hypot(x - p.x, z - p.z) < p.r + 15) return false;
   }
+  if (Math.hypot(x - 1162, z + 116) < 46) return false;       // the turntable pit and the roundhouse beyond it (end of the Turntable Lead)
   for (const a of PUBLIC_AIRPORTS) if (airfieldBlend(x, z, a) > 0.5) return false;
   for (const f of FIELD_LEVELS) if (fieldLevelBlend(x, z, f) > 0.5) return false;
   if (river) {
