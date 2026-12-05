@@ -2685,6 +2685,28 @@ play), and the airports should be packed with aeroplanes.
   slow (one perm job at the timetable gate can take five minutes), so most aeroplanes come and go without a tug.
 
 
+### Phone Music app with our own F1-style songs (5 Dec 2026)
+
+- **Asked for:** play "the F1 song by Hans" and Charles Leclerc's piano music on the phone. Those recordings are
+  copyrighted, so Michael picked (decision card) **our own songs in that style** instead of the real ones. Nothing
+  here copies a real recording or melody; every song is labelled as TCNM Railway's own.
+- **Built:** 🎵 Music on the phone's home screen (`src/phonemusic.js`, one line in `phone.js`). Four songs in
+  `src/musictracks.js` (pure data, chords per bar and melody strings): *Lights Out* and *Last Lap* (racing themes in a
+  big film-score style: ticking clock, sixteenth-note strings, low brass, big drums, a rise into the last theme) and
+  *Harbour Morning* and *Rain at the Hairpin* (solo piano, left-hand broken chords and a right-hand tune). Every sound
+  is made live with WebAudio on the game's shared AudioContext (`ensureAudio`): no audio files, about 25 KB of code.
+  Noise and the hall echo come from a seeded random. Player: now playing, a bar to tap and jump, ⏮ ⏯ ⏭, repeat,
+  volume (kept in localStorage `tcnm_music_vol`); a song that ends starts the next. Music keeps playing when the
+  phone is shut, and a small ♪ pill above the Phone button shows the song with a ⏸ to stop it.
+- **Hooks:** `window.__tcnm_music` / `TCNM.music`: `play(id|index)`, `pause`, `toggle`, `next`, `prev`, `seek(s)`,
+  `setVolume`, `setRepeat`, `state()`, and `renderOffline(id, secs)` (renders a song into an OfflineAudioContext for tests).
+- **Tested:** `node dev/test-music.mjs` (every chord and note parses, every melody bar is 4 beats, all instruments
+  exist, lengths 1:15 to 1:43). Each song rendered offline in headless Chromium: no NaN, no clipping (peaks 0.48 to
+  0.79), no silent gaps; spectrograms looked at. MP3s of the renders are in the project files (phone-music/).
+  In the game (headless, Playwright): Music icon on the home screen, tap a song plays it, ⏭ goes on, a song
+  that ends starts the next, closing the phone shows the pill, its ⏸ stops the music, volume is saved, no page errors.
+- **Not tested:** how it sounds on real speakers (nobody here could listen), Safari/iPad (WebAudio there needs a tap
+  first, which the phone gives), the music playing alongside the game's other sounds on a real machine.
 ## Austin's walk-in shops (5 Dec 2026, branch claude/project-thread-8ydx0l)
 
 The owner: "in Austin I want as many of those shops as possible to be able to actually sell stuff", plus a Formula race
