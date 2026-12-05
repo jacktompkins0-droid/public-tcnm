@@ -29,7 +29,7 @@ first time the player teleports there, or the camera comes within 1.5 km of the 
 has no Alaska meshes, textures, trains or track tables.
 
 **Culled.** When the camera is more than 3 km outside the pocket: the region's root group is hidden, its terrain
-tiles are disposed, and the dispatcher stops ticking (trains stand where they are). It comes back inside 2.4 km.
+tiles are disposed, and the trains are no longer drawn, but the railway's clock runs on and they are brought up to the present when you come back (`ops.catchUp`). It comes back inside 2.4 km.
 Inside Alaska: terrain tiles (400 m, 10 m grid) are built round the camera out to 2.8 km and dropped beyond
 3.4 km; each port is hidden beyond 3.2 km; ARR cars are hidden beyond 2 km by `gfx/cull.js` like every train;
 rails and ties stream in near the camera through the game's own `updateTrackLod`.
@@ -42,7 +42,7 @@ rails and ties stream in near the camera through the game's own `updateTrackLod`
 | `alaska-filters.js` | `isInAlaska`, `alaskaDistance`, `shouldBlockNonARR`, `alaskaTerrainHeight`, `clampAlaskaXZ`. Pure | with the game |
 | `alaska-boot.js` | The only entry point: start, tick, lazy build, show/hide, teleports, location name | with the game |
 | `alaska-integration.js` | `layAlaskaTracks()` (every rail and route table) and `setupAlaska(host)` (dispatcher + how it spawns trains) | on first visit |
-| `alaskaops.js` | The dispatcher: Denali Star, coastal freight, Healy coal, ship calls; single-line keys. No three.js | on first visit |
+| `alaskaops.js` | The dispatcher: six trains round closed cycles (line, turning loop, back), single-line keys, `catchUp`, `forecast`, ship calls. No three.js | on first visit |
 | `alaska-stock.js` | ARR locomotives and cars, made from the game's shared builders | on first visit |
 | `alaska-terrain.js` | The drawn ground (tiles), the spruce forest, the sea | on first visit |
 | `alaska-scenery.js` | Stations (depot, platform, lamps), buffer stops, the off-grid cabin and look-outs | on first visit |
@@ -193,9 +193,45 @@ and frees its ground; coming back shows it.
 - No Whittier tunnel (the branch goes through an open cut), no bridges, no road crossings.
 - No shared ship builder exists in the game: the ship at each quay is built in `alaska-ports.js`. There is
   about 6 m of water between the quay wall and the ship's side (the shared crane's reach is fixed).
-- Trains turn at the ends by the engine changing ends instantly (no run-round move is shown).
+- (Fixed 5 Dec 2026: trains used to turn at the ends by the engine changing ends instantly. They now drive round turning loops; see the last section.)
 - Ship cars are for show: each ship call sets a block of cars on the dock siding at Seward or Whittier and the
   next call replaces them. No train collects or delivers them, the crane does not load them, and no train
   runs on the Whittier branch at all (the coastal freight runs Seward to Anchorage).
 - Not tried: High/Ultra graphics, night lighting at the stations, multiplayer, the minimap in Alaska, driving
   an ARR train by hand, ground cover (grass, rocks) in Alaska.
+
+## Turning loops, the timetable and the track gangs (5 Dec 2026)
+
+**Every train runs round a closed cycle**: up the line, round a balloon loop, back down the line, round another
+loop. The engine always leads and nothing ever changes ends. The pieces:
+
+- `ALASKA_LOOPS` in `src/alaska.js`: seven loops (Anchorage, Ship Creek, Fairbanks, Nenana power plant, Healy,
+  Seward, Whittier). `loopShape()` gives the exact arcs (a turnout arc, a short stem, then 60° / 300° / 60° of one
+  radius, 75 m). The land model flattens the valley floor under them the way it does under the line.
+- `layAlaskaTracks()` in `src/alaska-integration.js` builds the loop tracks, the passing sidings (Twentymile,
+  Girdwood, Broad Pass) and the four **cycles** (`star`, `coast`, `glacier`, `coal`): each is one closed `TrackTable`
+  with its stops and, for every single-line **key**, the spans of the cycle it covers.
+- `src/alaskaops.js` moves the trains. A train takes every key from its tail to its next real stop in one go or
+  not at all, and gives each back as its tail clears it. `pass` stops are places it only stops at if the way on
+  is taken. There is no clock-slot timetable: the dispatcher is deterministic, so the same clock always gives the
+  same railway. `ops.catchUp(t)` runs it forward without drawing (about a millisecond a simulated minute),
+  `ops.forecast(seconds)` runs a copy ahead to say what leaves when (`TCNM.alaska.timetable()`).
+- `alaska-boot.js` keeps the railway's clock (`railClock`) running from the start of the game, whether or not Alaska
+  is loaded or shown, and catches the trains up when you arrive.
+
+Trains: Denali Star and Aurora (Anchorage–Fairbanks, they pass at Broad Pass), Coastal Classic and Seward Freight
+(Seward–Ship Creek), Glacier Discovery (Whittier–Ship Creek), Healy Coal (Healy tipple–Nenana power plant), plus
+standing cars in the Anchorage, Fairbanks and Seward yards and the ship cars on the two docks.
+
+**To add a train:** a line in `ALASKA_SERVICES` on an existing cycle, then `node dev/test-alaska-ops.mjs`. Two trains
+on one cycle need a passing place between every pair of stops they can meet at; a seventh train on the Whittier
+branch locked the line solid in the test and was taken out.
+
+**Track gangs and the power plant** (`src/alaska-works.js`): sites are found, not placed: the first level spot
+(ground 0.7 m under the rails out to 16 m) that is 300 m from every station and 90 m from every other track.
+`TCNM.alaska.fx.works.gangs` lists them. The excavator is `construction.js`'s; the truck is the road-car `truck`
+with `box: 'tipper'`.
+
+**Tests:** `node dev/test-alaska.mjs`, `node dev/test-alaska-ops.mjs` (48 h of trains on the real layout: nothing
+closer than 3.6 m, no wait over two minutes at a passing place, catch-up gives the same railway as running it),
+and in the game `node dev/alaska-check.mjs --steps dev/alaska-trains-steps.mjs --shots <dir>`.

@@ -822,16 +822,33 @@ function kitTruck(K) {
   if (!K.lod) F.text('ISUZU', 0, 1.34, 0.09, CHROME);
   F.sym('trim', HEAD, 0.56 * w, 0.9 * w, [0.76, 0.93], undefined, 0.01); F.sym('trim', AMBER, 0.9 * w, 0.99 * w, [0.76, 0.93], undefined, 0.01);
   const bw = S.boxW, z0 = -S.L / 2, z1 = S.z0 - 0.12, y0 = 1.02, y1 = S.H, zm = (z0 + z1) / 2, len = z1 - z0, body = P.box ?? 0xe9e9e4;
-  p.box(bw, y1 - y0, len, body, 0, (y0 + y1) / 2, zm);
-  for (const s of [1, -1]) { t.box(0.05, 0.05, len + 0.04, CHROME, s * (bw / 2 - 0.01), y1 - 0.01, zm); t.box(0.05, 0.07, len + 0.04, CHROME, s * (bw / 2 - 0.01), y0 + 0.01, zm); t.box(0.05, y1 - y0, 0.05, CHROME, s * (bw / 2 - 0.01), (y0 + y1) / 2, z0 + 0.01); t.box(0.05, y1 - y0, 0.05, CHROME, s * (bw / 2 - 0.01), (y0 + y1) / 2, z1 - 0.01); }
-  for (let k = 1; k < 6; k++) t.box(bw - 0.16, 0.012, 0.01, 0x9a9da2, 0, y0 + (y1 - y0) * k / 6, z0 - 0.006);     // the roller door's slats
-  t.box(bw - 0.1, 0.1, 0.03, DARK, 0, y0 + 0.05, z0 - 0.012); t.box(0.2, 0.05, 0.05, CHROME, 0, y0 + 0.2, z0 - 0.03);
+  if (P.box === 'tipper') {
+    // a tipper (dump) body instead of the cargo box: a steel tub with ribbed sides, a headboard with a cab guard, a tailgate
+    const col = P.paint, dk = 0x2a2c30, yb = y0 + 0.08, yt = 2.05, sw = 0.07;
+    p.box(bw, 0.1, len, col, 0, yb, zm);                                                               // floor
+    for (const s of [1, -1]) {
+      p.box(sw, yt - yb, len, col, s * (bw / 2 - sw / 2), (yb + yt) / 2, zm);                         // sides
+      p.box(0.1, 0.1, len + 0.06, col, s * (bw / 2 + 0.01), yt, zm);                                   // top rail
+      for (let k = 0; k <= 5; k++) p.box(0.06, yt - yb - 0.1, 0.09, col, s * (bw / 2 + 0.03), (yb + yt) / 2, z0 + 0.12 + (len - 0.24) * k / 5);   // ribs
+    }
+    p.box(bw, yt - yb + 0.35, 0.08, col, 0, (yb + yt + 0.35) / 2, z1 - 0.04);                          // headboard
+    p.box(bw - 0.3, 0.07, 0.95, col, 0, yt + 0.33, z1 + 0.4);                                          // cab guard
+    p.box(bw - 0.1, yt - yb - 0.12, 0.07, col, 0, (yb + yt) / 2 - 0.02, z0 + 0.035);                   // tailgate
+    for (const s of [1, -1]) t.box(0.05, 0.16, 0.1, dk, s * (bw / 2 - 0.12), yt - 0.02, z0 + 0.03);    // its hinges
+    t.box(bw - 0.5, 0.05, 0.02, dk, 0, yb + 0.3, z0 - 0.006);
+    t.rod([0, 0.9, z1 - 0.5], [0, yb, z1 - 1.5], 0.07, 0x9a9da2, 12);                                  // the tipping ram
+  } else {
+    p.box(bw, y1 - y0, len, body, 0, (y0 + y1) / 2, zm);
+    for (const s of [1, -1]) { t.box(0.05, 0.05, len + 0.04, CHROME, s * (bw / 2 - 0.01), y1 - 0.01, zm); t.box(0.05, 0.07, len + 0.04, CHROME, s * (bw / 2 - 0.01), y0 + 0.01, zm); t.box(0.05, y1 - y0, 0.05, CHROME, s * (bw / 2 - 0.01), (y0 + y1) / 2, z0 + 0.01); t.box(0.05, y1 - y0, 0.05, CHROME, s * (bw / 2 - 0.01), (y0 + y1) / 2, z1 - 0.01); }
+    for (let k = 1; k < 6; k++) t.box(bw - 0.16, 0.012, 0.01, 0x9a9da2, 0, y0 + (y1 - y0) * k / 6, z0 - 0.006);     // the roller door's slats
+    t.box(bw - 0.1, 0.1, 0.03, DARK, 0, y0 + 0.05, z0 - 0.012); t.box(0.2, 0.05, 0.05, CHROME, 0, y0 + 0.2, z0 - 0.03);
+  }
   if (P.accent != null) for (const s of [1, -1]) p.box(0.012, 0.42, len - 0.3, P.accent, s * (bw / 2 + 0.004), y0 + 0.5, zm);
   for (const s of [1, -1]) t.box(0.16, 0.24, S.L - 1.1, 0x1b1d20, s * 0.42, 0.78, -0.35);          // frame rails
   t.box(0.5, 0.34, 0.9, 0x23262a, 0.86, 0.66, 0.4); t.rod([-0.84, 0.66, -0.1], [-0.84, 0.66, 0.9], 0.24, 0x9a9da2, 14);   // battery box, fuel tank
   t.box(bw - 0.2, 0.1, 0.1, 0x1b1d20, 0, 0.56, z0 + 0.05); for (const s of [1, -1]) { t.box(0.08, 0.5, 0.1, 0x1b1d20, s * 0.6, 0.8, z0 + 0.06); t.box(0.2, 0.1, 0.03, TAIL, s * 0.95, 0.9, z0 - 0.0); t.box(0.1, 0.1, 0.03, AMBER, s * 0.78, 0.9, z0 - 0.0); }   // under-run bar and lamps
   t.box(0.31, 0.155, 0.012, PLATE, 0, 0.72, z0 - 0.0);
-  for (const x of [-0.3, 0, 0.3]) t.box(0.06, 0.04, 0.02, TAIL, x, y1 - 0.06, z0 - 0.012);         // the three marker lamps up high
+  if (P.box !== 'tipper') for (const x of [-0.3, 0, 0.3]) t.box(0.06, 0.04, 0.02, TAIL, x, y1 - 0.06, z0 - 0.012);         // the three marker lamps up high
   for (const s of [1, -1]) { t.box(0.5, 0.03, 1.2, 0x1b1d20, s * (bw / 2 - 0.3), S.wr * 2 + 0.1, S.rearAxles[0]); t.box(0.5, 0.45, 0.02, 0x1b1d20, s * (bw / 2 - 0.3), S.wr + 0.2, S.rearAxles[0] - 0.62); }   // mudguards and flaps
   t.box(S.W - 0.1, 0.22, 0.14, DARK, 0, 0.62, S.z1 + 0.02);                                        // bumper
   t.box(0.31, 0.155, 0.012, PLATE, 0, 0.62, S.z1 + 0.095);
