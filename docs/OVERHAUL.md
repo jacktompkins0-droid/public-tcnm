@@ -2284,6 +2284,50 @@ them look more like the real Tesla Cybercab.
 - **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
   night.
 - **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
+
+- **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread
+  claimed at a -492..86, n 42..196): the fan zone's south row is extended past the PIT STOP SIM with PIT LANE POSTERS
+  (a 291..315) and TURBO ATTACKS · FAN ZONE (a 324..352), fronts at n -237; and trackside, behind the west end of the
+  main grandstand between it and the fence, TRACKSIDE POSTERS (a -482..-458) and TURBO ATTACKS · TRACKSIDE
+  (a -524..-496), fronts at n -64 facing the plaza, backs 17 m behind the fence, with paving to the plaza. The shells,
+  shelves, tills and clerks are cotafans.js's `site`, `shell`, `storeAtBack`, `person` (now exported). main.js's COTA
+  amenity radius went from 700 to 1000 m so the trackside shops' E prompts work (they are ~820 m from the COTA spawn).
+- **Posters:** 34 new posters, sold through the normal cart and checkout (look `poster`, so they go in the backpack,
+  can be held up with X and hung like any other poster): a FRONT WING replica poster for every 2026 team and T Racing,
+  a whole-car REPLICA poster of each, and ten LEGEND posters (Senna's MP4/4 and 97T, Schumacher's F2004, Lauda's 312T,
+  Villeneuve's 126C2, Prost's 641, Mansell's FW14B, Button's BGP 001, Hamilton's W11, Verstappen's RB19). The pictures
+  are drawn from the real game models (`storeplay.js` posterTexture): a new poster kind `wing` cuts the front wing and
+  nose (every triangle in the front fifth of the car) out of `buildF1Car`, and `f1` posters now take a `model` and
+  `helmet`. Each poster shop has 28 framed posters on its side walls, two poster towers, a giant poster on an easel in
+  each window and a bin of rolled posters.
+- **Turbo Attacks cards** (`src/turboattacks.js` pure rules, `src/turbocards.js` faces and screens): 122 cards: all 22
+  drivers in four versions (common, Holo, Gold Signature, Golden Turbo), all 12 cars (11 teams + T Racing) in common
+  and Holo, ten Legends. Odds 78 / 16 / 5 / 1 %, and every 11 cards hold at least one Holo. Packs of 11, 22, 50, 100
+  and 1000 (6, 11, 24, 45, 400 coins) at the pack counter in each card store, paid with Apple Pay (`applePay.charge`,
+  BONO free). Opening a pack says which rare cards came out (on the screen and as a toast). Sorting shows ten cards at
+  a time: tap to check; "Keep n · next ten" keeps the checked ones and archives the rest; a quick sort keeps every rare
+  left (or archives everything left) so a 1000-card case is done in one click. Binder and archive tabs move cards
+  between the two. Seeded (pack number), never Math.random(); saved in localStorage `tcnm_turbo_cards`, including a pack
+  half sorted. Card faces show the driver in their team's race suit and helmet (gfx/human.js) or the car (buildF1Car),
+  drawn once per picture (about 45) with `snapshot`. The COLLECTOR'S WALL in each card store shows your kept cards
+  (rarest first, 36 slots) and redraws when the collection changes; E there opens the binder. Other code gets the
+  system as `TCNM.turboCards` (`kept()`, `cardCanvas(id, w)`, `wallTexture(cols, rows)`, `onChange`); the display rooms
+  thread hangs a card wall in the player's homes with it.
+- **Tested:** `node dev/test-turboattacks.mjs` (71 passed: every driver and car in the set, pack sizes, a rare in
+  every 11, same seed same pack, odds over 20,000 cards, keep/archive by sections of ten, resume half way after a
+  reload, nothing lost; a 1000-card case opens in about 3 ms and sorts in under 1 ms). In the loaded game (headless
+  Chromium): no page errors; bought a 1000-card case through the real Apple Pay sheet (coins 5000 -> 4600), opened it
+  (0.24 s with the first ten pictures drawn on SwiftShader), checked three cards, next ten (3 kept, 7 archived), quick
+  sort (287 kept, 713 archived), binder and archive tabs, Esc closes. Pictures looked at: both poster shops and both
+  card stores inside and out, the Collector's Wall filled, eight posters (four front wings, two cars, two legends) and
+  ten card faces. `node dev/overlap-check.mjs`: clean (0 solids, 0 rails, 0 roads). `node --check` on every changed file.
+- **Not tested:** by hand on a real GPU at 60 fps; a phone (the card screen is laid out for a wide window: five cards
+  a row); walking in with the player's own blocker (the shells are cotafans.js's, which were walk-tested).
+- **Known:** each framed poster is its own mesh and material (about 40 draw calls per poster shop when you are inside
+  or looking in); the Collector's Wall shows the best 36 of your kept cards, not all of them; driver cards show the
+  driver with the helmet on (no faces); the counter screen takes the keys while it is open (Esc leaves).
+
 
 ## COTA paddock: fenced with a pass gate, walk-in motorhomes with strategy rooms, Paddock Club over the garages, demos (5 Dec 2026)
 

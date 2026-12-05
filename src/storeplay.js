@@ -99,7 +99,8 @@ function posterModel(p) {
     for (const car of cars.slice(0, p.cars || 2)) { car.group.position.z = z - car.length / 2; g.add(car.group); z -= car.length + 0.6; }
     return g;
   }
-  if (p.kind === 'f1') return buildF1Car({ base: p.c[0], accent: p.c[1], number: p.c[2], style: p.c[3], wheels: 'fixed', helmet: 0xf2c12e });
+  if (p.kind === 'f1') return buildF1Car({ base: p.c[0], accent: p.c[1], number: p.c[2], style: p.c[3], wheels: 'fixed', helmet: p.helmet ?? 0xf2c12e, model: p.model || null });
+  if (p.kind === 'wing') return frontWingOf(buildF1Car({ base: p.c[0], accent: p.c[1], number: p.c[2], style: p.c[3], wheels: false, helmet: p.helmet ?? 0xf2c12e, model: p.model || null }));
   if (p.kind === 'jet') { const t = JET_TYPES.find((j) => j.typeName === p.type) || JET_TYPES[0]; return buildJetliner(t.spec, p.liv); }
   if (p.kind === 'car') {
     const car = buildRoadCar({ type: p.type, color: p.color, static: true });
@@ -107,6 +108,28 @@ function posterModel(p) {
     return car;
   }
   return null;
+}
+// the front wing and nose tip of a car, cut out of the car itself (every triangle ahead of the front wheels), for the
+// front-wing replica posters: the wing is the car's own wing, in its own paint
+function frontWingOf(car) {
+  car.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(car), zCut = box.max.z - (box.max.z - box.min.z) * 0.2, out = new THREE.Group();
+  car.traverse((m) => {
+    if (!m.isMesh || !m.geometry || !m.geometry.attributes.position) return;
+    let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); g.applyMatrix4(m.matrixWorld);
+    const pos = g.attributes.position, keep = [];
+    for (let t = 0; t < pos.count; t += 3) if (Math.min(pos.getZ(t), pos.getZ(t + 1), pos.getZ(t + 2)) > zCut) keep.push(t);
+    if (!keep.length) { g.dispose(); return; }
+    const ng = new THREE.BufferGeometry();
+    for (const [nm, at] of Object.entries(g.attributes)) {
+      const arr = new at.array.constructor(keep.length * 3 * at.itemSize); let o = 0;
+      for (const t of keep) for (let v = 0; v < 3; v++) for (let c = 0; c < at.itemSize; c++) arr[o++] = at.array[(t + v) * at.itemSize + c];
+      ng.setAttribute(nm, new THREE.BufferAttribute(arr, at.itemSize));
+    }
+    g.dispose(); out.add(new THREE.Mesh(ng, m.material));
+  });
+  car.traverse((m) => { if (m.geometry) m.geometry.dispose(); });
+  return out;
 }
 function paintPoster(g, w, h, name, p, pic) {
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, p.bg[0]); bg.addColorStop(1, p.bg[1]);
@@ -124,14 +147,14 @@ function paintPoster(g, w, h, name, p, pic) {
   } else if (pic) {
     g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 30; g.shadowOffsetY = 16; g.drawImage(pic, 0, h * 0.1, w, w * 0.82); g.restore();
   } else {
-    g.fillStyle = 'rgba(255,255,255,.18)'; g.font = `${w * 0.4}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText({ train: '🚂', f1: '🏎️', jet: '✈️', car: '🚗' }[p.kind] || '★', w / 2, h * 0.42);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.font = `${w * 0.4}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText({ train: '🚂', f1: '🏎️', wing: '🏎️', jet: '✈️', car: '🚗' }[p.kind] || '★', w / 2, h * 0.42);
   }
   g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, h * 0.74, w, h * 0.26);
   g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   const title = name.toUpperCase(); let fs = 64; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; while (g.measureText(title).width > w * 0.88 && fs > 24) { fs -= 2; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; }
   g.fillText(title, w / 2, h * 0.84);
   g.font = '600 22px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText(p.line, w / 2, h * 0.9);
-  g.font = '700 15px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText('TCNM RAILWAY · POSTER GALLERY', w / 2, h * 0.96);
+  g.font = '700 15px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)'; g.fillText(p.foot || 'TCNM RAILWAY · POSTER GALLERY', w / 2, h * 0.96);
   g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
 }
 // item: a shop item whose name is "<subject> Poster"
@@ -151,7 +174,7 @@ export function pumpPictures() {
   const job = waiting.shift();
   try {
     const m = posterModel(job.p); if (!m) return;
-    const pic = snapshot(m, 512, 420, { yaw: job.p.kind === 'jet' ? 2.3 : job.p.kind === 'train' ? 2.5 : 0.75, pitch: job.p.kind === 'jet' ? 0.12 : 0.2, fill: 0.92 });
+    const pic = snapshot(m, 512, 420, job.p.view || { yaw: job.p.kind === 'jet' ? 2.3 : job.p.kind === 'train' ? 2.5 : job.p.kind === 'wing' ? 0.55 : 0.75, pitch: job.p.kind === 'jet' ? 0.12 : job.p.kind === 'wing' ? 0.32 : 0.2, fill: 0.92 });
     disposeTree(m);
     if (pic) { paintPoster(job.cv.getContext('2d'), 512, 768, job.key, job.p, pic); job.t.needsUpdate = true; }
   } catch (e) { /* the painted poster stays */ }
