@@ -390,21 +390,23 @@ export function buildDsTowns(scene, rail, env) {
       holder.position.set(f.x, gy[k] - drop * size, f.z);
       holder.rotation.y = f.yaw;
       holder.updateMatrixWorld(true);
-      const parts = []; let n = 0;
-      holder.traverse((m) => { if (m.isMesh) { const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry; parts.push([m, g]); n += g.attributes.position.count; } });
-      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
-      let o = 0;
-      for (const [m, g] of parts) {
-        const P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+      const parts = []; let n = 0, ni = 0;
+      holder.traverse((m) => { if (m.isMesh) { const g = m.geometry; parts.push(m); n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; } });
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint32Array(ni);
+      let o = 0, oi = 0;
+      for (const m of parts) {
+        const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, first = o / 3;
         nm.getNormalMatrix(m.matrixWorld);
         for (let i = 0; i < P.count; i++, o += 3) {
           v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
           v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z;
           if (C) { col[o] = C.getX(i); col[o + 1] = C.getY(i); col[o + 2] = C.getZ(i); } else { col[o] = 0.5; col[o + 1] = 0.45; col[o + 2] = 0.4; }
         }
-        m.geometry.dispose();
+        if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[oi + i] = a[i] + first; oi += a.length; }   // the corners stay shared
+        else { for (let i = 0; i < P.count; i++) idx[oi + i] = first + i; oi += P.count; }
+        g.dispose();
       }
-      return { pos, nor, col };
+      return { pos, nor, col, idx };
     };
     const cells = new Map(), NONE = new THREE.BufferGeometry();
     const gy = folk.map((f) => f.y ?? heightAt(f.x, f.z));                                             // the ground under each, asked once
@@ -421,13 +423,16 @@ export function buildDsTowns(scene, rail, env) {
       lod.position.copy(ctr); lod.addLevel(slot, 0); lod.addLevel(new THREE.Object3D(), SHOWN);
       let bits = [], made = false, lastStep = 0, lastNear = 0;
       const whole = () => {                                                                            // every person is baked: one mesh of them all
-        let n = 0; for (const b of bits) n += b.pos.length;
+        let n = 0, ni = 0; for (const b of bits) { n += b.pos.length; ni += b.idx.length; }
         const geo = new THREE.BufferGeometry();
         for (const [from, to] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) {
           const all = new Float32Array(n); let o = 0;
           for (const b of bits) { all.set(b[from], o); o += b[from].length; }
           geo.setAttribute(to, new THREE.BufferAttribute(all, 3));
         }
+        { const all = new Uint32Array(ni); let o = 0, first = 0;
+          for (const b of bits) { const a = b.idx; for (let i = 0; i < a.length; i++) all[o + i] = a[i] + first; o += a.length; first += b.pos.length / 3; }
+          geo.setIndex(new THREE.BufferAttribute(all, 1)); }
         geo.translate(-ctr.x, -ctr.y, -ctr.z);
         geo.computeBoundingSphere();
         mesh.geometry = geo; slot.add(mesh); bits = []; made = true;
