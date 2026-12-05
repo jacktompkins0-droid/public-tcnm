@@ -999,11 +999,12 @@ function cotaBoard(show) {
   if ((cotaBoardT -= 1 / 60) > 0) return;
   cotaBoardT = 0.25;
   const R = cotaFx.race, hexc = (c) => '#' + (c === 0x161616 ? 0xffd400 : c).toString(16).padStart(6, '0');
-  const head = R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
+  const q = R.isQuali() || R.state === 'togrid';
+  const head = R.state === 'quali' ? 'QUALIFYING ' + cotaFx.clock(Math.max(0, 900 - R.timer)) : R.state === 'parc' ? 'QUALIFYING OVER' : R.state === 'togrid' ? 'TO THE GRID' : R.state === 'grid' ? 'ON THE GRID' : R.state === 'lights' ? 'LIGHTS' : R.state === 'done' ? 'RACE OVER' : R.flag === 'vsc' ? 'SAFETY CAR' : R.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, R.lap) + '/' + R.laps;
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
-  let html = `<div class="h"><span>🏁 COTA GRAND PRIX</span><span>${head}</span></div>`;
+  let html = `<div class="h"><span>🏁 ${q ? 'COTA QUALIFYING' : 'COTA GRAND PRIX'}</span><span>${head}</span></div>`;
   if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
-  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
+  html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'}">${q ? (c.qbest != null ? (k === 0 ? R.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : cotaFx.carWhere(c)) : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'GARAGE' : 'FINISHED') : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
   const ev = R.events.slice(-2).map((e) => e.text).join('<br>');
   if (ev) html += `<div class="e">${ev}</div>`;
   cotaBoardEl.innerHTML = html;
@@ -1012,6 +1013,7 @@ cotaFx.onEvent((text, kind) => {
   player.worldPos(_v1);
   if (Math.hypot(_v1.x - cotaFx.center.x, _v1.z - cotaFx.center.z) > 1900) return;
   if (kind === 'start') toast("🚦 IT'S LIGHTS OUT AND AWAY WE GO!", 5000);
+  else if (kind === 'quali' || kind === 'pole' || kind === 'togrid') toast((kind === 'pole' ? '🏁 ' : '⏱ ') + text, 5000);
   else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
 });
 let cotaRail = null;
@@ -9844,6 +9846,12 @@ function scanInteractions() {
     }
   }
 
+  // round the COTA lap: the Observation Tower's lifts, and sitting down in a grandstand
+  if (Math.hypot(cotaFx.center.x - _pw.x, cotaFx.center.z - _pw.z) < 2400) for (const a of cotaFx.trackAmenities(_pw.x, _pw.z, _pw.y)) {
+    if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;
+    const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
+    if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
+  }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
   for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)

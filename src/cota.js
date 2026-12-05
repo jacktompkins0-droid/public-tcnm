@@ -10,6 +10,7 @@ import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
 import { PTS, at as A, trackY, yawAlong } from './cotalayout.js';
 import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
+import { buildCircuitExtras } from './cotacircuit.js';
 import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBaker, makeOf } from './shop.js';
 const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
@@ -17,7 +18,7 @@ import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } fr
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
-const YAW = yawAlong();
+const YAW = yawAlong(), YAW_N = [Math.cos(YAW), -Math.sin(YAW)];      // YAW_N: the +n direction (into the circuit)
 const LAPS = 6;
 
 function mesh(parts, mat = PART_MAT) { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
@@ -89,13 +90,13 @@ export function buildCota(scene) {
   }
 
   // ---- the pit lane: asphalt from the track out to the garages, the pit wall, box marks ----
-  const PIT = { in0: S(-720), in1: S(-580), lim0: S(-620), lim1: S(160), out0: S(170), out1: S(300), lane: 27, boxSide: 6, box: (t, m) => S(-480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9)) };
+  const PIT = { in0: S(-720), in1: S(-580), lim0: S(-620), lim1: S(160), out0: S(170), out1: S(300), lane: 27, boxSide: 6, garage: 53, box: (t, m) => S(-480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9)) };
   {
     const lat = (s) => { const d = (a, b) => ((b - a) % L + L) % L, sm = (t) => t * t * (3 - 2 * t);
       if (d(PIT.in0, s) <= d(PIT.in0, PIT.in1)) return PIT.lane * sm(d(PIT.in0, s) / d(PIT.in0, PIT.in1));
       if (d(PIT.out0, s) <= d(PIT.out0, PIT.out1)) return PIT.lane * (1 - sm(d(PIT.out0, s) / d(PIT.out0, PIT.out1)));
       return PIT.lane; };
-    const boxes = (s) => { const a = ((s - S(-480)) % L + L) % L; return a < 480 ? 12 : 4; };
+    const boxes = (s) => { const a = ((s - S(-480)) % L + L) % L; return a < 480 ? 17.3 : 4; };     // (in front of the garages the asphalt runs right up to the garage floor)
     { const m = new THREE.Mesh(ribbon(track, PIT.in0, PIT.out1, (s) => [14, Math.max(16.5, lat(s) + boxes(s))], 4, 0.14), new THREE.MeshLambertMaterial({ color: 0x34343b })); m.receiveShadow = true; group.add(m); }
     const wall = [];
     for (let a = -560; a < 160; a += 10) { const [x, z] = A(a + 5, 19.4); wall.push({ geo: B(0.6, 1.1, 10), color: 0xd9dadc, x, y: trackY(a) + 0.55, z, ry: YAW }); }
@@ -113,7 +114,7 @@ export function buildCota(scene) {
     const parts = [], yb = trackY(-240);
     const put = (a, n, geo, col, y) => { const [x, z] = A(a, n); parts.push({ geo, color: col, x, y: trackY(a) + y, z, ry: YAW }); };
     const len = G1 - G0, mid = (G0 + G1) / 2, nm = (GN0 + GN1) / 2;
-    put(mid, nm, B(GN1 - GN0, 0.3, len), 0x8a8d93, 0.15);                       // floor
+    put(mid, nm, B(GN1 - GN0, 0.3, len), 0x8a8d93, 0.0);                        // floor (level with the pit lane: the cars drive in)
     put(mid, GN1, B(0.4, 11, len), 0xd5d8dc, 5.5);                               // back wall
     for (const a of [G0, G1]) put(a, nm, B(GN1 - GN0, 11, 0.4), 0xd5d8dc, 5.5);
     put(mid, nm, B(GN1 - GN0 + 1.5, 0.5, len + 1), 0xc4c7cc, 5.4);              // between the floors
@@ -191,21 +192,8 @@ export function buildCota(scene) {
     group.add(mesh(parts));
     const [px, pz] = A(60, 78.7); group.add(signMesh(12, 1.4, wordsTex('PODIUM', '#1b2a6b', '#f2c12e', 512, 70, 'bold 50px "Segoe UI", Verdana, sans-serif'), px, trackY(60) + 3.2, pz, YAW - Math.PI / 2));
   }
-  // ---- the footbridge over the track, from the fan zone side into the paddock ----
-  {
-    const a = 96, y0 = trackY(a), H = 7.4, parts = [], W = 2.2;
-    { const [x, z] = A(a, 12); parts.push({ geo: B(W * 2, 0.3, 116), color: 0x8f949c, x, y: y0 + H, z, ry: YAW + Math.PI / 2 }); addWalkable(x, z, YAW + Math.PI / 2, W, 58, y0 + H + 0.15); }
-    for (const sd of [-1, 1]) { const [x, z] = A(a + sd * W, 12); parts.push({ geo: B(0.1, 1.1, 116), color: 0x5a5f66, x, y: y0 + H + 0.7, z, ry: YAW + Math.PI / 2 }); }
-    for (const n of [-40, -22, 24, 44, 66]) for (const sd of [-1, 1]) { const [x, z] = A(a + sd * (W - 0.3), n); parts.push({ geo: B(0.5, H, 0.5), color: 0x9aa0a8, x, y: y0 + H / 2, z, ry: YAW }); }
-    for (const [n0, dir] of [[-46, -1], [70, 1]]) for (let k = 0; k < 24; k++) {
-      const n = n0 + dir * (k + 0.5) * 0.85, y = H - (k + 1) * (H / 24), [x, z] = A(a, n);
-      parts.push({ geo: B(W * 2, 0.3, 0.86), color: 0x8f949c, x, y: y0 + y, z, ry: YAW + Math.PI / 2 }); addWalkable(x, z, YAW + Math.PI / 2, W, 0.43, y0 + y + 0.15);
-    }
-    group.add(mesh(parts));
-    const [sx, sz] = A(a - W - 0.05, 0); group.add(signMesh(12, 1.2, wordsTex('PADDOCK  →', '#16181c', '#ffffff', 512, 50, 'bold 36px "Segoe UI", Verdana, sans-serif'), sx, y0 + H + 1.9, sz, YAW + Math.PI));
-    for (const [n, h] of [[-58, 3], [-40, 3], [44, 3], [66, 3], [80, 3]]) footprints.push([a, n, 2.6, h]);
-  }
   // ---- the main grandstand, opposite the garages ----
+  let mainStand = null;
   {
     const parts = [], spots = [], rng = mulberry32(2026), a0 = -440, a1 = 20, len = a1 - a0, mid = (a0 + a1) / 2, y0 = trackY(mid);
     for (let r = 0; r < 12; r++) {
@@ -221,9 +209,20 @@ export function buildCota(scene) {
     for (const aa of [a0 - 3, a1 + 3]) for (let k = 0; k < 12; k++) { const n = -58.5 + k * 2.4, y = 0.6 + (11 - k) * 1.05, [x, z] = A(aa, n); parts.push({ geo: B(2.4, 0.4, 4), color: 0x9aa0a8, x, y: y0 + y, z, ry: YAW }); addWalkable(x, z, YAW, 1.2, 2, y0 + y + 0.2); }
     parts.push(...crowdParts(spots, rng, true));
     group.add(mesh(parts));
+    { const [x0, z0] = A(mid, 0); mainStand = { x0, z0, al: [Math.sin(YAW), Math.cos(YAW)], out: [-Math.cos(YAW), Math.sin(YAW)], len, yaw: YAW + Math.PI / 2, rows: Array.from({ length: 12 }, (_, r) => ({ w: 32 + r * 2.4, top: y0 + 0.85 + r * 1.05 })) }; }
     const [sx, sz] = A(mid, -31.0); group.add(signMesh(120, 1.0, wordsTex('MAIN GRANDSTAND', '#c8102e', '#ffffff', 2048, 40, 'bold 30px "Segoe UI", Verdana, sans-serif'), sx, y0 + 0.5, sz, YAW + Math.PI / 2));
     footprints.push([mid, -46, len / 2 + 5, 14]);
   }
+
+  // ---- round the lap (cotacircuit.js): fences, footbridges, more grandstands, the Observation Tower ----
+  const extras = buildCircuitExtras(group, { track, pit: PIT, A, trackY, YAW, crowdParts, mainStand, garage: { a0: G0, a1: G1 },
+    tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) } });
+  extras.footbridge(96, 38, 46, 'PADDOCK  ·  CIRCUIT OF THE AMERICAS');      // the main one: grandstand side to the paddock
+  for (const s of [1320, 3660, 5050, 5750, 8240]) extras.footbridge(s, 37, 37);
+  extras.grandstand('TURN 1 GRANDSTAND', 560, 0, 120, 24);
+  extras.grandstand('TURN 12 GRANDSTAND', 6560, 0, 100, 18);
+  extras.grandstand('TURN 15 GRANDSTAND', 7650, 0, 90, 16);
+  extras.grandstand('BACK STRAIGHT GRANDSTAND', 4700, 0, 110, 14);
 
   // ---- the fan zone, beyond the grandstand toward the station ----
   // what there is to do in the fan zone (main.js offers the nearest with E): the stalls' things and tills, and the games
@@ -417,8 +416,10 @@ export function buildCota(scene) {
     const g = new THREE.Group(); g.add(rig.root); group.add(g);
     rig.root.scale.setScalar(0.65 + (i % 5) * 0.012);     // real-life size
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    const home = -456 + t * 48 + (i % 2 ? 7 : -7);
-    const route = [[home, 85.5], [home + (rngW() - 0.5) * 20, 76], [home, 66], [home + (i % 2 ? 9 : -9), 52], [home, 66], [home - (rngW() - 0.5) * 30, 72]];
+    // motorhome door -> the paddock street -> the garage's back door -> beside the car in the garage, and back
+    // (the car stands in its bay at centre +/- 9, n 50 to 56; the driver waits clear of it, at +/- 4.5, n 59)
+    const mid = -480 + GPITCH / 2 + t * GPITCH, sd = i % 2 ? 1 : -1, door = mid + sd * 7;
+    const route = [[mid + sd * 5, 88.5], [mid + sd * 5 + (rngW() - 0.5) * 16, 76], [door, 67], [mid + sd * 4.5, 59], [door, 67], [mid - (rngW() - 0.5) * 24, 72]];
     const w = { car: c, rig, g, route, k: Math.floor(rngW() * route.length), wait: rngW() * 8, x: 0, z: 0, yaw: 0, name: c.name, team: c.team };
     [w.x, w.z] = A(...route[w.k]);
     walkers.push(w);
@@ -429,19 +430,22 @@ export function buildCota(scene) {
     'The big screen in the fan zone shows who is where, who is in the pits, and who is out.',
     'Want the shirt? The Lights Out Shop is in the fan zone, over the bridge and past the grandstand.',
   ];
-  const drivers = walkers.map((w) => ({ get x() { return w.x; }, get z() { return w.z; }, name: w.name, team: w.team, get lines() { return LINES(w); }, i: 0 }));
+  const drivers = walkers.map((w) => ({ get x() { return w.hidden ? 1e9 : w.x; }, get z() { return w.z; }, name: w.name, team: w.team, get lines() { return LINES(w); }, i: 0 }));
 
   const mapPts = [];
   for (let s = 0; s <= L; s += 80) { track.posAt(s, _a); mapPts.push([_a.x, _a.z]); }
 
   // ---- the big screen: the running order, the lap, the flag, the last news ----
+  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  // where a car is in a session, in a word for the screens
+  const carWhere = (c) => (c.gar ? (c.gar.mode === 'parked' ? 'GARAGE' : c.gar.mode === 'in' ? 'IN' : 'OUT') : c.inPit ? 'PIT LANE' : c.q === 'out' ? 'OUT LAP' : c.q === 'fly' ? 'FLYING LAP' : c.q === 'in' ? 'IN LAP' : '');
   function drawScreen() {
     const g = screen.canvas.getContext('2d'), W = 1024, H = 576;
     g.fillStyle = '#0b0f17'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, 64);
     g.fillStyle = '#fff'; g.font = 'bold 34px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const st = race.state === 'grid' ? 'ON THE GRID' : race.state === 'lights' ? 'LIGHTS…' : race.state === 'done' ? 'RACE OVER' : race.flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : race.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, race.lap) + ' / ' + LAPS;
-    g.fillText('COTA GRAND PRIX', 24, 33); g.textAlign = 'right'; g.fillText(st, W - 24, 33); g.textAlign = 'left';
+    const st = race.state === 'quali' ? 'QUALIFYING ' + clock(Math.max(0, 900 - race.timer)) : race.state === 'parc' ? 'QUALIFYING OVER' : race.state === 'togrid' ? 'CARS TO THE GRID' : race.state === 'grid' ? 'ON THE GRID' : race.state === 'lights' ? 'LIGHTS…' : race.state === 'done' ? 'RACE OVER' : race.flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : race.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, race.lap) + ' / ' + LAPS;
+    g.fillText(race.isQuali() ? 'COTA QUALIFYING' : 'COTA GRAND PRIX', 24, 33); g.textAlign = 'right'; g.fillText(st, W - 24, 33); g.textAlign = 'left';
     g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
     race.order().forEach((c, k) => {
       const x = 24 + (k < 10 ? 0 : 500), y = 96 + (k % 10) * 38;
@@ -450,8 +454,9 @@ export function buildCota(scene) {
       g.fillStyle = hex(c.colors[0] === 0x161616 ? 0xffd400 : c.colors[0]); g.fillRect(x + 40, y - 13, 6, 26);
       g.fillStyle = '#fff'; g.fillText(c.code, x + 56, y); g.fillStyle = '#9fb0cc'; g.fillText(c.team, x + 120, y);
       g.textAlign = 'right';
-      const status = c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? 'FINISHED' : k === 0 ? 'LEADER' : c.gap != null ? '+' + c.gap.toFixed(1) : '';
-      g.fillStyle = c.out ? '#ff6b5e' : c.inPit ? '#f2c12e' : '#fff'; g.fillText(status, x + 430, y);
+      const q = race.isQuali() || race.state === 'togrid', where = carWhere(c);
+      const status = q ? (c.qbest != null ? (k === 0 ? race.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : where) : race.state === 'grid' || race.state === 'lights' ? 'GRID ' + c.grid : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'IN GARAGE' : 'FINISHED') : k === 0 ? 'LEADER' : c.gap != null ? '+' + c.gap.toFixed(1) : '';
+      g.fillStyle = c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'; g.fillText(status, x + 430, y);
       g.fillStyle = TYRES[c.tyre].col; g.beginPath(); g.arc(x + 460, y, 11, 0, Math.PI * 2); g.fill(); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = 'bold 14px "Segoe UI", Verdana, sans-serif'; g.fillText(c.tyre, x + 460, y + 1); g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
       g.textAlign = 'left';
     });
@@ -464,7 +469,7 @@ export function buildCota(scene) {
 
   // for anyone changing the layout: nothing beside the track may stand on the asphalt (the bridge deck is over it)
   function checkClear() {
-    const bad = [];
+    const bad = extras.check();
     for (const [a, n, ha, hn] of footprints) for (const [da, dn] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0], [0, -1], [0, 1]]) {
       const [x, z] = A(a + da * ha, n + dn * hn), q = track.closestS(x, z);
       track.posAt(q, _a); const d = Math.hypot(_a.x - x, _a.z - z);
@@ -475,7 +480,9 @@ export function buildCota(scene) {
 
   let screenT = 0;
   return {
-    race, drivers, checkClear, at: (a, n) => A(a, n),      // (at: a point given along and across the pit straight, for checks)
+    race, drivers, checkClear, at: (a, n) => A(a, n), extras, carWhere, clock,
+    // the E prompts round the lap (the tower's lifts, a seat in any grandstand) near where the player is
+    trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
     amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games,
@@ -503,6 +510,9 @@ export function buildCota(scene) {
       for (const w of walkers) {
         let tx, tz, ty = null;
         const k3 = pod ? pod.findIndex((p) => p.code === w.car.code) : -1;
+        // a driver whose car is out on track is in it; back in the garage beside it when it is parked again
+        if (k3 < 0 && !(w.car.gar && w.car.gar.mode === 'parked')) { if (!w.hidden) { w.hidden = true; w.g.visible = false; } continue; }
+        if (w.hidden) { w.hidden = false; w.g.visible = true; w.k = 3; [w.x, w.z] = A(...w.route[3]); w.wait = 4 + rngW() * 6; }
         if (k3 >= 0) { [tx, tz] = A(60 + [0, -3, 3][k3], 76); ty = trackY(60) + [1.6, 1.1, 0.7][k3]; }
         else [tx, tz] = A(...w.route[w.k]);
         const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
