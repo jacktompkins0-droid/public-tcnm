@@ -54,10 +54,16 @@
     expect(out, !T.screened, 'security cleared you with no ticket');
     expect(out, said(out, /no ticket|Boarding pass|suitcase/i), 'security said nothing when you walked in with no ticket');
     // 3. a gate with an aeroplane at it
-    const f = T.airliners.find((a) => a.phase === 'park' && a.atId === id && A.gateDoors.some((g) => g.gate === a.gateIdx));
+    // (an aeroplane that is staying a while; if it has gone by the time you have walked there, try the next one)
+    const parked = () => T.airliners.filter((a) => a.phase === 'park' && a.atId === id && A.gateDoors.some((g) => g.gate === a.gateIdx)).sort((p, q) => q.waitT - p.waitT)[0];
+    let f = parked(), d = null;
+    for (let tries = 0; f && tries < 3; tries++) {
+      d = A.gateDoors.find((g) => g.gate === f.gateIdx);
+      walk(out, 'gate ' + d.label, d.x, d.z, 2.4);
+      if (f.phase === 'park' && f.atId === id) break;
+      f = parked();
+    }
     if (!f) { out.fail.push('no aeroplane parked at any gate to try'); return; }
-    const d = A.gateDoors.find((g) => g.gate === f.gateIdx);
-    walk(out, 'gate ' + d.label, d.x, d.z, 2.4);
     T.setScreened(true);                                   // even if you got past security somehow
     const s0 = T.suitcase.state; if (s0 === 'carry') T.suitcase.state = 'none';
     e = AT.pressE(); out.gate = e.label; out.gateSaid = e.said;
@@ -124,6 +130,16 @@
     expect(out, out.tickets.length === 1 && out.tickets[0].to === toId, 'no ticket after buying at the desk');
   });
 
+  // take a ticket for a flight that leaves from a gate whose name matches (Galveston's Concourse B: "B"), straight from the timetable
+  AT.tBookGate = step((out, fromId, letter, lead = 38) => {
+    const row = tk.timetable({ fromId, horizon: 160 }).find((r) => String(r.gate).startsWith(letter) && r.depAbs - tk.nowAbs() >= lead);
+    if (!row) { out.fail.push(`the timetable has no flight from a ${letter} gate in the next 160 minutes`); return; }
+    tk.book(row);
+    out.tickets = tk.list().map((k) => ({ no: k.no, from: k.fromId, to: k.toId, gate: k.gate, leavesIn: Math.round(k.depAbs - tk.nowAbs()) }));
+    AT.lastTickets = out.tickets;
+    expect(out, out.tickets.length === 1, 'no ticket after booking');
+  });
+
   // bag drop: hand the suitcase in
   AT.tBagDrop = step((out, id) => {
     const A = hub(id), b = A.bagdrops[0];
@@ -152,7 +168,7 @@
     if (!(k.plane && tk.forPlane(k.plane).ok)) {
       const e = AT.pressE(); out.early = { prompt: e.label, said: e.said };
       expect(out, !T.getRidden(), 'the gate let you board before boarding opened');
-      expect(out, /starts boarding/.test(e.label + ' ' + e.said.join(' ')), `before boarding opens the gate does not say when it starts (prompt "${e.label}", said ${JSON.stringify(e.said)})`);
+      expect(out, /starts boarding|as soon as its aeroplane is in/.test(e.label + ' ' + e.said.join(' ')), `before boarding opens the gate does not say when it starts (prompt "${e.label}", said ${JSON.stringify(e.said)})`);
       if (T.getRidden()) return;
     }
     // wait for boarding to open (the gate may change: follow it)

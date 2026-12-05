@@ -1373,6 +1373,16 @@ function buildNyAirport(root) {
     addBlocker(rot[0], (FACE + rot[1]) / 2, 0, 1.6, (rot[1] - FACE) / 2 + 2.2, ay + 1.2);        // the drum's post
   }
 
+  // The security check: a walk-through arch and an agent's desk in front of the terminal, where you can reach it.
+  // (The point was 6 m inside the terminal, which is one solid block: nobody on foot could get within the 5 m that
+  // clears you, so once you had left the airport for the city there was no flying home.)
+  const SEC = { x: ax - 28, z: az - 58.6 };
+  for (const sx of [-1, 1]) parts.push({ geo: B(0.16, 2.2, 0.3), color: 0xdcdfe3, x: SEC.x + sx * 0.52, y: ay + 0.25 + 1.1, z: SEC.z });
+  parts.push({ geo: B(1.36, 0.25, 0.3), color: 0xdcdfe3, x: SEC.x, y: ay + 0.25 + 2.32, z: SEC.z }, { geo: B(0.3, 0.06, 0.32), color: 0x3ddc84, x: SEC.x, y: ay + 0.25 + 2.48, z: SEC.z });
+  parts.push({ geo: B(1.6, 1.05, 0.7), color: 0x1f4d7a, x: SEC.x + 2.1, y: ay + 0.25 + 0.525, z: SEC.z }, { geo: B(1.7, 0.05, 0.8), color: 0x2b2f36, x: SEC.x + 2.1, y: ay + 0.25 + 1.08, z: SEC.z });
+  parts.push({ geo: B(1.6, 0.4, 0.06), color: 0xf2c12e, x: SEC.x + 2.1, y: ay + 0.25 + 0.7, z: SEC.z + 0.37 });   // the yellow band on the desk front
+  addBlocker(SEC.x + 2.1, SEC.z, 0, 0.85, 0.4, ay + 1.3);
+
   root.add(staticMesh(parts));
 
   addWalkable(ax, az, 0, 110, 14, ay + 0.28);
@@ -1411,7 +1421,7 @@ function buildNyAirport(root) {
     gates: [gate],
     runStart, runEnd,
     terminalFront,
-    security: { x: ax - 28, z: az - 68 },
+    security: SEC,
   };
 }
 

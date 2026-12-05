@@ -84,6 +84,14 @@ const newYork = { name: 'austin-newyork-austin', steps: [
   ['baggage claim', `AT.tClaim('hub_austin')`, 'newyork-7-baggage-claim', view(H.aus, ...CLAIM)],
   ['take the suitcase and walk out', `AT.tGrab('hub_austin')`],
 ] };
+// Galveston's far concourse: a ticket from a B gate, reached on foot through the link (no suitcase)
+const bGate = { name: 'galveston-b-gate', steps: [
+  ['arrive at the curb of hub_houston', `AT.tArrive('hub_houston')`],
+  ['a ticket for a flight from a B gate', `AT.tBookGate('hub_houston', 'B')`],
+  ['security', `AT.tSecurity('hub_houston')`],
+  ['walk out to the B gate and wait for boarding', `AT.tGate('hub_houston')`, 'galveston-b-gate-1-at-the-gate', view(H.gal, ...NEAR)],
+  ['board and fly', 'AT.tFly()', 'galveston-b-gate-2-arrived', view('AT.lastTickets[0].to', ...NEAR)],
+] };
 const TRIPS = [
   trip('austin-sa', H.aus, H.sa, 'phone'),
   trip('sa-galveston', H.sa, H.gal, 'desk'),
@@ -93,6 +101,7 @@ const TRIPS = [
   trip('austin-aspen', H.aus, H.asp, 'desk'),
   connecting('connect-aspen-telluride', H.asp, H.tel),
   newYork,
+  bGate,
 ];
 
 async function page() {

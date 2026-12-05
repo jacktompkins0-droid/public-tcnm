@@ -630,7 +630,14 @@ export function buildPublicAirports(scene, hubs) {
         return { x, z, yaw: yaw + Math.PI / 2 };
       },
       // where you step in from a jet bridge after landing, and the baggage claim hall
-      arrivalSpot: (g) => { const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
+      // (Gate 1's door at the six-gate airports is on the terminal's end wall, 8 m past the gate's own line: the spot
+      // is kept 3 m inside that wall. Without this you landed on the edge of the floor and were pushed out of the building.)
+      arrivalSpot: (g) => {
+        const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))];
+        const inHall = d.gate == null || d.gate < gatesA.length;      // (Concourse B has its own, longer floor)
+        const lz = inHall ? Math.max(-TERM.ZL + 3, Math.min(TERM.ZL - 3, d.lz)) : d.lz;
+        const [x, z] = W(d.lx + 3.5, lz); return { x, z };
+      },
       toWorld: W,
       plan,
       // does this aeroplane fit gate g? (its wings must clear the gates either side)

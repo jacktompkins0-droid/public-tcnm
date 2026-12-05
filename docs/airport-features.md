@@ -17,12 +17,22 @@ prompt the game shows, clicking the phone's own buttons.
     node dev/airport/run-side.mjs             # rides and press-E things round the airports
     node dev/airport/reload-test.mjs          # what a reload keeps
     node dev/airport/session.mjs stop         # closes Chrome and the server
-    node dev/test-tickets.mjs                 # the ticket rules on their own (no game): 106 checks
+    node dev/test-tickets.mjs                 # the ticket rules on their own (no game): 110 checks
 
 Files: `dev/airport/session.mjs` (the Chrome session), `lib.js` (walking, pressing E, the camera), `trips.js`
-(the steps of a trip), `side.js` (rides and shops), `run-trips.mjs`, `run-side.mjs`, `reload-test.mjs`.
+(the steps of a trip), `side.js` (rides and shops), `misc.js` (lounge, sleep pod, clock, G menu), `run-trips.mjs`,
+`run-side.mjs`, `reload-test.mjs`.
 
 ## The audit: what was broken or half done (most visible first)
+
+Two more turned up only when the trips were run again after the first fixes (they sat behind bug 1):
+
+- **A. A ticket to Galveston could land you in another city.** Galveston takes the wide jets (widebody, jumbo,
+  freighter) at two of its twenty gates. A wide jet with you aboard found both taken at take-off and was sent to
+  the next city instead: a San Antonio to Galveston ticket landed in Austin ("Welcome to AUSTIN!").
+- **B. Galveston's far Concourse B gates could not be used.** Every airport "reached" 330 m from its checkpoint.
+  The doors of B1 and B10 are 329 m out and their aeroplanes 354 m: standing at B1 you counted as having left
+  the airport, security was forgotten and the gate showed no prompt.
 
 1. **Boarding never opened if the Sky button was holding Day, Sunset or Night.** The ticket clock read the sky's
    hour, which stands still while the sky is held. Every ticket then sat at "boards in 25 min" for ever.
@@ -70,6 +80,8 @@ and `src/footpath.js` differ only by comments.
 
 | # | Fix | Files |
 |---|-----|-------|
+| A | A ticket is only given an aeroplane that fits the gates where it is going (the timetable posts such a one too), and a flight with you aboard waits for a gate there instead of changing city. | `src/tickets.js`, `src/main.js` |
+| B | An airport with more than six gates reaches 480 m from its checkpoint (prompts, and staying through security). | `src/main.js` |
 | 1 | Tickets run on the clock that never stops (`weather.state.clockT`). While the sky is held, times read "in 12 min" instead of a clock time that is not moving. | `src/tickets.js`, `src/phone.js`, `src/main.js` |
 | 2 | The New York jet has its own gate at Austin (built first, gate kept for it); no other jet is sent there. The gate door picks the aeroplane your ticket is for. | `src/main.js` |
 | 3 | A ticket whose aeroplane is not picked yet is "too early": the gate says when boarding starts. | `src/tickets.js`, `src/main.js` |
@@ -84,7 +96,7 @@ and `src/footpath.js` differ only by comments.
 | 12 | The DEPARTURES boards show the timetable: same numbers and gates as the phone and the tickets, your own flight first. | `src/main.js` |
 | 13 | A flight that is nearly due gets its aeroplane at the moment of booking. | `src/tickets.js` |
 | 14, 15 | The two placeholders that stood on runways were taken out (station box, ten slabs, buried boxes, both prompts). They are listed below as not built. | `src/bigairports.js`, `src/main.js` |
-| 16 | The third lounge slab across the security exit was taken out. The other two are unchanged (see "left"). | `src/terminal.js` |
+| 16 | The two badge lounges are rooms: frosted partitions on a timber base, a door with a card reader and a lit sign, a welcome desk, armchairs over low tables, a coffee counter. The walls are solid; the door stays shut and says why without the badges, and lets you in (and out) with them. The third slab across the security exit was taken out. | `src/terminal.js`, `src/bigairports.js`, `src/main.js` |
 | 17 | The controller tells you your flight, gate and boarding time, or the next departure from the timetable. | `src/main.js`, `src/controllers.js` |
 | 18 | Dead code removed. | `src/bigairports.js`, `src/main.js` |
 
