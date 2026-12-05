@@ -28,6 +28,13 @@ export function addToBackpack(itemId, quiet = false) {
   if (!quiet) say(`🎒 In slot ${i + 1}.`, 2000);
   return i + 1;
 }
+// take out up to max things that pass keep(id), first slots first (the display rooms put them on show)
+export function takeFromBackpack(keep, max = SLOTS) {
+  const out = [];
+  for (let i = 0; i < SLOTS && out.length < max; i++) if (slots[i] && keep(slots[i])) { out.push(slots[i]); slots[i] = null; }
+  if (out.length) save();
+  return out;
+}
 export const getSlot = (n) => (n >= 1 && n <= SLOTS ? slots[n - 1] : null);
 export const backpackHas = (id) => slots.includes(id);
 export const backpackCount = () => slots.filter(Boolean).length;

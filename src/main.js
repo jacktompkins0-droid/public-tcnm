@@ -45,7 +45,8 @@ import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { createApplePay } from './applepay.js';
 import { createInflight } from './inflight.js';
-import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
+import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack, takeFromBackpack } from './backpack.js';
+import { createDisplayRooms } from './displayroom.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
 import { buildTelluride } from './telluride.js';
@@ -3931,6 +3932,20 @@ const inspector = createInspector({
   wearable: isWearable, wear: (id) => wearItem(id),
   onOpen: () => { if (player.heldMesh) player.heldMesh.visible = false; },
   onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
+});
+// 🗄️ display rooms at the player's homes (displayroom.js): E at the stand puts everything bought on the shelves
+const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge']);
+const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
+const displayFx = createDisplayRooms({
+  scene, camera, toast,
+  make: (id) => { const x = SHOP_ITEMS[id], sp = ITEM_CATALOG[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : sp && sp.make ? sp.make() : null; },
+  name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
+  collect: (max) => {
+    const out = takeFromBackpack(showable, max);
+    for (const id of inventory.filter(showable)) { if (out.length >= max) break; out.push(id); dropItem(id); }   // and what is on the item bar
+    return out;
+  },
+  putBack: (id) => addToBackpack(id) >= 0,
 });
 let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
 const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
@@ -8876,7 +8891,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyI' && badgesFx) { badgesFx.toggle(); return; }   // 🏅 your badges
   if (e.code === 'KeyZ') { taxiKey(); return; }                       // 🚕 driverless taxi (downtown Austin)
   if (e.code === 'KeyO') { trainCheck(); return; }
-  if (e.code === 'KeyX' && mode === 'walk' && heldItemId && !inspector.open) { inspector.show(heldItemId); return; }   // 🔍 look at what you hold                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
+  if (e.code === 'KeyX' && mode === 'walk' && heldItemId && !inspector.open) { inspector.show(heldItemId); return; }
+  if (e.code === 'KeyX' && mode === 'walk' && !inspector.open && displayFx.looking()) { inspector.show(displayFx.looking()); return; }   // 🔍 a thing on a display shelf   // 🔍 look at what you hold                    // 🔎 are the trains being drawn? (read the line out to whoever is helping)
   if (e.code === 'Escape' && badgesFx && badgesFx.isOpen()) { badgesFx.close(); return; }
   if (e.code === 'KeyK') { summonBirthdayTrain(); return; }   // 🎂 Birthday Train
   if (e.code === 'KeyL') { toggleDsRadio(); return; }         // 📻 the Durango & Silverton's radio
@@ -9822,6 +9838,8 @@ function scanInteractions() {
     const d = Math.hypot(b.point.x - _pw.x, b.point.z - _pw.z);
     if (d < 4.5 && d < bestD) { bestD = d; nearestAction = { label: '🛏 Press E — get in bed', go: () => boardRide(b) }; }
   }
+  // 🗄️ a display room: the unpack stand, or the thing on the shelf in front of you
+  { const da = displayFx.action(_pw.x, _pw.y, _pw.z); if (da && da.d < bestD) { bestD = da.d; nearestAction = { label: da.label, go: da.go }; } }
   // 🚇 the Jack Line: ride the private subway between the mansion and Jack's airfield
   if (jackSubwayFx && !jackSubwayFx.moving) {
     jackSubwayFx.stations.forEach((st, k) => {
@@ -11690,6 +11708,7 @@ function frame() {
   if (nearPlaces(glassMansionsFx)) glassMansionsFx.update(dt);
   if (nearSpot(aspenMansionFx.bowlingPoint.x, aspenMansionFx.bowlingPoint.z)) aspenMansionFx.update(dt);
   { const pg = player.group, onFoot = pg.parent === scene; jackMansionFx.update(dt, onFoot ? pg.position.x : camera.position.x, onFoot ? pg.position.z : camera.position.z); }
+  { const pg = player.group, onFoot = pg.parent === scene && mode === 'walk'; if (onFoot) displayFx.update(dt, pg.position.x, pg.position.y, pg.position.z); else displayFx.update(dt, camera.position.x, -1e4, camera.position.z); }   // 🗄️ display rooms
   if (jackSubwayFx) {
     jackSubwayFx.update(dt);
     if (jackSubwayFx.arrived) { jackSubwayFx.arrived = false; if (fairRide && fairRide.ride === jackSubwayFx.ride) { exitRide(); toast(jackSubwayFx.at === 1 ? "🚇 Jack's airfield. Mind the gold." : "🚇 Jack's Mansion. Welcome home.", 4000); } }
@@ -12296,7 +12315,7 @@ window.TCNM = {
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,
-  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, jackSubwayFx, jackRailFx, jackRoadFx, get jackWorkFx() { return jackWorkFx; },
+  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, displayFx, jackSubwayFx, jackRailFx, jackRoadFx, get jackWorkFx() { return jackWorkFx; },
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
