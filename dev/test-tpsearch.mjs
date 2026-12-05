@@ -77,7 +77,7 @@ try {
 
   const finds = [
     ['galveston', /Galveston/i], ['austin bergstrom', /Austin/i], ['lego', /LEGOLAND/i], ['cota', /Circuit of the Americas/i],
-    ['silverton', /Silverton Town/i], ['durango', /Durango/i], ['anchorage', /Alaska Railroad/i], ['fairbanks', /Fairbanks/i],
+    ['silverton', /Silverton Town/i], ['four seasons', /Four Seasons Hotel/i], ['hotel', /Four Seasons Hotel/i], ['durango', /Durango/i], ['anchorage', /Alaska Railroad/i], ['fairbanks', /Fairbanks/i],
     ['seward', /Seward/i], ['jacks mansion', /Jack.s Mansion/i], ['new york', /New York/i], ['SAN ANTONIO', /San Antonio/i],
   ];
   for (const [q, re] of finds) {
@@ -127,6 +127,22 @@ try {
       return window.TCNM.gfx.renderer ? window.TCNM.gfx.renderer.domElement.toDataURL('image/jpeg', 0.85) : document.querySelector('canvas').toDataURL('image/jpeg', 0.85);
     });
     (await import('node:fs')).writeFileSync(process.env.SHOT, Buffer.from(png.split(',')[1], 'base64'));
+    await page.evaluate(() => { window.__tcnmNoRender = true; });
+  }
+
+  // the Four Seasons (your home) is always listed, visited or not; Enter takes you to its door
+  await page.keyboard.press('KeyG'); await sleep(300);
+  s = await typeQ('four seasons');
+  await page.keyboard.press('Enter'); await sleep(1500);
+  const fs = await pos();
+  ok(fs && Math.hypot(fs.x - 1955, fs.z - 680) < 40, `Enter on "four seasons" puts you at the hotel (${JSON.stringify(fs)})`);
+  if (process.env.SHOT2) {
+    const png = await page.evaluate(async () => {
+      window.__tcnmNoRender = false;
+      for (let i = 0; i < 90; i++) { window.TCNM.step && window.TCNM.step(1 / 30); await new Promise((r) => setTimeout(r, 0)); }
+      return document.querySelector('canvas').toDataURL('image/jpeg', 0.85);
+    });
+    (await import('node:fs')).writeFileSync(process.env.SHOT2, Buffer.from(png.split(',')[1], 'base64'));
     await page.evaluate(() => { window.__tcnmNoRender = true; });
   }
 
