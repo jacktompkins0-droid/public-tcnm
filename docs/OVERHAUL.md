@@ -2130,3 +2130,67 @@ the same for both teammates, skill differs".
   up session by session only for the session the clock is in; sessions skipped whole are skipped).
 - **Known:** the race starts at 9 AM, not the real 2 PM, so that 15 laps finish in daylight; qualifying is still one
   flying lap each, not Q1/Q2/Q3; practice tyre choice is random.
+## The Four Seasons Hotel, Austin: your home (Level 16, Apartment 44), the drivers' hotel, the mail room, the F1 Lounge, breakfast (5 Dec 2026)
+
+Asked for (items 1, 2, 4 and 5 of the owner's Four Seasons brief; item 3, the multi-day race weekend, is another thread's
+`cotaweekend.js`): a luxury Four Seasons the player can go into and up, with people in it; the player lives on Level 16 in
+Apartment 44; a mail room where phone orders and paddock passes arrive and are picked up; a Four Seasons where the F1
+drivers stay for the race weekend; an exclusive F1 lounge in the hotel; breakfast. All in `src/fourseasons.js`
+(`TCNM.fourSeasons`), on the lakeside block x 1923..1987, z 671..713 in downtown Austin (now in austin.js `KEEP`, so no
+city building is put there). The real Four Seasons Austin is on Lady Bird Lake downtown, so that is where it stands.
+
+- **The building:** a 60 x 37 m limestone podium (the lobby floor, 6 m high, glass to the street and to the lake) and a
+  40 x 24 m tower, Levels 2 to 20 at 3.5 m (Level 16's floor is 57.3 m up), 74.8 m to the top of the glass plus a stone
+  crown with the hotel's name lit on all four sides. Glass from `CityBatch.facade` (lights up at night like the city),
+  limestone corner piers, fins every 3.2 m and a band at every floor; a roof garden on the podium; a canopy, planters,
+  flags, a doorman and the drivers' shuttle stop on the forecourt. The hotel's mark is an original drawing, not the
+  real logo.
+- **Floors and lifts:** only floors with something to see have insides (lobby, 16, 18, 20), each drawn only while you are
+  on it. E at the lift doors opens a panel of floors (click, or keys 1 to 4, Esc). Every floor is an `addInterior` room with
+  walls as blockers that start at its own floor (`botY`), so floors do not block each other.
+- **Lobby:** marble floor with a compass inlay, chandeliers, reception (E: where everything is), concierge (E: opens the
+  phone's new 📦 Orders app), two lounge groups, flowers, guests checking in, the OFFICIAL DRIVERS' HOTEL banner over
+  the lifts, and the drivers' board (E, and drawn on it): where the drivers are now and today's times.
+- **Mail room:** east of the lifts. Lockers (44 is gold), parcel shelves, a counter and a clerk; parcels that have come
+  for you stand on the counter. E collects them all into the backpack.
+- **Orders (phone, 📦 Orders):** the COTA Paddock Pass (300) and the F1 Lounge Card (500), both new items, and every
+  thing the COTA stores sell. Paid with Apple Pay (`applePay.charge`; BONO makes it free). Each order comes to the mail
+  room 20 game minutes later (counted while you play, wherever you are; kept in localStorage `tcnm_fs_orders`).
+- **Paddock Pass:** `src/paddockpass.js` `hasPaddockPass(owns)` (BONO, or the pass in the inventory or backpack) is the one
+  check for COTA's paddock gates. The fence, turnstiles and guards are the COTA paddock thread's (`cotapaddock.js`); this
+  work first had its own small fence and gate and took it out so the two would not fight.
+- **Level 16, Apartment 44:** a corridor of residents' doors (41 to 46) with neighbours and a housekeeper; 44 is the red
+  door with HOME on it, straight across from the lifts. Inside: a living room over the lake (sofa, TV showing live timing
+  with E, rug, a dining table for two), a kitchen with an island and fruit, a fridge (E), a shelf with your helmet (red,
+  white and light blue, 16), a little train and a trophy, a T Racing poster; a bedroom (E on the bed: sleep until 6:45
+  the next morning, which moves the race weekend on a day) and a bathroom.
+- **Drivers:** Level 18 is the Drivers' Floor: a suite door per team in the team's colour with both drivers' names,
+  a chequered stripe, a security desk (E), DO NOT DISTURB signs that glow while the drivers sleep. Six drivers you can talk
+  to (E) sit at the drivers' long table at breakfast and stand about the F1 Lounge in the evening; at night they are
+  asleep; during the day they are at COTA. When is read from `cotaFx.weekend.drivers` ('hotel', 'toCircuit', 'circuit',
+  'toHotel') and `.hour`, `.dayName`, `.schedule` from the race weekend thread, so the hotel follows its timetable
+  (Sunday's earlier start included). Without that hook it uses a plain day (hotel before 7:30 and after 19:00).
+- **Four Seasons F1 Lounge, Level 20:** walnut floor with chequered inlays, the T Racing TR-26 show car (`buildF1Car`) on a
+  plinth under a ring of light, the Pit Wall Bar (mocktails, E), a helmet wall with all eleven teams, armchairs by the lake
+  windows with guests, a screen with live timing from COTA (E). The lift asks `allLoungeAccess` first (BONO or the
+  All-Lounge Pass), then the Paddock Pass, then the F1 Lounge Card; without any, it offers the card through Apple Pay.
+- **Breakfast, Lakeside:** the restaurant along the lake glass: cold and hot buffets with food on them, a juice bar,
+  tables with cloths and set places, guests (only during breakfast), the drivers' reserved long table. 6:30 to 11:00 AM;
+  E at the hostess or a buffet sits you at a table with a plate in front of you; free for residents.
+- **Tested** (headless Chromium, software renderer): the game loads with no page errors; `checkClear()` empty;
+  `node dev/overlap-check.mjs`: nothing from this work (two of its own collision boxes touching were moved apart).
+  Pictures looked at and corrected: outside from the lake and the street, lobby, lobby lounge, Lakeside, mail room, Level 16
+  corridor, Apartment 44 both ways, Level 18, the F1 Lounge both ways (it was too dark: lighter ceiling and floor; the car
+  was on the screen sofas). A scripted walk with the real walking code (`player.updateWalk`): street → doors → lifts;
+  lift to 16 → corridor → through 44's door → round the island → into the bedroom → bed; sleep (clock to 6:45 the next
+  day); order the pass (charged 300) and a second order refused; after 20 game minutes the arrival message; collected at
+  the mail room → in the backpack (`ownsItem` true); lift to 20 (opened by the pass) and walked about; back to the lobby,
+  breakfast (sat at a table, plate shown, drivers at their table); walked into the mail room to the counter.
+  `F.update` costs about 0.001 ms a frame.
+- **Not tested:** by hand; on a real graphics card or a phone; night (the lit name, the glowing DO NOT DISTURB) was not
+  looked at; the Apple Pay sheet itself for these orders (the test paid straight through); the race weekend hook itself
+  (that thread's file was not on main yet: read defensively, tested with the plain day).
+- **Known:** about 312,000 triangles in all (the lobby 100,000, the F1 Lounge 43,000; the staff are light crowd figures,
+  only the doorman and the six drivers are full rigs); the upper floors are drawn only when you are on them. Floors 2 to 15,
+  17 and 19 have no insides. The lobby's stone looks a little olive under the game's sky light. Sleeping at, say, 7 AM
+  sleeps a whole day round to 6:45 the next morning.

@@ -118,6 +118,7 @@ import { buildBeachTown } from './beachtown.js';
 import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildLegoland } from './legoland.js';
+import { buildFourSeasons } from './fourseasons.js';
 import { buildGalveston } from './galveston.js';
 import { buildAirIsland } from './airisland.js';
 import { buildLowerLevel } from './lowerlevel.js';
@@ -1130,6 +1131,7 @@ const wimberleyFx = buildWimberley(scene);
 status('Building Houston and Galveston…'); await breathe();
 const houstonFx = buildHouston(scene);
 const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park, the LEGO Express, the build tables (legoland.js)
+const fourSeasonsFx = buildFourSeasons(scene);    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
 houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
 const aspenFx = buildAspen(scene);
@@ -1482,7 +1484,7 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...legolandFx.places, ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
+  ...houstonFx.places, ...legolandFx.places, ...fourSeasonsFx.places, ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
   ...museumFx.places,
@@ -3903,6 +3905,14 @@ const shopTillLabel = (def) => (shopping.cart.length ? `🧾 Press E — pay for
 setShopLabels(shopItemLabel, shopTillLabel);
 cotaFx.setShopLabels(shopItemLabel, shopTillLabel);      // the circuit's fan-zone stalls sell the same way
 legolandFx.setShopLabels(shopItemLabel, shopTillLabel);
+// the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
+Object.assign(fourSeasonsFx.env, {
+  toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null, race: () => cotaFx.race,
+  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  sleep: (hours) => weatherFx.advance(hours * DAY_CYCLE / 24),
+  openOrders: () => window.__tcnm_openApp && window.__tcnm_openApp('orders'),
+});
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
 // the train shop shows the very train you are looking at on its stand, built from the real train at small scale
 let shopTrain = null;
@@ -10046,7 +10056,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11512,6 +11522,7 @@ function frame() {
   if (nearPlaces(hillFx)) hillFx.update(dt);
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
+  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); }
   if (nearPlaces(galvestonFx)) galvestonFx.update(dt);
   if (nearPlaces(aspenFx)) aspenFx.update(dt);
   if (mode === 'golf' || nearPlaces(golfFx)) golfFx.update(dt);
@@ -12183,7 +12194,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, legolandFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, legolandFx, fourSeasons: fourSeasonsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
   get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,
