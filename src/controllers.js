@@ -41,27 +41,6 @@ export function buildControllers(scene, airports, sideX = 48) {
     });
   });
 
-  function offerHelp(fromName) {
-    const live = window.__tcnm_liveFlights || [];
-    let gate = 1 + Math.floor(Math.random() * 20);
-    let dest = 'Galveston';
-    if (live.length) {
-      const f = live[Math.floor(Math.random() * live.length)];
-      gate = f.gate || gate;
-      dest = f.to || dest;
-    } else {
-      const dests = ['Galveston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];   // (the big airports' cities; 'Houston' became Galveston Island International)
-      dest = dests[Math.floor(Math.random() * dests.length)];
-    }
-    return {
-      from: fromName,
-      help: 'clearance',
-      gate,
-      dest,
-      message: `Controller: Cleared to Gate ${gate} for ${dest}. Contact tower when ready.`,
-    };
-  }
-
   let t = 0;
   function update(dt) {
     t += dt;
@@ -81,5 +60,5 @@ export function buildControllers(scene, airports, sideX = 48) {
     }));
   }
 
-  return { update, controllers, offerHelp, getSpots };
+  return { update, controllers, getSpots };
 }
