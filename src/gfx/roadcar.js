@@ -179,6 +179,14 @@ export const ROADCAR_TYPES = {
     top: [[1.45, 2.5], [3.2, 2.5], [3.45, 2.42]], capGlassF: true,
     win: [[2.2, 3.2]], doors: [2.1, 3.25], mirror: 3.2, front: plainEnd, rear: () => 'dark', kit: 'truck', rows: 1, seat: { x: 0.55, y: 1.25, z: 2.6 },
   },
+  // a flatbed (rollback) tow truck: the same Isuzu cab on the long NRR chassis, a 6.4 m tilting steel deck (its own moving
+  // part, src/f1delivery.js) and the wheel lift behind. The kit draws the frame, the deck's sub-frame, tool boxes, a light bar.
+  flatbed: {
+    L: 8.8, W: 2.3, H: 3.3, clear: 0.5, belt: 1.5, wr: 0.45, ww: 0.3, tumble: 0.08, crown: 0.05, axles: [3.5], rearAxles: [-2.2], dual: true, wheel: 'truck',
+    z0: 2.4, boxW: 2.44, taperF: 0.05, taperR: 0, bowF: 0.06, bowR: 0, liftF: 0.05, liftR: 0, endF: 0.3, endR: 0.2,
+    top: [[2.4, 2.5], [4.15, 2.5], [4.4, 2.42]], capGlassF: true, flat: true,
+    win: [[3.15, 4.15]], doors: [3.05, 4.2], mirror: 4.15, front: plainEnd, rear: () => 'dark', kit: 'truck', rows: 1, seat: { x: 0.55, y: 1.25, z: 3.55 },
+  },
   // New Flyer Xcelsior city bus
   bus: {
     L: 10.8, W: 2.5, H: 3.1, clear: 0.34, belt: 1.02, wr: 0.48, ww: 0.3, tumble: 0.03, crown: 0.07, axles: [2.75, -2.65], wheel: 'bus', rail: 0.5,
@@ -882,7 +890,21 @@ function kitTruck(K) {
   if (!K.lod) F.text('ISUZU', 0, 1.34, 0.09, CHROME);
   F.sym('trim', HEAD, 0.56 * w, 0.9 * w, [0.76, 0.93], undefined, 0.01); F.sym('trim', AMBER, 0.9 * w, 0.99 * w, [0.76, 0.93], undefined, 0.01);
   const bw = S.boxW, z0 = -S.L / 2, z1 = S.z0 - 0.12, y0 = 1.02, y1 = S.H, zm = (z0 + z1) / 2, len = z1 - z0, body = P.box ?? 0xe9e9e4;
-  if (P.box === 'tipper') {
+  if (S.flat) {
+    // the flatbed's fixed parts: the sub-frame the deck slides on, the tilt rams' mounts, tool boxes between the axles,
+    // the wheel-lift under the tail, a headache-rack light bar on the cab roof
+    const dk = 0x1b1d20, al = 0xc9ccd0;
+    for (const s of [1, -1]) {
+      t.box(0.14, 0.18, len + 0.2, dk, s * 0.5, y0 - 0.02, zm - 0.1);                                           // sub-frame rails
+      t.box(0.5, 0.55, 1.5, al, s * (bw / 2 - 0.25), 0.95, -0.35);                                              // diamond-plate tool boxes
+      t.box(0.02, 0.4, 1.3, 0x9a9da2, s * (bw / 2 + 0.005), 0.98, -0.35);
+      t.box(0.04, 0.04, 0.08, CHROME, s * (bw / 2 + 0.02), 1.05, 0.25);                                         // their latches
+      t.rod([s * 0.5, 0.7, -0.9], [s * 0.5, y0 - 0.05, -2.3], 0.06, 0x9a9da2, 10);                              // tilt rams
+    }
+    t.box(1.1, 0.16, 0.24, 0x2a2c30, 0, 0.5, z0 - 0.35); t.box(0.22, 0.18, 0.9, 0x2a2c30, 0, 0.56, z0 + 0.1);      // the wheel-lift, stowed
+    for (const s of [1, -1]) t.box(0.14, 0.1, 0.36, 0xe8a317, s * 0.42, 0.5, z0 - 0.42);                       // its yellow forks
+    t.box(1.7, 0.1, 0.26, 0x16171a, 0, 2.56, S.z0 + 0.7); for (const s of [-0.6, -0.2, 0.2, 0.6]) t.box(0.34, 0.1, 0.2, AMBER, s, 2.64, S.z0 + 0.7);   // the light bar
+  } else if (P.box === 'tipper') {
     // a tipper (dump) body instead of the cargo box: a steel tub with ribbed sides, a headboard with a cab guard, a tailgate
     const col = P.paint, dk = 0x2a2c30, yb = y0 + 0.08, yt = 2.05, sw = 0.07;
     p.box(bw, 0.1, len, col, 0, yb, zm);                                                               // floor
@@ -903,7 +925,7 @@ function kitTruck(K) {
     for (let k = 1; k < 6; k++) t.box(bw - 0.16, 0.012, 0.01, 0x9a9da2, 0, y0 + (y1 - y0) * k / 6, z0 - 0.006);     // the roller door's slats
     t.box(bw - 0.1, 0.1, 0.03, DARK, 0, y0 + 0.05, z0 - 0.012); t.box(0.2, 0.05, 0.05, CHROME, 0, y0 + 0.2, z0 - 0.03);
   }
-  if (P.accent != null) for (const s of [1, -1]) p.box(0.012, 0.42, len - 0.3, P.accent, s * (bw / 2 + 0.004), y0 + 0.5, zm);
+  if (P.accent != null && !S.flat) for (const s of [1, -1]) p.box(0.012, 0.42, len - 0.3, P.accent, s * (bw / 2 + 0.004), y0 + 0.5, zm);
   for (const s of [1, -1]) t.box(0.16, 0.24, S.L - 1.1, 0x1b1d20, s * 0.42, 0.78, -0.35);          // frame rails
   t.box(0.5, 0.34, 0.9, 0x23262a, 0.86, 0.66, 0.4); t.rod([-0.84, 0.66, -0.1], [-0.84, 0.66, 0.9], 0.24, 0x9a9da2, 14);   // battery box, fuel tank
   t.box(bw - 0.2, 0.1, 0.1, 0x1b1d20, 0, 0.56, z0 + 0.05); for (const s of [1, -1]) { t.box(0.08, 0.5, 0.1, 0x1b1d20, s * 0.6, 0.8, z0 + 0.06); t.box(0.2, 0.1, 0.03, TAIL, s * 0.95, 0.9, z0 - 0.0); t.box(0.1, 0.1, 0.03, AMBER, s * 0.78, 0.9, z0 - 0.0); }   // under-run bar and lamps

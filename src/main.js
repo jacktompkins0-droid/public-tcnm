@@ -67,7 +67,7 @@ import { initTouchUI } from './touchui.js';
 import { initInstruments, configInstruments, setInstrumentsVisible, updateInstruments } from './instruments.js';
 import { TrackTable, OpenTrack, OffsetTrack, offsetLoopPoints, buildTrackMeshes, buildAlignment, fitProfile, updateTrackLod, trackLodStats, warmTrack } from './track.js';
 import { createConnectors } from './connectors.js';
-import { initWorld, addTerrainTrack, addWalkable, addBlocker, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
+import { initWorld, addTerrainTrack, addWalkable, addBlocker, addInterior, buildTerrain, buildScenery, buildSky, buildClouds, updateClouds, updateTerrainStream, warmTerrain, groundHeightAt, heightAt, heightRaw, autoBores, beginTrainDecks, addTrainDeck, trainCarUnder, dsBand } from './world.js';
 import { updateTreeLod, treeLodStats } from './gfx/trees.js';
 import { startGroundFx, updateGroundFx } from './gfx/groundcover.js';
 import { updateCulling, cullStats, guardVisibilityPass } from './gfx/cull.js';
@@ -134,6 +134,12 @@ import { buildAspenMansion } from './aspenmansion.js';
 import { buildJackMansion, buildJackSubway } from './jackmansion.js';
 import { buildJackRailway } from './jackrail.js';
 import { buildJackRoad } from './jackroad.js';
+import { planF1Delivery, buildF1Delivery } from './f1delivery.js';
+import { buildF1Showroom } from './f1showroom.js';
+import { at as cotaAtF1, STRAIGHT as COTA_STRAIGHT_F1 } from './cotalayout.js';
+import { createCollection as createF1Collection } from './f1collection.js';
+import { railsNear as railsNearW } from './world.js';
+import { FLAT_PADS as FLAT_PADS_F1 } from './route.js';
 import { buildJackWorkroom } from './jackwork.js';
 import { buildGameHideout } from './gamehideout.js';
 import { buildGolf } from './golf.js';
@@ -875,6 +881,9 @@ initWorld([mtnRoadPlan.table, tableWB, tableEB, tableShort, tableHigh,
   ...sidings.map(s => s.table), tableHeart], riverTable, { dsRiver, dsCliff, dsMine: (() => { const q = dsRail.place.silverton.town(-80, 200); return { x: q[0], z: q[1], top: dsRail.place.silverton.y + 44, slope: 0.78, r: 60 }; })() });
 const jacksRail = buildJacksRailway(scene);
 addTerrainTrack(jacksRail.table);
+// the Grand Prix Collection's roads (f1delivery.js): planned now so the land is cut and filled to them
+const f1Plan = planF1Delivery({ heightAt, railsNear: railsNearW, FLAT_PADS: FLAT_PADS_F1, tables: { houston2: tableHouston2, south: tableSouth }, mtnRoad: mtnRoadPlan.table });
+for (const r of Object.values(f1Plan.roads)) addTerrainTrack(r.table);
 
 status('Shaping the land, out to California…'); await breathe();
 scene.add(await buildTerrain(async (f) => {
@@ -1449,6 +1458,28 @@ const movieSetFx = buildMovieSet(scene);
 status('Feeding the chickens…'); await breathe();
 const farmFx = buildFarm(scene);
 status('Lowering the crossing gates…'); await breathe();
+// the Grand Prix Collection: factory, docks, delivery train and flatbed, the garages and the plaza (f1delivery.js)
+const f1Cars = createF1Collection({ get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* this visit only */ } } });
+f1Cars.deliverAll();               // a delivery cut short by closing the game arrives anyway
+const f1Fx = buildF1Delivery(scene, f1Plan, {
+  heightAt, addBlocker, addWalkable, tables: { houston2: tableHouston2, south: tableSouth }, collection: f1Cars,
+  toast: (m, t) => toast(m, t), crossingSpots: roadsFx.crossingSpots, roadY: roadsFx.overY,
+  mtnRoad: mtnRoadPlan.table, jackRoad: jackRoadFx,
+  spawnTrain: (name, table, cars, s, opts) => {
+    const train = new Train(name, table, cars, s, opts); train.place(); train.addToScene(scene);
+    trains.push({ train, controller: null, permanent: true, dsAi: true, f1: true, def: { id: 'f1express', name, desc: 'Grand Prix Collection deliveries', color: '#b3121b', cruise: 40 } });
+    return train;
+  },
+  removeTrain: (train) => { for (const c of train.cars) scene.remove(c.group); const i = trains.findIndex((e) => e.train === train); if (i >= 0) trains.splice(i, 1); },
+  followCap: (train) => followCap(traffic.lookAhead(train), 14),
+  isRiding: (ride) => !!(fairRide && fairRide.ride === ride), boardRide: (r) => boardRide(r), exitRide: () => exitRide(),
+});
+// the Grand Prix Collection showroom and the life-size F2004 in the COTA paddock (f1showroom.js)
+const f1ShowFx = buildF1Showroom(scene, {
+  at: cotaAtF1, yawN: Math.atan2(-COTA_STRAIGHT_F1.uz, COTA_STRAIGHT_F1.ux), heightAt, addBlocker, addWalkable, addInterior,
+  collection: f1Cars, delivery: f1Fx, toast: (m, t) => toast(m, t), promoOn: () => promoFree,
+  applePay: { charge: (...a) => (applePayFx ? applePayFx.charge(...a) : a[2]()) },
+});
 const crossingsFx = buildRealCrossings(scene, roadsFx.crossingSpots);
 // Level crossings: the gates come down for a train that is on the crossing, or moving and coming toward it
 // within r metres. A train standing still a little way off (at a station by the road) or running away from
@@ -10181,7 +10212,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11722,6 +11753,8 @@ function frame() {
     jackRoadFx.update(dt, aboard);
     if (jackRoadFx.takeArrived() && aboard && jackRoadFx.standingAt >= 0) { const k = jackRoadFx.standingAt; exitRide(); toast(k ? "🚐 Jack's Station. The stair and the little train are just ahead." : '🚐 Durango. The depot is down the line.', 4500); }
   }
+  f1Fx.update(dt, camera.position.x, camera.position.z);
+  f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
   if (nearPlaces(militaryFx)) militaryFx.update(dt);
@@ -12305,6 +12338,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
+  f1Fx, f1Cars, f1ShowFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
