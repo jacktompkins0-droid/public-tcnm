@@ -126,6 +126,9 @@
     return n;
   };
   const texBytes = (t) => {
+    // (a texture painted only when the card asks for it, src/coachkit.js, says its size here: reading its image would make it paint)
+    const late = t.userData && t.userData.late;
+    if (late) return { bytes: late.width * late.height * 4 * 4 / 3, kind: 'late', w: late.width, h: late.height };
     const img = t.image; if (!img) return { bytes: 0, kind: 'none' };
     let w = img.videoWidth || img.width || 0, h = img.videoHeight || img.height || 0, kind = 'image', bytes;
     if (Array.isArray(img)) { kind = 'cube'; w = img[0] && img[0].width || 0; h = img[0] && img[0].height || 0; bytes = w * h * 4 * img.length; }

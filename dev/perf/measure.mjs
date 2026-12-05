@@ -190,7 +190,7 @@ try {
     await page.eval(`(window.__tcnmFreeze = true, 1)`);
     out.whatif = { before: await snap() };
     out.whatif.canvasFreed = await page.eval(`(() => { const seen = new Set(); let n = 0, bytes = 0;
-      const each = (m) => { const look = (v) => { if (v && v.isTexture && v.image && !seen.has(v.image) && /canvas/i.test(v.image.tagName || v.image.constructor.name)) { seen.add(v.image); n++; bytes += v.image.width * v.image.height * 4; v.image.width = 0; v.image.height = 0; } };
+      const each = (m) => { const look = (v) => { if (v && v.isTexture && !(v.userData && v.userData.late) && v.image && !seen.has(v.image) && /canvas/i.test(v.image.tagName || v.image.constructor.name)) { seen.add(v.image); n++; bytes += v.image.width * v.image.height * 4; v.image.width = 0; v.image.height = 0; } };
         for (const k in m) look(m[k]); if (m.uniforms) for (const k in m.uniforms) look(m.uniforms[k] && m.uniforms[k].value); };
       TCNM.scene.traverse((o) => { const m = o.material; if (m) for (const mm of (Array.isArray(m) ? m : [m])) each(mm); });
       return { canvases: n, bytes }; })()`, { timeout: 300000 });
