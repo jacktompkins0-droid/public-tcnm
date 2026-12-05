@@ -146,6 +146,22 @@ export function buildARRGP40(number = '3012') {
   return letterEngine(car, L, false);
 }
 
+// EMD MP15: the yard switcher of the port of Whittier. Four axles, the cab at the very end, a long low hood.
+export function buildARRSwitcher(number = '1552') {
+  const car = buildRoadDiesel({
+    length: 11.6, bogieSpacing: 6.9, axles: 4, wheelbase: 2.2, cab: 'end', stripe: true,
+    color: ARR_BLUE, accent: ARR_YELLOW, sill: ARR_YELLOW, rail: ARR_YELLOW, roof: ARR_ROOF, beam: ARR_BLUE, number,
+  });
+  car.kind = 'loco'; car.isLoco = true;
+  // (roaddiesel.js: an end cab stands at the front, 0.8 to 2.8 m back from the buffer beam; the hood runs to the rear)
+  const herald = heraldMat(), word = wordMat('ALASKA', ARR_YELLOW), z0 = -11.6 / 2 + 0.78 + 2.7, z1 = 11.6 / 2 - 2.8 - 2.0, len = z1 - z0;
+  for (const s of [-1, 1]) {
+    sideDecal(car.group, herald, s * (D_CW + 0.007), 2.32, 11.6 / 2 - 1.8, 0.5, 0.5);
+    sideDecal(car.group, word, s * (D_HH + 0.007), 2.56, (z0 + z1) / 2, len, len * 160 / 1024);
+  }
+  return car;
+}
+
 // ====================================================================== the passenger cars
 // Single-level cars share the game's coach cross-section (superchief.js): 2.6 m wide, floor at 1.2 m, the top
 // of the side at 3.24 m and a round roof to 3.7 m.
@@ -417,6 +433,12 @@ export const buildARRTankCar = (i = 0) => buildTankCar(TANKS[i % TANKS.length]);
 export function buildARRFlat(i = 0) {
   const [load, loadColor] = LOADS[i % LOADS.length];
   return buildFlatCar({ deck: 0x5f4a30, load, loadColor });
+}
+// a bare 13.6 m flat for two 20-foot containers, which the port's crane sets down on it (alaska-bigport.js)
+export function buildARRContainerFlat() {
+  const c = buildFlatCar({ deck: 0x4b5057, length: 13.6, bogieSpacing: 9.6 });
+  c.kind = 'freight'; c.arrType = 'flat'; c.deckY = 1.3;
+  return c;
 }
 const FREIGHT = { well: buildARRWellCar, hopper: buildARRCoalHopper, box: buildARRBoxcar, tank: buildARRTankCar, flat: buildARRFlat };
 
