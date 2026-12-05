@@ -351,15 +351,21 @@ export function buildDsTowns(scene, rail, env) {
     sites.push(S.build(scene, addBlocker, env.addWalkable));
   }
 
-  // ================================================================= the people, all in one piece
+  // ================================================================= the people, one piece for each 300 m square
   if (folk.length) {
     // The townsfolk are merged by where they stand: one mesh for each 300 m square, shown only within 750 m. They
     // used to be ONE mesh for the whole railway, never skipped: 1.8 million triangles drawn from everywhere in the
     // world, facing it or not, with their shadows.
-    const cells = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
-    let pos, nor, col;
-    for (const f of folk) {
-      { const key = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300); let c = cells.get(key); if (!c) cells.set(key, c = { pos: [], nor: [], col: [] }); ({ pos, nor, col } = c); }
+    //
+    // A square's people are now MADE only when somebody comes near: nobody is posed, dressed or merged while the game
+    // loads (that was 194 MB of triangles and part of the loading wait, for towns most games never reach).
+    // From AHEAD metres a square is made a person at a time, one to a frame, so it is whole long before the 750 m
+    // at which it is first drawn; anyone who arrives all at once (a ticket, fast travel, the map) gets the rest in
+    // one go. A square nobody has been near for a while is given back, and made again on the next visit.
+    const AHEAD = 1150, NOW = 790, AWAY = 1700, IDLE_MS = 20000, SHOWN = 750;
+    const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    // one person, dressed, posed and stood in the world, as flat triangles
+    const bake = (f, k) => {
       const rig = makeRig();
       dressRig(rig, f.look);
       if (f.look.long) {                                                                               // a long skirt to the ankles
@@ -376,36 +382,76 @@ export function buildDsTowns(scene, rail, env) {
       else if (f.pose === 'hips') { A.rotation.z = -0.5; B.rotation.z = 0.5; eA.rotation.z = 1.5; eB.rotation.z = -1.5; }
       else if (f.pose === 'lean') { rig.root.rotation.x = -0.08; A.rotation.x = -0.3; eA.rotation.x = -1.6; B.rotation.x = -0.3; eB.rotation.x = -1.6; rig.legR.rotation.x = -0.25; rig.legR.userData.knee.rotation.x = 0.5; }
       else if (f.pose === 'work') { A.rotation.x = B.rotation.x = -1.0; eA.rotation.x = eB.rotation.x = -0.6; rig.chest.rotation.x = 0.2; }
-      else { A.rotation.x = 0.06; B.rotation.x = -0.05; eA.rotation.x = -0.15; eB.rotation.x = -0.2; rig.head.rotation.y = (folk.indexOf(f) % 5 - 2) * 0.15; }
-      const size = 0.64 + (folk.indexOf(f) % 7) * 0.012;
+      else { A.rotation.x = 0.06; B.rotation.x = -0.05; eA.rotation.x = -0.15; eB.rotation.x = -0.2; rig.head.rotation.y = (k % 5 - 2) * 0.15; }
+      const size = 0.64 + (k % 7) * 0.012;
       const holder = new THREE.Group();
       rig.root.scale.setScalar(size);
       holder.add(rig.root);
-      holder.position.set(f.x, (f.y ?? heightAt(f.x, f.z)) - drop * size, f.z);
+      holder.position.set(f.x, gy[k] - drop * size, f.z);
       holder.rotation.y = f.yaw;
       holder.updateMatrixWorld(true);
-      holder.traverse((m) => {
-        if (!m.isMesh) return;
-        const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color;
+      const parts = []; let n = 0, ni = 0;
+      holder.traverse((m) => { if (m.isMesh) { const g = m.geometry; parts.push(m); n += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; } });
+      const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint32Array(ni);
+      let o = 0, oi = 0;
+      for (const m of parts) {
+        const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, first = o / 3;
         nm.getNormalMatrix(m.matrixWorld);
-        for (let i = 0; i < P.count; i++) {
-          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
-          if (C) col.push(C.getX(i), C.getY(i), C.getZ(i)); else col.push(0.5, 0.45, 0.4);
+        for (let i = 0; i < P.count; i++, o += 3) {
+          v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z;
+          v.fromBufferAttribute(N, i).applyMatrix3(nm).normalize(); nor[o] = v.x; nor[o + 1] = v.y; nor[o + 2] = v.z;
+          if (C) { col[o] = C.getX(i); col[o + 1] = C.getY(i); col[o + 2] = C.getZ(i); } else { col[o] = 0.5; col[o + 1] = 0.45; col[o + 2] = 0.4; }
         }
-      });
-      holder.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
-    }
+        if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[oi + i] = a[i] + first; oi += a.length; }   // the corners stay shared
+        else { for (let i = 0; i < P.count; i++) idx[oi + i] = first + i; oi += P.count; }
+        g.dispose();
+      }
+      return { pos, nor, col, idx };
+    };
+    const cells = new Map(), NONE = new THREE.BufferGeometry();
+    const gy = folk.map((f) => f.y ?? heightAt(f.x, f.z));                                             // the ground under each, asked once
+    folk.forEach((f, k) => {
+      const key = Math.floor(f.x / 300) + ',' + Math.floor(f.z / 300);
+      let c = cells.get(key); if (!c) cells.set(key, c = { who: [], box: new THREE.Box3() });
+      c.who.push([f, k]); c.box.expandByPoint(v.set(f.x, gy[k], f.z)); c.box.expandByPoint(v.set(f.x, gy[k] + 1.4, f.z));
+    });
     for (const c of cells.values()) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3));
-      geo.setAttribute('normal', new THREE.Float32BufferAttribute(c.nor, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3));
-      geo.computeBoundingSphere();
-      const ctr = geo.boundingSphere.center.clone(); geo.translate(-ctr.x, -ctr.y, -ctr.z);
-      const mesh = new THREE.Mesh(geo, CHAR_MAT);
+      const ctr = c.box.getCenter(new THREE.Vector3());
+      const mesh = new THREE.Mesh(NONE, CHAR_MAT);
       mesh.castShadow = true; mesh.receiveShadow = true; mesh.userData.noCull = true;
-      const lod = new THREE.LOD(); lod.position.copy(ctr); lod.addLevel(mesh, 0); lod.addLevel(new THREE.Object3D(), 750);
+      const lod = new THREE.LOD(), slot = new THREE.Group();
+      lod.position.copy(ctr); lod.addLevel(slot, 0); lod.addLevel(new THREE.Object3D(), SHOWN);
+      let bits = [], made = false, lastStep = 0, lastNear = 0;
+      const whole = () => {                                                                            // every person is baked: one mesh of them all
+        let n = 0, ni = 0; for (const b of bits) { n += b.pos.length; ni += b.idx.length; }
+        const geo = new THREE.BufferGeometry();
+        for (const [from, to] of [['pos', 'position'], ['nor', 'normal'], ['col', 'color']]) {
+          const all = new Float32Array(n); let o = 0;
+          for (const b of bits) { all.set(b[from], o); o += b[from].length; }
+          geo.setAttribute(to, new THREE.BufferAttribute(all, 3));
+        }
+        { const all = new Uint32Array(ni); let o = 0, first = 0;
+          for (const b of bits) { const a = b.idx; for (let i = 0; i < a.length; i++) all[o + i] = a[i] + first; o += a.length; first += b.pos.length / 3; }
+          geo.setIndex(new THREE.BufferAttribute(all, 1)); }
+        geo.translate(-ctr.x, -ctr.y, -ctr.z);
+        geo.computeBoundingSphere();
+        mesh.geometry = geo; slot.add(mesh); bits = []; made = true;
+      };
+      const flat = lod.update;
+      lod.update = function (camera) {                                                                 // the renderer calls this for every camera that draws the world
+        flat.call(this, camera);
+        const now = performance.now(), d = v.setFromMatrixPosition(camera.matrixWorld).distanceTo(ctr);
+        if (d < AWAY) lastNear = now;
+        if (made) {
+          if (now - lastNear > IDLE_MS) { slot.remove(mesh); mesh.geometry.dispose(); mesh.geometry = NONE; made = false; }
+          return;
+        }
+        if (d < NOW) { while (bits.length < c.who.length) bits.push(bake(...c.who[bits.length])); whole(); }
+        else if (d < AHEAD) {
+          if (now - lastStep > 6) { bits.push(bake(...c.who[bits.length])); lastStep = performance.now(); if (bits.length === c.who.length) whole(); }
+        } else if (bits.length && now - lastNear > IDLE_MS) bits = [];
+      };
+      lod.userData.dsFolk = { count: c.who.length, made: () => made, baked: () => bits.length };
       scene.add(lod);
     }
   }

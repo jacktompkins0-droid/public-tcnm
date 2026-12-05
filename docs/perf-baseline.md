@@ -684,3 +684,181 @@ Things to know:
 | `dev/perf/summary.mjs` | Prints result files |
 | `dev/perf/serve-whatif.py` | Serves the folder with named one-line edits applied in memory |
 | `dev/perf/whatif-frames.js`, `dev/perf/attr-trains.js` | Small in-page experiments for `--eval` |
+
+## 8. 4 December 2026: fixes made from the list (branch `fix/perf-load-memory`)
+
+Work on the ranked list above, on top of `main` at `08ea67e` (v57 with the three restored files). One commit
+for each fix. Every fix was measured against the state just before it and kept only if it helped and broke
+nothing; what was tried and dropped is listed too.
+
+### How it was measured this time
+
+Same tools and method as section 7: headless Chrome 158, window 1440 x 900 at device pixel ratio 2, the
+worktree served by `python3 -m http.server` on `127.0.0.1`, one Chrome at a time with a throwaway profile.
+Memory is the macOS footprint of the game's tab and of the browser's graphics process, read at the first
+frame and again 3 s later after a garbage collection.
+
+Two things differ from November:
+
+- **The Mac was busy.** Four other sessions were building and measuring at the same time (load average 6 to
+  8). Memory figures do not care; times do, by a second or more from run to run. So the closing comparison
+  runs `main` and the branch **turn about** (a copy of `main` served from a sub-folder of the same server:
+  main, branch, main, branch...), and the loading steps that changed are reported on their own, because a
+  step that did not change (shaping the land, 3.7 to 4.5 s) swings more than the whole gain.
+- **`main` was not what it seemed at first.** `src/dstowns.js` on `main` was a 31-line placeholder left by a
+  bad merge, so the Durango & Silverton towns and their people were missing and the first "before" was 2 s
+  and 0.2 GB too good. The file was restored on `main` (PR 28) and every figure here is from after that.
+
+### Before and after
+
+Ultra, four loads each, turn about. Ranges, median in brackets.
+
+| | `main` (08ea67e) | This branch |
+|---|---|---|
+| Click on Private Game to first frame | 11.0 to 13.5 s (11.4) | 9.7 to 11.9 s (11.0) |
+| ...of which fetching and compiling the modules | 169 to 289 ms (244) | 27 to 35 ms (30) |
+| ...of which the "Wiring up the junction switches" step (the D&S towns are built in it) | 1.45 to 1.92 s (1.52) | 0.77 to 0.97 s (0.86) |
+| Tab at first frame | 2,356 to 2,753 MB | 1,398 to 1,436 MB |
+| Graphics process at first frame | 3,704 to 4,280 MB | 3,135 to 3,173 MB |
+| Tab, 3 s later | 1,905 to 2,306 MB | 1,303 to 1,321 MB |
+| Graphics process, 3 s later | 3,319 to 3,576 MB | 2,231 to 2,453 MB |
+| Requests after the click | 225 | 2 |
+
+The two loading steps that changed are 0.9 s shorter between them; nothing else in the load moved. In
+back-to-back sets of three earlier the same day `main` took 10.9 to 11.2 s and the branch 9.7 to 10.0 s (before
+the preloading fix).
+
+Medium, two loads each, turn about:
+
+| | `main` | This branch |
+|---|---|---|
+| Click to first frame | 10.3, 11.2 s | 9.4, 9.5 s |
+| Tab at first frame | 1,754, 2,716 MB | 1,359, 1,369 MB |
+| Graphics process at first frame | 3,009, 3,015 MB | 1,987, 2,068 MB |
+| Tab, 3 s later | 1,651, 1,709 MB | 1,261, 1,272 MB |
+| Graphics process, 3 s later | 2,831, 2,862 MB | 1,884, 1,934 MB |
+
+What it is made of (one `--mem` load each, Ultra):
+
+| | `main` | This branch |
+|---|---|---|
+| Canvases alive | 1,347 MB in 1,105 | 462 MB in 697 |
+| Mesh data in the tab | 942 MB | 595 MB |
+| Triangles in the world | 15.70 M | 13.89 M |
+| Buffers on the card at first frame | 339 MB | 256 MB |
+| Textures on the card at first frame | 768 MB | 768 MB |
+| After standing at the five spots: tab / graphics process | 1,861 / 3,740 MB | 1,427 / 2,744 MB |
+| Terrain photos a new player downloads | 7.15 MB | 5.02 MB |
+
+Frame time (ms a frame at full resolution, the median frame; draw calls and triangles are the same before
+and after at every spot). One run each, `main` first then the branch:
+
+| | Station | Austin | Canyon | Cab in the yard | Cab on the line |
+|---|---|---|---|---|---|
+| Medium, `main` | 24.8 | 22.8 | 22.7 | 51.6 | 60.8 |
+| Medium, branch | 24.7 | 22.8 | 22.4 | 49.3 | 48.3 |
+| Ultra, `main` | 59.5 | 50.9 | 46.3 | 93.5 | 89.1 |
+| Ultra, branch | 55.0 | 56.2 | 48.9 | 91.5 | 86.3 |
+
+No fix here was meant to change frame time and none did: the differences go both ways and are the size of the
+run-to-run noise on a busy machine (the 864 x 540 "floor" figures for the very same scene moved by as much).
+
+### The fixes, one by one
+
+Each line is against the state just before it, three Ultra loads each.
+
+| Commit | Fix (number in section 5) | Measured gain |
+|---|---|---|
+| `272c998` | **Terrain colour photos as WebP** (3, half of it). The three colour photos are WebP at quality 80; the three normal maps stay JPEG. | 2.13 MB less to download (terrain folder 7.15 -> 5.02 MB). No change in time or memory, as expected. |
+| `d69c41b` | **Car side pictures painted when the card first asks, canvas given back after the upload** (4, for its biggest owner). `coachkit.js` held 886 MB of canvas in 408 canvases for good, 242 MB of it for cars not in the world. Each picture is now painted at the moment three.js first uploads it and the canvas is emptied straight after; it is painted again if ever asked for again. | Canvases 1,347 -> 462 MB. Graphics process 3 s in: 3,306 to 3,546 -> 2,555 to 2,563 MB. Tab unchanged. Load time unchanged. |
+| `2a3be97` | **D&S townsfolk made on approach** (2, the rest of it). The per-square culled meshes had landed in v57; all 80 people were still posed, dressed and merged at load. Each 300 m square is now made from 1,150 m out, one person a frame; arriving all at once makes the rest in that frame; a square nobody has been within 1,700 m of for 20 s is given back. | Mesh data 942 -> 756 MB, 1.8 M triangles fewer. Tab 1,682 to 1,727 -> 1,494 to 1,517 MB. The loading step 1.37 to 1.63 s -> 0.76 to 1.12 s. |
+| `ed46669` | **People with shared corners** (new, not on the list). Every person was 2.3 MB of loose triangles (1,316 pieces, 217 MB, about a hundred people at the first frame). The pieces are now indexed: the same corners, normals and colours, a quarter of the bytes. | Mesh data 756 -> 595 MB. Buffers on the card 339 -> 256 MB. Tab 1,494 to 1,517 -> 1,310 to 1,318 MB. Graphics process 2,468 to 2,552 -> 2,386 to 2,460 MB. |
+| `fe9c684` | **Fetch the game's files while the menu is read** (9). `src/preload.js` (generated by `node dev/perf/import-graph.mjs --preload`) asks for the 215 modules and 8 photos once the menu has loaded and gone idle. | Requests after the click 225 -> 2, none made twice. The module step 214 to 290 ms -> 26 to 31 ms on a local server. On the live site those files come over the network in four rounds; section 2 put that at about 2 s. **Not measured on the live site.** |
+
+Pictures before and after are in `progress-pics/perf/` beside the repo (not in git): the ground at three
+places, a train at the starting station, a train 3.4 km and one 5.6 km from the start (painted on arrival,
+outside and inside), the Durango depot and Silverton's street after arriving, and Galveston's terminal built on
+arriving. A picture taken with the final code differs from its "before" by no more than two runs of the same
+code differ (falling snow, moving trains, waving grass). The rock face is where the WebP colour photo shows
+most: in a like-for-like pair its mean difference was 1.4 of 255 with no pixel more than 16 apart.
+
+### Already done when this started
+
+- **1, lazy terminals:** landed. Checked: arriving at Galveston's airport adds 730 objects in that frame
+  (0.5 s) and the terminal is there in the picture.
+- **2, D&S townsfolk mesh:** the culled per-square version landed in v57 (station triangles on Medium 7.5 M
+  in November, 3.85 M now). The laziness is this branch's.
+- **11, hide far trains:** the small half landed (cars beyond 2 km are not drawn).
+- **13, upload only what is seen:** landed as `renderer.compile()` in place of the draw-everything frame.
+
+### Tried and dropped
+
+- **Normal maps as WebP** (the other half of fix 3, 2.8 MB more). Lossy WebP always stores colour at half
+  resolution, and a normal map is all colour: the sun glints on rock visibly thinned (9 % of pixels more than
+  16 apart on a rock face at quality 90). The JPEGs are full-resolution colour. Kept as JPEG.
+- **Starting the shader compile earlier in the load** (towards fix 16), so linking overlaps the rest of the
+  build. The early programs were not the ones the first frame uses (programs went from 240 to 319, so the
+  early 87 were wasted) and the warm-up got longer, not shorter (1.2 to 5.8 s over three loads against 1.0 to
+  1.1 s). Reverted.
+- **Shared corners for every merged model, not only people.** 439 MB of the remaining mesh data is loose
+  triangles from `util.mergeParts`, and a sample says 42 % of it (about 185 MB in the tab, and its share on the
+  card) would go if corners were shared. But `terminal.js:128` and `gfx/airliner.js:17` join merged pieces by
+  copying their arrays end to end, which is only right for loose triangles, and with 123 files using
+  `mergeParts` there may be more. Not safe without reading every user. Left for a careful pass (see below).
+- **Holding a painted canvas 4 s for its twin** (inside the car-sides fix): it showed as 100 to 370 MB more in
+  the tab at the 3 s reading. Now 0.25 s.
+- **Cache headers in `vercel.json`** (fix 10): not written, because it cannot be tried. The pull request gets
+  no Vercel preview (the Vercel check fails: the committing GitHub account is not in the Vercel team), and a
+  file that only does anything on the live site should not go in untested.
+
+### Looked at and left alone
+
+- **v53 to v57 additions.** The baggage halls are part of the terminals, which are lazy. The Christmas places
+  are built only in season (they are, today): 19 MB of mesh, 0.28 M triangles, 50 ms to build, and they are
+  skipped by distance like everything else. Houston and Galveston: 16 MB, 99 ms. The crowds: 58 ms. None is
+  worth an edit to `main.js` while other work is going on there.
+- **Terrain height (14) and trestles (15).** Still the biggest single cost: `heightAt` is 5.0 s of an 11.7 s
+  profile; shaping the land is 3.8 s of that profile and `buildTrestles` 1.3 s. Both are in or lean on
+  `src/world.js`, which the Alaska work is changing now, and the safe ways (a cached grid, a coarser first
+  pass) can go stale or miss a narrow gully. Left.
+
+### Not tested
+
+- **The live site.** Nothing here is deployed. The preloading gain there is an estimate.
+- **Phones, tablets, Safari, Firefox, the High quality level, multiplayer.** Chrome on this Mac only, Ultra
+  and Medium, Private Game.
+- **A real lost graphics context.** Forced with `WEBGL_lose_context`: after the restore the car-side pictures
+  were painted again (36 more paints counted) and the player's own figure (a shared-corner mesh) drew as
+  before. But on `main` as well as on this branch, trees and buildings come back black in that forced test,
+  and the train beside the player with them, so the picture cannot show the repainted sides. That blackness is not from this branch and was not looked into.
+- **Long play.** No soak run; the after-five-spots figures above are the longest session measured.
+
+Tested: `node --check` on every changed file; `node dev/tag-test.mjs` (72 passed) and
+`node dev/test-trainphysics.mjs` (all ok); every load in the tables finished with no page error; the
+townsfolk squares were seen to be given back after 20 s away and made again on return.
+
+### What is left on the list
+
+| | Fix | Where it stands |
+|---|---|---|
+| 4 | Release canvas pixels after upload | Done for car sides (886 MB). Left: the old-west facade sheets (`gfx/oldwest.js`, 208 MB in 13 sheets; they have no way to be drawn again, so they need one first) and about 250 MB in small lots (city, COTA, terminals, structures). |
+| 5 | Ambient occlusion and the governor | Not started. |
+| 6 | Drop the tab's copy of static mesh data | Not started. Worth less now (mesh data is 595 MB, was 880). |
+| 7 | Smaller generated textures on Medium | Not started; it changes how Medium looks up close. |
+| 8 | Cab windows | Not started. |
+| 10 | Cache headers | Not started (cannot be tried without a deploy). |
+| 11 | Build far trains on approach | Not started. The car-sides fix took the canvases; 163 MB of train meshes are still built at load. |
+| 12 | A production bundle | Not started. Preloading makes it matter less. |
+| 14, 15 | Terrain height, trestles | Not started: 5 s of the load. The biggest thing left. |
+| 16 | Shader warm-up | One attempt dropped (above). |
+| 17 | More places built on approach | Not started. Circuit of the Americas is the largest (74 MB of mesh, 1.19 M triangles, 0.34 s). |
+| 18, 19, 20 | Static matrices, Firebase on demand, compressed textures | Not started. |
+| new | Shared corners for all merged models | About 185 MB in the tab by a sample. Needs every user of `mergeParts` read first. |
+
+### New in the tools
+
+- `node dev/perf/import-graph.mjs --preload` writes `src/preload.js`. Run it after adding or removing
+  modules. A stale list breaks nothing: a file missing from it loads at the click as before.
+- `?nopreload` on the game's address switches the preloading off, for measuring without it.
+- `--mem --eval <file>`: the probe now records which line of the game made each canvas (`__perf.canvasBy()`).
+- `dev/shot.mjs` pictures are how each lazy fix was checked: go there, step some frames, look.

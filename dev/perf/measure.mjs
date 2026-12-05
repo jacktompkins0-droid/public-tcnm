@@ -64,7 +64,7 @@ try {
   await page.send('Page.enable'); await page.send('Runtime.enable'); await page.send('Performance.enable'); await page.send('Network.enable');
   await page.send('Emulation.setDeviceMetricsOverride', { width: opt.width, height: opt.height, deviceScaleFactor: opt.dpr, mobile: false });
   const probe = fs.readFileSync(path.join(here, 'probe.js'), 'utf8');
-  const popts = { canvas: opt.mem, gl: opt.mem, walk: opt.mem };
+  const popts = { canvas: opt.mem, gl: opt.mem, walk: opt.mem, canvasWho: opt.mem && !!opt.evalFile };
   await page.send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__PERF_OPTS=${JSON.stringify(popts)};\n${probe}` });
 
   // network bookkeeping from the browser's side (bytes on the wire, protocol, cache)
@@ -190,7 +190,7 @@ try {
     await page.eval(`(window.__tcnmFreeze = true, 1)`);
     out.whatif = { before: await snap() };
     out.whatif.canvasFreed = await page.eval(`(() => { const seen = new Set(); let n = 0, bytes = 0;
-      const each = (m) => { const look = (v) => { if (v && v.isTexture && v.image && !seen.has(v.image) && /canvas/i.test(v.image.tagName || v.image.constructor.name)) { seen.add(v.image); n++; bytes += v.image.width * v.image.height * 4; v.image.width = 0; v.image.height = 0; } };
+      const each = (m) => { const look = (v) => { if (v && v.isTexture && !(v.userData && v.userData.late) && v.image && !seen.has(v.image) && /canvas/i.test(v.image.tagName || v.image.constructor.name)) { seen.add(v.image); n++; bytes += v.image.width * v.image.height * 4; v.image.width = 0; v.image.height = 0; } };
         for (const k in m) look(m[k]); if (m.uniforms) for (const k in m.uniforms) look(m.uniforms[k] && m.uniforms[k].value); };
       TCNM.scene.traverse((o) => { const m = o.material; if (m) for (const mm of (Array.isArray(m) ? m : [m])) each(mm); });
       return { canvases: n, bytes }; })()`, { timeout: 300000 });

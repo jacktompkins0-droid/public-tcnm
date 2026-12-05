@@ -1,6 +1,7 @@
 // route.js — the TCNM main line: a big loop from Texas, across the New Mexico
 // desert, up into the Colorado mountains and back. Units are meters, y is up.
 // Travel direction (increasing s) = west along the north side, east along the south.
+import { clampAlaskaXZ } from './alaska-filters.js';
 
 export const ROUTE_POINTS = [
   // x, y(railhead height), z
@@ -1452,6 +1453,8 @@ export const WORLD = {
  * world edge (trees at the map corner) after a NY teleport.
  */
 export function clampPlayableXZ(x, z, margin = 10) {
+  const ak = clampAlaskaXZ(x, z, margin);          // the Alaska pocket, further east still (alaska-filters.js)
+  if (ak) return ak;
   const cl = (v, a, b) => (v < a ? a : (v > b ? b : v));
   // New York pocket (matches newyork.js NY_ORIGIN + city pad)
   if (x > 12000 && z < -6500) {
