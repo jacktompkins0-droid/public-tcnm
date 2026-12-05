@@ -5824,7 +5824,8 @@ function freeGate(hubId, self) {
   for (let g = 0; g < gates.length; g++) {
     const taken = airliners.some(a => a !== self && (
       (a.phase === 'park' && a.atId === hubId && a.gateIdx === g) ||
-      (a.phase === 'fly' && a.toId === hubId && a.destGateIdx === g)));
+      (a.phase === 'fly' && a.toId === hubId && a.destGateIdx === g) ||
+      (a.role === 'ny_to' && a.homeId === hubId && a.homeGate === g)));   // the New York jet's own gate is kept for it
     if (taken) continue;
     const info = bigAirportsFx.byId[hubId];
     if (self && self.plane && info.gateFits && !info.gateFits(g, self.plane)) continue;   // too wide for this gate
@@ -5846,7 +5847,7 @@ function parkAirliner(f, hubId) {
     f.held = false;
     return;
   }
-  let g = (f.destGateIdx != null && f.toId === hubId) ? f.destGateIdx : freeGate(hubId, f);
+  let g = (f.destGateIdx != null && f.toId === hubId) ? f.destGateIdx : (f.role === 'ny_to' && f.homeGate != null) ? f.homeGate : freeGate(hubId, f);
   if (g < 0) g = 0;                       // hub full (shouldn't happen — see launchAirliner)
   const gate = info.gateSpot(g, f.plane);
   f.plane.position.set(gate.x, info.y + 0.26, gate.z);          // wheels on the apron slab
@@ -5915,12 +5916,29 @@ function buildAirlinerPath(plane, fromId, toId, gate, idx = {}) {
 function launchAirliner(f) {
   let g = freeGate(f.toId, f);
   if (g < 0) {
+    // With you aboard the flight goes where your ticket says, or it waits for a gate there. (It used to pick
+    // another city: a wide jet bound for Galveston, which takes wide jets at two gates, landed you in Austin.)
+    if (f.pax) {
+      // The six-gate airports are full about a third of the time. Ask a jet that is standing there with nobody
+      // booked on it to push back, and tell the passenger why we are not moving (once).
+      const dest = bigAirportsFx.byId[f.toId];
+      const idle = airliners.filter((a) => a !== f && a.phase === 'park' && a.atId === f.toId && !a.ticket && !a.pax
+        && a.role !== 'ny_to' && a.role !== 'ny_from' && a.waitT !== Infinity && a.waitT > 2
+        && (!dest.gateFits || dest.gateFits(a.gateIdx, f.plane)))
+        .sort((p, q) => p.waitT - q.waitT)[0];
+      if (idle) idle.waitT = 2;
+      if (!f._gateWaitSaid) {
+        f._gateWaitSaid = true;
+        if (f === riddenAirliner) toast(`🧑‍✈️ "This is your captain. Every gate at ${ticketsFx.city(f.toId)} is taken: we push back as soon as one comes free."`, 6500);
+      }
+      f.waitT = 3; f.held = true; return;
+    }
     const alt = nextHub(f.toId, f.fromId);
     g = freeGate(alt, f);
     if (g < 0) { f.waitT = 6 + Math.random() * 6; f.held = true; return; }   // skies full — hold (board shows DELAYED)
     f.toId = alt;
   }
-  f.held = false;
+  f.held = false; f._gateWaitSaid = false;
   f.destGateIdx = g;                                           // hold this gate for the whole flight
   const destGate = bigAirportsFx.byId[f.toId].gateSpot(g, f.plane);
   const { path, marks } = buildAirlinerPath(f.plane, f.fromId, f.toId, destGate, { from: f.gateIdx, to: g });
@@ -5937,6 +5955,37 @@ function launchAirliner(f) {
 // (public airports now have 6 gates and many body types — fill the ramps!)
 {
   let n = 0;
+  const SKY = 12, NY_N = HUB_IDS.length * 2 + SKY;      // (the New York jets keep the numbers, so the liveries, they had)
+  // --- New York shuttles (Phase 2): Austin ↔ New York International ---
+  // (Built first, so the Austin jet gets a gate of its own. It used to be parked last, when all six Austin gates
+  // were full, and so stood inside gate 1's jet; a ticket for gate 1 then met the wrong aeroplane.)
+  // Dedicated gate jet at Austin–Bergstrom always posted to NEW YORK.
+  {
+    const plane = bigAirportsFx.makeAirliner(NY_N, 0);            // the New York jets are the 37.6 m airliner: it fits New York's gate
+    plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · NYC';
+    const f = {
+      plane, role: 'ny_to', homeId: 'hub_austin', toId: 'ny',
+      contrail: makeContrail(), rotT: 9999,
+    };
+    parkAirliner(f, 'hub_austin');
+    f.homeGate = f.gateIdx;                                      // its own gate at Austin, kept free for it (freeGate)
+    f.waitT = Infinity;
+    airliners.push(f);
+  }
+  // Return jet parked at New York International → Austin
+  {
+    const ny = newYorkFx.airport;
+    const plane = bigAirportsFx.makeAirliner(NY_N + 1, 0);
+    plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · AUS';
+    plane.position.set(ny.gate.x, ny.y + 0.28, ny.gate.z);
+    plane.rotation.set(0, ny.gate.yaw, 0);
+    const f = {
+      plane, role: 'ny_from', homeId: 'ny', toId: 'hub_austin',
+      atId: 'ny', fromId: 'ny', phase: 'park', waitT: Infinity,
+      contrail: makeContrail(), gateIdx: 0, destGateIdx: null, held: false,
+    };
+    airliners.push(f);
+  }
   // 2 boardable gate jets per hub (always waiting until you ride)
   HUB_IDS.forEach((hubId, hi) => {
     for (let g = 0; g < 2; g++) {
@@ -5951,7 +6000,6 @@ function launchAirliner(f) {
     }
   });
   // sky fleet: fly hub-to-hub on their own so the public airports stay busy
-  const SKY = 12;
   for (let i = 0; i < SKY; i++) {
     const plane = bigAirportsFx.makeAirliner(n++);
     let from = HUB_IDS[i % HUB_IDS.length];
@@ -5962,40 +6010,16 @@ function launchAirliner(f) {
     f.waitT = 1.2 + i * 1.6;       // stagger the first wave of departures
     airliners.push(f);
   }
-  // --- New York shuttles (Phase 2): Austin ↔ New York International ---
-  // Dedicated gate jet at Austin–Bergstrom always posted to NEW YORK.
-  {
-    const plane = bigAirportsFx.makeAirliner(n++, 0);            // the New York jets are the 37.6 m airliner: it fits New York's gate
-    plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · NYC';
-    const f = {
-      plane, role: 'ny_to', homeId: 'hub_austin', toId: 'ny',
-      contrail: makeContrail(), rotT: 9999,
-    };
-    parkAirliner(f, 'hub_austin');
-    f.waitT = Infinity;
-    airliners.push(f);
-  }
-  // Return jet parked at New York International → Austin
-  {
-    const ny = newYorkFx.airport;
-    const plane = bigAirportsFx.makeAirliner(n++, 0);
-    plane.userData.planeName = (plane.userData.planeName || 'TCNM Airways') + ' · AUS';
-    plane.position.set(ny.gate.x, ny.y + 0.28, ny.gate.z);
-    plane.rotation.set(0, ny.gate.yaw, 0);
-    const f = {
-      plane, role: 'ny_from', homeId: 'ny', toId: 'hub_austin',
-      atId: 'ny', fromId: 'ny', phase: 'park', waitT: Infinity,
-      contrail: makeContrail(), gateIdx: 0, destGateIdx: null, held: false,
-    };
-    airliners.push(f);
-  }
 }
 
 // 🎫 tickets: the airlines' timetable, boarding passes and connecting flights (tickets.js). No ticket, no boarding.
 const ticketsFx = createTickets({
   airliners, hubs: bigAirportsFx.byId, hubIds: HUB_IDS, toast,
+  // an aeroplane "fits" an airport when it can use at least four of its gates (so one is sure to be free)
+  fits: (f, hubId) => { const A = bigAirportsFx.byId[hubId]; if (!A || !A.gateFits) return true; let n = 0; for (let g = 0; g < A.gates.length; g++) if (A.gateFits(g, f.plane)) n++; return n >= Math.min(4, A.gates.length); },
   nyPos: () => ({ x: newYorkFx.airport.gate.x, z: newYorkFx.airport.gate.z }),
-  clock: () => weatherFx.state.timeOfDay,
+  clock: () => weatherFx.state.clockT,                    // (the clock that always runs: the sky's hour stands still while the Sky button holds it)
+  held: () => weatherFx.state.skyMode !== 'auto',
 });
 const _tkFwd = new THREE.Vector3();
 // which way to the gate of ticket k, from where you stand and look ("to your left, about 120 m")
@@ -6006,19 +6030,30 @@ function ticketWay(k) {
   return ticketsFx.direction(_pw.x, _pw.z, _tkFwd.x, _tkFwd.z, g.x, g.z);
 }
 // the big airport (or New York's) you are in, if any
+// How far from its checkpoint an airport reaches (its prompts work, and you stay "through security"). It was 330 m
+// for all of them, but Galveston's far Concourse B gates (B1, B10) stand 329 m from the checkpoint and their
+// aeroplanes 354 m: standing at the door of B1 you were "out of the airport", security was forgotten and the gate
+// had no prompt, so a ticket for B1 could not be used.
+function hubReach(A) { return A.gates.length > 6 ? 480 : 330; }
 function nearestHubId() {
   let best = null, bd = 400;
   for (const id of HUB_IDS) { const A = bigAirportsFx.byId[id]; const d = Math.hypot(A.security.x - _pw.x, A.security.z - _pw.z); if (d < bd) { bd = d; best = id; } }
   const ny = newYorkFx.airport.security; if (Math.hypot(ny.x - _pw.x, ny.z - _pw.z) < Math.min(bd, 150)) best = 'ny';
   return best;
 }
+// the prompt at a gate you cannot board yet: your own flight (boarding not open) or somebody else's
+function gateWaitLabel(f, label, destCity) {
+  const r = ticketsFx.forPlane(f), k = r.ticket;
+  if (r.why === 'early' && k && String(k.gate) === String(label)) return `🎫 Gate ${label}: your ${k.no} to ${k.to} starts boarding ${ticketsFx.at(ticketsFx.boardsAbs(k))}`;
+  return `🎫 Gate ${label}: ${f.plane.userData.planeName} to ${destCity} — ticket holders only`;
+}
 // what a gate agent says when the aeroplane in front of you is not one you can board
 function noBoardingMsg(f) {
   const r = ticketsFx.forPlane(f);
   if (r.ok) return null;
   const k = r.ticket;
-  if (r.why === 'none') return '🎫 No ticket, no boarding. Book a flight on your phone (📱 Phone), then come back.';
-  if (r.why === 'early') return `🎫 ${k.no} to ${k.to} starts boarding at ${ticketsFx.fmt(k.depAbs - ticketsFx.BOARD_OPEN)}. Gate ${k.gate}. Have a look round the shops!`;
+  if (r.why === 'none') return '🎫 No ticket, no boarding. Buy one at the check-in desks or on your phone (📱 Phone), then come back.';
+  if (r.why === 'early') return `🎫 ${k.no} to ${k.to} starts boarding ${ticketsFx.at(ticketsFx.boardsAbs(k))}. Gate ${k.gate}. Have a look round the shops!`;
   return `🎫 This is not your aeroplane. Your ${k.no} to ${k.to} leaves from gate ${k.gate}: ${ticketWay(k)}.`;
 }
 
@@ -6149,42 +6184,6 @@ function updateContrail(f) {
 }
 
 
-// Push rich flight data (including ETAs) for the phone booking system
-function updateLiveFlightsStore() {
-  const live = [];
-  const now = Date.now();
-  for (const f of airliners) {
-    if (!f.plane) continue;
-    const fromCity = f.fromId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.fromId] && bigAirportsFx.byId[f.fromId].city) || f.fromId;
-    const toCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || f.toId;
-    let status = 'unknown';
-    let estMinutes = 999;
-    if (f.phase === 'park') {
-      status = f.waitT === Infinity ? 'BOARDING' : 'ON RAMP';
-      estMinutes = f.waitT === Infinity ? 12 : Math.max(1, Math.round(f.waitT / 60));
-    } else if (f.phase === 'fly' && f.etaMs) {
-      status = 'INBOUND';
-      estMinutes = Math.max(0, Math.round((f.etaMs - now) / 60000));
-    }
-    live.push({
-      id: (f.plane.uuid || Math.random()).toString().slice(0,8),
-      fromId: f.fromId || f.atId,
-      toId: f.toId,
-      from: fromCity,
-      to: toCity,
-      gate: (f.gateIdx != null ? f.gateIdx + 1 : (f.destGateIdx != null ? f.destGateIdx + 1 : 1)),
-      no: f.toId === 'ny' ? 'TC900' : flightNo(f.fromId || f.atId, f.toId, f.gateIdx || 0),
-      name: (f.plane.userData && f.plane.userData.planeName) || 'Airliner',
-      status,
-      estMinutes,
-      etaMs: f.etaMs || null,
-      phase: f.phase,
-      real: true,
-    });
-  }
-  window.__tcnm_liveFlights = live;
-}
-
 function updateAirliners(dt) {
   ticketsFx.update(dt, riddenAirliner);
   for (const f of airliners) {
@@ -6246,9 +6245,10 @@ function updateAirliners(dt) {
           riddenAirliner = null;
           f.pax = false;
           screened = true;
-          toast(`✈ Welcome back to ${info.city}! Thanks for flying from New York.`, 6500);
           const cx = ticketsFx.onLand('hub_austin');
-          if (cx) setTimeout(() => toast(`🎫 Connecting? Your ${cx.no} to ${cx.to} leaves at ${ticketsFx.fmt(cx.depAbs)} from gate ${cx.gate}: ${ticketWay(cx)}.`, 10000), 6600);
+          const bagMsg = landSuitcase('hub_austin', f, cx);
+          toast(`✈ Welcome back to ${info.city}!${bagMsg || ' Thanks for flying from New York.'}`, bagMsg ? 9000 : 6500);
+          if (cx) setTimeout(() => toast(`🎫 Connecting? Your ${cx.no} to ${cx.to} leaves ${ticketsFx.at(cx.depAbs)} from gate ${cx.gate}: ${ticketWay(cx)}.`, 10000), bagMsg ? 9500 : 6600);
         }
         // return jet deadheads back to NY so a Texas flight is always waiting there
         parkNyAirliner(f);
@@ -6268,17 +6268,14 @@ function updateAirliners(dt) {
         riddenAirliner = null;
         f.pax = false;
         screened = true;   // you stepped off airside — already past security
-        if (suitcase.flying) {
-          suitcase.flying = false; suitcase.state = 'belt'; suitcase.hub = arr; suitcase.belt = f.gateIdx % 2; saveSuitcase();
-          info.terminal.putMyBag(suitcase.belt);
-          toast(`✈ Welcome to ${info.city}! 🧳 Your suitcase is on BAGGAGE CLAIM ${suitcase.belt + 1}: follow the signs out past the food court.`, 9000);
-        } else toast(`✈ Welcome to ${info.city}! Thanks for flying ${f.plane.userData.planeName}.`, 6000);
         const cx = ticketsFx.onLand(arr);
-        if (cx) setTimeout(() => toast(`🎫 Connecting? Your ${cx.no} to ${cx.to} leaves at ${ticketsFx.fmt(cx.depAbs)} from gate ${cx.gate}: ${ticketWay(cx)}. You stay airside, no security again.`, 10000), suitcase.flying === false && suitcase.state === 'belt' ? 9500 : 6500);
+        const bagMsg = landSuitcase(arr, f, cx);
+        toast(bagMsg ? `✈ Welcome to ${info.city}!${bagMsg}` : `✈ Welcome to ${info.city}! Thanks for flying ${f.plane.userData.planeName}.`, bagMsg ? 9000 : 6000);
+        if (cx) setTimeout(() => toast(`🎫 Connecting? Your ${cx.no} to ${cx.to} leaves ${ticketsFx.at(cx.depAbs)} from gate ${cx.gate}: ${ticketWay(cx)}. You stay airside, no security again.`, 10000), bagMsg ? 9500 : 6500);
       }
       // decide what this jet does next
       if (f.role === 'gate') {
-        if (arr === f.homeId) { f.waitT = 600; }       // home again — wait for a rider
+        if (arr === f.homeId) { f.waitT = 600; f.toId = nextHub(f.homeId, f.homeId); f.rotT = 20; }   // home again — wait for a rider (and post a real destination: it read "to AUSTIN" at Austin)
         else { f.toId = f.homeId; f.waitT = 4; }            // deadhead back home empty
       } else if (f.role !== 'ny_to' && f.role !== 'ny_from') {
         f.toId = otherHub(arr); f.waitT = 4 + Math.random() * 5;  // sky fleet keeps moving
@@ -6289,7 +6286,19 @@ function updateAirliners(dt) {
     poseFlightPlaneSmooth(f, dt);
     updateContrail(f);
   }
-  updateLiveFlightsStore();
+}
+
+// Your checked suitcase at the end of a flight (returns what to add to the welcome). On a connection it goes through
+// to the next aeroplane: it used to be put on the claim belt of the airport where you only change, landside, while
+// you stayed airside and flew on without it.
+function landSuitcase(arr, f, cx) {
+  if (!suitcase.flying) return '';
+  suitcase.flying = false;
+  if (cx) { suitcase.state = 'checked'; suitcase.hub = arr; saveSuitcase(); return ` 🧳 Your suitcase is checked through to ${cx.to}: you do not collect it here.`; }
+  const info = bigAirportsFx.byId[arr];
+  suitcase.state = 'belt'; suitcase.hub = arr; suitcase.belt = (f.gateIdx || 0) % 2; saveSuitcase();
+  info.terminal.putMyBag(suitcase.belt);
+  return ` 🧳 Your suitcase is on BAGGAGE CLAIM ${suitcase.belt + 1}: follow the signs out past the food court.`;
 }
 
 // board the ready gate jet at a hub — ride it to its posted city
@@ -6315,54 +6324,29 @@ function boardAirliner(f) {
   toast(`✈ Boarding ${f.plane.userData.planeName} to ${destLabel} — sit back and enjoy!`, 6500);
 }
 
-// --- LIVE departure boards: keep each hub's board honest about its real traffic.
-// A stable flight number derived from the route + gate: TCNM→Aspen always reads
-// the same, and two jets on one route (different gates) get distinct numbers
-// instead of colliding. Hub spacing (×40/×7) leaves >3 between routes, so the
-// 0–3 gate offset never bleeds into a neighbouring route's number.
-function flightNo(fromId, toId, gateIdx) {
-  const a = HUB_IDS.indexOf(fromId), b = HUB_IDS.indexOf(toId);
-  return 'TC' + (101 + a * 40 + b * 7 + (gateIdx || 0));
-}
-
-// Rebuild every hub's DEPARTURES board from the actual airliner fleet. Throttled
-// (~1s) since it repaints a canvas + reuploads a texture per hub. Departures =
-// jets parked here waiting to leave + jets that just took off from here.
+// Every hub's DEPARTURES board shows the airlines' timetable (tickets.js): the next flights you can buy a ticket
+// for, with the flight number and gate that the ticket and the phone show. (It used to list whatever jets stood on
+// the ramp under made-up TC numbers, so nothing on the board matched a boarding pass.) Your own flight is first, in
+// yellow. Looked at about once a second; the canvas is only redrawn when a row changes.
 let _boardT = 0;
+const _boardSig = {};
 function updateDepartureBoards(dt) {
   _boardT -= dt;
   if (_boardT > 0) return;
   _boardT = 0.9;
   for (const hubId of HUB_IDS) {
+    const mine = ticketsFx.from(hubId);
     const rows = [];
-    for (const f of airliners) {
-      if (f === riddenAirliner) continue;   // you're aboard — it's already gone from the hall
-      let status, color, sortKey;
-      if (f.phase === 'park' && f.atId === hubId) {
-        if ((f.role === 'gate' || f.role === 'ny_to') && f.atId === f.homeId && f.waitT === Infinity) {
-          status = 'NOW BOARDING'; color = '#ffd23b'; sortKey = 0;          // ride-along jet, always ready
-        } else if (f.held) {
-          status = 'DELAYED'; color = '#ff8b6a'; sortKey = 1;               // can't depart — destination full
-        } else if (f.waitT <= 3.2) {
-          status = 'BOARDING'; color = '#ffd23b'; sortKey = 2;
-        } else {
-          status = 'ON TIME'; color = '#7fe39a'; sortKey = 3 + (f.waitT || 0);
-        }
-      } else if (f.phase === 'fly' && f.fromId === hubId) {
-        status = 'DEPARTED'; color = '#6f9c80'; sortKey = 100 + (f.s || 0);  // recently airborne first
-      } else {
-        continue;
-      }
-      const destName = f.toId === 'ny' ? 'NEW YORK'
-        : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
-      rows.push({
-        flight: f.toId === 'ny' ? 'TC900' : flightNo(hubId, f.toId, f.gateIdx),
-        dest: destName,
-        gate: f.gateIdx != null ? f.gateIdx + 1 : null,
-        status, color, sortKey,
-      });
+    for (const k of mine) rows.push({ flight: k.no, dest: k.to, gate: k.gate, status: ticketsFx.status(k), color: '#ffd23b' });
+    for (const r of ticketsFx.timetable({ fromId: hubId, horizon: 90 })) {
+      if (rows.length >= 5) break;
+      if (mine.some((k) => k.id === r.id)) continue;
+      const m = r.depAbs - ticketsFx.nowAbs();
+      rows.push({ flight: r.no, dest: r.to, gate: r.gate, status: m <= 5 ? 'FINAL CALL' : m <= ticketsFx.BOARD_OPEN ? 'BOARDING' : ticketsFx.fmt(r.depAbs).toUpperCase(), color: m <= ticketsFx.BOARD_OPEN ? '#ffd23b' : '#7fe39a' });
     }
-    rows.sort((a, b) => a.sortKey - b.sortKey);
+    const sig = rows.map((r) => r.flight + r.gate + r.status).join('|');
+    if (_boardSig[hubId] === sig) continue;
+    _boardSig[hubId] = sig;
     bigAirportsFx.byId[hubId].board.render(rows);
   }
 }
@@ -9371,7 +9355,7 @@ function scanInteractions() {
     for (const id of HUB_IDS) {
       const s = bigAirportsFx.byId[id].security;
       const d = Math.hypot(s.x - _pw.x, s.z - _pw.z);
-      if (d < 330) anyHubNear = true;
+      if (d < hubReach(bigAirportsFx.byId[id])) anyHubNear = true;
       if (d < 30) for (const l of bigAirportsFx.byId[id].lanes) if (Math.hypot(l.x - _pw.x, l.z - _pw.z) < 1.5) { nearSec = true; secHub = id; }
     }
     // New York International — simple security zone near the terminal
@@ -9381,11 +9365,11 @@ function scanInteractions() {
       if (d < 120) anyHubNear = true;
       if (d < 5) { nearSec = true; secHub = 'ny'; }
     }
-    if (nearSec && !lastNearSecurity && !screened && suitcase.state === 'carry') {
+    if (nearSec && !lastNearSecurity && !screened && suitcase.state === 'carry' && secHub !== 'ny') {   // (New York has no bag drop: the bag is taken at the aeroplane)
       toast('🛂 "You can\'t take that big suitcase through here. Hand it in at BAG DROP first (the check-in desks)."', 6500);
     } else if (nearSec && !lastNearSecurity && !screened) {
       const k = ticketsFx.from(secHub)[0];
-      if (!k) toast('🛂 "Boarding pass, please." You have no ticket from here. Book a flight on your phone (📱 Phone) first.', 6500);
+      if (!k) toast('🛂 "Boarding pass, please." You have no ticket from here. Buy one at the check-in desks or on your phone (📱 Phone) first.', 6500);
       else {
         screened = true;
         toast(`🛂 You show your phone: ${k.no} to ${k.to}. *beep* CLEARED! ✓ Gate ${k.gate} is ${ticketWay(k)}.`, 7000);
@@ -9754,15 +9738,22 @@ function scanInteractions() {
   // big airports: bag drop, baggage claim, and boarding through the gate door and jet bridge
   for (const id of HUB_IDS) {
     const A = bigAirportsFx.byId[id];
-    if (Math.hypot(A.security.x - _pw.x, A.security.z - _pw.z) > 330) continue;
+    if (Math.hypot(A.security.x - _pw.x, A.security.z - _pw.z) > hubReach(A)) continue;
     for (const b of A.bagdrops) {
       const d = Math.hypot(b.x - _pw.x, b.z - _pw.z);
-      if (d < 3 && d < bestD && (suitcase.state === 'carry' || (suitcase.state === 'checked' && suitcase.hub === id))) {
+      const myTk = ticketsFx.from(id)[0];
+      if (d < 3 && d < bestD && !myTk && !(suitcase.state === 'checked' && suitcase.hub === id)) {
+        // no ticket from here: the desk sells you one (the same timetable as the phone)
+        bestD = d;
+        nearestAction = { label: suitcase.state === 'carry' ? '🎫 Press E — TICKET DESK: buy a ticket, then hand in your suitcase' : '🎫 Press E — TICKET DESK: buy a ticket', go: () => { if (!window.__tcnm_openFlights || !window.__tcnm_openFlights({ desk: id })) toast('🎫 "Our computer is starting up. Try again in a moment, or use your phone (📱 Phone)."', 5000); } };
+      } else if (d < 3 && d < bestD && suitcase.state !== 'carry' && !(suitcase.state === 'checked' && suitcase.hub === id)) {
+        // a ticket and no bag to check: the agent checks you in and points the way
+        bestD = d;
+        nearestAction = { label: `🎫 Press E — CHECK-IN: show ${myTk.no} to ${myTk.to}`, go: () => toast(`🎫 "You are checked in for ${myTk.no} to ${myTk.to}. No bags to check? Go through SECURITY: gate ${myTk.gate}, boarding ${ticketsFx.at(ticketsFx.boardsAbs(myTk))}."`, 8000) };
+      } else if (d < 3 && d < bestD && (suitcase.state === 'carry' || (suitcase.state === 'checked' && suitcase.hub === id))) {
         bestD = d;
         nearestAction = suitcase.state === 'carry'
-          ? !ticketsFx.from(id)[0]
-            ? { label: '🧳 BAG DROP — show a ticket: book a flight on your phone first', go: () => toast('🧳 "May I see your ticket?" Book a flight on your phone (📱 Phone), then hand your suitcase in here.', 6000) }
-            : { label: `🧳 Press E — BAG DROP: show ${ticketsFx.from(id)[0].no} and hand in your suitcase`, go: () => { suitcase.state = 'checked'; suitcase.hub = id; saveSuitcase(); showSuitcase(); toast('🧳 "Thank you! Your suitcase is checked in. It will be on the baggage claim belt when you land." Now go through SECURITY.', 7500); } }
+          ? { label: `🧳 Press E — BAG DROP: show ${myTk.no} and hand in your suitcase`, go: () => { suitcase.state = 'checked'; suitcase.hub = id; saveSuitcase(); showSuitcase(); toast('🧳 "Thank you! Your suitcase is checked in. It will be on the baggage claim belt when you land." Now go through SECURITY.', 7500); } }
           : { label: '🧳 Press E — take your suitcase back', go: () => { suitcase.state = 'carry'; suitcase.hub = null; saveSuitcase(); showSuitcase(); toast('🧳 Here is your suitcase back.', 4000); } };
       }
     }
@@ -9777,13 +9768,19 @@ function scanInteractions() {
     for (const g of A.gateDoors) {
       const d = Math.hypot(g.x - _pw.x, g.z - _pw.z);
       if (d < 3.2 && d < bestD) {
-        const f = airliners.find((a) => a.phase === 'park' && a.atId === id && a.gateIdx === g.gate && a !== riddenAirliner);
+        const atGate = airliners.filter((a) => a.phase === 'park' && a.atId === id && a.gateIdx === g.gate && a !== riddenAirliner);
+        const f = atGate.find((a) => a.ticket) || atGate[0];        // (your ticket's aeroplane, if it is the one here)
         bestD = d;
-        if (!f) nearestAction = { label: `🚪 Gate ${g.label || g.gate + 1} — no plane here right now. Look at the DEPARTURES board.`, go: () => toast('✈ No plane at this gate yet. Try another gate.', 3500) };
-        else {
+        if (!f) {
+          // your own flight's gate with its aeroplane not in yet: say so (it said "try another gate")
+          const mine = ticketsFx.from(id).find((k) => k.gateIdx === g.gate);
+          nearestAction = mine
+            ? { label: `🎫 Gate ${mine.gate}: your ${mine.no} to ${mine.to} — the aeroplane is not in yet`, go: () => toast(`🎫 ${mine.no} to ${mine.to} ${ticketsFx.nowAbs() < ticketsFx.boardsAbs(mine) ? 'starts boarding ' + ticketsFx.at(ticketsFx.boardsAbs(mine)) : 'boards as soon as its aeroplane is in'}. This is the right gate: wait here.`, 6000) }
+            : { label: `🚪 Gate ${g.label || g.gate + 1} — no plane here right now. Look at the DEPARTURES board.`, go: () => toast('✈ No plane at this gate yet. Try another gate.', 3500) };
+        } else {
           const destCity = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
           nearestAction = {
-            label: suitcase.state === 'carry' ? `🧳 Gate ${g.label || g.gate + 1} — hand in your suitcase at BAG DROP first` : !screened ? `🛂 Gate ${g.label || g.gate + 1} — go through SECURITY first` : ticketsFx.forPlane(f).ok ? `✈ Press E — Gate ${g.label || g.gate + 1}: show your boarding pass and board ${f.plane.userData.planeName} to ${destCity}` : `🎫 Gate ${g.label || g.gate + 1}: ${f.plane.userData.planeName} to ${destCity} — ticket holders only`,
+            label: suitcase.state === 'carry' ? `🧳 Gate ${g.label || g.gate + 1} — hand in your suitcase at BAG DROP first` : !screened ? `🛂 Gate ${g.label || g.gate + 1} — go through SECURITY first` : ticketsFx.forPlane(f).ok ? `✈ Press E — Gate ${g.label || g.gate + 1}: show your boarding pass and board ${f.plane.userData.planeName} to ${destCity}` : gateWaitLabel(f, g.label || g.gate + 1, destCity),
             go: () => { const no = noBoardingMsg(f); if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000); else if (!screened) toast('🛂 Walk through SECURITY before you can board!', 5000); else if (no) toast(no, 7000); else boardAirliner(f); },
           };
         }
@@ -9872,13 +9869,18 @@ function scanInteractions() {
           } else if (a.kind === 'info') {
             const hubId = nearestHubId();
             const k = hubId && ticketsFx.from(hubId)[0];
-            if (k) toast(`ℹ "${k.no} to ${k.to}, leaving ${ticketsFx.fmt(k.depAbs)}: that's gate ${k.gate}, ${ticketWay(k)}.${screened ? '' : ' Check your bag at BAG DROP if you have one, then SECURITY first.'}"`, 8000);
-            else toast('ℹ "Book a flight on your phone (📱 Phone) and I can point you to your gate. Check in and BAG DROP, then SECURITY, then the gates."', 7000);
+            if (k) toast(`ℹ "${k.no} to ${k.to}, leaving ${ticketsFx.at(k.depAbs)}: that's gate ${k.gate}, ${ticketWay(k)}.${screened ? '' : ' Check your bag at BAG DROP if you have one, then SECURITY first.'}"`, 8000);
+            else toast('ℹ "Buy a ticket at the check-in desks (the airline counters) or on your phone (📱 Phone), and I can point you to your gate. Then BAG DROP, SECURITY, and the gates."', 8000);
           } else if (a.kind === 'play') {
             toast('🧸 Kids play corner! Soft blocks, a ball, and a little plane ride (pretend). Have fun!', 4500);
           } else if (a.kind === 'sleeppod') {
-            weatherFx.advance(1600);
-            toast('🛌 You nap in the pod. The clock jumps ahead. Climb out when you are ready.', 5000);
+            // (the nap used to jump the clock five hours: every ticket you held "left without you")
+            const nap = ticketsFx.napFor(nearestHubId(), 300);                       // game minutes; 300 = the old 1600 s
+            if (nap.ticket && nap.minutes < 2) toast(`🛌 No time for a nap: your ${nap.ticket.no} to ${nap.ticket.to} is boarding at gate ${nap.ticket.gate}!`, 5500);
+            else {
+              weatherFx.advance(nap.minutes * DAY_CYCLE / 1440);
+              toast(nap.ticket ? `🛌 You nap in the pod for ${nap.minutes} minutes. The alarm wakes you: ${nap.ticket.no} to ${nap.ticket.to} is boarding at gate ${nap.ticket.gate}.` : '🛌 You nap in the pod. The clock jumps ahead. Climb out when you are ready.', 6500);
+            }
           } else if (a.kind === 'minif1') {
             const you = ['red', 'blue', 'yellow'][Math.floor(Math.random() * 3)];
             toast(`🏎️ Your ${you} mini F1 takes the last corner and wins the little race!`, 4500);
@@ -9887,36 +9889,35 @@ function scanInteractions() {
               giveItem('toy_steam', true);
               toast('🚂 The shopkeeper hands you a mini steam engine. It is in your backpack.', 6000);
             } else toast('🚂 The N-scale layout is running. Your mini steam engine is already in your backpack.', 5000);
-          } else if (a.kind === 'lounge10' || a.kind === 'lounge20' || a.kind === 'loungehard') {
+          } else if (a.kind === 'lounge10' || a.kind === 'lounge20') {
             const need = a.kind === 'lounge10' ? 10 : 20;
             const got = badgesFx ? badgesFx.list.filter((b) => badgesFx.earned(b.id)).length : 0;
-            if (got >= need) toast(`🛋️ Welcome in. You have ${got} badges. The chairs are yours until your flight.`, 5000);
-            else toast(`🛋️ This lounge needs ${need} badges. You have ${got}. Press I to see them.`, 5000);
+            if (got >= need) {
+              if (a.to) { player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0); }   // through the door
+              toast(`🛋️ *beep* The door opens: you have ${got} badges. Armchairs, coffee and pastries until your flight.`, 5500);
+            } else toast(`🛋️ The door stays shut. This lounge needs ${need} badges and you have ${got}. Press I to see them.`, 5500);
+          } else if (a.kind === 'loungeout' && a.to) {
+            player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0);
+            toast('🚪 Back out in the concourse.', 2500);
           } else if (a.kind === 'security') {
             const hubId = nearestHubId();
             const k = hubId && ticketsFx.from(hubId)[0];
             if (suitcase.state === 'carry') toast('🛂 "You can\'t take that big suitcase through here. Hand it in at BAG DROP first."', 5500);
-            else if (!k) toast('🛂 "Boarding pass, please." No ticket from here: book a flight on your phone (📱 Phone) first.', 6000);
+            else if (!k) toast('🛂 "Boarding pass, please." No ticket from here: buy one at the check-in desks or on your phone (📱 Phone) first.', 6000);
             else { screened = true; toast(`🛂 You show your phone: ${k.no} to ${k.to}. *beep* CLEARED! ✓ Gate ${k.gate} is ${ticketWay(k)}.`, 7000); }
           } else if (a.kind === 'controller') {
-            const desk = (bigAirportsFx.controllers && bigAirportsFx.controllers.offerHelp) || (airportsFx.controllers && airportsFx.controllers.offerHelp);
-            const help = desk ? desk(a.airport || 'the tower') : null;
+            // what the controller says comes from the timetable and your ticket (it used to be a made-up gate and city)
             const hubId = nearestHubId();
             const k = hubId && ticketsFx.from(hubId)[0];
-            toast((help ? `🎧 ${help.message}` : '🎧 Tower is busy. Try the departures board.') + (k ? ` Your ${k.no} leaves from gate ${k.gate}, ${ticketWay(k)}.` : ''), 7000);
+            const nxt = hubId && !k ? ticketsFx.timetable({ fromId: hubId, horizon: 90 })[0] : null;
+            const st = k && ticketsFx.status(k);
+            toast(k ? `🎧 "${k.no} to ${k.to}: gate ${k.gate}, ${st === 'ON TIME' ? 'boarding starts ' + ticketsFx.at(ticketsFx.boardsAbs(k)) : st.toLowerCase()}." The gate is ${ticketWay(k)}.`
+              : nxt ? `🎧 "Next out of here is ${nxt.no} to ${nxt.to}, gate ${nxt.gate}, leaving ${ticketsFx.at(nxt.depAbs)}." You need a ticket to board: the check-in desks or your phone.`
+              : '🎧 "The runway is clear. Light aeroplanes can take off when ready."', 7000);
           } else if (a.kind === 'tram' && a.to) {
             player.spawn(a.to.x, a.to.z);
             player.vel.set(0, 0, 0);
             toast(`🚡 You ride the Alpine Tram over the mountains to ${a.to.name}.`, 5000);
-          } else if (a.kind === 'saunder') {
-            if (packShirt('city:SAN ANTONIO') === false) toast('⬇️ Downstairs: toy stores, F1 shops, a souvenir train, and a playground. You already have the San Antonio shirt.', 6000);
-          } else if ((a.kind === 'houstontram' || a.kind === 'subway' || a.kind === 'subwayboard') && a.stops && a.stops.length) {
-            a.hop = ((a.hop || 0) + 1) % a.stops.length;
-            const s = a.stops[a.hop];
-            player.spawn(s.x, s.z);
-            player.vel.set(0, 0, 0);
-            const ride = a.kind === 'houstontram' ? 'Skyway' : 'subway';
-            toast(`🚇 ${ride} to ${s.name}. Press E again for the next stop.`, 4500);
           } else {
             toast('Nothing happens.', 2000);
           }
@@ -9970,8 +9971,10 @@ function scanInteractions() {
     if (f.phase !== 'park' || f === riddenAirliner) continue;
     const p = f.plane.position;
     const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
-    if (d < 16 && d < bestD) {
-      bestD = d;
+    // (New York has no gate door: the aeroplane itself is the gate. Prompts reach 6.5 m, and its middle is farther than
+    // that from anywhere you can stand beside it, so there it answers from 16 m when nothing nearer does.)
+    if (d < 16 && (d < bestD || (f.atId === 'ny' && !nearestAction))) {
+      bestD = Math.min(bestD, d);
       const destCity = f.toId === 'ny' ? 'NEW YORK'
         : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
       nearestAction = {
@@ -9981,10 +9984,13 @@ function scanInteractions() {
             : `🎫 ${f.plane.userData.planeName} to ${destCity} — ticket holders only`,
         go: () => {
           const no = noBoardingMsg(f);
-          if (suitcase.state === 'carry') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000);
+          if (suitcase.state === 'carry' && f.atId !== 'ny') toast('🧳 Take your suitcase to BAG DROP at the check-in desks first.', 5000);
           else if (!screened) toast('🛂 Walk through SECURITY inside the terminal before you can board!', 5000);
           else if (no) toast(no, 7000);
-          else boardAirliner(f);
+          else {
+            if (suitcase.state === 'carry') { suitcase.state = 'checked'; suitcase.hub = f.atId; saveSuitcase(); showSuitcase(); }   // New York: no bag drop, the crew put it in the hold
+            boardAirliner(f);
+          }
         },
       };
     }
@@ -11867,7 +11873,7 @@ window.TCNM = {
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
-  buildFlightPath, buildAirlinerPath,
+  buildFlightPath, buildAirlinerPath, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
   attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

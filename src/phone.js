@@ -2,6 +2,8 @@
 // flights when there is no direct one. Booking never moves you; you travel to the airport yourself
 // (the G map's airport stops put you on the curb). Your boarding passes live in My Flights, and you show the
 // phone at bag drop, security and the gate.
+// The check-in desks in a terminal sell the same tickets: main.js calls window.__tcnm_openFlights({ desk: hubId }),
+// which opens this panel as that airport's ticket desk (Departures from there).
 import { toast } from './hud.js';
 
 let open = false;
@@ -11,6 +13,7 @@ let depFrom = null;              // airport shown on Departures (null = the one 
 let depAirline = '';
 let sFrom = '', sTo = '', sAirline = '';
 let picked = null;
+let desk = null;                  // the airport whose ticket desk this is (null = your own phone)
 
 const TK = () => window.TCNM && window.TCNM.tickets;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,11 +38,11 @@ function airlineOptions(sel) {
 const sel = 'width:100%;padding:9px;border-radius:9px;border:1px solid #444;background:#2c2c2e;color:#fff;font:500 14px sans-serif;margin-top:4px;';
 const big = 'margin:12px;padding:14px;border:none;border-radius:14px;background:#007aff;color:#fff;font:700 16px sans-serif;width:calc(100% - 24px);cursor:pointer;';
 
-function inMin(m) { const tk = TK(); const d = Math.round(m - tk.nowAbs()); return d <= 0 ? 'now' : d < 60 ? `in ${d} min` : `in ${Math.floor(d / 60)} h ${d % 60} min`; }
+function inMin(m) { return TK().mins(m); }
 function rowHtml(r, on, i) {
   const tk = TK();
   return `<button type="button" class="ph-row${on ? ' on' : ''}" data-i="${i}">
-    <b>${esc(tk.fmt(r.depAbs))}</b> &nbsp;<b>${esc(r.no)}</b> ${esc(r.from)} → ${esc(r.to)}<br>
+    ${tk.held() ? '' : `<b>${esc(tk.fmt(r.depAbs))}</b> &nbsp;`}<b>${esc(r.no)}</b> ${esc(r.from)} → ${esc(r.to)}<br>
     <span>${esc(r.airlineName)} · gate ${esc(r.gate)} · leaves ${inMin(r.depAbs)} · lands ${esc(tk.fmt(r.arrAbs))}</span></button>`;
 }
 
@@ -58,26 +61,29 @@ function paint() {
   const content = root.querySelector('#phone-content');
   const tabs = root.querySelector('#phone-tabs');
   if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
+  const title = root.querySelector('#phone-title');
+  if (title) title.textContent = desk ? `🎫 Ticket desk · ${tk.city(desk)}` : '✈ Flights';
   paintWidget();
   tabs.innerHTML = [['departures', 'Departures'], ['search', 'Find a flight'], ['myflights', `My Flights (${tk.list().length})`]]
     .map(([t, nm]) => `<button type="button" class="ph-tab${tab === t ? ' on' : ''}" data-tab="${t}">${nm}</button>`).join('');
   tabs.querySelectorAll('.ph-tab').forEach((b) => b.addEventListener('click', () => { tab = b.dataset.tab; picked = null; paint(); }));
 
   if (tab === 'departures') {
-    const from = depFrom || hereId() || 'hub_austin';
+    const from = desk || depFrom || hereId() || 'hub_austin';
     const rows = tk.timetable({ fromId: from, airline: depAirline || null });
     content.innerHTML = `<div style="padding:12px 12px 4px;">
-        <label>Leaving from<select id="d-from" style="${sel}">${airportOptions(from, false)}</select></label>
+        <label>Leaving from<select id="d-from" style="${sel}"${desk ? ' disabled' : ''}>${airportOptions(from, false)}</select></label>
         <label style="display:block;margin-top:8px;">Airline<select id="d-air" style="${sel}">${airlineOptions(depAirline)}</select></label>
-        <p style="color:#8e8e93;font-size:12px;margin:8px 0 0;">Flights in the next game hour. Pick one, then Book.</p></div>
+        <p style="color:#8e8e93;font-size:12px;margin:8px 0 0;">${desk ? '"Where would you like to fly today?" ' : ''}Flights in the next game hour. Pick one, then ${desk ? 'Buy' : 'Book'}.${desk ? ' For a trip with a change of aeroplane use Find a flight.' : ''}</p></div>
       <div style="padding:8px 12px 0;">${rows.length ? rows.map((r, i) => rowHtml(r, picked && picked.id === r.id, i)).join('') : '<p class="ph-empty">No flights from here in the next hour on that airline.</p>'}</div>
-      ${rows.length ? `<button type="button" id="phone-book" style="${big}">${picked ? `Book ${esc(picked.no)} to ${esc(picked.to)}` : 'Pick a flight'}</button>` : ''}`;
+      ${rows.length ? `<button type="button" id="phone-book" style="${big}">${picked ? `${desk ? 'Buy' : 'Book'} ${esc(picked.no)} to ${esc(picked.to)}` : 'Pick a flight'}</button>` : ''}`;
     content.querySelector('#d-from').addEventListener('change', (e) => { depFrom = e.target.value; picked = null; paint(); });
     content.querySelector('#d-air').addEventListener('change', (e) => { depAirline = e.target.value; picked = null; paint(); });
     content.querySelectorAll('.ph-row').forEach((b) => b.addEventListener('click', () => { picked = rows[+b.dataset.i]; paint(); }));
     const bb = content.querySelector('#phone-book');
     if (bb) bb.addEventListener('click', () => { if (picked && tk.book(picked)) { picked = null; tab = 'myflights'; paint(); } });
   } else if (tab === 'search') {
+    if (desk) sFrom = desk;
     if (!sFrom) sFrom = hereId() || 'hub_austin';
     content.innerHTML = `<div style="padding:12px;">
         <label>From<select id="s-from" style="${sel}">${airportOptions(sFrom, false)}</select></label>
@@ -133,10 +139,21 @@ function paint() {
   }
 }
 
-function closePhone() { open = false; if (root) root.style.display = 'none'; }
+function closePhone() { open = false; desk = null; if (root) root.style.display = 'none'; }
+// open the panel on a tab; { desk: hubId } makes it that airport's ticket desk
+function openFlights(o = {}) {
+  if (!root) return false;
+  desk = o.desk || null;
+  if (desk) { depFrom = desk; sFrom = desk; }
+  tab = o.tab || 'departures'; picked = null;
+  open = true; root.style.display = 'flex';
+  paint();
+  return true;
+}
 function togglePhone() {
   open = !open;
   if (!root) return;
+  if (open) desk = null;                 // the 📱 button is always your own phone
   root.style.display = open ? 'flex' : 'none';
   if (open) paint();
 }
@@ -157,7 +174,7 @@ function ensurePhone() {
   root.innerHTML = `
     <div style="width:min(440px,94vw);height:min(720px,92vh);background:#1c1c1e;border-radius:28px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 12px 40px #000;">
       <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:#000;">
-        <b>✈ Flights</b>
+        <b id="phone-title">✈ Flights</b>
         <button type="button" id="phone-close" style="background:#333;color:#fff;border:none;border-radius:12px;padding:6px 10px;">Close</button>
       </div>
       <div id="phone-tabs" style="display:flex;background:#111;border-bottom:1px solid #333;"></div>
@@ -185,6 +202,7 @@ function ensurePhone() {
 export function initPhone() {
   ensurePhone();
   window.__tcnm_togglePhone = togglePhone;
+  window.__tcnm_openFlights = openFlights;
   window.addEventListener('keydown', (e) => {
     if (!open) return;
     if (e.code === 'Escape') { closePhone(); e.stopPropagation(); e.preventDefault(); }

@@ -272,92 +272,6 @@ function buildCarousel() {
   const group = new THREE.Group();
   group.add(base); group.add(belt);
 
-  // === Underground levels for all big airports: solid cement floors, activities, moving walkways ===
-  // Ensures no falling through, proper walkable cement, lots to do (plane trains, trains, F1, cars), and speed-boost walkways.
-  function buildUnderground(hub, gy, yaw) {
-    const underY = -10; // relative height for underground floor
-    const floorY = gy + underY;
-    const [cx, cz] = lw(hub.x, hub.z, yaw, 50, 0); // center under terminal area
-    const halfW = 40, halfL = 50; // large underground footprint
-
-    // Solid cement floor visual + walkable so you never fall
-    const floorParts = [
-      { geo: B(halfW * 2, 0.5, halfL * 2), color: CONCRETE, x: 0, y: underY, z: 0 }, // thick cement
-      { geo: B(halfW * 2 + 2, 0.2, halfL * 2 + 2), color: 0x5a5e66, x: 0, y: underY - 0.3, z: 0 }, // base
-    ];
-    // Ceiling to prevent seeing through or falling from above improperly
-    floorParts.push({ geo: B(halfW * 2, 0.4, halfL * 2), color: 0x4a4e56, x: 0, y: underY + 6, z: 0 });
-
-    // Walls
-    floorParts.push({ geo: B(halfW * 2, 6, 0.5), color: 0xdfe3ea, x: 0, y: underY + 3, z: halfL });
-    floorParts.push({ geo: B(halfW * 2, 6, 0.5), color: 0xdfe3ea, x: 0, y: underY + 3, z: -halfL });
-    floorParts.push({ geo: B(0.5, 6, halfL * 2), color: 0xdfe3ea, x: halfW, y: underY + 3, z: 0 });
-    floorParts.push({ geo: B(0.5, 6, halfL * 2), color: 0xdfe3ea, x: -halfW, y: underY + 3, z: 0 });
-
-    // Activities: plane train display (model planes on a train)
-    for (let i = 0; i < 3; i++) {
-      floorParts.push({ geo: B(4, 0.8, 1.5), color: 0x2a5bd7, x: -15 + i * 10, y: underY + 1, z: 15 }); // train cars
-      floorParts.push({ geo: B(2.5, 0.6, 2), color: 0xf2c12e, x: -15 + i * 10, y: underY + 1.6, z: 15 }); // plane model on top
-    }
-    // Train activity: model railroad layout
-    floorParts.push({ geo: B(20, 0.3, 12), color: 0x6fc3df, x: 10, y: underY + 0.5, z: -10 }); // layout base
-    for (let k = 0; k < 8; k++) {
-      floorParts.push({ geo: B(1, 0.4, 0.3), color: 0xc8102e, x: 4 + (k%4)*3, y: underY + 0.8, z: -14 + Math.floor(k/4)*4 });
-    }
-    // F1 themed: show cars and merch
-    const f1cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46];
-    for (let i = 0; i < 4; i++) {
-      floorParts.push({ geo: B(3, 0.6, 1.5), color: f1cols[i], x: -20 + i * 8, y: underY + 0.8, z: -20 }); // F1 cars
-      floorParts.push({ geo: B(4, 2, 0.3), color: 0xffffff, x: -20 + i * 8, y: underY + 2, z: -22 }); // merch wall
-    }
-    // Car activities: model cars and a small display
-    for (let i = 0; i < 5; i++) {
-      floorParts.push({ geo: B(2.2, 0.5, 1), color: [0xc8102e, 0x1f78d1, 0xf2c12e, 0x2a2a30, 0x6fc3df][i], x: 15, y: underY + 0.7, z: -25 + i * 4 });
-    }
-
-    // Moving walkways (straight escalators): visual belts with arrows
-    const walkways = [];
-    for (let i = 0; i < 3; i++) {
-      const wz = -30 + i * 20;
-      floorParts.push({ geo: B(30, 0.15, 1.8), color: 0x2a2a30, x: 0, y: underY + 0.1, z: wz }); // belt
-      floorParts.push({ geo: B(28, 0.05, 0.3), color: 0xf2c12e, x: 0, y: underY + 0.2, z: wz }); // yellow arrow strip
-      walkways.push({ x: cx, z: cz + wz, halfW: 15, halfL: 0.9, boost: 0.1 }); // 0.1 mile faster
-    }
-
-    const underMesh = staticMesh(floorParts);
-    underMesh.position.set(cx, gy, cz);
-    underMesh.rotation.y = yaw;
-    scene.add(underMesh);
-
-    // Proper walkable cement floor covering the whole underground
-    addWalkable(cx, cz, yaw, halfW, halfL, floorY + 0.25);
-
-    // Escalator entrance from ground level (visual + amenity to enter)
-    const [ex, ez] = lw(hub.x, hub.z, yaw, 30, 10);
-    const escParts = [
-      { geo: B(4, 0.3, 6), color: CONCRETE, x: 0, y: 0.15, z: 0 },
-      { geo: B(3, 0.2, 4), color: 0x5a5a62, x: 0, y: 0.4, z: -0.5, rx: -0.35 }, // steps
-    ];
-    const esc = staticMesh(escParts);
-    esc.position.set(ex, gy, ez);
-    esc.rotation.y = yaw;
-    scene.add(esc);
-    amenities.push({ x: ex, z: ez, r: 4, kind: 'underground', label: '⬇️ Press E — enter underground level (shops, trains, F1, cars, moving walkways)', airport: hub.name, underY: floorY });
-
-    // Register moving walkways for speed boost (main.js can query window.__tcnm_walkways or similar)
-    if (!window.__tcnm_walkways) window.__tcnm_walkways = [];
-    for (const w of walkways) {
-      window.__tcnm_walkways.push({ ...w, yaw, boost: 0.1 }); // +0.1 mile/h when on it
-    }
-  }
-
-  // Build underground for every big hub (enhances SA and adds for others)
-  for (const hub of hubs) {
-    const gy = heightAt(hub.x, hub.z);
-    const yaw = hub.yaw;
-    buildUnderground(hub, gy, yaw);
-  }
-
   return { group, belt };
 }
 
@@ -582,7 +496,8 @@ export function buildPublicAirports(scene, hubs) {
       place(term);
       for (const sp of term.spots.amenities) {
         const [x, z] = W(sp.x, sp.z);
-        amenities.push({ x, z, r: 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id });
+        const to = sp.to ? W(sp.to.x, sp.to.z) : null;      // a door: where pressing E puts you (the badge lounges)
+        amenities.push({ x, z, r: sp.to ? 1.6 : 4.5, kind: sp.kind, label: sp.label, airport: hub.name, city: hub.city, hubId: hub.id, ...(to ? { to: { x: to[0], z: to[1] } } : {}) });
       }
       const toW = (list) => list.map((sp) => { const [x, z] = W(sp.x, sp.z); return { ...sp, x, z, lx: sp.x, lz: sp.z }; });
       T = { term, lanes: toW(term.spots.lanes), bagdrops: toW(term.spots.bagdrop), claims: toW(term.spots.claim), gateDoors: toW(term.spots.gateDoors).map((d, k) => ({ ...d, label: gatesA[k].label })) };
@@ -715,7 +630,14 @@ export function buildPublicAirports(scene, hubs) {
         return { x, z, yaw: yaw + Math.PI / 2 };
       },
       // where you step in from a jet bridge after landing, and the baggage claim hall
-      arrivalSpot: (g) => { const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))]; const [x, z] = W(d.lx + 3.5, d.lz); return { x, z }; },
+      // (Gate 1's door at the six-gate airports is on the terminal's end wall, 8 m past the gate's own line: the spot
+      // is kept 3 m inside that wall. Without this you landed on the edge of the floor and were pushed out of the building.)
+      arrivalSpot: (g) => {
+        const gd = ensure().gateDoors, d = gd[Math.max(0, Math.min(gd.length - 1, g | 0))];
+        const inHall = d.gate == null || d.gate < gatesA.length;      // (Concourse B has its own, longer floor)
+        const lz = inHall ? Math.max(-TERM.ZL + 3, Math.min(TERM.ZL - 3, d.lz)) : d.lz;
+        const [x, z] = W(d.lx + 3.5, lz); return { x, z };
+      },
       toWorld: W,
       plan,
       // does this aeroplane fit gate g? (its wings must clear the gates either side)
@@ -808,27 +730,6 @@ export function buildPublicAirports(scene, hubs) {
     for (let i = 0; i < propSpinners.length; i++) {
       propSpinners[i].mesh.rotation.z += dt * propSpinners[i].speed;
     }
-    // push current airliner state to the phone live store (simple snapshot)
-    if (window.__tcnm_liveFlights) {
-      const live = [];
-      for (const id in fleets) {
-        const list = fleets[id] || [];
-        for (let j = 0; j < list.length; j++) {
-          const g = list[j];
-          if (!g || !g.userData) continue;
-          live.push({
-            id: id + '-' + j,
-            from: id.replace('hub_', '').toUpperCase(),
-            to: 'HUB',
-            gate: (j % 20) + 1,
-            airline: g.userData.airline || 'Air',
-            time: 'Live',
-            status: 'On Ramp'
-          });
-        }
-      }
-      window.__tcnm_liveFlights = live;
-    }
   }
 
   const controllers = buildControllers(scene, hubs, 123.5 * BS + 30);
@@ -844,97 +745,15 @@ export function buildPublicAirports(scene, hubs) {
   const alpineTram = buildAlpineTram(scene, [tramEnd('hub_telluride', 'Telluride', 560), tramEnd('hub_aspen', 'Aspen', -560)]);
   amenities.push(...alpineTram.getSpots());
 
-  // San Antonio second-level underground: food, shops, toys, F1 merch, playground
-  const sa = hubs.find(h => h.id === 'hub_sa');
-  if (sa) {
-    const gy = heightAt(sa.x, sa.z);
-    const yaw = sa.yaw;
-    const [ux, uz] = lw(sa.x, sa.z, yaw, 40, 0);
-    // underground floor and walls
-    const underParts = [
-      { geo: B(60, 0.4, 40), color: 0x6a6e76, x: 0, y: -8, z: 0 },
-      { geo: B(60, 4, 0.4), color: 0xdfe3ea, x: 0, y: -6, z: 19 },
-      { geo: B(0.4, 4, 40), color: 0xdfe3ea, x: -29, y: -6, z: 0 },
-      { geo: B(0.4, 4, 40), color: 0xdfe3ea, x: 29, y: -6, z: 0 },
-    ];
-    // 4 toy stores
-    for (let i = 0; i < 4; i++) {
-      underParts.push({ geo: B(8, 3, 6), color: 0x2a5bd7, x: -20 + i * 12, y: -6.5, z: 8 });
-      underParts.push({ geo: B(7, 0.3, 5), color: 0xf2c12e, x: -20 + i * 12, y: -4.8, z: 8 });
-    }
-    // San Antonio souvenir shop with special train
-    underParts.push({ geo: B(12, 3.2, 7), color: 0xc8102e, x: 10, y: -6.4, z: -6 });
-    // special San Antonio train display (locomotive + cars)
-    underParts.push({ geo: B(2.2, 1.4, 1.2), color: 0xc8102e, x: 8, y: -5.6, z: -4 });
-    underParts.push({ geo: B(1.4, 1.0, 1.0), color: 0xf2c12e, x: 10.2, y: -5.4, z: -4 });
-    underParts.push({ geo: B(1.8, 0.9, 1.1), color: 0x1a3a6a, x: 12.2, y: -5.5, z: -4 });
-    underParts.push({ geo: C(0.35, 0.2, 8), color: 0x2a2a30, x: 8.5, y: -6.2, z: -4.4, rz: Math.PI/2 });
-    underParts.push({ geo: C(0.35, 0.2, 8), color: 0x2a2a30, x: 11.5, y: -6.2, z: -4.4, rz: Math.PI/2 });
-    // 5 F1 shops with team merch
-    const f1cols = [0xb8121c, 0x1f78d1, 0xf2c12e, 0x2e7d46, 0x8e44ad];
-    for (let i = 0; i < 5; i++) {
-      underParts.push({ geo: B(7, 3, 5), color: f1cols[i], x: -18 + i * 9, y: -6.5, z: -12 });
-      underParts.push({ geo: B(6, 0.8, 0.3), color: 0xffffff, x: -18 + i * 9, y: -5, z: -9.5 }); // merch shelves
-    }
-    // SA Superliner playground
-    underParts.push({ geo: B(14, 0.3, 10), color: 0x6fc3df, x: 20, y: -7.8, z: 10 });
-    for (let k = 0; k < 6; k++) underParts.push({ geo: B(1.2, 1.2, 1.2), color: [0xff6fb5, 0xf2c12e, 0x3de0ff][k%3], x: 16 + (k%3)*2.5, y: -7, z: 8 + (k>2)*3 });
-    const underMesh = staticMesh(underParts);
-    underMesh.position.set(ux, gy, uz);
-    underMesh.rotation.y = yaw;
-    scene.add(underMesh);
-    amenities.push({ x: ux, z: uz, r: 6, kind: 'saunder', label: '⬇️ Press E — San Antonio underground shops & playground', airport: sa.name });
-  }
-
   // (Houston's Skyway is built with its terminal now: see gatePlan and ensure() above. It was a platform, five slabs
   // on the curb road called remote terminals, and two white boxes that did not move.)
 
-  // Telluride airport underground shuttle (like Denver) — 10 remote terminals across the airfield
-  // Travel time ~45 seconds. Airplane pictures on remote terminal sides.
-  const telluride = hubs.find(h => h.id === 'hub_telluride');
-  if (telluride) {
-    const gy = heightAt(telluride.x, telluride.z);
-    const yaw = telluride.yaw;
-    // simple underground track points under the airfield
-    const trackY = gy - 12;
-    const remoteGates = [];
-    for (let i = 0; i < 10; i++) {
-      const lz = -180 + i * 42;
-      const [rx, rz] = lw(telluride.x, telluride.z, yaw, 123.5 * BS + 84, lz);
-      remoteGates.push({ x: rx, z: rz, y: gy, gate: i + 11 });
-      // remote terminal pad with airplane pictures on the sides
-      const parts = [
-        { geo: B(20, 0.4, 12), color: 0x8e9095, x: 0, y: 0.2, z: 0 },
-        { geo: B(18, 4, 0.4), color: 0xdfe3ea, x: 0, y: 2.2, z: 5.5 },
-        // airplane silhouettes on the side walls
-        { geo: B(4, 1.2, 0.1), color: 0x1a3a6a, x: -6, y: 2.5, z: 5.8 },
-        { geo: B(4, 1.2, 0.1), color: 0x1a3a6a, x: 6, y: 2.5, z: 5.8 },
-        { geo: B(1.5, 0.4, 0.08), color: 0xf2c12e, x: -6, y: 2.6, z: 5.85 },
-        { geo: B(1.5, 0.4, 0.08), color: 0xf2c12e, x: 6, y: 2.6, z: 5.85 },
-      ];
-      const mesh = staticMesh(parts);
-      mesh.position.set(rx, gy, rz);
-      mesh.rotation.y = yaw;
-      scene.add(mesh);
-    }
-    // station at main terminal + escalator down (Austin-style)
-    const [sx, sz] = lw(telluride.x, telluride.z, yaw, 50, 0);
-    // escalator entrance structure
-    const escParts = [
-      { geo: B(6, 0.3, 8), color: 0x8e9095, x: 0, y: 0.15, z: 0 },
-      { geo: B(4, 3.5, 0.4), color: 0xdfe3ea, x: 0, y: 2, z: 3.5 },
-      { geo: B(0.4, 3.5, 7), color: 0xdfe3ea, x: -2.5, y: 2, z: 0 },
-      { geo: B(0.4, 3.5, 7), color: 0xdfe3ea, x: 2.5, y: 2, z: 0 },
-      // escalator steps visual
-      { geo: B(3, 0.2, 5), color: 0x5a5a62, x: 0, y: 0.5, z: -1, rx: -0.4 },
-    ];
-    const escMesh = staticMesh(escParts);
-    escMesh.position.set(sx, gy, sz);
-    escMesh.rotation.y = yaw;
-    scene.add(escMesh);
-    const subwayStops = [{ x: sx, z: sz, name: 'the main terminal' }, ...remoteGates.map((g) => ({ x: g.x, z: g.z, name: `gate ${g.gate}` }))];
-    amenities.push({ x: sx, z: sz, r: 5, kind: 'subway', label: '🚇 Press E — ride the airport subway', airport: telluride.name, stops: subwayStops, hop: 0 });
-  }
+  // NOT BUILT (placeholders taken out, Dec 2026; see docs/airport-features.md):
+  //  - A San Antonio "underground level": it was coloured boxes buried 5 to 8 m under the airfield with no way down,
+  //    and a prompt that stood on the open runway (40 m airside of the hub point) and only handed out a shirt.
+  //  - A Telluride "airport subway": a three-walled box standing on the runway, which moved you in one jump to ten
+  //    bare slabs called remote gates 11 to 20. No aeroplane uses those gates and there was no train or tunnel.
+  // Either one is a new building job (stairs or escalator inside the terminal, a platform, a train that runs), not a fix.
 
   // The top of any airport building standing at (x, z), or -Infinity: main.js keeps flying aeroplanes above it.
   // (Light planes landing at Galveston Field came in through Houston's terminal at 4 to 13 m: the two airfields

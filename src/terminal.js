@@ -247,20 +247,58 @@ export function buildTerminal(o) {
     sign(group, 'SECURITY CHECKPOINT', '#1d2738', '#ffffff', 9, 1.1, SX + 0.25, FLOOR + 4.8, 0, Math.PI / 2, { lit: true, sub: 'Present ticket · Gates' });
     spots.amenities.push({ x: SX + 2, z: 0, kind: 'security', label: '🛂 Press E — present ticket at security' });
 
-  // ---- special badge lounges (unique floorplan extensions) ----
-  // 10-badge lounge
-  box(12, 0.3, 10, 0x2a3a5a, AX + 30, FLOOR + 0.2, 40);
-  box(0.3, 3.5, 10, 0x1a2a4a, AX + 24, FLOOR + 1.8, 40);
-  box(12, 0.3, 0.3, 0x1a2a4a, AX + 30, FLOOR + 1.8, 45);
-  spots.amenities.push({ x: AX + 26, z: 40, kind: 'lounge10', label: '🛋️ Press E — present phone for 10-Badge Lounge' });
-  // 20-badge lounge (more exclusive, different shape)
-  box(10, 0.3, 8, 0x3a2a1a, AX + 30, FLOOR + 0.2, -40);
-  box(0.3, 4.0, 8, 0x2a1a0a, AX + 25, FLOOR + 2.0, -40);
-  spots.amenities.push({ x: AX + 26, z: -40, kind: 'lounge20', label: '🛋️ Press E — present phone for 20-Badge Lounge' });
-  // hard-badge special lounge
-  box(8, 0.3, 8, 0x1a3a2a, AX + 45, FLOOR + 0.2, 0);
-  box(0.3, 3.8, 8, 0x0a2a1a, AX + 41, FLOOR + 1.9, 0);
-  spots.amenities.push({ x: AX + 43, z: 0, kind: 'loungehard', label: '🛋️ Press E — present phone for Special Badge Lounge' });
+  // ---- the two badge lounges: rooms off the airside hall, behind a door that opens for enough badges ----
+  // (They were a coloured slab and one wall.) Frosted partitions 2.8 m high on a timber base, open to the big roof
+  // like any airline lounge; a door with a card reader and a lit sign on the hall side; inside, a welcome desk,
+  // two rows of armchairs facing over low tables, and a coffee counter along the back wall. The door is shut:
+  // pressing E at it with enough badges lets you in (main.js moves you through it), and E inside lets you out.
+  const lounge = (x0, x1, z0, z1, kind, need, carpet, leather) => {
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, TIMBER = 0x7a5a3c, FROST = 0xdfe5e9;
+    box(W, 0.02, D, carpet, cx, FLOOR + 0.012, cz);
+    const wall = (wx, wz, w, d) => {
+      box(w, 2.8, d, FROST, wx, FLOOR + 1.4, wz);
+      box(w + (w > d ? 0 : 0.05), 0.9, d + (w > d ? 0.05 : 0), TIMBER, wx, FLOOR + 0.45, wz);
+      box(w + (w > d ? 0 : 0.03), 0.08, d + (w > d ? 0.03 : 0), DSTEEL, wx, FLOOR + 2.84, wz);
+      block(wx, wz, w / 2 + 0.05, d / 2 + 0.05, FLOOR + 2.8);
+    };
+    wall(cx, z0, W, 0.14); wall(cx, z1, W, 0.14); wall(x1, cz, 0.14, D); wall(x0, cz, 0.14, D);
+    // the door, in the wall that faces the gates
+    box(0.2, 2.15, 1.0, TIMBER, x0, FLOOR + 1.08, cz);
+    box(0.24, 2.25, 0.08, CHROME, x0, FLOOR + 1.12, cz - 0.54); box(0.24, 2.25, 0.08, CHROME, x0, FLOOR + 1.12, cz + 0.54); box(0.24, 0.08, 1.16, CHROME, x0, FLOOR + 2.2, cz);
+    for (const sx of [-1, 1]) box(0.05, 0.3, 0.04, CHROME, x0 + sx * 0.12, FLOOR + 1.05, cz + 0.38);              // pull handles
+    box(0.05, 0.14, 0.09, 0x10161c, x0 - 0.1, FLOOR + 1.25, cz - 0.78);                                           // card reader
+    lights.push({ geo: B(0.02, 0.03, 0.05), color: 0x3ddc84, x: x0 - 0.13, y: FLOOR + 1.29, z: cz - 0.78 });
+    sign(group, `${need}-BADGE LOUNGE`, '#1d2738', '#ffd23b', 3.4, 0.55, x0 - 0.1, FLOOR + 2.5, cz, -Math.PI / 2, { lit: true });
+    // welcome desk just inside, to one side of the door
+    box(0.7, 1.05, 1.8, TIMBER, x0 + 1.1, FLOOR + 0.525, cz - 2.3); box(0.8, 0.05, 1.9, 0x2b2f36, x0 + 1.1, FLOOR + 1.08, cz - 2.3);
+    box(0.04, 0.3, 0.45, 0x10161c, x0 + 1.2, FLOOR + 1.27, cz - 2.3);
+    block(x0 + 1.1, cz - 2.3, 0.45, 1.0, FLOOR + 1.1);
+    // armchairs: two rows facing each other over low tables
+    for (let x = x0 + 3.4; x < x1 - 2.2; x += 1.5) {
+      for (const dir of [-1, 1]) {
+        const z = cz + dir * 1.55;
+        box(0.8, 0.42, 0.8, leather, x, FLOOR + 0.21, z);
+        box(0.8, 0.55, 0.16, leather, x, FLOOR + 0.69, z + dir * 0.32);
+        for (const sx of [-1, 1]) box(0.12, 0.22, 0.8, TIMBER, x + sx * 0.4, FLOOR + 0.53, z);
+        block(x, z + dir * 0.05, 0.45, 0.48, FLOOR + 0.95);
+      }
+      box(0.9, 0.04, 0.55, 0x2b2f36, x, FLOOR + 0.43, cz); box(0.08, 0.41, 0.08, DSTEEL, x, FLOOR + 0.205, cz);
+      box(0.08, 0.1, 0.08, 0xffffff, x - 0.2, FLOOR + 0.5, cz + 0.1);                                             // a cup
+    }
+    // coffee counter along the back wall
+    box(0.7, 0.95, D - 2.4, 0xe8e6e1, x1 - 0.5, FLOOR + 0.475, cz); box(0.76, 0.05, D - 2.3, 0x2b2f36, x1 - 0.5, FLOOR + 0.975, cz);
+    box(0.4, 0.5, 0.35, 0x2b2f36, x1 - 0.45, FLOOR + 1.25, cz - 1.2); box(0.1, 0.12, 0.1, CHROME, x1 - 0.62, FLOOR + 1.12, cz - 1.2);   // coffee machine
+    for (let k = 0; k < 4; k++) box(0.08, 0.1, 0.08, 0xffffff, x1 - 0.5, FLOOR + 1.05, cz - 0.6 + k * 0.14);
+    box(0.5, 0.06, 0.9, 0xc9c6bf, x1 - 0.5, FLOOR + 1.03, cz + 1.2);                                              // a tray of pastries
+    for (let k = 0; k < 5; k++) box(0.12, 0.06, 0.12, 0xc98a4a, x1 - 0.5, FLOOR + 1.09, cz + 0.85 + k * 0.17);
+    block(x1 - 0.5, cz, 0.42, D / 2 - 1.15, FLOOR + 1.0);
+    spots.amenities.push({ x: x0 - 1.3, z: cz, kind, label: `🛋️ Press E — ${need}-Badge Lounge: hold your phone to the door`, to: { x: x0 + 1.5, z: cz } });
+    spots.amenities.push({ x: x0 + 1.5, z: cz, kind: 'loungeout', label: '🚪 Press E — leave the lounge', to: { x: x0 - 1.3, z: cz } });
+  };
+  lounge(AX + 24, AX + 33.6, 35, 45, 'lounge10', 10, 0x2a3a5a, 0x7a4a2e);
+  lounge(AX + 25, AX + 35, -44, -36, 'lounge20', 20, 0x3a2a1a, 0x23303f);
+  // (A third, "special badge" lounge stood here as a dark slab and wall across the way out of the security lanes,
+  // asking for the same 20 badges as the one above. Taken out.)
   }
 
   // ---- CHECK-IN: four islands, each with desks both sides and a bag belt down the middle ----
@@ -280,7 +318,7 @@ export function buildTerminal(o) {
     sign(group, airlines[i % airlines.length], '#' + islandCol[i].toString(16).padStart(6, '0'), '#ffffff', L * 0.7, 1.1, xm, FLOOR + 3.4, iz + 0.14, 0, { lit: true });
     sign(group, airlines[i % airlines.length], '#' + islandCol[i].toString(16).padStart(6, '0'), '#ffffff', L * 0.7, 1.1, xm, FLOOR + 3.4, iz - 0.14, Math.PI, { lit: true });
     box(0.15, 2.0, 0.15, DSTEEL, xm, FLOOR + 1.95, iz);
-    sign(group, 'BAG DROP', '#f2c12e', '#1d2738', 1.8, 0.5, x1 + 0.4, FLOOR + 1.6, iz, Math.PI / 2);
+    sign(group, 'TICKETS · BAG DROP', '#f2c12e', '#1d2738', 2.6, 0.5, x1 + 0.4, FLOOR + 1.6, iz, Math.PI / 2);   // (tickets are sold here too)
     box(0.6, 1.4, 1.2, 0x5d6470, x1 + 0.05, FLOOR + 0.7, iz);
     spots.bagdrop.push({ x: x1 + 1.6, z: iz });
     block(xm, iz, L / 2 + 0.4, 1.6, FLOOR + 1.1);
@@ -673,7 +711,7 @@ export function buildTerminal(o) {
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
-    [AX + 40.8, SX, -4.1, 4.1], [AX + 23.8, AX + 36, 35, 45.3], [AX + 24.8, AX + 35, -44, -36],          // the badge lounges
+    [AX + 23.8, AX + 33.8, 34.8, 45.2], [AX + 24.8, AX + 35.2, -44.2, -35.8],                              // the badge lounges
     [AX + 14, AX + 30, 49, 61], [AX + 34, AX + 66, 29, 51], [AX + 45, AX + 63, 42, 54], [AX + 36, AX + 57, 28.8, 31.2],   // RC track, model railroad shop
     [AX + 6.8, AX + 9.2, 49.2, 64.3], [AX + 9.6, AX + 13.6, 67.6, 71],          // sleep pods, the play area's blocks
     [SX - 9, SX, 50, 88], [SX - 9, SX, -24, -14], [SX, SX + 9, 14, 48],         // the open-fronted shops
