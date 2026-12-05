@@ -27,7 +27,7 @@ const SPEC = {}; for (const t of JET_TYPES) SPEC[t.typeName] = t.spec;
 const TAXI_X = 104, STUB_Z = 368, EXIT_Z = 330;        // the taxiway, the stubs, where the landing roll ends
 const LANE6 = 270, LANE_A = 303;                       // the pushback lanes
 const APRON_Z = 336;                                   // the apron (and the level ground) ends here
-const V_TAXI = 11, V_TURN = 7, V_DOCK = 4, V_PUSH = 5;
+const V_TAXI = 11, V_TURN = 7, V_DOCK = 4, V_PUSH = 5, V_PUSH_LONG = 6.5;
 const A_ACC = 1.8, A_DEC = 1.5, A_BRAKE = 3;
 const CLEAR = 3;                                       // metres kept between two aeroplanes' outlines
 const CLEAR_PARKED = 2, CLEAR_CLAIM = 5.5;             // from one standing at its gate; from the space another has claimed
@@ -545,7 +545,7 @@ export function createGateOps(o) {
     const g = f.g, P = g.path, id = g.hub;
     if (g.pause > 0) { g.pause -= dt; g.v = f.v = 0; pose(f); return null; }
     let stop = P.L, vt = V_TAXI;
-    if (g.kind === 'push') vt = V_PUSH;
+    if (g.kind === 'push') vt = P.L > 80 ? V_PUSH_LONG : V_PUSH;     // (the long pushes, Galveston's Terminal A: quicker, so the gate is not empty for over a minute)
     else {
       const dh = Math.abs(Math.atan2(Math.sin(P.heading(g.s + 22) - P.heading(g.s)), Math.cos(P.heading(g.s + 22) - P.heading(g.s))));
       if (dh > 0.12) vt = V_TURN;
@@ -625,7 +625,7 @@ export function createGateOps(o) {
           if (x) {
             const ok = x.phase === 'park' && x.atId === p.hub && x.gateIdx === p.g && x.swapFor === f && !locked(x) && x.waitT !== Infinity;
             if (!ok) { replan(f); continue; }
-            if (!x.swapGo && etaHold(f) <= p.xr.pushT - 6) { x.swapGo = true; if (x.waitT > 0) x.waitT = 0; }
+            if (!x.swapGo && (f.g || (f.marks && f.s >= f.marks.touch)) && etaHold(f) <= p.xr.pushT - 6) { x.swapGo = true; if (x.waitT > 0) x.waitT = 0; }   // (not before its relief is on the ground: a delay in the air must not leave the gate empty)
           } else {
             const there = occ[p.hub][p.g];
             if (there && !f.g) { replan(f); continue; }           // somebody was put on our empty gate

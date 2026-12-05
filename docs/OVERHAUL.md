@@ -2580,6 +2580,12 @@ play), and the airports should be packed with aeroplanes.
   landed, rolled out, taxied in to gate 6, put out in the terminal, the jet went home to New York). Cost of the
   ground control: gateops.update about 0.04 ms a frame with 59 airliners (a whole game step is about 12 ms on this
   machine's software graphics). `node dev/overlap-check.mjs`: nothing new (0 solids, rails, roads, airports).
+- **Main merged in again** (Le Mans car stores, display rooms, COTA paddock, phone Maps): after it, one Galveston
+  Terminal A gate stood empty 64 s once in 15 minutes (a widebody's 114 m pushback at 5 m/s, then its relief
+  followed it down the lane). Pushbacks longer than 80 m now run at 6.5 m/s (`V_PUSH_LONG`): the worst gate in the
+  same 15 minutes is 59 s, most 41 to 53 s. An arriving aeroplane's predecessor is also not sent off before the
+  arrival is on the ground. Then 45 minutes of day again: 113 departures, 111 arrivals, 119 swaps, worst gate 59 s,
+  none over a minute, no overlaps, nothing stuck or under the ground.
 - **Not tested:** frame rate on a real graphics card (the 59 airliners are 354,000 triangles in 434 meshes all
   together; far ones are culled); work mode on the baggage tug among the traffic; a real walk down a jet bridge by
   the test's 1 m walking grid (it stalls at the sloped tunnel's walls, so the test steps into the bridge cab and
