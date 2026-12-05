@@ -18,6 +18,7 @@ const RR_S = { body: 0xc9a465, trim: 0x5b3d2a, accent: 0x5b3d2a };        // Sil
 export function buildDsTowns(scene, rail, env) {
   const { heightAt, addBlocker } = env;
   const sites = [], folk = [];
+  let silvertonSpawn = null;
   const yawOf = (dx, dz) => Math.atan2(dx, dz);          // the turn that points a frame's front (+z) along (dx, dz)
   // a frame for a building w x d at (x, z) facing (dx, dz): high enough to clear the ground under all of it, on a stone footing
   const stand = (S, x, z, dx, dz, w, d, lift = 0.06) => {
@@ -193,6 +194,7 @@ export function buildDsTowns(scene, rail, env) {
     st(5, -206, 5, 6, 28);                           // the street the trains stand in
     st(-150, 14, 165, 14, 15);                       // the cross street at the end of the tracks
     st(6, 21, 6, 80, 13);                            // on up to the main street
+    { const [sx, sz] = W(6, 40); silvertonSpawn = { x: sx, z: sz }; }   // G menu "Silverton": the open street up to Greene St
     st(-150, 88, 165, 88, 17);                       // the main street
     st(-52, 21, -52, 80, 11); st(75, 21, 75, 80, 11);
     // ---- the depot, left of the tracks, with its platform ----
@@ -455,5 +457,5 @@ export function buildDsTowns(scene, rail, env) {
       scene.add(lod);
     }
   }
-  return { sites, setNight(k) { for (const s of sites) s.setNight(k); } };
+  return { sites, silvertonSpawn, setNight(k) { for (const s of sites) s.setNight(k); } };
 }
