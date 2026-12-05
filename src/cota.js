@@ -17,6 +17,7 @@ const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of t
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildCotaPark } from './cotapark.js';
+import { buildCotaPaddock } from './cotapaddock.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
@@ -181,16 +182,9 @@ export function buildCota(scene) {
     for (let t = 0; t < NT; t++) {
       const a = -480 + GPITCH / 2 + t * GPITCH, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], y0 = trackY(a), n = 101;
       const P = (da, dn, w, h, d, col, y) => { const [px, pz] = A(a + da, n + dn); parts.push({ geo: B(w, h, d), color: col, x: px, y: y0 + y, z: pz, ry: YAW }); };
-      P(0, 0, 22, 4.2, 36, c1, 2.1);
-      P(0, -11.05, 0.12, 3.0, 30, 0x9fc6e8, 1.9);
-      P(0, -1, 24, 0.4, 38, 0x2b2d31, 4.4);
-      P(0, -1, 22, 3.6, 36, c2, 6.4);
-      P(0, -12.05, 0.12, 2.4, 34, 0x9fc6e8, 6.4);
-      P(0, -1, 24.5, 0.35, 38.5, 0xe8e8e8, 8.4);
+      // (the motorhome itself, walk-in with its strategy room, is built by cotapaddock.js on this same spot)
       P(0, -15, 8, 0.1, 10, c1, 0.06);
       for (const da of [-12, 12]) { P(da, -16, 0.15, 7, 0.15, 0xdddddd, 3.5); P(da + 0.7, -16, 1.2, 2.4, 0.04, c1, 5.6); }
-      footprints.push([a, n, 19, 12]);
-      const [bx, bz] = A(a, n); addBlocker(bx, bz, YAW, 11, 18, y0 + 8.4);
     }
     { const a = 60, y0 = trackY(a);
       for (const [da, h] of [[0, 1.6], [-3, 1.1], [3, 0.7]]) { const [px, pz] = A(a + da, 76); parts.push({ geo: B(3, h, 3), color: 0xf4f4f4, x: px, y: y0 + h / 2, z: pz, ry: YAW }); addWalkable(px, pz, YAW, 1.5, 1.5, y0 + h); }
@@ -465,6 +459,9 @@ export function buildCota(scene) {
   const mapPts = [];
   for (let s = 0; s <= L; s += 80) { track.posAt(s, _a); mapPts.push([_a.x, _a.z]); }
 
+  // ---- the paddock (cotapaddock.js): its fence and pass gate, walk-in motorhomes, the Paddock Club over the garages, demos, stores ----
+  const paddock = buildCotaPaddock(group, { amenities, labels, footprints, race, mapPts, GPITCH, garage: { a0: G0, a1: G1, n0: GN0, n1: GN1 } });
+
   // ---- the big screen: the running order, the lap, the flag, the last news ----
   const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   // where a car is in a session, in a word for the screens
@@ -515,10 +512,10 @@ export function buildCota(scene) {
     trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
-    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside,
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside, paddock,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
-    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],
+    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],
     get weekend() { return weekend; }, headline,
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
