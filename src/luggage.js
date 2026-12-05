@@ -45,25 +45,36 @@ function go() {
     x = b ? b.x : bag.A.terminalFront.x;
     z = b ? b.z : bag.A.terminalFront.z;
   }
-  if (T.teleportTo) T.teleportTo(x, z);
+  T.player.spawn(x + 3, z + 3);
+}
+
+function injectButton() {
+  const bag = info();
+  const list = document.getElementById('tp-list');
+  if (!list || !bag || list.querySelector('[data-luggage]')) return;
+  const btn = document.createElement('button');
+  btn.className = 'train-card tp-item';
+  btn.dataset.luggage = '1';
+  btn.style.setProperty('--c', '#f2c12e');
+  btn.innerHTML = `<span class="swatch"></span><span class="card-text"><b>🧳 Your suitcase</b><small>${bag.text.replace(/^\ud83e\uddf3\s*/, '')}</small></span>`;
+  list.prepend(btn);
 }
 
 export function startLuggageTracker() {
   const el = bar();
-  function tick() {
+  setInterval(() => {
     const bag = info();
-    if (bag) {
-      el.textContent = bag.text;
-      el.style.display = 'block';
-    } else {
-      el.style.display = 'none';
-    }
-  }
-  setInterval(tick, 800);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'g' || e.key === 'G') {
-      const bag = info();
-      if (bag && bag.A) go();
-    }
+    if (!bag) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.textContent = bag.text + '  Press G, then Your suitcase.';
+  }, 400);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyG') setTimeout(injectButton, 40);
   });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('[data-luggage]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    go();
+  }, true);
 }

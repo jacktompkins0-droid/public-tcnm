@@ -213,6 +213,7 @@ async function startMultiplayer(session) {
     await import('./main.js');
     const luggage = await import('./luggage.js');
     luggage.startLuggageTracker();
+    import('./phone.js').then((p) => p.initPhone());   // (the Flights app: without it nobody in a room can get a ticket, and no ticket is no boarding)
   } catch (e) {
     STATUS('⚠ Could not start multiplayer: ' + (e && e.message ? e.message : e), true);
   }

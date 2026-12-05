@@ -11,7 +11,12 @@
 //       waits at least 15 game minutes for you.
 //
 // Time is GAME time (weather.js: a 24-hour day lasts 128 real minutes, so a game hour is 5 min 20 s).
-// nowAbs() counts game minutes since the session started, so a ticket survives midnight and sleep pods.
+// nowAbs() counts game minutes since the session started, so a ticket survives midnight.
+// `clock` must be the clock that always runs (weather's clockT), not the sky's hour: with the sky held at Day,
+// Sunset or Night (the Sky button) the sky's hour stands still, and boarding would never open. While the sky is
+// held (`held()` true) the clock on the screen stands still too, so times are given as "in 12 min", not "3:40 PM".
+// A sleep pod wakes you when boarding opens (napFor), instead of sleeping through your flight.
+// Tickets are not saved: closing the game drops them (a checked suitcase is handed back at bag drop).
 //
 // Routes: every pair of the five big airports, except the two mountain regionals (Aspen and Telluride) which,
 // like the real ones, have no flight to each other; plus Austin–New York. So "Aspen to Telluride" and
@@ -22,14 +27,20 @@ const EVERY = 40;            // each route leaves every 40 game minutes
 const BOARD_OPEN = 25;       // boarding opens this many game minutes before departure
 const HOLD_AHEAD = 30;       // the aeroplane is picked and held at the gate from this far ahead
 const MIN_CONNECT = 25;      // game minutes to walk between gates
+const LATE_PLANE = 8;        // an aeroplane that reaches the gate late still gives you this long to board
+const DELAY = 10;            // no aeroplane at the gate at departure time: the flight is put back by this much
 const MAX_TICKETS = 4;
 const AIRPORT_CODE = { hub_houston: 'GLS', hub_austin: 'AUS', hub_sa: 'SAT', hub_telluride: 'TEX', hub_aspen: 'ASE', ny: 'NYC' };
 const CODE = { tcnm: 'TC', jack: 'JK', lonestar: 'LS', sunliner: 'SN', silver: 'SV', bluebird: 'BB', cactus: 'CJ', mesa: 'MW', gulf: 'GS', rio: 'RG', peak: 'PX' };
 
-export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) {
+// `fits(f, hubId)`: can aeroplane f use the gates at that airport? (Galveston takes the wide types at only two of
+// its twenty gates. A wide jet sent there with you aboard found both taken and flew to another city instead, so a
+// ticket to Galveston is only ever given an aeroplane that fits there.)
+export function createTickets({ airliners, hubs, hubIds, nyPos, clock, held = () => false, fits = () => true, toast }) {
   if (!window.__tcnm_bookedFlights) window.__tcnm_bookedFlights = [];
   const tickets = () => window.__tcnm_bookedFlights;
   let abs = 0, lastT = null, acc = 0, tripN = 0;
+  let inTrip = null;           // the trip whose aeroplane you are aboard now (its later legs wait for you)
 
   const ids = [...hubIds, 'ny'];
   const city = (id) => (id === 'ny' ? 'NEW YORK' : (hubs[id] && hubs[id].city) || id);
@@ -44,14 +55,18 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
   const flightMin = (a, b) => { const p = pos(a), q = pos(b); return Math.round((300 + Math.hypot(p.x - q.x, p.z - q.z) / 120) / 320 * 60); };
 
   function nowAbs() { return abs; }
-  // the clock reading at an absolute game minute ("3:40 PM")
+  const mins = (m) => { const d = Math.max(0, Math.round(m - abs)); return d <= 0 ? 'now' : d < 60 ? `in ${d} min` : `in ${Math.floor(d / 60)} h ${d % 60} min`; };
+  // the clock reading at an absolute game minute ("3:40 PM"); "in 12 min" while the sky (and the clock on screen) is held
   function fmt(m) {
+    if (held()) return mins(m);
     const t = clock();
     const dayMin = (6 * 60 + (((t % 1) + 1) % 1) * 1440 + (m - abs)) % 1440;
     const mm = ((Math.round(dayMin) % 1440) + 1440) % 1440;
     let h = Math.floor(mm / 60); const ap = h >= 12 ? 'PM' : 'AM'; h %= 12; if (h === 0) h = 12;
     return `${h}:${String(mm % 60).padStart(2, '0')} ${ap}`;
   }
+  // for a sentence: "at 3:40 PM" or "in 12 min"
+  const at = (m) => (held() ? mins(m) : 'at ' + fmt(m));
 
   // the planes that "work" a route: gate jets based at the origin (NY routes: the NY shuttles)
   function routePlanes(a, b) {
@@ -71,7 +86,8 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
   function makeRow(a, b, dep) {
     const ri = ids.indexOf(a) * 8 + ids.indexOf(b);
     const slot = Math.round(dep / EVERY);
-    const planes = routePlanes(a, b);
+    let planes = routePlanes(a, b);
+    const fit = planes.filter((x) => fits(x, b)); if (fit.length) planes = fit;
     const f = planes.length ? planes[slot % planes.length] : null;
     if (f && f.homeGate == null && f.atId === f.homeId && f.gateIdx != null) f.homeGate = f.gateIdx;
     const g = f ? (f.homeGate ?? f.gateIdx ?? 0) : 0;
@@ -122,10 +138,14 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
     const trip = ++tripN;
     legs.forEach((r, i) => T.push(strip(r, { trip, leg: i + 1, legs: legs.length, bookedAbs: abs })));
     T.sort((p, q) => p.depAbs - q.depAbs);
-    const L = legs[0];
+    // a flight that is nearly due gets its aeroplane now, so the boarding pass shows the true gate and BOARDING
+    // straight away (it read DELAYED until the next half second, and a gate change followed the booking message)
+    const first = T.find((t) => t.trip === trip && t.leg === 1);
+    if (first.depAbs - abs <= HOLD_AHEAD) assign(first, true);
+    const L = first;
     toast(legs.length > 1
-      ? `🎫 Booked ${L.from} → ${legs[legs.length - 1].to}, 1 stop in ${legs[0].to}: ${legs.map((r) => r.no).join(' + ')}. First flight leaves ${fmt(L.depAbs)} from gate ${L.gate}.`
-      : `🎫 Booked ${L.no} ${L.from} → ${L.to}, leaves ${fmt(L.depAbs)} from gate ${L.gate}. Boarding opens ${BOARD_OPEN} min before.`, 8000);
+      ? `🎫 Booked ${L.from} → ${legs[legs.length - 1].to}, 1 stop in ${legs[0].to}: ${legs.map((r) => r.no).join(' + ')}. First flight leaves ${at(L.depAbs)} from gate ${L.gate}.`
+      : `🎫 Booked ${L.no} ${L.from} → ${L.to}, leaves ${at(L.depAbs)} from gate ${L.gate}. Boarding opens ${BOARD_OPEN} min before.`, 8000);
     return true;
   }
   function release(t, depart) {
@@ -149,10 +169,10 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
   }
 
   // pick an aeroplane for a ticket and hold it at the gate
-  function assign(t) {
+  function assign(t, quiet = false) {
     if (t.plane && t.plane.ticket === t && t.plane.phase === 'park' && t.plane.atId === t.fromId) return;
     t.plane = null;
-    const ok = (f) => f.phase === 'park' && f.atId === t.fromId && !f.pax && !f.ticket &&
+    const ok = (f) => f.phase === 'park' && f.atId === t.fromId && !f.pax && !f.ticket && fits(f, t.toId) &&
       (t.toId === 'ny' ? f.role === 'ny_to' : t.fromId === 'ny' ? f.role === 'ny_from' : (f.role === 'gate' || f.role === 'sky'));
     const cands = airliners.filter(ok);
     if (!cands.length) return;
@@ -160,9 +180,13 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
     const f = cands[0];
     f.ticket = t; t.plane = f;
     f.toId = t.toId; f.waitT = Infinity; f.rotT = 1e9;
+    if (t.depAbs - abs < LATE_PLANE) {              // it reached the gate late: you still get time to walk on
+      t.depAbs = Math.round(abs + LATE_PLANE); t.arrAbs = t.depAbs + flightMin(t.fromId, t.toId);
+      for (const o of tickets()) if (o.trip === t.trip && o.leg > t.leg && o.depAbs < t.arrAbs + 15) { o.depAbs = t.arrAbs + 15; o.arrAbs = o.depAbs + flightMin(o.fromId, o.toId); }
+    }
     if (t.fromId !== 'ny' && f.gateIdx != null && f.gateIdx !== t.gateIdx) {
       t.gateIdx = f.gateIdx; t.gate = gateLabel(t.fromId, f.gateIdx);
-      toast(`🎫 Gate change: ${t.no} to ${t.to} now leaves from gate ${t.gate}.`, 6000);
+      if (!quiet) toast(`🎫 Gate change: ${t.no} to ${t.to} now leaves from gate ${t.gate}.`, 6000);
     }
   }
 
@@ -174,8 +198,22 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
     acc += dt; if (acc < 0.5) return; acc = 0;
     for (const k of tickets().slice()) {
       if (k.boarded) continue;
+      // The second leg of a connection cannot leave while you are still on the way to it: not while the first leg
+      // is unused (if that one is missed, the whole trip is cancelled below), and not while you are in the air on it
+      // (its aeroplane is picked and held; onLand() then gives you at least 15 minutes).
+      if (k.leg > 1 && tickets().some((o) => o.trip === k.trip && o.leg < k.leg)) continue;
+      if (k.leg > 1 && inTrip === k.trip) { if (k.depAbs - abs <= HOLD_AHEAD) assign(k); continue; }
       if (abs >= k.depAbs) {
         if (k.plane && k.plane === riddenAirliner) continue;
+        if (!k.plane) {                              // no aeroplane ever reached the gate: that is a delay, not a flight you missed
+          assign(k);
+          if (!k.plane) {
+            k.depAbs = Math.round(abs + DELAY); k.arrAbs = k.depAbs + flightMin(k.fromId, k.toId); k.delayed = true;
+            for (const o of tickets()) if (o.trip === k.trip && o.leg > k.leg && o.depAbs < k.arrAbs + 15) { o.depAbs = k.arrAbs + 15; o.arrAbs = o.depAbs + flightMin(o.fromId, o.toId); }
+            toast(`✈ ${k.no} to ${k.to} is DELAYED: its aeroplane is late coming in. New time: ${at(k.depAbs)}, gate ${k.gate}.`, 8000);
+          }
+          continue;
+        }
         const later = tickets().filter((o) => o.trip === k.trip && o !== k);
         drop(k, 'missed');
         for (const o of later) drop(o, 'cancel');
@@ -192,7 +230,11 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
   // the ticket that lets you board aeroplane f now (or why not)
   function forPlane(f) {
     const k = tickets().find((x) => !x.boarded && x.plane === f);
-    if (!k) return { ok: false, why: from(f.atId)[0] ? 'wrong' : 'none', ticket: from(f.atId)[0] || null };
+    if (!k) {
+      const mine = from(f.atId)[0] || null;
+      // a ticket whose aeroplane has not been picked yet is "too early", not "the wrong aeroplane"
+      return { ok: false, why: !mine ? 'none' : !mine.plane ? 'early' : 'wrong', ticket: mine };
+    }
     if (k.depAbs - abs > BOARD_OPEN) return { ok: false, why: 'early', ticket: k };
     return { ok: true, ticket: k };
   }
@@ -201,11 +243,13 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
     if (!k) return null;
     k.boarded = true; f.ticket = null; k.plane = null;
     tickets().splice(tickets().indexOf(k), 1);
+    inTrip = k.trip;
     return k;
   }
   // you landed at arrId: the next leg of a connection, if any (kept waiting at least 15 minutes for you)
   function onLand(arrId) {
-    const k = tickets().find((x) => !x.boarded && x.fromId === arrId && x.leg > 1);
+    const trip = inTrip; inTrip = null;
+    const k = tickets().find((x) => !x.boarded && x.fromId === arrId && x.leg > 1 && (trip == null || x.trip === trip));
     if (!k) return null;
     if (k.depAbs < abs + 15) { k.depAbs = Math.round(abs + 15); k.arrAbs = k.depAbs + flightMin(k.fromId, k.toId); }
     assign(k);
@@ -230,13 +274,23 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, toast }) 
   }
   function status(k) {
     const m = k.depAbs - abs;
+    if (!k.plane && m <= BOARD_OPEN) return 'DELAYED';     // boarding should be open but the aeroplane is not at the gate yet
     if (m <= 5) return 'FINAL CALL';
     if (m <= BOARD_OPEN) return 'BOARDING';
-    return 'ON TIME';
+    return k.delayed ? 'DELAYED' : 'ON TIME';
+  }
+  // when boarding opens for ticket k
+  const boardsAbs = (k) => k.depAbs - BOARD_OPEN;
+  // A nap in a sleep pod at hubId: how many game minutes you may sleep (at most `want`) without missing a flight.
+  // With a ticket from here you are woken when boarding opens; 0 means boarding is open now, so no nap.
+  function napFor(hubId, want) {
+    const k = tickets().find((x) => !x.boarded) || null;
+    if (!k) return { minutes: want, ticket: null };
+    return { minutes: Math.max(0, Math.min(want, Math.floor(boardsAbs(k) - abs))), ticket: k };
   }
 
   return {
     update, nowAbs, fmt, timetable, connections, book, cancel, list: tickets, from, next, forPlane, onBoard, onLand,
-    gatePos, direction, status, city, ids, hasRoute, flightMin, BOARD_OPEN, MAX_TICKETS,
+    gatePos, direction, status, city, ids, hasRoute, flightMin, at, mins, boardsAbs, napFor, held, BOARD_OPEN, MAX_TICKETS,
   };
 }
