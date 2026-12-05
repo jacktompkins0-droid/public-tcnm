@@ -54,5 +54,9 @@
  {
   "match": "^lowerlevel\\.js:\\d+  x  lowerlevel\\.js:\\d+",
   "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (lower-level hall walls)"
+ },
+ {
+  "match": "^terminal\\.js:\\d+  x  terminalextras\\.js:\\d+  at .*\\(0\\.4 x ",
+  "why": "The Ferrari Lounge's back wall is built flat against the security partition on purpose."
  }
 ]
