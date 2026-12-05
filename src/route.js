@@ -780,6 +780,9 @@ export const FIELD_LEVELS = [
   // Bandera Regional: the Gold Tunnel passes 16 m under the runway. A tunnel's roof is narrower than the cutting a
   // railway digs for itself, which left a trench 8 m deep either side of the bore, right across the field.
   // tunnelUnder: beside a tunnel's covered length the land inside this box is put back level (world.js).
+  // LEGOLAND Houston (legoland.js): the park between Union Station's line and downtown, level at 2.8 m; the land rose
+  // to 7 m toward the shore across its southern half
+  { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [

@@ -128,6 +128,8 @@ person from boxes. Crowds use the merged crowd parts, not one rig each.
   `brickBlock`, `cabin`, `church`, `depot`, `platform`, `engineHouse`, `waterTank`, `freightHouse`,
   `headframe`, `stampMill`, `fence`, `ground`, `lampPost` and so on. See `src/dstowns.js` for a full
   town laid out this way.
+  `walkInStore(S, F, o)` there is a whole walk-in shop shell (false front, porch, lit plank interior, blockers);
+  `src/dsshops.js` shows how to fit one out and sell through the shared cart (`addLook` in `shop.js`).
 - **Airports:** `src/terminal.js` is the worked example of a big walk-in building: one merged mesh for the
   structure, one for glass, one for lights, low-poly merged people, and a `detail` group hidden when far away.
   The land under an airfield is levelled by `airfieldBlend` in `src/world.js`; a road can bridge the rails with
@@ -146,6 +148,16 @@ person from boxes. Crowds use the merged crowd parts, not one rig each.
      building: `addBlocker(...)`, `addWalkable(...)`, and `addInterior(...)` for walk-in rooms.
   6. Check that nothing overlaps: keep a list of footprints and test new things against it
      (`checkClear()` in `src/cota.js` is the pattern), and keep clear of rails with `railsNear(x, z, R)`.
+
+## Animals and mountain plants
+
+`src/gfx/wildlifekit.js`: `animalGeometry(kind, variant)` gives one smooth merged shape (elk, mule deer, bighorn, goat,
+black bear, moose, brown bear, caribou, Dall sheep, coyote, fox, marmot, horse, burro, eagle, hawk), drawn instanced with
+`ANIMAL_MAT`; `ANIMAL_BODY[kind]` is its blocker. `src/gfx/alpine.js`: `aspenGeometry`, `aspenGeometryLow`,
+`flowerPatchGeometry`, drawn with `TREE_MAT`. `src/dswildlife.js` and `src/dsviews.js` are the worked examples of
+scattering living things without overlaps: plan groups from a seed, build them when the player is near, and ask
+`dsMeadow`, `wayDist`, `dsWetAt` (all in `world.js`) and a blocker grid before standing anything anywhere.
+No snakes anywhere in the game (the owner's rule).
 
 ## Terrain
 

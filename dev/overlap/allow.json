@@ -36,6 +36,10 @@
   "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (a fence run and the piece that closes its gap)"
  },
  {
+  "match": "^legoland\\.js:\\d+  x  legoland\\.js:\\d+",
+  "why": "Two collision boxes of one structure, made by the same builder; nothing is drawn twice. (the entrance gate's pillars in the fence line, a wall and its end post)"
+ },
+ {
   "match": "^baggage\\.js:\\d+  x  terminal\\.js:\\d+  at .*\\(1\\.6 x 1\\.6 m",
   "why": "The hoods where check-in bags drop through the desk islands: they are meant to sit in the island ends."
  },
