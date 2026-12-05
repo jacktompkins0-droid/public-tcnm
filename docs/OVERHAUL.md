@@ -1491,3 +1491,43 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## COTA Park: karting, the COTA Wheel, the Grand Plaza and the Passport (5 Dec 2026, brief item 12)
+
+Asked for: "Add more activities and things to do at COTA. Review what is already there and expand it so the area feels
+fuller." What was there: the race weekend, fences, bridges, grandstands and tower (`cotacircuit.js`), the fan zone and its
+shop row and the paddock shops (`cota.js`, `cotafans.js`). What was empty: the whole lawn behind the main grandstand,
+460 m by 200 m. That is now COTA Park (`src/cotapark.js`, called once from `cota.js`; `at(a, n)` measure throughout).
+
+- **Grand Plaza** (a -446..24, n -63..-82): a paved walk the length of the grandstand's back, following the ground's
+  climb (`paveGeo`), with trees, lamps, benches and bins (one `InstancedMesh` each), three signposts, and a map board
+  of the park and circuit drawn the way you see it standing there. Five visitors stroll it (human rig, seeded).
+- **COTA Karting** (compound a -428..-236, n -98..-259, fenced): a 735 m outdoor kart track (closest two parts 30 m
+  apart, tightest bend 23 m), a pit building (`buildShed`) between plaza and track, a desk under a canopy. E at the desk
+  drives a kart; R races the three house karts over 3 laps; first place gives the COTA Karting Trophy and 25 coins.
+  This is `karting.js`, not a copy: it now takes a venue (`buildKartTrack(scene, V)`, `makeCenterline(worldPoints)`,
+  `V.y(x, z)` for the surface height, so a track can follow sloping ground). New Braunfels is the venue `NB` and is
+  built as before. `main.js`: `kartGame` is whichever venue you are driving (`nbKartGame`, `cotaKartGame`).
+- **COTA Wheel** at a -140, n -180: a 40 m observation wheel, 18 glass cabins, steps and a platform; E on the platform
+  rides it (about 2.5 minutes a turn). New shared builder `src/gfx/ferriswheel.js` (`buildFerrisWheel`, 45,000
+  triangles; lab: `dev/lab.html?m=wheel&v=q|front|side|cabin`). A picnic lawn and trees round it, a path from the plaza.
+- **COTA Passport**: seven stamp posts (fan zone gate, tower, tower deck at 70 m, paddock podium, plaza, karting,
+  wheel). E stamps; all seven give the COTA Passport Medal and 100 coins (`shop.js COTA_PRIZES`; kept in
+  `localStorage tcnm_cota_passport`).
+- **People to talk to** (E, same as the drivers): Maya at the kart desk, Sam at the wheel, Jo the guide at the map.
+- **Fixed in the shared kart game while testing** (both venues): the house karts were given a free lap at the start of a
+  race (their grid is behind the line and crossing it counted), so a race could not be won on a long track; tyre-wall
+  rails lay across the track instead of along it; kerbs and walls were spaced by sample count, not metres.
+- **Tested** (headless, Playwright, software renderer): no page errors; `checkClear()` empty; E prompt at the desk
+  starts the COTA game; a scripted driver did clean laps (53.3 s, never more than 2.7 m off the line) and won the race
+  (trophy callback fired with 1st); New Braunfels still starts and drives; walked into the compound fence (stopped at
+  n -97.3), into the pit building (stopped), up the wheel's steps (ended on the platform, 1.2 m up); E on the platform
+  boarded a cabin, 35 s later it was 19.9 m up, E got off beside the steps; all seven stamps through their prompts
+  gave the medal and coins and a second press says "already"; pictures of the plaza, map, signpost, kart building,
+  track, wheel, steps and four stamp posts looked at and corrected (white paving, mirrored map, a tie rod across the
+  wheel's path, signs behind columns, stamp signs facing away). `dev/test-cotarace.mjs` still passes.
+- **Not tested:** by hand; night (the lamps and wheel have no lights of their own); phones; a human-driven race; frame
+  rate on a real graphics card.
+- **Known:** the park is about 366,000 triangles (the kart tyre walls and eight human rigs are most of it); visitors
+  walk fixed routes and do not step round the player; the wheel does not stop to board, you step into whichever
+  cabin is lowest; the strollers and staff are always drawn while COTA is near.

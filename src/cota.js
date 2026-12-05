@@ -15,6 +15,7 @@ import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBak
 const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
+import { buildCotaPark } from './cotapark.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -371,6 +372,8 @@ export function buildCota(scene) {
   }
   // ---- the fan zone's row of buildings (LEGO, COTA store, sims) and the paddock's helmet and ice cream shops: cotafans.js ----
   const fans = buildCotaFans(group, { amenities, labels, footprints });
+  // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
+  const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -434,6 +437,7 @@ export function buildCota(scene) {
     'Want the shirt? The Lights Out Shop is in the fan zone, over the bridge and past the grandstand.',
   ];
   const drivers = walkers.map((w) => ({ get x() { return w.hidden ? 1e9 : w.x; }, get z() { return w.z; }, name: w.name, team: w.team, get lines() { return LINES(w); }, i: 0 }));
+  drivers.push(...park.staff);                                     // (and the people in COTA Park: same E to talk)
 
   const mapPts = [];
   for (let s = 0; s <= L; s += 80) { track.posAt(s, _a); mapPts.push([_a.x, _a.z]); }
@@ -488,7 +492,7 @@ export function buildCota(scene) {
     trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
-    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans,
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],
@@ -507,6 +511,7 @@ export function buildCota(scene) {
       placeWheels(DRIVERS.length, showAt[0], showY, showAt[1], show.rotation.y, 0, 0, 0xe8322b);
       wheelMesh.instanceMatrix.needsUpdate = true; stripeMesh.instanceMatrix.needsUpdate = true; if (stripeMesh.instanceColor) stripeMesh.instanceColor.needsUpdate = true;
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
+      park.update(dt, near);
       if (!near) return;
       // the people in the paddock; after a race the top three stand on the podium
       const pod = race.state === 'done' && race.podium ? race.podium : null;

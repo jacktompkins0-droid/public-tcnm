@@ -7462,7 +7462,16 @@ const golfGame = golfFx.createGame({
 initGolfHud(golfGame.handlers);
 
 // --- 🏁 New Braunfels Speedway: the drivable go-kart controller ----------------
-const kartGame = kartFx.createGame({ scene, player, camera, setMode, toast, keys });
+const nbKartGame = kartFx.createGame({ scene, player, camera, setMode, toast, keys });
+// COTA Karting (cotapark.js) is the same game on another track; kartGame is whichever one you are driving
+const cotaKartGame = cotaFx.park.kart.createGame({ scene, player, camera, setMode, toast, keys });
+let kartGame = nbKartGame;
+cotaFx.park.kartVenue.onFinish = (pos) => {                // win a race against the house karts: the COTA Karting Trophy
+  if (pos !== 1) return;
+  addCoins(25);
+  if (!ownsItem('cota_prize_kart')) { if (addToBackpack('cota_prize_kart', true) < 0) giveItem('cota_prize_kart', false); toast('🏆 You won at COTA Karting! The COTA Karting Trophy is in your backpack, and +25 🪙', 7000); }
+  else toast('🏆 Another win at COTA Karting! +25 🪙', 5000);
+};
 
 // --- 🚗 Drivable street cars: hop into a parked car and drive the roads --------
 const carGame = carsFx.createGame({ scene, player, camera, setMode, toast, keys });
@@ -9630,13 +9639,18 @@ function scanInteractions() {
     }
   }
 
+  // 🏁 COTA Karting (COTA Park, behind the main grandstand): the desk in front of the pit building
+  {
+    const s = cotaFx.park.kartDesk, d = Math.hypot(s.x - _pw.x, s.z - _pw.z);
+    if (d < 3.2 && d < bestD) { bestD = d; nearestAction = { label: '🏎 Press E — drive a kart at COTA Karting (R in the kart for a race)', go: () => { kartGame = cotaKartGame; kartGame.start(); } }; }
+  }
   // 🏁 New Braunfels Speedway: walk up to the reception desk to grab a kart
   {
     const s = kartFx.starter;
     const d = Math.hypot(s.x - _pw.x, s.z - _pw.z);
     if (d < 8 && d < bestD) {
       bestD = d;
-      nearestAction = { label: '🏁 Press E — drive a go-kart at New Braunfels Speedway!', go: () => kartGame.start() };
+      nearestAction = { label: '🏁 Press E — drive a go-kart at New Braunfels Speedway!', go: () => { kartGame = nbKartGame; kartGame.start(); } };
     }
   }
 
@@ -12140,7 +12154,7 @@ window.TCNM = {
   wildlifeFx, headlight, nightFx, photoMode, enterDrive,
   setHeadlightMax: (v) => { headlightMax = v; },
   golfFx, golfGame,
-  kartFx, kartGame,
+  kartFx, get kartGame() { return kartGame; }, cotaKartGame,
   carsFx, carGame,
   constructionFx, constructionGame,
   birthdayFx, summonBirthdayTrain, setBirthdayText, getBirthdayText,
