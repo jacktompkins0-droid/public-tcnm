@@ -384,7 +384,19 @@ function bigFieldParts(plan) {
   // yellow lead-in lines guiding each gate to the taxiway
   if (!plan || !plan.satellite) {
     for (const gz of GATE_Z) parts.push({ geo: B(28 * BS, 0.06, 0.5 * BS), color: YELLOW, x: 76 * BS, y: 0.27, z: gz });
+    // (gateops.js) the one-way taxi routes: arrivals come down the taxiway and turn in along each gate's line; departures
+    // are pushed back onto a lane at x 270 and taxi south on it, round by z -310 to the taxiway and the south stub.
+    // More apron at both ends for the lane, its turn, and the wings of the aeroplanes at the end gates.
+    for (const s of [-1, 1]) parts.push({ geo: B(228, 0.5, 100), color: CONCRETE, x: 226, y: -0.012, z: s * 290 });
+    for (const gz of GATE_Z) parts.push({ geo: B(144, 0.06, 0.6), color: YELLOW, x: 176, y: 0.27, z: gz });          // the lead-in lines, on to the taxiway
+    parts.push({ geo: B(0.6, 0.06, 620), color: YELLOW, x: 270, y: 0.27, z: 0 });                                    // the lane
+    parts.push({ geo: B(166, 0.06, 0.6), color: YELLOW, x: 187, y: 0.27, z: -310 });
   } else {
+    // (gateops.js) the north cross taxiway (z 368) from the far stub to Terminal A's lane, and the lane's north end
+    parts.push({ geo: B(152, 0.5, 34), color: CONCRETE2, x: 164, y: -0.006, z: 368 });
+    parts.push({ geo: B(86, 0.5, 86), color: CONCRETE, x: 283, y: -0.012, z: 343 });
+    parts.push({ geo: B(196, 0.06, 0.6), color: YELLOW, x: 190, y: 0.27, z: 368 });
+    parts.push({ geo: B(0.6, 0.06, 114), color: YELLOW, x: LANE_X, y: 0.27, z: 273 });
     // more apron (to the south end, where the lane turns, and north for the big jet at the end of Concourse B)
     parts.push({ geo: B(78 * BS, 0.5, 100), color: CONCRETE, x: 67 * BS, y: -0.012, z: -289 });
     parts.push({ geo: B(78 * BS, 0.5, 62), color: CONCRETE, x: 67 * BS, y: -0.012, z: 270 });
@@ -462,6 +474,9 @@ export function buildPublicAirports(scene, hubs) {
     addWalkable(txx, txz, yaw, 6.5 * BS, 105 * BS, gy + 0.26);
     const [apx, apz] = W(67 * BS, 0);
     addWalkable(apx, apz, yaw, 39 * BS, 60 * BS, gy + 0.26);
+    // (the taxi pavement gateops.js needs: bigFieldParts)
+    if (!gatePlan(hub).satellite) for (const s of [-1, 1]) { const [ex, ez] = W(226, s * 290); addWalkable(ex, ez, yaw, 114, 50, gy + 0.25); }
+    else { const [ax, az] = W(164, 368); addWalkable(ax, az, yaw, 76, 17, gy + 0.25); const [bx, bz] = W(283, 343); addWalkable(bx, bz, yaw, 43, 43, gy + 0.25); }
     const [tfx0, tfz0] = W(FX, 0);
     addWalkable(tfx0, tfz0, yaw, (BX - AX) / 2 + 1, ZL, gy + 0.3);   // terminal interior
     addBlocker(tbx, tbz, yaw, 4.6, 4.6, gy + 42);                    // the tower
@@ -747,11 +762,16 @@ export function buildPublicAirports(scene, hubs) {
 
   // build a fresh public airliner (cycles body types + airline liveries)
   let made = 0;
+  const airlinerModels = {};
   function makeAirliner(idx, typeIdx) {
     const i = idx == null ? made++ : idx;
     const liv = LIVERIES[i % LIVERIES.length];
     const type = AIRLINER_TYPES[(typeIdx ?? i) % AIRLINER_TYPES.length];
-    const group = type.make(liv);
+    // One model for each airline's type: a second aeroplane of the same kind shares the first one's geometry and
+    // materials (the airports now have about sixty aeroplanes between them: gateops.js).
+    const key = liv.id + ':' + type.typeName;
+    const tpl = airlinerModels[key] || (airlinerModels[key] = type.make(liv));
+    const group = tpl.clone(true);                    // (the model itself is never shown: lights are added to each copy)
     attachPlaneLights(group);
     group.userData.planeName = `${liv.name} ${type.typeName}`;
     group.userData.airline = liv.id;

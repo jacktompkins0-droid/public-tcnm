@@ -1491,3 +1491,39 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026) — STOPPED PART-WAY, see "Not tested"
+
+The owner's rule: by day no gate at the big airports stands empty for more than one minute (read as one real minute of
+play), and the airports should be packed with aeroplanes.
+
+- **Built** (`src/gateops.js`, wired into the airliner loop in `src/main.js`):
+  - Every gate starts with an aeroplane and 14 more are in the air (59 airliners, was 24). Aeroplanes of one airline
+    and type share one model (`makeAirliner` in `bigairports.js` clones it), so the extra 35 add little memory.
+  - An aeroplane no longer leaves its gate on a timer. It leaves when the one that will take its gate has landed and
+    is about a pushback away (a "swap"); the arrival's gate is chosen on its approach (an empty gate, else the
+    aeroplane that has stood longest and has had its minimum time). With no gate to go to, an arrival circles.
+    A ticket's aeroplane, the one you are aboard and the New York jets are never sent away.
+  - One-way taxi routes at all five airports: land, roll the whole runway, leave by the far stub, back down the
+    taxiway, turn into the gate; departures are pushed back tail-first onto a lane (x 270 at the six-gate airports,
+    x 303 for Galveston's Terminal A, the taxiway for Concourse B), taxi to the near stub, hold short, line up, go.
+    A departure may line up behind an aeroplane that has landed and is well down the runway.
+  - Ground control: every moving aeroplane tests its own outline (fuselage, three capsules a wing, tailplane) along
+    its path against the others and stops 3 m short; a pushback reserves its whole sweep; crossings where routes meet
+    take one aeroplane at a time.
+  - New pavement for the routes: 100 m more apron at each end of the six-gate airports; at Galveston a north cross
+    taxiway (z 368) and the north end of Terminal A's lane. No second runway was needed.
+  - `tickets.js`: a ticket prefers an aeroplane that is not about to give up its gate.
+- **Tested** (headless, `dev/airport/gatebusy-harness.mjs` + `gatebusy-measure.js`, 15 real minutes of play at all five
+  airports with the sky held at day): no page errors; 36 departures and 32 arrivals; the longest any gate stood empty
+  was 57 s (44 to 57 s, by gate); no two airliners' outlines closer than 1 m on the ground (measured from the meshes,
+  not from gateops' own outlines); none stuck for 90 s; none under the ground. Before the change the same test found
+  most gates empty and overlaps of up to 7 m.
+- **Not tested** (the work was stopped at the owner's request before these were done): any picture of it (the new
+  pavement, the pushbacks, the taxi lines have NOT been looked at); a run longer than 15 minutes; night; booking a
+  ticket, boarding through the jet bridge, flying and walking off (the code paths were kept, but not run); work mode
+  and the baggage tugs with the new traffic; the baggage and fuel trucks another thread is adding; the New York jets,
+  which still taxi the old straight way; frame rate with 59 airliners on a real graphics card.
+- **Known:** nine arrivals circled once at the start of the test waiting for a gate; pushback runs at 5 m/s (fast, to
+  keep the swap under a minute); night runs the same traffic as day (gates stay full); Galveston's 20 gates turn over
+  slowly because one runway serves them; the jet bridge does not move away for the pushback.
