@@ -18,6 +18,7 @@ import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
+import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
@@ -121,18 +122,20 @@ export function buildCota(scene) {
     const parts = [], yb = trackY(-240);
     const put = (a, n, geo, col, y) => { const [x, z] = A(a, n); parts.push({ geo, color: col, x, y: trackY(a) + y, z, ry: YAW }); };
     const len = G1 - G0, mid = (G0 + G1) / 2, nm = (GN0 + GN1) / 2;
-    put(mid, nm, B(GN1 - GN0, 0.3, len), 0x8a8d93, 0.0);                        // floor (level with the pit lane: the cars drive in)
-    put(mid, GN1, B(0.4, 11, len), 0xd5d8dc, 5.5);                               // back wall
+    // floor, level with the pit lane so the cars drive in: one slab per garage at that garage's own height (the
+    // straight climbs 0.8 m along the building; one slab for the lot stood half a metre proud at the west end)
+    for (let t = 0; t < NT; t++) { const a = G0 + t * GPITCH + GPITCH / 2; put(a, nm, B(GN1 - GN0, 0.3, GPITCH), 0x8a8d93, 0.0); }
+    // back wall, with two doorways into every garage from the paddock street (cotagarages.js builds what is inside)
+    { const doors = []; for (let t = 0; t < NT; t++) for (const k of GARAGE_DOORS) doors.push(G0 + t * GPITCH + GPITCH / 2 + k);
+      let a = G0; for (const d of [...doors, G1 + GARAGE_DOOR_W / 2]) { const e = d - GARAGE_DOOR_W / 2; if (e > a) { put((a + e) / 2, GN1, B(0.4, 11, e - a), 0xd5d8dc, 5.5); const [x, z] = A((a + e) / 2, GN1); addBlocker(x, z, YAW, 0.4, (e - a) / 2, yb + 11); }
+        if (d <= G1) put(d, GN1, B(0.4, 11 - GARAGE_DOOR_H, GARAGE_DOOR_W), 0xd5d8dc, GARAGE_DOOR_H + (11 - GARAGE_DOOR_H) / 2); a = d + GARAGE_DOOR_W / 2; } }
     for (const a of [G0, G1]) put(a, nm, B(GN1 - GN0, 11, 0.4), 0xd5d8dc, 5.5);
     put(mid, nm, B(GN1 - GN0 + 1.5, 0.5, len + 1), 0xc4c7cc, 5.4);              // between the floors
     put(mid, nm - 1.5, B(GN1 - GN0 + 5, 0.6, len + 4), 0x2b2d31, 11.2);         // roof
     for (let t = 0; t < NT; t++) {
       const a0 = G0 + t * GPITCH, H2 = GPITCH / 2, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1];
       put(a0 + 0.2, nm, B(GN1 - GN0, 5.4, 0.4), 0xd5d8dc, 2.7);
-      put(a0 + H2, GN1 - 0.4, B(0.2, 4.4, GPITCH - 2), c1, 2.6);
-      put(a0 + H2, GN1 - 0.6, B(0.2, 0.5, GPITCH - 2), c2, 4.5);
-      for (const k of [-15, 0, 15]) put(a0 + H2 + k, GN1 - 1.4, B(1.4, 2.0, 5), 0x55585e, 1.0);
-      for (const k of [-7, 7]) { put(a0 + H2 + k, GN1 + 0.25, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); put(a0 + H2 + k, GN1 - 0.55, B(0.1, 2.5, 1.7), 0x3a3d42, 1.25); }
+      if (t > 0) { const [x, z] = A(a0 + 0.2, nm); addBlocker(x, z, YAW, (GN1 - GN0) / 2 - 0.2, 0.25, trackY(a0) + 5.4); }   // (the wall between two garages)
       put(a0 + H2, GN0 - 0.2, B(0.3, 0.9, GPITCH - 0.8), c1, 4.9);
       put(a0 + H2, GN0 + 0.2, B(0.15, 2.6, GPITCH - 1), 0x9fc6e8, 8.2);
       put(a0 + H2, GN0 - 0.1, B(0.2, 0.25, GPITCH - 0.8), c2, 6.9);
@@ -144,7 +147,6 @@ export function buildCota(scene) {
       group.add(signMesh(30, 0.8, wordsTex(TEAMS[t].name.toUpperCase() + ' · ' + TEAMS[t].car, hex(TEAMS[t].c[0]), light ? '#111' : '#fff', 1024, 64, 'bold 46px "Segoe UI", Verdana, sans-serif'), x, trackY(a) + 4.9, z, YAW - Math.PI / 2));
     }
     { const [x, z] = A(-240, GN0 - 1.6); group.add(signMesh(60, 3.4, wordsTex('CIRCUIT OF THE AMERICAS', '#c8102e', '#ffffff', 1024, 60, 'bold 44px "Segoe UI", Verdana, sans-serif'), x, yb + 13.2, z, YAW - Math.PI / 2)); }
-    { const [x, z] = A(mid, GN1); addBlocker(x, z, YAW, 0.4, len / 2, yb + 11); }
     for (const a of [G0, G1]) { const [x, z] = A(a, nm); addBlocker(x, z, YAW, (GN1 - GN0) / 2, 0.3, yb + 11); }
     footprints.push([mid, nm, len / 2, (GN1 - GN0) / 2]);
   }
@@ -178,7 +180,7 @@ export function buildCota(scene) {
   // ---- the paddock behind the garages: a wide street, the motorhomes, flags, the podium ----
   {
     const parts = [];
-    { const [x, z] = A(-230, 76); parts.push({ geo: B(24, 0.06, 560), color: 0xb9bbbf, x, y: trackY(-230) + 0.03, z, ry: YAW }); }
+    // (the street's paving follows the straight's climb: cotagarages.js lays it, slabs and joints and all)
     for (let t = 0; t < NT; t++) {
       const a = -480 + GPITCH / 2 + t * GPITCH, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], y0 = trackY(a), n = 101;
       const P = (da, dn, w, h, d, col, y) => { const [px, pz] = A(a + da, n + dn); parts.push({ geo: B(w, h, d), color: col, x: px, y: y0 + y, z: pz, ry: YAW }); };
@@ -440,9 +442,10 @@ export function buildCota(scene) {
     rig.root.scale.setScalar(0.65 + (i % 5) * 0.012);     // real-life size
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     // motorhome door -> the paddock street -> the garage's back door -> beside the car in the garage, and back
-    // (the car stands in its bay at centre +/- 9, n 50 to 56; the driver waits clear of it, at +/- 4.5, n 59)
+    // (the car stands in its bay at centre +/- 9, n 50 to 56; the driver waits clear of it, at +/- 4.5, n 57.1, between its nose
+    // and the glass of the engineers' room; in and out through the garage's back door and the doorway in the glass)
     const mid = -480 + GPITCH / 2 + t * GPITCH, sd = i % 2 ? 1 : -1, door = mid + sd * 7;
-    const route = [[mid + sd * 5, 88.5], [mid + sd * 5 + (rngW() - 0.5) * 16, 76], [door, 67], [mid + sd * 4.5, 59], [door, 67], [mid - (rngW() - 0.5) * 24, 72]];
+    const route = [[mid + sd * 5, 88.5], [mid + sd * 5 + (rngW() - 0.5) * 16, 76], [door, 67], [door, 61.2], [mid + sd * 4.5, 57.1], [door, 61.2], [door, 67], [mid - (rngW() - 0.5) * 24, 72]];
     const w = { car: c, rig, g, route, k: Math.floor(rngW() * route.length), wait: rngW() * 8, x: 0, z: 0, yaw: 0, name: c.name, team: c.team };
     [w.x, w.z] = A(...route[w.k]);
     walkers.push(w);
@@ -546,7 +549,7 @@ export function buildCota(scene) {
         // and only while the drivers are at the circuit: nights (and breakfast) are at the Four Seasons in Austin
         const away = weekend && weekend.drivers !== 'circuit';
         if (k3 < 0 && (away || !(w.car.gar && w.car.gar.mode === 'parked'))) { if (!w.hidden) { w.hidden = true; w.g.visible = false; } continue; }
-        if (w.hidden) { w.hidden = false; w.g.visible = true; w.k = 3; [w.x, w.z] = A(...w.route[3]); w.wait = 4 + rngW() * 6; }
+        if (w.hidden) { w.hidden = false; w.g.visible = true; w.k = 4; [w.x, w.z] = A(...w.route[4]); w.wait = 4 + rngW() * 6; }
         if (k3 >= 0) { [tx, tz] = A(60 + [0, -3, 3][k3], 76); ty = trackY(60) + [1.6, 1.1, 0.7][k3]; }
         else [tx, tz] = A(...w.route[w.k]);
         const dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz);
