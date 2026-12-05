@@ -14,6 +14,7 @@ import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -227,6 +228,19 @@ export function buildMansion(scene) {
     // air-hockey / pool table in the lounge
     M([{ geo: BX(3.4, 0.9, 1.9), color: 0x166a3a, x: CX - 14, y: FY + 0.55, z: CZ - 6 },
        { geo: BX(3.6, 0.25, 2.1), color: DECK_D, x: CX - 14, y: FY + 1.05, z: CZ - 6 }]);
+  }
+
+  // ---- DISPLAY SHELVES (displayroom.js) on the great-room face of the theater's west wall ----
+  // E at the stand puts everything you have bought on show here; between the vault (x <= CX+5.2) and the theater door.
+  {
+    const parts = [], glow = [], sx = CX + 8.81, sz = CZ - 18.4, sw = 12.4;
+    const slots = shelfUnit(parts, glow, { x: sx, z: sz, y: FY, yaw: -Math.PI / 2, width: sw, rows: [0.32, 0.82, 1.32, 1.82, 2.32], height: 2.9,
+      colors: { frame: RED, shelf: WHITE, back: 0xe9e6df, glow: 0xdff4ff } });
+    addBlocker(sx - 0.24, sz, 0, 0.21, sw / 2, FY + 2.9);
+    const kiosk = { x: CX + 6.6, z: CZ - 13.6, y: FY, yaw: -Math.PI / 2 };
+    kioskParts(parts, glow, kiosk); addBlocker(kiosk.x, kiosk.z, 0, 0.3, 0.4, FY + 1.1);
+    M(parts); G(glow);
+    addDisplayRoom({ id: 'sky_mansion', name: 'the Sky Mansion', slots: fillOrder(slots, null, [2, 1, 3, 0, 4]), kiosk, center: { x: sx - 2, z: sz }, radius: 10 });
   }
 
   // ---- LOUNGE by the front windows ----

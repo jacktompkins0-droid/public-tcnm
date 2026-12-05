@@ -108,7 +108,16 @@ export const ROADCAR_TYPES = {
     win: [[-0.42, 1.0]], screenF: [0.2, 1.15], screenR: [-1.7, -0.55], doors: [-0.4, 0.98], mirror: 0.92,
     front: plainEnd, rear: plainEnd, kit: 'super', flush: true, rows: 1, seat: { x: 0.38, y: 0.34, z: 0.25 },
   },
-  // Tesla Model 3: a smooth fastback with no grille and a glass roof
+  // a Le Mans Hypercar (Ferrari 499P, Toyota GR010, Porsche 963 size): 5.0 m long, 2.0 m wide, about 1.07 m high, a
+  // narrow cockpit bubble, long tail deck, shark fin, full-width rear wing, no plates (kitHypercar)
+  hypercar: {
+    L: 5.0, W: 2.0, H: 1.07, clear: 0.08, belt: 0.66, wr: 0.36, ww: 0.3, wws: [0.29, 0.34], tumble: 0.66, crown: 0.02, axles: [1.55, -1.6], wheel: 'sport',
+    taperF: 0.3, endF: 0.7, bowF: 0.12, liftF: 0.0, taperR: 0.04, bowR: 0.02, liftR: 0.12, hips: [-1.55, 0.02, 0.8], waist: [0.1, 0.06, 0.8],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.5, 0.92], [-1.7, 0.95], [-0.55, 1.07], [0.15, 1.06], [0.9, 0.72], [1.7, 0.6], [2.5, 0.36]],
+    win: [[-0.35, 0.8]], screenF: [0.15, 0.95], screenR: [-1.6, -0.55], doors: [-0.45, 0.85], mirror: 0.98,
+    front: plainEnd, rear: plainEnd, kit: 'hypercar', flush: true, rows: 1, seat: { x: 0.3, y: 0.3, z: 0.2 },
+  },
   electric: {
     L: 4.72, W: 1.85, H: 1.44, axles: [1.44, -1.435], wheel: 'aero', taperF: 0.19, wr: 0.335,
     top: [[-2.36, 0.95], [-2.0, 1.04], [-0.75, 1.42], [0.2, 1.44], [1.05, 1.0], [2.0, 0.86], [2.36, 0.7]],
@@ -685,6 +694,27 @@ function kitCoupe(K) {
   K.side('paint', acc, -1.0, 1.2, S.clear + 0.16, S.clear + 0.22, 0.009, 1);
   if (!K.lod) { K.text('GT350', 0.1, S.clear + 0.19, 0.045, P.paint, 'paint', 0.012); K.side('trim', GRILLE, 1.56, 1.9, 0.6, 0.66, 0.008, 1); }
 }
+// a Le Mans Hypercar: thin lamp slits in a low nose, a carbon splitter, a shark fin on the spine, a full-width wing on two
+// pylons with end plates, a light bar across the tail, the race number in a white panel on each door (P.number)
+function kitHypercar(K) {
+  const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214;
+  for (const s of [1, -1]) F.strip('trim', HEAD, s > 0 ? 0.5 * w : -0.9 * w, s > 0 ? 0.9 * w : -0.5 * w, [fy(0.62), fy(0.72)], undefined, 0.01);
+  F.strip('trim', GRILLE, -0.42 * w, 0.42 * w, [fy(0.12), fy(0.42)], undefined, 0.006);
+  t.box(S.W - 0.06, 0.025, 0.3, CARB, 0, 0.1, S.z1 - 0.08);                                               // the splitter
+  for (const s of [1, -1]) topStrip(S, sk, 'trim', 0x050506, s > 0 ? 0.42 : -0.78, s > 0 ? 0.78 : -0.42, 1.05, 1.5, 0.008);   // the vents over the front wheels
+  p.box(0.03, 0.15, 1.5, P.accent ?? P.paint, 0, topY(S, -1.3) + 0.06, -1.3);                     // the shark fin, from the air box back to the wing
+  const zW = S.z0 + 0.22, yW = topY(S, S.z0 + 0.3) + 0.2;
+  t.box(S.W - 0.1, 0.035, 0.34, CARB, 0, yW, zW, 0.12); p.box(S.W - 0.12, 0.012, 0.1, P.accent ?? P.paint, 0, yW + 0.022, zW + 0.12, 0.12);   // the wing and its painted lip
+  for (const s of [1, -1]) { t.box(0.02, 0.3, 0.46, CARB, s * (S.W / 2 - 0.04), yW - 0.08, zW); t.box(0.03, 0.2, 0.1, CARB, s * 0.22, yW - 0.12, zW + 0.04); }
+  R.strip('trim', TAIL, -0.92 * v, 0.92 * v, [ry(0.78), ry(0.84)], undefined, 0.01);
+  R.strip('trim', CARB, -0.86 * v, 0.86 * v, [ry(0.0), ry(0.3)], undefined, 0.006);
+  for (let x = -0.6; x <= 0.61; x += 0.3) t.box(0.02, 0.1, 0.3, CARB, x, 0.15, S.z0 + 0.2);                 // diffuser fins
+  if (P.number != null) {                                                                          // (in the light version too: the shop models are light)
+    const zc = -0.85, yc = 0.4;                                                                    // (behind the door, clear of a door stripe)
+    sideStrip(S, sk, 'trim', WHITE, zc - 0.25, zc + 0.25, yc - 0.15, yc + 0.15, 0.009, 1);
+    K.text(String(P.number), zc, yc, 0.17, 0x0c0d0f, 'trim', 0.014);
+  }
+}
 // Ferrari F8 Tributo: a low nose with two big intakes and an S-duct, lamps along the wing tops, four round tail lamps
 function kitSuper(K) {
   const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214, YEL = 0xf2c300;
@@ -910,7 +940,7 @@ function kitBus(K) {
   R.plate(0, 1.72, K.plate);
   R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text('16', 0, 2.62, 0.15, AMBER, 0.014);
 }
-const KITS = { cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
+const KITS = { hypercar: kitHypercar, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
 
 // ---- putting it together, with a cache ----
 const _parts = new Map();
@@ -922,11 +952,11 @@ function specOf(type) {
 // { paint, trim, wheelsGeo } for a type in a colour. tint: the paint is left white (to be coloured per instance)
 // cabin: clear glass in its own mesh, a lined shell and the inside (seats, dashboard, wheel)
 function partsOf(type, color, accent, opts = {}) {
-  const key = [type, opts.tint ? 'tint' : color, accent ?? '', opts.wheels ? 'w' : '', opts.box ?? '', opts.roof ?? '', opts.lod ? 'lod' : '', opts.hollow ? 'h' : '', opts.cabin ? 'c' : '', opts.stripe ?? ''].join('|');
+  const key = [type, opts.tint ? 'tint' : color, accent ?? '', opts.wheels ? 'w' : '', opts.box ?? '', opts.roof ?? '', opts.lod ? 'lod' : '', opts.hollow ? 'h' : '', opts.cabin ? 'c' : '', opts.stripe ?? '', opts.number ?? ''].join('|');
   if (_parts.has(key)) return _parts.get(key);
   const S = specOf(type), sk = new Skin(opts.hollow || opts.cabin);
   sk.cabin = !!opts.cabin;
-  const P = { paint: opts.tint ? 0xffffff : color, accent: opts.tint ? null : accent, roof: opts.roof, box: opts.box, stripe: opts.stripe };
+  const P = { paint: opts.tint ? 0xffffff : color, accent: opts.tint ? null : accent, roof: opts.roof, box: opts.box, stripe: opts.stripe, number: opts.number };
   shell(S, P, sk, opts.lod);
   details(S, P, sk, !!opts.lod);
   const spots = wheelSpots(S);
@@ -940,9 +970,9 @@ export function roadCarGeometry(type, color, opts = {}) { return partsOf(type, c
 
 // stripe: a band of that colour along the doors; hollow: clear glass and a shell seen from inside (add your own seats).
 // A car built whole (not lod, not hollow) has clear glass and its inside: seats, dashboard, steering wheel.
-export function buildRoadCar({ type = 'sedan', color = 0x8a8f96, accent = null, static: fixed = false, roof, box, lod = false, hollow = false, stripe, cabin } = {}) {
+export function buildRoadCar({ type = 'sedan', color = 0x8a8f96, accent = null, static: fixed = false, roof, box, lod = false, hollow = false, stripe, cabin, number } = {}) {
   const withCabin = cabin ?? (!lod && !hollow);
-  const g = new THREE.Group(), parts = partsOf(type, color, accent, { wheels: fixed, roof, box, lod, hollow, stripe, cabin: withCabin });
+  const g = new THREE.Group(), parts = partsOf(type, color, accent, { wheels: fixed, roof, box, lod, hollow, stripe, cabin: withCabin, number });
   const paint = new THREE.Mesh(parts.paint, hollow ? PAINT_2S : ROADCAR_PAINT), trim = new THREE.Mesh(parts.trim, hollow ? TRIM_2S : ROADCAR_TRIM);
   paint.castShadow = trim.castShadow = true;
   g.add(paint, trim);
