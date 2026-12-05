@@ -5,14 +5,13 @@
 // Traffic keeps to the right: each loop is one lane, 1.7 m from the middle of an ordinary street, and never
 // crosses a boulevard's planted middle (where the subway ramp is). Cars park at the kerb of the 10 m streets.
 import * as THREE from 'three';
-import { CityBatch } from './gfx/city.js';
+import { DistrictBatch } from './nybatch.js';
 import { addLamp } from './gfx/nightlights.js';
-import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
+import { roadCarFleet, buildRoadCar, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { broadleafGeometry, broadleafGeometryLow, treeField } from './gfx/trees.js';
 import { npcBodyGeo, npcArmGeo, CHAR_MAT } from './gfx/human.js';
 import { TrackTable } from './track.js';
 import { addBlocker } from './world.js';
-import { buildCarModel } from './cars.js';
 import { mulberry32, PART_MAT, wrap } from './util.js';
 import { NY, GY, ROAD_Y, WALK_Y, EW, NS, SIDEWALK, crossings, onLand } from './nyplan.js';
 
@@ -74,17 +73,44 @@ export function planNyStreets() {
 }
 
 const _pos = new THREE.Vector3(), _tan = new THREE.Vector3();
+// ---- far things are not drawn --------------------------------------------------------------------
+// People and cars at the kerb are detailed (a person is some 10,000 triangles, a car 5,000), and one mesh
+// holding all of them was drawn whole, and again for each shadow map, wherever you stood: about two
+// million triangles a frame. They now stand in districts. A district further from the player than its range is switched
+// off, and one behind the camera is left out by the renderer's own test.
+const DISTRICTS = [];
+const districtOf = (x, z, size) => Math.floor((x + 400) / size) + ':' + Math.floor((z + 400) / size);
+function district(objs, pts, range) {                         // pts: [x, z] in world metres
+  let cx = 0, cz = 0, r = 0;
+  for (const [x, z] of pts) { cx += x; cz += z; }
+  cx /= pts.length; cz /= pts.length;
+  for (const [x, z] of pts) r = Math.max(r, Math.hypot(x - cx, z - cz));
+  DISTRICTS.push({ objs, x: cx, z: cz, r, range, shown: true });
+}
+function showDistricts(eye) {
+  for (const D of DISTRICTS) {
+    const d = eye ? Math.hypot(eye.x - D.x, eye.z - D.z) - D.r : 0;
+    const show = d < (D.shown ? D.range * 1.08 : D.range);    // comes back a little later than it went: no flicker
+    if (show !== D.shown) { D.shown = show; for (const o of D.objs) o.visible = show; }
+  }
+}
+
 export function drawNyStreets(root, plan, extra = {}) {
+  DISTRICTS.length = 0;
   try { streetLife(root, extra); } catch (e) { console.error('New York: street life', e); }
   const rng = mulberry32(77031);
   // ---- cars standing at the kerb: one instanced fleet per body type ----
-  const byType = { sedan: [], suv: [], electric: [], coupe: [], taxi: [], pickup: [], van: [] };
-  const types = Object.keys(byType);
+  const types = ['sedan', 'suv', 'electric', 'coupe', 'taxi', 'pickup', 'van'];
+  const fleets = new Map();                                    // district + type -> the cars
   for (const [x, z, yaw] of plan.parked) {
-    const t = types[Math.floor(rng() * rng() * types.length)];
-    byType[t].push({ x: NY.x + x, y: ROAD_Y, z: NY.z + z, yaw: yaw + (rng() - 0.5) * 0.05, color: ROADCAR_COLORS[Math.floor(rng() * ROADCAR_COLORS.length)] });
+    const t = types[Math.floor(rng() * rng() * types.length)], k = districtOf(x, z, 90) + '|' + t;
+    if (!fleets.has(k)) fleets.set(k, []);
+    fleets.get(k).push({ x: NY.x + x, y: ROAD_Y, z: NY.z + z, yaw: yaw + (rng() - 0.5) * 0.05, color: ROADCAR_COLORS[Math.floor(rng() * ROADCAR_COLORS.length)] });
   }
-  for (const t of types) if (byType[t].length) { try { const f = roadCarFleet(t, byType[t]); f.name = 'ny-parked-' + t; root.add(f); } catch (e) { console.warn('ny parked cars', t, e.message); } }
+  for (const [k, list] of fleets) {
+    const t = k.split('|')[1];
+    try { const f = roadCarFleet(t, list); f.name = 'ny-parked-' + t; root.add(f); district([f], list.map((o) => [o.x, o.z]), 170); } catch (e) { console.warn('ny parked cars', t, e.message); }
+  }
   for (const [x, z, yaw] of plan.parked) addBlocker(NY.x + x, NY.z + z, yaw, 0.95, 2.3, ROAD_Y + 1.4, GY - 0.5);
 
   // ---- traffic: yellow cabs mostly ----
@@ -92,13 +118,16 @@ export function drawNyStreets(root, plan, extra = {}) {
     const vehicles = [];
     for (let i = 0; i < LOOPS[k].n; i++) {
       const cab = rng() < 0.7;
-      const mesh = buildCarModel(cab ? 'taxi' : 'sedan', cab ? 0xf2c41a : ROADCAR_COLORS[Math.floor(rng() * ROADCAR_COLORS.length)]);
+      // (the lighter car, as at the kerb: the full one is 26,000 triangles and there are sixteen of these)
+      const mesh = buildRoadCar({ type: cab ? 'taxi' : 'sedan', color: cab ? 0xf2c41a : ROADCAR_COLORS[Math.floor(rng() * ROADCAR_COLORS.length)], static: true, lod: true });
+      mesh.name = 'ny-traffic';
       root.add(mesh);
       vehicles.push({ mesh, s: ((i + rng() * 0.5) / LOOPS[k].n) * table.L, v: 8, baseSpeed: 8.5 + rng() * 2.5 });
     }
     return { table, vehicles };
   });
-  const update = (dt) => {
+  const update = (dt, eye) => {
+    showDistricts(eye);
     for (const road of traffic) {
       const L = road.table.L, vs = road.vehicles;
       for (const v of vs) {
@@ -142,7 +171,7 @@ const SPECS = [
 
 function streetLife(root, { lines = [], holes = [], people = [] }) {
   const rng = mulberry32(51823);
-  const B = new CityBatch();
+  const B = new DistrictBatch();                             // by district, so what is behind you is not drawn
   const X = crossings();
   const box = (kind, w, h, d, x, y, z, color) => B.box(kind, w, h, d, wx(x), y, wz(z), { color });
   const rod = (kind, x, z, y0, y1, r, color, geo = ROUND) => B.geo(kind, geo, wx(x), y0, wz(z), { sx: r, sy: y1 - y0, sz: r, color });
@@ -281,23 +310,36 @@ function streetLife(root, { lines = [], holes = [], people = [] }) {
   }
 
   // ---- people: on the sidewalks, in Times Square, in the park, and wherever the landmarks put them ----
+  // (each is some 10,000 triangles, so there are about eighty, not hundreds)
   const spots = people.map(([x, y, z, yaw]) => [x, y, z, yaw]);
-  for (const r of runs) for (let d = r.a0 + 5 + rng() * 14; d < r.a1; d += 16 + rng() * 22) {
+  for (const r of runs) for (let d = r.a0 + 5 + rng() * 20; d < r.a1; d += 62 + rng() * 60) {
     const [x, z] = at(r, d, 0.9 + rng() * 1.5);
     if (ok(x, z, 0.8) && onLand(x + 2, z) && onLand(x - 2, z)) spots.push([x, WALK_Y, z, rng() < 0.6 ? (r.ax === 'x' ? Math.PI / 2 : 0) + (rng() < 0.5 ? Math.PI : 0) + (rng() - 0.5) * 0.5 : rng() * 6.28]);
   }
-  for (let i = 0; i < 16; i++) spots.push([-29 + rng() * 58, WALK_Y, 34 + rng() * 54, rng() * 6.28]);
-  for (let i = 0; i < 9; i++) spots.push([-60 + rng() * 120, WALK_Y - 0.03, -78 + rng() * 58, rng() * 6.28]);
+  for (let i = 0; i < 9; i++) spots.push([-29 + rng() * 58, WALK_Y, 34 + rng() * 54, rng() * 6.28]);
+  for (let i = 0; i < 5; i++) spots.push([-60 + rng() * 120, WALK_Y - 0.03, -78 + rng() * 58, rng() * 6.28]);
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p3 = new THREE.Vector3(), s3 = new THREE.Vector3();
-  SPECS.forEach((spec, vi) => {
-    const mine = spots.filter((_, i) => i % SPECS.length === vi);
-    if (!mine.length) return;
-    const body = new THREE.InstancedMesh(npcBodyGeo(spec), CHAR_MAT, mine.length), arm = new THREE.InstancedMesh(npcArmGeo(spec).translate(0.245, 1.04, 0), CHAR_MAT, mine.length);
-    mine.forEach(([x, y, z, yaw], i) => {
-      const sc = 1.1 + ((i * 7 + vi * 3) % 5) * 0.022;
-      m4.compose(p3.set(wx(x), y, wz(z)), q4.setFromAxisAngle(up, yaw), s3.set(sc, sc, sc));
-      body.setMatrixAt(i, m4); arm.setMatrixAt(i, m4);
-    });
-    for (const im of [body, arm]) { im.instanceMatrix.needsUpdate = true; im.castShadow = true; im.frustumCulled = false; im.name = 'ny-people'; root.add(im); }
-  });
+  // by district, three kinds of person to a district (so a district is six meshes, not sixteen)
+  const geos = SPECS.map(() => null);
+  const geoOf = (vi) => geos[vi] || (geos[vi] = [npcBodyGeo(SPECS[vi]), npcArmGeo(SPECS[vi]).translate(0.245, 1.04, 0)]);
+  const crowds = new Map();
+  spots.forEach((sp) => { const k = districtOf(sp[0], sp[2], 70); if (!crowds.has(k)) crowds.set(k, []); crowds.get(k).push(sp); });
+  let di = 0;
+  for (const crowd of crowds.values()) {
+    const objs = [];
+    for (let j = 0; j < 3; j++) {
+      const mine = crowd.filter((_, i) => i % 3 === j);
+      if (!mine.length) continue;
+      const vi = (di * 3 + j) % SPECS.length, [bodyGeo, armGeo] = geoOf(vi);
+      const body = new THREE.InstancedMesh(bodyGeo, CHAR_MAT, mine.length), arm = new THREE.InstancedMesh(armGeo, CHAR_MAT, mine.length);
+      mine.forEach(([x, y, z, yaw], i) => {
+        const sc = 1.1 + ((i * 7 + vi * 3 + di) % 5) * 0.022;
+        m4.compose(p3.set(wx(x), y, wz(z)), q4.setFromAxisAngle(up, yaw), s3.set(sc, sc, sc));
+        body.setMatrixAt(i, m4); arm.setMatrixAt(i, m4);
+      });
+      for (const im of [body, arm]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.castShadow = true; im.name = 'ny-people'; root.add(im); objs.push(im); }
+    }
+    district(objs, crowd.map(([x, , z]) => [wx(x), wz(z)]), 105);
+    di++;
+  }
 }

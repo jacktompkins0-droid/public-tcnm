@@ -670,10 +670,10 @@ export function buildNewYork(scene) {
     marker: { name: 'New York City', x: spawn.x, z: spawn.z, state: 'NY' },
     build() { if (!built) build(); },
     get built() { return built; },
-    update(dt) {
+    update(dt, eye) {                                           // eye: where the camera is (far districts are not drawn)
       if (!built) build();
       time += dt;
-      traffic.update(dt);
+      traffic.update(dt, eye);
       // Times Square neon pulse
       const pulse = 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(time * 2.4));
       const pulse2 = 0.4 + 0.4 * (0.5 + 0.5 * Math.sin(time * 3.1 + 1.2));

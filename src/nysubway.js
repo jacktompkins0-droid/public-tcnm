@@ -12,6 +12,7 @@
 // Sizes: platforms 44 m (three 13 m cars), 1.05 m above the rail; stairs 17.5 cm risers, 2 m wide.
 import * as THREE from 'three';
 import { CityBatch } from './gfx/city.js';
+import { DistrictBatch } from './nybatch.js';
 import { addLamp } from './gfx/nightlights.js';
 import { addWalkable, addInterior, addBlocker } from './world.js';
 import { NY, GY, WALK_Y, UG_Y, EL_Y, AG_Y, PLAT_H, PLATFORM_LEN, PLAT_NEAR, PLAT_FAR, NS, trackKind } from './nyplan.js';
@@ -133,7 +134,7 @@ function boards(tex, list) {
 }
 
 export function drawNySubway(root, plan) {
-  const B = new CityBatch();          // everything out of doors
+  const B = new DistrictBatch();      // everything out of doors (by district: what is behind you is not drawn)
   const U = new CityBatch();          // underground rooms (their own softly lit material)
   const G = new CityBatch();          // lamps that burn all day underground
   const box = (b, kind, w, h, d, x, y, z, yaw, color, o) => b.box(kind, w, h, d, x, y, z, { yaw, color, ...(o || {}) });
@@ -181,7 +182,12 @@ export function drawNySubway(root, plan) {
       if (wall && (prev === 'el' || prev === 'ug' || prev === 'ag') || !wall && (a.kind === 'el' || a.kind === 'ug') && (prev === 'ramp' || prev === 'cut')) {
         const yaw = Math.atan2(a.tx, a.tz), kEnd = wall ? prev : a.kind;
         if (kEnd === 'el') box(B, 'matte', 6.0, a.y - 0.6 - GY + 0.3, 0.8, a.x, (a.y - 0.6 + GY - 0.3) / 2, a.z, yaw, CONC);             // the abutment the steel lands on
-        if (kEnd === 'ug') { box(B, 'matte', 6.0, GY + 1.15 - (a.y + 4.3), 0.9, a.x, (GY + 1.15 + a.y + 4.3) / 2, a.z, yaw, CONC); box(B, 'matte', 6.3, 0.2, 1.2, a.x, GY + 1.25, a.z, yaw, CONC_D); }   // the tunnel mouth
+        if (kEnd === 'ug') {                                                                                                             // the tunnel mouth
+          // (going into the tunnel the headwall is a thick block reaching back to where the open cut ends,
+          // so no strip of the median's lawn is left hanging over the track)
+          const th = wall ? 0.9 : 3.0, back = wall ? 0 : -1.05, hx = a.x + a.tx * back, hz = a.z + a.tz * back, y0 = a.y + (wall ? 4.3 : 3.9);
+          box(B, 'matte', 6.0, GY + 1.15 - y0, th, hx, (GY + 1.15 + y0) / 2, hz, yaw, CONC); box(B, 'matte', 6.3, 0.2, th + 0.3, hx, GY + 1.25, hz, yaw, CONC_D);
+        }
       }
       if (!wall) continue;
       const len = Math.hypot(b.x - a.x, b.z - a.z), slen = Math.hypot(len, b.y - a.y), yaw = Math.atan2(b.x - a.x, b.z - a.z), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, y = (a.y + b.y) / 2;

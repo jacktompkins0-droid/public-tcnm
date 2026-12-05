@@ -85,6 +85,7 @@ try {
   }
   for (const st of steps) {
     try {
+      if (st.gc) { await page.send('HeapProfiler.enable').catch(() => {}); await page.send('HeapProfiler.collectGarbage'); }   // gc: true — collect garbage first, for honest heap figures
       const r = await page.eval(`(async () => { ${st.js || ''} })()`, { timeout: 300000 });
       if (r !== undefined) console.log(`[${st.name || 'step'}]`, typeof r === 'string' ? r : JSON.stringify(r));
     } catch (e) { failed = true; errors.push(`step ${st.name}: ${e.message.slice(0, 500)}`); log('STEP FAILED', st.name, e.message.slice(0, 300)); continue; }

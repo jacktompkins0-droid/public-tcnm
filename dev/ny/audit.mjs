@@ -3,7 +3,7 @@
 // A view is [name, [walk to x, z], [camera x, y, z, look-at x, y, z, field of view]], all in local metres.
 const V = (name, go, view, extra = '') => ({ name, js: `NYS.go(${go.join(',')}); ${extra} NYS.hud(false); NYS.view(${view.join(',')}); return NYS.info();` });
 export const VIEWS = [
-  ['penn-front', [-70, 40], [-70, 4, 68, -93, 8, 30, 68]],
+  ['penn-front', [-70, 40], [-74, 5.5, 66, -93, 8, 30, 68]],
   ['penn-portico', [-92, 20], [-89.6, 4.2, 15, -93.5, 6.5, 52, 70]],
   ['penn-hall', [-100, 35], [-97, 4.3, 38, -122, 7.5, 33, 78]],
   ['penn-vault', [-100, 35], [-99, 4.2, 52, -113, 15, 24, 75]],
@@ -35,15 +35,15 @@ export const VIEWS = [
   ['street-125', [-60, -172], [-100, 3.9, -170.4, 60, 9, -178, 66]],
   ['street-42', [60, 107], [90, 3.8, 107, -60, 8, 113, 65]],
   ['street-8av', [-71, 0], [-71.5, 3.8, 6, -78, 7, -80, 65]],
-  ['street-corner', [-70, 104], [-67, 3.6, 103.5, -84.5, 5.2, 108.5, 60]],
+  ['street-corner', [-70, 104], [-65.5, 4.4, 101.5, -84.5, 5.2, 108.5, 60]],
   ['west-side', [-205, 40], [-212, 4, 70, -196, 9, -60, 65]],
   ['park', [0, -40], [-40, 5, -20, 10, 4, -55]],
   ['airport-side', [20, 120], [-10, 9, 122, 80, 3, 150]],
 ];
 // the stair down to an underground station, seen from the street (the station's own frame says where it is)
 const ENTRANCE = `{ const st = TCNM.newYorkFx.allStops.find((s) => s.name === 'Times Square'), F = st.F, lt = st.def.lat || 6.8;
-  const a = F.P(19, lt + 3), b = F.P(6, lt); NYS.go(a[0] - NYS.NY.x, a[1] - NYS.NY.z); NYS.hud(false);
-  NYS.view(a[0] - NYS.NY.x, 4.4, a[1] - NYS.NY.z, b[0] - NYS.NY.x, -0.5, b[1] - NYS.NY.z, 62); return NYS.info(); }`;
+  const a = F.P(18.5, lt + 1.3), b = F.P(6, lt); NYS.go(a[0] - NYS.NY.x, a[1] - NYS.NY.z); NYS.hud(false);
+  NYS.view(a[0] - NYS.NY.x, 4.2, a[1] - NYS.NY.z, b[0] - NYS.NY.x, 0, b[1] - NYS.NY.z, 62); return NYS.info(); }`;
 const NIGHT = /penn-front|penn-hall|penn-platform|times|grand-central|gct-clock|harbour-statue|harbour-quay|pier|statue-close|subway-elevated|subway-underground|street-42|street-125|street-corner/;
 const only = (() => { const i = process.argv.indexOf('--only'); return i < 0 ? null : process.argv[i + 1].split(','); })();
 const want = (n) => !only || only.some((o) => n.startsWith(o));

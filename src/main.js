@@ -11160,7 +11160,7 @@ function frame() {
   BB('subway');
   subwayFx.update(dt);
   if (nearPlaces(secretMetroFx)) secretMetroFx.update(dt);
-  if (nearPlaces(newYorkFx)) newYorkFx.update(dt);
+  if (nearPlaces(newYorkFx)) newYorkFx.update(dt, camera.position);
   BB('berth');
   if (mode === 'berth' || nearPlaces(berthFx)) berthFx.update(dt, weatherFx.state.dayness);
   if (mode === 'bullet' && bulletTrip) {
