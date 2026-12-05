@@ -228,8 +228,11 @@ import { wrap, clamp, mergeParts, PART_MAT, recolorGroup } from './util.js';
 import {
   attachSessionFromBoot, watchPlayers, publishPose, leaveRoom, isMultiplayerActive,
   mountRoomChatUI, isChatFocused,
-  publishNetTrain, removeNetTrain, watchNetTrains, clearMyNetTrains,
+  publishNetTrain, removeNetTrain, watchNetTrains, clearMyNetTrains, getNetStats,
 } from './multiplayer.js';
+import { encodeLook, decodeLook, vehicleFor, tagText, GHOSTS } from './mplook.js';
+import { buildRoadCar } from './gfx/roadcar.js';
+import { buildKartModel } from './gfx/funcars.js';
 
 // --- multiplayer session (set by boot.js) — keeps Private Game saves pure -----
 const MP_SESSION = attachSessionFromBoot(window.__TCNM_SESSION__) || { mode: 'solo' };
@@ -3991,6 +3994,7 @@ const displayFx = createDisplayRooms({
     return out;
   },
   putBack: (id) => addToBackpack(id) >= 0,
+  hangs: (id) => { const x = SHOP_ITEMS[id]; return !!x && (x.look === 'poster' || x.look === 'painting' || !!x.hang); },   // posters and paintings go on the walls
 });
 let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
 const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
@@ -6778,7 +6782,7 @@ function ensureRemoteAvatar(id, data) {
   let entry = remoteAvatars.get(id);
   if (!entry) {
     const rp = new Player();
-    // Distinct-ish shirt color from name so friends are easy to spot
+    // Distinct-ish shirt color from name so friends are easy to spot (until their own outfit arrives)
     let h = 0;
     for (let i = 0; i < (data.name || id).length; i++) h = (h * 31 + (data.name || id).charCodeAt(i)) >>> 0;
     const shirt = (h & 0xffffff) | 0x202020;
@@ -6786,55 +6790,116 @@ function ensureRemoteAvatar(id, data) {
     scene.add(rp.group);
     const label = document.createElement('div');
     label.className = 'mp-tag';
-    label.textContent = data.name || 'Friend';
     if (mpTagLayer) mpTagLayer.appendChild(label);
     entry = {
+      id,
       player: rp,
       label,
+      labelKey: '',
       name: data.name || 'Friend',
-      carMesh: null,
-      carKey: '',
+      lookKey: '',
+      decals: [],
+      bagMesh: null,
+      ghost: null,         // a copy of the car / Cybercab / kart they are in
+      ghostKey: '',
+      vh: null,
       mode: data.mode || 'walk',
       target: { x: data.x || 0, y: data.y || 0, z: data.z || 0, yaw: data.yaw || 0 },
+      fresh: true,
     };
     remoteAvatars.set(id, entry);
   }
   entry.name = data.name || entry.name || 'Friend';
   entry.mode = data.mode || 'walk';
-  // Friend driving a street car → show a matching car model
-  const car = data.car;
-  if (entry.mode === 'car' && car && car.model) {
-    const key = `${car.model}|${car.color | 0}`;
-    if (entry.carKey !== key) {
-      if (entry.carMesh) {
-        scene.remove(entry.carMesh);
-        entry.carMesh = null;
-      }
-      try {
-        entry.carMesh = buildCarModel(car.model, car.color | 0);
-        scene.add(entry.carMesh);
-        entry.carKey = key;
-      } catch (err) {
-        entry.carMesh = null;
-        entry.carKey = '';
-      }
-    }
-    entry.player.group.visible = false;
-    if (entry.label) entry.label.textContent = `🚗 ${entry.name}`;
-  } else {
-    if (entry.carMesh) {
-      scene.remove(entry.carMesh);
-      entry.carMesh = null;
-      entry.carKey = '';
-    }
-    entry.player.group.visible = true;
-    if (entry.label) entry.label.textContent = entry.name;
+  // 👕 their outfit: shirt and print, cap and its badge, team jacket or hoodie, size, what is in their hand, the suitcase
+  const lookKey = data.lk ? JSON.stringify(data.lk) : '';
+  if (lookKey && lookKey !== entry.lookKey) {
+    entry.lookKey = lookKey;
+    try { mpDressRemote(entry, data.lk); } catch (err) { console.warn('[TCNM multiplayer] could not dress a friend:', err); }
+  }
+  // 🚗 what they are in. (An older copy of the game sends only `car`.)
+  const vh = data.vh || (entry.mode === 'car' && data.car && data.car.model
+    ? { k: 'car', m: data.car.model, c: data.car.color, e: '🚗', n: 'driving' } : null);
+  entry.vh = vh;
+  mpSetGhost(entry, vh);
+  const t = tagText(entry.name, vh);
+  const key = t.main + '|' + t.sub;
+  if (entry.labelKey !== key) {
+    entry.labelKey = key;
+    entry.label.textContent = t.main;
+    if (t.sub) { const sm = document.createElement('small'); sm.textContent = t.sub; entry.label.appendChild(sm); }
   }
   entry.target.x = data.x || 0;
   entry.target.y = data.y || 0;
   entry.target.z = data.z || 0;
   entry.target.yaw = data.yaw || 0;
   return entry;
+}
+
+// Put a friend's outfit on their avatar: the same look, prints and badges as on their own screen.
+function mpDressRemote(entry, lk) {
+  const rp = entry.player;
+  const { look: L, extra: X } = decodeLook(lk, DEFAULT_LOOK, {
+    shirt: (k) => !!SHIRTS[k],
+    shopItem: (k) => !!SHOP_ITEMS[k],
+    layerItem: (k) => !!(SHOP_ITEMS[k] && SHOP_ITEMS[k].layer),
+    heldItem: (k) => !!ITEM_CATALOG[k],
+  });
+  const lay = X.layerItem ? SHOP_ITEMS[X.layerItem] : null;
+  L.layer = lay ? layerOf(lay) : null;
+  rp.hatLogo = X.hatLogo && L.hatStyle === 'cap' ? capLogoTex(SHOP_ITEMS[X.hatLogo]) : null;
+  rp.applyLook(L);
+  if (X.scale != null) rp.setScale(X.scale);
+  const chest = rp.rig && rp.rig.chest;
+  for (const m of entry.decals) { if (m.parent) m.parent.remove(m); m.geometry.dispose(); }
+  entry.decals = [];
+  if (chest) {
+    clearLayerDecals(chest);
+    if (lay) layerDecals(chest, lay);                                     // (a jacket or hoodie hides the shirt's print)
+    else if (X.lightsOut) entry.decals.push(chestPrintMesh(chest, lightsOutTex()));
+    else if (X.print && SHIRTS[X.print]) entry.decals.push(chestPrintMesh(chest, SHIRTS[X.print].tex()));
+  }
+  rp.setHeldItem(X.held, makeHeldItem);
+  const elbow = rp.armL && rp.armL.userData.elbow;
+  if (X.bag && !entry.bagMesh && elbow) { entry.bagMesh = suitcaseMesh(); elbow.add(entry.bagMesh); }
+  if (entry.bagMesh) entry.bagMesh.visible = X.bag;
+}
+
+// Build (or drop) the copy of the vehicle a friend is in. Their avatar sits in it at their seat.
+function mpSetGhost(entry, vh) {
+  const kind = vh && GHOSTS.has(vh.k) ? vh.k : '';
+  const key = kind ? `${kind}|${vh.m || ''}|${vh.c | 0}` : '';
+  if (key === entry.ghostKey) return;
+  const g = entry.player.group;
+  if (entry.ghost) {
+    if (g.parent === entry.ghost) { entry.ghost.remove(g); scene.add(g); }
+    g.position.copy(entry.ghost.position);
+    g.visible = true;
+    scene.remove(entry.ghost);
+    entry.ghost = null;
+  }
+  entry.ghostKey = key;
+  if (!kind) return;
+  let mesh = null;
+  try {
+    if (kind === 'car') mesh = buildCarModel(vh.m, vh.c | 0);
+    else if (kind === 'cybercab') mesh = buildRoadCar({ type: 'cybercab', color: vh.c != null ? vh.c : 0xcbb994, hollow: true, cabin: true });
+    else if (kind === 'kart') mesh = buildKartModel(vh.c != null ? vh.c : 0xd11f24, null);
+  } catch (err) { mesh = null; }
+  if (!mesh) { entry.ghostKey = ''; return; }
+  mesh.traverse((o) => { if (o.isMesh) { o.__noCull = true; o.userData.noCull = true; } });
+  mesh.position.set(entry.target.x, entry.target.y, entry.target.z);
+  mesh.rotation.y = entry.target.yaw;
+  scene.add(mesh);
+  entry.ghost = mesh;
+  entry.fresh = true;
+  if (kind !== 'car' && Array.isArray(vh.st)) {                          // sit them in it (a street car's body is closed, so they are not drawn)
+    scene.remove(g);
+    mesh.add(g);
+    g.position.set(vh.st[0], vh.st[1] + (kind === 'cybercab' ? -0.4 : 0), vh.st[2]);   // (the cab's seat height puts a grown-up's head through the roof)
+    g.rotation.set(0, 0, 0);
+    entry.player.body.rotation.y = 0;
+  }
 }
 
 /** Menu label → remote player id (rebuilt each time G opens the list). */
@@ -6897,8 +6962,9 @@ function mpFriendIdFromMenuName(name) {
 function removeRemoteAvatar(id) {
   const entry = remoteAvatars.get(id);
   if (!entry) return;
-  scene.remove(entry.player.group);
-  if (entry.carMesh) scene.remove(entry.carMesh);
+  const g = entry.player.group;
+  if (g.parent) g.parent.remove(g);
+  if (entry.ghost) scene.remove(entry.ghost);
   if (entry.label && entry.label.parentNode) entry.label.parentNode.removeChild(entry.label);
   remoteAvatars.delete(id);
 }
@@ -6920,42 +6986,107 @@ function syncRemotePlayers(list) {
   }
 }
 
+// What friends need to draw you this frame: where you are (in the world, even when you sit in something),
+// your outfit (packed, sent only when it changes) and what you are in.
+const _mpW = new THREE.Vector3(), _mpQ = new THREE.Quaternion(), _mpF = new THREE.Vector3();
+function mpWorldYaw(obj) { obj.getWorldQuaternion(_mpQ); _mpF.set(0, 0, 1).applyQuaternion(_mpQ); return Math.atan2(_mpF.x, _mpF.z); }
+function mpMyPose() {
+  const lk = encodeLook(look, {
+    scale: player.scale, held: heldItemId, bag: suitcase.state === 'carry' && mode === 'walk', hatLogo: shownCapLogo(),
+  });
+  const out = { mode, look: lk };
+  // in a street car: the car's own position (the parked car in a friend's world stays put; they get a copy)
+  if (mode === 'car' && carGame.active) {
+    const st = carGame.state();
+    out.x = st.x; out.y = st.y; out.z = st.z; out.yaw = st.yaw || 0;
+    out.car = { model: st.model, color: st.color, name: st.name };
+    out.veh = vehicleFor({ mode, kind: 'car', model: st.model, color: st.color, name: st.name });
+    return out;
+  }
+  // in a Cybercab or a go-kart: the vehicle's position and your seat in it, so friends see you sitting in a copy
+  const cab = mode === 'fairride' && fairRide && taxiFx && fairRide.ride === taxiFx.ride ? taxiFx.cabs.find((c) => c.car === fairRide.mount) : null;
+  if (cab || mode === 'kart') {
+    const veh = cab ? cab.car : player.group.parent;
+    if (veh && veh !== scene) {
+      veh.getWorldPosition(_mpW);
+      out.x = _mpW.x; out.y = _mpW.y; out.z = _mpW.z; out.yaw = mpWorldYaw(veh);
+      out.veh = vehicleFor(cab
+        ? { mode, kind: 'cybercab', name: 'riding a Cybercab', emoji: '🚕', color: cab.red ? 0xc8102e : undefined, seat: fairRide.ride.seat }
+        : { mode, kind: 'kart', seat: player.group.position });
+      return out;
+    }
+  }
+  // driving a train: the engine (you are hidden in its cab); a train you spawned is on their screen too
+  if (mode === 'drive' && activeEntry && activeEntry.train) {
+    const loco = activeEntry.train.loco.group.position;
+    out.x = loco.x; out.y = loco.y + 2.2; out.z = loco.z;
+    out.yaw = activeEntry.train.loco.group.rotation.y || 0;
+    const nm = (activeEntry.def && activeEntry.def.name) || activeEntry.train.name;
+    out.veh = vehicleFor({ mode, name: nm ? `driving the ${nm}` : '', hidden: true, train: !activeEntry.permanent && !activeEntry.mpRemote ? activeEntry.mpLocalId : null });
+    return out;
+  }
+  // anything else (walking, a ride, a plane, a boat, a seat on a train): where your body really is
+  player.group.updateWorldMatrix(true, false);
+  player.group.getWorldPosition(_mpW);
+  out.x = _mpW.x; out.y = _mpW.y; out.z = _mpW.z;
+  out.yaw = mpWorldYaw(player.body);
+  if (mode === 'walk') { out.veh = null; return out; }
+  let name = '', emoji = '';
+  if (mode === 'fairride' && fairRide) { name = `riding the ${fairRide.ride.name}`; emoji = fairRide.ride.emoji || ''; }
+  else if ((mode === 'ride' || mode === 'inside') && activeEntry && activeEntry.def && activeEntry.def.name) name = `aboard the ${activeEntry.def.name}`;
+  out.veh = vehicleFor({ mode, name, emoji, hidden: !player.group.visible, lie: mode === 'fairride' && fairRide && fairRide.ride.pose === 'lie' });
+  return out;
+}
+
 function updateRemoteAvatars(dt) {
   const k = Math.min(1, dt * 10);
   for (const entry of remoteAvatars.values()) {
-    const t = entry.target;
-    const g = entry.player.group;
-    const px = g.position.x, pz = g.position.z;
-    g.position.x += (t.x - g.position.x) * k;
-    g.position.y += (t.y - g.position.y) * k;
-    g.position.z += (t.z - g.position.z) * k;
-    entry.player.facing = t.yaw;
-    entry.player.body.rotation.y = t.yaw;
-    // friends walk and run with the same body animation as you do
-    if (entry.mode === 'walk' && dt > 0) {
-      entry.player.animate(dt, Math.hypot(g.position.x - px, g.position.z - pz) / dt, { onGround: Math.abs(t.y - g.position.y) < 0.6 });
+    const t = entry.target, vh = entry.vh;
+    const rp = entry.player, g = rp.group;
+    const ghost = entry.ghost;
+    // a friend driving one of their own trains: their train is already on your screen, so the tag rides its cab
+    let train = null;
+    if (vh && vh.k === 'train' && vh.t) {
+      const te = remoteTrainEntries.get(`${entry.id}/${vh.t}`);
+      if (te && te.train && te.train.loco) train = te.train.loco.group;
     }
-    entry.player.finishPose(dt);
-    if (entry.carMesh) {
-      const c = entry.carMesh;
-      c.position.x += (t.x - c.position.x) * k;
-      c.position.y += (t.y - c.position.y) * k;
-      c.position.z += (t.z - c.position.z) * k;
-      // smooth heading
-      let want = t.yaw || 0;
-      let cur = c.rotation.y;
-      let d = want - cur;
+    const mover = ghost || g;
+    const tx = train ? train.position.x : t.x, ty = train ? train.position.y + 1.2 : t.y, tz = train ? train.position.z : t.z;
+    const far = Math.hypot(tx - mover.position.x, tz - mover.position.z) > 60;   // a teleport: jump there, do not glide across the map
+    const kk = entry.fresh || far ? 1 : k;
+    entry.fresh = false;
+    const px = mover.position.x, pz = mover.position.z;
+    mover.position.x += (tx - mover.position.x) * kk;
+    mover.position.y += (ty - mover.position.y) * kk;
+    mover.position.z += (tz - mover.position.z) * kk;
+    if (ghost) {
+      let d = (t.yaw || 0) - ghost.rotation.y;
       while (d > Math.PI) d -= Math.PI * 2;
       while (d < -Math.PI) d += Math.PI * 2;
-      c.rotation.y = cur + d * k;
-      // roll wheels a little so it feels alive
-      const ws = c.userData && c.userData.wheels;
-      if (ws) for (const w of ws) w.rotation.x += 0.15;
+      ghost.rotation.y += d * kk;
+      const sp = dt > 0 ? Math.hypot(ghost.position.x - px, ghost.position.z - pz) / dt : 0;
+      const ws = ghost.userData && ghost.userData.wheels;                   // roll the wheels at the speed it is going
+      if (ws) for (const w of ws) w.rotation.x += sp * dt / 0.34;
+      g.visible = entry.ghostKey.startsWith('car') ? false : true;
+    } else {
+      rp.facing = t.yaw;
+      rp.body.rotation.y = t.yaw;
+      g.visible = !(vh && vh.hid) && !train;
     }
-    // name tag screen position (above car or person)
+    // friends walk and run with the same body animation as you do
+    const walking = !vh || entry.mode === 'walk' || entry.mode === 'inside';
+    if (walking && !ghost && dt > 0) {
+      rp.animate(dt, Math.hypot(g.position.x - px, g.position.z - pz) / dt, { onGround: Math.abs(t.y - g.position.y) < 0.6 });
+    }
+    rp.finishPose(dt);
+    if (vh && (vh.sit || ghost) && rp.legL) {                              // sitting down (in a seat, a kart, a ride)
+      rp.legL.rotation.x = rp.legR.rotation.x = -1.5;
+      rp.armL.rotation.x = rp.armR.rotation.x = vh.k === 'kart' ? -1.0 : -0.3;
+    }
+    // name tag screen position (above the vehicle, the train or the person)
     if (entry.label) {
-      const tagY = entry.carMesh ? 2.6 : 2.8 * entry.player.scale;
-      _mpProj.set(g.position.x, g.position.y + tagY, g.position.z);
+      const tagY = ghost ? 2.6 : train ? 4.4 : 2.8 * rp.scale;
+      _mpProj.set(mover.position.x, mover.position.y + tagY, mover.position.z);
       _mpProj.project(camera);
       if (_mpProj.z < 1 && _mpProj.z > -1) {
         entry.label.style.display = '';
@@ -7018,26 +7149,31 @@ function openCharacterMenu() {
 initCharacterMenu();
 // 👕 the shirt from the Lights Out Shop at COTA: black, with the words printed on the front
 let _shirtDecal = null;
+let _lightsOutTex = null;
+function lightsOutTex() {
+  if (_lightsOutTex) return _lightsOutTex;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 320;
+  const g = c.getContext('2d');
+  g.fillStyle = '#15161a'; g.fillRect(0, 0, 512, 320);
+  g.fillStyle = '#e8322b'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(96 + k * 80, 52, 26, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = 'bold 58px "Segoe UI", Verdana, sans-serif';
+  g.fillText("IT'S LIGHTS OUT", 256, 158); g.fillText('AND AWAY WE GO', 256, 232);
+  g.fillStyle = '#e8322b'; g.fillRect(96, 262, 320, 10);
+  _lightsOutTex = new THREE.CanvasTexture(c); _lightsOutTex.colorSpace = THREE.SRGBColorSpace;
+  return _lightsOutTex;
+}
+// a print on the front of a chest, curved round it, just proud of the shirt (yours, or a friend's in multiplayer)
+function chestPrintMesh(chest, tex) {
+  const m = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+  chest.add(m);
+  return m;
+}
 function setLightsOutShirt(on) {
   const chest = player.rig && player.rig.chest;
   if (!chest) return;
-  if (_shirtDecal) { chest.remove(_shirtDecal); _shirtDecal = null; }
+  if (_shirtDecal) { chest.remove(_shirtDecal); _shirtDecal.geometry.dispose(); _shirtDecal = null; }
   if (on) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 320;
-    const g = c.getContext('2d');
-    g.fillStyle = '#15161a'; g.fillRect(0, 0, 512, 320);
-    g.fillStyle = '#e8322b'; for (let k = 0; k < 5; k++) { g.beginPath(); g.arc(96 + k * 80, 52, 26, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.font = 'bold 58px "Segoe UI", Verdana, sans-serif';
-    g.fillText("IT'S LIGHTS OUT", 256, 158); g.fillText('AND AWAY WE GO', 256, 232);
-    g.fillStyle = '#e8322b'; g.fillRect(96, 262, 320, 10);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    // on the front of the chest, just proud of the shirt
-    const box = new THREE.Box3();
-    for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
-    const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-    _shirtDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
-    void h;
-    chest.add(_shirtDecal);
+    _shirtDecal = chestPrintMesh(chest, lightsOutTex());
     _shirtDecal.visible = !look.layer;                       // (under a team jacket or hoodie it does not show)
   }
 }
@@ -7070,12 +7206,7 @@ function applyShirtPrint() {
   const sh = look.print && SHIRTS[look.print];
   applyLayerPrint();
   if (!sh || look.lightsOut || look.layer) return;            // (under a jacket or hoodie the shirt's print does not show)
-  const box = new THREE.Box3();
-  for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
-  const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
-  _printDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: sh.tex(), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
-  void h;
-  chest.add(_printDecal);
+  _printDecal = chestPrintMesh(chest, sh.tex());
 }
 // 🧥 a team jacket or hoodie over the shirt (teamwear.js): the shell is the player's own (look.layer), the prints are added here
 function applyLayerPrint() {
@@ -7125,8 +7256,17 @@ const _capLogos = new Map();
 function syncHatLogo() {
   const x = look.hatItem && SHOP_ITEMS[look.hatItem];
   const on = x && x.c === look.hatColor && look.hatStyle === 'cap' && ownsItem(x.id);
-  if (on && !_capLogos.has(x.id)) { const t = new THREE.CanvasTexture(capLogoCanvas(x)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _capLogos.set(x.id, t); }
-  player.hatLogo = on ? _capLogos.get(x.id) : null;
+  player.hatLogo = on ? capLogoTex(x) : null;
+}
+function capLogoTex(x) {
+  if (!x) return null;
+  if (!_capLogos.has(x.id)) { const t = new THREE.CanvasTexture(capLogoCanvas(x)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _capLogos.set(x.id, t); }
+  return _capLogos.get(x.id);
+}
+// the cap badge you show, for friends in multiplayer (the same test as syncHatLogo)
+function shownCapLogo() {
+  const x = look.hatItem && SHOP_ITEMS[look.hatItem];
+  return x && x.c === look.hatColor && look.hatStyle === 'cap' && ownsItem(x.id) ? x.id : null;
 }
 syncHatLogo(); player.applyLook(look);
 // 🧳 your suitcase: new shirts are packed in it; hand it over at bag drop before you fly, then
@@ -7137,21 +7277,26 @@ if (suitcase.flying) { suitcase.flying = false; }                       // the g
 if (suitcase.state !== 'none' && !suitcase.items.length) suitcase.state = 'none';
 function saveSuitcase() { try { localStorage.setItem('tcnm_suitcase', JSON.stringify(suitcase)); localStorage.setItem('tcnm_shirts', JSON.stringify([...ownedShirts])); } catch (e) {} }
 let _suitcaseMesh = null;
+// the suitcase in a left hand (yours, or a friend's in multiplayer)
+function suitcaseMesh() {
+  const k = 1 / 0.66;                                                  // the rig is drawn at 0.66, so build it bigger
+  const parts = [
+    { geo: new THREE.BoxGeometry(0.42 * k, 0.6 * k, 0.24 * k), color: 0x1f4d7a, y: -0.62 * k },
+    { geo: new THREE.BoxGeometry(0.44 * k, 0.05 * k, 0.26 * k), color: 0xf2c12e, y: -0.5 * k },
+    { geo: new THREE.BoxGeometry(0.2 * k, 0.03 * k, 0.03 * k), color: 0x17181b, y: -0.2 * k },
+    { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: 0.09 * k, y: -0.26 * k },
+    { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: -0.09 * k, y: -0.26 * k },
+  ];
+  const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  m.position.set(0, -0.28, 0.02); m.rotation.y = Math.PI / 2;
+  return m;
+}
 function showSuitcase() {
   const want = suitcase.state === 'carry';
   const elbow = player.armL && player.armL.userData.elbow;
   if (!elbow) return;
   if (want && !_suitcaseMesh) {
-    const k = 1 / 0.66;                                                  // the rig is drawn at 0.66, so build it bigger
-    const parts = [
-      { geo: new THREE.BoxGeometry(0.42 * k, 0.6 * k, 0.24 * k), color: 0x1f4d7a, y: -0.62 * k },
-      { geo: new THREE.BoxGeometry(0.44 * k, 0.05 * k, 0.26 * k), color: 0xf2c12e, y: -0.5 * k },
-      { geo: new THREE.BoxGeometry(0.2 * k, 0.03 * k, 0.03 * k), color: 0x17181b, y: -0.2 * k },
-      { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: 0.09 * k, y: -0.26 * k },
-      { geo: new THREE.BoxGeometry(0.02 * k, 0.14 * k, 0.02 * k), color: 0x8a8f96, x: -0.09 * k, y: -0.26 * k },
-    ];
-    _suitcaseMesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
-    _suitcaseMesh.position.set(0, -0.28, 0.02); _suitcaseMesh.rotation.y = Math.PI / 2;
+    _suitcaseMesh = suitcaseMesh();
     elbow.add(_suitcaseMesh);
   }
   if (_suitcaseMesh) _suitcaseMesh.visible = want;
@@ -12288,39 +12433,9 @@ function frame() {
     updateAirMap(paths, planeDots, airCounts, { x: _pw.x, z: _pw.z });
   }
 
-  // multiplayer: publish you, smooth friends
+  // multiplayer: publish you (what you wear, what you are in), smooth friends
   if (IS_MP && isMultiplayerActive()) {
-    const p = player.group.position;
-    // When driving/riding, stick the avatar to the train so friends see you aboard
-    if (mode === 'car' && carGame.active) {
-      const st = carGame.state();
-      publishPose({
-        x: st.x, y: st.y, z: st.z,
-        yaw: st.yaw || 0,
-        mode: 'car',
-        car: { model: st.model, color: st.color, name: st.name, v: st.v },
-      });
-    } else if ((mode === 'drive' || mode === 'ride' || mode === 'inside') && activeEntry && activeEntry.train) {
-      const loco = activeEntry.train.loco.group.position;
-      publishPose({
-        x: loco.x, y: loco.y + 2.2, z: loco.z,
-        yaw: activeEntry.train.loco.group.rotation.y || player.facing || 0,
-        mode,
-      });
-    } else if ((mode === 'ride' || mode === 'inside') && player.riding) {
-      const rg = player.riding.group.position;
-      publishPose({
-        x: rg.x, y: rg.y + 2.2, z: rg.z,
-        yaw: player.riding.group.rotation.y || player.facing || 0,
-        mode,
-      });
-    } else {
-      publishPose({
-        x: p.x, y: p.y, z: p.z,
-        yaw: player.facing || 0,
-        mode,
-      });
-    }
+    publishPose(mpMyPose());
     updateRemoteAvatars(dt);
   }
 
@@ -12463,6 +12578,7 @@ window.TCNM = {
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
   attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
   get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,
