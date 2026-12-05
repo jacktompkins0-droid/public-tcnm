@@ -49,6 +49,22 @@ const STEEL = 0x70767c, IRON = 0x2c2f33, CONC = 0x9b9d99, PILE = 0x4a3b2c, RUBBE
 
 // ====================================================================== the rails
 // tracks: layAlaskaTracks()'s result. world: { addTerrainTrack }. Adds the drawn tracks to tracks.lay.
+// The road freight gives back each of the timetable's keys it holds as soon as the whole train is past that key's
+// stretch (out: toward Anchorage; in: toward the yard), instead of holding them all until the far turnout.
+// S: the port's state; R: its layout's routes; ranges: layPortTracks().keyRanges.
+export function releasePassed(ops, unit, S, R, ranges) {
+  if (!unit.held.size || !ranges) return;
+  const c = S.consists.R, st = S.road.st, r = c && R[c.route];
+  if (!r) return;
+  const out = st === 'outbound', inb = st === 'inbound' || st.startsWith('held at');
+  if (!out && !inb) return;
+  const lo = c.s - c.len - r.w, hi = c.s - r.w;
+  for (const k of [...unit.held]) {
+    const q = ranges[k];
+    if (q && (out ? q[1] < lo - 2 : q[0] > hi + 2)) ops.release(unit, [k]);
+  }
+}
+
 export function layPortTracks(tracks, world) {
   const { lay, S } = tracks, br = lay.whittier, main = lay.main, wl = br.L;
   br.posAt(wl - 112, _p); br.tanAt(wl - 112, _t);                       // (the frame alaska-ports.js builds the quay in)
@@ -143,7 +159,19 @@ export function layPortTracks(tracks, world) {
   if (lay.whittierDock) { const i = TrackTable.allOpen.indexOf(lay.whittierDock); if (i >= 0) TrackTable.allOpen.splice(i, 1); delete lay.whittierDock; }
   if (tracks.sidings) delete tracks.sidings.whittier;
   Object.assign(lay, drawn);
-  return { W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
+  // where each of the timetable's keys the road freight holds lies along its way, in metres from the end of the
+  // port's trunk (the measure its controller uses): [from, to]. The road freight gives each one back as soon as the
+  // whole train is past it, instead of holding them all to the far turnout.
+  const keyRanges = {};
+  for (const k of tracks.portKeys || []) {
+    let lo = Infinity, hi = -Infinity;
+    for (const [t, s0, s1] of (tracks.keySpans && tracks.keySpans[k]) || []) {
+      if (t === br) { const a = Math.max(0, s0), b = Math.min(sW, s1); if (b > a) { lo = Math.min(lo, sW - b); hi = Math.max(hi, sW - a); } }
+      if (t === main) { const a = Math.max(S.portage, s0), b = Math.min(sA + LOOP.end, s1); if (b > a) { lo = Math.min(lo, sW + a - S.portage); hi = Math.max(hi, sW + b - S.portage); } }
+    }
+    if (hi > lo) keyRanges[k] = [lo, hi];
+  }
+  return { keyRanges, W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
 }
 
 // ====================================================================== ships
@@ -352,6 +380,7 @@ export function buildBigPort(env) {
   };
   const port = createPort(layout, { seed: 907, line, crane: { ...CRV, DECK: 6.35 + 0.25 + seaY - TOP, CAR: 1.3 + (L.qY - TOP) } });
   const PS = port.S;
+  const stepPort = (d) => { port.step(d); if (shared) releasePassed(ops, unit, PS, layout.R, L.keyRanges); };
 
   // ---------------------------------------------------------------- the scenery (one mesh, one lit mesh)
   const parts = [], lit = [];
@@ -849,7 +878,7 @@ export function buildBigPort(env) {
 
   // the port runs on the railway's clock from now on (the dispatcher's catch-up brings it to the present with the
   // trains; the railway starts two hours in, so the port is found busy). Without the dispatcher it runs alone.
-  if (shared) ops.attach((d) => port.step(d));
+  if (shared) ops.attach((d) => stepPort(d));
   else for (let i = 0; i < 6200; i++) port.step(0.5);
   if (crane && crane.pose) crane.pose(0, -11.75);
   sync(0, null, true);
@@ -866,9 +895,9 @@ export function buildBigPort(env) {
     rows: () => boardRows(),
     moored,
     // run the port on `sec` seconds without drawing each step, then show where it stands
-    skip(sec) { for (let t = 0; t < sec; t += 0.5) port.step(0.5); sync(0, viewer, true); return PS.t; },
+    skip(sec) { for (let t = 0; t < sec; t += 0.5) stepPort(0.5); sync(0, viewer, true); return PS.t; },
     // run on until fn(state) is true (at most `max` seconds); the seconds it took, or -1
-    until(fn, max = 6000, step = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { port.step(step); t += step; } sync(0, viewer, true); return t < max ? t : -1; },
+    until(fn, max = 6000, step = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { stepPort(step); t += step; } sync(0, viewer, true); return t < max ? t : -1; },
     // bring berth b's next ship forward: she comes through the gate now (b: 0 container, 1 the rail barge, 2 tanker)
     arrive(b, inSec = 0) { port.hurry(b, inSec); return port.callOf(b, PS.next[b]).name; },
     threeIn(max = 9000) { return this.until(() => moored() === 3, max); },
