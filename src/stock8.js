@@ -13,6 +13,7 @@ import { buildSteamIn, buildTenderIn } from './steamer.js';
 import { buildBoxcar, buildCoveredHopper, buildTankCar, buildFlatCar, buildCaboose, buildGondola, buildLogCar, buildWellCar, buildOpenHopper } from './freightcars.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail, buildSpeedElectric } from './gfx/speedtrain.js';
 import { buildHarborFreightConsist } from './harborfreight.js';
+import { buildSubwayCar142 } from './gfx/subwaycar.js';
 
 const BLACK = 0x232326;
 const DARK = 0x3a3a3e;
@@ -610,7 +611,7 @@ const AMTRAK_BLUE = 0x0055a4;
 const AMTRAK_RED = 0xc8102e;
 
 /** MTA-style subway car (silver body, colored stripe, sliding doors). */
-function buildNySubwayCar(...a) { const o = buildNySubwayCar__old(...a); return adopt(o, buildSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: (a[0] || {}).body ?? 0xc9cdd4, stripe: (a[0] || {}).stripe ?? 0x0039a6, skirt: 0x2a2f36, roof: 0xaab0b7 }), { extras: false }); }   // on a real body (gfx/rebody.js)
+function buildNySubwayCar({ isFront = false, stripe = MTA_BLUE } = {}) { return buildSubwayCar142({ cab: isFront, stripe }); }   // gfx/subwaycar.js (the box-built car below is no longer used)
 function buildNySubwayCar__old({ isFront = false, stripe = MTA_BLUE, body = MTA_SILVER } = {}) {
   const group = new THREE.Group();
   const wheels = [];
@@ -958,4 +959,5 @@ export {
   buildThemeGond,
   buildNySubwayCar,
   buildNyAcelaLoco,
+  buildNyAmtrakCar,
 };
