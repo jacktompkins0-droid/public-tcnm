@@ -78,6 +78,7 @@
   AT.tPhoneBook = step((out, fromId, toId, lead = 14) => {
     const ov = document.getElementById('phone-overlay');
     if (getComputedStyle(ov).display === 'none') document.getElementById('phone-open-btn').click();
+    window.__tcnm_openApp('airport');                 // (the phone opens on its home screen: tap the Airport app)
     ov.querySelector('[data-tab="search"]').click();
     const set = (sel, v) => { const e = ov.querySelector(sel); e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); };
     set('#s-from', fromId); set('#s-to', toId);
@@ -100,6 +101,7 @@
   AT.tPass = step((out) => {
     const ov = document.getElementById('phone-overlay');
     if (getComputedStyle(ov).display === 'none') document.getElementById('phone-open-btn').click();
+    window.__tcnm_openApp('airport');
     ov.querySelector('[data-tab="myflights"]').click();
     out.pass = [...ov.querySelectorAll('#phone-content > div')].map((d) => d.innerText.replace(/\s+/g, ' ')).filter((t) => /BOARDING PASS/.test(t))[0] || '';
     const k = tk.list()[0];
@@ -181,7 +183,7 @@
     if (Math.hypot(g2.x - g.x, g2.z - g.z) > 2) walk(out, 'the new gate ' + k.gate, g2.x, g2.z, 2.4);
     out.prompt = AT.prompt();
     out.plane = k.plane && k.plane.plane.userData.planeName;
-    expect(out, /show your boarding pass and board/.test(out.prompt), `at the gate with boarding open the prompt is "${out.prompt}"`);
+    expect(out, /show your boarding pass and board|is boarding — walk down the jet bridge/.test(out.prompt), `at the gate with boarding open the prompt is "${out.prompt}"`);
   });
 
   // board and ride to the other end
@@ -207,6 +209,48 @@
     // did it land where the ticket says?
     { const p = AT.pos(); let best = null, bd = 1e9; for (const id of [...T.PUBLIC_AIRPORTS.map((h) => h.id), 'ny']) { const A = hub(id); const d = Math.hypot(A.security.x - p.x, A.security.z - p.z); if (d < bd) { bd = d; best = id; } } out.landedAt = best; if (want && best !== want) out.fail.push(`landed at the wrong airport: the ticket says ${want}, this is ${best}`); }
     onFloor(out);
+  });
+  // board the way a player does now: walk down the jet bridge into the door, sit down, fly, and at the other end get
+  // up and walk off onto that airport's jet bridge (gateops.js parks you at whichever gate is free there)
+  AT.tBridgeFly = step((out) => {
+    const k = tk.list().find((x) => x.plane && tk.forPlane(x.plane).ok);
+    if (!k) { out.fail.push('no ticket whose aeroplane is boarding'); return; }
+    const f = k.plane, want = k.toId, A = hub(f.atId), bz = A.bridgeAt && A.bridgeAt(f.gateIdx);
+    out.plane = f.plane.userData.planeName; out.to = want;
+    if (!bz || !bz.docked) { out.fail.push(`gate ${k.gate}: no jet bridge docked at the aeroplane`); return; }
+    // (the 1 m walking grid of lib.js cannot always thread the sloping tunnel, whose walls stand 0.35 m off its 1.6 m
+    // floor: if the walk stalls, the test steps onto the bridge's floor at the door and notes it, so the rest is tested)
+    { const r = AT.walkTo(bz.door.x, bz.door.z, { near: 0.6 }); out.bridgeWalk = r.ok ? `${r.metres} m` : 'grid walk stalled: ' + r.why;
+      if (!r.ok && T.getMode() !== 'cabin') { AT.place(bz.stepIn.x, bz.stepIn.z, bz.floor); out.bridgeWalk += '; placed in the cab, ' + AT.walkTo(bz.door.x, bz.door.z, { near: 0.5 }).ok; } }
+    AT.frames(10);
+    out.modeAboard = T.getMode();
+    if (T.getMode() !== 'cabin') { out.fail.push(`walked to the door but not aboard (mode ${T.getMode()}, said ${JSON.stringify(AT.toasts.slice(-2))})`); return; }
+    T.departCabin(f);                                   // (sitting down: what C does in the seat)
+    let low = 1e9, high = -1e9, pushed = false;
+    const secs = AT.until(() => {
+      const p = f.plane.position, alt = p.y - T.heightAt(p.x, p.z);
+      if (f.g && f.g.kind === 'push') pushed = true;
+      if (f.phase === 'fly') { low = Math.min(low, alt); high = Math.max(high, alt); }
+      return want === 'ny' ? T.getRidden() !== f : f.phase === 'park' && f.atId === want;   // (in New York you are put out at the terminal and the jet goes home)
+    }, 1800, 1 / 20, 5);
+    out.flightGameSec = secs; out.pushedBack = pushed; out.lowestOverGround = +low.toFixed(1); out.highestOverGround = Math.round(high);
+    if (secs < 0) { out.fail.push(`not parked at ${want} after 30 minutes (phase ${f.phase}, ${f.g ? f.g.kind : 'air'})`); return; }
+    expect(out, pushed, 'it never pushed back from the gate (gateops.js)');
+    if (low < -1.5) out.fail.push(`the aeroplane went ${(-low).toFixed(1)} m under the ground`);
+    if (high < 40) out.fail.push(`the aeroplane never climbed above ${Math.round(high)} m`);
+    AT.frames(20);
+    if (want === 'ny') { out.mode = T.getMode(); expect(out, T.getMode() === 'walk', 'not on foot in New York'); onFloor(out); return; }
+    out.arrGate = f.gateIdx;
+    expect(out, T.getMode() === 'cabin', `landed but not still in the cabin to walk off (mode ${T.getMode()})`);
+    T.exitCabin(f);                                     // (getting up and stepping out of the door)
+    AT.frames(10);
+    const B = hub(want), bz2 = B.bridgeAt && B.bridgeAt(f.gateIdx);
+    out.offOnBridge = !!(bz2 && bz2.docked);
+    expect(out, out.offOnBridge, 'no jet bridge at the arrival gate: you came off on the apron side');
+    onFloor(out);
+    const asp = B.arrivalSpot(f.gateIdx);
+    walk(out, 'up the jet bridge into the terminal', asp.x, asp.z, 2);
+    out.landedAt = want;
   });
   // the part of a flight between the gate and take-off, for a picture
   AT.tBoardOnly = step((out) => { const e = AT.pressE(); out.pressed = e.label; const f = T.getRidden(); if (!f) { out.fail.push('did not board'); return; } AT.until(() => f.phase === 'fly' && f.plane.position.y - T.heightAt(f.plane.position.x, f.plane.position.z) > 60, 400); });
