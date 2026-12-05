@@ -8,7 +8,8 @@
 //            other the F1 SIM CENTRE (eight racing rigs, a leaderboard, the APXGP team shop) and the TESLA
 //            showroom. A full-size APXGP car stands in the walk.
 //   B2 (14 m down, by the Tesla showroom's lift): the test-drive track, a loop road in a long underground hall.
-//            You ride two laps in a Model Y.
+//            You ride two laps in a Model Y. Beside it SHOP STREET (shopstreet.js): seven stores, down the glass lift
+//            at the east end of the walk.
 //
 // buildLowerLevel({ scene, hub })  (hub: a PUBLIC_AIRPORTS entry with a LOWER_AT place)
 //   -> { amenities, rides, update(dt, viewer), built }   built lazily the first time you come within 700 m.
@@ -22,6 +23,7 @@ import { buildF1Car } from './gfx/f1car.js';
 import { buildRoadCar } from './gfx/roadcar.js';
 import { makeRig, dressRig, animateHuman, settleHuman, HIP_Y } from './gfx/human.js';
 import { TEAMS } from './cotarace.js';
+import { buildShopStreet } from './shopstreet.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -149,7 +151,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
     // columns down the two edges of the walk
     for (let x = x0 + 8; x < x1 - 2; x += 12) for (const sz of [-1, 1]) { H.P(CY(0.3, 0.3, Hh, 18), WHITE, x, FLOOR + Hh / 2, sz * (WALK + 0.6)); H.block(x, sz * (WALK + 0.6), 0.35, 0.35, FLOOR + Hh); }
     addInterior(...HW(xm - 0.5, 0), yaw, wid / 2 + 0.6, len / 2, HY, HB + FLOOR + Hh);
-    sign(H.group, 'LOWER LEVEL', '#16324f', '#ffffff', 5.0, 0.7, x0 + 0.2, FLOOR + 3.9, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla` });
+    sign(H.group, 'LOWER LEVEL', '#16324f', '#ffffff', 5.0, 0.7, x0 + 0.2, FLOOR + 3.9, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla · Shop Street ↓ B2` });
 
     // ================================================================ STAIRS AND LIFT up to the terminal
     const NS = NSTEP, RISE = (SURF - HY) / NS, RUN = STEP_RUN, SX0 = -0.4 - NS * RUN, SW = STEP_HALF;   // the flight runs down toward +x into the hall
@@ -396,6 +398,8 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
       sign(H.group, 'APXGP', '#141416', '#c9a227', 2.4, 0.5, 28, FLOOR + 0.2, 3.52, 0, { lit: true, px: 512, sub: 'no. 7 · Sonny Hayes' });
       for (const x of [14, 42]) { H.box(4.0, 0.45, 1.6, 0x6e4a2f, x, FLOOR + 0.23, 2.8); H.block(x, 2.8, 2.0, 0.8, FLOOR + 0.5); H.box(1.6, 0.6, 1.6, 0x8a8f96, x + 3.2, FLOOR + 0.3, 2.8); H.P(new THREE.SphereGeometry(0.75, 14, 10), 0x2e7d46, x + 3.2, FLOOR + 1.05, 2.8); H.block(x + 3.2, 2.8, 0.8, 0.8, FLOOR + 1.0); }
     }
+    // ================================================================ B2 north: SHOP STREET (shopstreet.js), down the glass lift at the walk's east end
+    state.street = buildShopStreet({ b2, HW, yaw, B2, B2Y, HY, H, amenities, hubId: hub.id, makeFrame, shadowShell });
     H.finish(); T.finish();
 
     // ================================================================ B2: THE TEST TRACK
@@ -453,6 +457,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
 
   function update(dt, viewer) {
     if (!state.built) { if (viewer && Math.hypot(viewer.x - ox, viewer.z - oz) < 700) build(); return; }
+    if (state.street) state.street.update(viewer);
     const r = state.ride;
     if (r && r.sim && !r.justArrived) { r.t += dt; if (r.t > 12) { r.justArrived = true; if (api.toast) r.finish(api.toast); state.ride = null; } }
     const tc = state.testCar;
