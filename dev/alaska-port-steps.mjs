@@ -121,4 +121,59 @@ for (const [name, f, cam, tgt, sky, setup, tag, frames, tag2] of V) {
     shot: name + '.png', wait: 200,
   });
 }
+
+// ---- the long check in the real game (ONLY=check): the port run on for SECS of its own time on the rails as laid,
+// looking every two seconds at where every car, hull and the streetcar really is in the world ----
+const CHECK = `(async () => {
+  const T = window.TCNM;
+  if (!T.alaska.fx) await T.alaska.goTo('anchorage');
+  const world = await import('/src/world.js'), ak = await import('/src/alaska.js'), filt = await import('/src/alaska-filters.js');
+  // the ground under a point: the real terrain (shelves and all) inside the Alaska pocket; beyond its edge only the
+  // sea is drawn, so there the pocket's own land function says whether any Alaska land would be in the way
+  const ground = (x, z) => (filt.isInAlaska(x, z) ? world.heightAt(x, z) : ak.alaskaHeight(x, z));
+  const tram = T.alaska.fx.tram; let tramLeast = Infinity, tramN = 0;
+  if (tram) { tram.buildNow && tram.buildNow(); for (let i = 0; i < 1800; i++) { T.step(); if (i % 10 === 0) { const st = tram.state(); if (st) { tramN++; tramLeast = Math.min(tramLeast, st.fromMain); } } if (i % 200 === 199) await __pp.wait(5); } }
+  const s0 = __pp.P('whit', -120, 30); await T.alaska.goTo({ x: s0[0], z: s0[1] }); await __pp.steps(60);
+  const p = T.alaska.port, L = p.lay, S = p.port.S, SECS = ${+process.env.SECS || 7200};
+  const routes = Object.values(L.routes), tmp = T.camera.position.clone();
+  const offRail = (c) => { let m = Infinity; for (const r of routes) { const s = r.closestS(c.x, c.z); r.posAt(s, tmp); const d = Math.hypot(tmp.x - c.x, tmp.z - c.z); if (d < m) { m = d; c.dy = c.y - tmp.y; } } return m; };
+  const box = (cx, cz, sin, cos, hl, hw) => ({ cx, cz, ax: sin, az: cos, hl, hw });
+  const sat = (A, B) => { for (const [ux, uz] of [[A.ax, A.az], [A.az, -A.ax], [B.ax, B.az], [B.az, -B.ax]]) { const d = Math.abs((B.cx - A.cx) * ux + (B.cz - A.cz) * uz); const ra = A.hl * Math.abs(A.ax * ux + A.az * uz) + A.hw * Math.abs(A.az * ux - A.ax * uz); const rb = B.hl * Math.abs(B.ax * ux + B.az * uz) + B.hw * Math.abs(B.az * ux - B.ax * uz); if (d > ra + rb) return false; } return true; };
+  const W = (al, out) => [L.x0 + L.dx * al + L.dz * out, L.z0 + L.dz * al - L.dx * out];
+  const R = { secs: SECS, samples: 0, carChecks: 0, offRail: 0, worstOffRail: 0, worstDy: 0, carPairs: 0, carTouch: 0, carVsThing: 0, things: {}, hullChecks: 0, hullBeyondEdge: 0, hullOnLand: 0, worstGroundUnderHull: -99, hullPairs: 0, hullTouch: 0, leastHullGap: 1e9, onBarge: 0, bargeOff: 0, notes: [], moored: [0, 0, 0, 0], jobs: {}, tramLeast, tramN };
+  const note = (m) => { if (R.notes.length < 12) R.notes.push(m); };
+  const near = world.BLOCKERS.filter((b) => Math.hypot(b.cx - L.x0, b.cz - L.z0) < 900);
+  const t0 = S.t;
+  for (let k = 0; S.t - t0 < SECS; k++) {
+    for (let i = 0; i < 4; i++) __pp.one(0.5);
+    R.samples++; R.moored[p.moored()]++; R.jobs[S.shunter.job] = (R.jobs[S.shunter.job] || 0) + 1;
+    const on = new Set(); for (const c of Object.values(S.consists)) for (const q of c.parts) on.add(q);
+    const cars = p.cars().filter((c) => c.visible), boxes = [];
+    for (const c of cars) {
+      const b = box(c.x, c.z, Math.sin(c.yaw), Math.cos(c.yaw), c.len / 2, 1.36); b.part = c.part; b.y = c.y; boxes.push(b);
+      if (on.has(c.part)) { R.carChecks++; const d = offRail(c); if (d > R.worstOffRail) R.worstOffRail = d; if (Math.abs(c.dy) > Math.abs(R.worstDy)) R.worstDy = c.dy; if (d > 0.25 || Math.abs(c.dy) > 0.25) { R.offRail++; note('t=' + S.t.toFixed(0) + ' ' + c.part + ' off the rail by ' + d.toFixed(2) + ' dy ' + c.dy.toFixed(2)); } }
+      else { R.onBarge++; const sh = S.ships.find((h) => h.berth === 1 && h.set === c.part); if (!sh) { R.bargeOff++; note('t=' + S.t.toFixed(0) + ' ' + c.part + ' shown but neither on rails nor on a barge'); } else { const w = W(sh.x, sh.y); const hb = box(w[0], w[1], Math.sin(L.yaw + sh.h), Math.cos(L.yaw + sh.h), sh.len / 2, sh.beam / 2 - 1.3); if (!sat(box(c.x, c.z, 0, 1, 0.05, 0.05), hb)) { R.bargeOff++; note('t=' + S.t.toFixed(0) + ' ' + c.part + ' is not on the deck of ' + sh.name); } } }
+    }
+    for (let a = 0; a < boxes.length; a++) {
+      for (let b = a + 1; b < boxes.length; b++) { R.carPairs++; if (Math.abs(boxes[a].y - boxes[b].y) < 3 && sat({ ...boxes[a], hl: boxes[a].hl - 0.05 }, { ...boxes[b], hl: boxes[b].hl - 0.05 })) { R.carTouch++; note('t=' + S.t.toFixed(0) + ' ' + boxes[a].part + ' touches ' + boxes[b].part); } }
+      const c = boxes[a];
+      for (const b of near) { if (b.topY < c.y + 0.7 || b.botY > c.y + 3.6 || b.cx > 1e8) continue; if (sat({ ...c, hw: 1.25 }, box(b.cx, b.cz, b.sin, b.cos, b.halfL, b.halfW))) { const key = Math.round(b.cx) + ',' + Math.round(b.cz) + ' ' + b.halfW.toFixed(1) + 'x' + b.halfL.toFixed(1) + ' top ' + b.topY.toFixed(1); if (!R.things[key]) { if (Object.keys(R.things).length > 14) continue; R.things[key] = { n: 0, part: c.part, at: __pp.F(c.cx, c.cz), t: Math.round(S.t) }; } R.things[key].n++; R.carVsThing++; } }
+    }
+    const hulls = [];
+    for (const sh of S.ships) {
+      if (sh.alpha < 0.02) continue;
+      const ca = Math.cos(sh.h), sa = Math.sin(sh.h); let worst = -99;
+      for (let u = -1; u <= 1; u += 0.25) for (const v of [-1, 1]) { const al = sh.x + u * (sh.len / 2) * ca - v * (sh.beam / 2) * sa, out = sh.y + u * (sh.len / 2) * sa + v * (sh.beam / 2) * ca; const w = W(al, out), g = ground(w[0], w[1]); if (g > worst) worst = g; if (!filt.isInAlaska(w[0], w[1])) R.hullBeyondEdge++; }
+      R.hullChecks++; if (worst > R.worstGroundUnderHull) R.worstGroundUnderHull = worst;
+      if (worst > L.seaY - 0.05) { R.hullOnLand++; note('t=' + S.t.toFixed(0) + ' ' + sh.name + ' ' + sh.st + ' has ground at ' + worst.toFixed(2) + ' under her side (al ' + sh.x.toFixed(0) + ')'); }
+      const w = W(sh.x, sh.y); hulls.push({ ...box(w[0], w[1], Math.sin(L.yaw + sh.h), Math.cos(L.yaw + sh.h), sh.len / 2, sh.beam / 2), sh });
+    }
+    for (let a = 0; a < hulls.length; a++) for (let b = a + 1; b < hulls.length; b++) { R.hullPairs++; const grow = (h, m) => ({ ...h, hl: h.hl + m, hw: h.hw + m }); if (sat(hulls[a], hulls[b])) { R.hullTouch++; note('t=' + S.t.toFixed(0) + ' hulls touch: ' + hulls[a].sh.name + ' and ' + hulls[b].sh.name); } for (const m of [5, 10, 20, 40]) if (sat(grow(hulls[a], m / 2), grow(hulls[b], m / 2))) { if (m < R.leastHullGap) R.leastHullGap = m; break; } }
+    if (k % 150 === 149) await __pp.wait(5);
+  }
+  R.worstOffRail = +R.worstOffRail.toFixed(3); R.worstDy = +R.worstDy.toFixed(3); R.worstGroundUnderHull = +R.worstGroundUnderHull.toFixed(2); R.tramLeast = +(+R.tramLeast).toFixed(1);
+  R.stats = { ...S.stats, log: undefined }; R.endClock = p.port.clock(S.t);
+  return R;
+})()`;
+if (only && only.includes('check')) steps.push({ name: 'check-port-long-run', js: CHECK });
 export default steps;

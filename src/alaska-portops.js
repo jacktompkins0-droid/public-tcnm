@@ -32,11 +32,11 @@ export const PORT = {
 };
 export const BERTHS = [
   { id: 0, name: 'Berth 1', kind: 'container', len: 122, beam: 30, at: [-118, 92.7], dock: 35.3, names: ['MV Matanuska Trader', 'MV Chugach Star'] },
-  { id: 1, name: 'Berth 2', kind: 'barge', len: 90, beam: 15, at: [97.6, 0], dock: 0, names: ['Prince Rupert rail barge', 'Skeena rail barge'] },
+  { id: 1, name: 'Berth 2', kind: 'barge', len: 90, beam: 15, at: [111.6, 0], dock: 0, names: ['Prince Rupert rail barge', 'Skeena rail barge'] },
   { id: 2, name: 'Berth 3', kind: 'tanker', len: 105, beam: 17, at: [105, -73], dock: -30, names: ['MT Kenai Spirit', 'MT Nikiski Pioneer'] },
 ];
 // what a hull may never meet: [al0, al1, out0, out1] (the quay and its wharf, the shore, the bridge, the pier)
-export const OBSTACLES = [[-900, 9, -400, 76.8], [-900, 30, -60, 20], [-900, 12, -110, -60], [0, 52, -4, 4], [12, 162, -63, -55]];
+export const OBSTACLES = [[-900, 9, -400, 76.8], [-900, 30, -60, 20], [-900, 12, -110, -60], [0, 66, -4, 4], [12, 162, -63, -55]];
 
 // ---- the track plan (shared with the view, which lays the real rails from it) ----
 const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -50,9 +50,9 @@ export const PLAN = {
     T: { parent: 'Y3', sw: -200, par: -155, lat: -22, end: -40 },
     D: { parent: 'M', sw: -240, par: -190, lat: 5.5, end: -14 },
     Q: { parent: 'M', sw: -350, par: -215, lat: 65.7, end: -60 },
-    B: { parent: 'M', sw: 0, par: 0, lat: 0, end: 118 },
+    B: { parent: 'M', sw: 0, par: 0, lat: 0, end: 132 },
   },
-  zones: { Y1: [-42, -309], Y2: [-42, -264], Y3: [-42, -219], T: [-42, -174], D: [-16, -214], Q: [-62, -250], B: [116, 58] },
+  zones: { Y1: [-42, -309], Y2: [-42, -264], Y3: [-42, -219], T: [-42, -174], D: [-16, -214], Q: [-62, -250], B: [130, 72] },
   COLS: [-135.8, -129.4, -121.2, -114.8, -106.6, -100.2],   // the six container columns along the quay
   Q_SPOT: -139.4, T_SPOT: -113, HOME: -47,
 };
@@ -140,7 +140,7 @@ const G = PORT.GATE, LI = PORT.LANE_IN, LO = PORT.LANE_OUT;
 const lane = [[G, LI], [2400, LI], [1500, LI], [900, LI]];
 const IN = [
   makePath([...lane, [640, 225], [420, 165], [240, 132], [100, 128], [-118, 128]]),
-  makePath([...lane, [680, 215], [520, 130], [400, 45], [300, 6], [220, 0], [97.6, 0]]),
+  makePath([...lane, [680, 215], [520, 130], [400, 45], [300, 6], [220, 0], [111.6, 0]]),
   makePath([...lane, [700, 200], [560, 90], [450, -30], [360, -90], [280, -103], [105, -103]]),
 ];
 const SWING = [290, 330, 300];

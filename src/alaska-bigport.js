@@ -38,7 +38,7 @@ const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (r0, r1, h, n = 12) => new THREE.CylinderGeometry(r0, r1, h, n);
 
-const BRIDGE = [30, 52];          // the transfer bridge to the barge (al)
+const BRIDGE = [30, 66];          // the transfer bridge to the barge (al): over the beach to where the water is deep enough for her bow
 const DECK_RAIL = 2.15;           // the rail head on a barge's deck, above the sea
 const CRANE_OUT = 65.7;           // the quay track, between the crane's legs (alaska-ports.js CRANE_AT)
 // the run-round loop south of Anchorage station, in metres along the main line from the station
@@ -489,22 +489,22 @@ export function buildBigPort(env) {
   }
   // the transfer bridge: a hinged span from the land out to the barge's bow, hung from a gantry; two dolphins
   {
-    const mid = (L.endY + L.deckY) / 2, slope = Math.asin((L.endY - L.deckY) / (BRIDGE[1] - BRIDGE[0])), am = (BRIDGE[0] + BRIDGE[1]) / 2, la = BRIDGE[1] - BRIDGE[0] + 0.2;
+    const mid = (L.endY + L.deckY) / 2, slope = Math.asin((L.endY - L.deckY) / (BRIDGE[1] - BRIDGE[0])), am = (BRIDGE[0] + BRIDGE[1]) / 2, la = BRIDGE[1] - BRIDGE[0] + 0.2, GAN = BRIDGE[1] - 1.8;
     P(Bx(3.4, 7, 6.4), CONC, BRIDGE[0] - 1.6, 0, L.endY - 0.2 - 3.5);
     P(Bx(la, 0.14, 4.3), 0x4f565d, am, 0, mid - 0.22, { rx: slope });
     for (const s of [-1, 1]) { P(Bx(la, 1.3, 0.45), 0x2f5f4a, am, s * 2.35, mid - 0.4, { rx: slope }); P(Bx(la, 0.1, 0.07), 0x8c9096, am, s * RAIL_HALF, mid - 0.05, { rx: slope }); }
     for (const s of [-1, 1]) {
-      P(Bx(0.9, 19, 0.9), 0x2f5f4a, 50.2, s * 3.7, 1.5);
-      P(CYL(0.05, 0.05, 9.4 - mid, 6), IRON, 50.2, s * 2.9, (9.4 + mid) / 2);
-      P(Bx(0.8, 2.2, 0.8), CONC, 49.2, s * 3.7, 5.6);
-      blocker(50.2, s * 3.7, 0.6, 0.6, 11);
-      const al = 57, out = s * 9.4;
+      P(Bx(0.9, 19, 0.9), 0x2f5f4a, GAN, s * 3.7, 1.5);
+      P(CYL(0.05, 0.05, 9.4 - mid, 6), IRON, GAN, s * 2.9, (9.4 + mid) / 2);
+      P(Bx(0.8, 2.2, 0.8), CONC, GAN - 1, s * 3.7, 5.6);
+      blocker(GAN, s * 3.7, 0.6, 0.6, 11);
+      const al = BRIDGE[1] + 5, out = s * 9.4;
       for (const [da, dout] of [[-0.5, 0], [0.5, -0.3], [0.5, 0.3]]) P(CYL(0.3, 0.34, 13, 8), PILE, al + da, out + dout * s, -2.5);
       P(Bx(1.9, 0.5, 1.5), IRON, al, out, 3.75);
     }
-    P(Bx(1.0, 1.0, 8.4), 0x2f5f4a, 50.2, 0, 10.5);
-    P(Bx(2.4, 1.7, 3), 0xd9d6cc, 50.2, 0, 11.85);
-    LIT(Bx(0.5, 0.12, 0.9), 49.4, 0, 9.9); lamp(49, 0, 9.8, L.deckY, 20, 1.2);
+    P(Bx(1.0, 1.0, 8.4), 0x2f5f4a, GAN, 0, 10.5);
+    P(Bx(2.4, 1.7, 3), 0xd9d6cc, GAN, 0, 11.85);
+    LIT(Bx(0.5, 0.12, 0.9), GAN - 0.8, 0, 9.9); lamp(GAN - 1.2, 0, 9.8, L.deckY, 20, 1.2);
     env.addWalkable(...W(am, 0), L.yaw, 2.1, la / 2, mid - 0.15);
   }
   // signal posts (the lamps are separate, below)
