@@ -22,7 +22,7 @@
 // allocations in update().
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
-import { heightAt, addWalkable, addBlocker } from './world.js';
+import { heightAt, addWalkable, addBlocker, ASPEN_PEAK } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -56,11 +56,12 @@ export function buildAspenMansion(scene) {
       if (h > maxH) maxH = h; if (h < minH) minH = h;
     }
   const SHELF = 72;
-  const FY = Math.max(maxH, SHELF) + 40;   // LOWER floor / terrace deck height
+  // (the peak under it is now real land, world.js aspenPeak, flat on top at ASPEN_PEAK.top: the deck sits 1 m over it)
+  const FY = ASPEN_PEAK.top + 1;           // LOWER floor / terrace deck height (112, where it always stood)
   const WH = 5;                             // storey height
   const FY2 = FY + WH;                      // upper GAME-LOFT floor height
   const RY = FY2 + 4.6;                     // roof / ceiling height
-  const baseBottom = Math.min(minH, SHELF) - 6;
+  const baseBottom = Math.min(minH, SHELF, 14) - 6;
 
   // footprint
   const X0 = CX - 26, X1 = CX + 26;        // west / east
@@ -147,33 +148,14 @@ export function buildAspenMansion(scene) {
   M([
     // hidden structural core — gives the terrace a solid foundation as before
     { geo: taperBoxGeo(74, 84, 60, 70, plinthH), color: PLINTH, y: baseBottom + plinthH / 2 },
-    // rocky massif: two stacked truncated cones for a chunky natural profile
-    { geo: CYL(RT + 6, RB, mH * 0.62, 12), color: ROCK, y: mBot + mH * 0.31 },
-    { geo: CYL(RT, RT + 14, mH * 0.46, 12), color: 0x7c8188, y: mBot + mH * 0.62 },
   ]);
-  // rock banding rings around the lower slopes
-  {
-    const bands = [];
-    for (let b = 1; b <= 3; b++) {
-      const t = b / 4.4, r = lerp(RB, RT, t);
-      bands.push({ geo: CYL(r + 0.6, r + 1.0, 1.2, 14), color: b % 2 ? PLINTH_D : 0x7c8188, y: mBot + mH * t });
-    }
-    M(bands);
-  }
-  // snow cap draping the summit + tongues of snow spilling down the upper slopes
-  {
-    const snow = [{ geo: CYL(RT, RT + 10, mH * 0.34, 14), color: SNOW, y: mBot + mH * 0.83 }];
-    for (let i = 0; i < 8; i++) {
-      const a = i * (Math.PI * 2 / 8) + 0.3, r = RT + 12;
-      snow.push({ geo: CONE(5, 14, 6), color: SNOW, x: CX + Math.cos(a) * r, y: mBot + mH * 0.66, z: CZ + Math.sin(a) * r });
-    }
-    M(snow);
-  }
+  // (the rock massif, its bands and its snow cap were a mesh standing in for the mountain: the land is the mountain now)
   // snowy boulders / talus ringed around the foot
   {
     const rocks = [];
     for (let i = 0; i < 9; i++) {
-      const a = i * (Math.PI * 2 / 9) + 0.4, r = RB + 4 + (i % 3) * 5;
+      // (on the west face, half way down: the summit ring is the garage's and the north face is the road's)
+      const a = (165 + i * 10) * Math.PI / 180, r = 150 + (i % 3) * 14;
       const x = CX + Math.cos(a) * r, z = CZ + Math.sin(a) * r, gh = heightAt(x, z), rr = 4 + (i % 4);
       rocks.push({ geo: domeGeo(rr, 8), color: ROCK, x, y: gh - 0.4, z });
       rocks.push({ geo: domeGeo(rr * 0.7, 7), color: SNOW, x: x + rr * 0.3, y: gh + rr * 0.25, z: z + rr * 0.2 });

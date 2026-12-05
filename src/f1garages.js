@@ -15,6 +15,7 @@ import { mergeParts, PART_MAT } from './util.js';
 import { addWalkable, addBlocker, addInterior } from './world.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { sign } from './terminal.js';
+import { showNow } from './gfx/cull.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const BAY_W = 4.6, BAY_D = 9, WALL_H = 4.4;
@@ -43,7 +44,7 @@ function slotKeeper(root, slots, { boardOf, nameBoards }) {
     const group = buildF1Car({ ...car.build, wheels: 'fixed' });
     group.position.set(s.x, s.y, s.z); group.rotation.y = s.yaw;
     group.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    root.add(group);
+    root.add(group); showNow(group);
     const b = boardOf(i);
     cars[i] = { car, group, ride: cockpitRide(car, group, car.name, b) };
   }
