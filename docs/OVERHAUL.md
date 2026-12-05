@@ -2702,7 +2702,7 @@ play), and the airports should be packed with aeroplanes.
   `setVolume`, `setRepeat`, `state()`, and `renderOffline(id, secs)` (renders a song into an OfflineAudioContext for tests).
 - **Tested:** `node dev/test-music.mjs` (every chord and note parses, every melody bar is 4 beats, all instruments
   exist, lengths 1:15 to 1:43). Each song rendered offline in headless Chromium: no NaN, no clipping (peaks 0.48 to
-  0.79), no silent gaps; spectrograms looked at; MP3s of the renders were listened for shape, not by ear here.
+  0.79), no silent gaps; spectrograms looked at. MP3s of the renders are in the project files (phone-music/).
   In the game (headless, Playwright): Music icon on the home screen, tap a song plays it, ⏭ goes on, a song
   that ends starts the next, closing the phone shows the pill, its ⏸ stops the music, volume is saved, no page errors.
 - **Not tested:** how it sounds on real speakers (nobody here could listen), Safari/iPad (WebAudio there needs a tap
