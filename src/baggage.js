@@ -563,9 +563,9 @@ export function buildBaggage(o) {
     if (far || now < fuelPickT) return; fuelPickT = now + 2;
     const k = trucks.find((x) => x.state === 'idle'); if (!k || trucks.some((x) => x.state === 'waitRoad')) return;
     for (const f of planes) {
-      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.fuelBusy || f.pax || now < (f.fuelNext || 0)) continue;
+      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.fuelBusy || f.pax || f.swapGo || now < (f.fuelNext || 0)) continue;   // (swapGo: gateops.js has its relief about to roll in, so do not start on it)
       const G = plan.gates[f.gateIdx], perm = f.waitT === Infinity; if (!G) continue;
-      if (!perm && (f.held || now - lastFuel < 90 || (G.z < 0 && !api.eager))) continue;
+      if (!perm && (f.held || now - lastFuel < 60 || (G.z < 0 && !api.eager))) continue;
       if (planeInfo(f)) continue;                                                    // (the baggage job brings its own truck)
       const I = fuelInfo(f); if (!I) continue;
       f.fuelBusy = true; if (!perm) lastFuel = now;
@@ -602,6 +602,16 @@ export function buildBaggage(o) {
   const movingNear = (I) => {
     for (const a of planes) {
       if (a.phase === 'park' || a.plane.position.y > gy + 14) continue;
+      if (a.ops) {
+        // (gateops.js) The airports are busy all day now, so only an aeroplane on this airport's apron that is really on
+        // the move near the stands counts, or one rolling in to this gate or the next one along (it passes our lane).
+        // One in the air is held short of its gate by gateops.js until the gate is free, so it does not count yet.
+        if (!a.g || a.g.hub !== hub.id) continue;
+        if (a.g.kind === 'in' && (a.g.gate === I.f.gateIdx || a.g.gate === I.f.gateIdx + 1) && a.g.gateOK) return true;
+        group.worldToLocal(_v.copy(a.plane.position));
+        if (_v.x > 230 && Math.hypot(_v.x - I.px, _v.z - I.pz) < 150 && (a.g.v > 0.3 || a.g.kind === 'push')) return true;
+        continue;
+      }
       group.worldToLocal(_v.copy(a.plane.position));
       if (Math.hypot(_v.x - I.px, _v.z - I.pz) < 150) return true;
       // one that has landed (or is about to) and is bound for the next gate along will taxi in past our lane
@@ -646,9 +656,9 @@ export function buildBaggage(o) {
     if (far) return null;
     let best = null, bs = -1e9;
     for (const f of planes) {
-      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.pax || now < (f.bagNext || 0)) continue;
+      if (f.phase !== 'park' || f.atId !== hub.id || f.bagBusy || f.pax || f.swapGo || now < (f.bagNext || 0)) continue;
       const perm = f.waitT === Infinity;
-      if (!perm && (now - lastTransient < (api.eager ? 20 : 90) || f.held || (plan.gates[f.gateIdx].z < 0 && !api.eager))) continue;     // (a jet that is only passing through is held for its bags only at the near gates; at any gate while you are on the tug: workmode.js)
+      if (!perm && (now - lastTransient < (api.eager ? 20 : 60) || f.held || (plan.gates[f.gateIdx].z < 0 && !api.eager))) continue;     // (a jet that is only passing through is held for its bags only at the near gates; at any gate while you are on the tug: workmode.js)
       const I = planeInfo(f); if (!I) continue;
       const sc = (perm ? 1000 : 0) + I.pz;
       if (sc > bs) { bs = sc; best = I; }
