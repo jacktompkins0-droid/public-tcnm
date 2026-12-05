@@ -1484,7 +1484,8 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...legolandFx.places, ...fourSeasonsFx.places, ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
+  ...houstonFx.places, ...legolandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })),   // your home: always on the G list, visited or not
+  ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
   ...museumFx.places,
@@ -8871,6 +8872,7 @@ window.addEventListener('keydown', (e) => {
         { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
         { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
+        ...(dsFx && dsFx.towns && dsFx.towns.silvertonSpawn ? [{ name: 'Silverton Town', state: 'end of the Durango & Silverton line · shops' }] : []),
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
@@ -8908,7 +8910,7 @@ window.addEventListener('keydown', (e) => {
           .map(s => ({ name: s.name, state: s.state })),
         ...PUBLIC_AIRPORTS.map(h => ({ name: h.name, state: '✈ big airport' })),
         ...trailheadSpots.map(t => ({ name: t.name, state: 'secret line' })),
-        ...discoverSpots.filter(p => discovered.has(p.key) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
+        ...discoverSpots.filter(p => (p.always || discovered.has(p.key)) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
           .map(p => ({ name: p.name, state: p.kind === 'secret' ? '🌟 secret place' : 'little town' })),
       ]);
       if (IS_MP && !friends.length) {
@@ -9227,6 +9229,14 @@ initTeleportMenu((name) => {
     toast('Durango. Walk out to the bus stop and press E when the bus is there.', 7000);
     return;
   }
+  if (name === 'Silverton Town' && dsFx && dsFx.towns.silvertonSpawn) {
+    hideTeleportMenu();
+    const p = dsFx.towns.silvertonSpawn;
+    warmTerrain(p.x, p.z);
+    player.spawn(p.x, p.z);
+    toast('Silverton. The trains stand in the street behind you; the shops are up on the main street.', 7000);
+    return;
+  }
   if (name === '🏔 Jack\'s Sky Mansion') {
     hideTeleportMenu();
     player.spawn(mansionFx.mansionSpawn.x, mansionFx.mansionSpawn.z);
@@ -9516,7 +9526,7 @@ initTeleportMenu((name) => {
   }
   const st = stations.find(s => s.name === name)
     || trailheadSpots.find(t => t.name === name)
-    || discoverSpots.find(p => p.name === name && discovered.has(p.key));
+    || discoverSpots.find(p => p.name === name && (p.always || discovered.has(p.key)));
   if (!st) return;
   hideTeleportMenu();
   warmTerrain(st.x, st.z);
