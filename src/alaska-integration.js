@@ -244,7 +244,7 @@ export function layAlaskaTracks() {
   // the Ship Creek platform, on the outside of the Ship Creek loop where its trains stop (alaska-towns.js builds it)
   frame(LP.anchorageSouth.track, LP.anchorageSouth.track.L * 0.5, 'shipcreek', 'Anchorage (Ship Creek)', -LP.anchorageSouth.spec.side);
   const carve = [main, whittier, ...Object.values(loops).map((q) => q.track)];
-  return { lay, carve, cycles, loops, keys: Object.keys(KEYS), portKeys: WHITTIER_TURN_KEYS, sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
+  return { lay, carve, cycles, loops, keys: Object.keys(KEYS), portKeys: WHITTIER_TURN_KEYS, keySpans: KEYS, sidings, at, S: { ...S, hurricane: sHur, twentymile: sGird, girdwood: sGw } };
 }
 
 // The keys the port of Whittier's road freight (alaska-bigport.js) holds from the moment it leaves one end of its run
