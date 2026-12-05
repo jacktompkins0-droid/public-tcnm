@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
 import { heightAt, addWalkable, addBlocker, ASPEN_PEAK } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
-import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder, wallRun } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -246,8 +246,18 @@ export function buildAspenMansion(scene) {
     addBlocker(sx, sz + 0.25, 0, sw / 2, 0.2, FY2 + 2.35, FY2 - 0.2);
     const kiosk = { x: CX + 4, z: Z0 + 2.6, y: FY2, yaw: 0 };
     kioskParts(parts, glow, kiosk, { body: TIMBER, top: TIMBER_D, glow: WARM }); addBlocker(kiosk.x, kiosk.z, 0, 0.4, 0.3, FY2 + 1.1, FY2 - 0.2);
+    // more shelves (Dec 2026): a second, longer unit along the loft's west glass, west of the bowling lanes' far end (its
+    // runs go after the first unit's, so what is on show keeps its place)
+    const s2x = X0 + 0.2, s2z = CZ - 19, s2w = 18;
+    const slots2 = shelfUnit(parts, glow, { x: s2x, z: s2z, y: FY2, yaw: Math.PI / 2, width: s2w, rows: [0.32, 0.82, 1.32, 1.82], height: 2.35,
+      colors: { frame: TIMBER_D, shelf: LOGW, back: CREAM, glow: WARM } });
+    addBlocker(s2x + 0.25, s2z, 0, 0.2, s2w / 2, FY2 + 2.35, FY2 - 0.2);
+    // posters and paintings: a cream board on top of each unit (the walls here are glass), with a timber cap
+    parts.push({ geo: BX(sw, 1.4, 0.05), color: CREAM, x: sx, y: FY2 + 3.05, z: sz + 0.025 }, { geo: BX(sw + 0.1, 0.08, 0.12), color: TIMBER_D, x: sx, y: FY2 + 3.79, z: sz + 0.04 });
+    parts.push({ geo: BX(0.05, 1.4, s2w), color: CREAM, x: s2x + 0.025, y: FY2 + 3.05, z: s2z }, { geo: BX(0.12, 0.08, s2w + 0.1), color: TIMBER_D, x: s2x + 0.04, y: FY2 + 3.79, z: s2z });
+    const walls = [wallRun({ x: sx, z: sz + 0.05, y: FY2 + 2.47, yaw: 0, len: sw, h: 1.15 }), wallRun({ x: s2x + 0.05, z: s2z, y: FY2 + 2.47, yaw: Math.PI / 2, len: s2w, h: 1.15 })];
     M(parts); G(glow);
-    addDisplayRoom({ id: 'aspen_lodge', name: "Jack's Lodge", slots: fillOrder(slots), kiosk, center: { x: sx + 2, z: sz + 3 }, radius: 11 });
+    addDisplayRoom({ id: 'aspen_lodge', name: "Jack's Lodge", slots: [...fillOrder(slots), ...fillOrder(slots2)], walls, kiosk, center: { x: CX - 12, z: CZ - 21 }, radius: 18 });
   }
 
   // =========================================================================

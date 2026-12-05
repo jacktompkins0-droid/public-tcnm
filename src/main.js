@@ -3977,6 +3977,7 @@ const displayFx = createDisplayRooms({
     return out;
   },
   putBack: (id) => addToBackpack(id) >= 0,
+  hangs: (id) => { const x = SHOP_ITEMS[id]; return !!x && (x.look === 'poster' || x.look === 'painting' || !!x.hang); },   // posters and paintings go on the walls
 });
 let shopWhere = null, shopLook = null, shopLookT = 0;      // the store you are shopping in; the product in front of you
 const ownedCards = () => [...new Set([...inventory, ...backpackItems()])].map((id) => SHOP_ITEMS[id]).filter((x) => x && x.card);
