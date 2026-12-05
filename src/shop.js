@@ -156,10 +156,13 @@ const trainShop = (id, name, list) => ({ id, name, col: 0x1f4d7a, fg: '#f0e6c8',
 const planeShop = (id, name, list) => ({ id, name, col: 0x2a5bd7, fg: '#ffffff', clerk: 0x2a5bd7, blurb: 'Model airliners in the airlines\' colours.', items: list });
 const carShop = (id, name, col, fg, clerk, blurb, list) => ({ id, name, col, fg, clerk, blurb, items: list });
 
+// APXGP, the team from the film "F1" (2025): a black car with gold, Sonny Hayes no. 7 and Joshua Pearce no. 9.
+export const APXGP = { base: 0x141416, accent: 0xc9a227, style: 1, helmet: 0x141416 };
+const APXGP_MINI = [7, 9].map((n) => ({ ...it(`APXGP Mini F1 Car · no. ${n}`, '🏎️', 0, 'f1', APXGP.base, APXGP.accent, { o: { style: APXGP.style, number: n, helmet: n === 7 ? 0x141416 : 0xf4f4f4 } }), id: 'shop_apxgp_mini_' + n, sub: n === 7 ? 'APXGP · Sonny Hayes' : 'APXGP · Joshua Pearce' }));
 export const STORES = [
   { id: 'f1hobby', name: 'F1 HOBBY SHOP', col: 0x17181b, fg: '#ffd23b', clerk: 0xdc0000,
     blurb: 'Mini grand prix cars, free to take.',
-    items: F1.map(([t, c, a], k) => it(`${t} Mini F1 Car`, '🏎️', 0, 'f1', c, a, { o: { style: k % 3, number: [16, 1, 63, 3, 23, 14, 10, 87, 16, 44, 30, 27, 11][k] } })) },
+    items: [...F1.map(([t, c, a], k) => it(`${t} Mini F1 Car`, '🏎️', 0, 'f1', c, a, { o: { style: k % 3, number: [16, 1, 63, 3, 23, 14, 10, 87, 16, 44, 30, 27, 11][k] } })), APXGP_MINI[0]] },
   { id: 'paddock', name: 'PADDOCK CLUB · F1 CLOTHING', col: 0xb8121c, fg: '#ffffff', clerk: 0x17181b,
     blurb: 'Team shirts and caps.',
     items: [...F1.slice(0, 8).map(([t, c, a]) => it(`${t} Team Shirt`, '👕', 25, 'shirt', c, a)), ...F1.slice(0, 8).map(([t, c, a]) => it(`${t} Cap`, '🧢', 15, 'cap', c, a))] },
@@ -202,6 +205,27 @@ export const STORES = [
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
       it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n }))] },
 ];
+// The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
+// both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
+export const LOWER_STORES = {
+  target: { id: 'target_big', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000, blurb: 'The big Target: toys, games, snacks and things for the trip.',
+    items: [it('LEGO City Passenger Train', '🧱', 40, 'toy', 0xcc0000, 0xf2c12e), it('LEGO Technic Race Car', '🧱', 35, 'toy', 0x17181b, 0xf2c12e), it('Hot Wheels 5-Pack', '🚗', 6, 'car', 0x1f78d1, 0xff7a00), it('Hot Wheels Track Set', '🛤️', 25, 'box', 0xff7a00, 0x1f78d1),
+      it('Thomas Wooden Railway Set', '🚂', 30, 'loco', 0x1f5fd6, 0xc8102e), it('Remote-Control Car', '🚙', 28, 'car', 0xcc0000, 0x17181b), it('Board Game', '🎲', 15, 'box', 0x2e9e4f, 0xffffff), it('Puzzle 500 pieces', '🧩', 10, 'box', 0x5a2f8f, 0xf2c12e),
+      it('Plush Dog', '🐶', 12, 'plush', 0xb8875a, 0x17181b), it('Water Bottle', '💧', 8, 'bottle', 0xcc0000, 0xffffff), it('Backpack', '🎒', 25, 'bag', 0x1f4d7a, 0xcc0000), it('Headphones', '🎧', 30, 'box', 0x17181b, 0xcc0000),
+      it('Popcorn', '🍿', 3, 'bag', 0xf2efe6, 0xcc0000), it('Gummy Worms', '🍬', 3, 'bag', 0xf2c12e, 0xcc0000), it('Lemonade', '🥤', 2, 'can', 0xf2e94e, 0xdfe2e6), it('Bullseye Plush', '🐕', 10, 'plush', 0xf4f4f4, 0xcc0000)] },
+  walmart: { id: 'walmart', name: 'Walmart', col: 0x0071ce, fg: '#ffffff', clerk: 0x0071ce, blurb: 'The Walmart under Austin: toys, snacks, and everything for the trip.',
+    items: [it('Hot Wheels 20-Pack', '🚗', 18, 'car', 0xff7a00, 0x1f78d1), it('Matchbox Airport Set', '✈️', 22, 'box', 0x1f78d1, 0xf2c12e), it('LEGO Creator Train', '🧱', 35, 'toy', 0x0071ce, 0xffc220), it('Toy Freight Train', '🚂', 20, 'loco', 0x23262a, 0xffc220),
+      it('Nerf Blaster', '🔫', 20, 'toy', 0xff7a00, 0x1f78d1), it('Football', '🏈', 12, 'plush', 0x8a5a32, 0xffffff), it('Fishing Rod', '🎣', 25, 'poster', 0x2e9e4f, 0x17181b), it('Camping Lantern', '🏕️', 15, 'can', 0x2e9e4f, 0xffc220),
+      it('Great Value Trail Mix', '🥜', 4, 'bag', 0x0071ce, 0xf2c12e), it('Beef Jerky', '🥩', 6, 'bag', 0x6e4a2f, 0xc8102e), it('Sweet Tea Gallon', '🥤', 3, 'bottle', 0x8a5a32, 0xffffff), it('Tortilla Chips', '🌮', 3, 'bag', 0xf2c12e, 0x2e9e4f),
+      it('Texas Flag', '🏳️', 10, 'flag', 0x002868, 0xbf0a30), it('Cowboy Hat', '🤠', 18, 'cowboy', 0x8a5a32, 0x17181b), it('Phone Charger', '🔌', 8, 'box', 0xf2f2f2, 0x0071ce), it('Travel Pillow', '🛏️', 10, 'plush', 0x5b7a9a, 0x0071ce)] },
+  apxgp: { id: 'apxgp', name: 'APXGP · F1 SIM SHOP', col: 0x141416, fg: '#c9a227', clerk: 0x141416, blurb: 'The APXGP team store and sim racing kit. The mini cars are free.',
+    items: [...APXGP_MINI, it('APXGP Team Shirt', '👕', 25, 'shirt', 0x141416, 0xc9a227), it('APXGP Cap', '🧢', 15, 'cap', 0x141416, 0xc9a227), it('APXGP Replica Helmet', '⛑️', 60, 'helmet', 0x141416, 0xc9a227),
+      it('APXGP Die-Cast 1:43', '🏎️', 30, 'f1', APXGP.base, APXGP.accent, { o: { style: APXGP.style, number: 7, helmet: 0x141416, size: 0.55 } }), it('Sim Racing Gloves', '🧤', 18, 'box', 0x141416, 0xc9a227), it('Sim Wheel Keyring', '🔑', 5, 'can', 0x141416, 0xc9a227),
+      it('Racing Seat Cushion', '💺', 12, 'box', 0x141416, 0xc8102e), it('Lap Time Trophy', '🏆', 20, 'trophy', 0xc9a227, 0x141416)] },
+  tesla: { id: 'tesla', name: 'TESLA', col: 0xf4f4f4, fg: '#e82127', clerk: 0x17181b, blurb: 'Model cars and things from the Tesla showroom. The test drive is down the lift.',
+    items: [it('Model S 1:18', '🚗', 30, 'car', 0xe82127, 0x17181b), it('Model 3 1:18', '🚗', 28, 'car', 0xf4f4f4, 0x17181b), it('Model Y 1:18', '🚙', 28, 'car', 0x1f4d7a, 0x17181b), it('Cybertruck 1:18', '🛻', 35, 'car', 0xc0c4c8, 0x17181b),
+      it('Roadster 1:18', '🏎️', 40, 'car', 0xe82127, 0x17181b), it('Tesla Cap', '🧢', 15, 'cap', 0x17181b, 0xe82127), it('Tesla Mug', '☕', 8, 'mug', 0xf4f4f4, 0xe82127), it('Cybertruck Poster', '🛻', 8, 'poster', 0x9aa1aa, 0xffffff)] },
+};
 // The other airports: three or four stores each along the concourse wall past security, with their own selections.
 export const HUB_STORES = {
   hub_austin: [
@@ -266,7 +290,7 @@ export const COTA_STORES = {
 export const COTA_AUTOGRAPHS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({ ...it(`Signed Photo · ${name}`, '🖊️', 0, 'photo', t.c[0], 0xffffff), id: 'cota_signed_' + code.toLowerCase(), sub: `${t.name} · no. ${num}`, store: 'cota_autographs' })));
 export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }];
 const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food];
-const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...COTA_ALL];
+const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.values(LOWER_STORES), ...COTA_ALL];
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
 export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES].map((x) => [x.id, x]));
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
