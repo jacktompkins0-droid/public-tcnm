@@ -6170,7 +6170,7 @@ const skyStart = [];
 const opsHub = (f) => !!(f.ops && bigAirportsFx.byId[f.toId] && f.toId !== 'ny');            // the aeroplanes that begin in the air (put on their paths on the first frame)
 
 // build the fleet: several ready gate jets per hub + a busy high-flying sky fleet
-// (public airports now have 6 gates and many body types — fill the ramps!)
+// (the four mainland airports have 10 gates since Dec 2026, Galveston 20, and many body types — fill the ramps!)
 {
   let n = 0;
   const SKY = 12, NY_N = HUB_IDS.length * 2 + SKY;      // (the New York jets keep the numbers, so the liveries, they had)
@@ -6233,8 +6233,9 @@ const opsHub = (f) => !!(f.ops && bigAirportsFx.byId[f.toId] && f.toId !== 'ny')
       airliners.push(f);
     }
   });
-  // and fourteen in the air between the airports, spread along their ways (updateAirliners puts them there)
-  [0, 2, 6, 5, 1, 0, 2, 3, 6, 5, 0, 4, 2, 6].forEach((typeIdx, i) => {
+  // and twenty in the air between the airports, spread along their ways (updateAirliners puts them there). (Fourteen
+  // when the four mainland airports had six gates each; they have ten since Dec 2026, so more come and go.)
+  [0, 2, 6, 5, 1, 0, 2, 3, 6, 5, 0, 4, 2, 6, 5, 0, 2, 6, 1, 3].forEach((typeIdx, i) => {
     const plane = another(typeIdx);
     plane.visible = false;
     const f = { plane, role: 'sky', ops: true, homeId: null, phase: 'fly', held: false, gateIdx: null, destGateIdx: null, contrail: makeContrail() };

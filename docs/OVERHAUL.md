@@ -3098,3 +3098,30 @@ life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps it
 - **Known:** the passenger is a full rig (one more set of draw calls while waiting); a summoned car can appear on grass
   beside the road (cars.js `spawnCarNear`, unchanged). A timetable run or taxi shift running when the game closes is
   dropped on the next load (they depend on where the train or car was); races, photo hunts and deliveries carry over.
+
+### More gates, Austin crossings (5 Dec 2026, evening)
+
+- **Ten gates at the four mainland airports** (Austin, San Antonio, Telluride, Aspen; was six, 96 m apart):
+  `gatePlan` in `bigairports.js` now gives eight narrow gates 48 m apart (z -168..168, spans up to 45 m, the same
+  places as Galveston's Terminal A, so everything inside the terminal was already clear of them) and a wide gate at
+  each end (z ±240, where gates 1 and 6 were). Numbered 1 to 10 from the south; the wide two are last in the list so
+  small jets fill the others first. 16 more gates in all (60 with Galveston's 20). Lead-in lines follow the plan.
+  Twenty airliners now start in the air (was fourteen) so the swaps keep coming.
+- **gateops.js:** with gates 48 m apart the lane crossings overlap, and the first test jammed (a departure held two
+  crossings and wanted a third an arrival held, and the other way round). A crossing is now taken together with every
+  crossing the aeroplane will be in at the same time, all or none. The "next one passes in front of our nose" pushback
+  (`yFirst`) is off where gates are under 60 m apart (`A.tight`), since the nose would stand in the next gate's crossing.
+- **Austin:** the three streets that stopped short of the tracks (z 440, 560, 664) now cross both lines: `AUSTIN_GRID.cross`
+  has every street, and two new traffic circuits (`austin-440-560`, `austin-664` in `route.js`) carry cars over them, so
+  roads.js finds six new gated crossings and crossings.js builds them (30 crossings in the game, was 24). The taxi map
+  follows `cross` by itself.
+- **Baggage:** was already at all five airports (PR 50). It works the new gates by itself (it reads `plan.gates`).
+- **Tested** (headless): 20 minutes of day traffic: 59 departures, 55 arrivals, the longest any gate stood empty 59 s
+  (most 53 to 58 s), no overlaps closer than 1 m, nothing stuck, nothing under the ground. 20 minutes standing at Austin
+  and at San Antonio: bag and fuel jobs at the new gates (6, 7, 8, 9). Pictures of three of the new crossings from the
+  street (they match the old ones). `node dev/overlap-check.mjs` after merging main.
+- **Not tested:** night traffic with ten gates; pictures of the fuller aprons from above; the jet bridges and gate
+  lounges at the new gates walked by hand; a ticket trip to one of the new gates; frame rate with the 6 extra airliners.
+- **Known:** at Austin a yellow ring and a diamond sign by the station sit right beside the new z 440 crossing (they were
+  there before, beside the dead end). The gate next to the baggage hall (gate 10) still gets no tug (its lane would run
+  through the hall's mouth), and Galveston's Concourse B still has no ground crew.
