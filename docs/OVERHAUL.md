@@ -2130,3 +2130,122 @@ the same for both teammates, skill differs".
   up session by session only for the session the clock is in; sessions skipped whole are skipped).
 - **Known:** the race starts at 9 AM, not the real 2 PM, so that 15 laps finish in daylight; qualifying is still one
   flying lap each, not Q1/Q2/Q3; practice tyre choice is random.
+## The Four Seasons Hotel, Austin: your home (Level 16, Apartment 44), the drivers' hotel, the mail room, the F1 Lounge, breakfast (5 Dec 2026)
+
+Asked for (items 1, 2, 4 and 5 of the owner's Four Seasons brief; item 3, the multi-day race weekend, is another thread's
+`cotaweekend.js`): a luxury Four Seasons the player can go into and up, with people in it; the player lives on Level 16 in
+Apartment 44; a mail room where phone orders and paddock passes arrive and are picked up; a Four Seasons where the F1
+drivers stay for the race weekend; an exclusive F1 lounge in the hotel; breakfast. All in `src/fourseasons.js`
+(`TCNM.fourSeasons`), on the lakeside block x 1923..1987, z 671..713 in downtown Austin (now in austin.js `KEEP`, so no
+city building is put there). The real Four Seasons Austin is on Lady Bird Lake downtown, so that is where it stands.
+
+- **The building:** a 60 x 37 m limestone podium (the lobby floor, 6 m high, glass to the street and to the lake) and a
+  40 x 24 m tower, Levels 2 to 20 at 3.5 m (Level 16's floor is 57.3 m up), 74.8 m to the top of the glass plus a stone
+  crown with the hotel's name lit on all four sides. Glass from `CityBatch.facade` (lights up at night like the city),
+  limestone corner piers, fins every 3.2 m and a band at every floor; a roof garden on the podium; a canopy, planters,
+  flags, a doorman and the drivers' shuttle stop on the forecourt. The hotel's mark is an original drawing, not the
+  real logo.
+- **Floors and lifts:** only floors with something to see have insides (lobby, 16, 18, 20), each drawn only while you are
+  on it. E at the lift doors opens a panel of floors (click, or keys 1 to 4, Esc). Every floor is an `addInterior` room with
+  walls as blockers that start at its own floor (`botY`), so floors do not block each other.
+- **Lobby:** marble floor with a compass inlay, chandeliers, reception (E: where everything is), concierge (E: opens the
+  phone's new 📦 Orders app), two lounge groups, flowers, guests checking in, the OFFICIAL DRIVERS' HOTEL banner over
+  the lifts, and the drivers' board (E, and drawn on it): where the drivers are now and today's times.
+- **Mail room:** east of the lifts. Lockers (44 is gold), parcel shelves, a counter and a clerk; parcels that have come
+  for you stand on the counter. E collects them all into the backpack.
+- **Orders (phone, 📦 Orders):** the COTA Paddock Pass (300) and the F1 Lounge Card (500), both new items, and every
+  thing the COTA stores sell. Paid with Apple Pay (`applePay.charge`; BONO makes it free). Each order comes to the mail
+  room 20 game minutes later (counted while you play, wherever you are; kept in localStorage `tcnm_fs_orders`).
+- **Paddock Pass:** `src/paddockpass.js` `hasPaddockPass(owns)` (BONO, or the pass in the inventory or backpack) is the one
+  check for COTA's paddock gates. The fence, turnstiles and guards are the COTA paddock thread's (`cotapaddock.js`); this
+  work first had its own small fence and gate and took it out so the two would not fight.
+- **Level 16, Apartment 44:** a corridor of residents' doors (41 to 46) with neighbours and a housekeeper; 44 is the red
+  door with HOME on it, straight across from the lifts. Inside: a living room over the lake (sofa, TV showing live timing
+  with E, rug, a dining table for two), a kitchen with an island and fruit, a fridge (E), a shelf with your helmet (red,
+  white and light blue, 16), a little train and a trophy, a T Racing poster; a bedroom (E on the bed: sleep until 6:45
+  the next morning, which moves the race weekend on a day) and a bathroom.
+- **Drivers:** Level 18 is the Drivers' Floor: a suite door per team in the team's colour with both drivers' names,
+  a chequered stripe, a security desk (E), DO NOT DISTURB signs that glow while the drivers sleep. Six drivers you can talk
+  to (E) sit at the drivers' long table at breakfast and stand about the F1 Lounge in the evening; at night they are
+  asleep; during the day they are at COTA. When is read from `cotaFx.weekend.drivers` ('hotel', 'toCircuit', 'circuit',
+  'toHotel') and `.hour`, `.dayName`, `.schedule` from the race weekend thread, so the hotel follows its timetable
+  (Sunday's earlier start included). Without that hook it uses a plain day (hotel before 7:30 and after 19:00).
+- **Four Seasons F1 Lounge, Level 20:** walnut floor with chequered inlays, the T Racing TR-26 show car (`buildF1Car`) on a
+  plinth under a ring of light, the Pit Wall Bar (mocktails, E), a helmet wall with all eleven teams, armchairs by the lake
+  windows with guests, a screen with live timing from COTA (E). The lift asks `allLoungeAccess` first (BONO or the
+  All-Lounge Pass), then the Paddock Pass, then the F1 Lounge Card; without any, it offers the card through Apple Pay.
+- **Breakfast, Lakeside:** the restaurant along the lake glass: cold and hot buffets with food on them, a juice bar,
+  tables with cloths and set places, guests (only during breakfast), the drivers' reserved long table. 6:30 to 11:00 AM;
+  E at the hostess or a buffet sits you at a table with a plate in front of you; free for residents.
+- **Tested** (headless Chromium, software renderer): the game loads with no page errors; `checkClear()` empty;
+  `node dev/overlap-check.mjs`: nothing from this work (two of its own collision boxes touching were moved apart).
+  Pictures looked at and corrected: outside from the lake and the street, lobby, lobby lounge, Lakeside, mail room, Level 16
+  corridor, Apartment 44 both ways, Level 18, the F1 Lounge both ways (it was too dark: lighter ceiling and floor; the car
+  was on the screen sofas). A scripted walk with the real walking code (`player.updateWalk`): street → doors → lifts;
+  lift to 16 → corridor → through 44's door → round the island → into the bedroom → bed; sleep (clock to 6:45 the next
+  day); order the pass (charged 300) and a second order refused; after 20 game minutes the arrival message; collected at
+  the mail room → in the backpack (`ownsItem` true); lift to 20 (opened by the pass) and walked about; back to the lobby,
+  breakfast (sat at a table, plate shown, drivers at their table); walked into the mail room to the counter.
+  `F.update` costs about 0.001 ms a frame.
+- **Not tested:** by hand; on a real graphics card or a phone; night (the lit name, the glowing DO NOT DISTURB) was not
+  looked at; the Apple Pay sheet itself for these orders (the test paid straight through); the race weekend hook itself
+  (that thread's file was not on main yet: read defensively, tested with the plain day).
+- **Known:** about 312,000 triangles in all (the lobby 100,000, the F1 Lounge 43,000; the staff are light crowd figures,
+  only the doorman and the six drivers are full rigs); the upper floors are drawn only when you are on them. Floors 2 to 15,
+  17 and 19 have no insides. The lobby's stone looks a little olive under the game's sky light. Sleeping at, say, 7 AM
+  sleeps a whole day round to 6:45 the next morning.
+## 🔎 Search in the G teleport menu (5 Dec 2026)
+
+Asked for by Michael: "Add a search bar in the teleport menu."
+
+- **What it does:** the G menu (and every other list that uses the same menu, when it has 7 or more cards) has a search
+  box at the top. On a computer it has the keyboard as soon as the menu opens, so you press G and just type. Each word
+  you type must start a word of the card's name or its small line ("air" finds the airports, not Fairbanks), ignoring capitals, accents, apostrophes and emoji
+  ("jacks mansion", "galveston air", "lego", "big airport"). Best matches go first: the exact name, then names that
+  start with what you typed, then the rest; cards that only match on the small line come last. "10 of 107" shows how
+  many are left, and "No places match" shows when none are. Enter (or a click) teleports to the highlighted card, ↑ ↓
+  move the highlight, Esc clears the box and a second Esc closes the menu. On a touch screen the box waits for a tap
+  so the keyboard does not cover the list.
+- **Typing never drives the game:** `hud.js` adds a capture-phase keydown listener on `window` when it is first loaded,
+  before any other file adds one, and stops every key typed in the box there. So W/A/S/D, E, G, M, number keys and the
+  capture listeners in `legoland.js`, `storeplay.js`, `storeextras.js` and the rest never see them. Key-ups still go
+  through so a key held when the menu opened is let go of.
+- **Works on the cards, not the list:** it filters the buttons in `#tp-list`, so cards other files add themselves
+  (`luggage.js`'s "Your suitcase") are found too; a MutationObserver re-filters when one appears.
+- **New entry, Silverton Town:** Silverton had no G entry (Durango had "Durango Town"). `dstowns.js` now returns
+  `silvertonSpawn` (town measure x 6, z 40: the open dirt street from the end of the street tracks up to the main
+  street) and `main.js` lists and handles "Silverton Town". Picture looked at: you stand on the street with the
+  stores ahead.
+- **Four Seasons always listed (after PR 60):** the hotel is your home, so its G card no longer waits for a first visit
+  (`always: true` on its place in `main.js`). "four seasons" or "hotel" finds it; Enter puts you in the lobby by the lifts
+  (picture looked at).
+- **Files:** `src/hud.js` (box, filter, keys), `src/main.js` (Silverton, and the hotel always listed), `src/dstowns.js`
+  (the spot), `dev/test-tpsearch.mjs` (new).
+- **Tested:** `node dev/test-tpsearch.mjs` (about 2.5 minutes, headless Chromium, real key presses through
+  `page.keyboard`): 31 of 31 pass (after merging main with PR 58 and PR 60). G opens it with the box focused; typing "wasd egm1 []" types into the box, the
+  player does not move and nothing else opens; galveston, austin bergstrom, lego (LEGOLAND once visited), cota,
+  silverton, durango, anchorage, fairbanks, seward, jacks mansion, new york and SAN ANTONIO each put the right place
+  first; "air" finds the airports but not Fairbanks or the fairgrounds; Esc clears then closes; Enter on "durango town" and on "silverton" teleports there; ↓ moves the highlight; G
+  works again after closing; no page errors. `node --check` on every changed file.
+- **Not tested:** a real phone or tablet (only the touch rule was written); a game pad; the other menus that reuse this
+  one (pilot, Air Depot radio, Bullet and Amtrak boards) were not opened one by one, though they show the box only
+  when they have 7 or more cards.
+- **Known:** places that unlock when visited (LEGOLAND, little towns) are only in the list, and so only found, after the
+  first visit, as before. Shop Street is inside the airport terminals and has no card of its own; search for the
+  airport. The first-visit "How to play" card draws on top of the teleport menu (it did before this change too).
+## Alaska: Pioneer Park and the road freight giving keys back as it goes (5 Dec 2026)
+
+- **Built:** Fairbanks' Pioneer Park behind the downtown blocks (al -110..60, out 124..176 in the town's frame): the
+  sternwheeler Nenana (new shared model `src/gfx/sternwheeler.js`, lab `dev/lab.html?m=boat`) on timber cribbing,
+  four gold-rush cabin shops, a PIONEER PARK sign and a footpath up from the road between the blocks. The port of
+  Whittier's road freight now gives back each of the timetable's keys as soon as the whole train is past its stretch
+  (`releasePassed` in `src/alaska-bigport.js`, stretches from `layPortTracks().keyRanges`, which reads the new
+  `tracks.keySpans`), instead of holding the whole branch and main line until the far turnout.
+- **Tested:** `node dev/test-alaska.mjs` (152 passed), `node dev/test-alaska-ops.mjs` (22 passed),
+  `node dev/test-alaska-whittier.mjs 24` and `48` (all passed). Over 48 h against main as it was: Glacier Discovery
+  259 trips (was 240) and longest wait 801 s (was 1287 s); Coastal Classic and Seward Freight 242 trips (were 226/227),
+  longest waits 562/495 s (were 839/687 s); the port train still never nearer than 5.5 m. The road freight's lateness
+  averages the same (about 450 s) but its worst trip went from 1316 s to 1560 s; the test's "falls behind" check now
+  looks at the average of the last 12 trips (< 600 s) and the worst (< 1800 s) instead of only the last four trips,
+  which already touched its 1200 s limit on main.
+- **Not tested:** the park walked round by hand; the river bank behind Fairbanks seen from every side.

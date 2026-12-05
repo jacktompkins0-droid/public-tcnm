@@ -33,6 +33,7 @@ import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { npcBodyGeo, npcArmGeo, CHAR_MAT } from './gfx/human.js';
 import { mulberry32 } from './util.js';
 import { buildARRGP40 } from './alaska-stock.js';
+import { buildSternwheeler } from './gfx/sternwheeler.js';
 
 const BUILD_R = 1500, HIDE_R = 1700, DETAIL_R = 420;
 // (the kit's flat colours are not gamma-corrected: they show lighter than their hex, so these are chosen dark)
@@ -592,6 +593,22 @@ const TOWNS = [
         for (const sx of [-2.1, 2.1]) S.box(F, sx, 1.1, 0, 0.16, 2.2, 0.16, 0x3a2616);
         for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -2.3, 1.0, 2.3, 2.4, 0.09, (g, W, H) => { g.fillStyle = '#4a3220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#2a1c10'; g.lineWidth = 5; g.strokeRect(3, 3, W - 6, H - 6); K.paintLetters(g, 'FAIRBANKS', W / 2, H * 0.34, W - 30, H * 0.32, '#f3ecd8'); K.paintLetters(g, 'THE GOLDEN HEART CITY', W / 2, H * 0.72, W - 30, H * 0.2, '#e3b33c'); }, 0.75, 'golden-heart'); }
       for (const [al, out, turn] of [[12, 84, 0.4], [13.4, 84.6, -0.6], [-60, 84, 3.1]]) k.person(al, out, k.ground(al, out, 0.12), turn);
+      // Pioneer Park, behind downtown: the sternwheeler Nenana, which carried people and freight on the Tanana and the
+      // Yukon until 1954, standing on timber cribbing on the lawn; and a row of gold-rush cabins moved in from the town,
+      // each one a little shop now. A footpath runs up to it between the downtown blocks.
+      { k.drape(-110, 60, 124, 176, 0x56703e, 'dirt', 0.06, 6);
+        k.drape(-20, -14, 75, 124, 0x77705f, 'dirt', 0.1, 4);
+        const B = buildSternwheeler({ name: 'NENANA', length: 58 }), Fb = k.stand(-60, 152, B.beam + 1, B.length + 1, 'n', 0x5a4a38, 0);
+        let lo = 1e9, hi = -1e9; for (let al = -94; al <= -26; al += 6) for (const out of [146, 152, 158]) { const h = k.ground(al, out); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+        Fb.y = hi + 1.1;
+        for (let z = -27; z <= 27; z += 4.5) for (const x of [-3.2, 0, 3.2]) S.box(Fb, x, (lo - Fb.y) / 2, z, 0.9, Fb.y - lo, 0.9, 0x6b5238, 0, 'boards');
+        k.add(B.group, Fb); k.block(Fb, B.beam / 2 + 0.2, B.length / 2, 16);
+        const C = [['TRADING POST', 0x8a6a48], ['GOLD PANNING', 0x7a5a3c], ['ICE CREAM', 0x6f5238], ['PIONEER MUSEUM', 0x8a6a48]];
+        C.forEach(([sign, body], i) => K.store(S, k.stand(4 + i * 13, 150, 9, 11, 0), { w: 8, d: 9, sign, pal: { body, trim: 0xe8e2d2, accent: 0x5a3a26 }, seed: 70 + i }));
+        { const F = k.stand(-17, 128, 4.2, 0.6, 0, 0, 0);
+          for (const sx of [-1.8, 1.8]) S.box(F, sx, 0.95, 0, 0.16, 3.9, 0.16, 0x5a3a26);
+          for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -2.0, 1.6, 2.0, 2.9, 0.09, (g, W, H) => { g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e8dcc0'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'PIONEER PARK', W / 2, H * 0.55, W - 30, H * 0.5, '#f6c21c'); }, 0.75, 'pioneer-park'); }
+        for (const [al, out, turn] of [[-30, 142, 1.6], [-28.8, 142.6, -1.4], [-1, 140, 3], [18, 140, 0.3], [19.2, 140.4, 2.9], [-74, 142, 1.2]]) k.person(al, out, k.ground(al, out, 0.12), turn); }
       departuresBoard(k, S, 46, 7.2, TOP, ['DENALI STAR · ANCHORAGE', 'AURORA · ANCHORAGE']);
     } },
   // ------------------------------------------------------------ Anchorage (Ship Creek): the platform on the Ship Creek loop,
