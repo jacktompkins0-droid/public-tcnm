@@ -44,7 +44,9 @@ The airport was left alone, as instructed.
 
 ## 3. What was tested and what was seen
 
-All on the final code, after merging `main` at 1786ba7.
+All on the final code, after merging `main` at 1786ba7. `main` then moved to 7733189 (Alaska, no New York
+files); after merging that I reran the footprint, walking and train checks (same results), both node test
+files, and eight of the pictures. The frame-time, triangle and memory figures were not measured again.
 
 - **Loads with no console errors**: every Chrome run below ended with `ERRORS 0`. Load time 9 to 12 s
   (`main` 9 to 11 s on the same machine).
