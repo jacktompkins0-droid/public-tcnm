@@ -2601,6 +2601,36 @@ Michael: "every weekend I have to get a new paddock pass delivered". A COTA Padd
 - main.js: passes are kept out of the display rooms (NOT_ON_SHOW), since moving one onto a shelf would take it out of the backpack and the gate could no longer see it.
 - Tested headless: no pass refused; pass for weekend 2 opens the gate; after three nights it is weekend 3, the pass reads "(expired)", the gate refuses with the weekend message, the lounge asks for payment; BONO still opens the gate; a new pass is ordered, picked up (one pass in the backpack) and opens the gate. `node dev/test-cotaweekend.mjs` passes; overlap check 0, no page errors; Four Seasons walk-through unchanged.
 
+## F1 team jackets and hoodies you can buy and wear (5 Dec 2026)
+
+Michael: "lets make there also be f1 jackets and hoodies you can buy." All eleven 2026 teams, with their real names and
+colours (the teams' logos are drawn as their names in type, not copied artwork).
+
+- **Items** (`src/teamwear.js`, registered with `extendShop`): 22 things, a `<Team> 2026 Team Jacket` (85 coins) and a
+  `<Team> 2026 Team Hoodie` (60 coins) per team, ids `teamwear_<team>_jacket|hoodie`. `TEAM_KIT` has each team's full
+  2026 name and the body / panel / trim colours used for the clothes. Folded look (looks `teamjacket`, `teamhoodie`) for
+  the hand, the backpack, counters and shelves.
+- **Where sold:** two clothes rails, TEAM JACKETS and TEAM HOODIES, with a mannequin at the end of each, in the
+  F1 Store on Shop Street (both airports), the COTA Official Store in the fan zone and Paddock Exclusives inside the
+  paddock (`buildTeamRails`; `teamRails` in `cotafans.js`). Each team's stall at the circuit also has its own jacket and
+  hoodie on the counter (spliced into `COTA_TEAM_STORES`). Rails sell through the store's own till, so Apple Pay works
+  as for everything else. The clothes hang fanned out a little so they overlap without touching.
+- **Wearing:** `WEAR` maps both looks to `'layer'`. `gfx/human.js` `dressRig(rig, { …, layer: { kind, body, panel, trim } })`
+  builds a second shell over the chest and long sleeves to the wrists: a jacket has a stand-up collar, zip, shoulder,
+  side and sleeve panels and trim; a hoodie has a hood on the back, drawstrings, a pouch pocket and ribbed cuffs and hem.
+  `layerDecals(chest, item)` adds the front print and the team name across the back (one texture atlas for all 33
+  prints). main.js: `look.layer` / `look.layerItem` (saved with the look), `wearItem` puts one on (E on it again takes it
+  off), buying one puts it on straight away unless you already wear one, the shirt's own print is hidden under it,
+  the Character menu has a "Team jackets & hoodies" row (🚫 None and every one you own). Works over any shirt, a COTA tee
+  or the Lights Out shirt.
+- **Tested** headless: 22 rail spots at the F1 Store, 66 at COTA (22 official, 22 paddock, 2 x 11 stalls); pictures of
+  the rails in all three stores, a team stall's counter, and the player front and back in a McLaren jacket, a Red Bull
+  hoodie and a Mercedes jacket; buying a Ferrari jacket on the F1 Store rail: refused with no coins, paid 85 with
+  Apple Pay, in the backpack, worn at once with both prints, saved in `tcnm_look`; taking it off clears the prints.
+  `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+- **Not tested:** by hand at 60 fps, a phone, multiplayer (other players do not see your jacket), the Character menu row
+  clicked by hand (its code path is the same as wearing from the backpack).
+
 ## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026)
 
 The owner's rule: by day no gate at the big airports stands empty for more than one minute (read as one real minute of
@@ -2684,36 +2714,6 @@ play), and the airports should be packed with aeroplanes.
   York jet still descends steeply on its last 400 m into New York (its old path, unchanged). Ground crew jobs are
   slow (one perm job at the timetable gate can take five minutes), so most aeroplanes come and go without a tug.
 
-## F1 team jackets and hoodies you can buy and wear (5 Dec 2026)
-
-Michael: "lets make there also be f1 jackets and hoodies you can buy." All eleven 2026 teams, with their real names and
-colours (the teams' logos are drawn as their names in type, not copied artwork).
-
-- **Items** (`src/teamwear.js`, registered with `extendShop`): 22 things, a `<Team> 2026 Team Jacket` (85 coins) and a
-  `<Team> 2026 Team Hoodie` (60 coins) per team, ids `teamwear_<team>_jacket|hoodie`. `TEAM_KIT` has each team's full
-  2026 name and the body / panel / trim colours used for the clothes. Folded look (looks `teamjacket`, `teamhoodie`) for
-  the hand, the backpack, counters and shelves.
-- **Where sold:** two clothes rails, TEAM JACKETS and TEAM HOODIES, with a mannequin at the end of each, in the
-  F1 Store on Shop Street (both airports), the COTA Official Store in the fan zone and Paddock Exclusives inside the
-  paddock (`buildTeamRails`; `teamRails` in `cotafans.js`). Each team's stall at the circuit also has its own jacket and
-  hoodie on the counter (spliced into `COTA_TEAM_STORES`). Rails sell through the store's own till, so Apple Pay works
-  as for everything else. The clothes hang fanned out a little so they overlap without touching.
-- **Wearing:** `WEAR` maps both looks to `'layer'`. `gfx/human.js` `dressRig(rig, { …, layer: { kind, body, panel, trim } })`
-  builds a second shell over the chest and long sleeves to the wrists: a jacket has a stand-up collar, zip, shoulder,
-  side and sleeve panels and trim; a hoodie has a hood on the back, drawstrings, a pouch pocket and ribbed cuffs and hem.
-  `layerDecals(chest, item)` adds the front print and the team name across the back (one texture atlas for all 33
-  prints). main.js: `look.layer` / `look.layerItem` (saved with the look), `wearItem` puts one on (E on it again takes it
-  off), buying one puts it on straight away unless you already wear one, the shirt's own print is hidden under it,
-  the Character menu has a "Team jackets & hoodies" row (🚫 None and every one you own). Works over any shirt, a COTA tee
-  or the Lights Out shirt.
-- **Tested** headless: 22 rail spots at the F1 Store, 66 at COTA (22 official, 22 paddock, 2 x 11 stalls); pictures of
-  the rails in all three stores, a team stall's counter, and the player front and back in a McLaren jacket, a Red Bull
-  hoodie and a Mercedes jacket; buying a Ferrari jacket on the F1 Store rail: refused with no coins, paid 85 with
-  Apple Pay, in the backpack, worn at once with both prints, saved in `tcnm_look`; taking it off clears the prints.
-  `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
-- **Not tested:** by hand at 60 fps, a phone, multiplayer (other players do not see your jacket), the Character menu row
-  clicked by hand (its code path is the same as wearing from the backpack).
-
 ### Multiplayer: friends see what you wear and what you are in, with far less traffic (5 Dec 2026)
 
 Builds on PR 72 (team jackets and hoodies), merged into this branch so friends can see them.
@@ -2753,3 +2753,64 @@ Builds on PR 72 (team jackets and hoodies), merged into this branch so friends c
   aeroplanes, helicopters and boats are not copied (only the name tag and, where visible, the person); owned F1
   cars in garages and display shelves are not shared (your friend sees their own); a grown-up in a Cybercab seat
   nearly touches the glass roof (the cab's own passengers sit the same way).
+
+### Phone Music app with our own F1-style songs (5 Dec 2026)
+
+- **Asked for:** play "the F1 song by Hans" and Charles Leclerc's piano music on the phone. Those recordings are
+  copyrighted, so Michael picked (decision card) **our own songs in that style** instead of the real ones. Nothing
+  here copies a real recording or melody; every song is labelled as TCNM Railway's own.
+- **Built:** 🎵 Music on the phone's home screen (`src/phonemusic.js`, one line in `phone.js`). Four songs in
+  `src/musictracks.js` (pure data, chords per bar and melody strings): *Lights Out* and *Last Lap* (racing themes in a
+  big film-score style: ticking clock, sixteenth-note strings, low brass, big drums, a rise into the last theme) and
+  *Harbour Morning* and *Rain at the Hairpin* (solo piano, left-hand broken chords and a right-hand tune). Every sound
+  is made live with WebAudio on the game's shared AudioContext (`ensureAudio`): no audio files, about 25 KB of code.
+  Noise and the hall echo come from a seeded random. Player: now playing, a bar to tap and jump, ⏮ ⏯ ⏭, repeat,
+  volume (kept in localStorage `tcnm_music_vol`); a song that ends starts the next. Music keeps playing when the
+  phone is shut, and a small ♪ pill above the Phone button shows the song with a ⏸ to stop it.
+- **Hooks:** `window.__tcnm_music` / `TCNM.music`: `play(id|index)`, `pause`, `toggle`, `next`, `prev`, `seek(s)`,
+  `setVolume`, `setRepeat`, `state()`, and `renderOffline(id, secs)` (renders a song into an OfflineAudioContext for tests).
+- **Tested:** `node dev/test-music.mjs` (every chord and note parses, every melody bar is 4 beats, all instruments
+  exist, lengths 1:15 to 1:43). Each song rendered offline in headless Chromium: no NaN, no clipping (peaks 0.48 to
+  0.79), no silent gaps; spectrograms looked at. MP3s of the renders are in the project files (phone-music/).
+  In the game (headless, Playwright): Music icon on the home screen, tap a song plays it, ⏭ goes on, a song
+  that ends starts the next, closing the phone shows the pill, its ⏸ stops the music, volume is saved, no page errors.
+- **Not tested:** how it sounds on real speakers (nobody here could listen), Safari/iPad (WebAudio there needs a tap
+  first, which the phone gives), the music playing alongside the game's other sounds on a real machine.
+## Austin's walk-in shops (5 Dec 2026, branch claude/project-thread-8ydx0l)
+
+The owner: "in Austin I want as many of those shops as possible to be able to actually sell stuff", plus a Formula race
+wear store, a Le Mans diecast store, an arts and crafts store and an F1 painting store whose paintings and posters go up in
+your homes.
+
+- **Which shops:** `austin.js` now picks every street-front lot that can hold a walk-in shop (`shopFront`: not an edge
+  lot, not a tower, a front 8.5 to 30 m wide and at least 10 m deep, not facing the tracks): **209 shops** all over
+  downtown. On those lots the building starts one storey up (`SHOP_STOREY` 4.65 m) and its blocker starts there too; the
+  shop band facade, awnings and signs on the front side are left off (drawn into `NULL_B`, so the seeded random numbers
+  stay in step and every other building in Austin is exactly where it was). The lots are listed in `AUSTIN_SHOP_LOTS`.
+- **The shops** (`src/austinshops.js`): a glass front with a door and stall risers, corner piers, a fascia in the store's
+  colour with its name lit on it, floor, ceiling with light strips, walls with lit linings, blockers, a walkable floor and an
+  interior room. All 209 outsides are 5 merged meshes plus one sign mesh per kind of store (19). The insides
+  (shop.js `buildStore` shelf with prices, till with the Apple Pay pad, clerk; up to 16 display tables with three things on
+  each, every one with its own E prompt) are built for the nearest shop within 70 m, one at a time, and taken down past
+  110 m; their blockers are added the first time only. Paid for through the same cart and checkout as the airports
+  (`applePayFx.checkout`), into the backpack. Hooks: `TCNM.austinShops` (`count`, `byKind`, `find(kind)`, `fitOutNow(i)`,
+  `shops`).
+- **What they sell** (`src/austinstores.js`, 19 stores, about 11 of each round town): FORMULA RACE WEAR (team tees with
+  the F1 logo for 9 teams, 4 driver tees, 6 team caps, gloves, lanyard; tees are worn like every 'shirt'), LE MANS DIECAST
+  (the Shop Street's list, same ids), ARTS & CRAFTS (paint tin, brushes, pencils, Crayola crayons, canvas, easel,
+  sketchbook, clay, yarn, glitter glue, beads, acrylics, origami), F1 ART GALLERY (13 paintings: 8 team cars, Senna,
+  Schumacher, Lauda, COTA Turn 1, Austin skyline; 11 Austin Grand Prix posters), CONGRESS TOY CO., SIXTH STREET MUSIC,
+  LONGHORN WESTERN WEAR, BURNT ORANGE SPORTS, LONE STAR CANDY, CONGRESS AVE BAKERY, BARTON SPRINGS ICE CREAM, BOOKPEOPLE,
+  BLUEBONNET FLOWERS, KEEP AUSTIN WEIRD, GAME ON AUSTIN, AUSTIN MODEL TRAINS, and Austin branches of TEXAS DIECAST, WILD
+  ANIMALS DIECAST and the market. The owner's four are the first four shops on 6th Street nearest Congress Avenue.
+  New looks: painting, canvas, paintset, brushes, pencils, crayons, yarn, clay, easel, guitar, ukulele, ball, boots,
+  bouquet, pot, donut, cupcake, lollipop, jar, kite, bat (a friendly plush one), controller, model. No snakes.
+- **Paintings** are look 'painting' (a framed canvas on a strut, its picture painted on a canvas in brush strokes,
+  seeded) with `hang: true`; the gallery posters are look 'poster' with `hang: true`. The display rooms thread's wall
+  hanging (PR #73) hangs either at the four homes; before that they stand on the display shelves like anything else.
+- **Tested** (headless, dev/peek.mjs): all 209 shops built with no page errors; walked into FORMULA RACE WEAR on 6th
+  Street, E on a shelf item put "Lewis Hamilton No. 44 Tee" in the cart, E at the till opened the Apple Pay sheet; pictures
+  of the front from the pavement, the inside, the street from above, and the insides of LE MANS DIECAST, ARTS & CRAFTS,
+  F1 ART GALLERY, SIXTH STREET MUSIC and BLUEBONNET FLOWERS.
+- **Not tested:** frame rate on a real graphics card with several insides built at once; every one of the 209 shops walked
+  into (only the ones above); the night look of the fronts.
