@@ -1715,3 +1715,8 @@ fuel trucks at all airports that service planes with proper clearances and holds
   the truck drives home; at the little fields only one vehicle is out at a time; the fueller is a standing figure, and
   a high-wing plane is fuelled from below the wingtip (really it is filled from on top, off a ladder); gate 6 at the
   six-gate airports gets neither bags nor fuel; New York's airport still has only its parked tug and bowser.
+- **After merging main (PRs 43 to 48):** the airport map boards (`wayfinding.js`) take the claim carousels' place from the
+  terminal, so they show "Bags 1 / Bags 2" at the check-in end at every hub with no change (picture of Austin's board
+  looked at); nothing registered by the new signs, ads, people or lounges overlaps the carousels (blockers checked at
+  all five hubs). The Lower Level stairs inside the terminal (PR 49, x 478..484, z -112..-100) are over 300 m from the
+  carousels (z 226) and the hall (z 239..290).
