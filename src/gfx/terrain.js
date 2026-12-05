@@ -8,7 +8,10 @@
 //   • gravel ballast along the track bed
 //   • matching normal maps for small-scale relief that catches the low sun
 //   • detail fades with distance so you never see a repeating pattern
-// Textures: Poly Haven (CC0) — sparse_grass, aerial_rocks_02, gravel_floor_02.
+// Textures: Poly Haven (CC0) — sparse_grass, aerial_rocks_02, gravel_floor_02. The three colour photos are WebP
+// (quality 80: 0.85 MB, where the JPEGs they were made from were 3.0 MB). The three normal maps stay JPEG on purpose:
+// WebP always halves the colour resolution, which blurs a normal map, and the sun's glints on the rock visibly thinned
+// out when they were tried as WebP (measured 5 Dec 2026, docs/perf-baseline.md).
 import * as THREE from 'three';
 import { GFX_CUT, GFX_HOLES, HOLE_N } from './settings.js';
 
@@ -30,11 +33,11 @@ export function makeTerrainMaterial() {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   mat.envMapIntensity = 0.42;
   const T = {
-    tGrass: { value: tex('sparse_grass_diff_1k.jpg', true) },
+    tGrass: { value: tex('sparse_grass_diff_1k.webp', true) },
     tGrassN: { value: tex('sparse_grass_nor_gl_1k.jpg', false) },
-    tRock: { value: tex('aerial_rocks_02_diff_1k.jpg', true) },
+    tRock: { value: tex('aerial_rocks_02_diff_1k.webp', true) },
     tRockN: { value: tex('aerial_rocks_02_nor_gl_1k.jpg', false) },
-    tGravel: { value: tex('gravel_floor_02_diff_1k.jpg', true) },
+    tGravel: { value: tex('gravel_floor_02_diff_1k.webp', true) },
     tGravelN: { value: tex('gravel_floor_02_nor_gl_1k.jpg', false) },
   };
   mat.onBeforeCompile = (shader) => {

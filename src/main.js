@@ -147,6 +147,7 @@ import { buildTaxi, inTaxiArea } from './taxi.js';
 import { createTaxiMap } from './taximap.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
+import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR } from './alaska-boot.js';
 import { buildFanZone } from './fanzone.js';
 import { TEAMS as COTA_TEAMS } from './cotarace.js';
 import { buildBulletLounge } from './bulletlounge.js';
@@ -4333,6 +4334,7 @@ function makeTaggedCars(def) {
 }
 
 function spawnConsist(def, dir, station, pad) {
+  if (shouldBlockNonARR(station.x, station.z, def.name)) { toast('Only Alaska Railroad trains run in Alaska.'); return; }
   if (trains.filter(e => !e.permanent).length >= MAX_TRAINS) {
     toast('Too many trains! Remove one first.');
     return;
@@ -6352,6 +6354,7 @@ updateDepartureBoards(0);   // seed the boards before the first frame paints
 
 // --- player --------------------------------------------------------------------
 const player = new Player();
+const alaskaFx = startAlaskaRegion({ scene, trains, player, toast, nightness: () => weatherFx.state.nightness });      // remembers the game; Alaska itself is built on the first visit
 player.spawn(stations[0].x, stations[0].z);
 scene.add(player.group);
 
@@ -8657,6 +8660,7 @@ window.addEventListener('keydown', (e) => {
         { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
         { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
         { name: 'Montana', state: 'MT · Billings' },
+        ...alaskaTeleportItems(),
         { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
         { name: 'Las Vegas', state: 'NV · Neon Limited' },
         { name: 'San Francisco', state: 'CA' },
@@ -9170,6 +9174,7 @@ initTeleportMenu((name) => {
     toast('🏔 Wyoming. Climb Devils Tower. The geyser blows every few seconds. A steam train loops the state.', 7500);
     return;
   }
+  if (alaskaTeleport(name)) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
     hideTeleportMenu();
     warmTerrain(7608, 4124);
@@ -10197,6 +10202,7 @@ function checkUnlocks(dt) {
 let lastZone = '';
 function updateLocation() {
   player.worldPos(_pw);
+  { const ak = alaskaLocation(_pw.x, _pw.z); if (ak) { lastZone = 'Alaska'; setLocation(ak); return; } }
   // New York pocket (far outside the main map)
   const nyC = newYorkFx.center;
   if (Math.hypot(_pw.x - nyC.x, _pw.z - nyC.z) < 320) {
@@ -11231,6 +11237,7 @@ function frame() {
   if (nearPlaces(arizonaFx)) arizonaFx.update(dt);
   if (nearPlaces(wyomingFx)) wyomingFx.update(dt);
   if (nearPlaces(montanaFx)) montanaFx.update(dt);
+  tickAlaskaRegion(dt, camera.position.x, camera.position.z);
   BB('arena');
   if (nearPlaces(arenaFx)) arenaFx.update(dt);
   BB('wimberley');
@@ -11844,7 +11851,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  tag: tagGame,
+  tag: tagGame, alaska: alaskaFx,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames
