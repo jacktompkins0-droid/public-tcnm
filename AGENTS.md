@@ -40,6 +40,7 @@ All in `src/`. A car builder returns
 | Steam engine and tender, any wheel layout, plain or streamlined | `buildSteamer(o)`, `buildSteamTender(o)`, `buildSteamIn`, `buildTenderIn` | `steamer.js` |
 | High-speed nose car, middle car, tail, electric engine | `buildSpeedLead`, `buildSpeedCar`, `buildSpeedTail`, `buildSpeedElectric` | `gfx/speedtrain.js` |
 | Wooden coach, open-air car | `buildWoodCoach(o)`, `buildOpenAirCar(o)` | `woodcoach.js` |
+| Geared logging engine, rail motor car, rotary snowplow | `buildShay`, `buildGoose`, `buildPlow` | `shay.js`, `goose.js`, `rotary.js` |
 | Box car, gondola, hoppers, tank, log, flat, well car, caboose | `buildBoxcar` … | `freightcars.js` |
 | Real trucks with profiled wheels | `addRealBogie(group, wheels, z, r, opts)` | `gfx/trainkit.js` |
 | Small parts: couplers, underbody, grab irons, steps, louvres, fans, horns | `couplerParts`, `underbodyParts`, `grabParts`, `stepParts`, `louvreParts`, `roofFanParts`, `hornParts` | `gfx/trainkit.js` |
@@ -69,6 +70,14 @@ lock-ups, crashes) is a pure module tested with node.
 for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
 truck, bus); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
 `setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
+
+## Airport ground equipment and baggage
+
+`src/baggage.js` is the worked example of vehicles that follow planned paths around aeroplanes: `makePath(points with
+corner radii)` gives a path, `place(obj, path, s)` puts a vehicle (and its trailers, at `s - offset`) on it, legs can be
+driven in reverse. `planeInfo(f)` works out every clearance from the aeroplane's own sizes (`JET_TYPES`). Shared road:
+one owner at a time (`roadOwner`). Hold an aeroplane at its gate with `f.bagHold` / `f.fuelHold`. Test with
+`/home/claude/test/bag.mjs`-style scripted runs that measure clearance every step, never by eye alone.
 
 ## Light aeroplanes
 

@@ -312,10 +312,14 @@ function buildSeawall(scene) {
     parts.push({ geo: B(0.16, 0.42, 4.4), color: SEAWALL, x, y: TOP - 0.18, z: zWall });
   }
   // a railing along the seaward edge of the promenade
+  // (a gap 6 m wide at x 2632, where the airport ferry's pier leaves the promenade: airisland.js)
+  const GAP = 2632;
   for (let x = x0 + 3; x <= x1 - 3; x += 5) {
+    if (Math.abs(x - GAP) < 3.2) continue;
     parts.push({ geo: B(0.14, 1.0, 0.14), color: 0xe6e0d2, x, y: TOP + 0.5, z: zWall + 2.0 });
   }
-  parts.push({ geo: B(wLen - 6, 0.12, 0.12), color: 0xe6e0d2, x: wcx, y: TOP + 0.98, z: zWall + 2.0 });
+  for (const [a, b] of [[x0 + 3, GAP - 3.2], [GAP + 3.2, x1 - 3]]) parts.push({ geo: B(b - a, 0.12, 0.12), color: 0xe6e0d2, x: (a + b) / 2, y: TOP + 0.98, z: zWall + 2.0 });
+  for (const sx of [-3.2, 3.2]) parts.push({ geo: B(0.14, 1.0, 0.14), color: 0xe6e0d2, x: GAP + sx, y: TOP + 0.5, z: zWall + 2.0 });
   // a couple of stairways down the front face to the beach (cosmetic steps)
   for (const sx of [2650, 2980]) {
     for (let i = 0; i < 6; i++) {

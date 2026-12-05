@@ -28,6 +28,8 @@ import { LUXURY_ROSTER } from './luxury.js';
 import { buildSnackCar, buildOldSnackCar, buildDSSnackCar, buildWoodCoach } from './woodcoach.js';
 import { buildSteamer, buildSteamTender } from './steamer.js';
 import { ASPEN_LINE_POINTS, ASPEN_LINE, buildAspenLine } from './aspenline.js';
+import { xmasDasherConsist, xmasSantaConsist, xmasGingerConsist, xmasPoleConsist, xmasHudsonConsist, xmasShunterConsist } from './christmas.js';
+import { buildXmasPlaces } from './xmasplaces.js';
 import { TELLURIDE_LINE_POINTS, TELLURIDE_LINE, buildTellurideLine } from './tellurideline.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
@@ -113,6 +115,7 @@ import { buildBeachTown } from './beachtown.js';
 import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
+import { buildAirIsland } from './airisland.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
 import { buildJackMansion, buildJackSubway } from './jackmansion.js';
@@ -1044,6 +1047,7 @@ scene.add(buildTrackMeshes(tableHeritage, { closed: true }));
 scene.add(buildTrackMeshes(tablePecos, { closed: true }));
 scene.add(buildTrackMeshes(tableAspenLine, { closed: true }));
 const aspenLineFx = buildAspenLine(scene);
+const xmasFx = buildXmasPlaces(scene);                                  // Santa's Workshop (Austin) and the Gingerbread House (Houston), in December
 scene.add(buildTrackMeshes(tableTellurideLine, { closed: true }));
 const tellurideLineFx = buildTellurideLine(scene);
 // the Houston–Galveston Railway and the Galveston Island Trolley
@@ -1156,6 +1160,8 @@ const legoFx = buildLegoFactory(scene);
 status('Paving the runways…'); await breathe();
 const airportsFx = buildAirports(scene, AIRPORTS);
 const bigAirportsFx = buildPublicAirports(scene, PUBLIC_AIRPORTS);
+const airIslandFx = buildAirIsland(scene);                           // Galveston Island International's ferry, subway and plaza (airisland.js)
+bigAirportsFx.amenities.push(...airIslandFx.amenities);
 status('Digging the big mine…'); await breathe();
 const mineFx = buildBigMine(scene);
 status('Hanging the Telluride sign…'); await breathe();
@@ -2754,6 +2760,19 @@ const ROSTER = [
     opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 28 }, cruise: 24,
   },
   // seasonal event trains — free to try during the festival; permanent after each mission
+  // --- Christmas on the Rails (6): christmas.js. Four from the event's missions, two collected in the Christmas places ---
+  { id: 'dasher', name: 'Dasher Express', desc: '🎄 The big one: a reindeer engine, presents, a tree and a sleigh', color: '#8a5a32', locked: true, eventId: 'christmas',
+    make: () => xmasDasherConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 26 }, cruise: 20 },
+  { id: 'santacharger', name: 'Santa Charger', desc: '🎅 The Charger in Santa\'s suit, with a hat', color: '#c8102e', locked: true, eventId: 'christmas',
+    make: () => xmasSantaConsist(), opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: 26 }, cruise: 22 },
+  { id: 'gingerbread', name: 'Gingerbread Limited', desc: '🍪 Collect it in the Gingerbread House, Houston', color: '#b5743c', locked: true, eventId: 'christmas',
+    make: () => xmasGingerConsist(), opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 20 }, cruise: 15 },
+  { id: 'northpole', name: 'North Pole Freight', desc: '🎁 Collect it in Santa\'s Workshop, Austin', color: '#14532d', locked: true, eventId: 'christmas',
+    make: () => xmasPoleConsist(), opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 22 }, cruise: 16 },
+  { id: 'yulehudson', name: 'Yuletide Hudson', desc: '🎄 A New York Central Hudson dressed for Christmas', color: '#14532d', locked: true, eventId: 'christmas',
+    make: () => xmasHudsonConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 26 }, cruise: 20 },
+  { id: 'jingleshunter', name: 'Jingle Shunter', desc: '🔔 The little red shunter and its presents', color: '#c8102e', locked: true, eventId: 'christmas',
+    make: () => xmasShunterConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 14 }, cruise: 10 },
   // --- Nova Futures Festival (10) ---
   {
     id: 'quantum', name: 'Quantum Express', desc: '🚀 Futures #1 — neon high-tech set', color: '#a855f7',
@@ -3774,13 +3793,24 @@ function isOwned(it) {
 }
 let promoFree = false;
 try { promoFree = localStorage.getItem('tcnm_promo') === 'bono'; } catch (e) { /* keep charging */ }
+if (promoFree) setTimeout(() => unlockEventTrains(), 0);          // (a code entered on an earlier visit also covers event trains added since)
 function shopPrice(n) { return promoFree ? 0 : n; }
+// the promo code also gives every event train, for good (the owner, 1 Dec 2026): each one in the roster that belongs
+// to an event, and each event's mission and extra trains
+function unlockEventTrains() {
+  let n = 0; const give = (id) => { if (id && !unlocked.has(id)) { unlocked.add(id); n++; } };
+  for (const r of ROSTER) if (r.eventId) give(r.id);
+  for (const ev of SEASONAL_EVENTS) { for (const m of ev.missions || []) give(m.trainId); for (const x of ev.extraTrains || []) give(x[0]); }
+  if (n) { try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); }
+  return n;
+}
 function applyPromo(code) {
   const c = String(code || '').trim().toLowerCase();
   if (!c.startsWith('bono')) { toast('That promo code does not work.', 3500); return; }     // (any code that begins BONO)
   promoFree = true;
   try { localStorage.setItem('tcnm_promo', 'bono'); } catch (e) { /* this visit only */ }
-  toast('🎟 Promo BONO is on. Every coin price in the shops is free.', 5500);
+  const n = unlockEventTrains();
+  toast(`🎟 Promo BONO is on. Everything in the shops is free${n ? `, and all ${n} event trains are yours to keep` : ', and every event train is yours'}.`, 6500);
   if (storeMenuOpen()) openStore();
 }
 function openStore() {
@@ -5762,6 +5792,8 @@ function updateAirTraffic(dt) {
 // =============================================================================
 const HUB_IDS = PUBLIC_AIRPORTS.map(h => h.id);
 const airliners = [];           // every airliner (gate + sky)
+bigAirportsFx.setPlanes(airliners);   // (the baggage tugs load the parked ones, baggage.js)
+bigAirportsFx.setClock(() => weatherFx.state.timeOfDay);   // (the terminals' crowds follow the time of day, terminalcrowd.js)
 let riddenAirliner = null;      // the airliner the player is currently aboard
 let screened = false;           // have you cleared airport security? (needed to board)
 let lastNearSecurity = false;   // edge-detect so the "CLEARED" toast fires once per visit
@@ -6091,6 +6123,7 @@ function updateAirliners(dt) {
       }
       if (f.waitT !== Infinity) {
         f.waitT -= dt;
+        if (f.waitT <= 0 && (f.bagHold || f.fuelHold || f.laneHold || (f.paxHold && !f.pax))) f.waitT = 0.3;      // the bags are still going on and the loader is beside the hold: wait for them (baggage.js)
         if (f.waitT <= 0) {
           if (f.role === 'ny_to' || f.role === 'ny_from') launchNyShuttle(f);
           else launchAirliner(f);
@@ -6618,6 +6651,7 @@ const SHIRTS = {
   sc44: { label: '🏁 Scuderia 44', color: 0xb8121c, tex: () => shirtPrintTex('team', '44') },
 };
 for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
+SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
 const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
 let _printDecal = null;
 function applyShirtPrint() {
@@ -9664,7 +9698,7 @@ function scanInteractions() {
   }
 
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : [])]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -9673,7 +9707,7 @@ function scanInteractions() {
         label: a.label,
         go: () => {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
-            a.use({ toast, boardRide, player, addCoins, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+            a.use({ toast, boardRide, player, addCoins, unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
               shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } } });
           } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
@@ -10964,6 +10998,7 @@ function frame() {
   updateTrackLod(camera.position.x, camera.position.z);
   updateTreeLod(camera.position.x, camera.position.z);
   updateGroundFx(camera, dt);
+  xmasFx.update(dt, performance.now() / 1000);
   updateCulling(scene, camera.position, dt);
   BB('birthday');
   birthdayFx.update(dt, trains);
@@ -11115,6 +11150,9 @@ function frame() {
   if (nearPlaces(crayolaFx)) crayolaFx.update(dt);
   BB('lego');
   if (nearPlaces(legoFx)) legoFx.update(dt);
+  BB('airisland');
+  airIslandFx.update(dt, camera.position, fairRide ? fairRide.ride : null);
+  if (fairRide && fairRide.ride.justArrived && airIslandFx.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); }
   BB('airports');
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
@@ -11717,7 +11755,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
@@ -11735,7 +11773,7 @@ window.TCNM = {
   carsFx, carGame,
   constructionFx, constructionGame,
   birthdayFx, summonBirthdayTrain, setBirthdayText, getBirthdayText,
-  america250Fx, isAmerica250Season, boardAmerica250,
+  america250Fx, isAmerica250Season, boardAmerica250, xmasFx,
   multiplayer: IS_MP ? MP_SESSION : null,
   remoteAvatars,
   mpChatUI,

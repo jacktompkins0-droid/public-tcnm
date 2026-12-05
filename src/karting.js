@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp, lerp } from './util.js';
 import { heightAt, addBlocker } from './world.js';
+import { buildKartModel } from './gfx/funcars.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -359,32 +360,8 @@ function buildStartGantry(scene) {
   scene.add(banner);
 }
 
-// --- a kart model (nose toward +z), merged + named wheels for a little spin ----
-function buildKart(color) {
-  const g = new THREE.Group();
-  const body = staticMesh([
-    { geo: B(1.5, 0.18, 3.2), color: 0x202024, x: 0, y: 0.22, z: 0 },        // floor pan
-    { geo: B(1.7, 0.4, 1.5), color, x: 0, y: 0.5, z: -0.7 },                  // rear pod / engine cowl
-    { geo: B(0.9, 0.3, 1.3), color, x: 0, y: 0.45, z: 0.9 },                  // nose cone
-    { geo: B(1.5, 0.5, 0.7), color: 0x16161a, x: 0, y: 0.6, z: -0.05 },       // seat back
-    { geo: B(1.2, 0.12, 0.9), color: 0x2a2a30, x: 0, y: 0.46, z: 0.15 },      // seat base
-    { geo: B(0.18, 0.6, 0.18), color: 0x33333a, x: 0, y: 0.85, z: 0.55 },     // steering column
-    { geo: CYL(0.34, 0.34, 0.08, 10), color: 0x111114, x: 0, y: 1.05, z: 0.62, rx: Math.PI / 2.4 }, // wheel
-    { geo: B(0.12, 0.5, 0.12), color: 0x33333a, x: 0, y: 0.78, z: -1.55 },    // roll hoop
-  ]);
-  g.add(body);
-  const wheelGeo = CYL(0.42, 0.42, 0.34, 12);
-  const wheelMat = new THREE.MeshLambertMaterial({ color: 0x141417, flatShading: true });
-  const wheels = [];
-  for (const [wx, wz] of [[-0.92, 1.05], [0.92, 1.05], [-0.95, -1.1], [0.95, -1.1]]) {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.rotation.z = Math.PI / 2;
-    w.position.set(wx, 0.42, wz);
-    g.add(w); wheels.push(w);
-  }
-  g.userData.wheels = wheels;
-  return g;
-}
+// --- a kart model (nose toward +z): the shared racing kart (gfx/funcars.js); userData.wheels turn ----
+function buildKart(color, number = null) { return buildKartModel(color, number); }
 
 // =============================================================================
 export function buildKarting(scene) {
@@ -398,7 +375,7 @@ export function buildKarting(scene) {
   const N_AI = 3;
   const aiKarts = [];
   for (let i = 0; i < N_AI; i++) {
-    const k = buildKart(KART_COLORS[(i + 1) % KART_COLORS.length]);
+    const k = buildKart(KART_COLORS[(i + 1) % KART_COLORS.length], i + 2);
     k.visible = true;
     scene.add(k);
     aiKarts.push({
@@ -480,7 +457,7 @@ function createGame(ctx, venue) {
   const DRAG = 1.8, ROLL = 0.5;
   const STEER_RATE = 2.7;               // rad/s at full lock, full grip
 
-  const kartGroup = buildKart(KART_COLORS[0]);
+  const kartGroup = buildKart(KART_COLORS[0], 16);
   kartGroup.visible = false;
   scene.add(kartGroup);
   const _np = new THREE.Vector3();      // scratch for per-frame barrier math

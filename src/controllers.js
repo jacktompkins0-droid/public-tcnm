@@ -44,13 +44,13 @@ export function buildControllers(scene, airports, sideX = 48) {
   function offerHelp(fromName) {
     const live = window.__tcnm_liveFlights || [];
     let gate = 1 + Math.floor(Math.random() * 20);
-    let dest = 'Houston';
+    let dest = 'Galveston';
     if (live.length) {
       const f = live[Math.floor(Math.random() * live.length)];
       gate = f.gate || gate;
       dest = f.to || dest;
     } else {
-      const dests = ['Houston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];
+      const dests = ['Galveston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];   // (the big airports' cities; 'Houston' became Galveston Island International)
       dest = dests[Math.floor(Math.random() * dests.length)];
     }
     return {

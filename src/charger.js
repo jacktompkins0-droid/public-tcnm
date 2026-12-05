@@ -20,7 +20,9 @@ import { mergeParts } from './util.js';
 import { addPaintedSides } from './coachkit.js';
 import { noseShell, smoothRows, bodyShell, numberBoard } from './dieselkit.js';
 
-const BLUE = 0x0d4c86, MIDNIGHT = 0x0a1a2d, RED = 0xcf1b2d, WHITE = 0xf1f3f5;
+// (the four paint colours can be swapped for one build: buildCharger({ colors, key, decor, number }) — see the bottom)
+const STOCK = { BLUE: 0x0d4c86, MIDNIGHT: 0x0a1a2d, RED: 0xcf1b2d, WHITE: 0xf1f3f5 };
+let { BLUE, MIDNIGHT, RED, WHITE } = STOCK, NUMBER = '309', DECOR = null;
 const IRON = 0x202226, IRON2 = 0x2c2f33, STEEL = 0x8a9098, GLASS = 0x0a1118, LAMP = 0xfff6cc;
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -29,14 +31,13 @@ const ZR = -7.0;            // rear end
 const ZC = 5.0;             // where the flat sides stop and the nose begins
 const HW = 1.31;            // half width
 const Y_SILL = 0.92, Y_SIDE0 = 1.05, Y_SIDE1 = 3.40, Y_ROOF = 3.92;
-const NUMBER = '309';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const C = (r, h, seg = 14) => new THREE.CylinderGeometry(r, r, h, seg);
 
 // ---------- the painted sides (one picture per side, so the number reads right on both) ----------
-const SIDES = {
-  key: 'charger-alc42', z0: ZR, z1: ZC, y0: Y_SIDE0, y1: Y_SIDE1, px: 2048, noLining: true,
+const sidesFor = (key) => ({
+  key: 'charger-alc42' + key, z0: ZR, z1: ZC, y0: Y_SIDE0, y1: Y_SIDE1, px: 2048, noLining: true,
   paint(g, { X, Y, M, W, H, rect }) {
     g.fillStyle = hex(BLUE); g.fillRect(0, 0, W, H);
     // midnight-blue sweep over the lower rear, with its white arc
@@ -109,8 +110,9 @@ const SIDES = {
       g.fillStyle = `rgba(8,10,12,${0.02 + rnd() * 0.035})`;
       g.fillRect(x, 0, 2 + rnd() * 5, h);
     }
+    if (DECOR) DECOR(g, { X, Y, M, W, H, rect });      // a special train's own decoration, painted over the top
   },
-};
+});
 
 // ---------- shapes ----------
 // the body's cross-section above the flat sides (shoulder and roof), half of it: [x, y]
@@ -153,11 +155,17 @@ const nosePaint = (y, th) => {
   return RED;
 };
 
-export function buildCharger() {
+// o (all optional): colors { BLUE, MIDNIGHT, RED, WHITE } to repaint it, key (a name for that paint, so its side
+// picture is kept apart), decor(g, helpers) to paint more on the sides, number.
+export function buildCharger(o = {}) {
+  ({ BLUE, MIDNIGHT, RED, WHITE } = { ...STOCK, ...(o.colors || {}) }); NUMBER = o.number || '309'; DECOR = o.decor || null;
+  try { return build(o); } finally { ({ BLUE, MIDNIGHT, RED, WHITE } = STOCK); NUMBER = '309'; DECOR = null; }
+}
+function build(o) {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [];
-  addPaintedSides(group, SIDES, HW);
+  addPaintedSides(group, sidesFor(o.key ? '-' + o.key : ''), HW);
   bodyShell(parts, { zr: ZR, zc: ZC, halfW: HW, ySide0: Y_SIDE0, ySill: Y_SILL, shoulder: SHOULDER, roof: MIDNIGHT, sill: IRON, rear: MIDNIGHT, B });
   const nose = noseShell(parts, { rows: NOSE_ROWS, cols: NOSE_COLS, zc: ZC, halfWidthAt, paint: nosePaint, lid: RED, yRoof: Y_ROOF });
   const zAt = nose.zAt;

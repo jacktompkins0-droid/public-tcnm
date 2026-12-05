@@ -53,8 +53,8 @@ export function buildHudson(pal = {}) {
   const bands = [[trim, 0, 2.0], [stripe, 2.0, 2.07], [body, 2.07, 3.4], [stripe, 3.4, 3.46], [trim, 3.46, 9]];
   return buildSteamer({
     length: 14.5, bogieSpacing: 9.2, rB: 1.0, yB: 2.6, zSmoke: 5.35, zCab: -5.0, cabLen: 2.1, fireLen: 2.3, smokeLen: 1.6,
-    drivers: { r: 0.78, zs: [-2.0, -0.35, 1.3], main: 1, style: 'boxpok' },
-    lead: { r: 0.36, zs: [3.9, 4.8] }, trail: { r: 0.4, zs: [-3.75, -4.6] }, tyres: true,
+    drivers: { r: 0.87, zs: [-1.29, 0.57, 2.43], main: 1, style: 'boxpok' },      // 79 in drivers 7 ft apart, at the engine's 0.87 scale
+    lead: { r: 0.36, zs: [3.6, 5.1] }, trail: { r: 0.42, zs: [-4.9, -3.55] }, tyres: true,
     stack: 'twin', stackH: 0.5, domes: [], casing: { w: 0.66, h: 0.3 },
     pilot: 'apron', pilotPaint: { face: body, deck: trim, bands: [[trim, 0.3, 0.42], [stripe, 0.74, 0.8]] },
     colors: { boiler: trim, cab: body, smokebox: trim, roof: trim, trim: 0xb9bec5, band: 0x1f2226 },

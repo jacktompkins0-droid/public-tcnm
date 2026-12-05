@@ -1,8 +1,8 @@
 # TCNM Railway: project notes
 
-Everything needed to pick this work up again. Last updated 1 December 2026, at version v52.
+Everything needed to pick this work up again. Last updated 1 December 2026, at version v53.
 
-**Read this first (29 Nov):** the live site had moved far past v42 with work that was never in the repo. Branch `live-base` is now the line to work on: v42 plus a copy of the live site plus v44. `realism-overhaul` stops at v42 (v43 was never pushed and is not carried forward). The newest zip is `tcnm-railway-live-v52.zip`. **Michael said (30 Nov) to put everything on `main`**: local `main` now points at the same commit as `live-base`; neither can be pushed until GitHub access is back. **Why pushes fail (found 1 Dec):** `techno-tnb/tcnm-railway` is **archived** on GitHub (read-only; its last push was 15 Nov), and GitHub also reports that Claude has no access to it for the organisation. A second repo, **`jacktompkins0-droid/tcnm-railway`** (private, pushed to on 1 Dec), exists and is very likely where the live game's code now goes. It could not be opened from this session (two repos with the same name cannot share one). Next step: start a session with `jacktompkins0-droid/tcnm-railway` attached, compare it with `live-base`, and bring v44 to v51 across; or Michael unarchives the old repo.
+**Read this first (29 Nov):** the live site had moved far past v42 with work that was never in the repo. Branch `live-base` is now the line to work on: v42 plus a copy of the live site plus v44. `realism-overhaul` stops at v42 (v43 was never pushed and is not carried forward). The newest zip is `tcnm-railway-live-v53.zip`. **Michael said (30 Nov) to put everything on `main`**: local `main` now points at the same commit as `live-base`; neither can be pushed until GitHub access is back. **Why pushes fail (found 1 Dec):** `techno-tnb/tcnm-railway` is **archived** on GitHub (read-only; its last push was 15 Nov), and GitHub also reports that Claude has no access to it for the organisation. A second repo, **`jacktompkins0-droid/tcnm-railway`** (private, pushed to on 1 Dec), exists and is very likely where the live game's code now goes. It could not be opened from this session (two repos with the same name cannot share one). Next step: start a session with `jacktompkins0-droid/tcnm-railway` attached, compare it with `live-base`, and bring v44 to v51 across; or Michael unarchives the old repo.
 
 ## What this is
 
@@ -65,6 +65,7 @@ Everything needed to pick this work up again. Last updated 1 December 2026, at v
 | v50 | Telluride Regional moved to x -4000, z -4500 (3.3 km south of town). The Telluride Airport Railway (`tellurideline.js`): D&S diesel and wooden coaches, Airport, Telluride, Durango Halt, Airport; trestle over the Utah main. D&S townsfolk split into local groups (they were 1.8 million triangles drawn from everywhere) |
 | v51 | Train cars more than 2 km away are not drawn (`gfx/cull.js` `registerFarCar`): Telluride's airport went from 1,964 draw calls a frame to 877 |
 | v52 | Gravel footpaths (`footpath.js`) from the two airport railways' top platforms into Telluride and Aspen; D&S townsfolk shown within 750 m |
+| v53 | **Christmas on the Rails** (16 to 26 Dec): six trains in `christmas.js` (Dasher Express, Santa Charger, Gingerbread Limited, North Pole Freight, Yuletide Hudson, Jingle Shunter); Santa's Workshop in Austin and the Gingerbread House in Houston (`xmasplaces.js`, all December) each give a train; trimmings at 18 stations; the BONO code gives every event train; steam engines' fireboxes made round |
 
 ## Jack's Mansion: where things are
 

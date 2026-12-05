@@ -65,7 +65,12 @@ const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 
 export function mergeParts(parts) {
-  const pos = [], norm = [], col = [];
+  // (typed arrays filled in place: the old way pushed every number onto a plain array first, which for a terminal
+  //  is hundreds of megabytes of short-lived garbage while the game loads)
+  let n = 0;
+  for (const part of parts) n += part.geo.index ? part.geo.index.count : part.geo.attributes.position.count;
+  const pos = new Float32Array(n * 3), norm = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let o = 0;
   for (const part of parts) {
     const g = part.geo.index ? part.geo.toNonIndexed() : part.geo.clone();
     _e.set(part.rx || 0, part.ry || 0, part.rz || 0);
@@ -75,17 +80,17 @@ export function mergeParts(parts) {
     _m4.compose(_p, _q, _s);
     g.applyMatrix4(_m4);
     _c.set(part.color);
-    const pa = g.attributes.position.array;
-    const na = g.attributes.normal.array;
-    for (let i = 0; i < pa.length; i++) { pos.push(pa[i]); norm.push(na[i]); }
-    const vcount = pa.length / 3;
-    for (let i = 0; i < vcount; i++) col.push(_c.r, _c.g, _c.b);
+    const pa = g.attributes.position.array, na = g.attributes.normal.array, len = pa.length;
+    pos.set(pa, o); norm.set(na, o);
+    const r = _c.r, gr = _c.g, bl = _c.b;
+    for (let i = o, e = o + len; i < e; i += 3) { col[i] = r; col[i + 1] = gr; col[i + 2] = bl; }
+    o += len;
     g.dispose();
   }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.computeBoundingSphere();
   return geo;
 }

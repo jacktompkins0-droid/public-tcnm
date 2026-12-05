@@ -98,7 +98,7 @@ if (m === 'human') {
     renderer.render(scene, cam);
   }
 } else if (m === 'train') {
-  const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'christmas', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
   const names = (Q.get('k') || 'buildGenesis').split(',');
   let x = 0;
   const built = [];
@@ -203,19 +203,49 @@ if (m === 'human') {
   renderer.render(scene, cam);
 }
 if (m === 'f1') {
-  // the grand prix car in its three paint layouts (v=front|rear|side|top chooses the view; t=<team index> shows one team)
-  const { buildF1Car } = await import('../src/gfx/f1car.js');
+  // grand prix cars (src/gfx/f1car.js). k=<names, comma separated>: a classic's key (f2004, mp4_4, 97t ...), a 2026 team's
+  // name (Ferrari, or Ferrari:1 for its second driver), 'classics' or 'grid' for all of them; default three teams.
+  // v=q|front|rear|side|top, per=<cars in a row>, d=<distance factor>, t=<team index> (old way)
+  const f1 = await import('../src/gfx/f1car.js');
   const { TEAMS } = await import('../src/cotarace.js');
-  const pick = Q.get('t') != null ? [Number(Q.get('t'))] : [0, 1, 2];
-  pick.forEach((t, i) => { const car = buildF1Car({ base: TEAMS[t].c[0], accent: TEAMS[t].c[1], style: TEAMS[t].style ?? t % 3, helmet: TEAMS[t].helmet, number: [16, 44, 4, 81, 14, 27, 31, 77, 10, 23][t], wheels: true }); car.position.set((i - (pick.length - 1) / 2) * 3.2, 0, 0); scene.add(car); });
-  const v = Q.get('v') || 'front', asp = innerWidth / innerHeight;
-  cam = new THREE.PerspectiveCamera(26, asp, 0.1, 200);
-  const k = pick.length > 1 ? 1 : 0.62;
-  if (v === 'rear') { cam.position.set(-7 * k, 3.4 * k, -12 * k); cam.lookAt(0, 0.4, 0); }
-  else if (v === 'side') { cam.position.set(15 * k, 1.6, 0.2); cam.lookAt(0, 0.45, 0.2); }
-  else if (v === 'top') { cam.position.set(0.01, 17 * k, 0); cam.lookAt(0, 0, 0); }
-  else { cam.position.set(7.5 * k, 3.2 * k, 12 * k); cam.lookAt(0, 0.4, 0); }
+  let names = (Q.get('k') || '').split(',').filter(Boolean);
+  if (Q.get('t') != null) names = [TEAMS[Number(Q.get('t'))].name];
+  if (!names.length) names = [TEAMS[0].name, TEAMS[1].name, TEAMS[2].name];
+  if (names[0] === 'classics') names = Object.keys(f1.F1_MODELS).filter((k) => k !== 'mp4_4p').slice(Number(Q.get('n')) || 0, (Number(Q.get('n')) || 0) + (Number(Q.get('c')) || 99));
+  if (names[0] === 'grid') names = TEAMS.flatMap((t) => [t.name, t.name + ':1']).slice(Number(Q.get('n')) || 0, (Number(Q.get('n')) || 0) + (Number(Q.get('c')) || 99));
+  const cars = names.map((nm) => {
+    if (f1.F1_MODELS[nm]) return f1.buildF1Car({ model: nm, number: Number(Q.get('num')) || 12, wheels: Q.get('fixed') ? 'fixed' : true, helmet: 0xf5d000 });
+    const [tn, k] = nm.split(':'), tm = TEAMS.find((t) => t.name === tn) || TEAMS[0];
+    return f1.buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: tm.helmet, number: tm.drivers[Number(k) || 0][2], wheels: Q.get('fixed') ? 'fixed' : true });
+  });
+  const per = Number(Q.get('per')) || 6, v = Q.get('v') || 'q', asp = innerWidth / innerHeight, gx = v === 'side' ? 0 : 3.0, gz = v === 'side' ? 0 : 7;
+  cars.forEach((c, i) => { const r = Math.floor(i / per), k = i % per, n = Math.min(per, cars.length - r * per); if (v === 'side') c.position.set(-r * 3, 0, -(k - (n - 1) / 2) * 6.2); else c.position.set((k - (n - 1) / 2) * gx, 0, -r * gz); c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(c); });
+  const rows = Math.ceil(cars.length / per), cz = -(rows - 1) * gz / 2, span = Math.min(per, cars.length) * 3.0;
+  let tris = 0, meshes = 0; scene.traverse((o) => { if (o.isMesh && o !== ground) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { cars: cars.length, tris: Math.round(tris), meshes };
+  window.LAB = { cars, f1 };
+  cam = new THREE.PerspectiveCamera(26, asp, 0.1, 400);
+  const d = (Number(Q.get('d')) || 1) * Math.max(7, span * 0.8 + rows * 4);
+  if (v === 'rear') { cam.position.set(-d * 0.55, d * 0.3 + 0.6, cz - d * 0.95); cam.lookAt(0, 0.4, cz); }
+  else if (v === 'side') { cam.position.set(Math.max(12, Math.min(per, cars.length) * 6.2 * 1.25) * (Number(Q.get('d')) || 1), 1.2, 0); cam.lookAt(0, 0.5, 0); }
+  else if (v === 'top') { cam.position.set(0.01, d * 1.7, cz); cam.lookAt(0, 0, cz); }
+  else if (v === 'front') { cam.position.set(0.5, 1.2, d * 1.2); cam.lookAt(0, 0.4, cz); }
+  else { cam.position.set(d * 0.62, d * 0.3 + 0.6, d * 0.9 + cz); cam.lookAt(0, 0.4, cz); }
   sun.position.set(12, 22, 16);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
+  renderer.render(scene, cam);
+}
+
+if (m === 'fun') {
+  // the kart and the monster truck (src/gfx/funcars.js): k=kart|monster, v=q|side|front|rear
+  const fc = await import('../src/gfx/funcars.js'), what = Q.get('k') || 'kart', v = Q.get('v') || 'q', asp = innerWidth / innerHeight;
+  const list = what === 'kart' ? [fc.buildKartModel(0xd11f24, 16), fc.buildKartModel(0x1763c9, 7)] : [fc.buildMonsterTruck({ body: 0x1b3a6b, accent: 0xd23b2a, emblem: 0xd9b13b }).group, fc.buildMonsterTruck({ body: 0x26262a, accent: 0xe6e8ec, emblem: 0xf2f3f5 }).group];
+  const gap = what === 'kart' ? 3 : 7, d = (what === 'kart' ? 7 : 20) * (Number(Q.get('d')) || 1), ty = what === 'kart' ? 0.4 : 2;
+  list.forEach((c, i) => { c.position.x = (i - 0.5) * gap; c.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(c); });
+  cam = new THREE.PerspectiveCamera(26, asp, 0.1, 400);
+  if (v === 'side') { cam.position.set(d * 1.6, ty, 0); cam.lookAt(0, ty, 0); } else if (v === 'front') { cam.position.set(0.5, ty * 1.6, d * 1.3); cam.lookAt(0, ty, 0); }
+  else if (v === 'rear') { cam.position.set(-d * 0.6, d * 0.35 + ty, -d); cam.lookAt(0, ty, 0); } else { cam.position.set(d * 0.62, d * 0.34 + ty, d * 0.9); cam.lookAt(0, ty, 0); }
+  sun.position.set(12, 22, 16); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.render(scene, cam);
 }
 

@@ -227,7 +227,8 @@ const CONTAINER_COLORS = [0x2d6dbb, 0xc0392b, 0x27845e, 0xd8d8d8, 0xb8742d, 0x53
 
 // =============================== GALLOPING GOOSE ===========================
 // the funny little Colorado railbus: bus cab up front, freight box behind
-export function buildGoose() {
+export { buildGoose } from './goose.js';   // the Galloping Goose has its own file
+function buildGoose__old() {
   const group = new THREE.Group();
   const wheels = [];
   const parts = [

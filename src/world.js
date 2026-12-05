@@ -6,7 +6,7 @@ import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
 import { flatAt as cotaFlatAt } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
-import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, FIELD_LEVELS } from './route.js';
+import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, FIELD_LEVELS, AIR_ISLAND, airIslandDist } from './route.js';
 
 const COTA_HILL = [[9024,19.1,-1513],[9486,21.1,-1175],[9520,21.2,-1189],[9430,20.8,-1475],[9430,20.8,-1573],[9490,21.1,-1677],[9786,22.9,-1863],[9835,23.3,-1931],[9888,23.6,-2035],[9997,24.5,-2088],[10040,24.8,-2157],[10064,25,-2266],[10122,25.5,-2338],[10226,26.4,-2388],[10457,28.7,-2304],[10538,29.5,-2323],[10655,30.8,-2446],[10736,31.7,-2474],[10808,32.5,-2429],[10851,33.1,-2381],[11201,37.6,-2460],[11604,43.6,-2947],[11620,43.8,-3018],[11574,43.1,-3023],[10475,28.8,-2737],[9550,21.4,-2615],[9548,21.4,-2584],[9751,22.7,-2295],[9716,22.4,-2254],[9583,21.6,-2270],[9541,21.4,-2365],[9445,20.8,-2459],[9354,20.4,-2460],[9465,20.9,-2227],[9512,21.2,-2070],[9463,20.9,-1958],[9304,20.1,-1884],[9183,19.6,-1901],[9081,19.2,-1973],[8859,18.6,-2252],[8780,18.4,-2241],[8374,18,-2050],[8392,18,-2008]];
 
@@ -462,6 +462,14 @@ export function heightRaw(x, z) {
     if (SITES.spyisle) {
       const wSpy = rectBlend(x, z, SITES.spyisle, 55);
       if (wSpy > 0) h = lerp(h, SITES.spyisle.ground, wSpy);
+    }
+    // the airport island (route.js AIR_ISLAND): level ground with a beach all round, an uneven shore line
+    if (z > AIR_ISLAND.z0 - 140 && z < AIR_ISLAND.z1 + 140 && x > AIR_ISLAND.x0 - 140 && x < AIR_ISLAND.x1 + 140) {
+      const d = airIslandDist(x, z) + (fbm(x * 0.012 + 3.1, z * 0.012 + 8.7, 2) - 0.5) * 34 + (fbm(x * 0.0042 + 9.3, z * 0.0042 + 1.9, 2) - 0.5) * 44;
+      if (d < AIR_ISLAND.out) {
+        const y = lerp(AIR_ISLAND.ground, AIR_ISLAND.floor, smoothstep(-AIR_ISLAND.shore, AIR_ISLAND.out, d));
+        if (y > h) h = y;
+      }
     }
   }
   // --- the Houston Monster Arena: a level dirt pad NE of downtown (its own
@@ -1196,6 +1204,8 @@ function zoneColor(x, z, h, out) {
       else if (h < 1.2) out.lerp(_ca.set(0xe8d9a8), 0.9);
     }
     if (rectBlend(x, z, SITES.galvisle, 55) > 0.05 && h < 2.6) out.lerp(_ca.set(0xe2d2a0), 0.7);
+    // the airport island's beach: pale sand from the water up to where the level ground starts
+    if (z > AIR_ISLAND.z0 - 60 && h < 2.9 && h > -1.6 && airIslandDist(x, z) < 20) out.lerp(_ca.set(0xeadcae), smoothstep(2.9, 2.2, h) * 0.9);
     if (SITES.spyisle && rectBlend(x, z, SITES.spyisle, 60) > 0.05 && h < 4.5) {
       out.lerp(_ca.set(0x3a4a38), 0.75); // dark jungle scrub
     }

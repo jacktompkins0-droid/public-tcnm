@@ -160,7 +160,7 @@ const tNosePaint = (y, th) => {
   return RED;
 };
 const F_SCHEMES = {
-  warbonnet: { sides: F_SIDES, nose: (y, th) => fNosePaint(y, th), roofRear: 0x6b7078, number: NUMBER, rear: SILVER },
+  warbonnet: { sides: F_SIDES, nose: (y, th) => fNosePaint(y, th), roofRear: 0x6b7078, number: NUMBER, rear: SILVER, herald: 'santafe' },
   texas: { sides: T_SIDES, nose: tNosePaint, roofRear: 0x9e1626, number: '2005', rear: RED },
 };
 const fNosePaint = (y, th) => {
@@ -171,6 +171,30 @@ const fNosePaint = (y, th) => {
   return RED;
 };
 
+// The Santa Fe's nose emblem: a yellow band swelling to an oval, edged in black, with the cross in a circle and the name.
+let _herald = null;
+function heraldMat(kind) {
+  if (_herald) return _herald;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 192;
+  const g = c.getContext('2d'), W = 512, H = 192, cy = H / 2;
+  const band = (inset, color) => {
+    g.fillStyle = color; g.beginPath();
+    g.moveTo(0, cy - 18 + inset); g.lineTo(96, cy - 18 + inset);
+    g.bezierCurveTo(150, cy - 20 + inset, 170, 8 + inset, W / 2, 8 + inset);
+    g.bezierCurveTo(W - 170, 8 + inset, W - 150, cy - 20 + inset, W - 96, cy - 18 + inset); g.lineTo(W, cy - 18 + inset);
+    g.lineTo(W, cy + 18 - inset); g.lineTo(W - 96, cy + 18 - inset);
+    g.bezierCurveTo(W - 150, cy + 20 - inset, W - 170, H - 8 - inset, W / 2, H - 8 - inset);
+    g.bezierCurveTo(170, H - 8 - inset, 150, cy + 20 - inset, 96, cy + 18 - inset); g.lineTo(0, cy + 18 - inset); g.closePath(); g.fill();
+  };
+  band(0, '#15171a'); band(6, '#f2c12e');
+  // the cross in its circle, the name across it
+  g.strokeStyle = '#15171a'; g.lineWidth = 7; g.beginPath(); g.arc(W / 2, cy, 62, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#15171a'; g.fillRect(W / 2 - 13, cy - 60, 26, 120); g.fillRect(W / 2 - 60, cy - 15, 120, 30);
+  g.fillStyle = '#f2c12e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 23px Georgia, "Times New Roman", serif';
+  g.fillText('Santa Fe', W / 2, cy + 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (_herald = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2 }));
+}
 export const buildWarbonnet = () => buildFUnit('warbonnet');
 export const buildTexasSpecialLoco = () => buildFUnit('texas');
 function buildFUnit(schemeName) {
@@ -195,8 +219,10 @@ function buildFUnit(schemeName) {
   {
     const { p, n } = nose.normalAt(2.42, 0);
     const tilt = Math.atan2(n.y, n.z);
-    parts.push({ geo: C(0.25, 0.16, 22), color: 0xd9dde2, x: 0, y: p.y, z: p.z + 0.02, rx: Math.PI / 2 - tilt });
-    parts.push({ geo: C(0.2, 0.18, 22), color: LAMP, x: 0, y: p.y + 0.01, z: p.z + 0.04, rx: Math.PI / 2 - tilt });
+    // a chrome bezel standing a little proud of the nose, the lens set back inside it
+    parts.push({ geo: new THREE.CylinderGeometry(0.26, 0.29, 0.14, 24, 1, true), color: 0x9aa0a8, x: 0, y: p.y, z: p.z + 0.02, rx: Math.PI / 2 - tilt });
+    parts.push({ geo: new THREE.RingGeometry(0.2, 0.26, 24), color: 0xaeb4bb, x: 0, y: p.y + 0.07 * Math.sin(tilt), z: p.z + 0.02 + 0.07 * Math.cos(tilt), rx: -tilt });
+    parts.push({ geo: C(0.2, 0.1, 22), color: LAMP, x: 0, y: p.y, z: p.z + 0.03, rx: Math.PI / 2 - tilt });
   }
   parts.push({ geo: B(0.3, 0.9, 0.06), color: CABC, y: 3.12, z: (zAt(2.76) + zAt(3.48)) / 2 + 0.01, rx: -Math.atan2(zAt(2.76) - zAt(3.48), 0.72) });   // the post
   for (const s of [-1, 1]) {
@@ -210,6 +236,20 @@ function buildFUnit(schemeName) {
     stepParts(parts, s, 1.26, 1.02, 2.75, 3);
   }
   parts.push({ geo: B(0.34, 0.3, 0.3), color: IRON, y: 0.9, z: zAt(0.9) + 0.02 });                      // coupler pocket in the pilot
+  if (SC.herald) {
+    // the railroad's emblem on the nose (the "cigar band"): a drawn picture laid on the curve of the nose
+    const [y0, y1, xw] = [0.98, 1.62, 0.86], NX = 12, NY = 5, pos = [], uv = [], idx = [];
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const x = -xw + 2 * xw * i / NX, y = y0 + (y1 - y0) * j / NY, { p, n } = nose.normalAt(y, x);
+      pos.push(p.x + n.x * 0.014, p.y + n.y * 0.014, p.z + n.z * 0.014); uv.push(i / NX, j / NY);
+    }
+    for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, heraldMat(SC.herald));
+    m.renderOrder = 1;
+    group.add(m);
+  }
 
   // dark inside, so the cab windows and portholes are not see-through
   parts.push({ geo: B(HW * 2 - 0.16, 2.1, ZC - ZR - 0.3), color: 0x101317, y: 2.2, z: (ZC + ZR) / 2 });

@@ -1079,3 +1079,194 @@ Michael (1 Dec): "fix the problems that need fixing". Taken as the open items fr
 - **Not tested:** walked by hand. **Known:** the Telluride path's steepest few metres are very steep (it goes
   straight up a railway bank); it is draped on the ground, not graded. No footbridges.
 - **Not fixable from here:** GitHub (the old repo is archived; see PROJECT-NOTES).
+
+## v53: Christmas on the Rails: six trains, Santa's Workshop, the Gingerbread House, station trimmings; rounder fireboxes
+
+Asked for on 1 Dec 2026, in five messages. What was asked: a Christmas event; a big reindeer train as the top prize;
+a Santa (or reindeer) Siemens Charger; two more trains of the builder's choice; at the bottom a Christmas shunter
+and/or New York Hudson; an event area in Austin and another in Houston, one a Santa's workshop you can go into with
+toys being made and one a gingerbread house, each giving a special train; the promo code to give every event train
+for good; Christmassy insides on the Christmas trains; little funny Christmas things at stations; never two engines
+on a train; and the flat look beside the cab on the steam engines fixed.
+
+- **Not copied.** The owner pointed at another game's reindeer train and asked for "Rudolph". Both are someone
+  else's design and character. The big train is this game's own: the **Dasher Express** (Dasher is from the 1823
+  poem), a chestnut engine with antlers, ears, eyes, rosy cheeks, a smile and a gold star lamp.
+- **`src/christmas.js`** (new). Every train is a shared builder in Christmas paint plus trimmings added by `deco()`
+  (antlers, sleigh bells on straps, wreaths, strings of bulbs, presents, trees, candy canes, snow). Bulbs and lamps
+  are their own unlit mesh so they glow at night. One engine each, at the front (checked by script: 6 of 6).
+  1. **Dasher Express** (76 m): the reindeer engine and tender, a car of presents, two red coaches with snowy
+     roofs, a tree car, and a great red sleigh with its sack on the last car.
+  2. **Santa Charger** (63 m): `buildCharger({ colors, key, decor })` (charger.js can now be repainted) in red with
+     white fur arcs, a black belt and gold buckle, snowflakes, a hat over the cab, a wreath on the nose; four red
+     and white coaches with green roofs.
+  3. **Gingerbread Limited** (50 m): gingerbread engine and three gingerbread coaches, icing, gumdrops, canes.
+  4. **North Pole Freight** (65 m): green and red diesel, two present box cars, a candy-cane tank car, a gondola
+     of toys, a tree car, a red caboose.
+  5. **Yuletide Hudson** (59 m): an unstreamlined New York Central 4-6-4, No. 5344, dark green and gold.
+  6. **Jingle Shunter** (29 m): the red centre-cab switcher with a hat, a present box car and a present flat.
+  - Insides: the coaches of trains 1, 2, 3 and 5 have a garland with bulbs and bows along both sides under the
+    ceiling, a wreath on each end wall, and a little tree with presents at one end (`inside()`).
+- **The event** (`events.js`): "Christmas on the Rails", 16 to 26 December, now its own entry with four missions:
+  visit the fairgrounds (Jingle Shunter), drive it a mile (Yuletide Hudson), stop at three stations (Santa
+  Charger), drive Christmas trains three miles (Dasher Express). The Holly Jet still comes with finishing. The old
+  five placeholder trains (Tree Local and so on) are gone.
+- **`src/xmasplaces.js`** (new), standing 1 December to 6 January (or with `?xmas`):
+  - **Santa's Workshop**, Austin, on the lakeside lawn north of the station platforms (x 1720, z 858): red walls,
+    green snowy roof, lights. Inside: two workbenches of toy trains (the airport shops' models) with six elves, a
+    belt down the middle that carries toy engines to the wrapping table, the Nice List, a fireplace, shelves of
+    presents, trees. E by the stand near the door collects the **North Pole Freight**.
+  - **Gingerbread House**, Houston, on the green north of downtown (x 2712, z 1311): gingerbread walls, icing,
+    gumdrops, peppermints, lollipops, canes. Inside: a table set for cocoa, a gingerbread family on the shelf, a
+    fireplace with stockings, a tree. E by the stand collects the **Gingerbread Limited**.
+  - Both are one room at ground level with a 5 m doorway; walls are blockers; nothing is a floor.
+  - **Station trimmings:** at 18 stations (every third with a known spot, and always Durango, Silverton, Telluride,
+    Aspen, Austin, Houston, Bandera, New Braunfels, San Antonio when they have one): two candy canes, a small lit
+    tree, and a gingerbread man with a suitcase waving at the train he has missed. Placed clear of rails and buildings.
+- **Promo code** (`main.js` `unlockEventTrains`): a code beginning BONO now also unlocks every event train (all
+  events, missions and extras), saved, and re-applied on later visits so trains added later are covered.
+- **Steam engines** (`steamer.js`, every unstreamlined one in the game): the firebox beside the cab was a
+  flat-sided box with a half-round top. It is now round like the barrel and a little fatter, with the firebox legs
+  between the frames, a tapered ring where it joins the barrel, three bands and washout plugs.
+- **Tested:** the game loads with no console errors. All six trains built in the game from the roster. Each looked
+  at in the model lab. Both places looked at outside and inside. Collecting by script unlocks the right train.
+- **Not tested:** by hand; the event's missions (they use the existing mission types); the coach insides from
+  inside (only the trimmings' positions were set from the builder's sizes); night; the promo unlock in the menu.
+- **Known:** the two rooms' walls are plain inside. The Dasher's face was first drawn 0.8 m ahead of the smokebox
+  and was moved back onto it.
+
+## v54: the working baggage system (hall, belts, tugs, belt loader, fuel trucks, tunnel to baggage claim); steam engines refined
+
+Built in one evening by a lead and helpers working in separate copies. This entry covers what is merged so far.
+
+- **`src/baggage.js`** (new; built with the terminal at the big satellite airport, `hub_houston`, everything in the
+  hub's own frame so it moves with the airport):
+  - **Baggage hall** on the terminal's north end (local x 396–434, z 249–288): a plain shed in the terminal's
+    colours, open to the apron, on its own pad level with the apron. Staff stairs (press E) from a door in the wall
+    behind the check-in desks, and back.
+  - **Belts:** a hood over the end of each check-in belt (bags ride the check-in belts into it). In the hall, 5 m up:
+    a belt in from each island, a collector along the wall, the screening machine, across the hall and down a
+    **spiral chute** onto the make-up carousel. Three **sort lines** slide bags off the collector down ramps and
+    along short belts into parked carts. `run(points)` builds any belt; `flow(points, speed, n)` puts bags on it.
+  - **Bags:** instanced. One in four is merch: red "16", blue "44", a steam-train case, a striped TCNM case
+    (one texture, four small instanced meshes).
+  - **Arrivals tug** (waits empty at the hall mouth) and **departures tug** (loaded from the carousel in the bay),
+    three carts each, 18 bags. A job: the **belt loader** drives to the aeroplane's rear hold (right side, behind
+    the wing), raises its belt, the **hold door** swings open; the arrivals tug goes out, bags come down the belt
+    into its carts, it drives back and the bags go onto the arrivals belt; then the departures tug goes out and its
+    bags go up into the hold; the door shuts, the loader backs away and parks by the stand.
+  - **Tunnel to baggage claim:** the arrivals belt goes through the terminal's end wall into a closed duct that runs
+    along the inside of the wall over the security screen and drops down a chute into each claim carousel; the bags
+    that were unloaded come out of the chute and go round (about two laps, then they are gone). The two claim
+    carousels of this airport moved to the check-in end (`claimAt` option in `terminal.js`), beside the hall.
+  - **Fuel trucks** (low enough for the jet bridges): two, parked beside the hall. One goes out with each job, parks
+    ahead of the right wing, hose up to the tank for about 35 s, backs out onto the road and goes home.
+  - **Not hitting anything:** one road ahead of the aeroplanes' noses (under the jet bridges; the parked gate tug in
+    `terminal.js` moved 4.7 m off it), used by one vehicle at a time. A tug goes round the wingtip in the gap
+    between two stands and comes up beside the rear fuselage from behind the wing; the loader comes down 3 m behind
+    the hold's line and eases across; the fuel truck stays ahead of the wing. Vehicles wait while another aeroplane
+    is moving within 150 m, and stop if you stand in front of them. The aeroplane is **held at the gate**
+    (`f.bagHold`, `f.fuelHold`, checked in `updateAirliners`) until the equipment is clear. If you board it, the job
+    wraps up at once; if nothing is beside it yet it is let go straight away. Aeroplanes with engines on the tail or
+    propellers are not served (no room beside the hold); a jet only passing through is served only at gates A6–A10.
+- **`src/util.js` `mergeParts`:** fills typed arrays in place. It used to push every number onto a plain array,
+  hundreds of megabytes of garbage while a terminal was built (the test browser died at about half its loads).
+- **Steam engines and three new models** (trains helper; `steamer.js`, `shay.js`, `goose.js`, `rotary.js`,
+  `superchief.js`, `christmas.js`): wedge pilot, dished smokebox door, stack over the cylinders, turned stacks and
+  domes, cylinder saddle, spoked wheels, arched cab roof, rebuilt tenders with railroad lettering; outside frames
+  and real driver sizes for the Durango & Silverton K-28/36/37; Big Boy with a centipede tender; Jupiter with a
+  cordwood tender; Hudson and Daylight driver sizes. The Shay, Galloping Goose and rotary plow are new models
+  (the old box ones remain as `build…__old`, unused). Santa Fe emblem on the F7 nose.
+- **Tested:** game loads with no console errors (before and after the trains merge). A scripted run of 7 minutes of
+  game time at gate A1 (`/home/claude/test/bag.mjs`): loader, fuel truck, arrivals tug, departures tug all completed
+  their trips and came home; every 0.1 s each vehicle was checked against every aeroplane within 900 m: no point
+  closer than 0.85 m to a wing, tailplane or fuselage in plan, nearest 2.1 m behind a wing's trailing edge and
+  2.7 m from a fuselage. Pictures looked at: hall outside and inside, floor edge, loading at the hold, fuelling,
+  claim carousels with arrived bags. 407 draw calls at the hall, 511 at the claim carousels.
+  A second scripted run called the aeroplane to depart in the middle of a job: the loader backed away and the
+  aeroplane left 34 s later, the tug on its way out waited on the road, then turned round at the empty stand and came
+  home, the fuel truck stayed in, and the two tugs sorted themselves back into order (the full one does a lap).
+  That run found and fixed two ways of getting stuck for ever.
+- **Not tested:** by hand; at night; a jet passing through being held (only the standing gate jet was served in
+  the run); the wide tri-jet's stand (its lane between wingtips is only 0.75 m clear each
+  side in plan); under-bridge clearance was worked out from the bridge's sizes, not looked at up close; the steam
+  engines' cab views, the D&S two-way running, and the whole roster built in one go (trains helper's notes).
+- **Known:** gate A1, the only gate with a standing jet, is at the far end from the hall, so a full job there takes
+  about eight minutes. San Antonio's terminal overlaps this airport's south gates (old; being fixed by moving this
+  airport to an island). Bags stay level on the spiral. The hall's ceiling and floor are flatly lit.
+
+## v55: Galveston Island International (the big airport on its own island, ferry, undersea subway); every airport clear of the others; road cars and grand prix cars as the real things
+
+Helpers' work, merged with v54. Their own notes, shortened.
+
+- **Airports (island helper; `route.js`, `world.js`, `airisland.js` new, `ships.js`, `galveston.js`, `glassmansions.js`):**
+  - `hub_houston` (id kept) is now **Galveston Island International**, city GALVESTON, at x 3000, z 3150, yaw π/2, on
+    an island raised from the sea bed (`AIR_ISLAND`, x 2390..3610, z 2420..3373), 430 m off Galveston's beach. It used
+    to sit 620 m from San Antonio's airport with the two overlapping. The small **Galveston Field is removed**.
+  - **San Antonio International** moved to x 1300, z 1900, yaw -0.3 (the main line ran through the corner of its field).
+    **Austin–Bergstrom** moved 123.5 m north to z 576.5 so its kerb is on the Airport Boulevard again.
+  - **Ferry "Island Pelican":** Galveston seawall pier (x 2632, z 1974..2052) to the island pier (x 2850, z 2512..2414),
+    about 54 s. **Airport Subway:** Houston station (x 2704, z 1492) to the island station (x 2890, z 2590), 1,114 m
+    under the bay, 44 s, glass tube with fish under open water. Press E at either end. Signs at every terminal door.
+  - Nearest pair of big airports now 969 m apart. **Still close:** Austin is 140 m from the arena ring railway, 111 m
+    from the port buildings and its strip is 20 m from the Air Depot's pad; it cannot go further north (sea).
+- **Cars (cars helper; `gfx/roadcar.js` and `gfx/f1car.js` rewritten, `gfx/pixfont.js` and `gfx/funcars.js` new):**
+  every road type is a named real vehicle (Camry, yellow cab, patrol car, Mustang GT, F8, Model 3, Roadster, Explorer,
+  F-150, Cybertruck, Sprinter, NPR box truck, Xcelsior bus) with real rims, lamps, grilles, badges, plates and insides.
+  The 2026 grid is to the 2026 rules in each team's colours. **All 31 classic F1 cars have period bodies** (ten eras,
+  1961 to 2025). Real kart and monster truck. Fixed: the 22nd car on the COTA grid had no wheels; the bus doors were
+  on the traffic side.
+- **Tested (by the helpers and after merging):** game loads with no errors after all merges; the baggage run repeated
+  at the island with the same clearances and nothing obstructing gate A1; subway and ferry each ridden one way by
+  script; `planes.mjs` 12 minutes: no plane under the ground, stuck, or through a building.
+- **Not tested:** by hand; night; perf at the island; the ferry and subway in the return direction; driving the new
+  cars by stepping frames; the shops' shelves of classics; memory use after the cars' extra detail.
+- **Known:** the island's beach is dull brown, not pale sand; the plaza in front of the island terminal is a plain
+  slab; classics within an era share a body; liveries are colour blocks without sponsors; the farm tractor and Jack's
+  minivan were not touched.
+
+## v56: terminal crowds that follow the time of day
+
+Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`, `skyway.js`, `bigairports.js`, two lines in `main.js`), merged with v55.
+
+- About 420–590 people in a terminal at the 07:30 and 18:00 rushes, about 190 at midday, about 33 at 02:00.
+  Departures walk curb → check-in line and desk → the roped security queue → concourse → a seat at their gate → the
+  boarding line → down the jet bridge. Arrivals come the other way to the claim carousels and out. A real airliner
+  parking at a gate sets off deplaning then boarding and is held meanwhile (`f.paxHold`, released after 170 s or when
+  you walk away); other gates run a seeded imaginary timetable. Adults, children, groups, roller bags, crew, cleaners.
+- Two instanced meshes, limbs swung in the vertex shader; routes found on a 0.5 m grid of the terminal's own blockers
+  plus the `avoid` list in `terminal.js` (**anything new on a terminal floor without a blocker needs a line there**;
+  the baggage hoods on the check-in belts were added to it at the merge).
+- The arrivals exit moved from z -46 to z -80 (it was behind the burger counter). Security rope posts moved back.
+- **Tested:** node runs of 8–25 minutes at four times of day with nobody inside a blocker and no route failing;
+  startup clean after merging; the baggage job run again with the crowds in (same clearances); pictures at four hours
+  in Austin's terminal. Crowd update 0.13–0.23 ms a frame at rush; draw calls down by about 20 (the old walkers were
+  five meshes each).
+- **Not tested:** a real airliner arriving and being held, a boarding line, people in a jet bridge, the Skyway flows
+  (none seen in a picture); the island terminal at a rush hour after the merge; night lighting of the figures; by hand.
+- **Known:** only two of the four security lanes are used (the badge lounge's wall stands in the mouth of the middle
+  two); people walk through the player; gate lounges are thin for their size at rush.
+
+## v57: bug sweep over the merged game
+
+- **Fixed (sweep helper):** boarding an aeroplane the terminal crowd was holding left you at the gate for up to 170 s
+  (`paxHold` is ignored once you are aboard); New Braunfels' Christmas trimming stood 27 m down the cutting at the
+  tunnel mouth and San Antonio's down a bank (a spot must be within 1.5 m of the station's ground); the monster trucks
+  on pit row hung 0.65 m in the air; controllers could clear you "for Houston".
+- **Fixed (lead):** a tug in the lane between two stands could be under the tailplane of a jet moving at the next gate
+  (seen twice in a 25-minute run). Now the equipment waits on the road if a jet that has landed is bound for the next
+  gate, and the jet parked at the next gate is held (`f.laneHold`) while a tug or the loader is in the lane.
+- **Checked and fine (sweep helper):** all 312 roster entries and every car and F1 model build; no stale coordinates
+  or names for the moved airports; ferry and subway ridden both ways; 11 minutes of aeroplanes with none under the
+  ground, stuck or through a building; baggage with crowds on, 25 minutes, no aeroplane parked longer than 118 s
+  except the standing jet; island crowds at both rushes with nobody inside anything; six car types driven; COTA race
+  from grid to racing; D&S two hours fast and 7 minutes in the frame loop. Memory after load 1,283 MB (v53: 1,203).
+  The island beach is pale sand at midday; it only looked brown in dusk pictures.
+- **Tested after the lane fix:** the full baggage job again, no violations, everything home. The case itself (a jet
+  moving at the next gate while a tug is in the lane) did not come up in that run, so the fix is **not seen working**.
+- **Found, not fixed:** claim carousels have nobody waiting for the first few minutes after a terminal fills (a 300 m
+  walk from the exit); "Houston Mug" and "Houston Keyring" still sold at the island airport; New Braunfels' trimming
+  is on the bank above the depot; F1 floors reach 2–4 cm below the wheels' contact; a square corner in the Gulf's
+  shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
+- **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
+  a real aeroplane being held by the crowd; walking off the island's edge.

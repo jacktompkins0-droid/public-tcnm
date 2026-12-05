@@ -50,7 +50,7 @@ export const buildArrowLoco = () => buildSteamer({
   headlight: 'none', pilot: 'cast', euro: { beam: 0xa3231c, lamps: [[-0.45, 1.42], [0.45, 1.42]], deflectors: { h: 1.05, len: 1.5 } },
   colors: { boiler: OLIVE, cab: OLIVE, smokebox: 0x1b1c1f, roof: 0x1b1c1f, trim: 0xb9982f, band: 0xe6d9a8 }, number: '850', numberColor: '#e6d9a8', frontOverhang: 0.8,
 });
-export const buildArrowTender = () => buildSteamTender({ length: 6.9, bogieSpacing: 4.1, color: OLIVE, stripe: [0xe6d9a8, 2.05, 2.1], load: 'coal', number: 'SOUTHERN', numberColor: '#e6d9a8', height: 2.95, buffers: true });
+export const buildArrowTender = () => buildSteamTender({ length: 6.9, bogieSpacing: 4.1, color: OLIVE, stripe: [0xe6d9a8, 2.05, 2.1], load: 'coal', lettering: 'SOUTHERN', numberColor: '#e6d9a8', height: 2.95, buffers: true });
 const PUL = { lower: UMBER, upper: PULLMAN_CREAM, letterboard: UMBER, roof: 0xe6e3da, lining: GOLD, boards: true, wood: 0x7a4a2c, panel: '#8a5a36', seat: 0x2f5d3a, curtain: 0x9a7b3a, carpet: 0x5a2630 };
 const arrow = (kind, name, extra) => buildGrandCar({ kind, length: 15, roof: 'elliptical', euro: true, livery: PUL, legend: 'PULLMAN', crest: 'pullman', name, ...extra });
 export const buildArrowBrake = () => arrow('baggage', null, { number: 'CAR No 208' });
@@ -72,7 +72,7 @@ export const buildCenturyLoco = () => buildSteamer({
   skirt: { top: 0x1d2024, bands: [[GUN, 1.86, 2.3], [SILVER, 2.3, 2.35]] },
   number: '5450', numberColor: '#e8eaee', numberY: 2.62, frontOverhang: 1.3,
 });
-export const buildCenturyTender = () => buildSteamTender({ length: 8.8, bogieSpacing: 5.4, color: GUN, top: 0x1d2024, bands: [[GUN, 1.17, 2.3], [SILVER, 2.3, 2.35], [PEWTER, 2.35, 2.93], [SILVER, 2.93, 2.98], [GUN, 2.98, 3.5]], load: 'coal', number: 'NEW YORK CENTRAL', numberColor: '#e8eaee', height: 3.5, axles: 3 });
+export const buildCenturyTender = () => buildSteamTender({ length: 8.8, bogieSpacing: 5.4, color: GUN, top: 0x1d2024, bands: [[GUN, 1.17, 2.3], [SILVER, 2.3, 2.35], [PEWTER, 2.35, 2.93], [SILVER, 2.93, 2.98], [GUN, 2.98, 3.5]], load: 'coal', lettering: 'NEW YORK CENTRAL', numberColor: '#e8eaee', height: 3.5, axles: 3 });
 const COMET = { lower: GUN, upper: PEWTER, letterboard: GUN, roof: 0x2a2d32, lining: '#d3d7dc', ink: '#e8eaee', plain: true, flutes: true, skirt: GUN, stripe: [[SILVER, 1.955, 2.0], [SILVER, 2.96, 3.0], [NYC_BLUE, 1.93, 1.955], [NYC_BLUE, 3.0, 3.02]], wood: 0x5a4a3c, panel: '#cfc6b4', seat: 0x2f4f6a, seat2: 0x8a3a2a, curtain: 0x6a7480, carpet: 0x3a4250, sign: NYC_BLUE };
 const century = (kind, extra) => buildGrandCar({ kind, length: 15, roof: 'arc', livery: COMET, legend: 'NEW YORK CENTRAL', crest: false, ...extra });
 export const buildCenturyBaggage = () => century('baggage', { number: '5017' });

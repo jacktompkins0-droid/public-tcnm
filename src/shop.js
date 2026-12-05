@@ -78,7 +78,7 @@ const LOOK = {
     { geo: B(0.09, 0.008, 0.016), color: 0x17181b, y: 0.045, z: 0.021, rx: -0.2, rz: 0.12 }]),
   plane: (c, a) => toyJet(c, a ?? 0x1f4d7a),
   f1: (c, a, o = {}) => () => {                                  // the real grand prix car model at 1:14
-    const car = buildF1Car({ base: c, accent: a ?? 0xffffff, style: o.style ?? 0, number: o.number ?? 1, helmet: o.helmet ?? 0xffd400 });
+    const car = buildF1Car({ base: c, accent: a ?? 0xffffff, style: o.style ?? 0, number: o.number ?? 1, helmet: o.helmet ?? 0xffd400, model: o.model, wheels: 'fixed' });   // model: a classic in the shape of its own time
     const k = o.size ?? 1;                                       // 1 = the 1:14 model; a die-cast is smaller, on a wooden base
     const g = new THREE.Group(); car.scale.setScalar(0.072 * k); car.position.y = 0.03 * k + (k < 1 ? 0.012 : 0); g.add(car);
     g.add(mesh([{ geo: B(0.2 * k, k < 1 ? 0.03 : 0.02, 0.46 * k), color: k < 1 ? 0x6e4a2f : 0x1d2024, y: k < 1 ? 0.015 : 0.01 }]));
@@ -124,7 +124,7 @@ const CLASSICS = [
 ];
 const CARS = Object.fromEntries([
   ...TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => f1item(code.toLowerCase(), `${t.name} ${t.car} · ${name}`, t.c[0], t.c[1], { style: t.style, number: num, helmet: t.helmet }, 40, `2026 · no. ${num}`))),
-  ...CLASSICS.map(([key, car, driver, num, year, c, a, style, helmet, price]) => f1item(key, `${car} · ${driver}`, c, a, { style, number: num, helmet }, price, `${year} · no. ${num}`)),
+  ...CLASSICS.map(([key, car, driver, num, year, c, a, style, helmet, price]) => f1item(key, `${car} · ${driver}`, c, a, { style, number: num, helmet, model: key }, price, `${year} · no. ${num}`)),
 ]);
 const grid = (...teams) => TEAMS.filter((t) => teams.includes(t.name)).flatMap((t) => t.drivers.map((d) => CARS[d[1].toLowerCase()]));
 const cars = (...keys) => keys.map((k) => CARS[k]);
@@ -247,7 +247,7 @@ export const COTA_STORES = {
     it('I Love F1 Tee', '👕', 20, 'shirt', 0xf4f4f4, 0xc8102e), it('COTA Grand Prix 2026 Tee', '👕', 22, 'shirt', 0x1c3d82, 0xffffff), it('Austin GP Tee', '👕', 20, 'shirt', 0xf2932e, BLK), it('Box Box Tee', '👕', 20, 'shirt', BLK, 0xffd23b),
     it('Number 16 Tee', '👕', 22, 'shirt', 0xdc0000, 0xffffff), it('Number 44 Tee', '👕', 22, 'shirt', 0xdc0000, 0xf2e94e), it('Number 1 Tee', '👕', 22, 'shirt', 0xff8000, BLK), it('Number 3 Tee', '👕', 22, 'shirt', 0x1e2a5a, 0xdb0a40)] },
   diecast: { id: 'cota_classics', name: 'DIE-CAST GARAGE', col: 0x6e4a2f, fg: '#f0e6c8', items: CLASSICS.filter((r) => ['f2004', 'sf23', '312t', '641', 'mp4_4', '97t', 'fw14b', 'rb19', 'w11', 'bgp001'].includes(r[0]))
-    .map(([key, car, driver, num, year, c, a, style, helmet]) => dieCast('c_' + key, `${car} 1:43 Die-Cast · ${driver}`, c, a, { style, number: num, helmet }, 45, `die-cast · ${year} · no. ${num}`)) },
+    .map(([key, car, driver, num, year, c, a, style, helmet]) => dieCast('c_' + key, `${car} 1:43 Die-Cast · ${driver}`, c, a, { style, number: num, helmet, model: key }, 45, `die-cast · ${year} · no. ${num}`)) },
   souvenirs: { id: 'cota_souvenirs', name: 'TRACK SOUVENIRS', col: 0x1c3d82, fg: '#ffffff', items: [
     it('COTA Track Map Poster', '🗺️', 8, 'poster', 0x1c3d82, 0xffffff), it('Soft Tyre (red)', '🛞', 35, 'tyre', 0xe8322b), it('Medium Tyre (yellow)', '🛞', 35, 'tyre', 0xf2c12e), it('Hard Tyre (white)', '🛞', 35, 'tyre', 0xf4f4f4),
     it('Chequered Flag', '🏁', 12, 'flag', 0xf4f4f4, BLK), it('Red Flag', '🚩', 10, 'flag', 0xdc0000, 0xdc0000), it('Race Programme · Austin 2026', '📕', 10, 'book', 0xc8102e, 0xffffff), it('Turn 1 Hill Mug', '☕', 9, 'mug', 0x1c3d82, 0xffd23b),

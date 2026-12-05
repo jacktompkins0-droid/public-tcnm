@@ -16,6 +16,7 @@ import { mergeParts, PART_MAT, mulberry32, clamp, lerp } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
 import { wedgeGeo } from './shapes.js';
 import { buildRoadCar, roadCarFleet } from './gfx/roadcar.js';
+import { buildMonsterTruck } from './gfx/funcars.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 10) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -109,50 +110,9 @@ function buildStand(scene, wx, wz, yaw, length, rows, gy, rng) {
 // scale.y flattens it
 function junkCar(color) { return buildRoadCar({ type: 'sedan', color, static: true, lod: true }); }
 
-// a monster truck: a Group (body mesh + 4 spinnable wheel meshes), origin at the
-// ground contact so it sits on the floor and pitches about its wheels.
-function buildTruck(style) {
-  const g = new THREE.Group();
-  g.rotation.order = 'YXZ';
-  const bw = 3.0, bl = 4.8, bh = 1.6, WR = 1.5;
-  const bodyParts = [
-    { geo: B(bw, bh, bl), color: style.body, y: 2.6 },                         // body
-    { geo: B(bw * 0.96, 1.0, bl * 0.5), color: style.body, y: 3.6, z: -0.3 },  // cab hump
-    { geo: B(bw * 0.9, 0.7, bl * 0.46), color: 0x0e1014, y: 3.66, z: -0.3 },   // dark cab glass
-    { geo: B(bw + 0.04, 0.5, bl * 0.7), color: style.accent, y: 2.95 },        // accent stripe
-    { geo: B(bw * 1.04, 0.5, 0.4), color: 0xb0b6bd, y: 2.3, z: bl / 2 + 0.1 }, // push bar
-    { geo: CYL(0.16, 0.16, 1.2, 6), color: 0xc9ccd2, x: -0.55, y: 4.35, z: -0.3 }, // stacks
-    { geo: CYL(0.16, 0.16, 1.2, 6), color: 0xc9ccd2, x: 0.55, y: 4.35, z: -0.3 },
-    // roll cage
-    { geo: B(0.16, 1.3, 0.16), color: STEEL, x: -bw * 0.42, y: 3.7, z: 0.9 },
-    { geo: B(0.16, 1.3, 0.16), color: STEEL, x: bw * 0.42, y: 3.7, z: 0.9 },
-    { geo: B(bw * 0.84, 0.16, 0.16), color: STEEL, y: 4.3, z: 0.9 },
-    // a little door emblem so each truck has character
-    { geo: B(0.06, 0.85, 0.85), color: style.emblem, x: -(bw / 2 + 0.02), y: 2.75, z: 0.25, ry: 0.785 },
-    { geo: B(0.06, 0.85, 0.85), color: style.emblem, x: (bw / 2 + 0.02), y: 2.75, z: 0.25, ry: 0.785 },
-  ];
-  const body = new THREE.Mesh(mergeParts(bodyParts), PART_MAT);
-  body.castShadow = true;
-  g.add(body);
-  // one shared huge-tire geometry (chunky tread lugs), axle along X
-  const wheelGeo = mergeParts([
-    { geo: CYL(WR, WR, 1.0, 12), color: 0x17181b, rz: Math.PI / 2 },
-    { geo: CYL(WR * 0.45, WR * 0.45, 1.06, 8), color: 0xb7bcc2, rz: Math.PI / 2 },
-    ...Array.from({ length: 8 }, (_, k) => {
-      const a = (k / 8) * Math.PI * 2;
-      return { geo: B(0.34, 0.5, 1.08), color: 0x0d0e10, y: Math.cos(a) * WR, z: Math.sin(a) * WR, rx: a };
-    }),
-  ]);
-  const wheels = [];
-  for (const [sx, sz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
-    const wm = new THREE.Mesh(wheelGeo, PART_MAT);
-    wm.castShadow = true;
-    wm.position.set(sx * (bw / 2 + 0.35), WR, sz * (bl / 2 - 0.4));
-    g.add(wm);
-    wheels.push(wm);
-  }
-  return { group: g, wheels };
-}
+// a monster truck (gfx/funcars.js): a Group (body, chassis, 4 wheels that turn), its origin at the ground contact so
+// it sits on the floor and pitches about its wheels.
+function buildTruck(style) { return buildMonsterTruck(style); }
 
 // height above the floor at distance dx from center along the X show-axis
 function profileY(dx) {
@@ -272,15 +232,15 @@ export function buildMonsterArena(scene) {
     const parked = [];
     for (let i = 0; i < 3; i++) {
       const t = buildTruck(TRUCK_STYLES[i + 2]);
-      t.group.position.set(CX - 22 + i * 22, gy, CZ - 98);
+      t.group.position.set(CX - 22 + i * 22, heightAt(CX - 22 + i * 22, CZ - 98), CZ - 98);   // (on the ground where they stand: pit row is on the edge of the arena's pad, 0.65 m below its middle, and the trucks hung in the air)
       t.group.rotation.y = Math.PI;
       scene.add(t.group);
       parked.push(t);
     }
     scene.add((() => {
       const m = staticMesh([
-        { geo: B(0.5, 5, 0.5), color: 0x4d5056, x: CX - 30, y: gy + 2.5, z: CZ - 92 },
-        { geo: B(0.5, 5, 0.5), color: 0x4d5056, x: CX + 30, y: gy + 2.5, z: CZ - 92 },
+        { geo: B(0.5, 6.5, 0.5), color: 0x4d5056, x: CX - 30, y: gy + 1.75, z: CZ - 92 },
+        { geo: B(0.5, 6.5, 0.5), color: 0x4d5056, x: CX + 30, y: gy + 1.75, z: CZ - 92 },
         { geo: B(62, 3, 0.4), color: 0x11203a, x: CX, y: gy + 6, z: CZ - 92 },
         { geo: B(58, 0.4, 0.5), color: GOLD, x: CX, y: gy + 7.3, z: CZ - 92 },
       ]);
