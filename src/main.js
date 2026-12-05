@@ -11,7 +11,7 @@ import { trackDiag, mapDump, blockerDiag, overlapDiag } from './gfx/diag.js';
 import * as THREE from 'three';
 import {
   ROUTE_POINTS, SHORT_POINTS, HIGH_POINTS, JUNCTIONS, STATIONS, SPURS,
-  TRESTLES, TUNNELS, ROADS, AUSTIN_GRID, SITES,
+  TRESTLES, TUNNELS, ROADS, AUSTIN_GRID, SITES, COTA_ROAD,
   WOODS_POINTS, SUMMIT_POINTS, COAST_POINTS, SOUTH_POINTS,
   TELLURIDE_POINTS, HERITAGE_POINTS, NORTHSTAR_POINTS, PECOS_POINTS,
   GULF2_POINTS, TROLLEY_POINTS, ASPEN_POINTS, ASPEN_SPUR_POINTS, HOUSTON2_POINTS, ARIZONA_POINTS, ARENA_POINTS, SPACEPORT_POINTS, AIRPORTS,
@@ -155,6 +155,8 @@ import { buildSleeperBerth } from './sleeperberth.js';
 import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildTaxi, inTaxiArea } from './taxi.js';
 import { createTaxiMap } from './taximap.js';
+import { buildCotaEscort } from './cotaescort.js';
+import { buildCotaDropoff } from './cotadropoff.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
 import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR } from './alaska-boot.js';
@@ -980,6 +982,7 @@ status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
 status('Paving Circuit of the Americas…'); await breathe();
 const cotaFx = buildCota(scene);
+buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
   const st = document.createElement('style');
@@ -1026,8 +1029,11 @@ cotaFx.onEvent((text, kind) => {
   else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
 });
 let cotaRail = null;
+const COTA_JUNCTION = [3147, -1529];      // on the westbound Utah main, north of Austin
 {
-  const sJ = tableUtahMain.closestS(7900, -750);
+  // COTA now stands just north of Austin (cotalayout.js SHIFT): the line leaves the westbound Utah main north of the
+  // city and curves up to the circuit's station, about 600 m
+  const sJ = tableUtahMain.closestS(COTA_JUNCTION[0], COTA_JUNCTION[1]);
   const hold = new THREE.Vector3();
   const pts = [];
   for (let d = 80; d >= 0; d -= 16) {
@@ -1035,7 +1041,7 @@ let cotaRail = null;
     pts.push([hold.x, hold.y + 0.05, hold.z]);
   }
   const st = cotaFx.station;
-  pts.push([8300, 22, -480], [9000, 20, -600], [st.x, st.y, st.z]);
+  pts.push([2975, 13.8, -1594], [2815, 15.6, -1745], [2700, 17.2, -1905], [st.x, st.y, st.z]);
   cotaRail = new OpenTrack(pts);
   scene.add(buildTrackMeshes(cotaRail, { closed: false }));
 }
@@ -1150,7 +1156,27 @@ status('Waxing the karts at New Braunfels Speedway…'); await breathe();
 const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
-const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t) });
+let escortFx = null;
+const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []),
+  pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); } });
+// 🚓 the F1 drivers' police escort between the Four Seasons and COTA on race weekend mornings and evenings (cotaescort.js)
+escortFx = buildCotaEscort(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, end: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] } });
+// is the convoy on the road, which way, and how far through its trip window (0..1)? The race weekend's clock says
+// (cotaweekend.js driversAt); without it, every day 7:30 to 8:00 AM up to COTA and 5:00 to 5:30 PM back
+function escortWhen() {
+  const W = cotaFx.weekend;
+  if (W && W.driversAt) {
+    const st = W.drivers; if (st !== 'toCircuit' && st !== 'toHotel') return null;
+    const h = W.hour, d = W.day, m = 1 / 60; let a = h, b = h;
+    while (a > h - 3 && W.driversAt(d, a - m) === st) a -= m;
+    while (b < h + 3 && W.driversAt(d, b + m) === st) b += m;
+    return { which: st, k: (h - a) / Math.max(1e-3, b + m - a) };
+  }
+  const h = 6 + ((((weatherFx.state.clockT ?? weatherFx.state.timeOfDay) % 1) + 1) % 1) * 24;
+  if (h >= 7.5 && h < 8) return { which: 'toCircuit', k: (h - 7.5) / 0.5 };
+  if (h >= 17 && h < 17.5) return { which: 'toHotel', k: (h - 17) / 0.5 };
+  return null;
+}
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
 const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
@@ -1484,7 +1510,8 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...legolandFx.places, ...fourSeasonsFx.places, ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
+  ...houstonFx.places, ...legolandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })),   // your home: always on the G list, visited or not
+  ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
   ...museumFx.places,
@@ -1892,14 +1919,14 @@ for (const sp of spurs) {
   const stand = buildSwitchStand(scene, home, sp.sJMain);
   junctions.push({ name: sp.name, branchLabel: sp.name, x: sp.junction[0], z: sp.junction[1], state: 'main', entries, stand, kind: 'spur' });
 }
-// COTA line: throw the switch at the east end of the Arkansas loop
+// COTA line: throw the switch on the Utah main north of Austin
 {
-  const sFrom = tableUtahMain.closestS(7900, -750);
+  const sFrom = tableUtahMain.closestS(COTA_JUNCTION[0], COTA_JUNCTION[1]);
   const sGo = Math.min(cotaRail.L - 40, 36);
   const stand = buildSwitchStand(scene, tableUtahMain, sFrom);
   junctions.push({
     name: 'COTA Line', branchLabel: 'Circuit of the Americas',
-    x: 7900, z: -750, state: 'main', stand,
+    x: COTA_JUNCTION[0], z: COTA_JUNCTION[1], state: 'main', stand,
     entries: [{ table: tableUtahMain, s: sFrom, branch: { table: cotaRail, s: sGo }, straight: null }],
   });
   reverseExits.push({
@@ -7257,6 +7284,7 @@ const taxiMap = createTaxiMap({
   snap: (x, z) => taxiFx.snap(x, z),
   getPlayer: () => { player.worldPos(_v2); return { x: _v2.x, z: _v2.z }; },
   getTaxi: () => taxiFx.pos,
+  getCabs: () => taxiFx.all,
 });
 function taxiDropoff() {
   taxiMap.show('dropoff', null, (p) => { if (taxiFx.goTo(p.x, p.z)) toast('🚕 On our way. Press Z to change the pin, E to get out.', 4500); });
@@ -7266,11 +7294,11 @@ function taxiKey() {
   if (fairRide && fairRide.ride === taxiFx.ride) { taxiDropoff(); return; }
   if (mode !== 'walk') { toast('🚕 Hop off first, then press Z downtown in Austin for a driverless taxi.'); return; }
   player.worldPos(_v1);
-  if (!inTaxiArea(_v1.x, _v1.z)) { toast('🚕 Driverless taxis only run in downtown Austin. Go there and press Z.', 4500); return; }
-  if (taxiFx.state === 'coming' || taxiFx.state === 'waiting') { toast('🚕 Your taxi is already on its way. Look for the white car with the teal band.', 4500); return; }
+  if (!inTaxiArea(_v1.x, _v1.z)) { toast('🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the COTA road. Go there and press Z.', 5000); return; }
+  if (taxiFx.state === 'coming' || taxiFx.state === 'waiting') { toast('🚕 Your Cybercab is already on its way. Watch the map (Z) for it.', 4500); return; }
   taxiMap.show('pickup', { x: _v1.x, z: _v1.z }, (p) => {
     const r = taxiFx.call(p.x, p.z);
-    toast(r === 'ok' ? '🚕 A driverless taxi is on its way to your pin.' : '🚕 The taxi could not come just now. Try again in a moment.', 4500);
+    toast(r === 'ok' ? '🚕 A Tesla Cybercab is on its way to your pin.' : r === 'busy' ? '🚕 All ten Cybercabs have riders. The first one to drop off is coming for you.' : '🚕 The Cybercab could not come just now. Try again in a moment.', 4500);
   });
 }
 
@@ -8871,6 +8899,7 @@ window.addEventListener('keydown', (e) => {
         { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
         { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
         { name: 'Durango Town', state: 'ride the bus through the city' },
+        ...(dsFx && dsFx.towns && dsFx.towns.silvertonSpawn ? [{ name: 'Silverton Town', state: 'end of the Durango & Silverton line · shops' }] : []),
         { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
         // always listed so you can reach the secret base / navy ships (they
         // used to sit past the world edge and were impossible to find)
@@ -8908,7 +8937,7 @@ window.addEventListener('keydown', (e) => {
           .map(s => ({ name: s.name, state: s.state })),
         ...PUBLIC_AIRPORTS.map(h => ({ name: h.name, state: '✈ big airport' })),
         ...trailheadSpots.map(t => ({ name: t.name, state: 'secret line' })),
-        ...discoverSpots.filter(p => discovered.has(p.key) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
+        ...discoverSpots.filter(p => (p.always || discovered.has(p.key)) && p.name !== 'Shadow Key' && p.name !== 'Spy Agency HQ' && p.name !== 'TCNM Aircraft Carrier')
           .map(p => ({ name: p.name, state: p.kind === 'secret' ? '🌟 secret place' : 'little town' })),
       ]);
       if (IS_MP && !friends.length) {
@@ -9227,6 +9256,14 @@ initTeleportMenu((name) => {
     toast('Durango. Walk out to the bus stop and press E when the bus is there.', 7000);
     return;
   }
+  if (name === 'Silverton Town' && dsFx && dsFx.towns.silvertonSpawn) {
+    hideTeleportMenu();
+    const p = dsFx.towns.silvertonSpawn;
+    warmTerrain(p.x, p.z);
+    player.spawn(p.x, p.z);
+    toast('Silverton. The trains stand in the street behind you; the shops are up on the main street.', 7000);
+    return;
+  }
   if (name === '🏔 Jack\'s Sky Mansion') {
     hideTeleportMenu();
     player.spawn(mansionFx.mansionSpawn.x, mansionFx.mansionSpawn.z);
@@ -9516,7 +9553,7 @@ initTeleportMenu((name) => {
   }
   const st = stations.find(s => s.name === name)
     || trailheadSpots.find(t => t.name === name)
-    || discoverSpots.find(p => p.name === name && discovered.has(p.key));
+    || discoverSpots.find(p => p.name === name && (p.always || discovered.has(p.key)));
   if (!st) return;
   hideTeleportMenu();
   warmTerrain(st.x, st.z);
@@ -9589,7 +9626,7 @@ function scanInteractions() {
   }
   { const dd = Math.hypot(lamyFx.door.x - _pw.x, lamyFx.door.z - _pw.z); if (dd < 7 && dd < bestD) { bestD = dd; nearestAction = { label: '🛏 Press E — sleep in the Lamy rail car', go: () => { boardRide(lamyFx.ride); toast('🛏 Good night from Lamy, New Mexico. Press E to get up.', 5000); } }; } }
   { const w = houstonFx.city.standing; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 10 && d < bestD) { bestD = d; nearestAction = { label: `🚋 Press E — ride the red tram (next stop: ${w.next})`, go: () => { boardRide(houstonFx.city.ride); toast('🚋 The tram goes round downtown Houston. Press E to get off.', 5000); } }; } } }
-  { const w = taxiFx.waitingAt; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 7 && d < bestD) { bestD = d; nearestAction = { label: '🚕 Press E — get in the driverless taxi', go: () => { boardRide(taxiFx.ride); taxiDropoff(); } }; } } }
+  { const w = taxiFx.waitingAt; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 7 && d < bestD) { bestD = d; nearestAction = { label: '🚕 Press E — get in the Cybercab', go: () => { boardRide(taxiFx.ride); taxiDropoff(); } }; } } }
   for (const d of cotaFx.drivers) {
     const dist = Math.hypot(d.x - _pw.x, d.z - _pw.z);
     if (dist < 5.5 && dist < bestD) {
@@ -11172,7 +11209,8 @@ function frame() {
   BB('trains');
   if (dsFx && !timeWarp.active) dsFx.update(dt);
   mtnRoadFx.update(dt);
-  taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride));
+  taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride), camera.position.x, camera.position.z);
+  { const e = escortWhen(); escortFx.update(dt, e && e.which, e ? e.k : 0, camera.position.x, camera.position.z); }
   // badges: tell them what is going on
   {
     if (!badgesFx) {
@@ -12194,7 +12232,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, legolandFx, fourSeasons: fourSeasonsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, fourSeasons: fourSeasonsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
   get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,

@@ -2,6 +2,7 @@
 // desert, up into the Colorado mountains and back. Units are meters, y is up.
 // Travel direction (increasing s) = west along the north side, east along the south.
 import { clampAlaskaXZ } from './alaska-filters.js';
+import { SHIFT as COTA_SHIFT } from './cotalayout.js';
 
 export const ROUTE_POINTS = [
   // x, y(railhead height), z
@@ -995,7 +996,7 @@ export const SITES = {
 
 // circular spots where terrain gently flattens for buildings
 export const FLAT_PADS = [
-  { x: 10000, z: -2100, r: 2200, y: 18 }, // Circuit of the Americas — flat land east of Arkansas
+  { x: 10000 + COTA_SHIFT.dx, z: -2100 + COTA_SHIFT.dz, r: 2200, y: 18 }, // Circuit of the Americas — flat land just north of Austin (cotalayout.js SHIFT)
   { x: 650, z: 480, r: 130, y: 4.0 },    // Six Flags
   { x: 500, z: 880, r: 145, y: 7.0 },    // Hadley Ella Victory theme park
   { x: 3650, z: 2080, r: 120, y: 4.2 },  // Shadow Key spy island
@@ -1328,6 +1329,18 @@ ROADS.push({
   points: [...sidePath(AIRPORT_ROAD, 4), ...sidePath(AIRPORT_ROAD, -4).reverse()],
   // a bridge: the road climbs over the freight yard's seven tracks here instead of crossing them on the level
   over: [{ x: 2640, z: 900, half: 46, ramp: 100, width: 17.6 }],
+});
+
+// The COTA road: from the north-east corner of downtown Austin, over the creek and the Gulf Coast line on a bridge,
+// past the end of Sandy Pier's runway, north across both tracks of the Utah main (gated crossings) to the drop-off
+// beside COTA's fan-zone gate (cotadropoff.js; the last point is cotalayout at(553, -166), its east edge). Like the Airport Boulevard, COTA_ROAD is the centre line of two carriageways 4 m either side.
+export const COTA_ROAD = [[2120, 340], [2124, 300], [2150, 200], [2165, 60], [2185, -200], [2245, -380], [2300, -490], [2308, -580],
+  [2340, -800], [2370, -1200], [2390, -1600], [2410, -1950], [2448, -2210], [2479, -2262], [2505, -2324], [2488, -2342]];   // ends at the drop-off's east edge, cotalayout at(553, -166)
+ROADS.push({
+  id: 'cota-road', closed: true, speed: 17,
+  points: [...sidePath(COTA_ROAD, 4), ...sidePath(COTA_ROAD, -4).reverse()],
+  // the bridge over the creek and the Gulf Coast line north of downtown (it runs north, so it is given its direction)
+  over: [{ x: 2176, z: -75, dir: [0.0767, -0.9971], half: 52, ramp: 85, width: 17.6 }],
 });
 
 // Downtown Austin's street grid. Avenues run north–south (x), streets east–west
