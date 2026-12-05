@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { sign, between } from './terminal.js';
 import { buildStore } from './shop.js';
+import { buildConcourseCrowd } from './terminalcrowd.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -173,6 +174,11 @@ export function buildConcourse(o) {
   group.add(new THREE.Mesh(mergeParts(ceil), new THREE.MeshBasicMaterial({ color: 0xc9c7c0 })));
   if (dark.length) group.add(new THREE.Mesh(mergeParts(dark), new THREE.MeshBasicMaterial({ color: 0x2b2f36, side: THREE.BackSide })));
 
-  function update(dt, near = true) { detail.visible = near; }
-  return { group, blockers, walkables, spots, bridges, shopBays, stores, update };
+  // the people at the gates (terminalcrowd.js): they come and go with the hour, and with the aeroplanes
+  const avoid = [];
+  for (const [bi, bay] of shopBays.entries()) if (taken.has(bi)) avoid.push([X1 - 5.5, X1, bay.z0, bay.z1]);         // the open-fronted stores
+  const crowd = buildConcourseCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 23) * 13 + 3, X0, X1, ZL, gates, blockers, avoid, gateBase: o.gateBase || 0 });
+  // ctx: { viewer { x, z } in the airport's frame, clock, planes, hubId } (bigairports.js)
+  function update(dt, near = true, ctx = null) { detail.visible = near; crowd.update(dt, near, ctx); }
+  return { group, blockers, walkables, spots, bridges, shopBays, stores, update, crowd };
 }

@@ -438,7 +438,8 @@ export function buildShadowMetroConsist() {
 
 // =============================== SNOWPLOW ===================================
 // rotary snowplow front car: cone snout, spinning-blade face, cozy carbody
-export function buildPlow() {
+export { buildPlow } from './rotary.js';   // the rotary snowplow has its own file
+function buildPlow__old() {
   const group = new THREE.Group();
   const wheels = [];
   const BODYRED = 0x8a2f27;

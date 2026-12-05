@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
+import { buildTerminalCrowd } from './terminalcrowd.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -92,7 +93,7 @@ function headParts(c, y, out) {
   if (c.long) out.push({ geo: capG(0.08, 0.2), color: c.hair, y: y - 0.16, z: -0.07, sz: 0.6 });
 }
 // one standing or seated person, feet (or seat) at y = 0
-function personParts(c, pose) {
+export function personParts(c, pose) {
   const p = [];
   if (pose === 'sit') {
     const sy = 0.48;
@@ -122,23 +123,8 @@ function personParts(c, pose) {
   }
   return p;
 }
-// a walking person: body, two legs and two arms that swing (5 small meshes)
-function walkerFigure(c) {
-  const h = new THREE.Group();
-  const bp = [];
-  bp.push({ geo: cylG(0.16, 0.15, 0.14), color: c.pants, y: 0.9, sz: 0.7 });
-  bp.push({ geo: cylG(0.19, 0.15, 0.5), color: c.shirt, y: 1.19, sz: 0.62 });
-  for (const s of [-1, 1]) bp.push({ geo: sphG(0.08), color: c.shirt, x: s * 0.2, y: 1.39, sy: 0.85 });
-  headParts(c, 1.62, bp);
-  h.add(new THREE.Mesh(mergeParts(bp), CHAR_MAT));
-  const limb = (parts, x, y) => { const g = new THREE.Group(); g.position.set(x, y, 0); const m = new THREE.Mesh(mergeParts(parts), CHAR_MAT); g.add(m); h.add(g); return g; };
-  const leg = (s) => limb([{ geo: capG(0.072, 0.7), color: c.pants, y: -0.42 }, { geo: B(0.1, 0.07, 0.25), color: 0x2b2b30, y: -0.845, z: 0.04 }], s * 0.1, 0.88);
-  const arm = (s) => limb([{ geo: capG(0.048, 0.5), color: c.shirt, y: -0.26 }, { geo: sphG(0.048), color: c.skin, y: -0.56, sy: 1.2 }], s * 0.245, 1.38);
-  h.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  return { h, legL: leg(-1), legR: leg(1), armL: arm(-1), armR: arm(1) };
-}
 // join geometries that already carry their colours
-function mergeColored(geos) {
+export function mergeColored(geos) {
   let n = 0; for (const g of geos) n += g.attributes.position.count;
   const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
   let o = 0;
@@ -223,7 +209,7 @@ export function buildTerminal(o) {
   }
 
   // ---- the security wall between landside and airside: frosted to 3.6 m, open lanes and an arrivals exit ----
-  const LANES = [-9, -3, 3, 9], EXIT_Z = -46;
+  const LANES = [-9, -3, 3, 9], EXIT_Z = -80;       // (the exit was at -46, behind the food court's burger counter: nobody could get through it)
   {
     const cuts = [...LANES.map((z) => [z - 0.6, z + 0.6]), [EXIT_Z - 1.8, EXIT_Z + 1.8]].sort((a, b) => a[0] - b[0]);
     let z = -ZL;
@@ -241,7 +227,7 @@ export function buildTerminal(o) {
   {
     // queue: chrome posts with blue belts, back and forth
     for (let k = 0; k < 4; k++) {
-      const x = SX + 9 + k * 2.2;
+      const x = SX + 10.6 + k * 2.2;                       // (1.6 m back from the lanes, so the head of the line can spread out to them: terminalcrowd.js)
       for (let z = -12; z <= 12; z += 2.4) { P(CYL(0.05, 0.05, 1.0, 8), CHROME, x, FLOOR + 0.5, z); P(CYL(0.16, 0.16, 0.05, 12), CHROME, x, FLOOR + 0.03, z); }
       const open = k % 2 ? -12 : 12;
       for (let z = -12; z < 12; z += 2.4) if (Math.abs(z + 1.2 - open) > 1.5) box(0.03, 0.08, 2.4, 0x2a5bd7, x, FLOOR + 0.92, z + 1.2);
@@ -310,8 +296,8 @@ export function buildTerminal(o) {
 
   // ---- BAGGAGE CLAIM: two carousels on the landside, south ----
   const carousels = [];
-  [-86, -132].forEach((cz, i) => {
-    const cx = SX + 18, R = 2.6, S = 6.5;                                       // a stadium-shaped belt
+  (o.claimAt || [[SX + 18, -86], [SX + 18, -132]]).forEach(([cx, cz], i) => {       // (a hub can put them elsewhere: Houston has them at the check-in end, fed from its baggage hall)
+    const R = 2.6, S = 6.5;                                       // a stadium-shaped belt
     box(3.2, 0.6, 2 * S, 0x6b7280, cx, FLOOR + 0.3, cz);
     for (const s of [-1, 1]) P(CYL(1.6, 1.6, 0.6, 24), 0x6b7280, cx, FLOOR + 0.3, cz + s * S);
     box(0.14, 0.8, 2 * S, CHROME, cx + R + 0.15, FLOOR + 0.4, cz); box(0.14, 0.8, 2 * S, CHROME, cx - R - 0.15, FLOOR + 0.4, cz);
@@ -621,7 +607,7 @@ export function buildTerminal(o) {
     for (const s of [-1, 1]) block(AX - (AX - rx) / 2, dz + s * 1.5, (AX - rx) / 2, 0.15, yRot + 3.5);
     bridges.push({ gz, cab: { x: cabX, z: cabZ } });
     // a baggage tug and two carts waiting by the gate, a set of chocks
-    const bx = AX - 20, bz = gz + 9;
+    const bx = AX - 15.3, bz = gz + 9;     // (clear of the head-of-stand road the working tugs drive, baggage.js)
     box(1.4, 1.0, 2.4, 0xf2c12e, bx, 0.6, bz); box(1.2, 0.6, 1.0, 0x2b2f36, bx, 1.3, bz - 0.4);
     for (const k of [1, 2]) { box(1.5, 0.15, 2.8, DSTEEL, bx, 0.6, bz + k * 3.4); box(1.5, 1.2, 0.08, 0x8a8f96, bx, 1.2, bz + k * 3.4 - 1.36); for (let n = 0; n < 4; n++) box(0.55, 0.4, 0.75, [0xc0392b, 0x2e6da4, 0x46603a, 0x6b4f2a][(n + k) % 4], bx - 0.35 + (n % 2) * 0.7, 0.88, bz + k * 3.4 - 0.6 + (n > 1) * 1.1); }
   });
@@ -637,7 +623,7 @@ export function buildTerminal(o) {
   // ---- the carousels' moving belts: slats and bags going round, as instances ----
   const SLATS = 48, slatGeo = B(0.9, 0.06, 0.62), bagGeo = B(0.55, 0.32, 0.78);
   const slatMesh = new THREE.InstancedMesh(slatGeo, new THREE.MeshStandardMaterial({ color: 0x2b2f36, roughness: 0.6, metalness: 0.4 }), SLATS * carousels.length);
-  const BAGS = 9, bagMesh = new THREE.InstancedMesh(bagGeo, new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.05 }), BAGS * carousels.length);
+  const BAGS = o.claimBags ?? 9, bagMesh = new THREE.InstancedMesh(bagGeo, new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.05 }), BAGS * carousels.length);
   const bagCols = [0xc0392b, 0x2e6da4, 0x46603a, 0x6b4f2a, 0x8e44ad, 0x138d75, 0x1d1e22, 0xd9811a, 0x5b6470];
   for (let k = 0; k < BAGS * carousels.length; k++) bagMesh.setColorAt(k, new THREE.Color(bagCols[(k * 5) % bagCols.length]));
   detail.add(slatMesh, bagMesh);
@@ -679,31 +665,34 @@ export function buildTerminal(o) {
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, FLOOR, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)), new THREE.Vector3(1, 1, 1)));
     folkGeos.push(g);
   };
-  [62, 92, 122, 152].forEach((iz, i) => {
-    for (let k = 0; k < 2; k++) {
-      person(SX + 12 + k * 4.8 + i * 0.6, iz + 1.75, Math.PI, { ...UNIFORM, shirt: islandCol[i] });          // agents behind the desks
-      person(SX + 12 + k * 4.8 + i * 0.6, iz + 2.75, 0, LOOK(i * 2 + k));                               // travellers at the desks
-    }
-    person(SX + 14.4 + i * 0.6, iz - 1.75, 0, { ...UNIFORM, shirt: islandCol[i], skin: 0xc68a5a });
-    person(SX + 14.4 + i * 0.6, iz - 2.75, Math.PI, LOOK(i + 5));
-  });
+  // the staff who are always at their posts: security officers, the agent at each gate. Everybody else (travellers,
+  // desk agents, cleaners, crew, the people at the tables) comes and goes with the hour: terminalcrowd.js
   for (const z of LANES) { person(SX - 1.2, z - 0.9, -Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e }); person(SX + 2, z + 2.6, Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e, skin: 0x8d5a3b }); }
-  for (let k = 0; k < 9; k++) person(SX + 9.6 + (k % 3) * 2.2, -10.5 + (k * 2.7) % 21, k % 2 ? 0 : Math.PI, LOOK(k + 20));     // in the security queue
-  gatesZ.forEach((gz, gi) => {
-    for (let k = 0; k < 7; k++) { const r = (gi + k) % 3, x = AX + 6 + r * 3.0, z = gz - 12.69 + ((gi * 7 + k * 5) % 24) * 0.62 + (k > 3 ? 6.0 : 0); if (z > gz - 3.9 && z < gz + 2.7) continue; if (z > gz + 12.7) continue; person(x - 0.02, z, -Math.PI / 2, LOOK(gi * 7 + k), 'sit'); }
-    person(AX + 2.4, gz - 3.8, Math.PI / 2, { ...UNIFORM, shirt: 0x1f4d7a });
-  });
-  tables.forEach(([tx, tz], k) => { if (k % 3 !== 1) person(tx, tz + 0.85, Math.PI, LOOK(k + 3), 'sit'); if (k % 2) person(tx, tz - 0.85, 0, LOOK(k + 9), 'sit'); });
-  [[-86, 4], [-132, 3]].forEach(([cz, n], ci) => { for (let k = 0; k < n; k++) { const s = k % 2 ? 1 : -1; person(SX + 18 + s * 3.9, cz - 4 + k * 3, s > 0 ? -Math.PI / 2 : Math.PI / 2, LOOK(k + ci * 4 + 30)); } });   // waiting for bags
+  gatesZ.forEach((gz) => person(AX + 2.4, gz - 3.8, Math.PI / 2, { ...UNIFORM, shirt: 0x1f4d7a }));
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
-  // walkers: the same people with legs and arms that swing
-  const walkers = [];
-  [[[BX - 1.8, 56], [BX - 1.8, 160]], [[SX + 19, -60], [SX + 19, 40]], [[AX + 18, -150], [AX + 18, -20]], [[AX + 18, 20], [AX + 18, 160]], [[AX + 18.6, 40], [AX + 18.6, 130]], [[BX - 1.8, -40], [BX - 1.8, -160]], [[SX + 22, -60], [SX + 22, -170]], [[SX - 11, -10], [SX - 11, 45]], [[AX + 17, -60], [AX + 17, -170]], [[SX + 25, 50], [SX + 25, 170]]].forEach(([a, b], k) => {
-    const w = walkerFigure(LOOK(k + 11)); detail.add(w.h);
-    walkers.push({ ...w, a, b, u: (k * 0.29) % 1, dir: 1, v: 1.25 + (k % 3) * 0.15, ph: k });
-  });
+  // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
+  const avoid = [
+    [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
+    [AX + 40.8, SX, -4.1, 4.1], [AX + 23.8, AX + 36, 35, 45.3], [AX + 24.8, AX + 35, -44, -36],          // the badge lounges
+    [AX + 14, AX + 30, 49, 61], [AX + 34, AX + 66, 29, 51], [AX + 45, AX + 63, 42, 54], [AX + 36, AX + 57, 28.8, 31.2],   // RC track, model railroad shop
+    [AX + 6.8, AX + 9.2, 49.2, 64.3], [AX + 9.6, AX + 13.6, 67.6, 71],          // sleep pods, the play area's blocks
+    [SX - 9, SX, 50, 88], [SX - 9, SX, -24, -14], [SX, SX + 9, 14, 48],         // the open-fronted shops
+    [SX - 1.7, SX, -73.2, -51.4],                                               // vending machines and the arcade
+    [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
+    [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
+  ];
+  if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
+  for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
+  for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
+  for (const z of LANES) avoid.push([SX - 1.5, SX - 0.9, z - 1.2, z - 0.6]);
+  if (o.claimAt) for (const iz of [62, 92, 122, 152]) avoid.push([SX + 6.6, SX + 8.4, iz - 0.9, iz + 0.9]);   // the baggage hoods on the ends of the check-in belts (baggage.js, at the hub that has the baggage system)
+  const chairs = [];
+  for (const [tx, tz] of tables) { avoid.push([tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3]); for (let a = 0; a < 4; a++) { const ca = a * Math.PI / 2; chairs.push({ x: tx + Math.cos(ca) * 0.85, z: tz + Math.sin(ca) * 0.85, yaw: Math.atan2(-Math.cos(ca), -Math.sin(ca)) }); } }
+  const crowd = buildTerminalCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 7) * 31 + 5, AX, SX, BX, ZL, gatesZ, blockers, avoid, lanes: LANES, exitZ: EXIT_Z, entrances,
+    islands: [62, 92, 122, 152], islandX: [SX + 8, BX - 7], islandCol, claim: spots.claim, chairs, gateBase: 0 });
 
-  function update(dt, near = true) {
+  // ctx: { viewer { x, z } in the airport's frame, clock (the game's time of day, 0..1), planes, hubId } (bigairports.js)
+  function update(dt, near = true, ctx = null) {
     detail.visible = near;
     beltU = (beltU + dt * BELT_SPEED) % 1;
     if (near) placeBelts();
@@ -712,20 +701,11 @@ export function buildTerminal(o) {
       along(carousels[myBagOn], myBagU, pt);
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
-    if (!near) return;
-    for (const w of walkers) {
-      const L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]);
-      w.u += w.dir * w.v * dt / L; if (w.u > 1) { w.u = 1; w.dir = -1; } else if (w.u < 0) { w.u = 0; w.dir = 1; }
-      w.h.position.set(w.a[0] + (w.b[0] - w.a[0]) * w.u, FLOOR, w.a[1] + (w.b[1] - w.a[1]) * w.u);
-      w.h.rotation.y = Math.atan2((w.b[0] - w.a[0]) * w.dir, (w.b[1] - w.a[1]) * w.dir);
-      w.ph += dt * w.v * 2.2; const sw = Math.sin(w.ph) * 0.42;
-      w.legL.rotation.x = sw; w.legR.rotation.x = -sw; w.armL.rotation.x = -sw * 0.8; w.armR.rotation.x = sw * 0.8;
-      w.h.position.y = FLOOR + Math.abs(Math.cos(w.ph)) * 0.03;
-    }
+    crowd.update(dt, near, ctx);
   }
   return {
     stores,
-    group, blockers, walkables, spots, bridges, show, update,
+    group, blockers, walkables, spots, bridges, show, update, crowd,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },

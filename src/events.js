@@ -601,17 +601,26 @@ const MORE_FESTIVALS = [
     station: 'Bandera Junction',
     trains: [['twinkle', 'Twinkle Local'], ['glowline', 'Glow Line'], ['icicle', 'Icicle Flyer'], ['starlight', 'Starlight Special'], ['lightlim', 'Lights Limited']],
   },
-  {
-    id: 'christmas', name: 'Christmas on the Rails', emoji: '🎄', theme: 'holiday',
-    start: { m: 12, d: 16 }, end: { m: 12, d: 26 },
-    planeId: 'hollyjet', planeName: 'Holly Jet',
-    desc: 'Trees, cocoa, and Christmas trains. The Holly Jet unlocks when you finish.',
-    station: 'New Braunfels',
-    trains: [['treelocal', 'Tree Local'], ['cocoax', 'Cocoa Express'], ['holly', 'Holly Flyer'], ['stocking', 'Stocking Special'], ['noellim', 'Noel Limited']],
-  },
 ];
 
 EVENTS.push(...MORE_FESTIVALS.map(packFestival));
+
+// Christmas on the Rails (16 to 26 December): six trains made for it (christmas.js). Four are won by missions, from
+// the little shunter up to the big reindeer train; the other two are picked up inside Santa's Workshop in Austin and
+// the Gingerbread House in Houston (xmasplaces.js), which stand all December. The Holly Jet comes with finishing.
+EVENTS.push({
+  id: 'christmas', name: 'Christmas on the Rails', emoji: '🎄', theme: 'holiday',
+  start: { m: 12, d: 16 }, end: { m: 12, d: 26 },
+  planeId: 'hollyjet', planeName: 'Holly Jet',
+  desc: 'Six Christmas trains. Win four here, from the Jingle Shunter up to the Dasher Express, and collect two more inside Santa\'s Workshop in Austin and the Gingerbread House in Houston.',
+  extraTrains: [['northpole', 'North Pole Freight'], ['gingerbread', 'Gingerbread Limited']],
+  missions: [
+    { id: 'christmas-1', trainId: 'jingleshunter', trainName: 'Jingle Shunter', type: 'grounds', goal: 1, goalText: 'Visit the fairgrounds near Bandera' },
+    { id: 'christmas-2', trainId: 'yulehudson', trainName: 'Yuletide Hudson', type: 'drive', goal: 400, goalText: 'Drive the Jingle Shunter about 1 mile' },
+    { id: 'christmas-3', trainId: 'santacharger', trainName: 'Santa Charger', type: 'stations', goal: 3, goalText: 'Stop at 3 different stations' },
+    { id: 'christmas-4', trainId: 'dasher', trainName: 'Dasher Express', type: 'drive_event', goal: 1500, goalText: 'Drive any Christmas train about 3 miles' },
+  ],
+});
 
 // Bakery Week: four prize trains. Keys still drop so the siding shop works.
 EVENTS.push({

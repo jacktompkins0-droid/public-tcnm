@@ -10,7 +10,7 @@
 // meshes (PART_MAT), zero per-frame allocations in update().
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, clamp } from './util.js';
-import { SITES } from './route.js';
+import { SITES, airIslandDist } from './route.js';
 import { addWalkable, addTrainDeck } from './world.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -51,6 +51,7 @@ export function registerWaterZone(zone) {
 }
 
 export function waterYAt(x, z) {
+  if (z > 2300 && airIslandDist(x, z) < 15) return null;      // the airport island stands in the open Gulf (route.js AIR_ISLAND)
   for (const s of WATER_ZONES) {
     if (x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1) return s.waterY;
   }

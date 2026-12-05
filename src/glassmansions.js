@@ -42,7 +42,9 @@ const SITES = [
   { name: 'Telluride Airport Villa',   x: -2850, z: -1750, yaw: 1.0 },
   { name: 'Aspen Field Glass House',   x: -600,  z: 1700,  yaw: 0.15 },
   { name: 'Bergstrom Glass Mansion',   x: 1750,  z: 1150,  yaw: 0.1 },
-  { name: 'Houston Hub Glass Estate',  x: 1550,  z: 1700,  yaw: -0.2 },
+  // (was 'Houston Hub Glass Estate' at 1550, 1700, beside the big Houston airport: that airport is now on its island,
+  //  and the old spot was on the edge of San Antonio International's apron. Now on the mainland shore, looking out at the island.)
+  { name: 'Gulf Shore Glass Estate',   x: 1950,  z: 2300,  yaw: 1.4 },
 ];
 
 function staticMesh(parts) {

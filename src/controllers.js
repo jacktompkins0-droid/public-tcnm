@@ -50,7 +50,7 @@ export function buildControllers(scene, airports, sideX = 48) {
       gate = f.gate || gate;
       dest = f.to || dest;
     } else {
-      const dests = ['Galveston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];
+      const dests = ['Galveston', 'Austin', 'San Antonio', 'Telluride', 'Aspen'];   // (the big airports' cities; 'Houston' became Galveston Island International)
       dest = dests[Math.floor(Math.random() * dests.length)];
     }
     return {
@@ -67,8 +67,8 @@ export function buildControllers(scene, airports, sideX = 48) {
     t += dt;
     for (const c of controllers) {
       if (!c.mesh.visible) continue;
-      animateHuman(c.rig, { speed: 0 }, dt);
-      c.mesh.rotation.y = c.baseYaw + Math.sin(t * 0.4 + c.phase) * 0.35;
+      animateHuman(c.rig, { speed: 0 }, dt);                               // stands and breathes
+      c.mesh.rotation.y = c.baseYaw + Math.sin(t * 0.4 + c.phase) * 0.35;  // looks about
     }
   }
 

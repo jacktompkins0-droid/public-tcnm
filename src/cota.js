@@ -371,10 +371,10 @@ export function buildCota(scene) {
   }
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
-  const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), 21 * 4);
+  const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
   wheelMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); wheelMesh.castShadow = true; wheelMesh.frustumCulled = false;
   group.add(wheelMesh);
-  const stripeMesh = new THREE.InstancedMesh(f1StripeGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 21 * 4);
+  const stripeMesh = new THREE.InstancedMesh(f1StripeGeometry(), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), (DRIVERS.length + 1) * 4);
   stripeMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); stripeMesh.frustumCulled = false;
   group.add(stripeMesh);
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
@@ -494,7 +494,7 @@ export function buildCota(scene) {
         if (near && c.smoke > 0 && Math.random() < dt * (c.out ? 8 : 18)) puff(c.x + (Math.random() - 0.5) * 2, c.y, c.z + (Math.random() - 0.5) * 2, c.out);
       });
       show.rotation.y += dt * 0.25; show.position.set(showAt[0], showY, showAt[1]);
-      placeWheels(20, showAt[0], showY, showAt[1], show.rotation.y, 0, 0, 0xe8322b);
+      placeWheels(DRIVERS.length, showAt[0], showY, showAt[1], show.rotation.y, 0, 0, 0xe8322b);
       wheelMesh.instanceMatrix.needsUpdate = true; stripeMesh.instanceMatrix.needsUpdate = true; if (stripeMesh.instanceColor) stripeMesh.instanceColor.needsUpdate = true;
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       if (!near) return;

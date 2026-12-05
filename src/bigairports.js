@@ -18,6 +18,7 @@ import { buildConcourse } from './concourse.js';
 import { STORES, HUB_STORES, buildStore } from './shop.js';
 import { buildSkyway, SKY_PL, SKY_FLOOR } from './skyway.js';
 import { buildControllers } from './controllers.js';
+import { buildBaggage } from './baggage.js';
 import { buildAlpineTram } from './alpinetram.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { TEAMS, T_RACING } from './cotarace.js';
@@ -564,6 +565,7 @@ export function buildPublicAirports(scene, hubs) {
       const term = buildTerminal({
         AX, SX, BX, ZL, gatesZ: gatesA.map((g) => g.z), gateLabels: plan.satellite ? gatesA.map((g) => g.label) : null,
         extraDoors: plan.satellite ? [[-2.5, 2.5, 3.0]] : null,
+        claimAt: plan.satellite ? [[SX + 13, 226], [SX + 31, 226]] : null, claimBags: plan.satellite ? 3 : 9,   // (beside the baggage hall, at the check-in end: baggage.js feeds them)
         city: hub.city, seed: 101 + i * 17, layout,
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
@@ -602,9 +604,10 @@ export function buildPublicAirports(scene, hubs) {
     }
       };
       wireStores(term.stores); T.stores = term.stores;
+      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); }   // the working baggage system (baggage.js)
       if (plan.satellite) {
         // ---- Concourse B and the Skyway ----
-        const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES });
+        const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES, gateBase: gatesA.length });
         const sky = buildSkyway({ ends: [SKY_A, SKY_B], z: 0, names: ['Terminal A', 'Concourse B'], stripe: team.base ?? 0xc8102e, piers: [277, 330, 381] });
         // the glass link from Terminal A's new door to the Skyway station standing just outside its roof
         const link = [], linkGlass = [];
@@ -619,6 +622,9 @@ export function buildPublicAirports(scene, hubs) {
         for (const g2 of [conc.group, sky.group]) { g2.position.set(hub.x, gy, hub.z); g2.rotation.y = yaw; scene.add(g2); }
         place(conc); place(sky);
         T.conc = conc; T.sky = sky;
+        // the crowds know the Skyway: its stations' walls, the way in through the link, the lift people come out of and the escalator they go up
+        term.crowd.addBlockers(sky.blockers); term.crowd.addRoom(lx0, -2.5, lx1, 2.5); term.crowd.addRoom(...sky.ends[0].crowd.room); term.crowd.setSkyway(sky.ends[0].crowd);
+        conc.crowd.addBlockers(sky.blockers); conc.crowd.setSkyway(sky.ends[1].crowd);
         T.gateDoors = T.gateDoors.concat(toW(conc.spots.gateDoors).map((d, k) => ({ ...d, gate: gatesA.length + k })));
         wireStores(conc.stores);
         T.stores = conc.stores.concat(term.stores);
@@ -699,6 +705,8 @@ export function buildPublicAirports(scene, hubs) {
       security: { x: secx, z: secz }, board,
       get lanes() { return ensure().lanes; }, get bagdrops() { return ensure().bagdrops; }, get claims() { return ensure().claims; },
       get gateDoors() { return ensure().gateDoors; }, get terminal() { return ensure().term; },
+      get baggage() { return ensure().bags || null; },
+      get concourse() { return ensure().conc || null; },
       // where a given aeroplane parks at gate g: its front left door against the jet bridge's cab
       gateSpot: (g, plane) => {
         const d = plane && plane.userData.door, G = plan.gates[Math.max(0, Math.min(plan.gates.length - 1, g | 0))];
@@ -722,7 +730,9 @@ export function buildPublicAirports(scene, hubs) {
     };
   });
 
-  let t = 0;
+  let clockFn = null;                   // the game's time of day, 0..1 (main.js): the terminals' crowds follow it
+  const crowdCtx = { viewer: { x: 0, z: 0 }, clock: null, planes: null, hubId: '' };
+  let t = 0, planeList = null;          // every airliner in the game (main.js hands the list over): the baggage tugs serve the parked ones
   function update(dt, viewer) {
     t += dt;
     controllers.update(dt);
@@ -732,11 +742,14 @@ export function buildPublicAirports(scene, hubs) {
       if (d < 1500) T.ensure();      // (was 2400: from the start point that built three terminals nobody was at; 1900 still built one)
       if (!T.term) continue;
       T.term.group.visible = d < 2600;
-      T.term.update(dt, d < 650);
+      if (viewer) { const dx = viewer.x - T.hub.x, dz = viewer.z - T.hub.z, c = Math.cos(T.hub.yaw), s = Math.sin(T.hub.yaw); crowdCtx.viewer.x = dx * c - dz * s; crowdCtx.viewer.z = dx * s + dz * c; }
+      crowdCtx.clock = clockFn ? clockFn() : null; crowdCtx.planes = planeList; crowdCtx.hubId = T.hub.id;
+      T.term.update(dt, d < 650, crowdCtx);
       const X = T.T;
+      if (X && X.bags) X.bags.update(dt, viewer, planeList, d);
       if (X && X.sky) {
         X.conc.group.visible = X.sky.group.visible = d < 2600;
-        X.conc.update(dt, d < 650);
+        X.conc.update(dt, d < 650, crowdCtx);
         X.sky.group.userData.detail.visible = d < 650;
         if (d < 1500) {
           X.sky.update(dt);
@@ -944,6 +957,8 @@ export function buildPublicAirports(scene, hubs) {
   return {
     obstacleTop,
     byId, fleets, amenities, update: updateWithProps, makeAirliner,
+    setPlanes(list) { planeList = list; },
+    setClock(fn) { clockFn = fn; },
     controllers, alpineTram,
     liveries: LIVERIES, types: AIRLINER_TYPES,
   };

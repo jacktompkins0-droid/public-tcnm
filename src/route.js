@@ -754,7 +754,8 @@ export const AIRPORTS = [
   { id: 'sandypier', name: 'Sandy Pier Seaside', x: 2480, z: -310, yaw: 1.2, jet: 'nicholas' },
   { id: 'pinewood', name: 'Pinewood Bush Strip', x: -150, z: -1580, yaw: 1.8 },
   { id: 'houston', name: 'Houston Hobby Airport', x: 2030, z: 1290, yaw: 0.4 },
-  { id: 'galveston', name: 'Galveston Field', x: 2150, z: 1720, yaw: 1.2 },
+  // (Galveston Field stood here, at x 2150 z 1720, 590 m from the big airport's runway. It was taken out on 1 Dec 2026:
+  //  Galveston's airport is now the big one on its own island, PUBLIC_AIRPORTS 'hub_houston' below.)
   { id: 'spaceport', name: 'Spaceport Airfield', x: 40, z: 2500, yaw: 0 },
   // private strip 2.1 km south-east of Jack's Sky Mansion (JACKS_AIRPORT_AT below says why it is there)
   { id: 'jacks', name: "Jack's Airport", x: JACKS_AIRPORT_AT.x, z: JACKS_AIRPORT_AT.z, yaw: 0, earth: 230 },
@@ -781,9 +782,20 @@ export const FIELD_LEVELS = [
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [
-  { id: 'hub_houston',   name: 'Houston Gulf Gateway',     city: 'HOUSTON',     x: 1580,  z: 1980,  yaw: 0.55,   y: 3.2 },
-  { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 700,   yaw: -1.57,  y: 2.0 },
-  { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1250,  z: 1450,  yaw: 0.15,   y: 7.5 },
+  // (1 Dec 2026, at the owner's wish: this was 'Houston Gulf Gateway' at x 1580 z 1980, 620 m from San Antonio
+  //  International, whose terminal stood on its south gates. It is now Galveston's airport, on its own island in the
+  //  open Gulf 450 m south of Galveston's beach (AIR_ISLAND below); a ferry from Galveston's seawall and a subway under
+  //  the sea from Houston reach it (airisland.js). The id stays 'hub_houston': stores, saves and tests are keyed on it.
+  //  Runway east-west, the terminal on the north side facing Galveston.)
+  { id: 'hub_houston',   name: 'Galveston Island International', city: 'GALVESTON', x: 3000, z: 3150, yaw: Math.PI / 2, y: 3.2 },
+  // (2 Dec 2026: moved 123.5 m north, from z 700. When the terminals grew by a third the Airport Boulevard, laid along
+  //  the old kerb at z 1086.5, was left running across the apron under the jet bridges, and the terminal's own curb
+  //  road stood 30 m from the Houston port's tanks. Now the terminal's curb road lies on the boulevard again.)
+  { id: 'hub_austin',    name: 'Austin–Bergstrom',         city: 'AUSTIN',      x: 3520,  z: 576.5, yaw: -1.57,  y: 2.0 },
+  // (2 Dec 2026: moved from x 1250 z 1450, yaw 0.15: there the main line ran 30 m past the end of its curb road, New
+  //  Braunfels' ground reached into its runway strip and a glass house stood on its apron's edge. It is now 450 m
+  //  south, on the open plain the old Houston airport left, 230 m or more from every railway, town, field and the Gulf.)
+  { id: 'hub_sa',        name: 'San Antonio International', city: 'SAN ANTONIO', x: 1300,  z: 1900,  yaw: -0.3,   y: 8.5 },
   // (1 Dec 2026: moved from x -3800 z -3000 to the plain 3.3 km south of the town, runway east-west, terminal front
   //  facing north. The Telluride Airport Railway, tellurideline.js, runs from its front up to Telluride.)
   { id: 'hub_telluride', name: 'Telluride Regional',       city: 'TELLURIDE',   x: -4000, z: -4500, yaw: -1.5708, y: 16.0 },
@@ -791,6 +803,17 @@ export const PUBLIC_AIRPORTS = [
   //  town's south edge at z 2070, y 72. The little Snowmass Railway, aspenline.js, climbs from here up to Aspen.)
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 3500,  yaw: 0.0,    y: 14.0 },
 ];
+
+// The island Galveston Island International stands on: a rounded rectangle of level ground in the open Gulf (world.js
+// raises it out of the sea bed), big enough for the whole airfield, the curb road, a plaza with the subway station and
+// the ferry pier. `shore` metres inside the outline the land starts to fall, and it reaches the sea bed `out` metres
+// outside it, so the beach runs all the way round. Clear of Galveston's beach by 430 m and of the mainland by 290 m.
+export const AIR_ISLAND = { x0: 2390, x1: 3610, z0: 2420, z1: 3373, r: 210, ground: 3.18, shore: 90, out: 70, floor: -8 };
+// metres outside the island's outline (negative inside it)
+export function airIslandDist(x, z) {
+  const I = AIR_ISLAND, qx = Math.abs(x - (I.x0 + I.x1) / 2) - ((I.x1 - I.x0) / 2 - I.r), qz = Math.abs(z - (I.z0 + I.z1) / 2) - ((I.z1 - I.z0) / 2 - I.r);
+  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - I.r;
+}
 
 // Junctions live at shared control points so routes line up exactly there.
 // Trains divert onto the branch at `point` (if the switch is set) and ALWAYS
@@ -897,6 +920,7 @@ export const ZONES = [
   { name: 'Piney Northwoods', test: (x, z) => z < -800 && x < 1400 },
   { name: 'Grand Canyon Country', test: (x, z) => x < -2700 && z > 780 },
   { name: 'Snowridge Summit', test: (x) => x < -2150 },
+  { name: 'Galveston Airport Island', test: (x, z) => z > 2300 && airIslandDist(x, z) < 30 },
   { name: 'Galveston Island', test: (x, z) => z > 1840 && x > 2420 && x < 3180 },
   { name: 'Galveston Bay', test: (x, z) => z > 1540 && z <= 1840 && x > 2300 && x < 3260 },
   { name: 'Monster Truck Arena', test: (x, z) => x > 2740 && x < 3060 && z > 920 && z < 1180 },
@@ -1088,10 +1112,10 @@ export const FLAT_PADS = [
   { x: -150, z: -1580, r: 210, y: 10.5 },// Pinewood Bush Strip
   { x: 2880, z: 700, r: 160, y: 2.4 },   // TCNM Air Depot (the huge hangar)
   { x: 2030, z: 1290, r: 220, y: 4.5 },  // Houston Hobby Airport
-  { x: 2150, z: 1720, r: 220, y: 5.0 },  // Galveston Field
-  { x: 1580, z: 1980, r: 220, y: 3.2 },  // Houston Gulf Gateway
-  { x: 3520, z: 700, r: 220, y: 2.0 },   // Austin–Bergstrom
-  { x: 1250, z: 1450, r: 200, y: 7.5 },  // San Antonio International
+  // (Galveston Field's pad, x 2150 z 1720, and the old Houston Gulf Gateway's, x 1580 z 1980, are gone with them)
+  { x: 2704, z: 1500, r: 62, y: 2.8 },   // Houston: the Airport Subway's station, on the bay shore south of downtown
+  { x: 3520, z: 576.5, r: 220, y: 2.0 }, // Austin–Bergstrom
+  { x: 1300, z: 1900, r: 200, y: 8.5 },  // San Antonio International
   { x: -4100, z: -2300, r: 300, y: 54 }, // Telluride Regional — south of town, clear of the mine
   { x: -1300, z: 3500, r: 420, y: 14 },  // Aspen Mountain Regional (moved south onto the plain, 30 Nov 2026)
   { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)

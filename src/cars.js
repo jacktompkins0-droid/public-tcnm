@@ -62,7 +62,7 @@ function buildHeroCar(color) {
   for (const s of [-1, 1]) {
     const decal = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.5), _roundel);
     decal.rotation.y = s * HALF_PI;
-    decal.position.set(s * 0.945, 0.6, 0.15);
+    decal.position.set(s * (g.userData.spec.W / 2 + 0.008), 0.62, 0.05);
     g.add(decal);
   }
   return g;

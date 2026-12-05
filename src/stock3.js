@@ -105,7 +105,8 @@ function addSmallWheels(group, wheels, z, r = 0.3) {
 // =============================== SHAY =======================================
 // Northwoods geared logging Shay: stubby off-center boiler, three vertical
 // cylinders + exposed drive shaft on the right, spark-arrester balloon stack
-export function buildShay() {
+export { buildShay } from './shay.js';   // the Shay has its own file (a real geared engine: cylinders, line shaft, bevel gears)
+function buildShay__old() {
   const group = new THREE.Group();
   const wheels = [];
   const rods = [];

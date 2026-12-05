@@ -130,6 +130,9 @@ export function buildSkyway(o) {
     end.stopX = X(1.8);                                   // where the middle of the car stands
     end.board = [{ x: X(1.8), z: Zv(3.0) }, { x: X(1.8), z: Zv(-3.0) }];
     end.name = names[k];
+    // for the crowds (terminalcrowd.js): where people step out of the lift, the foot and the head of the escalator, the ground floor
+    end.crowd = { lift: { x: X(lu - 0.3), z: Zv(lv - 2.1) }, foot: { x: X(eu), z: Zv(RUN0 - 1.0) }, head: { x: X(eu), z: Zv(RUN1 - 0.2), y: SKY_PL },
+      room: [Math.min(X(-HU), X(HU)), Zv(-HV), Math.max(X(-HU), X(HU)), Zv(HV)] };
   }
   ends.forEach(station);
 
