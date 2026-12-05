@@ -25,7 +25,7 @@ const SITE_HIDE = 3200;
 // people, and the wildlife. Their files are NOT in this branch, and asking for a file that is not there puts
 // an error in the console, so each is asked for only when switched on here. Set to true in the branch that has
 // src/alaska-towns.js / src/alaska-wildlife.js; nothing else needs to change.
-const BUILDOUT = { towns: true, wildlife: true };
+const BUILDOUT = { towns: true, wildlife: true, works: true };
 
 let host = null;
 let fx = null;          // the built region (null until first visit)
@@ -57,8 +57,7 @@ export function loadAlaskaRegion() {
     //    main line's own level shelf), then the track itself (rails and ties stream in near the camera)
     const rail = integ.setupAlaska(host);
     const { tracks } = rail;
-    world.addTerrainTrack(tracks.lay.main);
-    world.addTerrainTrack(tracks.lay.whittier);
+    for (const t of tracks.carve) world.addTerrainTrack(t);          // the main line, the branch, the turning loops
     for (const t of Object.values(tracks.lay)) root.add(track.buildTrackMeshes(t, { closed: false }));
     await breathe();
     // 2. towns (the build-out, when it is there), stations, ports, wildlife
@@ -76,11 +75,15 @@ export function loadAlaskaRegion() {
     const ports = portsMod.buildAlaskaPorts(root, tracks, env);
     await breathe();
     const wildlife = await extra(BUILDOUT.wildlife, './alaska-wildlife.js', 'buildAlaskaWildlife');
+    // the track gangs beside the line and the power plant in the Nenana loop (alaska-works.js)
+    const works = await extra(BUILDOUT.works, './alaska-works.js', 'buildAlaskaWorks');
     // 3. the land (tiles are built round the camera, a little each frame), the forest and the sea
-    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || [])] });
+    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || []), ...((works && works.sites) || [])] });
     root.add(terrain.extras);
     host.scene.add(root);
-    fx = { ...rail, root, scenery, ports, towns, wildlife, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
+    // the railway has been running all along: bring it up to the present (alaskaops.js catchUp; a few milliseconds)
+    rail.ops.catchUp(railClock);
+    fx = { ...rail, root, scenery, ports, towns, wildlife, works, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
     shown = true;
     console.log(`[Alaska] region built in ${fx.buildMs} ms`);
     return fx;
@@ -100,28 +103,35 @@ function show(v) {
   if (!v) fx.terrain.clear();            // free the ground; it is built again on the way back
 }
 
+// The railway's own clock, in seconds. It runs from the moment the game starts, whether or not anybody is in
+// Alaska, and starts two hours in, so the trains are already spread along the line the first time you look.
+let railClock = 7200;
+
 export function tickAlaskaRegion(dt, x, z) {
   if (!host) return;
+  if (dt > 0) railClock += Math.min(dt, 5);
   const d = alaskaDistance(x, z);
   if (!fx) {
     if (d < BUILD_AT && !loading && !failed) loadAlaskaRegion();
     return;
   }
-  if (shown ? d > HIDE_AT : d > SHOW_AT) { show(false); return; }
+  if (shown ? d > HIDE_AT : d > SHOW_AT) { show(false); return; }      // (hidden: the clock runs on, the trains catch up when you come back)
   show(true);
   clock += dt;
   fx.terrain.update(x, z);
-  fx.ops.tick(Math.min(dt, 0.5));
+  // the trains: one step a frame while you are here; if the clock has got ahead (you were away), catch up first
+  if (railClock - fx.ops.now > 1.5) fx.ops.catchUp(railClock - Math.min(dt, 0.5));
+  fx.ops.tick(Math.max(0.001, Math.min(railClock - fx.ops.now, 0.5)));
   for (const p of [fx.ports.seward, fx.ports.whittier]) {
     const near = (p.x - x) * (p.x - x) + (p.z - z) * (p.z - z) < SITE_HIDE * SITE_HIDE;
     if (p.group.visible !== near) p.group.visible = near;
   }
   if (fx.ports.seward.group.visible || fx.ports.whittier.group.visible) fx.ports.update(clock);
   // the build-out: towns hide themselves when far, animals move; windows and lamps follow the game's night
-  if (fx.towns || fx.wildlife) {
+  if (fx.towns || fx.wildlife || fx.works) {
     _viewer.x = x; _viewer.z = z;
     const k = host.nightness ? host.nightness() : 0;
-    for (const b of [fx.towns, fx.wildlife]) {
+    for (const b of [fx.towns, fx.wildlife, fx.works]) {
       if (!b) continue;
       if (b.update) b.update(dt, _viewer);
       if (b.setNight && Math.abs(k - (b.__night ?? -1)) > 0.004) { b.__night = k; b.setNight(k); }
@@ -132,10 +142,10 @@ const _viewer = { x: 0, z: 0 };
 
 // ---- getting there: the G menu (as for the game's other far places) ----
 const TELEPORTS = [
-  { name: '🏔 Alaska Railroad', state: 'AK · Anchorage depot · ride the Denali Star', spot: 'anchorage', hello: 'Anchorage, Alaska. The Denali Star runs north to Fairbanks; freights work the ports at Seward and Whittier.' },
+  { name: '🏔 Alaska Railroad', state: 'AK · Anchorage depot · ride the Denali Star', spot: 'anchorage', hello: 'Anchorage, Alaska. The Denali Star and the Aurora run north to Fairbanks; the Coastal Classic, the Glacier Discovery and the freights run south to Seward and Whittier.' },
   { name: 'Seward (Alaska)', state: 'AK · the port on Resurrection Bay', spot: 'Seward dock', hello: 'Seward, Alaska. Ships swap freight cars with the railroad on the dock tracks.' },
   { name: 'Denali Park (Alaska)', state: 'AK · under the great mountain', spot: 'denali', hello: 'Denali Park, Alaska. The mountain is to the west of the line.' },
-  { name: 'Fairbanks (Alaska)', state: 'AK · the north end of the line', spot: 'fairbanks', hello: 'Fairbanks, Alaska. The end of the line: trains turn here.' },
+  { name: 'Fairbanks (Alaska)', state: 'AK · the north end of the line', spot: 'fairbanks', hello: 'Fairbanks, Alaska. The end of the line: trains turn on the loop north of the station.' },
 ];
 export function alaskaTeleportItems() { return TELEPORTS.map((t) => ({ name: t.name, state: t.state })); }
 
@@ -173,10 +183,13 @@ export function alaskaLocation(x, z) {
 }
 
 export function getAlaskaOps() { return fx ? fx.ops : null; }
+// the next departures (alaskaops.js forecast): [{ inSec, train, from, to }], soonest first; [] until Alaska is built
+export function alaskaTimetable(ahead = 1800) { return fx ? fx.ops.forecast(ahead) : []; }
 
 // for tests and the console (window.TCNM.alaska)
 const api = {
   get fx() { return fx; }, get loading() { return !!loading; }, get failed() { return failed; }, get shown() { return shown; },
+  get clock() { return railClock; }, set clock(v) { railClock = v; }, timetable: alaskaTimetable,
   load: loadAlaskaRegion, goTo: goToAlaska, tick: tickAlaskaRegion, teleport: alaskaTeleport, items: alaskaTeleportItems, location: alaskaLocation,
 };
 export { api as alaskaRegion };

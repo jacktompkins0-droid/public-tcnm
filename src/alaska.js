@@ -96,6 +96,106 @@ function fbm(x, z, octaves) {
 // ---- where the rails are (the control lines, in world coordinates) ----
 const world = (p) => [OX + p[0], p[1], OZ + p[2]];
 const MAIN = ALASKA_MAIN_POINTS.map(world), WHIT = WHITTIER_POINTS.map(world);
+
+// ---- turning loops and the passing siding ----
+// Every train turns at the end of its run by driving round a balloon loop (a stem off the line, a teardrop at
+// its end) and coming back the other way, engine leading, the way the real railroad turns its trains on wyes and
+// loops. (Trains used to "turn" by the engine jumping from one end of its train to the other.)
+// A loop is described from the point where it leaves its line:
+//   line   'main' or 'whittier' (or 'healySpur': the loop hangs off the south end of the mine spur)
+//   atZ / atX   where on the line (rel z for the main, rel x for the branch; 'healySpur' uses its own end)
+//   dir    which way a train is going along the line when it takes the loop (+1 = up the line: north, or east
+//          on the branch)
+//   side   +1 = to the right of that train, -1 = to its left
+//   gamma  how far the turnout curve swings away from the line (degrees)
+//   stem   metres of straight between the turnout curve and the balloon
+//   R      the radius of every curve
+// The shape is the classic balloon: off the line on a curve, then 60° one way, 300° the other, 60° back: that
+// closes exactly on itself with every joint smooth (see loopShape), 2 R wide and 2.7 R long.
+export const ALASKA_LOOPS = [
+  { id: 'anchorageNorth', name: 'Anchorage loop', line: 'main', atZ: -175, dir: -1, side: -1, gamma: 60, stem: 20, R: 75 },
+  { id: 'anchorageSouth', name: 'Ship Creek loop', line: 'main', atZ: -900, dir: 1, side: 1, gamma: 60, stem: 20, R: 75 },
+  { id: 'fairbanks', name: 'Fairbanks loop', line: 'main', atZ: 8705, dir: 1, side: -1, gamma: 70, stem: 10, R: 75 },
+  { id: 'nenana', name: 'Nenana power plant loop', line: 'main', atZ: 7150, dir: 1, side: 1, gamma: 60, stem: 20, R: 75 },
+  { id: 'healy', name: 'Healy loop', line: 'healySpur', dir: -1, side: 1, gamma: 50, stem: 10, R: 75 },
+  { id: 'seward', name: 'Seward loop', line: 'main', atZ: -4250, dir: -1, side: 1, gamma: 95, stem: 10, R: 75 },
+  { id: 'whittier', name: 'Whittier loop', line: 'whittier', atX: 755, dir: 1, side: -1, gamma: 112, stem: 0, R: 75 },
+];
+// The passing siding at Broad Pass, half way (by the clock) between Anchorage and Fairbanks: the two Denali
+// trains meet here
+// (northbound on the main, southbound on the siding). rel z of its middle, half its length, and its side
+// (+1 = east of the main).
+export const ALASKA_HURRICANE = { atZ: 4200, half: 230, side: -1 };
+// …and one between Portage and Girdwood, where the Coastal Classic, the Seward freight and the Glacier Discovery
+// pass each other (named for the Twentymile River, which the real line crosses there).
+export const ALASKA_TWENTYMILE = { atZ: -2150 };
+export const ALASKA_GIRDWOOD = { atZ: -1450 };
+
+// points along a line of control points, by distance along it (the rough line, before the track is smoothed)
+function lineAt(L, s) {
+  for (let i = 0; i < L.length - 1; i++) {
+    const a = L[i], b = L[i + 1], l = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (s <= l || i === L.length - 2) { const t = Math.max(0, Math.min(1, s / l)); return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t, z: a[2] + (b[2] - a[2]) * t, hx: (b[0] - a[0]) / l, hz: (b[2] - a[2]) / l }; }
+    s -= l;
+  }
+  return null;
+}
+function lineS(L, x, z) {
+  let best = Infinity, bs = 0, acc = 0;
+  for (let i = 0; i < L.length - 1; i++) {
+    const a = L[i], b = L[i + 1], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz);
+    let t = ((x - a[0]) * dx + (z - a[2]) * dz) / (l * l); t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d = Math.hypot(x - a[0] - dx * t, z - a[2] - dz * t);
+    if (d < best) { best = d; bs = acc + l * t; }
+    acc += l;
+  }
+  return bs;
+}
+// A loop's shape, from the turnout: P (the turnout, world x/z), h (the way the train is heading there, unit).
+// Returns the points [[x, y, z], …] every 3 m or so, from P out along the stem, round the balloon and back along
+// the stem to P (y = the rail height at the turnout), and `neck`: how many points the stem has.
+export function loopShape(spec, P, h, y) {
+  const R = spec.R, pts = [];
+  let px = P.x, pz = P.z, hx = h.x, hz = h.z;
+  const push = () => pts.push([px, y, pz]);
+  const arc = (turn, deg) => {                       // turn: +1 = to the right
+    const A = deg * Math.PI / 180, n = Math.max(2, Math.ceil(R * A / 3));
+    const x0 = px, z0 = pz, ax = hx, az = hz, rx = az * turn, rz = -ax * turn;
+    for (let i = 1; i <= n; i++) {
+      const f = A * i / n, sn = Math.sin(f), cs = Math.cos(f);
+      px = x0 + R * (sn * ax + (1 - cs) * rx); pz = z0 + R * (sn * az + (1 - cs) * rz);
+      hx = ax * cs + rx * sn; hz = az * cs + rz * sn;
+      push();
+    }
+  };
+  const straight = (len) => { const n = Math.max(1, Math.ceil(len / 3)); const x0 = px, z0 = pz; for (let i = 1; i <= n; i++) { px = x0 + hx * len * i / n; pz = z0 + hz * len * i / n; push(); } };
+  push();
+  arc(spec.side, spec.gamma);
+  if (spec.stem > 0) straight(spec.stem);
+  const neck = pts.length;
+  arc(-spec.side, 60); arc(spec.side, 300); arc(-spec.side, 60);
+  for (let i = neck - 2; i >= 0; i--) pts.push(pts[i].slice());
+  return { pts, neck };
+}
+// where each loop leaves its line on the ROUGH control lines (for the land; the track itself is placed on the
+// real smoothed line by alaska-integration.js, with the same numbers)
+function roughLoop(spec) {
+  let L, s;
+  if (spec.line === 'whittier') { L = WHIT; s = lineS(L, OX + spec.atX, OZ - 2900); }
+  else if (spec.line === 'healySpur') { L = MAIN; s = lineS(L, OX + 20, OZ + 5800) - 160; }
+  else { L = MAIN; s = lineS(L, OX, OZ + spec.atZ); }
+  const p = lineAt(L, s), h = { x: p.hx * spec.dir, z: p.hz * spec.dir };
+  let P = { x: p.x, z: p.z };
+  if (spec.line === 'healySpur') P = { x: p.x - p.hz * 5.5, z: p.z + p.hx * 5.5 };
+  const sh = loopShape(spec, P, h, p.y);
+  return sh.pts.filter((q, i) => i % 4 === 0 || i === sh.pts.length - 1);
+}
+export const ALASKA_LOOP_LINES = ALASKA_LOOPS.map(roughLoop);
+const LOOP_BOX = ALASKA_LOOP_LINES.map((L) => {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of L) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); }
+  return { x0: x0 - 400, x1: x1 + 400, z0: z0 - 400, z1: z1 + 400 };
+});
 // nearest point on a control line: distance, the rail height there, and which side (+1 = right of travel)
 function nearLine(L, x, z, out) {
   let best = Infinity;
@@ -111,7 +211,7 @@ function nearLine(L, x, z, out) {
   out.d = Math.sqrt(best);
   return out;
 }
-const _m = { d: 0, y: 0, side: 1 }, _w = { d: 0, y: 0, side: 1 };
+const _m = { d: 0, y: 0, side: 1 }, _w = { d: 0, y: 0, side: 1 }, _l = { d: 0, y: 0, side: 1 };
 
 // how big the mountains are, by how far up the line you are (rel z, factor)
 const AMP = [[-5000, 0.9], [-3700, 0.95], [-3300, 1.15], [-2300, 1.1], [-1700, 0.85], [-800, 0.5], [600, 0.45], [1700, 0.6],
@@ -145,8 +245,16 @@ export function alaskaGround(x, z, out = _info) {
   const rx = x - OX, rz = z - OZ;
   nearLine(MAIN, x, z, _m); nearLine(WHIT, x, z, _w);
   const wm = 1 / ((_m.d + 25) * (_m.d + 25)), ww = 1 / ((_w.d + 25) * (_w.d + 25));
-  const floor = (_m.y * wm + _w.y * ww) / (wm + ww) - 1.2;
-  const d = Math.min(_m.d, _w.d);
+  let fs = _m.y * wm + _w.y * ww, fw = wm + ww, d = Math.min(_m.d, _w.d);
+  // the turning loops lie on the valley floor too
+  for (let i = 0; i < ALASKA_LOOP_LINES.length; i++) {
+    const b = LOOP_BOX[i];
+    if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+    nearLine(ALASKA_LOOP_LINES[i], x, z, _l);
+    const wl = 1 / ((_l.d + 25) * (_l.d + 25));
+    fs += _l.y * wl; fw += wl; if (_l.d < d) d = _l.d;
+  }
+  const floor = fs / fw - 1.2;
   const amp = regionAmp(rz);
   // the land follows the rails along the valley floor, rolls a little beside them, and climbs into mountains further out
   const ridge = Math.pow(1 - Math.abs(2 * fbm(x * 0.0032 + 7.3, z * 0.0032, 4) - 1), 1.5);

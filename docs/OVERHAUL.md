@@ -1491,3 +1491,39 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Alaska Railroad: turning loops, six trains that run while you are away, track gangs (5 Dec 2026)
+
+Asked for: check Alaska's trains for bugs ("trains not on cars", "train cars with lights"), make trains turn on a
+loop or turntable, more trains on a timetable that runs when nobody is watching, excavators and construction trucks
+doing maintenance, more at the ends of the line and in the towns.
+
+- **Found:** (1) at night `gfx/nightlights.js` lit the first car of every train unless it said `isLoco === false`,
+  so the engine-less freight cars a ship leaves on the Seward and Whittier docks shone a headlight. (2) Trains
+  turned at each end by the engine jumping to the other end of the train in one frame. (3) No car was found off
+  the rails or uncoupled, before or after.
+- **Built:** seven balloon loops (`ALASKA_LOOPS`, `src/alaska.js`) and three passing sidings; every train now runs
+  round a closed cycle and turns by driving round a loop (`src/alaska-integration.js`). The dispatcher
+  (`src/alaskaops.js`) was rewritten: six trains (Denali Star, Aurora, Coastal Classic, Seward Freight, Glacier
+  Discovery, Healy Coal), single-line keys taken all at once to the next stop, `catchUp` and `forecast`. The railway's
+  clock runs from the start of the game (`src/alaska-boot.js`), so the trains are where they should be whenever you
+  arrive; `TCNM.alaska.timetable()` lists the next departures. Lights: ARR cars say `isLoco = false`, standing cars
+  are `noLights`. Freight cars stand in the Anchorage, Fairbanks and Seward yards. `src/alaska-works.js`: six track
+  gangs beside the line (the shared excavator digs and loads a tipper truck that backs away, tips and returns; a
+  pickup, ties, rail, cones, two workers) and a coal power plant inside the Nenana loop. Shared changes:
+  `construction.js` exports `buildExcavator`; the road-car `truck` takes `box: 'tipper'`.
+- **Tested:** `node dev/test-alaska.mjs` (92 passed); `node dev/test-alaska-ops.mjs` (48 simulated hours on the real
+  layout: 22 passed, nothing closer than 5.5 m, longest steady wait at a passing place about 72 s, catch-up equals
+  running it). In the loaded game (headless, `dev/alaska-trains-steps.mjs`): region builds with no page error; all
+  six trains, three yard rakes and both ship rakes on the rails and coupled, at once, after three minutes and after
+  an hour "away" (trips went on counting); rails within 0.16 m of their bed on six loops (0.45 m at one spot of the
+  Nenana loop); pictures looked at of all seven loops, the three sidings, two gangs, the power plant from two sides,
+  the Anchorage yard, the Seward dock at night (ship cars dark) and a train at night (engine lit).
+- **Not tested:** riding a train round a loop by hand; a gang watched through its whole 52 s cycle (one frame of two
+  gangs seen); gangs 2, 3, 5, 6 and the Fairbanks and Seward yard rakes by picture; the Healy tipple lining up with
+  the longer coal train; frame rate on a real graphics card; `dev/alaska-buildout-steps.mjs`'s old `dispatcher()` step
+  (it reads fields the new dispatcher no longer has); main-map behaviour of the tipper option beyond a syntax check.
+- **Known:** the excavator is the game's old boxy one (it needs a proper shared model); the plant's coal shed is a
+  plain shed beside the loop, not a dump pit over the rails; no turntable (loops only); a seventh train on the
+  Whittier branch deadlocked the single track and was left out; towns themselves got nothing new this round (only
+  the yards and the Nenana loop did); there is no timetable board in the stations yet.

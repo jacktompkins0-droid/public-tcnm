@@ -77,7 +77,7 @@ export function buildAlaskaScenery(parent, tracks, env, opts = {}) {
   };
   stop(lay.main, false); stop(lay.main, true); stop(lay.whittier, true);
   stop(lay.sewardPort, false); stop(lay.sewardDock, false); stop(lay.anchorageYard, true);
-  stop(lay.healySpur, false); stop(lay.fairbanksYard, true); stop(lay.whittierDock, true);
+  stop(lay.fairbanksYard, true); stop(lay.whittierDock, true);            // (the Healy spur runs on into its turning loop)
 
   // ---- off-grid places ----
   const OX = ALASKA_ORIGIN[0], OZ = ALASKA_ORIGIN[2];

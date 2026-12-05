@@ -332,7 +332,8 @@ function buildFence(scene) {
 // =============================================================================
 // THE EXCAVATOR — a tracked digger with a slewing house + boom/stick/bucket arm
 // =============================================================================
-function buildExcavator() {
+// (exported: the Alaska Railroad's track gangs use the same machine, src/alaska-works.js)
+export function buildExcavator() {
   const root = new THREE.Group();
 
   // undercarriage: two crawler tracks + a low carbody
