@@ -12,7 +12,7 @@ ok(F1_CARS.filter((c) => c.classic).length >= 4, 'a few older Ferraris');
 ok(F1_CARS.every((c) => c.price === (c.ferrari ? FERRARI_PRICE : CAR_PRICE)), 'Ferraris 100,000, the rest 50,000');
 ok(carById('f2004').price === 100000 && carById('rb22').price === 50000, 'prices as the owner picked');
 ok(F1_CARS.every((c) => c.build && (c.build.team || c.build.model)), 'every car can be built');
-ok(Object.keys(HOMES).join() === 'durango,telluride,aspen,austin', 'four places to send a car');
+ok(Object.keys(HOMES).join() === 'durango,telluride,aspen,austin,vault', 'five places to send a car');
 
 {
   const st = mem(), c = createCollection(st);
