@@ -1172,10 +1172,10 @@ const airportsFx = buildAirports(scene, AIRPORTS);
 const bigAirportsFx = buildPublicAirports(scene, PUBLIC_AIRPORTS);
 const airIslandFx = buildAirIsland(scene);                           // Galveston Island International's ferry, subway and plaza (airisland.js)
 bigAirportsFx.amenities.push(...airIslandFx.amenities);
-// the Lower Level under the arrivals plaza: shops, the F1 Sim Centre, Tesla and its test track (lowerlevel.js). Built when you come near.
+// the Lower Level under the terminal: shops, the F1 Sim Centre, Tesla and its test track (lowerlevel.js). Built when you come near.
 const lowerFx = [
-  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston'), store: 'target' }),
-  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin'), store: 'walmart' }),
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston') }),
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin') }),
 ];
 status('Digging the big mine…'); await breathe();
 const mineFx = buildBigMine(scene);

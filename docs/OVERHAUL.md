@@ -1491,3 +1491,25 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
+
+## Lower Level moved inside the terminal (5 Dec 2026)
+
+Michael: "The airport lower level needs to be in the airport." It was under the plaza across the curb road, entered by a
+glass pavilion outside.
+- **Where now** (`LOWER_AT` in `src/lowerlevel.js`, both Galveston Island and Austin): the stairs and glass lift go down
+  from the terminal's landside floor between the baggage claim and the south entrance, airport frame x 478 to 482,
+  z -112 to -100 (lift at x 484, z -102). The hall is under the terminal and the curb road: airport x 444 to 516,
+  z -100 to -44, 7 m down; B2 (Tesla track) under its curb-side half, x 486 to 516. The hall's own frame is turned
+  -90 degrees (hall x runs along airport +z); everything inside it is unchanged.
+- The pavilion on the plaza is gone, and so is the `austin_plaza` land level (route.js), which only it needed.
+- `terminal.js` `floorHole`: the terminal floor is left open over the stairs and the crowd walks round it.
+- `world.js` `addUnderCut`: a room dug under a building. Below its level, the building's walk floor and walls overhead
+  are ignored (walking, blockers, camera); a `hole` cut takes the floor away over a stair well.
+- `gfx/water.js` `addDryBox`: the sea is one flat sheet across the map and both halls are below it; no water is drawn inside
+  a dry box. This replaces hiding the whole sea while you were underground.
+- Tested headless at both airports: `player.updateWalk` down the stairs from the terminal floor, round the hall, back up;
+  the balustrade stops you walking into the well; standing in the terminal above the hall you stay on the terminal floor;
+  lifts, sim rig, test drive and buying the APXGP mini as before. Pictures at ultra quality from the terminal and below.
+- Not done: an escalator (stairs and a lift only). Not tested: the terminal crowd actually avoiding the well (it is in
+  their avoid list), frame rate on a real device.
+- For other work: PR 43's map boards and signs must point to the stairs at the place above, not the plaza.

@@ -153,8 +153,16 @@ export function buildTerminal(o) {
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
 
   // ---- floor: polished terrazzo with darker bands; carpet in the gate lounges ----
-  box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
-  for (let z = -ZL + 6; z < ZL; z += 12) box(BX - AX, 0.012, 0.25, 0xb7b2a8, mid, FLOOR + 0.003, z);
+  if (o.floorHole) {                                   // an opening in the floor (the stairs down to the Lower Level, lowerlevel.js): [x0, x1, z0, z1]
+    const [hx0, hx1, hz0, hz1] = o.floorHole, fx0 = AX - 0.3, fx1 = BX + 0.3, fz0 = -ZL - 0.3, fz1 = ZL + 0.3;
+    box(fx1 - fx0, 0.3, hz0 - fz0, TERRAZZO, mid, 0.15, (fz0 + hz0) / 2); box(fx1 - fx0, 0.3, fz1 - hz1, TERRAZZO, mid, 0.15, (hz1 + fz1) / 2);
+    box(hx0 - fx0, 0.3, hz1 - hz0, TERRAZZO, (fx0 + hx0) / 2, 0.15, (hz0 + hz1) / 2); box(fx1 - hx1, 0.3, hz1 - hz0, TERRAZZO, (hx1 + fx1) / 2, 0.15, (hz0 + hz1) / 2);
+  } else box(BX - AX + 0.6, 0.3, len + 0.6, TERRAZZO, mid, 0.15, 0);
+  for (let z = -ZL + 6; z < ZL; z += 12) {
+    const fh = o.floorHole;
+    if (fh && z > fh[2] - 0.2 && z < fh[3] + 0.2) { box(fh[0] - AX, 0.012, 0.25, 0xb7b2a8, (AX + fh[0]) / 2, FLOOR + 0.003, z); box(BX - fh[1], 0.012, 0.25, 0xb7b2a8, (fh[1] + BX) / 2, FLOOR + 0.003, z); }
+    else box(BX - AX, 0.012, 0.25, 0xb7b2a8, mid, FLOOR + 0.003, z);
+  }
   box(0.4, 0.012, len, 0xa9a399, SX - 6, FLOOR + 0.003, 0);
   for (const gz of gatesZ) box(18, 0.02, 30, CARPET, AX + 10.5, FLOOR + 0.008, gz);
 
@@ -720,6 +728,7 @@ export function buildTerminal(o) {
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
   for (const z of LANES) avoid.push([SX - 1.5, SX - 0.9, z - 1.2, z - 0.6]);
+  if (o.floorHole) { const [hx0, hx1, hz0, hz1] = o.floorHole; avoid.push([hx0 - 0.6, hx1 + 3.6, hz0 - 0.8, hz1 + 3.4]); }   // the stair well and lift down to the Lower Level
   if (o.claimAt) for (const iz of [62, 92, 122, 152]) avoid.push([SX + 6.6, SX + 8.4, iz - 0.9, iz + 0.9]);   // the baggage hoods on the ends of the check-in belts (baggage.js, at the hub that has the baggage system)
   const chairs = [];
   for (const [tx, tz] of tables) { avoid.push([tx - 1.3, tx + 1.3, tz - 1.3, tz + 1.3]); for (let a = 0; a < 4; a++) { const ca = a * Math.PI / 2; chairs.push({ x: tx + Math.cos(ca) * 0.85, z: tz + Math.sin(ca) * 0.85, yaw: Math.atan2(-Math.cos(ca), -Math.sin(ca)) }); } }
