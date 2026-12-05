@@ -27,7 +27,7 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addWalkable, addInterior } from './world.js';
 import { at as A, trackY, yawAlong, STRAIGHT } from './cotalayout.js';
 import { sign, personParts } from './terminal.js';
-import { site, shell, storeAtBack, person, SKIN } from './cotafans.js';
+import { site, shell, storeAtBack, person, SKIN, teamRails } from './cotafans.js';
 import { extendShop, shopMesh, productBaker, makeOf } from './shop.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -35,6 +35,7 @@ import { buildRoadCar, roadCarFleet, ROADCAR_TYPES } from './gfx/roadcar.js';
 import { buildFlyingCar } from './gfx/flyingcar.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
 import { TEAMS, TYRES } from './cotarace.js';
+import { buildCotaGarages } from './cotagarages.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -304,6 +305,9 @@ export function buildCotaPaddock(root, o) {
   const tv = (parent, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), BC_MAT); m.position.set(x, y, z); m.rotation.y = ry; parent.add(m); return m; };
   drawBroadcast(BC, o.race, map);
 
+  // ================================================================ the back of the team garages, the paddock street (cotagarages.js)
+  out.garages = buildCotaGarages(group, { race: o.race, mapPts: o.mapPts, GPITCH: o.GPITCH, garage: o.garage, bcMat: BC_MAT, amenities: amen, footprints: null });
+
   // ================================================================ the motorhomes: walk-in, hospitality and strategy
   const strat = TEAMS.map(() => canvasTex(512, 288));
   TEAMS.forEach((team, t) => {
@@ -375,7 +379,7 @@ export function buildCotaPaddock(root, o) {
     const yb = trackY(-240), FL = yb + 5.65, a0 = -300, a1 = -180, am = (a0 + a1) / 2, n0 = o.garage.n0, n1 = o.garage.n1, nm = (n0 + n1) / 2;
     const Q = (geo, color, a, n, y, ry = 0) => { const [x, z] = W(a, n); parts.push({ geo, color, x, y: FL + y, z, ry: YAW + ry }); };
     Q(B(n1 - n0 - 0.8, 0.03, a1 - a0), 0x2a3346, am, nm, 0.015);
-    { const [x, z] = W(am, nm); addWalkable(x, z, YAW, (n1 - n0) / 2 - 0.4, (a1 - a0) / 2, FL + 0.03); addInterior(x, z, YAW, (n1 - n0) / 2 - 0.3, (a1 - a0) / 2, FL + 0.03, yb + 10.85); }
+    { const [x, z] = W(am, nm); addWalkable(x, z, YAW, (n1 - n0) / 2 - 0.4, (a1 - a0) / 2, FL + 0.03, FL - 2.0); addInterior(x, z, YAW, (n1 - n0) / 2 - 0.3, (a1 - a0) / 2, FL + 0.03, yb + 10.85); }
     // end walls, the glass balustrade along the front (the garages' glass is above it), the ceiling and its lights
     for (const a of [a0, a1]) { Q(B(n1 - n0, 5.25, 0.3), 0xe6e3dc, a, nm, 2.62); const [x, z] = W(a, nm); addBlocker(x, z, YAW, (n1 - n0) / 2, 0.2, yb + 11, FL - 0.4); }
     Q(B(0.06, 1.15, a1 - a0), 0xffffff, am, n0 + 0.6, 0.62); { const [x, z] = W(am, n0 + 0.6); addBlocker(x, z, YAW, 0.25, (a1 - a0) / 2, yb + 11, FL - 0.4); }
@@ -526,12 +530,13 @@ export function buildCotaPaddock(root, o) {
   const store = (def, a, w, d, extra) => {
     const S = site(group, a, FRONT, -1);
     shell(S, { w, d, h: 4.6, wall: def.id === 'cota_paddock_tyres' ? 0xf2f2f2 : 0x1b1d22, trim: def.col, name: def.name, bg: hex(def.col), fg: def.fg, floor: 0x55585f, door: 6 });
-    storeAtBack(S, def, w - 0.3, d, ctx);                             // (a little narrower: its side walls clear the shell's)
-    if (extra) extra(S);
+    const st = storeAtBack(S, def, w - 0.3, d, ctx);                  // (a little narrower: its side walls clear the shell's)
+    if (extra) extra(S, st);
     S.finish(); o.footprints.push([a, FRONT + d / 2, w / 2 + 0.5, d / 2 + 0.5]);
     return S;
   };
-  store(PADDOCK_STORES.exclusives, -464, 24, 13, (S) => {
+  store(PADDOCK_STORES.exclusives, -464, 24, 13, (S, st) => {
+    teamRails(S, st, 5.6, ctx);                                       // the teams' jackets and hoodies (teamwear.js)
     // the crew kit on two mannequins either side of the door
     for (const z of [-6, 6]) { const t = TEAMS[z < 0 ? 0 : 1]; S.P(CY(0.3, 0.3, 0.1, 18), 0x2b2d31, 2.2, FLOOR + 0.05, z); bakePerson(S.parts, { shirt: t.c[0], pants: 0x17181b, skin: 0xd9d6cf, hair: 0xd9d6cf }, 'stand', 2.2, FLOOR + 0.1, z, -Math.PI / 2); S.block(2.2, z, 0.35, 0.35, FLOOR + 1.8); }
     sign(S.group, 'ONLY SOLD INSIDE THE PADDOCK', '#f2c12e', '#17181b', 6, 0.45, -0.52, FLOOR + 3.7, 0, -Math.PI / 2, { lit: true, px: 2048 });
@@ -785,6 +790,7 @@ export function buildCotaPaddock(root, o) {
   out.update = (dt, near, px, pz) => {
     out.gate.update(dt);
     const close = near && px != null && Math.hypot(px - _c[0], pz - _c[1]) < 420;
+    out.garages.update(dt, close, px, pz);
     detail.visible = close;
     for (const mh of out.motorhomes) mh.detail.visible = close && Math.hypot(px - mh.x, pz - mh.z) < 70;
     if (!close) return;

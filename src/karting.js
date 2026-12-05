@@ -533,7 +533,7 @@ function createGame(ctx, venue) {
 
   function seatPlayer() {
     kartGroup.add(player.group);
-    player.group.position.set(0, 0.5, -0.1);
+    player.group.position.set(0, 0.42 - 1.385 * (player.scale || 0.66), -0.1);   // hips on the seat (0.42 m up on this 1.7x kart; a seated rig's hips are 1.385 x its scale above its feet). Was 0.5: you floated a metre above the kart
     player.group.rotation.set(0, 0, 0);
     player.group.visible = true;
     if (player.legL) { player.legL.rotation.x = -1.4; player.legR.rotation.x = -1.4; }
