@@ -2033,8 +2033,13 @@ the same for both teammates, skill differs".
 - **Tested:** `node dev/test-cotaweekend.mjs` (three whole game days at the clock's own speed: all five sessions on their
   days and in their windows, lap times for at least ten cars in each practice, a 15-lap race finishing in the
   afternoon, every car back in its garage after every session, no NaN, the drivers' timetable, catching up at 1 PM on
-  Sunday, Leclerc's grid over 40 weekends); `node dev/test-cotarace.mjs` still passes; the loaded game headless (see
-  below).
+  Sunday, Leclerc's grid over 40 weekends); `node dev/test-cotarace.mjs` still passes. In the loaded game (headless
+  Chromium, software renderer, the weekend day and the clock moved with `weekend.setDay` and `weatherFx.advance`): no page
+  errors; Friday 10:23 Practice 1 with 16 cars out and the paddock drivers shown; Friday 8 PM the drivers hidden
+  (at the hotel); Sunday 9:28 lap 1 of 15 with all 22 cars running; pictures of the big screen and the corner board in
+  practice and after the flag, and of a car on the straight in the race, looked at. Fixed on the way: the big screen
+  drew 10 rows a column, so cars 21 and 22 were drawn over 11 and 12 (now 11 a column); a car being pushed out of its
+  garage said "OUT" like a crashed one (now "LEAVING"). `node dev/overlap-check.mjs`: clean (nothing solid was added).
 - **Not tested:** by hand; a real graphics card's frame rate while catching up (about 120 race steps a frame, measured
   at about 6 ms in node); Monday after a weekend while the player is away for several game days in one jump (it catches
   up session by session only for the session the clock is in; sessions skipped whole are skipped).

@@ -473,7 +473,7 @@ export function buildCota(scene) {
     g.fillText(hl.title, 24, 33); g.textAlign = 'right'; g.fillText(hl.status, W - 24, 33); g.textAlign = 'left';
     g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
     race.order().forEach((c, k) => {
-      const x = 24 + (k < 10 ? 0 : 500), y = 96 + (k % 10) * 38;
+      const x = 24 + (k < 11 ? 0 : 500), y = 96 + (k % 11) * 38;        // (eleven a column: 22 cars)
       g.fillStyle = k % 2 ? '#141a26' : '#101520'; g.fillRect(x - 8, y - 17, 486, 34);
       g.fillStyle = '#fff'; g.fillText(String(k + 1), x, y);
       g.fillStyle = hex(c.colors[0] === 0x161616 ? 0xffd400 : c.colors[0]); g.fillRect(x + 40, y - 13, 6, 26);
