@@ -1,6 +1,8 @@
 # TCNM Railway: project notes
 
-Everything needed to pick this work up again. Last updated 4 December 2026, at version v57 (on `main`).
+Everything needed to pick this work up again. Last updated 5 December 2026, at version v57 (on `main`).
+
+**5 Dec 2026:** before today most of v53 to v57 was *not* really on `main` (baggage.js was a placeholder; Galveston Island, terminal crowds, Christmas, the new trains and cars were missing). The full `tcnm-railway-live-v57.zip` was committed on top of v52 (909eb15) and merged into `main`; the game loads with no errors and the island airport's baggage system (hall, tugs, carts, loaders, fuel trucks) was seen working in pictures. Not played by hand.
 
 **Read this first:** the live game's code is in **`jacktompkins0-droid/tcnm-railway`**, branch `main`. Recent work (airports, Alaska beta, baggage systems, performance fixes, solid floors) has been merged. The old `techno-tnb/tcnm-railway` is archived. Always start from the newest `main`.
 
@@ -40,7 +42,8 @@ Everything needed to pick this work up again. Last updated 4 December 2026, at v
 |---|---|
 | v52 | Gravel footpaths; D&S townsfolk shown within 750 m |
 | v53–v56 | Airport improvements (larger terminals, stores, vending, phone booking, lounges, controllers, Telluride subway, alpine tram, San Antonio underground, Houston Skyway, sleep pods, RC tracks, model railroad shop, backpack searcher). Solid building floors and foundations. Airport teleport spawn fixed. Vehicle hill floating fixed. Performance: D&S towns people split into culled meshes. |
-| v57 | Full baggage system (belts, hall, tugs, claim); luggage tracker with G-menu teleport; alpine tram and controllers restored; various startup and module fixes. Alaska beta map (ports, Denali, scenery, Healy coal) on branch `alaska-beta` (not yet fully merged). |
+| v53–v57 (zip, merged 5 Dec) | Christmas on the Rails; the working baggage system; Galveston Island International (ferry, undersea subway); real road cars and 2026 F1 cars; refined steam, Shay, Galloping Goose, rotary plow; terminal crowds by time of day; bug sweep. Full detail in `docs/OVERHAUL.md` |
+| v57 (main, 4 Dec) | Full baggage system (belts, hall, tugs, claim); luggage tracker with G-menu teleport; alpine tram and controllers restored; various startup and module fixes. Alaska beta map (ports, Denali, scenery, Healy coal) on branch `alaska-beta` (not yet fully merged). |
 
 ## Major systems on main
 
