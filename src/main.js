@@ -117,6 +117,7 @@ import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
 import { buildAirIsland } from './airisland.js';
+import { buildLowerLevel } from './lowerlevel.js';
 import { createTickets } from './tickets.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
@@ -1165,6 +1166,11 @@ const airportsFx = buildAirports(scene, AIRPORTS);
 const bigAirportsFx = buildPublicAirports(scene, PUBLIC_AIRPORTS);
 const airIslandFx = buildAirIsland(scene);                           // Galveston Island International's ferry, subway and plaza (airisland.js)
 bigAirportsFx.amenities.push(...airIslandFx.amenities);
+// the Lower Level under the arrivals plaza: shops, the F1 Sim Centre, Tesla and its test track (lowerlevel.js). Built when you come near.
+const lowerFx = [
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston'), store: 'target' }),
+  buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin'), store: 'walmart' }),
+];
 status('Digging the big mine…'); await breathe();
 const mineFx = buildBigMine(scene);
 status('Hanging the Telluride sign…'); await breathe();
@@ -7015,7 +7021,7 @@ function boardRide(ride) {
     player.armL.rotation.x = 0; player.armR.rotation.x = 0;
   } else {
     player.legL.rotation.x = -1.5; player.legR.rotation.x = -1.5;   // sitting
-    player.armL.rotation.x = -0.3; player.armR.rotation.x = -0.3;   // holding on
+    player.armL.rotation.x = player.armR.rotation.x = ride.armX != null ? ride.armX : -0.3;   // holding on (or, armX, hands on a wheel)
   }
   player.vel.set(0, 0, 0);
   ride.justArrived = false;
@@ -9796,7 +9802,7 @@ function scanInteractions() {
   }
 
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11274,6 +11280,7 @@ function frame() {
   BB('airisland');
   airIslandFx.update(dt, camera.position, fairRide ? fairRide.ride : null);
   if (fairRide && fairRide.ride.justArrived && airIslandFx.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); }
+  for (const l of lowerFx) { l.toast = toast; l.update(dt, camera.position); if (fairRide && fairRide.ride.justArrived && l.rides.includes(fairRide.ride)) { fairRide.ride.justArrived = false; exitRide(); } }
   BB('airports');
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
@@ -11877,7 +11884,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, work: workFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, work: workFx, lowerFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

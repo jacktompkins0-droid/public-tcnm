@@ -1307,3 +1307,33 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
 - **Known:** the baggage job is only at the island (item 6 of the brief puts the baggage system at the other airports);
   nobody walks through the spare lane while you screen, the trays are imaginary travellers; the merch cases still show the
   picture stretched a little round the rounded corners.
+## Airport Lower Level: shops, F1 Sim Centre, Tesla test drive, APXGP mini (5 Dec 2026)
+
+Built (`src/lowerlevel.js`, wired in `src/main.js`; items in `src/shop.js` `LOWER_STORES`):
+- A shopping hall 7 m under the arrivals plaza across the curb road at Galveston Island International (big Target) and
+  Austin–Bergstrom (Walmart). A glass pavilion on the plaza over a real stair well (37 steps, the ground is opened so you
+  see down into the hall) and a glass lift each end.
+- Hall: 56 x 72 m, a 10 m walk. North side the big store (checkout lanes with clerks, gondola aisles, carts, the buy shelf
+  and till along the back). South side the F1 SIM CENTRE (8 rigs with triple screens, a leaderboard that keeps your best
+  lap in localStorage `tcnm_sim_best`, sim desk), the APXGP shop (free APXGP mini cars no. 7 and 9, shirt, cap, helmet,
+  die-cast) and the TESLA showroom (two cars on plinths, model cars). A full-size APXGP no. 7 on a plinth in the walk.
+- B2 (14 m down, lift in the Tesla showroom): a test track loop; E rides two laps in a Model Y.
+- The APXGP no. 7 mini is also in the terminal's F1 Hobby Shop.
+- Austin: a new `FIELD_LEVELS` entry `austin_plaza` (route.js) levels the land past the curb road (it fell 5 to 10 m there).
+- Galveston's hall is below the Gulf's water level: the sea planes (river.js, `userData.waterY`) are hidden while the camera
+  is inside the hall.
+
+Tested headless (Playwright, both airports): stairs walk down and up step by step (ground height follows every step); lift
+down, walk 2 s on the floor, lift up; sit in a sim rig, the lap finishes after 12 s and you are put back beside the rig;
+lift to B2, the test drive runs two laps (~21 s) and drops you at the platform; the APXGP mini goes in the cart, Apple Pay
+at the till, it is in the backpack. Pictures of every room at both airports looked right after the fixes.
+Not tested: on a real phone/GPU; how the frame rate feels with the hall built (it is built only within 700 m).
+Known: the sim is a timed ride with a canned lap time, not a drivable sim; shoppers in the hall are only the clerks.
+- Follow-up (same day, after Michael tried the preview): seen in the game's full-quality renderer (ultra: shadows, occlusion,
+  bloom), which the first test's plain renders had skipped. Fixed: the sun shone into the hall sideways through the earth
+  (column shadows underground): the slabs now cast shadow and a shadow-only box round the hall and B2 blocks the rest, while
+  the rooms' own parts no longer cast (no acne). The shop glass mirrored the outdoor sky and washed every front out white:
+  low env reflection, clearer glass, steel mullions. Sim rigs: a reclined bucket seat, pedal box, wheel; you sit with your hips
+  on the cushion and hands on the wheel (`ride.armX`, new in boardRide), and three rigs have drivers already. Model Y: you sit
+  in the driver's seat. APXGP shop: a half-size car on a turntable, a helmet case, a team wall. Tesla: Roadster, Cybertruck
+  and Model 3 on plinths, a design desk with a specialist, a Model Y wall.
