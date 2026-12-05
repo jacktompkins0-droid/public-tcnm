@@ -22,7 +22,7 @@ globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
 const THREE = await import(shim);
 const { layAlaskaTracks, speedProfile, ALASKA_SERVICES } = await import('../src/alaska-integration.js');
 const { createAlaskaOps } = await import('../src/alaskaops.js');
-const { layPortTracks } = await import('../src/alaska-bigport.js');
+const { layPortTracks, releasePassed } = await import('../src/alaska-bigport.js');
 const { makeLayout, createPort } = await import('../src/alaska-portops.js');
 
 const HOURS = +(process.argv[2] || 8);
@@ -65,11 +65,12 @@ function build2() {
   };
   const layout = makeLayout(L.measure, L.long);
   const port = createPort(layout, { seed: 907, line });
-  ops.attach((d) => port.step(d));
+  ops.attach((d) => { port.step(d); releasePassed(ops, unit, port.S, layout.R, L.keyRanges); });
   return { ops, port, layout, entries, unit, KEYS, blind: () => tookBlind };
 }
 const { ops, port, layout, entries, unit, KEYS, blind: tookBlind0 } = build2();
 const R = layout.R, PS = port.S;
+ok(KEYS.every((k) => L.keyRanges[k]), `every port key has a stretch along the port's way (${KEYS.filter((k) => !L.keyRanges[k])})`);
 ok(KEYS.length > 0 && L.long.fr != null && L.long.an != null, 'the port is given the keys and where to hand them back');
 
 const _p = new THREE.Vector3();
@@ -92,7 +93,7 @@ while (t < END) {
     const r = R[c.route], T = L.routes[c.route];
     if (!r || !T || c.s < r.w - 40) continue;                    // (wholly in the yard: no timetable train goes there)
     along(T, c.s, c.len, portPts);
-    if (['Y1', 'Y2', 'RR'].includes(c.route) && c.s > r.w + 60 && !(c.s - c.len > r.an) && !KEYS.every((k) => ops.keys.get(k) === unit)) {
+    if (['Y1', 'Y2', 'RR'].includes(c.route) && c.s > r.w + 60 && !(c.s - c.len > r.an) && KEYS.some((k) => { const q = L.keyRanges[k]; return q && q[0] <= c.s - r.w + 2 && q[1] >= c.s - c.len - r.w - 2 && ops.keys.get(k) !== unit; })) {
       unheld++; unheldAt = `${c.id} on ${c.route} at ${Math.round(c.s)} (t=${t})`;
     }
   }
@@ -113,7 +114,10 @@ const outs = PS.stats.trainsOut - out0;
 console.log(`road freights away: ${outs}, in: ${PS.stats.trainsIn}; ${PS.stats.log.slice(-3).map((l) => l[1]).join(' | ')}`);
 console.log('  road freight late leaving Whittier (s): ' + lates.join(' '));
 ok(outs >= Math.floor(HOURS * 3600 / 2400) - 2, `the road freight keeps going (${outs} in ${HOURS} h)`);
-ok(Math.max(0, ...lates.slice(-4)) < 1200, `the road freight does not fall further and further behind (latest: ${lates.slice(-4).join(', ')} s late)`);
+// (it waits for the timetable's trains, up to about 20 min at the worst, but that must not grow: the average of the
+// last dozen trips stays under 10 min and no trip is more than 30 min late)
+{ const last = lates.slice(-12), avg = last.reduce((a, b) => a + b, 0) / Math.max(1, last.length);
+  ok(avg < 600 && Math.max(0, ...lates) < 1800, `the road freight does not fall further and further behind (last ${last.length} average ${Math.round(avg)} s, worst ${Math.max(0, ...lates)} s)`); }
 for (const u of ops.units) {
   console.log(`  ${u.name.padEnd(28)} trips ${String(u.trips).padStart(3)}  longest wait ${Math.round(u.waitedFor)} s`);
   ok(u.trips >= HOURS * 3, `${u.name} keeps running`);

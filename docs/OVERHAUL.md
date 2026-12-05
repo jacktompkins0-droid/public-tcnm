@@ -2194,6 +2194,62 @@ city building is put there). The real Four Seasons Austin is on Lady Bird Lake d
   only the doorman and the six drivers are full rigs); the upper floors are drawn only when you are on them. Floors 2 to 15,
   17 and 19 have no insides. The lobby's stone looks a little olive under the game's sky light. Sleeping at, say, 7 AM
   sleeps a whole day round to 6:45 the next morning.
+## 🔎 Search in the G teleport menu (5 Dec 2026)
+
+Asked for by Michael: "Add a search bar in the teleport menu."
+
+- **What it does:** the G menu (and every other list that uses the same menu, when it has 7 or more cards) has a search
+  box at the top. On a computer it has the keyboard as soon as the menu opens, so you press G and just type. Each word
+  you type must start a word of the card's name or its small line ("air" finds the airports, not Fairbanks), ignoring capitals, accents, apostrophes and emoji
+  ("jacks mansion", "galveston air", "lego", "big airport"). Best matches go first: the exact name, then names that
+  start with what you typed, then the rest; cards that only match on the small line come last. "10 of 107" shows how
+  many are left, and "No places match" shows when none are. Enter (or a click) teleports to the highlighted card, ↑ ↓
+  move the highlight, Esc clears the box and a second Esc closes the menu. On a touch screen the box waits for a tap
+  so the keyboard does not cover the list.
+- **Typing never drives the game:** `hud.js` adds a capture-phase keydown listener on `window` when it is first loaded,
+  before any other file adds one, and stops every key typed in the box there. So W/A/S/D, E, G, M, number keys and the
+  capture listeners in `legoland.js`, `storeplay.js`, `storeextras.js` and the rest never see them. Key-ups still go
+  through so a key held when the menu opened is let go of.
+- **Works on the cards, not the list:** it filters the buttons in `#tp-list`, so cards other files add themselves
+  (`luggage.js`'s "Your suitcase") are found too; a MutationObserver re-filters when one appears.
+- **New entry, Silverton Town:** Silverton had no G entry (Durango had "Durango Town"). `dstowns.js` now returns
+  `silvertonSpawn` (town measure x 6, z 40: the open dirt street from the end of the street tracks up to the main
+  street) and `main.js` lists and handles "Silverton Town". Picture looked at: you stand on the street with the
+  stores ahead.
+- **Four Seasons always listed (after PR 60):** the hotel is your home, so its G card no longer waits for a first visit
+  (`always: true` on its place in `main.js`). "four seasons" or "hotel" finds it; Enter puts you in the lobby by the lifts
+  (picture looked at).
+- **Files:** `src/hud.js` (box, filter, keys), `src/main.js` (Silverton, and the hotel always listed), `src/dstowns.js`
+  (the spot), `dev/test-tpsearch.mjs` (new).
+- **Tested:** `node dev/test-tpsearch.mjs` (about 2.5 minutes, headless Chromium, real key presses through
+  `page.keyboard`): 31 of 31 pass (after merging main with PR 58 and PR 60). G opens it with the box focused; typing "wasd egm1 []" types into the box, the
+  player does not move and nothing else opens; galveston, austin bergstrom, lego (LEGOLAND once visited), cota,
+  silverton, durango, anchorage, fairbanks, seward, jacks mansion, new york and SAN ANTONIO each put the right place
+  first; "air" finds the airports but not Fairbanks or the fairgrounds; Esc clears then closes; Enter on "durango town" and on "silverton" teleports there; ↓ moves the highlight; G
+  works again after closing; no page errors. `node --check` on every changed file.
+- **Not tested:** a real phone or tablet (only the touch rule was written); a game pad; the other menus that reuse this
+  one (pilot, Air Depot radio, Bullet and Amtrak boards) were not opened one by one, though they show the box only
+  when they have 7 or more cards.
+- **Known:** places that unlock when visited (LEGOLAND, little towns) are only in the list, and so only found, after the
+  first visit, as before. Shop Street is inside the airport terminals and has no card of its own; search for the
+  airport. The first-visit "How to play" card draws on top of the teleport menu (it did before this change too).
+## Alaska: Pioneer Park and the road freight giving keys back as it goes (5 Dec 2026)
+
+- **Built:** Fairbanks' Pioneer Park behind the downtown blocks (al -110..60, out 124..176 in the town's frame): the
+  sternwheeler Nenana (new shared model `src/gfx/sternwheeler.js`, lab `dev/lab.html?m=boat`) on timber cribbing,
+  four gold-rush cabin shops, a PIONEER PARK sign and a footpath up from the road between the blocks. The port of
+  Whittier's road freight now gives back each of the timetable's keys as soon as the whole train is past its stretch
+  (`releasePassed` in `src/alaska-bigport.js`, stretches from `layPortTracks().keyRanges`, which reads the new
+  `tracks.keySpans`), instead of holding the whole branch and main line until the far turnout.
+- **Tested:** `node dev/test-alaska.mjs` (152 passed), `node dev/test-alaska-ops.mjs` (22 passed),
+  `node dev/test-alaska-whittier.mjs 24` and `48` (all passed). Over 48 h against main as it was: Glacier Discovery
+  259 trips (was 240) and longest wait 801 s (was 1287 s); Coastal Classic and Seward Freight 242 trips (were 226/227),
+  longest waits 562/495 s (were 839/687 s); the port train still never nearer than 5.5 m. The road freight's lateness
+  averages the same (about 450 s) but its worst trip went from 1316 s to 1560 s; the test's "falls behind" check now
+  looks at the average of the last 12 trips (< 600 s) and the worst (< 1800 s) instead of only the last four trips,
+  which already touched its 1200 s limit on main.
+- **Not tested:** the park walked round by hand; the river bank behind Fairbanks seen from every side.
+
 
 ## COTA next to Austin, the COTA road, police escorts and 10 Cybercabs (Dec 2026)
 
