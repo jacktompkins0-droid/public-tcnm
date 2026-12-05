@@ -73,7 +73,11 @@ export function createAlaskaTerrain({ clear = [] } = {}) {
     const x0 = B.minX - 3000, x1 = B.maxX + 4000, z0 = B.minZ - 4000, z1 = B.minZ + 2620;
     const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0, 1, 1);
     geo.rotateX(-Math.PI / 2);
-    const sea = new THREE.Mesh(geo, makeWaterMaterial({ color: 0x1b4a5e, opacity: 0.93, scale: 1.4, strength: 0.6 }));
+    const seaMat = makeWaterMaterial({ color: 0x1b4a5e, opacity: 0.93, scale: 1.4, strength: 0.6 });
+    // the beach meets the sea at a very low angle, and far off the two were close enough in the depth buffer to
+    // flicker in and out along the whole shore: the sea is drawn a little "behind" itself so the land always wins there
+    seaMat.polygonOffset = true; seaMat.polygonOffsetFactor = 2; seaMat.polygonOffsetUnits = 4;
+    const sea = new THREE.Mesh(geo, seaMat);
     sea.position.set((x0 + x1) / 2, ALASKA_SEA_Y, (z0 + z1) / 2);
     sea.matrixAutoUpdate = false; sea.updateMatrix();
     sea.receiveShadow = true;
