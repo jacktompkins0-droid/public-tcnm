@@ -78,6 +78,7 @@
           if (yAt.has(k) || Math.abs(a - si) > reach || Math.abs(b - sj) > reach) continue;
           const ny = standable(tx + a * S, tz + b * S, y);
           if (ny == null) continue;
+          if (standable(tx + (i + di / 2) * S, tz + (j + dj / 2) * S, y) == null) continue;      // a thin thing between two grid points (a shop shelf, a rail)
           if (di && dj && (standable(tx + a * S, tz + j * S, y) == null || standable(tx + i * S, tz + b * S, y) == null)) continue;   // no cutting corners
           yAt.set(k, ny); from.set(k, [i, j]); nq.push([a, b]);
         }
@@ -98,7 +99,7 @@
     if (T.mode !== 'walk') return { ok: false, why: 'not on foot (mode ' + T.mode + ')' };
     const near = Math.max(0.3, opts.near || 0.3);
     { const q = P.group.position, far = Math.hypot(tx - q.x, tz - q.z); if (far > 900) return { ok: false, why: `it is ${Math.round(far)} m away: you are not at that airport` }; }
-    const path = findPath(tx, tz, opts.reach, Math.max(1.01, near - 0.4));
+    const path = findPath(tx, tz, opts.reach || Math.max(420, Math.hypot(tx - P.group.position.x, tz - P.group.position.z) + 60), Math.max(1.01, near - 0.4));   // (Galveston's Concourse B is 504 m from end to end)
     const p = P.group.position, dt = 1 / 30;
     let metres = 0, t = 0, maxDrop = 0, lastY = p.y, why = null;
     const pts = path.pts.concat(path.ok && near < 1 ? [{ x: tx, z: tz }] : []);

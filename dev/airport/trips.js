@@ -160,8 +160,9 @@
   AT.tGate = step((out, id) => {
     const A = hub(id), k = tk.from(id)[0];
     if (!k) { out.fail.push('no ticket from here any more (did the flight leave?)'); return; }
-    const g = tk.gatePos(k);
+    let g = tk.gatePos(k);
     walk(out, 'gate ' + k.gate, g.x, g.z, 2.4);
+    { const gn = tk.gatePos(k); if (Math.hypot(gn.x - g.x, gn.z - g.z) > 2) { g = gn; walk(out, 'the gate it changed to on the way, ' + k.gate, g.x, g.z, 2.4); } }
     onFloor(out);
     out.leavesIn = Math.round(k.depAbs - tk.nowAbs());
     // boarding not open yet: the gate must say when it opens, and must not let you on

@@ -9971,8 +9971,10 @@ function scanInteractions() {
     if (f.phase !== 'park' || f === riddenAirliner) continue;
     const p = f.plane.position;
     const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
-    if (d < 16 && d < bestD) {
-      bestD = d;
+    // (New York has no gate door: the aeroplane itself is the gate. Prompts reach 6.5 m, and its middle is farther than
+    // that from anywhere you can stand beside it, so there it answers from 16 m when nothing nearer does.)
+    if (d < 16 && (d < bestD || (f.atId === 'ny' && !nearestAction))) {
+      bestD = Math.min(bestD, d);
       const destCity = f.toId === 'ny' ? 'NEW YORK'
         : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '???';
       nearestAction = {
@@ -11866,12 +11868,12 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, nyAirport: newYorkFx.airport, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
-  buildFlightPath, buildAirlinerPath,
+  buildFlightPath, buildAirlinerPath, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
   attractionsFx, boardRide, exitRide, taxiFx, taxiMap, taxiKey, houstonFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

@@ -25,7 +25,8 @@ Files: `dev/airport/session.mjs` (the Chrome session), `lib.js` (walking, pressi
 
 ## The audit: what was broken or half done (most visible first)
 
-Two more turned up only when the trips were run again after the first fixes (they sat behind bug 1):
+Eight more turned up only when the trips were run again after the first fixes (they sat behind bug 1 or behind
+each other). They are lettered; the numbered list is the first audit.
 
 - **A. A ticket to Galveston could land you in another city.** Galveston takes the wide jets (widebody, jumbo,
   freighter) at two of its twenty gates. A wide jet with you aboard found both taken at take-off and was sent to
@@ -33,6 +34,20 @@ Two more turned up only when the trips were run again after the first fixes (the
 - **B. Galveston's far Concourse B gates could not be used.** Every airport "reached" 330 m from its checkpoint.
   The doors of B1 and B10 are 329 m out and their aeroplanes 354 m: standing at B1 you counted as having left
   the airport, security was forgotten and the gate showed no prompt.
+- **C. You could not fly home from New York.** Its security point stood inside the solid terminal block: there was
+  no way to it on foot, so you were never cleared.
+- **D. The New York aeroplane had no prompt where you can stand.** New York has no gate door; the aeroplane is the
+  gate. Prompts reach 6.5 m and were measured from the aeroplane's middle.
+- **E. At your own gate, before the aeroplane was in, the door said "No aeroplane here, try another gate".**
+- **F. Landing at gate 1 of Austin, San Antonio, Telluride or Aspen put you on the edge of the floor, and the end
+  wall pushed you out of the building** (the door of gate 1 is on the terminal's end wall, see "Still partial").
+  From outside the test walker then went round by the apron and stuck at the next jet bridge.
+- **G. Galveston: an aeroplane could stand at the gate for ever with you aboard.** The fuel truck waited on the road
+  for the aeroplane to leave while the aeroplane waited for the fuel truck. It also locked the service road, so
+  the baggage loaders and the other truck stopped too.
+- **H. With fix A, a flight with you aboard waited without a word when every gate at the far end was taken.** The
+  six-gate airports have no free gate for a narrow jet 17 to 40% of the time (measured over 15 game minutes), for
+  up to 145 seconds at a stretch.
 
 1. **Boarding never opened if the Sky button was holding Day, Sunset or Night.** The ticket clock read the sky's
    hour, which stands still while the sky is held. Every ticket then sat at "boards in 25 min" for ever.
@@ -82,6 +97,12 @@ and `src/footpath.js` differ only by comments.
 |---|-----|-------|
 | A | A ticket is only given an aeroplane that fits the gates where it is going (the timetable posts such a one too), and a flight with you aboard waits for a gate there instead of changing city. | `src/tickets.js`, `src/main.js` |
 | B | An airport with more than six gates reaches 480 m from its checkpoint (prompts, and staying through security). | `src/main.js` |
+| C | New York security is a walk-through arch with an agent's desk in front of the terminal, on the way to the aeroplane. | `src/newyork.js` (airport part only) |
+| D | At New York the aeroplane answers from 16 m when nothing nearer does. | `src/main.js` |
+| E | At your own gate with no aeroplane yet the door says "your flight: the aeroplane is not in yet" and "This is the right gate: wait here", with the time boarding starts. | `src/main.js` |
+| F | The arrival spot is kept 3 m inside the end wall. | `src/bigairports.js` |
+| G | A fuel truck that waits on the road for a leaving aeroplane lets it go. | `src/baggage.js` |
+| H | The waiting flight asks a jet with nobody booked on it at the far end to push back, and the captain says once why you are not moving. | `src/main.js` |
 | 1 | Tickets run on the clock that never stops (`weather.state.clockT`). While the sky is held, times read "in 12 min" instead of a clock time that is not moving. | `src/tickets.js`, `src/phone.js`, `src/main.js` |
 | 2 | The New York jet has its own gate at Austin (built first, gate kept for it); no other jet is sent there. The gate door picks the aeroplane your ticket is for. | `src/main.js` |
 | 3 | A ticket whose aeroplane is not picked yet is "too early": the gate says when boarding starts. | `src/tickets.js`, `src/main.js` |
