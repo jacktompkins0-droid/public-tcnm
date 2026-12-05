@@ -31,14 +31,16 @@ const STATION_PLAN = {
 // Returns { group, sites: [{ x, z, r }] (where no tree may stand), spots: { id: { x, z } } (where to stand at each
 // station: on the platform) }.
 //   tracks: layAlaskaTracks()'s result; env: { addBlocker, addWalkable }
-export function buildAlaskaScenery(parent, tracks, env) {
+//   opts.skip: station ids to build NOTHING at (the towns of alaska-towns.js bring their own depot and platform)
+export function buildAlaskaScenery(parent, tracks, env, opts = {}) {
   const { at, lay } = tracks;
   const S = new Site();
   const sites = [], spots = {};
+  const skip = new Set(opts.skip || []);
 
   for (const [id, plan] of Object.entries(STATION_PLAN)) {
     const a = at[id];
-    if (!a) continue;
+    if (!a || skip.has(id)) continue;
     const side = plan.side || a.side || 1;
     const nx = a.dir.z * side, nz = -a.dir.x * side;                 // out from the track, to the depot's side
     const yaw = Math.atan2(-nx, -nz);                                // the building faces the track

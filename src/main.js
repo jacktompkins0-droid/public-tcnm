@@ -6370,7 +6370,7 @@ updateDepartureBoards(0);   // seed the boards before the first frame paints
 
 // --- player --------------------------------------------------------------------
 const player = new Player();
-const alaskaFx = startAlaskaRegion({ scene, trains, player, toast });      // remembers the game; Alaska itself is built on the first visit
+const alaskaFx = startAlaskaRegion({ scene, trains, player, toast, nightness: () => weatherFx.state.nightness });      // remembers the game; Alaska itself is built on the first visit
 player.spawn(stations[0].x, stations[0].z);
 scene.add(player.group);
 

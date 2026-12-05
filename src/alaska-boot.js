@@ -1,6 +1,6 @@
 // alaska-boot.js — single entry point for the Alaska region.
 //
-//   startAlaskaRegion({ scene, trains, player, toast })   once during init: remembers the game, builds NOTHING
+//   startAlaskaRegion({ scene, trains, player, toast, nightness })   once during init: remembers the game, builds NOTHING
 //   tickAlaskaRegion(dt, x, z)                             every frame, with the camera's position
 //   alaskaTeleportItems() / alaskaTeleport(name)           the G-menu entries, and what picking one does
 //   alaskaLocation(x, z)                                   the name for the location HUD (null outside Alaska)
@@ -20,6 +20,12 @@ import { shouldBlockNonARR, isInAlaska, alaskaDistance, alaskaTerrainHeight, ala
 
 const BUILD_AT = 1500, SHOW_AT = 2400, HIDE_AT = 3000;       // metres outside the pocket
 const SITE_HIDE = 3200;
+
+// The build-out (branch fix/alaska-buildout, contract in docs/alaska-buildout.md): towns with their depots and
+// people, and the wildlife. Their files are NOT in this branch, and asking for a file that is not there puts
+// an error in the console, so each is asked for only when switched on here. Set to true in the branch that has
+// src/alaska-towns.js / src/alaska-wildlife.js; nothing else needs to change.
+const BUILDOUT = { towns: false, wildlife: false };
 
 let host = null;
 let fx = null;          // the built region (null until first visit)
@@ -55,17 +61,26 @@ export function loadAlaskaRegion() {
     world.addTerrainTrack(tracks.lay.whittier);
     for (const t of Object.values(tracks.lay)) root.add(track.buildTrackMeshes(t, { closed: false }));
     await breathe();
-    // 2. stations, ports
+    // 2. towns (the build-out, when it is there), stations, ports, wildlife
     const env = { addBlocker: world.addBlocker, addWalkable: world.addWalkable };
-    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env);
+    const benv = { parent: root, tracks, ...env, groundTop: terrainMod.alaskaGroundTop, groundAt: terrainMod.alaskaMeshHeightAt };
+    // (one of these failing must not take the railway down with it)
+    const extra = async (on, file, fn) => {
+      if (!on) return null;
+      try { const mod = await import(file); return mod[fn](benv) || null; } catch (e) { console.error(`[Alaska] ${fn} failed:`, e); return null; }
+    };
+    const towns = await extra(BUILDOUT.towns, './alaska-towns.js', 'buildAlaskaTowns');
+    // where the towns build a depot and platform, the plain station of alaska-scenery.js is left out
+    const scenery = sceneryMod.buildAlaskaScenery(root, tracks, env, { skip: (towns && towns.stations) || [] });
     await breathe();
     const ports = portsMod.buildAlaskaPorts(root, tracks, env);
     await breathe();
+    const wildlife = await extra(BUILDOUT.wildlife, './alaska-wildlife.js', 'buildAlaskaWildlife');
     // 3. the land (tiles are built round the camera, a little each frame), the forest and the sea
-    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites] });
+    const terrain = terrainMod.createAlaskaTerrain({ clear: [...scenery.sites, ...ports.sites, ...((towns && towns.sites) || [])] });
     root.add(terrain.extras);
     host.scene.add(root);
-    fx = { ...rail, root, scenery, ports, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots }, buildMs: Math.round(performance.now() - t0) };
+    fx = { ...rail, root, scenery, ports, towns, wildlife, terrain, warmTrack: track.warmTrack, spots: { ...scenery.spots, ...ports.spots, ...((towns && towns.spots) || {}) }, buildMs: Math.round(performance.now() - t0) };
     shown = true;
     console.log(`[Alaska] region built in ${fx.buildMs} ms`);
     return fx;
@@ -102,7 +117,18 @@ export function tickAlaskaRegion(dt, x, z) {
     if (p.group.visible !== near) p.group.visible = near;
   }
   if (fx.ports.seward.group.visible || fx.ports.whittier.group.visible) fx.ports.update(clock);
+  // the build-out: towns hide themselves when far, animals move; windows and lamps follow the game's night
+  if (fx.towns || fx.wildlife) {
+    _viewer.x = x; _viewer.z = z;
+    const k = host.nightness ? host.nightness() : 0;
+    for (const b of [fx.towns, fx.wildlife]) {
+      if (!b) continue;
+      if (b.update) b.update(dt, _viewer);
+      if (b.setNight && Math.abs(k - (b.__night ?? -1)) > 0.004) { b.__night = k; b.setNight(k); }
+    }
+  }
 }
+const _viewer = { x: 0, z: 0 };
 
 // ---- getting there: the G menu (as for the game's other far places) ----
 const TELEPORTS = [
