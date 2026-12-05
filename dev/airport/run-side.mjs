@@ -60,7 +60,7 @@ for (const [what, js, shot] of RIDES) {
     fs.writeFileSync(path.join(pics, shot + '.png'), Buffer.from(data, 'base64'));
   }
 }
-for (const kind of PRESS) {
+for (const kind of process.argv.includes('--rides-only') ? [] : PRESS) {
   let r; try { r = await ev(`AT.sPress(${JSON.stringify(kind)}, '', 0)`); } catch (e) { r = { fail: ['the step itself failed: ' + e.message] }; }
   show('press E: ' + kind, r);
 }

@@ -123,3 +123,88 @@ and `src/footpath.js` differ only by comments.
 
 Edits to the shared file `src/main.js` are all inside the airliner, ticket, suitcase and airport-prompt code.
 `src/world.js` and `src/route.js` were not touched.
+
+## What was run, and what was seen
+
+All of it in the real game in headless Chrome, `?gfx=medium&fresh`, the sky held at Day (so the held-clock path is
+the one exercised), walking on the game's own floors. No page errors in any run. The last full round of trips was
+on `main` at 2ec7727 (after the New York rebuild, PR 33); the rides, the reload test and the small checks were run
+on `main` at ca969e5 (PR 35, which changed only `src/train.js`).
+
+**The nine trips** (`node dev/airport/run-trips.mjs`). Every one: arrive at the curb, take a suitcase from the
+souvenir shop, try the desk, security and a gate with no ticket (each refuses: "Boarding pass, please…", "No
+ticket, no boarding…"), buy the ticket, look at the boarding pass, bag drop, security, walk to the gate, press E
+before boarding opens ("starts boarding in N min"), board, fly, land at the airport on the ticket, walk to the
+baggage claim, take the suitcase off the belt, walk out to the curb.
+
+| Trip | Ticket bought | Result |
+|------|---------------|--------|
+| Austin to San Antonio | phone | passed, flight 308 game seconds |
+| San Antonio to Galveston | ticket desk | passed |
+| Galveston to Telluride | phone | passed |
+| Telluride to Austin | ticket desk | passed |
+| Aspen to Galveston | phone | passed (run again on ca969e5: in the round before, no aeroplane stood at Aspen for the no-ticket try, and the test now waits for one) |
+| Austin to Aspen | ticket desk | passed |
+| Aspen to Telluride, changing at San Antonio | phone, one booking, two boarding passes | passed: suitcase "checked through to TELLURIDE", you stay airside, second flight boarded, suitcase on Telluride's belt |
+| Austin to New York and back | phone | passed: New York refuses with no ticket at security and at the aeroplane, clears you with a ticket and a suitcase in hand, suitcase on Austin's belt on return |
+| Galveston, a ticket posted at far gate B1 | phone | passed, but the gate changed to A2 while walking the 497 m out, so the flight boarded at A2. Boarding at B1 itself (the widebody) was seen once, in an earlier round (picture 23) |
+
+**Rides and press-E things** (`node dev/airport/run-side.mjs`):
+
+- Houston Skyway, Terminal A to Concourse B: 18 to 31 game seconds, 123 m, you get off on the platform.
+  The ride back from Concourse B was not run (the test's second prompt is on the same platform).
+- Galveston island ferry to the airport island: 54 s, 429 m, you step off on the pier.
+- Galveston undersea subway, Houston to the airport island: 44.5 s, 1,112 m, you step off on the platform. When
+  the train is at the other end you press E to call it (36 s wait).
+- Skyway lift: up 14 m to the platform. Staff stairs to the baggage hall: works (one jump).
+- **Alpine Tram, both ways: one jump of 7,890 m**, no ride. You land on the platform at the other end.
+- At Galveston every one of these answers when you press E: controller (speaks the timetable), information desk,
+  sleep pod, both lounge doors, vending, car vending, LEGO vending, food court, newsstand, gift shop, toy shop,
+  Brick Toys, arcade, play area, mini F1, model railroad shop, show car, Scuderia store, souvenir shop. The
+  machines that cost coins said so (the test had none): buying with coins was not run.
+
+**Reload** (`node dev/airport/reload-test.mjs`): a reload drops the ticket cleanly (nothing half-kept: security
+and the gate refuse again). A suitcase that was checked in stays at that airport and the desk hands it back. A
+suitcase on a claim belt is still on the belt after the reload and can be taken.
+
+**Small checks** (`dev/airport/misc.js`): the sleep pod with a ticket 78 minutes out slept 52 minutes and woke
+with 26 to go, and refused a second nap; with the sky running a booking gives a clock time ("leaves at 8:58 AM"),
+with it held "in 45 min", and the ticket clock runs either way; the G menu opens with a suitcase on a belt and
+"Your suitcase" puts you 10 m from the belt; the 10-badge lounge at Austin and Telluride and the 20-badge lounge at San Antonio: no way in on foot, door
+shut with 3 badges and says why, opens with the badges, you stand on the floor inside, the door lets you out.
+
+Node tests: `node dev/test-tickets.mjs` 110 passed, `node dev/tag-test.mjs` 72 passed,
+`node dev/test-trainphysics.mjs` ran clean.
+
+## Not tested
+
+- Multiplayer: the phone is now loaded there (`src/boot.js`), but no multiplayer game was run.
+- Buying anything with coins, the arcade and mini-F1 games themselves, the sleep pod without a ticket.
+- The shops and lounges at each airport one by one: the press-E list was run at Galveston only; the lounges at
+  Austin, Telluride and San Antonio.
+- The sky left running for a whole trip (the trips ran with it held at Day; the running clock was checked for
+  booking and for the clock only).
+- Phones and touch screens. Low graphics. A real GPU (this was software rendering in headless Chrome).
+- The Skyway back from Concourse B, the ferry back, the subway back.
+- The far Concourse B gates other than B1.
+
+## Still partial, or not built
+
+- **Telluride airport subway and San Antonio underground: not built.** The placeholders were taken out (they stood
+  on runways); nothing replaces them.
+- **Alpine Tram: the ride is one jump.** `src/alpinetram.js` was not mine to edit.
+- **Gate 1 at Austin, San Antonio, Telluride and Aspen has its door on the terminal's end wall** (the door is 8 m
+  to one side of the gate's line, `gz - 8` in `src/terminal.js`, and the hall ends 8 m past gate 1). You now land
+  3 m inside, but the door, its sign and the jet bridge still sit at the corner of the building. The hall needs
+  8 m more at that end (`TERM.ZL`, which also moves the tower and the baggage hall).
+- **Gate changes at Galveston are frequent.** A flight is posted at a gate before its aeroplane is in; when that
+  aeroplane lands at another gate the ticket says "Gate change". Three times out of four the B1 flight moved after
+  the 500 m walk out. The timetable also can give one aeroplane two departures a few minutes apart.
+- **New York International** is one aeroplane on an apron: no bag drop, no baggage belt, no inside. Before boarding
+  opens its prompt reads "ticket holders only" about your own flight (pressing E gives the right message). The
+  new city's "step inside the A Train" prompt can show on the apron when a subway train passes below (it is in
+  the New York city code, not changed here).
+- Cargo freighters carry passengers. Snow falls inside the Telluride terminal (picture 26). The undersea subway
+  stations are bare slabs (picture 33).
+- A reload drops tickets (by the rule in `src/tickets.js`: tickets are not saved).
+

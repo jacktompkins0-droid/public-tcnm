@@ -50,16 +50,18 @@
       AT.takeToasts();
       // a car or boat that is not in yet: wait for it as a player does (up to two game minutes)
       out.waitedGameSec = AT.until(() => /Press E/.test(T.getNearest() || ''), 120, 1 / 20, 10);
+      if (/call the/.test(T.getNearest() || '')) { const c = AT.pressE(); out.called = c.label; out.calledSaid = c.said; out.cameAfterGameSec = AT.until(() => /ride the/.test(T.getNearest() || ''), 240, 1 / 20, 10); }   // the train is at the other end: call it and wait
       const e = AT.pressE(); out.prompt = e.label; out.said = e.said.slice();
       AT.frames(10);
       out.modeAfterE = T.mode;
-      const p0 = AT.pos();
-      let far = 0, lowest = 1e9, still = 0, last = AT.pos();
+      // (where you are in the world: aboard a car you are its child, and your own position does not change)
+      const world = () => { const g = T.player.group; T.scene.updateMatrixWorld(true); const w = g.getWorldPosition(g.position.clone()); return { x: w.x, y: w.y, z: w.z }; };
+      const p0 = world();
+      let far = 0, lowest = 1e9, still = 0, last = world();
       const secs = AT.until(() => {
-        const p = AT.pos(); far = Math.max(far, Math.hypot(p.x - p0.x, p.z - p0.z));
-        const g = T.player.group, w = g.parent && g.parent !== T.scene ? g.getWorldPosition(g.position.clone()) : g.position;
+        const w = world(); far = Math.max(far, Math.hypot(w.x - p0.x, w.z - p0.z));
         lowest = Math.min(lowest, w.y - T.heightAt(w.x, w.z));
-        still = Math.hypot(p.x - last.x, p.z - last.z) < 0.02 ? still + 1 : 0; last = p;
+        still = Math.hypot(w.x - last.x, w.z - last.z) < 0.02 ? still + 1 : 0; last = w;
         return T.mode === 'walk' || still > 60;                    // off again, or stopped for 30 game seconds
       }, maxSec, 1 / 20, 10);
       out.rideGameSec = secs;
@@ -72,7 +74,7 @@
       AT.frames(20);
       out.said.push(...AT.takeToasts());
       out.to = feet();
-      out.moved = Math.round(Math.hypot(out.to.x - out.from.x, out.to.z - out.from.z));
+      out.moved = Math.round(Math.hypot(out.to.x - out.from.x, out.to.z - out.from.z, out.to.y - out.from.y));   // (a lift moves you up)
       out.farthest = Math.round(far);
       if (out.modeAfterE === 'walk' && out.moved < 5) out.fail.push(`pressing E did not take you anywhere (prompt "${out.prompt}")`);
       if (Math.abs(out.to.y - out.to.floor) > 0.4) out.fail.push(`after the ride you are not on a floor: feet ${out.to.y}, floor ${out.to.floor}`);

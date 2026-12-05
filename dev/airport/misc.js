@@ -91,6 +91,7 @@
     out.from = AT.pos();
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', key: 'g', bubbles: true }));
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyG', key: 'g', bubbles: true }));
+    AT.frames(5);                                                // (the suitcase entry is added on the next frame)
   });
   AT.mGmenu2 = wrap((out, id) => {
     const list = document.getElementById('tp-list');
