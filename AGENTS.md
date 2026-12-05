@@ -68,7 +68,7 @@ lock-ups, crashes) is a pure module tested with node.
 `src/gfx/roadcar.js`: `buildRoadCar({ type, color, accent, static, hollow, stripe })` for one car (its wheels turn),
 `roadCarFleet(type, [{ x, y, z, yaw, color }])` for any number of parked ones in two draw calls, `roadCarGeometry(type, color)`
 for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
-truck, bus); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
+truck, bus, cybercab, hypercar: a Le Mans Hypercar with a wing, fin and its race number, `number` option); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
 `setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
 
 ## Airport ground equipment and baggage

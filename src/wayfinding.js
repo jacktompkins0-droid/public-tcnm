@@ -56,7 +56,8 @@ const sideOf = (dx, dz, vx, vz) => {
 
 // ================================================================ the builder
 // o = { group, detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL (gate label), city, airportName, hubId, team, satellite,
-//       blockers, avoid, spots, claims, lounges (buildLounges' result), stores (count) }
+//       blockers, avoid, spots, claims, lounges (buildLounges' result), stores (count),
+//       landBays (landside stores' bays: [{ x0, x1, z0, z1, name }], shown on the maps and signs) }
 export function buildWayfinding(o) {
   const { detail, AX, SX, BX, ZL, FLOOR, gatesZ, GL, blockers, avoid, spots } = o;
   const hubId = o.hubId || '', city = o.city || 'AIRPORT', airport = o.airportName || (city + ' AIRPORT');
@@ -136,6 +137,7 @@ export function buildWayfinding(o) {
   if (claims.length) land.push({ key: 'claim', name: 'Baggage claim', icon: '🧳', x: claims[0].x, z: claims.reduce((s, c) => s + c.z, 0) / claims.length });
   land.push({ key: 'taxi', name: 'Taxis · Rental cars', icon: '🚕', x: BX - 3.5, z: -172 });
   land.push({ key: 'info', name: 'Information', icon: 'ℹ', x: BX - 9, z: 24 });
+  for (const b of o.landBays || []) land.push({ key: 'lemans', name: 'Le Mans car store', icon: '🏁', x: b.x0 - 1, z: (b.z0 + b.z1) / 2 });
   if (lower) land.push({ key: 'lower', name: `Lower Level shops ⬇ (${lower})`, icon: '🛒', x: LHX, z: LHZ });
 
   // the words for a sign face at (x, z) read by someone looking along (dx, dz)
@@ -279,6 +281,7 @@ export function buildWayfinding(o) {
     claims.forEach((c, i) => zone(c.x - 3.2, c.x + 3.2, c.z - (c.S || 6.5) - 2.6, c.z + (c.S || 6.5) + 2.6, '#ffd59a', claims.length > 1 ? `Bags ${i + 1}` : 'Baggage claim', '🧳', 24));
     zone(BX - 11, BX - 7, 21, 27, '#7fb2e6', 'Info', 'ℹ', 23);
     zone(BX - 5, BX - 2, -179, -165, '#f7e17a', 'Taxis', '🚕', 23);
+    for (const b of o.landBays || []) zone(b.x0, b.x1, b.z0, b.z1, '#9db8f0', 'Le Mans car store', '🏁', 23);
     // exit (one way) and the doors
     { const u = U(-80), v = V(SX); g.fillStyle = '#e8432f'; g.beginPath(); g.arc(u, v, 9, 0, Math.PI * 2); g.fill(); label('Exit (one way)', SX - 6, -80, { size: 22 }); }
     for (const z of [-150, -96, 44, 100, 156]) { const u = U(z), v = V(BX); g.fillStyle = '#2e7d46'; g.fillRect(u - 12, v - 5, 24, 10); }
@@ -491,7 +494,8 @@ export function buildWayfinding(o) {
       lines: [`Welcome to ${airport}! Check in at the desks, drop your big bag, then go through security to the gates.`,
         'Upstairs, over the concourse past the food court, are the lounges. Look for the big stair.' + lineFor.lower,
         'Lost? Every map has a red YOU ARE HERE dot, and the top of the map is the way you are facing.',
-        'Little ones love the train playground at the far end of the concourse. There is a spiral slide!'] },
+        'Little ones love the train playground at the far end of the concourse. There is a spiral slide!',
+        ...((o.landBays || []).length ? ['Like race cars? The Le Mans car store is along the front windows by the south doors. There is a real-size Ferrari 499P outside it!'] : [])] },
     { who: 'a dad flying with his son', side: 'land', near: () => [SX + 24, 77], face: -HALF,
       look: { shirt: 0x2e7d46, pants: 0x35415c, skin: SKIN[0], hair: 0x6b3a1e, dress: false },
       kid: { shirt: 0xf2c12e, pants: 0x2a5bd7, skin: SKIN[0], hair: 0x6b3a1e, hatStyle: 'cap', hatColor: 0x2a5bd7 },

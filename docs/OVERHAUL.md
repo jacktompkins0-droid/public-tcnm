@@ -2284,3 +2284,39 @@ them look more like the real Tesla Cybercab.
 - **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
   night.
 - **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+## 🏁 LE MANS 24 · CAR STORE at all five big airports (5 Dec 2026)
+
+Asked for by Michael: "make there be some lemans car stores in airports".
+
+- **Where:** the airside store wall is full at every hub (stores to z 161, then the RC track pen 1.3 m in front of the
+  next bay, the Sky Playground and, at San Antonio, Telluride and Aspen, the Hangar Below lift), so the store went in
+  the **landside hall** of every big terminal: against the glass front between the two south entrances (doors at
+  z -150 and -96) and between the roof's tree columns at z -146 and -110. Terminal frame x BX-5.7..BX-0.15
+  (488.3..493.85), z -140..-116, 24 m long, open toward the hall. Everyone coming in by the south doors or going to the
+  Lower Level stairs (Galveston, Austin) walks past it. In front of it, a **full-size Ferrari 499P #51** on a plinth
+  (x 482.4..485.6, z -131.2..-124.8): press E for facts about it.
+- **What it sells (25 things, each its own model, picked up with E, paid at the till by coins, Apple Pay or a card):**
+  every 1:18 car of the Shop Street's LE MANS DIECAST (the same items, so the same ids), plus Toyota TS050 #8 (2018),
+  Audi R18 e-tron quattro #2 (2014), Bentley Speed 8 #7 (2003), McLaren F1 GTR #59 (1995), Porsche 956 #1 (1982),
+  Alpine A424 #36 and Aston Martin Valkyrie #7 at 1:18 (45 coins), four 1:43 hypercars (15 coins) and a 63 cm 1:8
+  Ferrari 499P #50 (250 coins).
+- **New road car type `hypercar` (`src/gfx/roadcar.js`, `kitHypercar`):** a Le Mans Hypercar 5.0 m long, 2.0 m wide,
+  1.07 m high: narrow cockpit, long tail, shark fin, full-width wing on pylons, splitter, light bars, diffuser, no number
+  plates, and its race number in a white panel on each side (`buildRoadCar({ number })`, drawn in the light version
+  too). The show car and the modern prototypes in both Le Mans stores (Shop Street too) now use it; the GT40, 917K,
+  D-Type, Corvette, Speed 8, F1 GTR and 956 stay on `super`/`roadster`. About 3,000 triangles light, 7,000 full.
+- **Signs and maps:** `wayfinding.js` takes `landBays`: every airport map draws "🏁 Le Mans car store" in its place,
+  the hanging landside signs list it, and the airport ambassador tells you about it.
+- **Files:** `src/lemansstores.js` (new: the store, its bay, the show car), `src/terminal.js` (`o.landStores`: stores
+  built in the landside hall, their crowd-avoid boxes; `airStores` count for the maps), `src/bigairports.js` (passes
+  it to every terminal), `src/wayfinding.js`, `src/gfx/roadcar.js`, `src/shopmore.js` (race numbers on the shelf models).
+- **Tested (headless, all five hubs):** came in by the z -150 door and walked (the game's own walking, real blockers)
+  to four shelf spots and the till; each E put a car in the cart; at the till the Apple Pay sheet opened and Enter paid
+  (340 or 355 coins taken, cart emptied, "Paid with Apple Pay" toast) at Galveston, Austin, San Antonio, Telluride and
+  Aspen. The 499P's prompt and facts work. `node dev/overlap-check.mjs`: 0 solids inside each other, 0 page errors
+  (terminals included). Pictures looked at: the store from the hall, inside along the shelf, the show car with the
+  LOWER LEVEL sign behind it, close-ups of the shelf models, the San Antonio map board.
+- **Not tested / known:** walking to a shelf spot can leave you 0.4 m off, and E then takes the car next to it (the
+  prompt always names the one you get; every store works this way). The models are the game's road car bodies, so the
+  older cars are only roughly their real shape. Not looked at by night. "Le Mans car stores in the airports" was read as
+  one store at each of the five big airports; the little airfields have none.
