@@ -190,7 +190,7 @@ export function makePosterFlat(name) {
 
 // ------------------------------------------------------------------ wearing things
 // look → what it becomes on you
-export const WEAR = { shirt: 'shirt', cap: 'cap', f1cap: 'cap', helmet: 'racing', cowboy: 'cowboy', bucket: 'sunhat' };
+export const WEAR = { shirt: 'shirt', cap: 'cap', f1cap: 'cap', helmet: 'racing', cowboy: 'cowboy', bucket: 'sunhat', teamjacket: 'layer', teamhoodie: 'layer' };   // (layer: a jacket or hoodie over the shirt, teamwear.js)
 const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const lum = (c) => (((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114) / 255;
 // The print on a bought shirt: the team or the words, on the shirt's own colour, with its accent band.
