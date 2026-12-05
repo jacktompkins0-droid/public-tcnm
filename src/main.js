@@ -142,6 +142,7 @@ import { createPlaneCabin } from './planecabin.js';
 import { buildAspen } from './aspen.js';
 import { buildAspenMansion } from './aspenmansion.js';
 import { buildJackMansion, buildJackSubway } from './jackmansion.js';
+import { buildCollectionMansion } from './collectionmansion.js';
 import { buildJackRailway } from './jackrail.js';
 import { buildJackRoad } from './jackroad.js';
 import { planF1Delivery, buildF1Delivery } from './f1delivery.js';
@@ -1184,6 +1185,7 @@ const aspenFx = buildAspen(scene);
 status('Stringing the cable to Jack\'s Aspen Lodge…'); await breathe();
 const aspenMansionFx = buildAspenMansion(scene);
 const jackMansionFx = buildJackMansion(scene, dsRail);                 // Jack's Mansion and Jack's Station, above the D&S
+const collectionMansionFx = buildCollectionMansion(scene);             // Jack's Collection Mansion: rooms for everything you buy (collectionmansion.js)
 const jackSubwayFx = buildJackSubway(scene);                           // the Jack Line: the private subway from the mansion to Jack's airfield
 const jackRailFx = buildJackRailway(scene, { stationY: jackMansionFx.station.y, rail: dsRail });   // the little ride-on railway at Jack's Mansion
 const jackRoadFx = buildJackRoad(scene, dsRail, { addWalkable });             // Jack's road up the D&S valley and the red driverless minivan
@@ -9517,6 +9519,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...friends,
     { name: '🏔 Jack\'s Sky Mansion', state: 'your private home' },
     { name: '🏡 Jack\'s Mansion', state: 'above the Durango line' },
+    { name: '🗄️ Jack\'s Collection Mansion', state: 'every room for the things you buy' },
     { name: '✈ Jack\'s Airfield', state: 'his jet, north-east of the mansion' },
     { name: '✈ Jack\'s Airport', state: 'private strip, one mile north' },
     { name: 'Durango Town', state: 'ride the bus through the city' },
@@ -9631,6 +9634,13 @@ const teleportPick = (name) => {
     warmTerrain(JACKS_AIRPORT_AT.x, JACKS_AIRPORT_AT.z);
     player.spawn(JACKS_AIRPORT_AT.x + 30, JACKS_AIRPORT_AT.z + 40);
     toast('Jack\'s Airport. The little trains run all the way around it. Walk up and press E.');
+    return;
+  }
+  if (name === '🗄️ Jack\'s Collection Mansion') {
+    hideTeleportMenu();
+    warmTerrain(collectionMansionFx.door.x, collectionMansionFx.door.z);
+    player.spawn(collectionMansionFx.door.x, collectionMansionFx.door.z);
+    toast('🗄️ Jack\'s Collection Mansion. Press E at the stand inside: everything you bought goes to its own room.', 6000);
     return;
   }
   if (name === '🏡 Jack\'s Mansion') {
@@ -9933,6 +9943,7 @@ function teleportCoords() {
   tryPut('Silverton Town', () => dsFx.towns.silvertonSpawn);
   tryPut('🏔 Jack\'s Sky Mansion', () => mansionFx.mansionSpawn);
   tryPut('🏡 Jack\'s Mansion', () => jackMansionFx.door);
+  tryPut('🗄️ Jack\'s Collection Mansion', () => collectionMansionFx.door);
   tryPut('✈ Jack\'s Airfield', () => jackSubwayFx.stations[1].out);
   tryPut('✈ Jack\'s Airport', () => JACKS_AIRPORT_AT);
   tryPut('🚁 The Helicopter', () => heli.group.position);
@@ -12046,6 +12057,7 @@ function frame() {
   if (nearPlaces(glassMansionsFx)) glassMansionsFx.update(dt);
   if (nearSpot(aspenMansionFx.bowlingPoint.x, aspenMansionFx.bowlingPoint.z)) aspenMansionFx.update(dt);
   { const pg = player.group, onFoot = pg.parent === scene; jackMansionFx.update(dt, onFoot ? pg.position.x : camera.position.x, onFoot ? pg.position.z : camera.position.z); }
+  { const pg = player.group, onFoot = pg.parent === scene; collectionMansionFx.update(dt, onFoot ? pg.position.x : camera.position.x, onFoot ? pg.position.z : camera.position.z); }
   { const pg = player.group, onFoot = pg.parent === scene && mode === 'walk'; if (onFoot) displayFx.update(dt, pg.position.x, pg.position.y, pg.position.z); else displayFx.update(dt, camera.position.x, -1e4, camera.position.z); }   // 🗄️ display rooms
   if (jackSubwayFx) {
     jackSubwayFx.update(dt);
@@ -12626,7 +12638,7 @@ window.TCNM = {
   scene, camera, player, trains, spawnConsist, removeTrain, stations, pads,
   tableWB, tableEB, tableShort, tableHigh, spurs, yards, sidings, junctions, setJunction,
   checkTransfers, rig, renderer, sun, ROSTER, ENGINES, CARS, NpcController, stopsFor,
-  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, displayFx, jackSubwayFx, jackRailFx, jackRoadFx, get jackWorkFx() { return jackWorkFx; },
+  attachCar, subwayFx, unlocked, signalsFx, turntableFx, weatherFx, townsFx, trailheadsFx, get dsFx() { return dsFx; }, dsRail, dsLay, jackMansionFx, collectionMansionFx, displayFx, jackSubwayFx, jackRailFx, jackRoadFx, get jackWorkFx() { return jackWorkFx; },
   peopleFx, discovered, airportsFx, startFlight, startManualFlight, updateFlight, getFlight: () => flight,
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, agentJob: agentFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,

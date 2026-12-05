@@ -3031,3 +3031,34 @@ sell show up properly on the shelves at home.
   airports, page errors.
 - **Not tested:** frame rate on a real graphics card inside the stores; the 1:64 trucks' look up close; walking
   the full car park by hand.
+
+## Jack's Collection Mansion: rooms for everything you buy, and an F1 Hall with a car lift (5 Dec 2026)
+
+Michael: "also make a mansion just for the stuff i buy and storing it, it can be by durango mansion", and for the
+life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps its six bays and the new mansion gets more).
+
+- **Where:** `src/collectionmansion.js`, on the level top 200 m east of Jack's Mansion, inside its 470 m keep-out, on its
+  own pad (route.js FLAT_PADS: -6300, -2025, r 85, y 93.5). Building x -6332..-6268, z -2047..-2003, floor 93.85. Modern,
+  in Jack's red, white and light blue; a path from Jack's Mansion's front lawn. Teleport menu: "🗄️ Jack's Collection Mansion".
+- **Inside** (each a display room, `displayroom.js`): Lobby with a sorting stand, Picture Gallery (364 m of wall space in
+  three rows, the lobby walls too), Trophy Room (301 m of shelf), Toy & Book Room (243 m), Wardrobe (249 m), Garage Hall
+  (830 m, deep train shelves along the back, four long islands), Storage Vault (392 m of steel racks, with its own stand
+  that puts everything in storage).
+- **Sorting stand** (new in displayroom.js: `addSorter({ id, name, kiosk, rules, fallback })`, `unpackSorted`; rooms may
+  now have no stand of their own): E empties the backpack and the item bar and sends each thing to its room by the
+  item's look (posters/paintings → gallery, cars/trains/planes/Lego kits → garage, helmets/trophies/racing parts →
+  trophy room, clothes → wardrobe, food and drink → storage, the rest → toy room). A full room's overflow goes to storage,
+  then the toy room; what fits nowhere stays in the backpack. The existing per-room `unpack` is unchanged (refactored `fly`).
+- **F1 Hall + car lift** (`src/f1lift.js`): a fifth delivery home, `vault` in `f1collection.js` HOMES ("Jack's Collection
+  Mansion, F1 Hall", 8 bays, `buildDisplayGarage` north of the mansion at -6300, -2062, doors north). The flatbed uses the
+  Durango dock and Jack's road, stops 35 m short of a glass lift tower at the foot of the canyon wall (-6289, -2165; a small
+  FLAT_PADS notch r 16 cuts the wall level behind it), backs up and rolls the car onto the platform. The platform rises
+  39 m, turns the car round, and a robot dolly carries it over a 38 m bridge and along the drive to its bay, nose out.
+  The bridge deck is walkable with railings; the tower is solid.
+- **Tested (headless, dev/peek.mjs):** no page errors; 72 things of 18 looks given and sorted with one E: all 72 placed,
+  each in the right room. An SF-26 ordered to `vault`: train, Jack's road, back-up, roll-off, lift up, turn, drive,
+  into bay 1 (all phases ran, about 75 s of game time after the roll-off). Pictures in project files `collection-mansion/`.
+  `node dev/test-f1collection.mjs` (updated for the fifth home) passes. `node dev/overlap-check.mjs` after merging main: 0 overlaps, 0 page errors.
+- **Not tested / known:** riding along in the flatbed to the lift by hand; walking every aisle with the real walker (aisles
+  behind the small islands in the Toy & Book Room are 1.1 m); the player cannot ride the car lift (it only carries cars);
+  the lobby ceiling reads dark olive in the low-quality render.
