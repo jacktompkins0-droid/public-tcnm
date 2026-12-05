@@ -14,7 +14,7 @@ import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker } from './world.js';
 import { taperBoxGeo, domeGeo } from './shapes.js';
-import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.js';
+import { shelfUnit, kioskParts, addDisplayRoom, fillOrder, wallRun } from './displayroom.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, s = 12) => new THREE.CylinderGeometry(rt, rb, h, s);
@@ -239,8 +239,17 @@ export function buildMansion(scene) {
     addBlocker(sx - 0.24, sz, 0, 0.21, sw / 2, FY + 2.9);
     const kiosk = { x: CX + 6.6, z: CZ - 13.6, y: FY, yaw: -Math.PI / 2 };
     kioskParts(parts, glow, kiosk); addBlocker(kiosk.x, kiosk.z, 0, 0.3, 0.4, FY + 1.1);
+    // more shelves (Dec 2026): a second wall unit on the great-room face of the theater's south wall, east of the lounge's
+    // side sofa (its runs go after the first unit's, so what is on show keeps its place)
+    const s2x = CX + 18.25, s2z = CZ - 8.84, s2w = 10.5;
+    const slots2 = shelfUnit(parts, glow, { x: s2x, z: s2z, y: FY, yaw: 0, width: s2w, rows: [0.32, 0.82, 1.32, 1.82, 2.32], height: 2.9,
+      colors: { frame: RED, shelf: WHITE, back: 0xe9e6df, glow: 0xdff4ff } });
+    addBlocker(s2x, s2z + 0.24, 0, s2w / 2, 0.21, FY + 2.9);
+    // posters and paintings hang on the same two walls, in two rows above the shelves
+    const walls = [3.05, 4.1].flatMap((wy) => [wallRun({ x: CX + 8.84, z: sz, y: FY + wy, yaw: -Math.PI / 2, len: sw, h: 0.95 }), wallRun({ x: s2x, z: s2z, y: FY + wy, yaw: 0, len: s2w, h: 0.95 })]);
     M(parts); G(glow);
-    addDisplayRoom({ id: 'sky_mansion', name: 'the Sky Mansion', slots: fillOrder(slots, null, [2, 1, 3, 0, 4]), kiosk, center: { x: sx - 2, z: sz }, radius: 10 });
+    addDisplayRoom({ id: 'sky_mansion', name: 'the Sky Mansion', slots: [...fillOrder(slots, null, [2, 1, 3, 0, 4]), ...fillOrder(slots2, null, [2, 1, 3, 0, 4])], walls, kiosk,
+      center: { x: CX + 12, z: CZ - 13 }, radius: 15 });
   }
 
   // ---- LOUNGE by the front windows ----
