@@ -3,6 +3,7 @@
 // main.js — TCNM Railway: init, game loop, modes (walk / ride / drive),
 // double-track main + branches + spurs + yards, spawnable trains & cars,
 // autopilot, junctions, teleport, minimap, river/roads/attractions/subway.
+import { createWorkMode } from './workmode.js';
 import { initRealism } from './gfx/realism.js';
 import { facadeBox, facadeMaterial, batchCityStatics } from './gfx/city.js';
 import { GFX, setQuality } from './gfx/settings.js';
@@ -7000,6 +7001,12 @@ function exitVegasWatch() {
 
 // --- Six Flags rides: hop onto a moving gondola / horse / coaster car ---------
 let fairRide = null;   // { ride, mount } while you're aboard a ride
+// 💼 work a shift at a big airport (baggage handler or security officer), from the phone's Work tab (workmode.js)
+const workFx = createWorkMode({
+  scene, player, toast, addCoins: (n) => addCoins(n), airports: bigAirportsFx, hubIds: HUB_IDS,
+  clock: () => weatherFx.state.timeOfDay, getMode: () => mode, getRide: () => (fairRide ? fairRide.ride : null),
+  boardRide: (r) => boardRide(r), exitRide: () => exitRide(), closePhone: () => { if (window.__tcnm_closePhone) window.__tcnm_closePhone(); },
+});
 let badgesFx = null;   // badges.js, made on the first frame
 jacksRail.spawn(placeConsist);
 const _bw = new THREE.Vector3();
@@ -10164,6 +10171,7 @@ function scanInteractions() {
       nearestAction = act;
     }
   }
+  { const wa = workFx.action(); if (wa && wa.d < bestD) { bestD = wa.d; nearestAction = wa; } }   // 💼 on shift at an airport
   setPrompt(nearestAction ? nearestAction.label :
     (!rig.locked && !rig.hasLooked ? 'Walk with WASD — click or drag the screen to look around' : ''));
 }
@@ -11264,6 +11272,7 @@ function frame() {
   if (mode === 'fly' || mode === 'heli' || nearAny(AIRPORTS) || nearAny(PUBLIC_AIRPORTS)) {
     airportsFx.update(dt);
     bigAirportsFx.update(dt, camera.position);
+    workFx.update(dt);
     if (fairRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }
     updateShops();   // the Skyway has reached the other station: step out onto the platform
   }
@@ -11862,7 +11871,7 @@ window.TCNM = {
   jobsFx, openStore, buyItem, addCoins, setActiveJob, get coins() { return coins; }, getActiveJob: () => activeJob,
   spyFx, getSpy: () => activeSpy, setSpy: setActiveSpy, spyStage, spyTier,
   get spyRank() { return spyRank; }, set spyRank(v) { spyRank = v; },
-  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
+  shopping, ownsItem, backpackItems, jacksRail, airTraffic, bigAirportsFx, airIslandFx, airliners, boardAirliner, tickets: ticketsFx, work: workFx, getRidden: () => riddenAirliner, PUBLIC_AIRPORTS,
   crossingsFx, isTrainNearFn, crossingTrainFn, discoverSpots, heightAt, groundHeightAt, militaryFx, ferries, planeIdle, trackLodStats, treeLodStats, updateTrackLod, updateTreeLod, cullStats,
   step: () => { stepping = true; try { frame(); } finally { stepping = false; } },
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,

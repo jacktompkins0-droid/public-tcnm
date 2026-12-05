@@ -1270,3 +1270,40 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## Work mode at the airports (5 Dec 2026)
+
+`src/workmode.js` (new), small hooks in `baggage.js`, `terminalcrowd.js`, `bigairports.js`, `phone.js`, `main.js`, `index.html`.
+
+- **📱 Phone → 💼 Work** starts a shift at the big airport you are in. Your clothes change to the uniform and come back
+  when the shift ends (Phone → Work → End shift). Coins go through `addCoins`; lifetime totals in `localStorage.tcnm_work`.
+- **Baggage handler** (Galveston Island International only, the airport with `baggage.js`): E at the make-up carousel lifts a
+  bag (a real rounded suitcase hangs from your hand, `buildSuitcase`), its tag names GATE A1, A4 or A9; E at the cart under
+  that gate's sign drops it (3🪙, 5🪙 more for a full cart; the wrong cart says so). E beside a tug in the hall puts you in its
+  driver's seat (`boardRide`, the tug's own driver is hidden): 1🪙 for every bag loaded or unloaded, 8🪙 a trip. While you are
+  on a tug (`api.eager`) the tugs take a jet passing through at any Terminal A gate, not only A6–A10, and do not stop for the
+  camera (the "viewer" was the camera, which sits right behind your tug).
+- **Security officer** (any big airport): a desk with two screens on the staff side of the checkpoint's spare lane (z −3),
+  3.6 m from the officer at the belt's far end, with a blocker. A grey tray with a bag rides the belt into the machine; the
+  X-ray picture (drawn on a canvas, also shown on the desk's screen) has 2–4 everyday things and sometimes one that does not
+  fly (water bottle, scissors, hammer, snow globe, spray can, salsa, wrench). E clears (2🪙), R pulls it for a search (6🪙
+  for a real catch). About one in five is a boarding pass and ID instead (wrong name, or the flight already left). 10🪙 for
+  every 10 in a row. E and R are taken before the game's own keys only while you stand at the desk with a tray waiting.
+- **Travellers' own bags:** at check-in a traveller's roller bag goes onto the scale beside the desk (the crowd figure stops
+  drawing it), onto the belt when the agent is done (75 s at most), along the belt to the hood, down into the hall, along that
+  island's high belt into the collector, round the screening machine, down the chute, onto the make-up carousel, and the
+  tugs' carts take them first. At the claim carousels, a traveller taking a bag removes one from that carousel. Before any
+  traveller has checked a bag in (night), the check-in belts run their old few bags.
+- **All baggage-hall suitcases** are now rounded cases with a zip ridge and a handle (the merch ones keep their pictures, on
+  the lid and both sides, no longer mirrored on the back).
+- **Tested** (headless, island airport, scripted): both shifts start, move you to the post and change clothes; lifting, the
+  wrong cart, the right cart and the pay; the tug ride, two full trips with 52🪙 paid and both tugs back in the hall; six X-ray
+  decisions paid right; travellers' bags at the 07:30 rush from scale to belt to hall (24 on the belts at once, all moving);
+  close-up pictures of the desk, the screen, the tray, a bag on a scale, the belts, the carousel, a carried case and the tug at
+  an aeroplane. No page errors.
+- **Not tested:** by hand with a keyboard or touch; the phone's Work tab clicked (its buttons call the same `start`); a bag
+  reaching the make-up carousel and a cart in one run (seen on the belts and in the hall, not followed to the end); security at
+  the other four airports; night.
+- **Known:** the baggage job is only at the island (item 6 of the brief puts the baggage system at the other airports);
+  nobody walks through the spare lane while you screen, the trays are imaginary travellers; the merch cases still show the
+  picture stretched a little round the rounded corners.

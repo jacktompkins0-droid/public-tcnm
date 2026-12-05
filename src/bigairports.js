@@ -604,7 +604,7 @@ export function buildPublicAirports(scene, hubs) {
     }
       };
       wireStores(term.stores); T.stores = term.stores;
-      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); }   // the working baggage system (baggage.js)
+      if (plan.satellite) { T.bags = buildBaggage({ scene, hub, gy, yaw, W, plan, TERM, claims: term.spots.claim }); amenities.push(...T.bags.amenities); term.crowd.onBag = T.bags.passengerBag; }   // the working baggage system (baggage.js); the travellers' own bags go into it
       if (plan.satellite) {
         // ---- Concourse B and the Skyway ----
         const conc = buildConcourse({ X0: CONB.X0, X1: CONB.X1, ZL: CONB.ZL, gates: gatesB, name: 'CONCOURSE B', city: hub.city, seed: 311, stores: STORES, gateBase: gatesA.length });
