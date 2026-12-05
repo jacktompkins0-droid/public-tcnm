@@ -1270,3 +1270,25 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## COTA fan zone row and paddock shops (5 Dec 2026)
+
+- **Built** (`src/cotafans.js`, called once from `cota.js`): a row of four walk-in buildings along the south edge of the
+  fan zone (a 145..285, fronts at n -237, facing in), each a shell (floor slab, walls, glass, canopy, lit fascia) with
+  `shop.js`'s `buildStore` at the back, so they sell through the same cart and checkout as the airports:
+  LEGO STORE · F1 2027 (the eleven 2027 Speed Champions sets 77267–77277 and City sets 60526/60527/60528/60530, with
+  box art drawn by `gfx/f1art.js`; a life-size brick car, build tables), COTA OFFICIAL STORE (a "COTA" tee with each
+  team's car on it, worn as soon as it is paid for: `main.js wearBought`, `SHIRTS['cota:<team>']`), F1 SIM CENTRE
+  (twelve three-screen rigs, leaderboard) and PIT STOP SIM (a garage with a car on its box and eleven crew).
+  In the paddock behind the podium (a 9..44, fronts at n 91, facing the paddock street): HELMET REPLICAS (Pierre Gasly
+  and Isack Hadjar, 1:5, 1:2 and full size, in their 2026 designs) and PADDOCK GELATO (placeholder name: the owner said
+  "Gabico" and we are waiting to hear which brand).
+- **Games** (`src/cotagames.js`): the sim is a lap of COTA at its real length (5,455 m) with braking points worked out
+  from the bends (ideal lap 1:39.5; within 4% wins a trophy); the pit stop sim is a key-per-wheel game (under 3.5 s wins
+  the Golden Wheel Gun). Both draw in a page panel and take the keys while open; Esc leaves.
+- `main.js`: the COTA amenity radius is 700 m (was 320) so the paddock prompts work.
+- **Tested** in the loaded game (headless, Playwright): no page errors; `checkClear()` empty; bought one thing in each
+  new shop through the real E prompts and checkout (all reached the backpack; the tee went on and shows its print);
+  sim lap started and driven, pit stop played through to the result; close-up pictures of every building.
+- **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
+  game takes taps, neither tried on a touch screen).

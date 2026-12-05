@@ -41,7 +41,7 @@ import {
 } from './legostock.js';
 import { buildAirports } from './airports.js';
 import { buildPublicAirports, setShopLabels } from './bigairports.js';
-import { installShopItems, createShopping, SHOP_ITEMS } from './shop.js';
+import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack } from './backpack.js';
 import { shirtPrintTex } from './terminal.js';
 import { buildBigMine } from './mine2.js';
@@ -3849,7 +3849,7 @@ initBackpack({ held: () => heldItemId, give: (id) => giveItem(id, true), drop: d
 const ownsItem = (id) => inventory.includes(id) || backpackHas(id);
 const shopping = createShopping({
   toast, getCoins: () => coins, addCoins, promoOn: () => promoFree, applyPromo,
-  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); wearBought(id); },
   owns: ownsItem,
   trainOwned: (id) => unlocked.has(id) && ROSTER.some((r) => r.id === id && r.locked),   // (a train anyone may already spawn can still be bought: you get its model)
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
@@ -6738,6 +6738,14 @@ const SHIRTS = {
 };
 for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
 SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
+// the COTA store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
+for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 COTA ' + t.name.replace('COTA × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
+function wearBought(id) {
+  const x = SHOP_ITEMS[id]; if (!x || !x.wear || !SHIRTS[x.wear]) return;
+  ownedShirts.add(x.wear); saveSuitcase();
+  if (!look.lightsOut && !look.tKit) { if (!look.print) look.shirtBeforePrint = look.shirt; look.print = x.wear; look.shirt = SHIRTS[x.wear].color; player.applyLook(look); applyShirtPrint(); saveLook(); }
+  setTimeout(() => toast(`👕 You are wearing your new ${x.name}. Change shirts any time in 🧍 Character.`, 6000), 2500);
+}
 const ownedShirts = new Set((() => { try { return JSON.parse(localStorage.getItem('tcnm_shirts') || '[]').filter((id) => SHIRTS[id]); } catch (e) { return []; } })());
 let _printDecal = null;
 function applyShirtPrint() {
@@ -9792,7 +9800,7 @@ function scanInteractions() {
   }
 
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 320 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 700 ? cotaFx.amenities : []), ...xmasFx.amenities]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {

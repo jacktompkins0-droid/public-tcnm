@@ -17,6 +17,7 @@ import { toyJet } from './items.js';
 import { buildF1Car, F1_PAINT } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
+import { cotaTeeTex, legoBoxTex } from './gfx/f1art.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 14) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -86,6 +87,37 @@ const LOOK = {
   },
 };
 
+// the COTA fan zone and paddock shops (cotafans.js): a tee with a picture on its chest, a LEGO box with its box art,
+// a driver's helmet in his own design, ice cream
+const picMat = new Map();
+const picMesh = (tex, w, h, x, y, z) => { if (!picMat.has(tex)) picMat.set(tex, new THREE.MeshLambertMaterial({ map: tex })); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), picMat.get(tex)); m.position.set(x, y, z); return m; };
+Object.assign(LOOK, {
+  tee: (c, a, o = {}) => () => {                                 // a folded tee with its print on the front
+    const g = new THREE.Group(); g.add(LOOK.shirt(c, c)());
+    if (o.print) g.add(picMesh(o.print(), 0.3, 0.1875, 0, 0.25, 0.027));
+    return g;
+  },
+  legoset: (c, a, o = {}) => () => {                             // a LEGO box standing up, its art on the front
+    const w = o.w ?? 0.26, h = o.h ?? 0.16, d = o.d ?? 0.06;
+    const g = new THREE.Group(); g.add(mesh([{ geo: B(w, h, d), color: 0x10203a, y: h / 2 }, { geo: B(w + 0.002, 0.03, d + 0.002), color: 0xd01012, y: h - 0.015 }]));
+    if (o.art) g.add(picMesh(o.art(), w * 0.98, w * 0.98 * 0.625 > h ? h * 0.98 : w * 0.98 * 0.625, 0, h / 2, d / 2 + 0.002));
+    return g;
+  },
+  // a driver's helmet: shell, his stripes over the top, the visor, the chin; o: { k (size), stripes: [colours], band }
+  drhelmet: (c, a, o = {}) => () => {
+    const r = 0.11 * (o.k ?? 1), S = (pS, pL, tS, tL, col, k = 1) => ({ geo: new THREE.SphereGeometry(r * k, 28, 18, pS, pL, tS, tL), color: col, y: r * 1.05, sz: 1.12 });
+    const parts = [S(0, Math.PI * 2, 0, Math.PI * 0.72, c)];
+    const st = o.stripes || [a], wd = 0.11;
+    st.forEach((col, i) => { const p0 = Math.PI / 2 + (i - st.length / 2) * wd; for (const p of [p0, p0 + Math.PI]) parts.push(S(p, wd, 0, Math.PI * 0.6, col, 1.006)); });
+    if (o.band) parts.push(S(0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.1, o.band, 1.008));
+    parts.push(S(Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.17, 0x1a2030, 1.012));      // visor
+    parts.push({ geo: B(0.13 * (o.k ?? 1), 0.035 * (o.k ?? 1), 0.04 * (o.k ?? 1)), color: o.band ?? a, y: r * 0.32, z: r * 0.95 });   // chin
+    parts.push({ geo: CY(r * 1.25, r * 1.25, 0.012, 24), color: 0x17181b, y: 0.006 });                // display stand
+    return mesh(parts);
+  },
+  cone: (c, a = 0xf4e1c1) => () => mesh([{ geo: CY(0.035, 0.004, 0.12, 16), color: 0xc98d4a, y: 0.06 }, { geo: new THREE.SphereGeometry(0.036, 16, 12), color: c, y: 0.13 }, { geo: new THREE.SphereGeometry(0.03, 14, 10), color: a, y: 0.18 }]),
+  cup: (c, a = 0xffffff) => () => mesh([{ geo: CY(0.045, 0.035, 0.06, 18), color: a, y: 0.03 }, { geo: new THREE.SphereGeometry(0.04, 16, 10, 0, Math.PI * 2, 0, HALF), color: c, y: 0.058 }, { geo: B(0.012, 0.07, 0.004), color: 0xff6fb5, x: 0.02, y: 0.09, rz: -0.3 }]),
+});
 // ------------------------------------------------------------------ the stores
 const F1 = [                                                       // the teams: real ones (the owner's choice) and the game's own
   ['Ferrari', 0xdc0000, 0xfff200], ['McLaren', 0xff8000, 0x17181b], ['Mercedes', 0xc8ccd0, 0x00a19b], ['Red Bull', 0x1e2a5a, 0xdb0a40], ['Williams', 0x005aff, 0xffffff],
@@ -264,8 +296,45 @@ export const COTA_STORES = {
 };
 // the autograph tent's signed photos: one per driver, free, only from the tent
 export const COTA_AUTOGRAPHS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({ ...it(`Signed Photo · ${name}`, '🖊️', 0, 'photo', t.c[0], 0xffffff), id: 'cota_signed_' + code.toLowerCase(), sub: `${t.name} · no. ${num}`, store: 'cota_autographs' })));
-export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }];
-const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food];
+export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }, { ...it('COTA Sim Champion Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_sim', store: 'cota_prize' }, { ...it('Golden Wheel Gun', '🔧', 0, 'box', 0xd9b13b, BLK), id: 'cota_prize_wheelgun', store: 'cota_prize' }];
+// ---- the fan zone's own stores (cotafans.js builds them): the COTA store, the LEGO store, and in the paddock the
+// helmet replicas and the ice cream shop. The tees are worn: buying one puts it in your wardrobe (main.js, item.wear).
+const teeOf = (t) => { const dk = light(t.c[0]) ? 0x1d1e22 : (t.c[0] === BLK || t.c[0] === 0x1e2a5a || t.c[0] === 0x00594f ? 0xf4f2ec : 0x1d1e22);
+  const shirt = dk, num = t.drivers[0][2];
+  return { ...it(`COTA × ${t.name} Car Tee`, '👕', 25, 'tee', shirt, shirt, { o: { print: () => cotaTeeTex({ name: t.name, car: t.car, c: t.c, helmet: t.helmet, number: num, shirt }) } }), id: 'cota_tee_' + slug(t.name), wear: 'cota:' + slug(t.name), shirt, sub: `COTA exclusive · ${t.car}` }; };
+function light(c) { return ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 > 150; }
+export const COTA_TEES = TEAMS.map(teeOf);
+// LEGO's 2027 Formula 1 sets (out 1 March 2027): the eleven Speed Champions cars, and the four City sets
+const SPEED = { McLaren: 77269, Ferrari: 77267, 'Red Bull': 77268, Mercedes: 77270, 'Aston Martin': 77271, Williams: 77272, Alpine: 77274, Haas: 77275, 'Racing Bulls': 77273, Audi: 77276, Cadillac: 77277 };
+const SPONSOR = { McLaren: 'McLaren Mastercard', 'Red Bull': 'Oracle Red Bull Racing', Mercedes: 'Mercedes-AMG PETRONAS', 'Aston Martin': 'Aston Martin Aramco', Williams: 'Atlassian Williams', Alpine: 'BWT Alpine', Haas: 'TGR Haas', 'Racing Bulls': 'Visa Cash App RB', Audi: 'Audi Revolut' };
+const legoSet = (num, line, title, t, price, size, extra = {}) => ({ ...it(`LEGO ${line} ${num} · ${title}`, '🧱', price, 'legoset', t.c[0], t.c[1],
+  { o: { ...size, art: () => legoBoxTex({ num, line: line.toUpperCase(), title, base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.drivers ? t.drivers[0][2] : null, age: extra.age }) } }), id: 'cota_lego_' + num, sub: `LEGO ${line} · 2027` });
+const TEAM = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
+const LEGO_SETS = [
+  ...TEAMS.map((t) => legoSet(SPEED[t.name], 'Speed Champions', `${SPONSOR[t.name] || t.name} ${t.car} F1 Race Car`, t, 30, { w: 0.26, h: 0.16, d: 0.06 })),
+  legoSet(60526, 'City', 'F1 Alpine & Cadillac Race Cars', TEAM('Alpine'), 20, { w: 0.26, h: 0.19, d: 0.06 }, { age: '5+' }),
+  legoSet(60527, 'City', 'F1 Pit Wall & Williams & Aston Martin Race Cars', TEAM('Williams'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
+  legoSet(60528, 'City', 'F1 Truck with RB22, VCARB & Haas Race Cars', TEAM('Red Bull'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
+  legoSet(60530, 'City', 'F1 Driver with Mercedes-AMG Race Car', TEAM('Mercedes'), 13, { w: 0.2, h: 0.14, d: 0.05 }, { age: '5+' }),
+];
+// the two drivers' helmets in their 2026 designs: Pierre Gasly's block blue with a French tricolour stripe, Isack
+// Hadjar's yellow with purple and black (a nod to Senna's)
+const GAS = { c: 0x1c4fd8, stripes: [0x0a2a8a, 0xffffff, 0xe0202e], band: 0xffffff }, HAD = { c: 0xf5d000, stripes: [0x111111, 0x6b2fb3, 0x111111], band: 0x6b2fb3 };
+const helm = (who, num, d, k, scale, price) => ({ ...it(`${who} ${scale} Helmet`, '⛑️', price, 'drhelmet', d.c, d.stripes[1], { o: { k, stripes: d.stripes, band: d.band } }), sub: `no. ${num} · 2026 design` });
+export const COTA_FAN_STORES = {
+  official: { id: 'cota_official', name: 'COTA OFFICIAL STORE', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Only sold at the circuit: COTA tees with the cars on them (wear them straight away), caps and things for home.',
+    items: [...COTA_TEES, it('COTA Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('COTA Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('COTA Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
+      it('COTA Turn 1 Mug', '☕', 9, 'mug', BLK, 0xc8102e), it('COTA Track Map Keyring', '🔑', 4, 'can', 0xc8102e, 0xdfe2e6)] },
+  lego: { id: 'cota_lego', name: 'LEGO STORE · F1 2027', col: 0xffd500, fg: '#d01012', clerk: 0xd01012, blurb: 'The new LEGO Formula 1 sets for 2027: all eleven Speed Champions cars and the four City sets.', items: LEGO_SETS },
+  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Gasly (Alpine, no. 10) and Isack Hadjar (Red Bull, no. 6): 1:5, 1:2 and full size.',
+    items: [helm('Pierre Gasly', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Gasly', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Gasly', 10, GAS, 1.55, 'Full-Size Replica', 120),
+      helm('Isack Hadjar', 6, HAD, 0.55, '1:5 Mini', 15), helm('Isack Hadjar', 6, HAD, 0.95, '1:2 Mini', 35), helm('Isack Hadjar', 6, HAD, 1.55, 'Full-Size Replica', 120),
+      it('Gasly 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
+  gelato: { id: 'cota_gelato', name: 'PADDOCK GELATO', col: 0xf7c6d9, fg: '#7a2340', clerk: 0xf7c6d9, blurb: 'Ice cream in the paddock: cones and cups.',
+    items: [it('Vanilla Cone', '🍦', 3, 'cone', 0xf6edd3, 0xf6edd3), it('Chocolate Cone', '🍦', 3, 'cone', 0x5a3420, 0x5a3420), it('Strawberry Cone', '🍦', 3, 'cone', 0xf49ab8, 0xf49ab8), it('Pistachio Cone', '🍦', 4, 'cone', 0xb6cf7e, 0xb6cf7e),
+      it('Papaya Mango Cone', '🍦', 4, 'cone', 0xff9a2e, 0xffc04d), it('Cookies & Cream Cup', '🍨', 4, 'cup', 0xe9e4da), it('Red Cherry Cup', '🍨', 4, 'cup', 0xc8102e), it('Lemon Sorbet Cup', '🍨', 3, 'cup', 0xf5e66a), it('Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x5a3420, 0xf49ab8)] },
+};
+const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COTA_STORES.diecast, COTA_STORES.souvenirs, COTA_STORES.trophies, ...COTA_STORES.food, ...Object.values(COTA_FAN_STORES)];
 const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...COTA_ALL];
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
 export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES].map((x) => [x.id, x]));
