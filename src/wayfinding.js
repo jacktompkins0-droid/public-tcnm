@@ -28,7 +28,7 @@ import { buildF1Car } from './gfx/f1car.js';
 import { buildJetliner, JET_TYPES } from './gfx/airliner.js';
 import { buildRoadCar } from './gfx/roadcar.js';
 import { buildK28, buildK28Tender } from './steamer.js';
-import { snapshot } from './storeplay.js';
+import { snapshot, pictureSlot } from './storeplay.js';
 import { TEAMS, T_RACING } from './cotarace.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -570,7 +570,7 @@ export function buildWayfinding(o) {
   function update(dt, viewer) {
     for (const p of props) p.rotation.z += dt * 0.6;                                 // (a gentle breeze from the air vents)
     if (picWait > 0) picWait -= dt;
-    else if (pic < adJobs.length) {
+    else if (pic < adJobs.length && pictureSlot()) {
       const k = adJobs[pic++];
       try { const m = ADS[k].model(); const shot = snapshot(m, 384, 315, { ...ADS[k].view, fill: 0.9 }); m.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); if (shot) paintAd(k, shot); } catch (e) { /* the painted placeholder stays */ }
     }

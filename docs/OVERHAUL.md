@@ -3092,3 +3092,89 @@ life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps it
 - **Not tested / known:** riding along in the flatbed to the lift by hand; walking every aisle with the real walker (aisles
   behind the small islands in the Toy & Book Room are 1.1 m); the player cannot ride the car lift (it only carries cars);
   the lobby ceiling reads dark olive in the low-quality render.
+### Mission board: missions, daily challenges and goals that pay coins and win special trains (5 Dec 2026)
+
+- **What:** `src/missions.js` (the board), `src/phonemissions.js` (🎯 Missions app on the phone, beside Maps and Trains),
+  `src/missiontrains.js` (7 special trains, in `ROSTER` as `MISSION_ROSTER`, locked until won). Saved in localStorage
+  `tcnm_missionboard` (added to the multiplayer `SOLO_KEYS`, so a shared game never reads or writes it).
+- **Missions (one at a time, from the phone):** 🚆 timetable run (get any train you drive or ride to a station 1 to 6 km
+  away before the clock; on time pays a bonus), 📦 delivery run (a dispatcher freight job from the nearest dispatcher,
+  +20 on delivery), 🏁 race day (top 3 in a kart race at COTA Karting or New Braunfels Speedway: 60 / 40 / 25),
+  🚕 taxi shift (a street car is brought to you; three passengers wave at the kerb ahead on the road you are on; fare by
+  distance, a tip for a quick drop), 📸 photo hunt (three places from the G list; E within 35 m takes the picture, with
+  a white flash), 🕶️ secret agent (a slot: `window.TCNM.agentJob` from the agent thread is read automatically, its
+  `start(level, { travel: true })`, `abort()` and its `tcnm:agent` event; or any job can call `TCNM.missions.registerAgent`).
+  A tall coloured light stands over the target and a banner under the job banner shows the arrow, distance and clock.
+- **Daily challenges:** three a day from 12 (picked by a seed made from the date, so the same all day), paid when done,
+  +50 for all three. **Goals:** eight running totals with three tiers each; one tier of seven of them wins a train
+  (On-Time Limited, Courier Freight, Checkered Flag Special, Yellow Cab Flyer, Shutterbug Steamer, Daily Star, Mission
+  Master). Everything is paid at once (no claim button) with a toast.
+- **Counted from:** `bumpMission('jobs'|'spy')` (now always told to the board, even with no festival on), a new
+  `tickMissionBoard(dt)` in `main.js` (train km while driving, station stops of the train you are with), the work-mode
+  pay, Cybercab fares, flights landing (both old flight paths), both kart venues' `onFinish` (`karting.js` now returns
+  `venue`), the COTA sims (`ctx.note`). Test hooks: `TCNM.missions` (`_test`), `TCNM.nearestAction`.
+- **Tested** (`node dev/test-missions.mjs`, headless, 19 checks, all pass): the app and its sections; the daily three
+  are stable; a timetable run with a real spawned train under your control pays on arrival (the target was moved to the
+  train to save driving 1.6 km); a delivery run hands out and pays a real freight job; race day 2nd place; a taxi shift
+  brings a real car and pays three fares (stops moved to the car, the arrival test is the real one); a photo hunt
+  picked 3 places and E at each took the picture (through the real key handler); goal tiers pay and unlock the Yellow
+  Cab Flyer; all 7 special trains build; the agent slot with a stand-in `agentJob` and with `registerAgent`; no page
+  errors. Pictures looked at: the app, all 7 trains (side by side in a plain scene), the beacon from a car, the waving
+  passenger. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports; nothing solid was added).
+- **After merging main (with the real Secret Agent job):** the test reads its 5 levels (Training Day … The Glitch Vault) on the phone; 19 of 19 pass; overlap check clean.
+- **Not tested:** driving a whole timetable run or taxi fare by hand; the taxi shift outside Austin's roads (it uses the
+  nearest road table, any road); how the passenger looks at the real kerb at night; the agent levels with the agent
+  thread's real code (only a stand-in with the same hooks); a phone screen narrower than 440 px.
+- **Known:** the passenger is a full rig (one more set of draw calls while waiting); a summoned car can appear on grass
+  beside the road (cars.js `spawnCarNear`, unchanged). A timetable run or taxi shift running when the game closes is
+  dropped on the next load (they depend on where the train or car was); races, photo hunts and deliveries carry over.
+
+### More gates, Austin crossings (5 Dec 2026, evening)
+
+- **Ten gates at the four mainland airports** (Austin, San Antonio, Telluride, Aspen; was six, 96 m apart):
+  `gatePlan` in `bigairports.js` now gives eight narrow gates 48 m apart (z -168..168, spans up to 45 m, the same
+  places as Galveston's Terminal A, so everything inside the terminal was already clear of them) and a wide gate at
+  each end (z ±240, where gates 1 and 6 were). Numbered 1 to 10 from the south; the wide two are last in the list so
+  small jets fill the others first. 16 more gates in all (60 with Galveston's 20). Lead-in lines follow the plan.
+  Twenty airliners now start in the air (was fourteen) so the swaps keep coming.
+- **gateops.js:** with gates 48 m apart the lane crossings overlap, and the first test jammed (a departure held two
+  crossings and wanted a third an arrival held, and the other way round). A crossing is now taken together with every
+  crossing the aeroplane will be in at the same time, all or none. The "next one passes in front of our nose" pushback
+  (`yFirst`) is off where gates are under 60 m apart (`A.tight`), since the nose would stand in the next gate's crossing.
+- **Austin:** the three streets that stopped short of the tracks (z 440, 560, 664) now cross both lines: `AUSTIN_GRID.cross`
+  has every street, and two new traffic circuits (`austin-440-560`, `austin-664` in `route.js`) carry cars over them, so
+  roads.js finds six new gated crossings and crossings.js builds them (30 crossings in the game, was 24). The taxi map
+  follows `cross` by itself.
+- **Baggage:** was already at all five airports (PR 50). It works the new gates by itself (it reads `plan.gates`).
+- **Tested** (headless): 20 minutes of day traffic: 59 departures, 55 arrivals, the longest any gate stood empty 59 s
+  (most 53 to 58 s), no overlaps closer than 1 m, nothing stuck, nothing under the ground. 20 minutes standing at Austin
+  and at San Antonio: bag and fuel jobs at the new gates (6, 7, 8, 9). Pictures of three of the new crossings from the
+  street (they match the old ones). `node dev/overlap-check.mjs` after merging main.
+- **Not tested:** night traffic with ten gates; pictures of the fuller aprons from above; the jet bridges and gate
+  lounges at the new gates walked by hand; a ticket trip to one of the new gates; frame rate with the 6 extra airliners.
+- **Known:** at Austin a yellow ring and a diamond sign by the station sit right beside the new z 440 crossing (they were
+  there before, beside the dead end). The gate next to the baggage hall (gate 10) still gets no tug (its lane would run
+  through the hall's mouth), and Galveston's Concourse B still has no ground crew.
+### Speed pass (5 Dec 2026, evening)
+
+Measured headless (software graphics, so compare places, do not read as frame rates) by teleporting to each big area
+and timing 30–40 frames, split by the frame's own breadcrumbs. New dev hook: set `window.__tcnmProf = {}` and each
+part of the frame (the `BB('…')` names in `main.js`, now also `clouds`, `terrain`, `lod`, `groundfx`, `xmas`, `cull`)
+adds its milliseconds there.
+
+- **Found:** the first ~40 frames after starting, and 10 frames on reaching Houston, each drew one picture
+  (`pumpPictures` posters, LEGOLAND box art from 700 m, airport ads): a whole model built, rendered and read back
+  every frame, 1.3–1.5 s a frame on the test machine, the "freezes" on arriving. Airport lower levels
+  (`lowerlevel.js`) were built when near and then drawn from anywhere: 270 draw calls of Galveston's hall seen from COTA.
+- **Fixed:** `storeplay.js` `pictureSlot()`: posters, box art and ads share one slot, one picture every 250 ms at most.
+  LEGO box art only within 250 m of the park. Lower levels hidden beyond 900 m.
+- **Not fixed, next steps:** ground streaming (`updateTerrainStream`) spends its 4–10 ms budget every frame while tiles
+  are queued; terminal detail groups, the airport and Jack subway tunnels and Houston city parts are still drawn from
+  3–5 km (radius > 55 m, so `cull.js` leaves them alone): a whole-group distance hide like `registerFarCar` would
+  cut COTA's ~2,600 drawn meshes a lot. `groundfx` costs ~9 ms a frame in New York. LEGO box-art models are not
+  disposed after their picture. Nothing tested on a real graphics card or by hand.
+- **Tested:** merged with main (multiplayer, music, teamwear), `node dev/overlap-check.mjs` 0 overlaps and 0 page errors;
+  headless loads of Four Seasons, Houston, Galveston, COTA and Telluride with no page errors. The re-measure cannot
+  show the picture fix on this machine (each frame takes over 250 ms here, so the slot is always free); on a real
+  computer it means at most four pictures a second instead of one every frame. Telluride still has one very long
+  first frame on arrival in software graphics (in the render, probably shader compiling): not looked into.
