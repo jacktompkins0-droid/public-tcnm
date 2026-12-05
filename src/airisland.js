@@ -12,6 +12,9 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, addTerrainHole } from './world.js';
 import { PUBLIC_AIRPORTS, SITES, AIR_ISLAND, airIslandDist } from './route.js';
 import { sign } from './terminal.js';
+import { buildMetroCar } from './gfx/metrocar.js';
+import { buildTubeTunnel } from './gfx/tubetunnel.js';
+import { addSurfaces, lightbox, departureBoard, clock, AD_KINDS } from './gfx/stationkit.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -300,63 +303,17 @@ function buildSubway(scene) {
   const YAW = Math.atan2(dx, dz);
   const ga = heightAt(A.x, A.z), gb = heightAt(B.x, B.z);
   const ya = ga + 0.05, yb = gb + 0.05, DEEP = -24;            // rail level at each station, and under the sea
-  const PLAT = 0.6;                                             // the platform stands this far above the rails
+  const PLAT = 1.0;                                             // the platform stands this far above the rails: level with the car's floor
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
   const RAMP0 = 9, RAMP1 = 130;
   const railY = (s) => (s < L / 2 ? ya + (DEEP - ya) * sm(RAMP0, RAMP1, s) : yb + (DEEP - yb) * sm(RAMP0, RAMP1, L - s));
   const P = (s, off = 0) => [A.x + dx * s + nx * off, A.z + dz * s + nz * off];
   const root = new THREE.Group(); root.name = 'airport-subway'; scene.add(root);
 
-  // ---- the tunnel, drawn from the inside: concrete rings under the land, a glass tube with the sea outside under the water ----
-  {
-    const concrete = canvasTex(256, 256, (g, w, h) => {
-      g.fillStyle = '#3b3f44'; g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 80; i++) { g.fillStyle = `rgba(255,255,255,${0.015 + (i % 4) * 0.01})`; g.fillRect((i * 37) % w, (i * 91) % h, 30 + (i * 13) % 40, 2); }
-      g.fillStyle = '#23262a'; g.fillRect(0, 0, w, 10); g.fillStyle = '#5a6068'; g.fillRect(0, 10, w, 3);        // a ring joint every repeat
-      g.fillStyle = '#fff3d0'; g.fillRect(50, 96, 12, 64); g.fillRect(194, 96, 12, 64);                             // a lamp each side
-      g.fillStyle = '#16181b'; g.fillRect(86, 0, 5, h); g.fillRect(95, 0, 3, h); g.fillRect(160, 0, 5, h);          // cables
-      g.fillStyle = '#7fd0f5'; g.fillRect(126, 0, 4, h);                                                            // a light blue line along the crown
-      g.fillStyle = '#c8102e'; g.fillRect(22, 0, 4, h); g.fillRect(230, 0, 4, h);
-    });
-    const sea = canvasTex(512, 1024, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, 0);            // across the tube: floor · wall · crown · wall · floor
-      gr.addColorStop(0, '#062437'); gr.addColorStop(0.22, '#0b4a6e'); gr.addColorStop(0.5, '#3fb4d8'); gr.addColorStop(0.78, '#0b4a6e'); gr.addColorStop(1, '#062437');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-      const rnd = mulberry32(77);
-      for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(190,240,255,${0.05 + rnd() * 0.1})`; g.lineWidth = 3 + rnd() * 10; const x = w * (0.34 + rnd() * 0.32); g.beginPath(); g.moveTo(x, rnd() * h); g.lineTo(x + (rnd() - 0.5) * 120, rnd() * h); g.stroke(); }   // light coming down
-      const fish = (x, y, s, col, d) => { g.fillStyle = col; g.beginPath(); g.ellipse(x, y, 9 * s, 22 * s, 0, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(x, y - d * 18 * s); g.lineTo(x - 10 * s, y - d * 36 * s); g.lineTo(x + 10 * s, y - d * 36 * s); g.fill(); g.fillStyle = '#0a1a24'; g.beginPath(); g.arc(x + 3 * s, y + d * 13 * s, 2 * s, 0, 7); g.fill(); };
-      for (let i = 0; i < 110; i++) { const side = rnd() < 0.5 ? 0.12 + rnd() * 0.26 : 0.62 + rnd() * 0.26; fish(side * w, rnd() * h, 0.22 + rnd() * 0.4, ['#e0a04a', '#c9d2d8', '#d8c85a', '#8fc8e0', '#d07a6a', '#aab4bc'][i % 6], rnd() < 0.5 ? 1 : -1); }
-      for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${0.15 + rnd() * 0.3})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, 1 + rnd() * 3, 0, 7); g.fill(); }   // bubbles
-      for (let i = 0; i < 14; i++) { const x = (i % 2 ? 0.03 : 0.9) * w + rnd() * 30; g.strokeStyle = '#1f6a4a'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, rnd() * h); g.bezierCurveTo(x + 20, 0, x - 20, 0, x + 10, 0); g.stroke(); }
-      g.fillStyle = '#c9d2d8'; for (let y = 0; y < h; y += 128) { g.fillRect(0, y, w, 12); g.fillStyle = '#8a959d'; g.fillRect(0, y + 12, w, 3); g.fillStyle = '#c9d2d8'; }   // steel ribs holding the glass
-      g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h); g.fillRect(w / 2 - 5, 0, 10, h);
-    });
-    concrete.wrapS = concrete.wrapT = THREE.RepeatWrapping; sea.wrapS = sea.wrapT = THREE.RepeatWrapping;
-    // which stretches are under open water (by the sea bed along the line)
-    const R = 3.1, SIDES = 24, STEP = 3, n = Math.floor((L - 16) / STEP);
-    const wet = (s) => { const [x, z] = P(s); return heightAt(x, z) < -2.2 && railY(s) < DEEP + 4; };
-    const runs = []; let cur = null;
-    for (let i = 0; i <= n; i++) { const w = wet(8 + i * STEP); if (!cur || cur.w !== w) { if (cur) cur.i1 = i; cur = { w, i0: i, i1: n }; runs.push(cur); } }
-    for (const run of runs) {
-      const pos = [], uv = [], idx = [];
-      for (let i = run.i0; i <= run.i1; i++) {
-        const s = 8 + i * STEP, [cx, cz] = P(s), cy = railY(s) + 1.75, row = i - run.i0;
-        for (let k = 0; k <= SIDES; k++) { const a = (k / SIDES) * Math.PI * 2 + Math.PI; pos.push(cx + nx * Math.sin(a) * R, cy + Math.cos(a) * R, cz + nz * Math.sin(a) * R); uv.push(k / SIDES, run.w ? s / 30 : i / 2); }
-        if (row) for (let k = 0; k < SIDES; k++) { const a0 = (row - 1) * (SIDES + 1) + k, b0 = row * (SIDES + 1) + k; idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1); }
-      }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: run.w ? sea : concrete, side: THREE.DoubleSide, toneMapped: false })); m.frustumCulled = false; m.userData.noCull = true; root.add(m);
-    }
-    // the track bed and the two rails
-    const fl = [], fi = [];
-    for (let i = 0; i <= n; i++) { const s = 8 + i * STEP, y = railY(s) - 0.04; for (const o of [-2.25, 2.25]) { const [x, z] = P(s, o); fl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; fi.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
-    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(fl, 3)); fg.setIndex(fi);
-    const fm = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ color: 0x17191c, side: THREE.DoubleSide })); fm.frustumCulled = false; fm.userData.noCull = true; root.add(fm);
-    for (const o of [-0.75, 0.75]) { const rl = [], ri = [];
-      for (let i = 0; i <= n + 6; i++) { const s = Math.min(L + 6, -6 + i * STEP), y = railY(Math.max(0, Math.min(L, s))) + 0.02; for (const w of [-0.06, 0.06]) { const [x, z] = P(s, o + w); rl.push(x, y, z); } if (i) { const a0 = (i - 1) * 2; ri.push(a0, a0 + 2, a0 + 1, a0 + 1, a0 + 2, a0 + 3); } }
-      const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rl, 3)); rg.setIndex(ri);
-      const rm = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: 0xb9c0c6, side: THREE.DoubleSide })); rm.frustumCulled = false; rm.userData.noCull = true; root.add(rm); }
-  }
+  // ---- the tunnel (gfx/tubetunnel.js): segment rings, lamps, walkway, real track; a glass tube in the water room under the sea ----
+  const wet = (s) => { const [x, z] = P(s); return heightAt(x, z) < -2.2 && railY(s) < DEEP + 4; };
+  const tunnel = buildTubeTunnel({ P, railY, s0: 8, s1: L - 8, wet, floorAt: (s) => { const [x, z] = P(s); return heightAt(x, z); }, ceilAt: (s) => (s < 52 ? ga + 4.45 : s > L - 52 ? gb + 4.45 : 1e9), R: 3.1, walkSide: -1 });
+  root.add(tunnel.group);
 
   // ---- a station at each end. Built in its own frame: +z along the line into the tunnel, +x across to the platform side ----
   const stations = [];
@@ -366,128 +323,146 @@ function buildSubway(scene) {
     const Wd = (b, a) => [E.x + vx * b + ux * a, E.z + vz * b + uz * a];             // (across, along) -> world
     const g = new THREE.Group(); g.position.set(E.x, 0, E.z); g.rotation.y = RY; root.add(g);
     const S = [], glow = [], glass = [];
+    const surf = { tile: [], terrazzo: [], tactile: [], slats: [], panel: [], concrete: [], granite: [] };
     const box = (w, h, d, color, x, y, z, list = S) => list.push({ geo: BX(w, h, d), color, x, y, z });
-    const wall = (w, d, x, z, h, color = TILE, y0 = gy) => { box(w, h, d, color, x, y0 + h / 2, z); const [wx, wz] = Wd(x, z); addBlocker(wx, wz, RY, w / 2 + 0.05, d / 2 + 0.05, y0 + h); };
-    const HS0 = -8, HS1 = 8, X0 = -2.4, X1 = 7.2, WH = 4.7, cx = (X0 + X1) / 2, cw = X1 - X0, cl = HS1 - HS0;
-    // floor: the track pit at ground level, the platform beside it
-    box(cw + 0.6, 0.5, cl + 0.6, 0x4a4d52, cx, gy - 0.22, 0);
-    box(X1 - 1.62, PLAT + 0.3, cl, 0xbfc2c4, (X1 + 1.62) / 2, fy + (PLAT - 0.3) / 2 + 0.0, 0);
-    box(0.5, 0.02, cl, 0xe8c832, 1.62 + 0.25, PY + 0.011, 0);                                         // the yellow strip at the platform edge
-    for (let z = HS0 + 0.6; z < HS1; z += 0.7) box(2.5, 0.14, 0.24, 0x5a4a3a, 0, fy - 0.1, z);         // ties under the rails in the hall
-    { const [wx, wz] = Wd((X1 + 1.62) / 2, 0); addWalkable(wx, wz, RY, (X1 - 1.62) / 2, cl / 2, PY); }
-    // walls: far side, platform side (with a window band), the back with the way in, the front either side of the tunnel mouth
-    wall(0.4, cl, X0, 0, WH);
-    wall(0.4, cl, X1, 0, 1.5); box(0.4, 1.3, cl, TILE, X1, gy + WH - 0.65, 0);
-    for (let z = HS0; z <= HS1 + 0.01; z += 3.2) box(0.42, WH, 0.3, TILE, X1, gy + WH / 2, z);
-    box(0.06, WH - 2.8, cl, 0xffffff, X1, gy + 1.5 + (WH - 2.8) / 2, 0, glass);
+    const sbox = (kind, w, h, d, x, y, z) => surf[kind].push({ w, h, d, x, y, z });
+    const block = (wx0, wz0, w, d, h, y0) => { const [wx, wz] = Wd(wx0, wz0); addBlocker(wx, wz, RY, w / 2 + 0.05, d / 2 + 0.05, y0 + h); };
+    // a wall: cladding outside, white tiles on its inner face (side: +1 tiles on +x/+z face, -1 on the other)
+    const wall = (w, d, x, z, h, tileFace, y0 = gy) => {
+      sbox('panel', w, h, d, x, y0 + h / 2, z); block(x, z, w, d, h, y0);
+      if (!tileFace) return;
+      const [ax, sgn] = tileFace;
+      if (ax === 'x') sbox('tile', 0.02, h - 0.35, d - 0.02, x + sgn * (w / 2 + 0.011), y0 + 0.35 + (h - 0.35) / 2, z);
+      else sbox('tile', w - 0.02, h - 0.35, 0.02, x, y0 + 0.35 + (h - 0.35) / 2, z + sgn * (d / 2 + 0.011));
+      if (ax === 'x') sbox('granite', 0.03, 0.35, d - 0.02, x + sgn * (w / 2 + 0.015), y0 + 0.175, z);   // skirting
+      else sbox('granite', w - 0.02, 0.35, 0.03, x, y0 + 0.175, z + sgn * (d / 2 + 0.015));
+    };
+    const HS0 = -8, HS1 = 8, X0 = -2.4, X1 = 7.2, WH = 4.7, cx = (X0 + X1) / 2, cw = X1 - X0, cl = HS1 - HS0, EDGE = 1.62;
+    // floor: the track pit (concrete, sleepers, rails) at ground level, the platform beside it
+    sbox('concrete', cw + 0.6, 0.5, cl + 0.6, cx, gy - 0.22, 0);
+    for (let z = HS0 + 0.4; z < HS1; z += 0.65) box(2.4, 0.14, 0.24, 0x8a8781, 0, fy - 0.12, z);
+    for (const o of [-0.7175, 0.7175]) { box(0.072, 0.16, cl + 0.6, 0x8b8f93, o, fy - 0.08, 0); box(0.072, 0.012, cl + 0.6, 0xc9ced2, o, fy + 0.006, 0); }
+    sbox('granite', 0.12, PLAT, cl, EDGE + 0.06, fy + PLAT / 2 - 0.05, 0);                              // the platform's face
+    sbox('terrazzo', X1 - EDGE - 0.9, PLAT, cl, (X1 + EDGE + 0.9) / 2, fy + PLAT / 2, 0);
+    sbox('granite', 0.3, PLAT + 0.002, cl, EDGE + 0.15, fy + PLAT / 2 + 0.001, 0);                       // the coping stone
+    sbox('tactile', 0.6, PLAT + 0.004, cl, EDGE + 0.6, fy + PLAT / 2 + 0.002, 0);                        // the tactile strip
+    { const [wx, wz] = Wd((X1 + EDGE) / 2, 0); addWalkable(wx, wz, RY, (X1 - EDGE) / 2, cl / 2, PY); }
+    // walls: far side (behind the track), the platform side (a window band), the back with the way in, the front round the tunnel mouth
+    wall(0.4, cl, X0, 0, WH, ['x', 1]);
+    sbox('panel', 0.4, 1.5 + PLAT, cl, X1, gy + (1.5 + PLAT) / 2, 0); sbox('tile', 0.02, 1.4, cl - 0.02, X1 - 0.211, PY + 0.7 + 0.05, 0);
+    sbox('panel', 0.4, 1.0, cl, X1, gy + WH - 0.5, 0); sbox('tile', 0.02, 1.0, cl - 0.02, X1 - 0.211, gy + WH - 0.5, 0);
+    for (let z = HS0; z <= HS1 + 0.01; z += 3.2) box(0.24, WH - 1.5 - PLAT - 1.0, 0.16, 0x8f969c, X1, PY + 1.5 + (WH - 1.5 - PLAT - 1.0 - (gy + WH - PY - 2.5)) / 2 + 0.0, z);
+    box(0.06, WH - 2.5 - PLAT, cl, 0xffffff, X1, PY + 1.5 + (WH - 2.5 - PLAT) / 2 - 0.0, 0, glass);
     { const [wx, wz] = Wd(X1, 0); addBlocker(wx, wz, RY, 0.25, cl / 2, gy + WH); }
     const DX0 = 3.0, DX1 = 6.4;                                                                        // the doorway, in the back wall beside the car's bay
-    wall(DX0 - X0, 0.4, (X0 + DX0) / 2, HS0, WH); wall(X1 - DX1, 0.4, (DX1 + X1) / 2, HS0, WH);
-    box(DX1 - DX0, WH - 3.4, 0.4, TILE, (DX0 + DX1) / 2, gy + 3.4 + (WH - 3.4) / 2, HS0);
-    wall(X1 - 2.3, 0.4, (X1 + 2.3) / 2, HS1, WH); box(4.7, WH - 4.35, 0.4, TILE, 0, gy + 4.35 + (WH - 4.35) / 2 - 0.0, HS1);
+    wall(DX0 - X0, 0.4, (X0 + DX0) / 2, HS0, WH, ['z', 1]); wall(X1 - DX1, 0.4, (DX1 + X1) / 2, HS0, WH, ['z', 1]);
+    sbox('panel', DX1 - DX0, WH - 3.6, 0.4, (DX0 + DX1) / 2, gy + 3.6 + (WH - 3.6) / 2, HS0);
+    for (const sx of [DX0, DX1]) box(0.08, 3.6 - PLAT, 0.44, 0x9aa0a6, sx, PY + (3.6 - PLAT - (PY - gy)) / 2 + (PY - gy) / 2, HS0);   // door frame
+    box(DX1 - DX0 + 0.16, 0.08, 0.44, 0x9aa0a6, (DX0 + DX1) / 2, gy + 3.6, HS0);
+    wall(X1 - 2.3, 0.4, (X1 + 2.3) / 2, HS1, WH, ['z', -1]); sbox('panel', 4.7, WH - 4.35, 0.4, 0, gy + 4.35 + (WH - 4.35) / 2, HS1);
     wall(0.3, 0.4, X0 + 0.05, HS1, WH);
-    // the band of green tile and the name tablets
-    for (const [w, d, x, z] of [[0.05, cl, X0 + 0.22, 0], [X1 - 2.3, 0.05, (X1 + 2.3) / 2, HS1 - 0.22]]) box(w, 0.3, d, SUB_GREEN, x, gy + 2.9, z);
-    for (const z of [-4.5, 3.5]) sign(g, end ? 'AIRPORT' : 'HOUSTON', '#1c3f35', '#ffffff', 3.4, 0.62, X0 + 0.23, gy + 2.3, z, Math.PI / 2, { px: 512 });
-    // platform screen: glass along the edge with a gap at each of the car's two doors (you board with E)
-    for (const [z0, z1] of [[HS0, -3.9], [-2.3, 2.3], [3.9, HS1]]) { box(0.08, 2.2, z1 - z0, 0xffffff, 1.62, PY + 1.1, (z0 + z1) / 2, glass); box(0.1, 0.1, z1 - z0, STEELC, 1.62, PY + 2.25, (z0 + z1) / 2); }
-    for (const z of [-3.9, -2.3, 2.3, 3.9]) box(0.12, 2.3, 0.12, STEELC, 1.62, PY + 1.15, z);
-    { const [wx, wz] = Wd(1.62, 0); addBlocker(wx, wz, RY, 0.12, cl / 2, PY + 2.2); }
-    // two steel columns, a bench, the roof, the lit ceiling
-    for (const z of [-3.2, 3.2]) { box(0.26, WH - PLAT - 0.1, 0.26, SUB_GREEN, 4.4, PY + (WH - PLAT - 0.1) / 2, z); const [wx, wz] = Wd(4.4, z); addBlocker(wx, wz, RY, 0.2, 0.2, gy + WH); }
-    box(0.5, 0.08, 3.4, TIMBER, X1 - 0.6, PY + 0.48, 2.5); box(0.08, 0.5, 3.4, TIMBER, X1 - 0.34, PY + 0.8, 2.5); for (const z of [1.1, 2.5, 3.9]) box(0.42, 0.46, 0.08, 0x3d4650, X1 - 0.62, PY + 0.23, z);
-    box(cw + 1.6, 0.3, cl + 1.6, 0xdedcd4, cx, gy + WH + 0.15, 0); for (const sz of [-1, 1]) { box(cw + 1.8, 0.5, 0.5, SUB_GREEN, cx, gy + WH - 0.22, sz * (cl / 2 + 0.65)); box(0.5, 0.5, cl + 1.8, SUB_GREEN, cx + sz * (cw / 2 + 0.65), gy + WH - 0.22, 0); }
-    box(cw - 0.5, 0.05, cl - 0.5, 0xf4f1e6, cx, gy + WH - 0.05, 0, glow);
-    // the hanging sign over the platform, the way in outside: steps, a canopy, two green lamp posts, the sign
-    sign2(g, `AIRPORT SUBWAY  ·  to ${end ? 'Houston' : 'the airport'}`, '#111214', '#ffffff', 5.2, 0.6, 4.4, PY + 2.75, 0, Math.PI / 2, { lit: true, px: 1024 });
-    const steps = 3, sh = (PY - gy) / steps;                                                          // a landing at platform height, two steps down to the ground
+    // the station name: a green band in the tiles with the name on it, twice on the far wall; adverts between
+    const NAME = end ? 'GALVESTON ISLAND INTERNATIONAL' : 'HOUSTON BAY SHORE';
+    box(0.03, 0.42, cl - 0.4, SUB_GREEN, X0 + 0.235, PY + 2.15, 0);
+    for (const z of [-5.2, 5.2]) sign(g, NAME, '#1c3f35', '#ffffff', 4.2, 0.36, X0 + 0.255, PY + 2.15, z, Math.PI / 2, { px: 1024 });
+    lightbox(g, AD_KINDS[(end * 3) % AD_KINDS.length], 1.2, 1.8, X0 + 0.27, PY + 1.05, -1.6, Math.PI / 2);
+    lightbox(g, AD_KINDS[(end * 3 + 1) % AD_KINDS.length], 1.2, 1.8, X0 + 0.27, PY + 1.05, 1.6, Math.PI / 2);
+    lightbox(g, AD_KINDS[(end * 3 + 2) % AD_KINDS.length], 1.2, 1.8, X1 - 0.24, PY + 1.05 + 0.15, -6.0, -Math.PI / 2);
+    // platform screen doors: glass panels in steel frames, a lit sign over each opening (the car's doors are at +-2.55)
+    const GAPS = [[-3.3, -1.8], [1.8, 3.3]], PSD_H = 2.15;
+    for (const [z0, z1] of [[HS0, GAPS[0][0]], [GAPS[0][1], GAPS[1][0]], [GAPS[1][1], HS1]]) {
+      const nPan = Math.max(1, Math.round((z1 - z0) / 1.3)), pw = (z1 - z0) / nPan;
+      for (let k = 0; k < nPan; k++) box(0.03, PSD_H - 0.2, pw - 0.1, 0xffffff, EDGE + 0.04, PY + 0.1 + (PSD_H - 0.2) / 2, z0 + (k + 0.5) * pw, glass);
+      for (let k = 0; k <= nPan; k++) box(0.08, PSD_H, 0.06, 0xb9c0c6, EDGE + 0.04, PY + PSD_H / 2, z0 + k * pw);
+      box(0.1, 0.08, z1 - z0, 0xb9c0c6, EDGE + 0.04, PY + 0.04, (z0 + z1) / 2);
+    }
+    box(0.26, 0.34, cl, 0x2a2f36, EDGE + 0.06, PY + PSD_H + 0.17, 0);                                    // the header along the screen
+    for (const [z0, z1] of GAPS) {
+      sign(g, `▶  ${end ? 'HOUSTON' : 'AIRPORT'}   ·   every few minutes`, '#06080b', '#ffb21e', (z1 - z0) - 0.1, 0.22, EDGE + 0.2, PY + PSD_H + 0.17, (z0 + z1) / 2, Math.PI / 2, { lit: true, px: 512 });
+      box(0.5, 0.006, z1 - z0, 0xffffff, EDGE + 0.45, PY + 0.003, (z0 + z1) / 2, glow);                // a white line on the floor where the doors open
+    }
+    { const [wx, wz] = Wd(EDGE + 0.04, 0); addBlocker(wx, wz, RY, 0.12, cl / 2, PY + 2.2); }
+    // round steel columns, benches, a clock, the departures
+    for (const z of [-4.2, 4.2]) {
+      S.push({ geo: CYL(0.2, 0.2, WH - PLAT - 0.15, 24), color: 0xc4cad0, x: 4.4, y: PY + (WH - PLAT - 0.15) / 2, z });
+      S.push({ geo: CYL(0.26, 0.26, 0.1, 24), color: 0x2a2f36, x: 4.4, y: PY + 0.05, z });
+      S.push({ geo: CYL(0.22, 0.22, 0.24, 24), color: SUB_GREEN, x: 4.4, y: PY + 2.7, z });
+      const [wx, wz] = Wd(4.4, z); addBlocker(wx, wz, RY, 0.24, 0.24, gy + WH);
+    }
+    for (const z of [-0.9]) {                                                                           // a bench: steel legs, timber slats
+      for (const dz2 of [-0.8, 0.8]) box(0.44, 0.42, 0.06, 0x2a2f36, X1 - 0.65, PY + 0.21, z + dz2);
+      for (let k = 0; k < 4; k++) box(0.09, 0.035, 1.9, 0xa9774a, X1 - 0.82 + k * 0.11, PY + 0.44, z);
+      for (let k = 0; k < 3; k++) box(0.03, 0.08, 1.9, 0xa9774a, X1 - 0.38, PY + 0.62 + k * 0.12, z);
+    }
+    clock(g, 0.3, 4.4, PY + 2.75, 0, Math.PI / 2);
+    departureBoard(g, [[end ? 'NOW' : 'NOW', end ? 'HOUSTON' : 'AIRPORT', 'BOARDING'], ['+4 min', end ? 'HOUSTON' : 'AIRPORT', 'ON TIME'], ['+8 min', end ? 'HOUSTON' : 'AIRPORT', 'ON TIME']], 2.4, 4.4, PY + 2.55, -5.6, Math.PI / 2, end ? 'TO HOUSTON  ·  under the sea  ·  45 s' : 'TO THE AIRPORT  ·  under the sea  ·  45 s');
+    // the ceiling: metal slats with three long light lines in them, a dark shadow gap at the walls
+    sbox('panel', cw + 1.6, 0.3, cl + 1.6, cx, gy + WH + 0.15, 0);
+    sbox('slats', cw - 0.2, 0.04, cl - 0.2, cx, gy + WH - 0.03, 0);
+    for (const x of [0, 3.0, 5.6]) box(0.14, 0.02, cl - 0.8, 0xfff8ea, x, gy + WH - 0.06, 0, glow);
+    for (const sz of [-1, 1]) { box(cw + 1.8, 0.5, 0.5, SUB_GREEN, cx, gy + WH - 0.22, sz * (cl / 2 + 0.65)); box(0.5, 0.5, cl + 1.8, SUB_GREEN, cx + sz * (cw / 2 + 0.65), gy + WH - 0.22, 0); }
+    // the way in outside: steps up to the platform, a glass canopy on steel posts, two lamps, the sign
+    const steps = 5, sh = (PY - gy) / steps;
     for (let k = 0; k < steps; k++) {
-      const top = PY - k * sh, z = HS0 - 0.45 - k * 0.45;
-      box(DX1 - DX0 + 1.2, top - gy + 0.2, 0.45, 0xb9b6ae, (DX0 + DX1) / 2, (top + gy - 0.2) / 2, z);
-      const [wx, wz] = Wd((DX0 + DX1) / 2, z); addWalkable(wx, wz, RY, (DX1 - DX0) / 2 + 0.6, 0.23, top);
+      const top = PY - k * sh, z = HS0 - 0.4 - k * 0.32;
+      sbox('granite', DX1 - DX0 + 1.2, top - gy + 0.2, 0.32, (DX0 + DX1) / 2, (top + gy - 0.2) / 2, z);
+      box(DX1 - DX0 + 1.2, 0.006, 0.05, 0xe4b51c, (DX0 + DX1) / 2, top + 0.003, z + 0.135, glow);
+      const [wx, wz] = Wd((DX0 + DX1) / 2, z); addWalkable(wx, wz, RY, (DX1 - DX0) / 2 + 0.6, 0.17, top);
     }
+    for (const sx of [DX0 - 0.55, DX1 + 0.55]) { S.push({ geo: CYL(0.025, 0.025, 1.7, 10), color: 0xc4cad0, x: sx, y: PY - 0.1, z: HS0 - 1.0, rx: 0.52 }); }    // handrails down the steps
     { const [wx, wz] = Wd((DX0 + DX1) / 2, HS0); addWalkable(wx, wz, RY, (DX1 - DX0) / 2, 0.25, PY); }
-    box(DX1 - DX0 + 2.4, 0.16, 3.0, SUB_GREEN, (DX0 + DX1) / 2, gy + 3.55, HS0 - 1.5);
-    for (const sx of [DX0 - 0.9, DX1 + 0.9]) {
-      box(0.16, 3.55, 0.16, SUB_GREEN, sx, gy + 1.78, HS0 - 2.8);
-      S.push({ geo: CYL(0.07, 0.09, 3.1, 8), color: SUB_GREEN, x: sx + (sx < 4 ? -1.1 : 1.1), y: gy + 1.55, z: HS0 - 3.3 });
-      glow.push({ geo: new THREE.SphereGeometry(0.3, 12, 9), color: 0x7be09a, x: sx + (sx < 4 ? -1.1 : 1.1), y: gy + 3.3, z: HS0 - 3.3 });
+    box(DX1 - DX0 + 2.6, 0.04, 3.4, 0xffffff, (DX0 + DX1) / 2, gy + 3.6, HS0 - 1.7, glass);
+    for (const sx of [-1, 1]) box(0.08, 0.14, 3.4, 0x8f969c, (DX0 + DX1) / 2 + sx * (DX1 - DX0 + 2.6) / 2, gy + 3.62, HS0 - 1.7);
+    for (let k = 0; k <= 4; k++) box(DX1 - DX0 + 2.6, 0.1, 0.06, 0x8f969c, (DX0 + DX1) / 2, gy + 3.66, HS0 - 0.05 - k * 0.83);
+    for (const sx of [DX0 - 1.1, DX1 + 1.1]) {
+      S.push({ geo: CYL(0.06, 0.06, 3.6, 16), color: 0x8f969c, x: sx, y: gy + 1.8, z: HS0 - 3.3 });
+      const [wx, wz] = Wd(sx, HS0 - 3.3); addBlocker(wx, wz, RY, 0.1, 0.1, gy + 3.6);
     }
-    sign(g, 'SUBWAY', '#111214', '#ffffff', 5.6, 1.15, (DX0 + DX1) / 2, gy + 4.25, HS0 - 0.23, Math.PI, { lit: true, sub: end ? 'to Houston · under the sea · 45 seconds' : 'to Galveston Island International Airport · 45 seconds' });
-    sign(g, end ? 'AIRPORT SUBWAY to HOUSTON' : 'AIRPORT SUBWAY', '#111214', '#ffffff', 5.0, 0.55, (DX0 + DX1) / 2, gy + 3.2, HS0 - 3.02, Math.PI, { lit: true, px: 1024 });
+    for (const sx of [DX0 - 2.0, DX1 + 2.0]) {                                                         // the green globe lamps on posts
+      S.push({ geo: CYL(0.06, 0.08, 3.1, 16), color: SUB_GREEN, x: sx, y: gy + 1.55, z: HS0 - 3.3 });
+      glow.push({ geo: new THREE.SphereGeometry(0.26, 20, 14), color: 0x7be09a, x: sx, y: gy + 3.3, z: HS0 - 3.3 });
+      const [wx, wz] = Wd(sx, HS0 - 3.3); addBlocker(wx, wz, RY, 0.1, 0.1, gy + 3.2);
+    }
+    sign(g, 'SUBWAY', '#111214', '#ffffff', 5.6, 1.0, (DX0 + DX1) / 2, gy + 4.25, HS0 - 0.23, Math.PI, { lit: true, sub: end ? 'to Houston · under the sea · 45 seconds' : 'to Galveston Island International Airport · 45 seconds' });
+    sign(g, end ? 'AIRPORT SUBWAY to HOUSTON' : 'AIRPORT SUBWAY to the AIRPORT', '#16324f', '#ffffff', 4.4, 0.4, (DX0 + DX1) / 2, gy + 3.35, HS0 - 3.35, Math.PI, { lit: true, px: 1024 });
     // the ramp house: the long low building over the part of the tunnel that is not yet under the ground
     { const R0 = HS1 + 0.2, R1 = 50, rm = (R0 + R1) / 2, rl = R1 - R0;
-      box(7.6, 4.4, rl, 0xd6d3ca, 0, gy + 2.2, rm); box(8.0, 0.3, rl + 0.4, 0xdedcd4, 0, gy + 4.55, rm); box(7.7, 0.5, rl + 0.1, SUB_GREEN, 0, gy + 3.7, rm);
+      sbox('panel', 7.6, 4.4, rl, 0, gy + 2.2, rm); sbox('panel', 8.0, 0.3, rl + 0.4, 0, gy + 4.55, rm); box(7.7, 0.5, rl + 0.1, SUB_GREEN, 0, gy + 3.7, rm);
       for (let z = R0 + 3; z < R1; z += 6) for (const sx of [-3.82, 3.82]) box(0.1, 1.0, 2.4, 0x26303a, sx, gy + 2.5, z);
       const [wx, wz] = Wd(0, rm); addBlocker(wx, wz, RY, 3.9, rl / 2, gy + 4.4);
-      const [hx, hz] = Wd(0, rm + 2); addTerrainHole(hx, fy - 2, hz, RY, 3.6, 7, rl / 2 - 1.5); }
+      const [hx, hz] = Wd(0, rm + 2); addTerrainHole(hx, fy - 2, hz, RY, 3.6, 7, rl / 2 - 1.5);
+    }
+    addSurfaces(g, surf);
     g.add(mesh(S)); g.add(new THREE.Mesh(mergeParts(glow), GLOW_MAT));
     const gm = new THREE.Mesh(mergeParts(glass), GLASS_MAT); gm.renderOrder = 2; gm.userData.noAO = true; g.add(gm);
     const [bx, bz] = Wd(3.6, end ? 1.2 : -1.2), [sx2, sz2] = Wd(3.4, 0), [ox, oz] = Wd((DX0 + DX1) / 2, HS0 - 3.2);
     stations.push({ name: E.name, other: other.name, board: { x: bx, z: bz - 2, y: PY }, spot: { x: sx2, z: sz2, y: PY }, door: { x: ox, z: oz }, y: PY, g });
   }
 
-  // ---- the car: stainless steel, a light blue band and a red line, a cab window at each end ----
-  const car = new THREE.Group(); car.rotation.order = 'YXZ';
-  {
-    const CL = 11.2, HWd = 1.45, F = 0.55, TOP = 3.35, hull = [], inside = [], glow = [], glass = [];
-    const b = (w, h, d, color, x, y, z, list = hull) => list.push({ geo: BX(w, h, d), color, x, y, z });
-    b(2.9, 0.16, CL, 0x5b6269, 0, F - 0.08, 0);                                                         // floor plate
-    for (const sx of [-1, 1]) {
-      b(0.08, 0.95, CL, 0xc9ced3, sx * HWd, F + 0.47, 0); b(0.08, 0.55, CL, 0xc9ced3, sx * HWd, TOP - 0.52, 0);          // side: below and above the windows
-      for (let k = 0; k < 5; k++) b(0.1, 0.03, CL, 0xa9b0b6, sx * (HWd + 0.01), F + 0.12 + k * 0.16, 0);           // corrugations
-      b(0.1, 0.2, CL, LBLUE, sx * (HWd + 0.012), F + 0.93, 0); b(0.1, 0.05, CL, RED, sx * (HWd + 0.014), F + 0.76, 0);
-      for (const z of [-5.5, -3.9, -2.3, -0.75, 0.75, 2.3, 3.9, 5.5]) b(0.09, 1.3, 0.3, 0xc9ced3, sx * HWd, F + 1.6, z);  // window posts and door edges
-      b(0.04, 1.3, CL - 0.3, 0x1a2630, sx * (HWd - 0.01), F + 1.6, 0, glass);
-      for (const z of [-3.1, 3.1]) b(0.1, 0.95, 1.5, 0xb4bbc1, sx * (HWd + 0.012), F + 0.48, z);                     // the doors' lower panels
-    }
-    { const roof = new THREE.CylinderGeometry(HWd + 0.04, HWd + 0.04, CL, 20, 1, false, -Math.PI / 2, Math.PI); roof.rotateX(Math.PI / 2); roof.scale(1, 0.26, 1);
-      hull.push({ geo: roof, color: 0xb9c0c6, y: TOP - 0.25 }); }
-    for (const z of [-3.2, 3.2]) b(1.5, 0.22, 2.2, 0x9aa1a8, 0, TOP + 0.16, z);
-    for (const s of [-1, 1]) {                                                                           // the ends: a black mask, the cab window, lights
-      b(2.9, 0.95, 0.08, 0x1a1c1f, 0, F + 0.47, s * CL / 2); b(2.9, 0.5, 0.08, 0x1a1c1f, 0, TOP - 0.5, s * CL / 2);
-      for (const sx of [-1, 1]) b(0.32, 1.4, 0.08, 0x1a1c1f, sx * 1.3, F + 1.6, s * CL / 2);
-      for (const sx of [-1, 1]) { b(0.3, 0.16, 0.05, 0xfff6d8, sx * 0.95, F + 0.42, s * (CL / 2 + 0.05), glow); b(0.16, 0.12, 0.05, 0xff2a1a, sx * 1.25, F + 0.72, s * (CL / 2 + 0.05), glow); }
-      b(0.5, 0.36, 0.05, LBLUE, -0.9, TOP - 0.5, s * (CL / 2 + 0.05), glow);
-      b(2.6, 0.2, 0.5, 0x2a2d31, 0, F - 0.25, s * (CL / 2 + 0.15));                                      // coupler beam
-    }
-    // running gear
-    for (const z of [-3.6, 3.6]) { b(2.0, 0.3, 2.6, 0x26292d, 0, 0.3, z); for (const dz2 of [-0.9, 0.9]) for (const sx of [-1, 1]) { const w = CYL(0.36, 0.36, 0.14, 16); w.rotateZ(Math.PI / 2); hull.push({ geo: w, color: 0x3a3e43, x: sx * 0.75, y: 0.36, z: z + dz2 }); } }
-    b(2.2, 0.35, 3.2, 0x2f3338, 0, 0.32, 0);
-    // inside: floor, long benches, poles, a lit ceiling
-    b(2.76, 0.03, CL - 0.2, 0x3a3d42, 0, F + 0.02, 0, inside);
-    for (const sx of [-1, 1]) for (const [z0, z1] of [[-5.3, -3.95], [-2.25, 2.25], [3.95, 5.3]]) {
-      if (z1 > 4 && sx > 0) continue;                                                                    // (no bench by the front window: that is where you sit and look out)
-      b(0.5, 0.1, z1 - z0, 0xe98b2a, sx * 1.13, F + 0.46, (z0 + z1) / 2, inside); b(0.1, 0.45, z1 - z0, 0xf0b23a, sx * 1.36, F + 0.72, (z0 + z1) / 2, inside);
-    }
-    for (const z of [-3.1, -0.75, 0.75, 3.1]) inside.push({ geo: CYL(0.025, 0.025, 2.3, 8), color: 0xd9dde0, x: 0, y: F + 1.2, z });
-    b(2.6, 0.04, CL - 0.3, 0xdfe2e4, 0, TOP - 0.3, 0, inside);
-    car.add(mesh(hull)); car.add(new THREE.Mesh(mergeParts(inside), GLOW_MAT)); car.add(new THREE.Mesh(mergeParts(glow), GLOW_MAT));
-    const lamp = new THREE.Mesh(BX(0.5, 0.03, CL - 1.4), new THREE.MeshBasicMaterial({ color: 0xfff8e6, toneMapped: false })); lamp.position.y = TOP - 0.34; car.add(lamp);
-    const gm = new THREE.Mesh(mergeParts(glass), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.55 })); gm.renderOrder = 2; car.add(gm);
-    for (const s of [-1, 1]) sign(car, 'A', '#7fd0f5', '#10202c', 0.42, 0.3, -0.9, TOP - 0.5, s * (CL / 2 + 0.08), s > 0 ? 0 : Math.PI, { lit: true, px: 128 });
-    for (const sx of [-1, 1]) sign(car, 'AIRPORT SUBWAY', '#c9ced3', '#16324f', 2.2, 0.2, sx * (HWd + 0.03), TOP - 0.52, 0, sx * Math.PI / 2, { px: 512 });
-    car.traverse((o) => { if (o.isMesh) { o.userData.noCull = true; o.__noCull = true; o.frustumCulled = false; } });
-  }
+  // ---- the car (gfx/metrocar.js): a driverless people-mover with a glass nose at each end ----
+  const metro = buildMetroCar({ name: 'AIRPORT SUBWAY', number: 'GI 01', dest: ['AIRPORT ✈', 'HOUSTON'], note: '🌊 under the sea · 45 seconds' });
+  const car = metro.group; car.rotation.order = 'YXZ';
+  car.traverse((o) => { if (o.isMesh) { o.userData.noCull = true; o.__noCull = true; o.frustumCulled = false; } });
   scene.add(car);
 
   // ---- running it ----
   const VMAX = 32, ACC = 4.5;
   let s = 0, v = 0, goal = 0, state = 'idle', facing = 1, wait = 0;
-  const ride = { name: 'Airport Subway', emoji: '🚇', board: stations[0].board, mounts: [car], seat: { x: 0.9, y: 0.6, z: 3.6 }, camDist: 4, eye: new THREE.Vector3(0.75, 2.15, 4.35), justArrived: false };
+  const ride = { name: 'Airport Subway', emoji: '🚇', board: stations[0].board, mounts: [car], seat: metro.seat, camDist: 4, eye: metro.eye, justArrived: false };
   function place() {
     const [x, z] = P(s), y = railY(s), y2 = railY(Math.min(L, s + 0.5)) - railY(Math.max(0, s - 0.5));
     car.position.set(x, y, z); car.rotation.y = facing > 0 ? YAW : YAW + Math.PI; car.rotation.x = -Math.atan2(y2, 1) * facing;
   }
   place();
   const api = {
-    root, car, ride, stations, length: L, railY,
+    root, car, ride, stations, length: L, railY, tunnel,
     get at() { return state === 'idle' ? (s < L / 2 ? 0 : 1) : -1; },
     get moving() { return state !== 'idle'; },
     get s() { return s; },
     eta() { return state === 'idle' ? 0 : Math.ceil(wait + Math.abs(goal - s) / (VMAX * 0.8) + 3); },
     go(toEnd, delay = 1.5) { if (state !== 'idle') return false; const gl = toEnd ? L : 0; if (Math.abs(gl - s) < 1) return false; goal = gl; facing = gl > s ? 1 : -1; wait = delay; state = 'wait'; ride.justArrived = false; place(); return true; },
-    update(dt) {
+    update(dt, viewer) {
+      tunnel.update(dt, viewer);
       if (state === 'wait') { wait -= dt; if (wait <= 0) state = 'run'; return; }
       if (state !== 'run') return;
       const left = Math.abs(goal - s), want = Math.min(VMAX, Math.sqrt(2 * ACC * 0.8 * left) + 0.25);
@@ -640,7 +615,7 @@ export function buildAirIsland(scene) {
     let waitingAt = -1;
     if (viewer) FERRY_PIERS.forEach((P, k) => { if (Math.hypot(viewer.x - P.x, viewer.z - P.z1) < 26) waitingAt = k; });
     ferry.update(dt, waitingAt, riding === ferry.ride);
-    subway.update(dt);
+    subway.update(dt, viewer);
   }
   return { amenities, rides, update, ferry, subway, piers, plaza };
 }
