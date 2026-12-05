@@ -2365,6 +2365,70 @@ app", then "directions in game" (about the Four Seasons).
 - **Known:** the "in N min" on the main-line rows is real minutes while the time beside it is railway time (the same as
   the S board); arrows lie on the straight way, so they can point through a building.
 
+
+## COTA paddock: fenced with a pass gate, walk-in motorhomes with strategy rooms, Paddock Club over the garages, demos (5 Dec 2026)
+
+The owner's brief, items 1 to 4 (items 5 and 6, the trackside poster shops and the trading card stores, are another
+branch). All in the new `src/cotapaddock.js` (plus `src/gfx/flyingcar.js`), built in cotalayout's `at(a, n)` so it moves
+with the circuit. The paddock is now a -492..86, n 42..196.
+
+- **Fence and gate:** 2.6 m panels on posts every 3 m with a black PADDOCK · PASS HOLDERS ONLY scrim, solid all round
+  (the garages' back wall and the pit lane fence close the track side). The only way in is the PADDOCK ENTRANCE at the
+  foot of the main red footbridge (a 86, n 64..90): a canopy, three way-in glass speed gates with readers, one way-out
+  lane, a security booth and a pass office (both solid), two guards in dark suits, and a board outside saying how to get a
+  pass. E at a reader: with a PADDOCK PASS (item `fs_paddock_pass`, ordered on the phone and picked up at the Four Seasons:
+  the hotel branch owns it) or BONO the reader goes green and the flaps swing open for 4.5 s; without one it goes red and
+  the guard says no. Anyone found inside without a pass (a teleport, a glitch) is walked back out to the gate
+  (`paddock.guard`, run by main.js in walk mode). The gate's lane blocker is lifted by setting its `topY`: `addBlocker`
+  in world.js now returns the blocker it made (nothing else changed there).
+- **Motorhomes:** the eleven solid blocks are now walk-in buildings on the same spots (cotafans.js's `site`/`shell`, now
+  exported): a glass front in the team colours with the closed upper storey above, hospitality inside (bar, round
+  tables, guests, a host, a trophy cabinet, a TV with the live broadcast), and through the door marked STRATEGY ROOM ·
+  TEAM ONLY the strategy room: a video wall with the broadcast, the team's own strategy page either side and on 16
+  desk screens (both cars' positions, gaps, tyres, plan as stints over the race, pit window), seven strategists at two
+  rows of desks. E there: what the strategists think. The broadcast (TCNM SPORTS · LIVE: timing tower, every car on a map
+  of the lap, session, latest news) is one canvas drawn once a second from the race and shared by every TV here; the
+  strategy page is redrawn only for the nearest motorhome. People are terminal.js's merged low-poly people.
+- **Paddock Club over the garages:** a glass lift on the paddock street (a -240) takes pass holders up to the garages'
+  upper floor, a -300..-180: carpet, a ceiling with light strips, end walls, a glass balustrade under the garages' glass,
+  13 couches in two rows facing the pit lane and the start line, coffee tables, guests, a bar, six TVs with the broadcast.
+  E on a couch sits you down to watch (a seat ride like the grandstands').
+- **Demonstrations:** the TCNM PADDOCK EXPRESS (the high-speed builder in black and red, 4 cars, 56 m) on its own 72 m of
+  track with buffer stops and a platform: walk up to it and it unlocks (`unlockZones`, id `paddockexpress`, a new locked
+  entry in ROSTER). The ROBOTAXI (PR #63's Cybercab, `ROADCAR_TYPES.cybercab`) on a slow turntable; the FLYING CAR (new shared builder `buildFlyingCar`: lathed
+  cabin, bubble canopy, four ducted fans whose rotors turn slowly, V tail, skids, nav lights) on a plinth; a show car on a
+  turntable. Display only, each with E for a few true words.
+- **Stores and rooms:** PADDOCK EXCLUSIVES (crew shirts and caps), TYRE & WING SHOP (mini tyres in all five compounds,
+  1:4 front wings; new shop looks `tyre` and `fwing`), TCNM PADDOCK TRAIN SHOP (the Paddock Express as models), the VIP
+  SUITE (couches, a TV, a drinks bar), the DRIVER PREP ROOM (bike, physio bed, cool-down tub, race suit, and a 24-button
+  reaction wall: five lights, average under 450 ms wins the Reaction Wall Medal once). The MAKER GARAGE: four double
+  containers, each a room with its own effect: SMOKE ROOM (a smoke machine, stage smoke rolls out), LIGHT TUNNEL (colour
+  strips and the five start lights), SPARK SHOP (four E presses build a front wing, sparks from the grinder; you get a
+  Paddock-Built Mini Front Wing once), WIND TUNNEL (a half-size car with smoke lines climbing over it, E for full speed).
+- **More:** the helmet wall (all 22 drivers), a trophy photo spot (Paddock Trophy Photo, once), a pit board wall, tyre
+  stacks to sit on, eight team trucks by the back fence, a media pen, tyre trolleys along the garages' back wall, a
+  scooter by every motorhome, planters, benches, lamps, and a little lawn park at the east end.
+- **Ground:** cotalayout.js gained `PADDOCK_FLAT` (a -505..100, n 100..205, 45 m feather), so the level pad reaches the
+  new fence. The COTA amenity radius in main.js went from 700 to 1000 m so the west end's E prompts work (the poster
+  branch makes the same change).
+- **Tested** (headless Chromium, swiftshader): no page errors; `node dev/overlap-check.mjs` clean (one store wall touched
+  a shell wall: the paddock's stores are now 0.3 m narrower inside); `cotaFx.checkClear()` 0. Gate: without a pass the
+  reader refuses and a walk through the lane stops at the flaps (a 86.7); walking round the booth, the pass office and
+  into the north, west and east fences all stop at them; with the lane open you walk through; teleported inside without
+  a pass you are put back outside the gate. Lounge: the lift lands you on the floor (24.33), walking to the glass stops
+  at the balustrade. Paddock Express: built from ROSTER (4 cars, 56 m), and walking up to it put it in `tcnm_unlocks`.
+  `paddock.update` costs 0.11 ms a frame when near. Pictures looked at: the gate from outside, overviews, a motorhome
+  from the street, hospitality, the strategy room with the broadcast, the lounge, the demos, the train, the maker
+  garage, the stores, the prep room, the VIP suite, the helmet wall, the park.
+- **Not tested:** by hand at 60 fps or on a phone; night; every E prompt pressed in the game by a person (the gate, lift,
+  strategy, unlock were driven from scripts; the couch seat, smoke, lights, spark, wind tunnel, reaction wall, trophy,
+  pit board prompts were only seen to be listed); buying in the new stores (they use the same `storeAtBack` as the fan
+  zone's); the Cybercab on the robotaxi stage at full speed by hand.
+- **Known / to do:** the gate asks `hasPaddockPass` in the Four Seasons' `paddockpass.js` (merged into this branch from
+  main): the COTA Paddock Pass from the phone's Orders app, collected at the mail room, or BONO. The broadcast is a timing graphic
+  and a map, not a camera picture. The paddock's paving is plain; the space a -112..-40, n 128..172 is left for the
+  life-size car showroom branch. `src/preload.js` was not regenerated for the two new files (a stale list breaks nothing).
+
 ## Display rooms at Jack's homes: everything bought goes on show (5 Dec 2026)
 
 - **What it does:** at each of Jack's homes there is a small stand (white with a red top and a light blue light in the

@@ -56,6 +56,8 @@ import { buildGlassMansions } from './glassmansions.js';
 import { buildRealCrossings } from './crossings.js';
 import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from './military.js';
 import { buildScuderia } from './scuderia.js';
+import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
+import { PADDOCK_EXPRESS } from './cotapaddock.js';
 import { buildDriveIn } from './drivein.js';
 import { buildMovieSet } from './movieset.js';
 import { buildVegas, buildVegasLoco, buildVegasCoach } from './vegas.js';
@@ -2638,6 +2640,11 @@ const ROSTER = [
     id: 'scuderia', name: 'Scuderia Switcher', desc: 'The red and white team engine — earn it at the COTA fan zone', color: '#b8121c', locked: true,
     make: () => [buildScuderiaSwitcher(), buildF1Carrier(0), buildF1Carrier(1), buildBoxcar(0xb8121c), buildCaboose(0xb8121c)],
     opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 20 }, cruise: 16,
+  },
+  {
+    id: 'paddockexpress', name: 'Paddock Express', desc: 'The TCNM demonstration train in its racing black and red — earn it in the COTA paddock', color: '#e10600', locked: true,
+    make: () => [buildSpeedLead(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedTail(PADDOCK_EXPRESS)],
+    opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
   },
   {
     id: 'crusher', name: 'Texas Crusher', desc: 'Monster trucks to the arena!', color: '#e8431f',
@@ -11570,6 +11577,11 @@ function frame() {
   {
     const nearCota = nearSpot(cotaFx.center.x, cotaFx.center.z, 2800 * 2800);
     cotaFx.update(dt, nearCota);
+    if (cotaFx.paddock) {                                          // the paddock: its gate, TVs and effects, and security for anyone inside without a pass
+      player.worldPos(_pw);
+      cotaFx.paddock.update(dt, nearCota, _pw.x, _pw.z);
+      if (nearCota && mode === 'walk') cotaFx.paddock.guard(_pw, ownsItem, { toast, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } });
+    }
     cotaBoard(nearSpot(cotaFx.center.x, cotaFx.center.z, 1900 * 1900));
   }
   BB('hadley');
