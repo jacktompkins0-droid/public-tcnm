@@ -24,6 +24,44 @@ export const SCHEDULE = [
   { day: 3, session: 'race', name: 'Grand Prix', from: 8.5, to: 20 },     // cars to the grid 8:30, lights out about 9:00,
   //                                                                         15 laps (about 150 km), chequered flag about 6 PM
 ];
+// The support series (cotaseries.js, cotasupport.js) race between the F1 sessions and all night. Every one starts after
+// the F1 cars are back in their garages and ends with its cars back in their own garages (the support paddock off the
+// back straight) before the next F1 session: at `to` anything still out is put away. Hours run on past 30 for the
+// Le Mans race, which starts on Saturday evening and ends on Sunday morning (the owner's choice, 5 Dec 2026: the
+// chequered flag about 7:50 AM, every car in by 8:20, ten minutes before the F1 cars go to the grid). Sunday night
+// is the GT3 night race (also the owner's choice). flag: when a race's leader is shown the chequered flag.
+// A lap is about half a game hour, so every session leaves a lap for the cars to get out and back in.
+export const SUPPORT_SCHEDULE = [
+  { day: 1, series: 'f3', session: 'practice', name: 'F3 Practice', from: 6.5, to: 9.6 },
+  { day: 1, series: 'f2', session: 'practice', name: 'F2 Practice', from: 12.5, to: 13.95 },
+  { day: 1, series: 'f2', session: 'quali', name: 'F2 Qualifying', from: 16.67, to: 18.15 },
+  { day: 1, series: 'gt3', session: 'practice', name: 'GT3 Practice', from: 18.2, to: 19.95 },
+  { day: 1, series: 'lemans', session: 'practice', name: 'Le Mans Practice', from: 20, to: 23.5 },
+  { day: 1, series: 'lemans', session: 'quali', name: 'Le Mans Hyperpole', from: 23.67, to: 25.4 },
+  { day: 1, series: 'lemans', session: 'practice', name: 'Le Mans Night Practice', from: 25.5, to: 29.75 },
+  { day: 2, series: 'f3', session: 'quali', name: 'F3 Qualifying', from: 6.25, to: 7.75 },
+  { day: 2, series: 'gt3', session: 'quali', name: 'GT3 Qualifying', from: 7.85, to: 9.6 },
+  { day: 2, series: 'lemans', session: 'practice', name: 'Le Mans Warm-Up', from: 12.5, to: 13.95 },
+  { day: 2, series: 'f3', session: 'race', name: 'F3 Sprint Race', from: 16.6, to: 19.1, flag: 18.3 },
+  { day: 2, series: 'lemans', session: 'race', name: 'Le Mans Night Race', from: 19.25, to: 32.33, flag: 31.78 },
+  { day: 3, series: 'f2', session: 'race', name: 'F2 Feature Race', from: 19.0, to: 22.0, flag: 21.2 },
+  { day: 3, series: 'gt3', session: 'race', name: 'GT3 Night Race', from: 22.15, to: 26.5, flag: 25.6 },
+  { day: 3, series: 'f3', session: 'race', name: 'F3 Feature Race', from: 26.65, to: 29.8, flag: 28.9 },
+];
+// the support session on at (day, hour), and the one before it that may run on past midnight (to > 30): at day d,
+// hour h is also hour h + 24 of day d - 1
+export function supportAt(day, hour) {
+  const prev = ((day + 1) % 3) + 1;
+  return SUPPORT_SCHEDULE.find((e) => (e.day === day && hour >= e.from && hour < e.to) || (e.day === prev && e.to > 30 && hour + 24 >= e.from && hour + 24 < e.to)) || null;
+}
+export function nextSupport(day, hour) {
+  for (let k = 0; k < 4; k++) {
+    const d = ((day - 1 + k) % 3) + 1;
+    const e = SUPPORT_SCHEDULE.filter((s) => s.day === d && (k > 0 || s.from > hour)).sort((a, b) => a.from - b.from)[0];
+    if (e) return { ...e, inDays: k };
+  }
+  return null;
+}
 // the drivers: at the hotel (breakfast 6:30 to 7:30), driven to the circuit, there all day, driven back
 export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.5, leave: { 1: 17, 2: 17.5, 3: 19.5 } };
 
@@ -51,7 +89,8 @@ export function fmtHour(h) {
   return `${(hh % 12) || 12}:${String(mm).padStart(2, '0')} ${ap}`;
 }
 
-export function createWeekend(race, { cycle = 7680, store = null } = {}) {
+// support: { f2: race, f3: race, gt3: race, lemans: race } (cotasupport.js), run from SUPPORT_SCHEDULE
+export function createWeekend(race, { cycle = 7680, store = null, support = null } = {}) {
   const hourSec = cycle / 24;                                     // real seconds in a game hour
   let days = Math.max(0, Math.floor(Number(store && store.get()) || 0));   // game days counted since weekends began
   let lastT = null, active = null, weekendNo = -1, behind = 0;
@@ -66,14 +105,65 @@ export function createWeekend(race, { cycle = 7680, store = null } = {}) {
     get drivers() { return driversAt(W.day, W.hour); },
     get next() { return nextSession(W.day, W.hour); },
     get catchingUp() { return behind > 2; },
-    driversAt, sessionAt, schedule: SCHEDULE, fmtHour,
+    driversAt, sessionAt, schedule: SCHEDULE, fmtHour, supportSchedule: SUPPORT_SCHEDULE,
+    support: null,                                                // the support session on now: { e, series, race } or null
+    get nextSupport() { return nextSupport(W.day, W.hour); },
+    supportLog: [],                                               // (tests) what was put away at the end of a session
     // tests: jump to a weekend day (1..3)
     setDay(d) { days = Math.floor(days / 3) * 3 + ((d - 1) % 3); if (store) store.set(days); },
   };
+  // ---- the support series ----
+  let sAct = null, f1FreeAbs = null;                                                // { key, e, race, startAbs, clock0, flagAbs, untilSet }
+  const sBehind = {};
+  function stepSupport(h, day, absT, dt) {
+    if (!support) return;
+    const e = supportAt(day, h), cross = e && e.day !== day;      // (a session from yesterday that runs on past midnight)
+    const dayStart = cross ? days - 1 : days, key = e && `${dayStart}:${e.name}`;
+    // a session over (or another one due): every car of it back in its garage, the track clear
+    if (sAct && (!e || sAct.key !== key)) {
+      const r = sAct.race;
+      if (r.state !== 'idle') { const out = r.cars.filter((c) => !(c.gar && c.gar.mode === 'parked') && !c.gone).length; W.supportLog.push({ name: sAct.e.name, out, state: r.state, cars: r.cars.filter((c) => !(c.gar && c.gar.mode === 'parked') && !c.gone).map((c) => `${c.code} ${c.gar ? 'gar ' + c.gar.mode : c.inPit ? 'pit' : 'track'} s${Math.round(((c.dist % 9826) + 9826) % 9826)} v${c.v.toFixed(1)} fin${c.finished ? 1 : 0}`) }); if (r.podium) r.results.race = r.podium; r.parkAll(); r.state = 'idle'; r.session = 'none'; r.timer = 0; r.until = null; for (const c of r.cars) c.q = null; }
+      sAct = null;
+    }
+    // start it once the F1 cars are all in and no other series is out
+    const f1Clear = race.state === 'idle';
+    if (!f1Clear) f1FreeAbs = null; else if (f1FreeAbs == null) f1FreeAbs = absT;
+    if (e && !sAct && f1Clear) {
+      const r = support[e.series]; if (!r) return;
+      const startAbs = (dayStart + (e.from - 6) / 24) * cycle, toAbs = (dayStart + (e.to - 6) / 24) * cycle;
+      const left = toAbs - absT;
+      if (left > 120) {
+        const wk = Math.floor(dayStart / 3); if (r._weekend !== wk) { r._weekend = wk; r.newWeekend(); }   // a new weekend: fresh cars
+        if (e.session === 'race') r.startRaceDay({ laps: 99 });
+        else if (e.session === 'quali') r.startQuali({ max: Math.max(60, left - 300), spread: left < 700 ? 1.5 : 3 });
+        else r.startPractice(e.name, Math.max(90, left - 150));   // (the garages are on the back straight: the in-lap is short)
+        r.session = e.name;
+        // a race runs from its own start time if it is late in being caught (a reload in the night finds Le Mans under way);
+        // a practice or qualifying from now
+        sAct = { key, e, race: r, startAbs: e.session === 'race' ? Math.max(startAbs, f1FreeAbs ?? startAbs) : absT, clock0: r.clock, flagAbs: e.flag != null ? (dayStart + (e.flag - 6) / 24) * cycle : null, untilSet: false };
+      }
+    }
+    W.support = sAct && sAct.race.state !== 'idle' ? { e: sAct.e, series: sAct.e.series, race: sAct.race } : null;
+    if (!sAct) { for (const id in support) if (support[id].state === 'idle') support[id].step(dt); return; }
+    const r = sAct.race;
+    // the race's length: the leader takes the flag at about `flag` o'clock (time is up half a lap before)
+    if (sAct.flagAbs != null && !sAct.untilSet && r.state === 'race') {
+      const lap = 170 / (r.cars[0].k || 1);
+      r.until = Math.max(lap, (sAct.flagAbs - sAct.startAbs) - (r.clock0 - sAct.clock0));   // (the flag falls at `flag` or up to a lap before)
+      sAct.untilSet = true;
+    }
+    if (r.state !== 'idle') {
+      const behind = (absT - sAct.startAbs) - (r.clock - sAct.clock0);
+      sBehind.v = behind;
+      if (behind > 2) { const want = Math.min(behind, 12); for (let t = 0; t < want && r.state !== 'idle'; t += 0.1) r.step(0.1); return; }
+    }
+    r.step(dt);
+  }
   W.update = function (clockT, dt) {
     if (lastT != null && clockT < lastT - 0.5) { days++; if (store) store.set(days); }      // past 6 AM: the next day
     lastT = clockT;
     const h = W.hour = hourOf(clockT), day = W.day, absT = (days + (((clockT % 1) + 1) % 1)) * cycle;
+    stepSupport(h, day, absT, dt);
     const wk = Math.floor(days / 3);
     // a new weekend from Friday morning on: fresh cars (and each team's car for this weekend)
     if (day === 1 && wk !== weekendNo && race.state === 'idle') { weekendNo = wk; race.newWeekend(); }

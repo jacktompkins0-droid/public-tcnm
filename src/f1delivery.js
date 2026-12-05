@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { planF1Road, buildF1Road, crossingSpotsFor } from './f1roads.js';
 import { buildDisplayGarage, buildGrandPrixPlaza } from './f1garages.js';
+import { buildCarLiftHome, LIFT } from './f1lift.js';
 import { buildTowTruck } from './gfx/towtruck.js';
 import { buildShed } from './gfx/shed.js';
 import { buildRoadDiesel } from './roaddiesel.js';
@@ -40,6 +41,7 @@ export const F1_SITES = {
   docks: {
     telluride: { table: 'houston2', s: 5700, side: -1 },
     durango: { table: 'houston2', s: 6450, side: -1 },
+    vault: { table: 'houston2', s: 6450, side: -1 },             // (Jack's Collection Mansion: the Durango dock, then the car lift)
     aspen: { table: 'south', s: 11900, side: 1, via: 10400 },      // off houston2 onto the south line where they part
   },
 };
@@ -266,6 +268,8 @@ export function buildF1Delivery(scene, plan, env) {
     homes.austin = buildGrandPrixPlaza(root, { x: p.x, z: p.z, y, yaw: p.yaw, w: p.w, d: p.d, n: HOMES.austin.slots });
     homes.austin.site = { ...p, y };
   }
+  // Jack's Collection Mansion: the F1 Hall on the level top, reached by the car lift from Jack's road (f1lift.js)
+  homes.vault = buildCarLiftHome(root, { toast });
   // the cars already delivered
   for (const c of collection.cars) { const h = homes[c.home], car = carById(c.id); if (h && car && c.slot < h.slots.length) h.setCar(c.slot, car); }
 
@@ -308,13 +312,16 @@ export function buildF1Delivery(scene, plan, env) {
     legs.push({ pts: bez(R0, [f.tx, f.tz], O0, [f.rx, f.rz], 7, 6), vmax: 3 });
     if (home === 'aspen') legs.push({ pts: lane(roadPts('aspen')), vmax: 11 });
     if (home === 'telluride') legs.push({ pts: lane(roadPts('telluride')), vmax: 11 });
-    if (home === 'durango') {
+    if (home === 'durango' || home === 'vault') {
       const m = env.mtnRoad, j = env.jackRoad;
       legs.push({ pts: lane(roadPts('durangoLink')), vmax: 6 });
       const s0 = m.closestS(plan.roads.durangoLink.pts.at(-1)[0], plan.roads.durangoLink.pts.at(-1)[2]);
       legs.push({ pts: lane(tableSlice(m, s0, m.L, 4), 2), vmax: 14 });
       legs.push({ pts: lane(roadPts('durangoMain')), vmax: 8 });
-      const jp = []; for (let s = 0; s <= j.length; s += 4) { const q = j.frameAt(s); jp.push([q.x, q.y, q.z]); }
+      // (to the car lift: up Jack's road only until 35 m short of the lift, then along its front and back up to it)
+      let sEnd = j.length;
+      if (home === 'vault') { let bd = Infinity; for (let s = 0; s <= j.length; s += 2) { const q = j.frameAt(s), d = Math.hypot(q.x - LIFT.road.x, q.z - LIFT.road.z); if (d < bd) { bd = d; sEnd = s; } } sEnd = Math.max(0, sEnd - 35); }
+      const jp = []; for (let s = 0; s <= sEnd; s += 4) { const q = j.frameAt(s); jp.push([q.x, q.y, q.z]); }
       legs.push({ pts: lane(jp), vmax: 11 });
     }
     return { legs };
