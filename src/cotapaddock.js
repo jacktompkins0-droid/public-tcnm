@@ -27,7 +27,7 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addWalkable, addInterior } from './world.js';
 import { at as A, trackY, yawAlong, STRAIGHT } from './cotalayout.js';
 import { sign, personParts } from './terminal.js';
-import { site, shell, storeAtBack, person, SKIN } from './cotafans.js';
+import { site, shell, storeAtBack, person, SKIN, teamRails } from './cotafans.js';
 import { extendShop, shopMesh, productBaker, makeOf } from './shop.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -530,12 +530,13 @@ export function buildCotaPaddock(root, o) {
   const store = (def, a, w, d, extra) => {
     const S = site(group, a, FRONT, -1);
     shell(S, { w, d, h: 4.6, wall: def.id === 'cota_paddock_tyres' ? 0xf2f2f2 : 0x1b1d22, trim: def.col, name: def.name, bg: hex(def.col), fg: def.fg, floor: 0x55585f, door: 6 });
-    storeAtBack(S, def, w - 0.3, d, ctx);                             // (a little narrower: its side walls clear the shell's)
-    if (extra) extra(S);
+    const st = storeAtBack(S, def, w - 0.3, d, ctx);                  // (a little narrower: its side walls clear the shell's)
+    if (extra) extra(S, st);
     S.finish(); o.footprints.push([a, FRONT + d / 2, w / 2 + 0.5, d / 2 + 0.5]);
     return S;
   };
-  store(PADDOCK_STORES.exclusives, -464, 24, 13, (S) => {
+  store(PADDOCK_STORES.exclusives, -464, 24, 13, (S, st) => {
+    teamRails(S, st, 5.6, ctx);                                       // the teams' jackets and hoodies (teamwear.js)
     // the crew kit on two mannequins either side of the door
     for (const z of [-6, 6]) { const t = TEAMS[z < 0 ? 0 : 1]; S.P(CY(0.3, 0.3, 0.1, 18), 0x2b2d31, 2.2, FLOOR + 0.05, z); bakePerson(S.parts, { shirt: t.c[0], pants: 0x17181b, skin: 0xd9d6cf, hair: 0xd9d6cf }, 'stand', 2.2, FLOOR + 0.1, z, -Math.PI / 2); S.block(2.2, z, 0.35, 0.35, FLOOR + 1.8); }
     sign(S.group, 'ONLY SOLD INSIDE THE PADDOCK', '#f2c12e', '#17181b', 6, 0.45, -0.52, FLOOR + 3.7, 0, -Math.PI / 2, { lit: true, px: 2048 });
