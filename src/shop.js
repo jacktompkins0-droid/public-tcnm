@@ -356,9 +356,11 @@ export const COTA_FAN_STORES = {
     items: [helm('Pierre Gasly', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Gasly', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Gasly', 10, GAS, 1.55, 'Full-Size Replica', 120),
       helm('Isack Hadjar', 6, HAD, 0.55, '1:5 Mini', 15), helm('Isack Hadjar', 6, HAD, 0.95, '1:2 Mini', 35), helm('Isack Hadjar', 6, HAD, 1.55, 'Full-Size Replica', 120),
       it('Gasly 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
-  gelato: { id: 'cota_gelato', name: 'PADDOCK GELATO', col: 0xf7c6d9, fg: '#7a2340', clerk: 0xf7c6d9, blurb: 'Ice cream in the paddock: cones and cups.',
-    items: [it('Vanilla Cone', '🍦', 3, 'cone', 0xf6edd3, 0xf6edd3), it('Chocolate Cone', '🍦', 3, 'cone', 0x5a3420, 0x5a3420), it('Strawberry Cone', '🍦', 3, 'cone', 0xf49ab8, 0xf49ab8), it('Pistachio Cone', '🍦', 4, 'cone', 0xb6cf7e, 0xb6cf7e),
-      it('Papaya Mango Cone', '🍦', 4, 'cone', 0xff9a2e, 0xffc04d), it('Cookies & Cream Cup', '🍨', 4, 'cup', 0xe9e4da), it('Red Cherry Cup', '🍨', 4, 'cup', 0xc8102e), it('Lemon Sorbet Cup', '🍨', 3, 'cup', 0xf5e66a), it('Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x5a3420, 0xf49ab8)] },
+  // GABICO: Gabriel "Gabi" Bortoleto's and Nico Hulkenberg's ice cream (the owner's name for it), in Audi's silver and red
+  gelato: { id: 'cota_gelato', name: 'GABICO · GABI & NICO ICE CREAM', col: 0xb9bfc7, fg: '#f50537', clerk: 0xf50537, blurb: 'Gabi Bortoleto (no. 5) and Nico Hulkenberg (no. 27) of Audi: ice cream in the paddock.',
+    items: [it('Gabi 5 Açaí & Banana Cone', '🍦', 4, 'cone', 0x4b1d4f, 0xf2d27a), it('Gabi Brigadeiro Chocolate Cone', '🍦', 4, 'cone', 0x4a2a18, 0x4a2a18), it('Gabi Passion Fruit Sorbet Cup', '🍨', 4, 'cup', 0xf5c518),
+      it('Nico 27 Black Forest Cone', '🍦', 4, 'cone', 0x3a1a1a, 0xc8102e), it('Nico Apple Strudel Cup', '🍨', 4, 'cup', 0xe8c98a), it('Nico Vanilla Cone', '🍦', 3, 'cone', 0xf6edd3, 0xf6edd3),
+      it('Audi Red Cherry Cup', '🍨', 4, 'cup', 0xf50537), it('Silver Arrow Mint Cone', '🍦', 4, 'cone', 0xbfe8d0, 0xb9bfc7), it('GABICO Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x4b1d4f, 0x3a1a1a)] },
 };
 // ------------------------------------------------------------------ rewards for buying enough
 // One point for every thing you buy, anywhere (the stores, the circuit's stalls). At each level you get something

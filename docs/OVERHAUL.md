@@ -1480,8 +1480,8 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
   team's car on it, worn as soon as it is paid for: `main.js wearBought`, `SHIRTS['cota:<team>']`), F1 SIM CENTRE
   (twelve three-screen rigs, leaderboard) and PIT STOP SIM (a garage with a car on its box and eleven crew).
   In the paddock behind the podium (a 9..44, fronts at n 91, facing the paddock street): HELMET REPLICAS (Pierre Gasly
-  and Isack Hadjar, 1:5, 1:2 and full size, in their 2026 designs) and PADDOCK GELATO (placeholder name: the owner said
-  "Gabico" and we are waiting to hear which brand).
+  and Isack Hadjar, 1:5, 1:2 and full size, in their 2026 designs) and GABICO (the owner's name: Gabi Bortoleto's and
+  Nico Hulkenberg's ice cream, in Audi's silver and red, with flavours for each of them).
 - **Games** (`src/cotagames.js`): the sim is a lap of COTA at its real length (5,455 m) with braking points worked out
   from the bends (ideal lap 1:39.5; within 4% wins a trophy); the pit stop sim is a key-per-wheel game (under 3.5 s wins
   the Golden Wheel Gun). Both draw in a page panel and take the keys while open; Esc leaves.

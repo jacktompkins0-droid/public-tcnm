@@ -8,7 +8,7 @@
 //     PIT STOP SIM             a pit garage with a car on its marks and its crew: E for the wheel-gun game
 //   paddock (a 8..46, front at n 91, facing the paddock street), behind the podium, past the last motorhome:
 //     HELMET REPLICAS          Pierre Gasly's and Isack Hadjar's helmets, 1:5, 1:2 and full size
-//     PADDOCK GELATO           ice cream (a placeholder name until the owner says which brand)
+//     GABICO                   Gabi Bortoleto's and Nico Hulkenberg's ice cream, in Audi's silver and red
 //
 // Every shop is shop.js's buildStore (shelf, prices, till, clerk) at the back of a walk-in building, and sells
 // through the same cart and checkout as the airports. Every building is built in its own frame (x: in from the
@@ -294,7 +294,7 @@ export function buildCotaFans(root, ctx) {
     S.finish(); say(S, 'PIT STOP SIM', a, FRONT, w, d, 1);
   }
 
-  // ======================================================== PADDOCK: HELMET REPLICAS and PADDOCK GELATO
+  // ======================================================== PADDOCK: HELMET REPLICAS and GABICO ICE CREAM
   const PFRONT = 91;
   { const p = []; for (let a = 8; a < 46; a += 4) { const [x, z] = A(a + 2, 89.4); p.push({ geo: B(3.4, 0.06, 4.02), color: 0xb9bbbf, x, y: trackY(a + 2) + 0.0, z, ry: YAW }); }
     const m = new THREE.Mesh(mergeParts(p), PART_MAT); m.receiveShadow = true; root.add(m); }
@@ -320,24 +320,25 @@ export function buildCotaFans(root, ctx) {
   }
   {
     const a = 37, w = 14, d = 10, S = site(root, a, PFRONT, -1);
-    shell(S, { w, d, h: 4.2, wall: 0xfdf3f6, trim: 0xf7c6d9, name: 'PADDOCK GELATO', bg: '#f7c6d9', fg: '#7a2340', floor: 0xf2ede4, door: 5 });
+    shell(S, { w, d, h: 4.2, wall: 0xf2f3f5, trim: 0xb9bfc7, name: 'GABICO', bg: '#17181b', fg: '#f50537', floor: 0xe9eaec, door: 5 });
+    sign(S.group, 'GABI 5 · NICO 27 · ICE CREAM', '#f50537', '#ffffff', 5.2, 0.5, -0.52, FLOOR + 3.35, 0, -Math.PI / 2, { lit: true, px: 2048 });
     storeAtBack(S, COTA_FAN_STORES.gelato, w, d, ctx);
     // the gelato counter down the left wall: a glass case with the tubs
-    S.box(3.0, 0.95, 0.9, 0xfdf3f6, 2.2, FLOOR + 0.475, -5.6); S.block(2.2, -5.6, 1.5, 0.45, FLOOR + 1.3);
+    S.box(3.0, 0.95, 0.9, 0xb9bfc7, 2.2, FLOOR + 0.475, -5.6); S.block(2.2, -5.6, 1.5, 0.45, FLOOR + 1.3);
     S.glass.push({ geo: B(2.9, 0.35, 0.7), color: 0xffffff, x: 2.2, y: FLOOR + 1.13, z: -5.55 });
-    const tubs = [0xf6edd3, 0x5a3420, 0xf49ab8, 0xb6cf7e, 0xff9a2e, 0xe9e4da, 0xc8102e, 0xf5e66a, 0x9fd8f0, 0x7a4a2a];
+    const tubs = [0x4b1d4f, 0x4a2a18, 0xf5c518, 0x3a1a1a, 0xe8c98a, 0xf6edd3, 0xf50537, 0xbfe8d0, 0xf2d27a, 0x7a4a2a];
     tubs.forEach((c, i) => S.box(0.42, 0.1, 0.3, c, 1.05 + (i >> 1) * 0.62, FLOOR + 0.98, -5.6 + ((i % 2) - 0.5) * 0.34));
-    sign(S.group, 'GELATO · SORBET · CONES', '#7a2340', '#ffffff', 2.6, 0.3, 2.3, FLOOR + 0.6, -5.13, 0, { lit: true, px: 1024 });
-    person(S, { shirt: 0xf7c6d9, pants: 0x232a3a, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x1c1c20, hatStyle: 'cap', hatColor: 0x7a2340 }, 2.0, -6.5, 0);
+    sign(S.group, 'GABI\'S · NICO\'S · SORBETS', '#17181b', '#f50537', 2.6, 0.3, 2.3, FLOOR + 0.6, -5.13, 0, { lit: true, px: 1024 });
+    person(S, { shirt: 0xb9bfc7, pants: 0x17181b, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x1c1c20, hatStyle: 'cap', hatColor: 0xf50537 }, 2.0, -6.5, 0);
     // tables and parasols out on the paddock street
     for (const z of [-4.5, 0, 4.5]) {
       const x = -3.2;
       S.P(CY(0.4, 0.4, 0.04, 22), 0xf4f4f4, x, 0.74, z); S.P(CY(0.04, 0.04, 0.72, 10), 0x8a8f96, x, 0.37, z);
-      S.P(CY(0.025, 0.025, 2.3, 8), 0xdddddd, x, 1.15, z); S.P(new THREE.ConeGeometry(1.3, 0.45, 16), 0xf7c6d9, x, 2.35, z);
-      for (const dz of [-0.65, 0.65]) S.P(CY(0.18, 0.18, 0.45, 14), 0x7a2340, x, 0.225, z + dz);
+      S.P(CY(0.025, 0.025, 2.3, 8), 0xdddddd, x, 1.15, z); S.P(new THREE.ConeGeometry(1.3, 0.45, 16), [0xf50537, 0xb9bfc7, 0xf50537][Math.round(z / 4.5) + 1], x, 2.35, z);
+      for (const dz of [-0.65, 0.65]) S.P(CY(0.18, 0.18, 0.45, 14), 0x17181b, x, 0.225, z + dz);
       S.block(x, z, 0.45, 0.45, 0.8);
     }
-    S.finish(); say(S, 'PADDOCK GELATO', a, PFRONT, w, d, -1);
+    S.finish(); say(S, 'GABICO', a, PFRONT, w, d, -1);
   }
   return out;
 }
