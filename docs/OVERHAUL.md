@@ -1615,3 +1615,56 @@ airport's name and id; `preload.js` regenerated.
   round short; a touch screen; night.
 - **Known:** the snacks are not things you hold or keep; the shows are simple 2-D cartoons on an overlay, not on the 3-D
   seat screen; kiosk payments that are free under BONO show no tick.
+## Ferrari Lounge, lounge access for everyone with BONO or a pass, the Sky Playground, the Hangar Below (5 Dec 2026)
+
+Asked for by Michael (items 9 and 15 of his 15-point brief): a Ferrari lounge with a Ferrari car in it, free for anyone;
+BONO or an all-lounge pass bought in a shop opens every lounge with no badge in the way; a smaller aeroplane playground at
+the larger airports only; something to build or explore underneath the airports, reached from inside the airport.
+
+- **Lounge access** (`src/loungepass.js`, new): `allLoungeAccess(owns)` is true with the BONO promo code on (it reads
+  main.js's own `tcnm_promo` flag) or with the **All-Lounge Pass** in your things. It is asked first at every lounge door:
+  the Sky Lounge, the Paddock Club and the Ten-Hour Club upstairs (`lounges.js tryDoor`; the Ten-Hour Club used to say
+  "a promo code cannot open this one") and the old 10- and 20-badge lounges on the concourse floor (`main.js`). The coin
+  and badge ways in still work as before for players with neither.
+- **The All-Lounge Pass** is a one-off thing (1,500 coins, free with BONO): sold at the Card Desk (`shop.js`, the `bank`
+  store, Concourse B at Galveston Island) and at **every lounge reception desk upstairs** (E at the desk puts it in the
+  cart and opens the ordinary checkout, so coins, Apple Pay and cards all work). It is not a card you can pay with.
+- **Ferrari Lounge** (`src/terminalextras.js`, new; at all five big terminals): on the airside floor at the north end,
+  against the security wall (terminal frame x SX-18..SX, z ZL-36..ZL-1.2). An open doorway, no check of any kind. Inside:
+  the Ferrari SF-26 (`buildF1Car`, no. 16) turning on a 6.6 m turntable behind a rope, a red Ferrari road car
+  (`buildRoadCar` `super`) on a plinth, a bar (E: a free drink), a cabinet (E: a free Ferrari cap, then a model car),
+  red and black armchairs along the glass, the race on a screen, the yellow shield on the wall, a host at the door.
+- **Sky Playground** (same file; the five big terminals only, never the small airfields; 17.5 x 30 m against the train
+  playground's 22 x 62): a kid-size jet you walk into up its tail ramp (a 2.7 m barrel with a real inside, seats, a
+  cockpit: E to "fly"), a control tower with steps up and a slide down (E on the platform), three spring-rocker planes
+  (E rocks them), a runway painted on the soft floor, benches, a fence with two gaps on the concourse side.
+- **The Hangar Below** (`src/underairport.js`, `src/modelkits.js`, new; San Antonio, Telluride and Aspen, the three big
+  airports with no Lower Level): a 36 x 28 m hall 6.4 m under the gate hall, reached by a **glass lift inside the
+  terminal** (airside, by the security wall just south of the Sky Playground; the terminal's floor is not cut).
+  North side: four workbenches, each with a model aeroplane kit built **one press of E per step** (5, 6 and 8 steps,
+  and a 16-step big display kit); the model is the real `buildLightPlane` made small and grows on the bench from the
+  nose back (a clipping plane per bench); the finished model goes in your backpack. South side: storeextras.js's 1:150
+  model airport with its flying jets, and a full-size red biplane to walk round. The surface walkables over the hall
+  (terminal floor, apron) are given `under`, so they do not lift someone who is down there.
+- **Kept clear of:** the lounge level (z -168..-92), the train playground (z -234..-172), the concourse shops (z up to
+  161 at Austin), the gate lounges' carpets (x up to AX+19.5) and the tree columns (x AX+20). B2 under the Lower Level
+  at Galveston Island and Austin is the stores thread's Shop Street: nothing of this is there.
+- **Tested** in the loaded game (headless Chromium, software GL; no page errors): top-down plans of the Austin and
+  Galveston Island terminals to find free floor; pictures of the lounge from outside and inside, the playground, the jet's
+  cabin, the tower, the hall, a bench, the lift (Austin, San Antonio, Telluride). Walking with the player's real
+  collision (`player.updateWalk`): in through the lounge door and round the turntable to the far corner; up the jet's
+  ramp to the cockpit (floor +0.36 m); up the tower's steps to the platform (+1.5 m). All three upstairs lounge doors
+  with nothing (refused), with BONO (opened), with the pass (opened). A 5-step kit built to the end (the model given)
+  and 9 steps of the 16-step kit. The lift down and up at Telluride (feet on the hall floor, then back on the terminal
+  floor; `groundHeightAt` right on both levels).
+- **Fixed while testing:** the tower's steps were 1.1 m between rail blockers (you are 1.1 m wide: nobody could go up);
+  the aisle past the turntable was 0.95 m (the turntable and road car moved 1.2 m east); the slide ended on the fence
+  (tower moved 2.5 m north); the jet's belly band was on its side; the lift shaft in the terminal was not drawn.
+- **Not tested:** by hand; a phone; night; buying the pass through the checkout with a click (the item and the cart call
+  were checked, the panel was not clicked); the two slide rides end to end; the 10/20-badge rooms' door with a real
+  E press (the rule is one line in main.js); Aspen and Galveston Island looked at only in plan or not at all;
+  frame rate (each terminal gains about four draw calls plus two cars; the hall is built only within 600 m).
+- **Known:** `src/preload.js` was not regenerated (other work is changing it at the same time; run
+  `node dev/perf/import-graph.mjs --preload` after the merges). The kit's "growing from the nose" is a cut through the
+  finished model, not separate parts. Snow or rain particles still fall inside the terminal (old). If the Lower Level
+  is moved under the Galveston Island and Austin terminals, check it against the north end used here.

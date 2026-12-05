@@ -120,6 +120,8 @@ import { buildHouston } from './houston.js';
 import { buildGalveston } from './galveston.js';
 import { buildAirIsland } from './airisland.js';
 import { buildLowerLevel } from './lowerlevel.js';
+import { allLoungeAccess, accessWords } from './loungepass.js';
+import { buildUnderAirport, UNDER_HUBS } from './underairport.js';
 import { createTickets } from './tickets.js';
 import { createPlaneCabin } from './planecabin.js';
 import { buildAspen } from './aspen.js';
@@ -1180,6 +1182,9 @@ const lowerFx = [
   buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston'), store: 'target' }),
   buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin'), store: 'walmart' }),
 ];
+// the Hangar Below, under the gate hall at the three big airports with no Lower Level (underairport.js): a lift from the gates,
+// model-plane workbenches, a model airport, a full-size biplane. Same shape as a Lower Level, so it shares lowerFx's loops.
+lowerFx.push(...UNDER_HUBS.map((id) => buildUnderAirport({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === id) })));
 status('Digging the big mine…'); await breathe();
 const mineFx = buildBigMine(scene);
 status('Hanging the Telluride sign…'); await breathe();
@@ -10119,10 +10124,11 @@ function scanInteractions() {
           } else if (a.kind === 'lounge10' || a.kind === 'lounge20') {
             const need = a.kind === 'lounge10' ? 10 : 20;
             const got = badgesFx ? badgesFx.list.filter((b) => badgesFx.earned(b.id)).length : 0;
-            if (got >= need) {
+            const pass = allLoungeAccess(ownsItem);                     // BONO or the All-Lounge Pass opens every lounge (loungepass.js)
+            if (got >= need || pass) {
               if (a.to) { player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0); }   // through the door
-              toast(`🛋️ *beep* The door opens: you have ${got} badges. Armchairs, coffee and pastries until your flight.`, 5500);
-            } else toast(`🛋️ The door stays shut. This lounge needs ${need} badges and you have ${got}. Press I to see them.`, 5500);
+              toast(pass && got < need ? `🎫 *beep* The door opens for ${accessWords(pass)}. Armchairs, coffee and pastries until your flight.` : `🛋️ *beep* The door opens: you have ${got} badges. Armchairs, coffee and pastries until your flight.`, 5500);
+            } else toast(`🛋️ The door stays shut. This lounge needs ${need} badges (you have ${got}; press I to see them), or an All-Lounge Pass, or the BONO code.`, 6000);
           } else if (a.kind === 'loungeout' && a.to) {
             player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0);
             toast('🚪 Back out in the concourse.', 2500);
