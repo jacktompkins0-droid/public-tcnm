@@ -21,6 +21,7 @@ import { buildGantryCrane } from './gfx/crane.js';
 import { buildShed } from './gfx/shed.js';
 import { buildBlock } from './gfx/city.js';
 import { roadCarFleet } from './gfx/roadcar.js';
+import { addLamp } from './gfx/nightlights.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { ALASKA_SEA_Y } from './alaska.js';
 import { alaskaGroundTop } from './alaska-terrain.js';
@@ -31,6 +32,8 @@ const BOX_COLORS = [0x1e4d8c, 0xb3261e, 0x2e7d32, 0xf2c12e, 0x6d4c41, 0xd9dde2, 
 const CONCRETE = 0x9b9d99, COPING = 0x3a3d42, STEEL = 0x70767c, RUBBER = 0x1b1c1e;
 const QUAY_EDGE = 72;          // the quay wall, metres out from the line the port lies beside
 const CRANE_AT = QUAY_EDGE - 6.3;   // the crane's centre (its water-side leg stands 1.3 m in from the wall)
+const SHIP_HALF = 15;          // half the ship's beam
+const WHARF = CRANE_AT + 27 - SHIP_HALF - 0.9 - QUAY_EDGE;   // the piled deck in front of the wall: out to 0.9 m (a fender) from the ship's side
 const SHIP_AT = CRANE_AT + 27; // the ship's centre line: where the crane sets a container down (gfx/crane.js SHIP_X)
 
 const _p = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -38,7 +41,7 @@ const _p = new THREE.Vector3(), _t = new THREE.Vector3();
 // a 122 m ship, bow toward +z, waterline at y = 0. Parts for mergeParts, in the ship's own frame.
 function shipParts(seed, lowBay) {
   const rng = mulberry32(seed), parts = [];
-  const hb = 15, L = 122, zS = -L / 2, zB = L / 2;
+  const hb = SHIP_HALF, L = 122, zS = -L / 2, zB = L / 2;
   const plan = (k) => {                        // the hull's outline seen from above, k = how full (1 = the deck edge)
     const w = hb * k, sh = new THREE.Shape();
     sh.moveTo(-w * 0.78, zS); sh.lineTo(w * 0.78, zS);
@@ -104,13 +107,24 @@ function buildPort(parent, table, sMid, o, env) {
 
   // the quay: a concrete wharf from beside the dock track out to the wall, standing on the sea bed
   P(B(wq, TOP + 9, len), CONCRETE, amid, qmid, (TOP - 9) / 2);
-  P(B(0.9, 0.5, len), COPING, amid, QUAY_EDGE - 0.45, TOP + 0.05);                    // the coping along the wall
+  P(B(0.9, 0.5, len), COPING, amid, QUAY_EDGE - 0.45, TOP - 0.24);                    // the coping along the wall, flush
+  // The wharf: an open timber deck on piles from the wall out to the ship's side (there used to be 6 m of open water
+  // between the wall and the ship). Bents every 4.5 m: two bearing piles and a cap, a fender pile at the face.
+  const FACE = QUAY_EDGE + WHARF, PILE = 0x4a3b2c, sea = ALASKA_SEA_Y;
+  P(B(WHARF, 0.4, len), 0x6f6252, amid, QUAY_EDGE + WHARF / 2, TOP - 0.2);
+  P(B(0.3, 0.3, len), 0xc9a227, amid, FACE - 0.15, TOP + 0.15);                       // the bull rail along the edge
+  for (let al = a0 + 2; al <= a1 - 2; al += 4.5) {
+    for (const out of [QUAY_EDGE + 1.2, FACE - 0.6]) P(CYL(0.26, 0.3, TOP + 8.6, 10), PILE, al, out, (TOP - 0.4 - 9) / 2);
+    P(B(WHARF, 0.4, 0.45), PILE, al, QUAY_EDGE + WHARF / 2, TOP - 0.6);
+    P(B(0.3, TOP - sea + 1.6, 0.3), 0x2e241b, al, FACE + 0.15, (TOP + sea - 1.6) / 2);
+  }
+  env.addWalkable(...W(amid, QUAY_EDGE + WHARF / 2), yaw, WHARF / 2, len / 2, TOP);
   P(B(0.25, 0.02, len - 4), 0xe2b21c, amid, CRANE_AT - 8.2, TOP + 0.012);            // the line the crane's ground is kept clear behind
   env.addWalkable(...W(amid, qmid), yaw, wq / 2, len / 2, TOP);
   for (let al = a0 + 8; al < a1 - 4; al += 19) {
-    P(CYL(0.22, 0.3, 0.7, 12), COPING, al, QUAY_EDGE - 1.1, TOP + 0.35);              // bollards
-    P(CYL(0.42, 0.42, 0.12, 12), COPING, al, QUAY_EDGE - 1.1, TOP + 0.72);
-    P(CYL(1.15, 1.15, 3.2, 16).rotateX(Math.PI / 2), RUBBER, al + 9.5, QUAY_EDGE + 1.2, ALASKA_SEA_Y + 0.5);   // fenders on the wall, at the waterline (lying along it)
+    P(CYL(0.22, 0.3, 0.7, 12), COPING, al, FACE - 1.1, TOP + 0.35);                   // bollards
+    P(CYL(0.42, 0.42, 0.12, 12), COPING, al, FACE - 1.1, TOP + 0.72);
+    P(CYL(0.42, 0.42, 2.8, 14).rotateX(Math.PI / 2), RUBBER, al + 9.5, FACE + 0.46, Math.min(TOP - 0.8, sea + 1.6));   // fenders on the face of the wharf (lying along it)
   }
   // lamp masts along the back of the crane's ground
   for (let al = a0 + 22; al < a1 - 10; al += 52) {
@@ -118,6 +132,7 @@ function buildPort(parent, table, sMid, o, env) {
     P(B(2.6, 0.35, 1.2), STEEL, al, CRANE_AT - 10, TOP + 19.1);
     P(B(2.4, 0.12, 1.0), 0xfff3c4, al, CRANE_AT - 10, TOP + 18.88);
     env.addBlocker(...W(al, CRANE_AT - 10), yaw, 0.4, 0.4, TOP + 19);
+    { const [lx, lz] = W(al, CRANE_AT - 10); addLamp(lx, TOP + 18.8, lz, { floor: TOP, radius: 30, power: 1.5, color: 0xffe2b0 }); }
   }
   // container stacks: three rows, a lane, three rows; each row runs along the quay
   const rows = [o.inner + 9, o.inner + 11.6, o.inner + 14.2, o.inner + 23, o.inner + 25.6, o.inner + 28.2];
@@ -159,7 +174,7 @@ function buildPort(parent, table, sMid, o, env) {
   fleet('pickup', o.pickups.map((al, i) => [al, o.inner + 4.2, Math.PI / 2, [0xf2c12e, 0xd9dde2][i % 2]]));
 
   parent.add(group);
-  return { group, crane, x: ox, z: oz, top: TOP, W, yaw, n: { x: nx, z: nz }, dir: { x: dx, z: dz } };
+  return { group, crane, x: ox, z: oz, top: TOP, sea: ALASKA_SEA_Y, W, yaw, n: { x: nx, z: nz }, dir: { x: dx, z: dz } };
 }
 
 // tracks: layAlaskaTracks()'s result. env: { addBlocker, addWalkable }.
