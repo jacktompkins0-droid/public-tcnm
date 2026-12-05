@@ -205,6 +205,7 @@ export class Player {
     dressRig(this.rig, {
       shirt: L.shirt, pants: L.pants, skin: SKIN, dress: isDress, hair,
       shoes: isDress ? L.pants : 0x2b2b30, hatStyle: L.hatStyle, hatColor: L.hatColor, hatLogo: this.hatLogo || null,
+      layer: L.layer || null,                // a team jacket or hoodie over the shirt (teamwear.js)
     });
   }
 

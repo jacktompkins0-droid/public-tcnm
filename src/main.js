@@ -43,6 +43,7 @@ import {
 import { buildAirports } from './airports.js';
 import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
+import { layerOf, layerDecals, clearLayerDecals } from './teamwear.js';
 import { createApplePay } from './applepay.js';
 import { createInflight } from './inflight.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack, takeFromBackpack } from './backpack.js';
@@ -126,6 +127,7 @@ import { buildBigBoxStores } from './bigbox.js';
 import { buildMonsterStand } from './monsterstand.js';
 import { createGingerbread } from './gingerbread.js';
 import { ONLINE_DIECASTS } from './bigboxgoods.js';
+import { buildAustinShops } from './austinshops.js';
 import { buildGalveston } from './galveston.js';
 import { buildAirIsland } from './airisland.js';
 import { buildLowerLevel } from './lowerlevel.js';
@@ -204,7 +206,7 @@ import {
   showKeypad, hideKeypad, keypadOpen, keypadKey,
   initAirMap, setAirMapVisible, airMapVisible, updateAirMap,
   initDamagePanel, showDamage, hideDamage, updateDamage,
-  initCharacterMenu, initCharacterButton, showCharacterMenu, hideCharacterMenu, characterMenuOpen,
+  initCharacterMenu, initCharacterButton, showCharacterMenu, setCharacterLayers, hideCharacterMenu, characterMenuOpen,
   setCharacterUnlocks, setCharacterShirts,
   initTrainPaintMenu, initTrainPaintButton, showTrainPaintMenu, hideTrainPaintMenu, trainPaintMenuOpen,
   setTrainBuilderCatalog, DEFAULT_TRAIN_PAINT,
@@ -1156,7 +1158,8 @@ const houstonFx = buildHouston(scene);
 const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park, the LEGO Express, the build tables (legoland.js)
 const bigBoxFx = buildBigBoxStores(scene);       // the Walmart Supercenter in Houston and the Target in Austin (bigbox.js)
 const monsterStandFx = buildMonsterStand(scene);  // the monster truck merch stand at the Houston Monster Arena (monsterstand.js)
-const fourSeasonsFx = buildFourSeasons(scene);    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
+const fourSeasonsFx = buildFourSeasons(scene);
+const austinShopsFx = buildAustinShops(scene);      // downtown Austin's walk-in shops: glass fronts, shelves, tills, Apple Pay (austinshops.js, austinstores.js)    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
 houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
 const aspenFx = buildAspen(scene);
@@ -4002,6 +4005,7 @@ legolandFx.setShopLabels(shopItemLabel, shopTillLabel);
 bigBoxFx.setShopLabels(shopItemLabel, shopTillLabel);       // Walmart and Target (bigbox.js)
 monsterStandFx.setShopLabels(shopItemLabel, shopTillLabel);
 if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Walmart.com & Target.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
+austinShopsFx.setShopLabels(shopItemLabel, shopTillLabel);
 // the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
 Object.assign(fourSeasonsFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
@@ -7012,6 +7016,7 @@ function openCharacterMenu() {
   rig.wantDist = 6;
   setCharacterUnlocks([...accessoriesUnlocked]);
   setCharacterShirts(shirtList());
+  setCharacterLayers(layerList());
   showCharacterMenu(look,
     (newLook) => { Object.assign(look, newLook); syncHatLogo(); player.applyLook(look); applyShirtPrint(); saveLook(); },
     () => { charPosing = false; rig.wantDist = 8; });
@@ -7039,6 +7044,7 @@ function setLightsOutShirt(on) {
     _shirtDecal = new THREE.Mesh(chestDecalGeometry(0.42, 0.26), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, transparent: false, polygonOffset: true, polygonOffsetFactor: -2 }));   // (curved round the chest)
     void h;
     chest.add(_shirtDecal);
+    _shirtDecal.visible = !look.layer;                       // (under a team jacket or hoodie it does not show)
   }
 }
 if (look.lightsOut) setLightsOutShirt(true);
@@ -7055,6 +7061,7 @@ for (const x of Object.values(SHOP_ITEMS)) if (x.look === 'shirt') SHIRTS['shop:
 // the COTA store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
 for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 COTA ' + t.name.replace('COTA × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
 function wearBought(id) {
+  if (SHOP_ITEMS[id] && WEAR[SHOP_ITEMS[id].look] === 'layer') { if (mode === 'walk' && !look.layerItem) wearItem(id); return; }   // a team jacket or hoodie: on, unless you already wear one
   const x = SHOP_ITEMS[id]; if (!x || !x.wear || !SHIRTS[x.wear]) return;
   ownedShirts.add(x.wear); saveSuitcase();
   if (!look.lightsOut && !look.tKit) { if (!look.print) look.shirtBeforePrint = look.shirt; look.print = x.wear; look.shirt = SHIRTS[x.wear].color; player.applyLook(look); applyShirtPrint(); saveLook(); }
@@ -7067,7 +7074,8 @@ function applyShirtPrint() {
   if (!chest) return;
   if (_printDecal) { chest.remove(_printDecal); _printDecal.geometry.dispose(); _printDecal = null; }
   const sh = look.print && SHIRTS[look.print];
-  if (!sh || look.lightsOut) return;
+  applyLayerPrint();
+  if (!sh || look.lightsOut || look.layer) return;            // (under a jacket or hoodie the shirt's print does not show)
   const box = new THREE.Box3();
   for (const m of chest.children) if (m.isMesh && m.userData.part) { m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox.clone(); b.min.add(m.position); b.max.add(m.position); box.union(b); }
   const h = box.isEmpty() ? 0.5 : box.max.y - box.min.y;
@@ -7075,14 +7083,33 @@ function applyShirtPrint() {
   void h;
   chest.add(_printDecal);
 }
+// 🧥 a team jacket or hoodie over the shirt (teamwear.js): the shell is the player's own (look.layer), the prints are added here
+function applyLayerPrint() {
+  const chest = player.rig && player.rig.chest;
+  if (!chest) return;
+  clearLayerDecals(chest);
+  if (_shirtDecal) _shirtDecal.visible = !look.layer;
+  const x = look.layer && look.layerItem && SHOP_ITEMS[look.layerItem];
+  if (x) layerDecals(chest, x);
+}
+function takeOffLayer() { look.layer = null; look.layerItem = null; player.applyLook(look); applyShirtPrint(); saveLook(); }
+function layerList() { return Object.values(SHOP_ITEMS).filter((x) => x.layer && ownsItem(x.id)).map((x) => ({ id: x.id, label: `${x.emoji} ${x.name.replace(' 2026 Team', '')}`, layer: layerOf(x) })); }
 function shirtList() { return [...ownedShirts, ...Object.keys(SHIRTS).filter((k) => SHIRTS[k].shop && ownsItem(SHIRTS[k].shop))].map((id) => ({ id, label: SHIRTS[id].label, color: SHIRTS[id].color })); }
 if (look.print && !ownedShirts.has(look.print) && !(SHIRTS[look.print] && SHIRTS[look.print].shop)) look.print = null;
+if (look.layer && !(look.layerItem && SHOP_ITEMS[look.layerItem] && SHOP_ITEMS[look.layerItem].layer)) { look.layer = null; look.layerItem = null; player.applyLook(look); }
 applyShirtPrint();
 // 👕🧢 put on a shirt or a hat you bought: its colour, and for a shirt its print, curved round your chest
 function wearItem(id) {
   const x = SHOP_ITEMS[id], as = x && (x.wear && SHIRTS[x.wear] ? 'cota' : WEAR[x.look]);
   if (!as) return;
   if (mode !== 'walk') { toast('🧍 Step off first, then change.', 3000); return; }
+  if (as === 'layer') {                                    // a team jacket or hoodie (teamwear.js): over whatever shirt you have on
+    if (look.layerItem === id) { takeOffLayer(); toast(`${x.emoji} You took off the ${x.name}.`, 3500); return; }
+    look.layer = layerOf(x); look.layerItem = id;
+    toast(`${x.emoji} You put on the ${x.name}. Take it off or swap it any time in 🧍 Character.`, 4500);
+    player.applyLook(look); applyShirtPrint(); saveLook();
+    return;
+  }
   if (look.tKit || look.lightsOut) { setLightsOutShirt(false); look.lightsOut = false; look.tKit = false; }
   if (as === 'cota') {                                     // a COTA store tee (shop.js COTA_TEES): its own print, kept in the wardrobe
     ownedShirts.add(x.wear); saveSuitcase();
@@ -10293,7 +10320,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11766,7 +11793,7 @@ function frame() {
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
   bigBoxFx.update(dt, camera.position.x, camera.position.z); monsterStandFx.update(camera.position.x, camera.position.z);
-  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); }
+  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); }
   if (nearPlaces(galvestonFx)) galvestonFx.update(dt);
   if (nearPlaces(aspenFx)) aspenFx.update(dt);
   if (mode === 'golf' || nearPlaces(golfFx)) golfFx.update(dt);
@@ -12443,7 +12470,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
   get activeEntry() { return activeEntry; }, get stalledGone() { return stalledGone; }, stopsForEntry, npcStops, get stalledMoved() { return stalledMoved; }, serviceTables,
