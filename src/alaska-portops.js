@@ -82,7 +82,14 @@ export function makeLayout(measure, long, veh) {
     const z = PLAN.zones[id];
     R[id] = { z0: measure(id, z[0]), z1: measure(id, z[1]), clr: measure(id, PLAN.CLR), w: measure(id, PLAN.W), L: measure(id, PLAN.W) };
   }
-  for (const id of ['Y1', 'Y2']) Object.assign(R[id], { L: R[id].w + long.L, sig: R[id].w + long.sig, jn: R[id].w + long.jn, zs: R[id].w + long.zs, l0: R[id].w + long.l0, l1: R[id].w + long.l1 });
+  for (const id of ['Y1', 'Y2']) {
+    Object.assign(R[id], { L: R[id].w + long.L, sig: R[id].w + long.sig, jn: R[id].w + long.jn, zs: R[id].w + long.zs, l0: R[id].w + long.l0, l1: R[id].w + long.l1 });
+    // where the main line's keys may be given back: inbound once the rear is past `fr` (clear of the Whittier loop's
+    // turnout), outbound once the rear is past `an` (clear of the Ship Creek loop's turnout). Without them: at the
+    // junction, and at the end of the run.
+    R[id].fr = long.fr == null ? R[id].jn - 30 : R[id].w + long.fr;
+    R[id].an = long.an == null ? Infinity : R[id].w + long.an;
+  }
   R.RR = { ...R.Y1, L: R.Y1.w + (long.Lrr || long.L) };
   return {
     R,
@@ -302,7 +309,7 @@ export function createPort(layout, opt = {}) {
       for (;;) {
         if (lowOf(c) < Y1.sig + 900) rd.wantTH = true;
         if (!ok && lowOf(c) < Y1.sig + 260 && free(['TH', 'Y1'])) { take('R', ['TH', 'Y1']); ok = true; }
-        if (held && c.s < Y1.jn - 30) { line.release(); held = false; }
+        if (held && c.s < Y1.fr) { line.release(); held = false; }
         const here = creep(c, ok ? Y1.z0 + c.len : Y1.sig + c.len, Math.min(16, lineLimit(c, true)));
         if (here && ok) break;
         if (here) { rd.st = 'held at the home signal'; rd.stopped = true; }
@@ -338,7 +345,12 @@ export function createPort(layout, opt = {}) {
       S.stats.trainsOut++; S.stats.carsOut += carsIn(e.parts); rd.lastOut = carsIn(e.parts);
       say(`Road freight away from track 2 with ${carsIn(e.parts)} cars`);
       const r2 = R.Y2;
-      while (!creep(e, r2.l1, Math.min(16, lineLimit(e, false)))) { if (blk.TH === 'R' && lowOf(e) > r2.w + 20) { drop('R', ['TH', 'Y2']); rd.wantTH = false; } yield; }
+      let out = true;
+      while (!creep(e, r2.l1, Math.min(16, lineLimit(e, false)))) {
+        if (blk.TH === 'R' && lowOf(e) > r2.w + 20) { drop('R', ['TH', 'Y2']); rd.wantTH = false; }
+        if (out && lowOf(e) > r2.an) { line.release(); out = false; }
+        yield;
+      }
       // --- at the Anchorage loop: the engines run round the train, the cars are turned round (off stage: the
       //     boxes that came up as imports go back as exports, the tank cars go back empty)
       rd.st = 'running round at Anchorage';

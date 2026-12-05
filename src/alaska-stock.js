@@ -462,12 +462,15 @@ export function makeARRPassenger(count = 4) {
   const n = Math.max(1, Math.round(count)), order = STAR_ORDER[Math.min(n, 6)].slice();
   while (order.length < n) order.splice(2, 0, 'coach');                     // a longer train gets more coaches
   const used = {};
-  return order.map((t) => { used[t] = (used[t] || 0) + 1; const c = STAR_BUILD[t](STAR_NUM[t][(used[t] - 1) % STAR_NUM[t].length]); c.kind = 'passenger'; return c; });
+  // isLoco = false: the night lights (gfx/nightlights.js) give a headlight to a train's first car unless it says it
+  // is not an engine. Cars standing without an engine (a ship's cars on the dock track) used to shine one.
+  return order.map((t) => { used[t] = (used[t] || 0) + 1; const c = STAR_BUILD[t](STAR_NUM[t][(used[t] - 1) % STAR_NUM[t].length]); c.kind = 'passenger'; c.isLoco = false; return c; });
 }
 export function makeARRFreight(types = ['well', 'box', 'hopper']) {
   return types.map((t, i) => {
     const c = (FREIGHT[t] || buildARRBoxcar)(i);
     c.kind = 'freight';
+    c.isLoco = false;
     c.arrType = t;
     return c;
   });

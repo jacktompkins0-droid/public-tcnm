@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
-import { flatAt as cotaFlatAt } from './cotalayout.js';
+import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
@@ -137,6 +137,14 @@ export function dsBand(x, z) {
   return smoothstep(4000, 4800, -x) * (1 - smoothstep(14600, 15400, -x)) * smoothstep(750, 1300, -z) * (1 - smoothstep(4300, 4800, -z)) * (1 - smoothstep(650, 1500, d));
 }
 export function carvingTracks() { return tracks; }
+// The meadows between the stands of the D&S forest: no pine is planted where this is under 0.36 (tileTrees goes by
+// it; dswildlife.js and dsviews.js stand their animals, aspens, flowers and overlooks by it). `lim` lower = further
+// in from the edge of the trees.
+export function dsMeadow(x, z, lim = 0.36) { return fbm(x * 0.006 + 2.2, z * 0.006, 2) < lim; }
+// how far the nearest graded way out in the open is (any railway or road), up to R; Infinity beyond
+export function wayDist(x, z, R = 60) { const n = tracks.length ? nearestTrack(x, z, R) : null; return n ? n.d : Infinity; }
+// in, or within `pad` of, the D&S river, its pool or its lake?
+export function dsWetAt(x, z, pad = 0) { return dsWet(x, z, pad); }
 
 // --- one spatial index for every track ------------------------------------------
 // Terrain is built from hundreds of thousands of height probes, and each probe
@@ -542,7 +550,7 @@ export function heightRaw(x, z) {
   }
   // Hills under the COTA circuit. The infield stays flat; the ground rises
   // to meet the asphalt, highest at Turn 1.
-  if (x > 8200 && x < 12000 && z < -1000 && z > -3300) {
+  if (x > 8200 + COTA_SHIFT.dx && x < 12000 + COTA_SHIFT.dx && z < -1000 + COTA_SHIFT.dz && z > -3300 + COTA_SHIFT.dz) {
     let best = 1e9, hy = 18;
     for (let i = 0; i < COTA_HILL.length; i++) {
       const p = COTA_HILL[i];
@@ -1015,6 +1023,7 @@ function underCut(x, z, y) {
 export function addBlocker(cx, cz, yaw, halfW, halfL, topY, botY = -Infinity) {
   BLOCKERS.push({ cx, cz, cos: Math.cos(yaw), sin: Math.sin(yaw), halfW, halfL, topY, botY, src: traceSrc() });
   if (_srcNext) { BLOCKERS[BLOCKERS.length - 1].src = _srcNext; _srcNext = null; }
+  return BLOCKERS[BLOCKERS.length - 1];          // (a gate can lift it: set topY to -Infinity to open, back to close)
 }
 
 // Four walls of a rectangular room with a doorway gap on the +local-Z face
@@ -1505,7 +1514,7 @@ function tileTrees(ix, iz, x0, z0, x1, z1) {
       if (dsBand(x, z) <= 0.05) continue;
       const d = dsDistance(x, z);
       if (roll > (d < 320 ? 1 : d < 800 ? 0.5 : 0.24)) continue;
-      if (fbm(x * 0.006 + 2.2, z * 0.006, 2) < 0.36) continue;       // meadows between the stands
+      if (dsMeadow(x, z)) continue;                                  // meadows between the stands
       if (!siteClear(x, z)) continue;
       const h = heightAt(x, z);
       if (h > DS_TREELINE - 12 || slopeAt(x, z) > 1.25) continue;

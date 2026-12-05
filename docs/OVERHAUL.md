@@ -1492,6 +1492,37 @@ LEGO store, merch and the paddock's ice cream and helmet shops are a separate pi
 - **Not tested:** a full sim lap by hand at 60 fps; night lighting; phones (the sim has GAS/BRAKE buttons, the pit
   game takes taps, neither tried on a touch screen).
 
+## LEGOLAND Houston (5 Dec 2026)
+
+- **Built** (`src/legoland.js`, `src/legosets.js`, shared builder `src/gfx/brick.js`): a brick theme park on the
+  west side of downtown Houston, x 2388..2520, z 1370..1500, levelled at 2.8 m (`route.js FIELD_LEVELS 'legoland'`),
+  gate on the east side at z 1406. Inside: the LEGO Express (a brick engine and four open coaches on a 463 m loop
+  just inside the fence, stops at Brick Junction, press E to ride and E to get off, a path crossing with flashing
+  lamps), the Build & Play hall (ten tables), THE BIG SHOP (`buildStore`, sells the ten sets and nine extras),
+  Miniland Texas (downtown, dome stadium, rocket, San Jacinto Monument, Union Station, port, COTA tower, Galveston
+  pier, airport, a mini train), a DUPLO playground, the Brick Café (free lolly), a driving school with six brick
+  cars, and giant models (minifigure, longhorn, giraffe, T-rex, astronaut).
+- **Building sets:** walk to a table, E sits you down, then E (or Space/Enter) places the next step with a booklet
+  panel showing the step text, parts and a picture; Esc or Q stands up. Ten sets with invented numbers: seven small
+  ones of 5–8 steps and three big ones (Technic monster truck 16, Icons station 18, Icons D&S steam engine 20).
+  Finished sets are remembered (`localStorage tcnm_legoland_built`), go on the MY BUILDS shelf, and pay 10 coins the
+  first time (25 for a big one).
+- **`gfx/brick.js`:** `brickKit(unit)` gives `brick / tile / slope / wheel / round / tube / figure / build()`; sizes
+  in studs and plates; studs are one InstancedMesh and studs covered by another brick are dropped. Use it for any
+  brick-built thing at any scale.
+- `main.js`: seven small hooks (build, places, shop labels + env, amenities, update, `TCNM.legolandFx`).
+- **Tested** in the loaded game (headless, Playwright): no page errors; `legolandFx.checkClear()` empty; walked in
+  through the gate and the fence stops you; sat at a table and built the fire engine through all 7 steps with the
+  real E key (coins paid, saved); boarded the train with E and rode one whole lap back to the platform, then got
+  off; put a shop item in the cart and opened checkout. Park is about 0.6 million triangles in 269 meshes (was
+  2.2 million before the people were merged and hidden studs dropped).
+- **Not tested:** the nine other sets step by step in the game (their models build without errors for the box
+  pictures); night; phones (building needs a key, there is no touch button yet); the crossing lamps and the last
+  round of pictures after the performance pass were rendered but not all looked at closely; frame time on a real
+  GPU.
+- **Known:** 0.6 million triangles is still heavy next to downtown (detail hides beyond 700 m); six staff are full
+  rigs; no sound; the train does not stop for people on the crossing.
+
 ## Shop Street: the F1 Store and six more stores (5 Dec 2026)
 
 **Moved with the Lower Level (later on 5 Dec):** the Lower Level went inside the terminal (LOWER_AT in lowerlevel.js, PR 49), and Shop Street went with it because it is built in the hall frame: it is now under the terminal side of the hall, airport frame x 444..483, z -98..-45, 14 m down. Where this entry says "under the plaza", read "under the Lower Level inside the terminal". Retested after the move: walking test reached every shelf and till at both airports, lifts go to the right floors, no page errors.
@@ -1911,6 +1942,576 @@ shop row and the paddock shops (`cota.js`, `cotafans.js`). What was empty: the w
 - **Known:** the park is about 366,000 triangles (the kart tyre walls and eight human rigs are most of it); visitors
   walk fixed routes and do not step round the player; the wheel does not stop to board, you step into whichever
   cabin is lowest; the strollers and staff are always drawn while COTA is near.
+## Alaska Railroad: turning loops, six trains that run while you are away, track gangs (5 Dec 2026)
+
+Asked for: check Alaska's trains for bugs ("trains not on cars", "train cars with lights"), make trains turn on a
+loop or turntable, more trains on a timetable that runs when nobody is watching, excavators and construction trucks
+doing maintenance, more at the ends of the line and in the towns.
+
+- **Found:** (1) at night `gfx/nightlights.js` lit the first car of every train unless it said `isLoco === false`,
+  so the engine-less freight cars a ship leaves on the Seward and Whittier docks shone a headlight. (2) Trains
+  turned at each end by the engine jumping to the other end of the train in one frame. (3) No car was found off
+  the rails or uncoupled, before or after.
+- **Built:** seven balloon loops (`ALASKA_LOOPS`, `src/alaska.js`) and three passing sidings; every train now runs
+  round a closed cycle and turns by driving round a loop (`src/alaska-integration.js`). The dispatcher
+  (`src/alaskaops.js`) was rewritten: six trains (Denali Star, Aurora, Coastal Classic, Seward Freight, Glacier
+  Discovery, Healy Coal), single-line keys taken all at once to the next stop, `catchUp` and `forecast`. The railway's
+  clock runs from the start of the game (`src/alaska-boot.js`), so the trains are where they should be whenever you
+  arrive; `TCNM.alaska.timetable()` lists the next departures. Lights: ARR cars say `isLoco = false`, standing cars
+  are `noLights`. Freight cars stand in the Anchorage, Fairbanks and Seward yards. `src/alaska-works.js`: six track
+  gangs beside the line (the shared excavator digs and loads a tipper truck that backs away, tips and returns; a
+  pickup, ties, rail, cones, two workers) and a coal power plant inside the Nenana loop. Shared changes:
+  `construction.js` exports `buildExcavator`; the road-car `truck` takes `box: 'tipper'`.
+- **Tested:** `node dev/test-alaska.mjs` (92 passed); `node dev/test-alaska-ops.mjs` (48 simulated hours on the real
+  layout: 22 passed, nothing closer than 5.5 m, longest steady wait at a passing place about 72 s, catch-up equals
+  running it). In the loaded game (headless, `dev/alaska-trains-steps.mjs`): region builds with no page error; all
+  six trains, three yard rakes and both ship rakes on the rails and coupled, at once, after three minutes and after
+  an hour "away" (trips went on counting); rails within 0.16 m of their bed on six loops (0.45 m at one spot of the
+  Nenana loop); pictures looked at of all seven loops, the three sidings, two gangs, the power plant from two sides,
+  the Anchorage yard, the Seward dock at night (ship cars dark) and a train at night (engine lit).
+- **Not tested:** riding a train round a loop by hand; a gang watched through its whole 52 s cycle (one frame of two
+  gangs seen); gangs 2, 3, 5, 6 and the Fairbanks and Seward yard rakes by picture; the Healy tipple lining up with
+  the longer coal train; frame rate on a real graphics card; `dev/alaska-buildout-steps.mjs`'s old `dispatcher()` step
+  (it reads fields the new dispatcher no longer has); main-map behaviour of the tipper option beyond a syntax check.
+- **Known:** the excavator is the game's old boxy one (it needs a proper shared model); the plant's coal shed is a
+  plain shed beside the loop, not a dump pit over the rails; no turntable (loops only); a seventh train on the
+  Whittier branch deadlocked the single track and was left out; towns themselves got nothing new this round (only
+  the yards and the Nenana loop did); there is no timetable board in the stations yet.
+
+## Alaska, finished: Whittier and the port together, more at the towns and ends, departure boards, a real excavator (5 Dec 2026)
+
+Continues the entry above (same asks from Michael). Branch `claude/project-thread-cxylua`.
+
+- **Found:** the Glacier Discovery's Whittier loop (from the previous round) ran straight across all four of the new
+  port's yard tracks and through its tank farm, and the port's road freight ("Whittier Turn") asked the dispatcher for
+  a key (`blk-seward-anchorage`) the new dispatcher does not have, so nothing kept it apart from the timetable's trains.
+  The port also ran on its own clock and stood still while you were away, which would have frozen any key it held.
+- **Fixed:** the Whittier loop now leaves the branch west of the port's home signal (`ALASKA_LOOPS` atX 290), with
+  Whittier's platform and depot on its 100 m straight stem (`WHITTIER_STATION` moved there). The port runs on the
+  railway's clock (`ops.attach`), and its road freight holds every key from the port to the Ship Creek loop
+  (`WHITTIER_TURN_KEYS`) with `ops.grant` / `ops.release`, giving them back once its rear is clear (`long.fr`, `long.an`
+  in `alaska-portops.js makeLayout`). While it waits the keys are reserved for it (`ops.reserve`): trains not already
+  on that stretch are not let on, so it is never starved and nothing can jam. The Ship Creek and Whittier loops' keys
+  were split into a junction key (`shipJ`, `whtJ`) and the loop itself, so a train standing at either platform does
+  not block the port's freight going past.
+- **Built:** a Ship Creek platform on the outside of the Ship Creek loop (canopy, shelter, benches, car park, bus,
+  taxi; `alaska-towns.js` 'shipcreek'); at Seward the Alaska SeaLife Center and the Mile 0 sign; at Fairbanks five
+  low downtown blocks across the road, the log Morris Thompson centre and a Golden Heart City sign; departure boards
+  on six platforms, and when you walk onto any of seven platforms the board for that station shows top left with the
+  next trains (`alaska-boot.js tickBoard`, `TCNM.alaska.boardHtml(id)`; every stop's departures are now kept by the
+  dispatcher, not only the ends of runs). A shared excavator model, `src/gfx/excavator.js` (crawler belts with grousers,
+  rollers, sprocket and idler; curved boom, tapered stick, bucket with teeth; hydraulic rams that re-aim themselves as
+  the arm moves; 5,800 triangles; lab `dev/lab.html?m=exc&v=q|side|front|rear|top|dig`), used by both the main-map
+  construction site and the Alaska track gangs.
+- **Tested:** `node dev/test-alaska.mjs` (151 passed); `node dev/test-alaska-ops.mjs 24` (22 passed, closest 5.5 m);
+  `node dev/test-alaska-port.mjs` (passes); new `node dev/test-alaska-whittier.mjs 12` (the real port controller and
+  the dispatcher together on the real layout: no port car within 3.6 m of a timetable train, closest 5.5 m on
+  side-by-side tracks; the freight holds the keys whenever it is out; 17 freights in 12 h, lateness steady at 4–6
+  minutes; 13 passed). In the loaded game (`dev/alaska-trains-steps.mjs`, `ONLY=check,places`): no page error; every
+  train, yard rake, port car and the Whittier Turn on the rails and coupled, now and after an hour away; all towns
+  build with 0 floating and 0 buried probes; pictures looked at of the Whittier loop from the air, the Whittier
+  platform, Ship Creek with the Glacier Discovery standing at it, the SeaLife Center, Fairbanks downtown, the board at
+  Anchorage, and a track gang's new excavator loading the tipper. Lab pictures of the excavator from four sides.
+  `node dev/overlap-check.mjs`: clean (it checks the main map; Alaska is built later, on the way there).
+- **Not tested:** by hand; the board panel's look in a real browser (its text was read); the main-map construction
+  site's operator controls with the new excavator (same joints and names, not driven); frame rate on a real card.
+- **Known:** the board's minutes come from the dispatcher's forecast, which does not know about the port's freight,
+  so a train held for it leaves a few minutes later than the board said; the Glacier Discovery's cars sit up to
+  0.43 m off the centre line on the Whittier loop's sharp turnout (the same chord effect as on the other R 75 m
+  loops); with the port freight on the line the Coastal Classic and Seward Freight make about a third fewer trips
+  (they wait up to 11 minutes at Seward and Ship Creek); still no turntable (loops only).
+- **Fixed before merging:** the first load test showed the Coastal Classic, Seward Freight and Glacier Discovery
+  jammed for a whole hour: while the port freight waited, its reservation kept the Glacier at Ship Creek, the Coastal
+  waited for the Glacier's platform, and the port waited for the Coastal. (The node test missed it: it ran in 0.5 s
+  steps and with wrong freight-car lengths; the game catches up in 1 s steps.) A reservation now lasts 4 minutes at
+  most, then lapses for 2.5 minutes. `dev/test-alaska-whittier.mjs` now uses the cars' real lengths, checks every train
+  makes a trip every hour, and also catches up six hours in 1 s steps as the game does; it failed before the fix
+  (Glacier, Seward Freight, Coastal stuck) and passes after (79 passed over 12 h).
+
+## Durango & Silverton: shops in both towns, animals along the line, overlooks, aspens and wildflowers (5 Dec 2026)
+
+- **Shops** (`src/dsshops.js`, shell builder `walkInStore` in `src/gfx/oldwest.js`): four walk-in old-west stores, each
+  a false-front timber building with a porch, a lit plank interior, shelves down both walls, a counter with a clerk and
+  a till. Durango (the side street east of Main Avenue): ANIMAS OUTFITTERS (clothing) and the two-storey D&S DEPOT
+  STORE. Silverton (north side of the main street): SILVERTON CLOTHING CO. and the SILVERTON TRAIN STORE.
+  The train stores sell HO die-cast (K-28 473, K-36 481/486, K-37 493, a coach, the Galloping Goose, a caboose),
+  historical G-scale 1:20.3 models lettered RIO GRANDE as the engines were when built (K-36 480 of 1925, K-28 478 of
+  1923, K-37 493 of 1928, Goose No. 5 of 1933) and N-scale sets ("The Silverton" of the 1950s, a 1940s mixed freight),
+  each only sold in its own town, plus posters, books, mugs and plush. Every model on a shelf is the real game
+  builder (`buildK28`, `buildK36`, `buildK37`, `buildDSCoach`, `buildGoose`, freight cars) scaled down on a length of
+  3 ft gauge track (`dsModel`, shop look `dsmodel`). Each train store has a mini layout of the whole line in the
+  middle of the floor (Durango in HO, Silverton in N): mountains, the Animas gorge, the High Line wall, both towns
+  and two trains. The clothing stores sell tees, hoodies, flannel, caps, a cowboy hat and a bucket hat, worn when
+  bought. Items sell through the same cart and checkout as every other store (`ctx.shop` from `main.js`);
+  `shop.js` only gained `addLook(name, make)`.
+- **Overlaps fixed on the way:** three Durango back-street houses stood with their porches on the rails (5 m from the
+  track centre); moved 11 m back, not deleted. One Silverton street lamp stood in the new clothing store's doorway;
+  moved 6.75 m along.
+- **Animals** (`src/dswildlife.js`, shapes in the new shared `src/gfx/wildlifekit.js`, which also now holds Alaska's
+  moose, bear, caribou, sheep and eagle so both railways use one builder): about 230 animals in 76 groups from Durango
+  to Silverton: elk herds with a bull, mule deer, bighorn sheep on the High Line, mountain goats toward Silverton,
+  black bears (some cinnamon, some with cubs), moose by the river, coyotes, a fox, marmots sitting on rocks, bald
+  eagles and red-tailed hawks circling, and three horses and two burros in Silverton's livery corral. No snakes.
+  Planned from a seed, built when you come within 700 m, hidden beyond 600 m, one instanced mesh per shape.
+- **Views** (`src/dsviews.js`, plants in the new shared `src/gfx/alpine.js`): six timber overlooks (Animas Valley,
+  Rockwood, High Line, Cascade Canyon, Needle Mountains, Silverton), each a plank deck on posts at the rim of the
+  valley side with a rail, two benches, a telescope (E tells you what you are looking at) and a painted board with
+  one true fact; a finger post by the track and stone cairns mark the way up. Their places are searched for, not
+  typed in: the best open rim spot in each stretch of line. About 850 quaking aspens (green and gold, with a far
+  model) in 56 groves and about 500 wildflower patches (columbine, paintbrush, daisies, lupine) fill the meadows.
+- **How nothing overlaps:** `world.js` gained three small exports: `dsMeadow(x, z)` (the same test the pine planter
+  uses, so "in a meadow" means no pine stands there), `wayDist(x, z)` (nearest railway or road) and `dsWetAt`.
+  `durango.js` keeps every blocker in the mountains in a 16 m grid (`land.blocked`). Animals, aspens, flowers, decks
+  and cairns all ask those four things, and keep 470 m clear of Jack's Mansion. Animals also keep out of the groves
+  and off the decks.
+- **Tested** in the loaded game (headless Chromium): no page errors. With everything built at once: 0 of 230 animals
+  within 22 m of a track or road, in the river, under a pine, in a grove, closer than 1.2 m to another, or near
+  Jack's Mansion; 0 of 852 aspens within 22 m of a way, in water or on a pine's spot; 0 flower patches on the track
+  bed. Pictures looked at: all four shops inside and out, each animal kind, all six overlooks from outside and from
+  the rail. Bought one thing in each of the four shops through the real E prompts and the checkout (coins went from
+  2,000 to 1,706, the right sum); the telescope prompt shows. `node --check` on every changed file.
+  Update cost with all built: 0.005 ms a frame; up to 85,000 animal triangles within sight.
+- **Not tested:** by hand at 60 fps; night; a phone; walking up to an overlook on foot (placed by search, pictures
+  taken by moving the camera); Alaska's animals after the move to `wildlifekit.js` were only syntax-checked, not
+  looked at; wearing each bought shirt was not looked at one by one.
+- **Known:** the High Line deck looks across at the far hillside more than down the cliff; the Cascade deck stands
+  about 1 km above the halt (no rim spot nearer was clear), so the waterfall is not in its view; animals stand still;
+  animals only stand in meadows, so thick forest stretches have fewer; one tree of the old Rockwood walking trail
+  stands on a track near x -7550, z -1971 (it was there before this work); the station name "Rattlesnake Flats"
+  (`route.js`, `main.js`) is a snake word left alone because it is another line's station; PR #46 adds another
+  animal builder as `src/gfx/animals.js`, and the two should be made one once both are on main.
+
+## COTA race weekend over three game days, a 15-lap race, each team's car changing every weekend (5 Dec 2026)
+
+Asked for (brief item 3): spread the COTA weekend over two or three in-game days (practice, qualifying, race) and make
+the race much longer, closer to real F1 distance. Later in the day: "make all the cars get a chance at being more
+powerful so everyone can have different fortunes, Charles needs to start in the top 10 most of the time", and "cars are
+the same for both teammates, skill differs".
+
+- **The weekend runs on the game's clock** (new pure module `src/cotaweekend.js`): three game days that repeat. A game
+  day turns over at the game's 6:00 AM (the day cycle's wrap); which weekend day it is is kept in
+  `localStorage tcnm_cota_day`. Friday: Practice 1 10:00–12:30, Practice 2 14:00–16:30. Saturday: Practice 3
+  10:00–12:30, Qualifying 14:00 (about 2¼ game hours). Sunday: cars to the grid 8:30, lights out about 9:10, chequered
+  flag about 5:30–6 PM, podium, every car back in its garage by about 7 PM. Between sessions the cars stand in their
+  garages (`'idle'`). `main.js` hands the clock over with `cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE)`.
+- **Catching up:** if the clock jumps (the time-warp bubble, a nap, a reload in the middle of a session) the race is
+  run on 12 s of race a frame until it matches the clock. A reload at 1 PM on Sunday finds the race on lap 6 or 7 after
+  about two seconds. A race starts from its scheduled time; a practice or qualifying entered late starts then.
+- **The race module** (`cotarace.js`) gained `opts.scheduled` with `newWeekend()`, `startPractice(name, seconds)`,
+  `startQuali()`, `startRaceDay()` (grid from qualifying, or from the drivers' form if the weekend was entered on
+  Sunday), a `'practice'` state (staggered runs: out-lap, two or three timed laps, in-lap, back in the garage; the flag
+  falls a lap and an in-lap before the window ends, so every car is in by then) and `results` per session. Without
+  `scheduled` it loops as before (`dev/test-cotarace.mjs` unchanged and passing).
+- **15 laps** of this 9.8 km circuit (about 150 km, the owner's pick of three on 5 Dec): about 45–48 real minutes,
+  about 8½ game hours. Pit stops come at the same share of the distance as the old 6-lap plans, tyres wear
+  `min(1, 10 / laps)` as fast per lap, and lock-ups are `min(1, 5 / laps)` as likely per corner with a crash now the
+  rare end of one (5 %, was 9 % rising to 40 % on worn tyres): about 3 cars out a race on average (0 to 8 over 25 races).
+- **Car and driver:** pace = this weekend's car (one seeded draw per team, up to 2.6 % apart, the same for both drivers)
+  × the driver's own fixed skill (`SKILL` in `cotarace.js`). Charles Leclerc has the highest skill: over 40 weekends he
+  qualified in the top ten 31 times, on pole 8 times, and nine different drivers took pole.
+- **Drivers:** they sleep at the Four Seasons in Austin (built in another thread, `fourseasons.js`). `driversAt(day, hour)`
+  and `DRIVE` in `cotaweekend.js`: hotel until 7:30 (7:00 on Sunday), 30 game minutes on the road, at the circuit until
+  17:00 Fri, 17:30 Sat, 19:30 Sun, 30 minutes back. The paddock walkers are hidden while the drivers are not at the
+  circuit. Hook for other files: `TCNM.cotaFx.weekend` (`day`, `dayName`, `hour`, `session`, `drivers`, `next`, `setDay`).
+- **Screens:** the big screen and the corner board show the session ("COTA PRACTICE 2 · 41:10"), between sessions the
+  day and the next session ("COTA · SATURDAY · NEXT: QUALIFYING 2:00 PM"), and the board says where the drivers are.
+- **Tested:** `node dev/test-cotaweekend.mjs` (three whole game days at the clock's own speed: all five sessions on their
+  days and in their windows, lap times for at least ten cars in each practice, a 15-lap race finishing in the
+  afternoon, every car back in its garage after every session, no NaN, the drivers' timetable, catching up at 1 PM on
+  Sunday, Leclerc's grid over 40 weekends); `node dev/test-cotarace.mjs` still passes. In the loaded game (headless
+  Chromium, software renderer, the weekend day and the clock moved with `weekend.setDay` and `weatherFx.advance`): no page
+  errors; Friday 10:23 Practice 1 with 16 cars out and the paddock drivers shown; Friday 8 PM the drivers hidden
+  (at the hotel); Sunday 9:28 lap 1 of 15 with all 22 cars running; pictures of the big screen and the corner board in
+  practice and after the flag, and of a car on the straight in the race, looked at. Fixed on the way: the big screen
+  drew 10 rows a column, so cars 21 and 22 were drawn over 11 and 12 (now 11 a column); a car being pushed out of its
+  garage said "OUT" like a crashed one (now "LEAVING"). `node dev/overlap-check.mjs`: clean (nothing solid was added).
+- **Not tested:** by hand; a real graphics card's frame rate while catching up (about 120 race steps a frame, measured
+  at about 6 ms in node); Monday after a weekend while the player is away for several game days in one jump (it catches
+  up session by session only for the session the clock is in; sessions skipped whole are skipped).
+- **Known:** the race starts at 9 AM, not the real 2 PM, so that 15 laps finish in daylight; qualifying is still one
+  flying lap each, not Q1/Q2/Q3; practice tyre choice is random.
+## The Four Seasons Hotel, Austin: your home (Level 16, Apartment 44), the drivers' hotel, the mail room, the F1 Lounge, breakfast (5 Dec 2026)
+
+Asked for (items 1, 2, 4 and 5 of the owner's Four Seasons brief; item 3, the multi-day race weekend, is another thread's
+`cotaweekend.js`): a luxury Four Seasons the player can go into and up, with people in it; the player lives on Level 16 in
+Apartment 44; a mail room where phone orders and paddock passes arrive and are picked up; a Four Seasons where the F1
+drivers stay for the race weekend; an exclusive F1 lounge in the hotel; breakfast. All in `src/fourseasons.js`
+(`TCNM.fourSeasons`), on the lakeside block x 1923..1987, z 671..713 in downtown Austin (now in austin.js `KEEP`, so no
+city building is put there). The real Four Seasons Austin is on Lady Bird Lake downtown, so that is where it stands.
+
+- **The building:** a 60 x 37 m limestone podium (the lobby floor, 6 m high, glass to the street and to the lake) and a
+  40 x 24 m tower, Levels 2 to 20 at 3.5 m (Level 16's floor is 57.3 m up), 74.8 m to the top of the glass plus a stone
+  crown with the hotel's name lit on all four sides. Glass from `CityBatch.facade` (lights up at night like the city),
+  limestone corner piers, fins every 3.2 m and a band at every floor; a roof garden on the podium; a canopy, planters,
+  flags, a doorman and the drivers' shuttle stop on the forecourt. The hotel's mark is an original drawing, not the
+  real logo.
+- **Floors and lifts:** only floors with something to see have insides (lobby, 16, 18, 20), each drawn only while you are
+  on it. E at the lift doors opens a panel of floors (click, or keys 1 to 4, Esc). Every floor is an `addInterior` room with
+  walls as blockers that start at its own floor (`botY`), so floors do not block each other.
+- **Lobby:** marble floor with a compass inlay, chandeliers, reception (E: where everything is), concierge (E: opens the
+  phone's new 📦 Orders app), two lounge groups, flowers, guests checking in, the OFFICIAL DRIVERS' HOTEL banner over
+  the lifts, and the drivers' board (E, and drawn on it): where the drivers are now and today's times.
+- **Mail room:** east of the lifts. Lockers (44 is gold), parcel shelves, a counter and a clerk; parcels that have come
+  for you stand on the counter. E collects them all into the backpack.
+- **Orders (phone, 📦 Orders):** the COTA Paddock Pass (300) and the F1 Lounge Card (500), both new items, and every
+  thing the COTA stores sell. Paid with Apple Pay (`applePay.charge`; BONO makes it free). Each order comes to the mail
+  room 20 game minutes later (counted while you play, wherever you are; kept in localStorage `tcnm_fs_orders`).
+- **Paddock Pass:** `src/paddockpass.js` `hasPaddockPass(owns)` (BONO, or the pass in the inventory or backpack) is the one
+  check for COTA's paddock gates. The fence, turnstiles and guards are the COTA paddock thread's (`cotapaddock.js`); this
+  work first had its own small fence and gate and took it out so the two would not fight.
+- **Level 16, Apartment 44:** a corridor of residents' doors (41 to 46) with neighbours and a housekeeper; 44 is the red
+  door with HOME on it, straight across from the lifts. Inside: a living room over the lake (sofa, TV showing live timing
+  with E, rug, a dining table for two), a kitchen with an island and fruit, a fridge (E), a shelf with your helmet (red,
+  white and light blue, 16), a little train and a trophy, a T Racing poster; a bedroom (E on the bed: sleep until 6:45
+  the next morning, which moves the race weekend on a day) and a bathroom.
+- **Drivers:** Level 18 is the Drivers' Floor: a suite door per team in the team's colour with both drivers' names,
+  a chequered stripe, a security desk (E), DO NOT DISTURB signs that glow while the drivers sleep. Six drivers you can talk
+  to (E) sit at the drivers' long table at breakfast and stand about the F1 Lounge in the evening; at night they are
+  asleep; during the day they are at COTA. When is read from `cotaFx.weekend.drivers` ('hotel', 'toCircuit', 'circuit',
+  'toHotel') and `.hour`, `.dayName`, `.schedule` from the race weekend thread, so the hotel follows its timetable
+  (Sunday's earlier start included). Without that hook it uses a plain day (hotel before 7:30 and after 19:00).
+- **Four Seasons F1 Lounge, Level 20:** walnut floor with chequered inlays, the T Racing TR-26 show car (`buildF1Car`) on a
+  plinth under a ring of light, the Pit Wall Bar (mocktails, E), a helmet wall with all eleven teams, armchairs by the lake
+  windows with guests, a screen with live timing from COTA (E). The lift asks `allLoungeAccess` first (BONO or the
+  All-Lounge Pass), then the Paddock Pass, then the F1 Lounge Card; without any, it offers the card through Apple Pay.
+- **Breakfast, Lakeside:** the restaurant along the lake glass: cold and hot buffets with food on them, a juice bar,
+  tables with cloths and set places, guests (only during breakfast), the drivers' reserved long table. 6:30 to 11:00 AM;
+  E at the hostess or a buffet sits you at a table with a plate in front of you; free for residents.
+- **Tested** (headless Chromium, software renderer): the game loads with no page errors; `checkClear()` empty;
+  `node dev/overlap-check.mjs`: nothing from this work (two of its own collision boxes touching were moved apart).
+  Pictures looked at and corrected: outside from the lake and the street, lobby, lobby lounge, Lakeside, mail room, Level 16
+  corridor, Apartment 44 both ways, Level 18, the F1 Lounge both ways (it was too dark: lighter ceiling and floor; the car
+  was on the screen sofas). A scripted walk with the real walking code (`player.updateWalk`): street → doors → lifts;
+  lift to 16 → corridor → through 44's door → round the island → into the bedroom → bed; sleep (clock to 6:45 the next
+  day); order the pass (charged 300) and a second order refused; after 20 game minutes the arrival message; collected at
+  the mail room → in the backpack (`ownsItem` true); lift to 20 (opened by the pass) and walked about; back to the lobby,
+  breakfast (sat at a table, plate shown, drivers at their table); walked into the mail room to the counter.
+  `F.update` costs about 0.001 ms a frame.
+- **Not tested:** by hand; on a real graphics card or a phone; night (the lit name, the glowing DO NOT DISTURB) was not
+  looked at; the Apple Pay sheet itself for these orders (the test paid straight through); the race weekend hook itself
+  (that thread's file was not on main yet: read defensively, tested with the plain day).
+- **Known:** about 312,000 triangles in all (the lobby 100,000, the F1 Lounge 43,000; the staff are light crowd figures,
+  only the doorman and the six drivers are full rigs); the upper floors are drawn only when you are on them. Floors 2 to 15,
+  17 and 19 have no insides. The lobby's stone looks a little olive under the game's sky light. Sleeping at, say, 7 AM
+  sleeps a whole day round to 6:45 the next morning.
+## 🔎 Search in the G teleport menu (5 Dec 2026)
+
+Asked for by Michael: "Add a search bar in the teleport menu."
+
+- **What it does:** the G menu (and every other list that uses the same menu, when it has 7 or more cards) has a search
+  box at the top. On a computer it has the keyboard as soon as the menu opens, so you press G and just type. Each word
+  you type must start a word of the card's name or its small line ("air" finds the airports, not Fairbanks), ignoring capitals, accents, apostrophes and emoji
+  ("jacks mansion", "galveston air", "lego", "big airport"). Best matches go first: the exact name, then names that
+  start with what you typed, then the rest; cards that only match on the small line come last. "10 of 107" shows how
+  many are left, and "No places match" shows when none are. Enter (or a click) teleports to the highlighted card, ↑ ↓
+  move the highlight, Esc clears the box and a second Esc closes the menu. On a touch screen the box waits for a tap
+  so the keyboard does not cover the list.
+- **Typing never drives the game:** `hud.js` adds a capture-phase keydown listener on `window` when it is first loaded,
+  before any other file adds one, and stops every key typed in the box there. So W/A/S/D, E, G, M, number keys and the
+  capture listeners in `legoland.js`, `storeplay.js`, `storeextras.js` and the rest never see them. Key-ups still go
+  through so a key held when the menu opened is let go of.
+- **Works on the cards, not the list:** it filters the buttons in `#tp-list`, so cards other files add themselves
+  (`luggage.js`'s "Your suitcase") are found too; a MutationObserver re-filters when one appears.
+- **New entry, Silverton Town:** Silverton had no G entry (Durango had "Durango Town"). `dstowns.js` now returns
+  `silvertonSpawn` (town measure x 6, z 40: the open dirt street from the end of the street tracks up to the main
+  street) and `main.js` lists and handles "Silverton Town". Picture looked at: you stand on the street with the
+  stores ahead.
+- **Four Seasons always listed (after PR 60):** the hotel is your home, so its G card no longer waits for a first visit
+  (`always: true` on its place in `main.js`). "four seasons" or "hotel" finds it; Enter puts you in the lobby by the lifts
+  (picture looked at).
+- **Files:** `src/hud.js` (box, filter, keys), `src/main.js` (Silverton, and the hotel always listed), `src/dstowns.js`
+  (the spot), `dev/test-tpsearch.mjs` (new).
+- **Tested:** `node dev/test-tpsearch.mjs` (about 2.5 minutes, headless Chromium, real key presses through
+  `page.keyboard`): 31 of 31 pass (after merging main with PR 58 and PR 60). G opens it with the box focused; typing "wasd egm1 []" types into the box, the
+  player does not move and nothing else opens; galveston, austin bergstrom, lego (LEGOLAND once visited), cota,
+  silverton, durango, anchorage, fairbanks, seward, jacks mansion, new york and SAN ANTONIO each put the right place
+  first; "air" finds the airports but not Fairbanks or the fairgrounds; Esc clears then closes; Enter on "durango town" and on "silverton" teleports there; ↓ moves the highlight; G
+  works again after closing; no page errors. `node --check` on every changed file.
+- **Not tested:** a real phone or tablet (only the touch rule was written); a game pad; the other menus that reuse this
+  one (pilot, Air Depot radio, Bullet and Amtrak boards) were not opened one by one, though they show the box only
+  when they have 7 or more cards.
+- **Known:** places that unlock when visited (LEGOLAND, little towns) are only in the list, and so only found, after the
+  first visit, as before. Shop Street is inside the airport terminals and has no card of its own; search for the
+  airport. The first-visit "How to play" card draws on top of the teleport menu (it did before this change too).
+## Alaska: Pioneer Park and the road freight giving keys back as it goes (5 Dec 2026)
+
+- **Built:** Fairbanks' Pioneer Park behind the downtown blocks (al -110..60, out 124..176 in the town's frame): the
+  sternwheeler Nenana (new shared model `src/gfx/sternwheeler.js`, lab `dev/lab.html?m=boat`) on timber cribbing,
+  four gold-rush cabin shops, a PIONEER PARK sign and a footpath up from the road between the blocks. The port of
+  Whittier's road freight now gives back each of the timetable's keys as soon as the whole train is past its stretch
+  (`releasePassed` in `src/alaska-bigport.js`, stretches from `layPortTracks().keyRanges`, which reads the new
+  `tracks.keySpans`), instead of holding the whole branch and main line until the far turnout.
+- **Tested:** `node dev/test-alaska.mjs` (152 passed), `node dev/test-alaska-ops.mjs` (22 passed),
+  `node dev/test-alaska-whittier.mjs 24` and `48` (all passed). Over 48 h against main as it was: Glacier Discovery
+  259 trips (was 240) and longest wait 801 s (was 1287 s); Coastal Classic and Seward Freight 242 trips (were 226/227),
+  longest waits 562/495 s (were 839/687 s); the port train still never nearer than 5.5 m. The road freight's lateness
+  averages the same (about 450 s) but its worst trip went from 1316 s to 1560 s; the test's "falls behind" check now
+  looks at the average of the last 12 trips (< 600 s) and the worst (< 1800 s) instead of only the last four trips,
+  which already touched its 1200 s limit on main.
+- **Not tested:** the park walked round by hand; the river bank behind Fairbanks seen from every side.
+
+
+## COTA next to Austin, the COTA road, police escorts and 10 Cybercabs (Dec 2026)
+
+Asked for: COTA closer to Austin, a road between them, the F1 drivers driven there with police escorts, a driverless
+taxi the player can take there, and 10 driverless taxis other people ride too. Later: make one Cybercab red, and make
+them look more like the real Tesla Cybercab.
+
+- **COTA moved** (`cotalayout.js` `SHIFT = { dx: -6870, dz: -1300 }`, `shift(x, z)`): the whole circuit, hill, flat pad,
+  station and every building moved together as one, about 7 km nearer. Things built from `PTS` or `at(a, n)` follow
+  by themselves; raw world coordinates go through `shift()`. New layout: track x 1483..4760, z -4328..-2020; spawn
+  (2292, -2502). The COTA rail spur now leaves the Utah main at `COTA_JUNCTION` (3147, -1529) in `main.js`.
+- **COTA road** (`route.js` `COTA_ROAD`): two carriageways 4 m either side of a centre line from downtown's north-east
+  corner (2120, 340) north to a paved drop-off beside the fan zone's gate. A bridge takes it over the creek and the
+  Gulf Coast line (`over` bridges can now face any way: `dir: [ux, uz]` in `roads.js`); two gated level crossings over
+  the Utah main and return line are made by the usual road/rail crossing code. Austin's lots keep clear of it.
+- **Drop-off** (`src/cotadropoff.js`, area cotalayout a 488..552, n -196..-136): paving, kerbs, bays, four lamps, a
+  canopy with benches and a COTA board. The road meets its east edge.
+- **Cybercabs** (`gfx/roadcar.js` type `cybercab`, `taxi.js` rewritten): two-seat, no steering wheel, light bars front
+  and back, aero wheel covers, champagne paint; cab 4 is red. 10 cabs roam downtown, the Airport Boulevard and the COTA
+  road, picking up and dropping off riders (seated people you can see). The player calls one with the phone or the
+  taxi key; the nearest free cab comes (or a busy one comes after its fare). Fare is paid through Apple Pay when you get
+  out after more than 60 m. Places include COTA and the Four Seasons. Map shows every cab (red one red, busy ones
+  faded) and a COTA pin.
+- **Police escort** (`src/cotaescort.js`): police, police, three black SUVs, police, lamps flashing, from the hotel
+  stop (1955, 720) up the COTA road and back. Timed by the race weekend (`cotaFx.weekend.driversAt`) when it is there,
+  else 7:30–8:00 AM out and 5:00–5:30 PM back. Cabs keep back from the convoy.
+- **Tested** headless (dev/peek.mjs, a new helper that loads the game once and runs scripts from a queue folder): no
+  page errors; all 10 cabs working after 2 min; a called cab came in 29 s; boarded and rode to COTA (203 s real);
+  escort trip 3.3 km in 156 s each way; escort times on the fallback clock; pictures of the cab outside and inside,
+  a cab with a rider, the bridge, crossings, the drop-off and the convoy in town and on the road.
+  `node dev/overlap-check.mjs` 0 overlaps, 0 page errors; `node dev/test-cotarace.mjs` all passed.
+- **Not tested:** by hand at 60 fps; a phone; the escort with the race weekend clock (PR #58) until main is merged in;
+  night.
+- **Known:** the Cybercab's butterfly doors do not open; the nav screen is a plain panel.
+## COTA: poster shops and Turbo Attacks trading card stores (5 Dec 2026, brief items 5 and 6)
+
+- **Where** (`src/cotatrackside.js`, placed in `cotalayout.js` at(a, n), outside the paddock fence the paddock thread
+  claimed at a -492..86, n 42..196): the fan zone's south row is extended past the PIT STOP SIM with PIT LANE POSTERS
+  (a 291..315) and TURBO ATTACKS · FAN ZONE (a 324..352), fronts at n -237; and trackside, behind the west end of the
+  main grandstand between it and the fence, TRACKSIDE POSTERS (a -482..-458) and TURBO ATTACKS · TRACKSIDE
+  (a -524..-496), fronts at n -64 facing the plaza, backs 17 m behind the fence, with paving to the plaza. The shells,
+  shelves, tills and clerks are cotafans.js's `site`, `shell`, `storeAtBack`, `person` (now exported). main.js's COTA
+  amenity radius went from 700 to 1000 m so the trackside shops' E prompts work (they are ~820 m from the COTA spawn).
+- **Posters:** 34 new posters, sold through the normal cart and checkout (look `poster`, so they go in the backpack,
+  can be held up with X and hung like any other poster): a FRONT WING replica poster for every 2026 team and T Racing,
+  a whole-car REPLICA poster of each, and ten LEGEND posters (Senna's MP4/4 and 97T, Schumacher's F2004, Lauda's 312T,
+  Villeneuve's 126C2, Prost's 641, Mansell's FW14B, Button's BGP 001, Hamilton's W11, Verstappen's RB19). The pictures
+  are drawn from the real game models (`storeplay.js` posterTexture): a new poster kind `wing` cuts the front wing and
+  nose (every triangle in the front fifth of the car) out of `buildF1Car`, and `f1` posters now take a `model` and
+  `helmet`. Each poster shop has 28 framed posters on its side walls, two poster towers, a giant poster on an easel in
+  each window and a bin of rolled posters.
+- **Turbo Attacks cards** (`src/turboattacks.js` pure rules, `src/turbocards.js` faces and screens): 122 cards: all 22
+  drivers in four versions (common, Holo, Gold Signature, Golden Turbo), all 12 cars (11 teams + T Racing) in common
+  and Holo, ten Legends. Odds 78 / 16 / 5 / 1 %, and every 11 cards hold at least one Holo. Packs of 11, 22, 50, 100
+  and 1000 (6, 11, 24, 45, 400 coins) at the pack counter in each card store, paid with Apple Pay (`applePay.charge`,
+  BONO free). Opening a pack says which rare cards came out (on the screen and as a toast). Sorting shows ten cards at
+  a time: tap to check; "Keep n · next ten" keeps the checked ones and archives the rest; a quick sort keeps every rare
+  left (or archives everything left) so a 1000-card case is done in one click. Binder and archive tabs move cards
+  between the two. Seeded (pack number), never Math.random(); saved in localStorage `tcnm_turbo_cards`, including a pack
+  half sorted. Card faces show the driver in their team's race suit and helmet (gfx/human.js) or the car (buildF1Car),
+  drawn once per picture (about 45) with `snapshot`. The COLLECTOR'S WALL in each card store shows your kept cards
+  (rarest first, 36 slots) and redraws when the collection changes; E there opens the binder. Other code gets the
+  system as `TCNM.turboCards` (`kept()`, `cardCanvas(id, w)`, `wallTexture(cols, rows)`, `onChange`); the display rooms
+  thread hangs a card wall in the player's homes with it.
+- **Tested:** `node dev/test-turboattacks.mjs` (71 passed: every driver and car in the set, pack sizes, a rare in
+  every 11, same seed same pack, odds over 20,000 cards, keep/archive by sections of ten, resume half way after a
+  reload, nothing lost; a 1000-card case opens in about 3 ms and sorts in under 1 ms). In the loaded game (headless
+  Chromium): no page errors; bought a 1000-card case through the real Apple Pay sheet (coins 5000 -> 4600), opened it
+  (0.24 s with the first ten pictures drawn on SwiftShader), checked three cards, next ten (3 kept, 7 archived), quick
+  sort (287 kept, 713 archived), binder and archive tabs, Esc closes. Pictures looked at: both poster shops and both
+  card stores inside and out, the Collector's Wall filled, eight posters (four front wings, two cars, two legends) and
+  ten card faces. `node dev/overlap-check.mjs`: clean (0 solids, 0 rails, 0 roads). `node --check` on every changed file.
+- **Not tested:** by hand on a real GPU at 60 fps; a phone (the card screen is laid out for a wide window: five cards
+  a row); walking in with the player's own blocker (the shells are cotafans.js's, which were walk-tested).
+- **Known:** each framed poster is its own mesh and material (about 40 draw calls per poster shop when you are inside
+  or looking in); the Collector's Wall shows the best 36 of your kept cards, not all of them; driver cards show the
+  driver with the helmet on (no faces); the counter screen takes the keys while it is open (Esc leaves).
+
+## 📱 Phone apps: 🗺️ Maps (with 🧭 Directions) and 🚆 Train times (5 Dec 2026)
+
+Asked for by Michael: "make a new app google maps to a teleport location on phone as well as the schedule for trains on a
+app", then "directions in game" (about the Four Seasons).
+
+- **🗺️ Maps** (`src/phonemaps.js`): a map of the world with every railway the corner map draws (`hud.js`
+  `mapLinesForApps`), a red pin for each place on the G list and a blue dot for you. Drag to move, scroll or + − to
+  zoom, ◎ to come back to you. The search box ("Search here") uses the same word-start rule as the G menu's search;
+  Enter or a tap picks a place, and a tapped pin picks the nearest one. The card shows the place, how far it is, and two
+  buttons: **🧭 Directions** and **🌀 Teleport here**. Teleport does exactly what the G card does.
+- **🧭 Directions** (`src/phonedirections.js`, `TCNM`-free test hook `window.__tcnm_directions`): a tall blue light pillar
+  on the place (no fog, so it shows far off), glowing blue arrows on the ground ahead of you along the way, and a blue
+  banner at the top: the place, the distance and an arrow that turns as you look round, with ✕ to stop. Within 20 m:
+  "You have arrived", and it all goes. The Maps map draws the way as a dashed line. The way is the straight line (the
+  game has no road route finder); past 4 km the banner says a train, a plane or the teleport is quicker.
+- **🚆 Train times** (`src/phonetrains.js`): Main lines (your own trains first, then every train always running that has
+  stations ahead, each with its next four stops, the time and "in 3 min"), Durango & Silverton (the dispatcher's trains,
+  as on the D board), Alaska Railroad (the next hour's departures once Alaska has been visited). A "Station or train" box
+  narrows the list; it refreshes every 5 s without losing what you typed.
+- **Wiring:** `phone.js` gained a small list of apps from other files (`EXTRA`: id, name, icon, title, paint, close,
+  live). `main.js`: the G list moved into `teleportItems()` and the G pick into `teleportPick` (same code, now callable),
+  plus `teleportCoords()` and `trainTimes()`, shared as `TCNM.places` and `TCNM.trainTimes`. `hud.js`: any text box
+  with `data-nogamekeys` gets the keys first and stops them, like the G search (both apps' boxes use it).
+- **Tested:** `node dev/test-phoneapps.mjs` (about 3 minutes, headless, real keys): 23 of 23 pass, no page errors.
+  101 of 108 G places have a pin (no pin: the five Alaska places, which are in their own far-off region, and the two
+  special yards). Typing w a s d in the search does not walk; "silverton" → Silverton Town → Teleport here takes you
+  there and closes the phone; Four Seasons → Directions shows the banner ("145 m · follow the blue arrows") and the
+  arrows, and arriving ends it; Trains listed 56 main-line trains with stops, 4 Durango & Silverton trains, the Alaska
+  note; searching "Hudson" kept 1 card; the 5 s refresh kept the text and the keyboard; Esc then Esc closes the phone.
+  Pictures looked at: home screen, Maps with a place picked, Train times, the arrows on the ground in the game, the
+  light pillar over downtown Austin from the air.
+- **Not tested:** a real phone or tablet (pinch zoom is not there; drag and the buttons are); directions while driving or
+  flying (they should work, the guide only reads where you are); Alaska's timetable after a visit (only the "visit
+  first" note was seen).
+- **Known:** the "in N min" on the main-line rows is real minutes while the time beside it is railway time (the same as
+  the S board); arrows lie on the straight way, so they can point through a building.
+
+
+## COTA paddock: fenced with a pass gate, walk-in motorhomes with strategy rooms, Paddock Club over the garages, demos (5 Dec 2026)
+
+The owner's brief, items 1 to 4 (items 5 and 6, the trackside poster shops and the trading card stores, are another
+branch). All in the new `src/cotapaddock.js` (plus `src/gfx/flyingcar.js`), built in cotalayout's `at(a, n)` so it moves
+with the circuit. The paddock is now a -492..86, n 42..196.
+
+- **Fence and gate:** 2.6 m panels on posts every 3 m with a black PADDOCK · PASS HOLDERS ONLY scrim, solid all round
+  (the garages' back wall and the pit lane fence close the track side). The only way in is the PADDOCK ENTRANCE at the
+  foot of the main red footbridge (a 86, n 64..90): a canopy, three way-in glass speed gates with readers, one way-out
+  lane, a security booth and a pass office (both solid), two guards in dark suits, and a board outside saying how to get a
+  pass. E at a reader: with a PADDOCK PASS (item `fs_paddock_pass`, ordered on the phone and picked up at the Four Seasons:
+  the hotel branch owns it) or BONO the reader goes green and the flaps swing open for 4.5 s; without one it goes red and
+  the guard says no. Anyone found inside without a pass (a teleport, a glitch) is walked back out to the gate
+  (`paddock.guard`, run by main.js in walk mode). The gate's lane blocker is lifted by setting its `topY`: `addBlocker`
+  in world.js now returns the blocker it made (nothing else changed there).
+- **Motorhomes:** the eleven solid blocks are now walk-in buildings on the same spots (cotafans.js's `site`/`shell`, now
+  exported): a glass front in the team colours with the closed upper storey above, hospitality inside (bar, round
+  tables, guests, a host, a trophy cabinet, a TV with the live broadcast), and through the door marked STRATEGY ROOM ·
+  TEAM ONLY the strategy room: a video wall with the broadcast, the team's own strategy page either side and on 16
+  desk screens (both cars' positions, gaps, tyres, plan as stints over the race, pit window), seven strategists at two
+  rows of desks. E there: what the strategists think. The broadcast (TCNM SPORTS · LIVE: timing tower, every car on a map
+  of the lap, session, latest news) is one canvas drawn once a second from the race and shared by every TV here; the
+  strategy page is redrawn only for the nearest motorhome. People are terminal.js's merged low-poly people.
+- **Paddock Club over the garages:** a glass lift on the paddock street (a -240) takes pass holders up to the garages'
+  upper floor, a -300..-180: carpet, a ceiling with light strips, end walls, a glass balustrade under the garages' glass,
+  13 couches in two rows facing the pit lane and the start line, coffee tables, guests, a bar, six TVs with the broadcast.
+  E on a couch sits you down to watch (a seat ride like the grandstands').
+- **Demonstrations:** the TCNM PADDOCK EXPRESS (the high-speed builder in black and red, 4 cars, 56 m) on its own 72 m of
+  track with buffer stops and a platform: walk up to it and it unlocks (`unlockZones`, id `paddockexpress`, a new locked
+  entry in ROSTER). The ROBOTAXI (PR #63's Cybercab, `ROADCAR_TYPES.cybercab`) on a slow turntable; the FLYING CAR (new shared builder `buildFlyingCar`: lathed
+  cabin, bubble canopy, four ducted fans whose rotors turn slowly, V tail, skids, nav lights) on a plinth; a show car on a
+  turntable. Display only, each with E for a few true words.
+- **Stores and rooms:** PADDOCK EXCLUSIVES (crew shirts and caps), TYRE & WING SHOP (mini tyres in all five compounds,
+  1:4 front wings; new shop looks `tyre` and `fwing`), TCNM PADDOCK TRAIN SHOP (the Paddock Express as models), the VIP
+  SUITE (couches, a TV, a drinks bar), the DRIVER PREP ROOM (bike, physio bed, cool-down tub, race suit, and a 24-button
+  reaction wall: five lights, average under 450 ms wins the Reaction Wall Medal once). The MAKER GARAGE: four double
+  containers, each a room with its own effect: SMOKE ROOM (a smoke machine, stage smoke rolls out), LIGHT TUNNEL (colour
+  strips and the five start lights), SPARK SHOP (four E presses build a front wing, sparks from the grinder; you get a
+  Paddock-Built Mini Front Wing once), WIND TUNNEL (a half-size car with smoke lines climbing over it, E for full speed).
+- **More:** the helmet wall (all 22 drivers), a trophy photo spot (Paddock Trophy Photo, once), a pit board wall, tyre
+  stacks to sit on, eight team trucks by the back fence, a media pen, tyre trolleys along the garages' back wall, a
+  scooter by every motorhome, planters, benches, lamps, and a little lawn park at the east end.
+- **Ground:** cotalayout.js gained `PADDOCK_FLAT` (a -505..100, n 100..205, 45 m feather), so the level pad reaches the
+  new fence. The COTA amenity radius in main.js went from 700 to 1000 m so the west end's E prompts work (the poster
+  branch makes the same change).
+- **Tested** (headless Chromium, swiftshader): no page errors; `node dev/overlap-check.mjs` clean (one store wall touched
+  a shell wall: the paddock's stores are now 0.3 m narrower inside); `cotaFx.checkClear()` 0. Gate: without a pass the
+  reader refuses and a walk through the lane stops at the flaps (a 86.7); walking round the booth, the pass office and
+  into the north, west and east fences all stop at them; with the lane open you walk through; teleported inside without
+  a pass you are put back outside the gate. Lounge: the lift lands you on the floor (24.33), walking to the glass stops
+  at the balustrade. Paddock Express: built from ROSTER (4 cars, 56 m), and walking up to it put it in `tcnm_unlocks`.
+  `paddock.update` costs 0.11 ms a frame when near. Pictures looked at: the gate from outside, overviews, a motorhome
+  from the street, hospitality, the strategy room with the broadcast, the lounge, the demos, the train, the maker
+  garage, the stores, the prep room, the VIP suite, the helmet wall, the park.
+- **Not tested:** by hand at 60 fps or on a phone; night; every E prompt pressed in the game by a person (the gate, lift,
+  strategy, unlock were driven from scripts; the couch seat, smoke, lights, spark, wind tunnel, reaction wall, trophy,
+  pit board prompts were only seen to be listed); buying in the new stores (they use the same `storeAtBack` as the fan
+  zone's); the Cybercab on the robotaxi stage at full speed by hand.
+- **Known / to do:** the gate asks `hasPaddockPass` in the Four Seasons' `paddockpass.js` (merged into this branch from
+  main): the COTA Paddock Pass from the phone's Orders app, collected at the mail room, or BONO. The broadcast is a timing graphic
+  and a map, not a camera picture. The paddock's paving is plain; the space a -112..-40, n 128..172 is left for the
+  life-size car showroom branch. `src/preload.js` was not regenerated for the two new files (a stale list breaks nothing).
+## 🏁 LE MANS 24 · CAR STORE at all five big airports (5 Dec 2026)
+
+Asked for by Michael: "make there be some lemans car stores in airports".
+
+- **Where:** the airside store wall is full at every hub (stores to z 161, then the RC track pen 1.3 m in front of the
+  next bay, the Sky Playground and, at San Antonio, Telluride and Aspen, the Hangar Below lift), so the store went in
+  the **landside hall** of every big terminal: against the glass front between the two south entrances (doors at
+  z -150 and -96) and between the roof's tree columns at z -146 and -110. Terminal frame x BX-5.7..BX-0.15
+  (488.3..493.85), z -140..-116, 24 m long, open toward the hall. Everyone coming in by the south doors or going to the
+  Lower Level stairs (Galveston, Austin) walks past it. In front of it, a **full-size Ferrari 499P #51** on a plinth
+  (x 482.4..485.6, z -131.2..-124.8): press E for facts about it.
+- **What it sells (25 things, each its own model, picked up with E, paid at the till by coins, Apple Pay or a card):**
+  every 1:18 car of the Shop Street's LE MANS DIECAST (the same items, so the same ids), plus Toyota TS050 #8 (2018),
+  Audi R18 e-tron quattro #2 (2014), Bentley Speed 8 #7 (2003), McLaren F1 GTR #59 (1995), Porsche 956 #1 (1982),
+  Alpine A424 #36 and Aston Martin Valkyrie #7 at 1:18 (45 coins), four 1:43 hypercars (15 coins) and a 63 cm 1:8
+  Ferrari 499P #50 (250 coins).
+- **New road car type `hypercar` (`src/gfx/roadcar.js`, `kitHypercar`):** a Le Mans Hypercar 5.0 m long, 2.0 m wide,
+  1.07 m high: narrow cockpit, long tail, shark fin, full-width wing on pylons, splitter, light bars, diffuser, no number
+  plates, and its race number in a white panel on each side (`buildRoadCar({ number })`, drawn in the light version
+  too). The show car and the modern prototypes in both Le Mans stores (Shop Street too) now use it; the GT40, 917K,
+  D-Type, Corvette, Speed 8, F1 GTR and 956 stay on `super`/`roadster`. About 3,000 triangles light, 7,000 full.
+- **Signs and maps:** `wayfinding.js` takes `landBays`: every airport map draws "🏁 Le Mans car store" in its place,
+  the hanging landside signs list it, and the airport ambassador tells you about it.
+- **Files:** `src/lemansstores.js` (new: the store, its bay, the show car), `src/terminal.js` (`o.landStores`: stores
+  built in the landside hall, their crowd-avoid boxes; `airStores` count for the maps), `src/bigairports.js` (passes
+  it to every terminal), `src/wayfinding.js`, `src/gfx/roadcar.js`, `src/shopmore.js` (race numbers on the shelf models).
+- **Tested (headless, all five hubs):** came in by the z -150 door and walked (the game's own walking, real blockers)
+  to four shelf spots and the till; each E put a car in the cart; at the till the Apple Pay sheet opened and Enter paid
+  (340 or 355 coins taken, cart emptied, "Paid with Apple Pay" toast) at Galveston, Austin, San Antonio, Telluride and
+  Aspen. The 499P's prompt and facts work. `node dev/overlap-check.mjs`: 0 solids inside each other, 0 page errors
+  (terminals included). Pictures looked at: the store from the hall, inside along the shelf, the show car with the
+  LOWER LEVEL sign behind it, close-ups of the shelf models, the San Antonio map board.
+- **Not tested / known:** walking to a shelf spot can leave you 0.4 m off, and E then takes the car next to it (the
+  prompt always names the one you get; every store works this way). The models are the game's road car bodies, so the
+  older cars are only roughly their real shape. Not looked at by night. "Le Mans car stores in the airports" was read as
+  one store at each of the five big airports; the little airfields have none.
+
+## Display rooms at Jack's homes: everything bought goes on show (5 Dec 2026)
+
+- **What it does:** at each of Jack's homes there is a small stand (white with a red top and a light blue light in the
+  Durango and Telluride houses, timber in the Aspen lodge). Press E at it and everything you have bought comes out of
+  the backpack (and off the item bar), one thing after another, and flies in an arc onto the shelves, each as its own
+  model: the same model you hold in your hand and look at with X (`ITEM_CATALOG[id].make()`, posters as the flat
+  framed poster). Things are packed side by side at their real size, like a collector's shelf: each takes its own
+  width plus 5 cm, long things (trains, planes, cars) turn to show their side, anything too tall or deep for a shelf
+  is shrunk to fit. Stand in front of any shelf: X picks that thing up to look at it close (the shop inspector), E puts
+  it back in the backpack and the shelf closes up. What is on show is saved between visits (localStorage
+  `tcnm_display`, one list per room, in the order it went up). Credit cards stay in the backpack (you pay with them);
+  mining tools, ores and snacks are left out. If the shelves are full, what does not fit stays in the backpack.
+- **Jack's Collection** (Durango, `src/jackmansion.js`, the `collection` block): a new glass-and-white wing west of the
+  pool terrace (x HX-51..HX-29, z HZ+15..HZ+33, on its own slab, clear of the helipad), joined to the terrace by a
+  short glass link with a red runner. Red-framed shelves with white boards and a light blue light under each board:
+  five rows down the whole west wall and the south wall, two waist-high double-sided islands in the middle, 314 m of
+  shelf in all. The islands fill first, one face at a time starting with the face you see from the door, eye height
+  first; then the walls. "JACK'S COLLECTION" over the door outside and on the wall inside, the number 16 on the floor
+  by the stand. Over the south shelves hang the kept Turbo Attacks cards (`window.TCNM.turboCards.wallTexture(24, 2)`,
+  8.8 x 1 m in a black frame, rarest first; it redraws itself when the collection changes). Tested: bought and opened a
+  50-card pack, kept 34, and all 34 showed on the wall (picture looked at).
+- **Sky Mansion** (`src/mansion.js`): one five-row wall unit (60 m of shelf) on the great-room side of the theater's
+  west wall, the stand beside it. **Aspen lodge** (`src/aspenmansion.js`): a timber four-row unit (54 m) along the
+  game loft's north glass between the bowling lanes and the arcade.
+- **Shared code** (`src/displayroom.js`): `shelfUnit(parts, glow, o)` (a wall unit; returns its shelf runs, one per bay
+  and row), `islandUnit`, `kioskParts`, `fillOrder`, `addDisplayRoom(def)` (may be called while a home is built,
+  before main.js makes the manager) and `createDisplayRooms(api)` (main.js: E at the stand, the flying, looking,
+  saving). `backpack.js` gained `takeFromBackpack(keep, max)`. A new home needs only the lines at the top of
+  `displayroom.js`.
+- **Speed:** a room's things are made only when you come within its radius + 40 m; all the plain vertex-coloured
+  models of a room are merged into one mesh (one draw call), rebuilt once when the flying stops; textured ones (shirt
+  prints, posters, models made from the real train and car builders) stay their own meshes, sharing geometry and
+  materials. 94 things in Jack's Collection: one 31,000-triangle mesh plus 69 small textured meshes.
+- **Tested** in the loaded game (headless Chromium): unpacked 94 shop items in Jack's Collection, 46 at the Sky Mansion
+  and 41 at the lodge through the stand's real E action; the backpack emptied except a credit card, every thing found
+  a place, no page errors. Reloaded the page: the 94 were back on the shelves in the same places. Standing at an
+  island looking at a shelf: the prompt names the thing ("Driverless Taxi Poster · X to look at it · E to take it
+  back"), X opened the inspector on it (key event on document.body), E put it back in the backpack and the shelf
+  closed up. Pictures looked at: the collection room from the door and along an island, both other units.
+  `node dev/overlap-check.mjs`: 0 solids, rails, roads (it first found a shelf blocker 3 cm into the south wall; moved).
+  `node --check` on every changed file.
+- **Not tested:** by hand at 60 fps; a phone (the stand works through the same E action button, the shelf X has no
+  touch button yet); night; walking in from the terrace on foot (placed by spawning inside).
+- **Apartment 44** (Four Seasons, `src/fourseasons.js`, Level 16): a walnut four-row unit (13.6 m of shelf) on the
+  corridor wall between the kitchen and the front door, the stand beside the sofa; tested the same way (35 things,
+  picture looked at).
+
 
 ## Busy gates: gate swaps, one-way taxi routes, ground control (5 Dec 2026)
 

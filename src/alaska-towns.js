@@ -33,6 +33,7 @@ import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { npcBodyGeo, npcArmGeo, CHAR_MAT } from './gfx/human.js';
 import { mulberry32 } from './util.js';
 import { buildARRGP40 } from './alaska-stock.js';
+import { buildSternwheeler } from './gfx/sternwheeler.js';
 
 const BUILD_R = 1500, HIDE_R = 1700, DETAIL_R = 420;
 // (the kit's flat colours are not gamma-corrected: they show lighter than their hex, so these are chosen dark)
@@ -334,6 +335,19 @@ function platform(k, al0, al1, out1, top, col = CONC, lamps = true) {
   k.paint(al0, al1, 2.3, 2.5, top, LINE); k.paint(al0, al1, 2.9, 3.15, top, YLINE);
   if (lamps) for (let al = al0 + 6; al < al1 - 3; al += 24) k.mast(al, out1 - 0.45, k.pt(al).y + top, 6.2, 1.3);
 }
+// a departure board on two posts on a platform: DEPARTURES and the trains that call here, yellow on black (the times
+// themselves are shown on screen when you walk up: alaska-boot.js tickBoard)
+function departuresBoard(k, S, al, out, top, lines) {
+  const F = k.on(al, out, top, 'n'), w = 2.6;
+  for (const sx of [-w / 2 + 0.12, w / 2 - 0.12]) S.box(F, sx, 1.4, 0, 0.12, 2.8, 0.12, 0x2a3140, 0, 'iron');
+  S.box(F, 0, 2.55, 0, w, 1.5, 0.22, 0x15171a);
+  for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -w / 2 + 0.08, 1.88, w / 2 - 0.08, 3.22, 0.12, (g, W, H) => {
+    g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#f6c21c'; g.fillRect(6, H * 0.21, W - 12, 2);
+    K.paintLetters(g, 'DEPARTURES', W / 2, H * 0.11, W - 30, H * 0.14, '#f6c21c');
+    lines.slice(0, 4).forEach((t, i) => K.paintLetters(g, t, W / 2, H * (0.34 + i * 0.18), W - 24, H * 0.11, '#ffd75a'));
+  }, 0.6, 'departures|' + lines.join('|'));
+}
 // a flagpole with the flag of Alaska (eight gold stars on blue: the Big Dipper and the North Star) or the Stars and Stripes
 function flag(S, F, x, z, which) {
   S.tube(F, x, 0, z, 0.07, 0.04, 9, 0xc9ced4, 8, 'iron'); S.tube(F, x, 9, z, 0.09, 0.02, 0.14, 0xd9b23c, 8);
@@ -438,6 +452,7 @@ const TOWNS = [
       for (const [al, out, turn] of [[-22, 5, 0], [-20.6, 5.4, 0.4], [-9, 4.4, 0], [-3, 6.2, 2.4], [-1.8, 6.6, -1], [8, 4.2, 0.2], [15, 5.6, 0], [16.2, 5.2, -0.6], [28, 4.6, 0.1], [40, 5.2, 0], [-36, 6, 0.3], [52, 7, 3.0]]) k.person(al, out, y0, turn);
       for (const [al, out, turn] of [[-5.5, 27.2, 3.1], [3, 26.6, 2.6], [8.5, 27.4, 1.6], [-13, 31.2, 0]]) k.person(al, out, y0, turn);
       k.person(46.8, 5.2, y0, 1.6, 5);
+      departuresBoard(k, S, 56, 7.2, TOP, ['DENALI STAR · FAIRBANKS', 'AURORA · FAIRBANKS']);
     } },
   // ------------------------------------------------------------ Talkeetna
   { id: 'talkeetna', centre: [20, 50], spot: [-22, 4.6], clear: [[0, 30, 84], [34, 90, 70]],
@@ -472,6 +487,7 @@ const TOWNS = [
       for (const [al, out, t] of [[29.5, 30, 0], [29.5, 47, 0], [36.5, 57, Math.PI], [29.5, 64, 0], [36.5, 90, Math.PI]]) k.car(['pickup', 'suv', 'pickup'][Math.floor(rng() * 3)], al, out, k.ground(al, out, 0.12), t);
       for (const [al, out, turn] of [[-8, 4.8, 0], [-6.8, 5.2, 0.5], [6, 4.6, 0], [20, 5, -0.3]]) k.person(al, out, y0, turn);
       for (const [al, out, turn] of [[32, 28, 1.2], [33.4, 28.6, -2], [31, 56, 3], [35, 72, 0.4]]) k.person(al, out, k.ground(al, out, 0.12), turn);
+      departuresBoard(k, S, -22, 6.0, TOP, ['DENALI STAR', 'AURORA', 'TO FAIRBANKS', 'TO ANCHORAGE']);
     } },
   // ------------------------------------------------------------ Denali Park
   { id: 'denali', centre: [0, 45], spot: [-40, 4.8], clear: [[0, 34, 120], [60, 30, 60], [-60, 28, 60]],
@@ -499,6 +515,7 @@ const TOWNS = [
       for (const al of [50, 80]) k.mast(al, 22.5, y0, 8, 2);
       k.board(-50, 7.2, y0, 'DENALI PARK', 4.6); k.board(50, 7.2, y0, 'DENALI PARK', 4.6);
       for (const [al, out, turn] of [[-12, 4.8, 0], [-10.8, 5.2, 0.4], [-2, 4.4, 0], [3, 6, 2.6], [4.2, 6.4, -0.8], [18, 4.6, 0.2], [30, 5.2, 0], [14, 24.5, 3.1], [15.4, 24.9, 2.7], [17, 24.5, -2.7], [8, 29, 1.2], [44, 19, -1.6], [47, 19.4, 1.5], [22, 28.5, 3.0]]) k.person(al, out, y0, turn);
+      departuresBoard(k, S, -30, 6.6, TOP, ['DENALI STAR', 'AURORA', 'TO FAIRBANKS', 'TO ANCHORAGE']);
     } },
   // ------------------------------------------------------------ Healy: the coal loadout over the mine spur
   { id: 'healy', side: 1, centre: [-50, -30], spot: [0, 4.4], clear: [[-60, -45, 125], [0, 8, 30]],
@@ -563,6 +580,54 @@ const TOWNS = [
         k.car('truck', -312, -28, yA, 0, 0xe9e9e6); k.car('truck', -288, -28, yA, 0, 0x1f3a66); k.car('pickup', -280, -15, yA, 'n', 0xf2c417);
         for (const al of [-322, -278]) k.mast(al, -11, yA, 10, -3); }
       for (const [al, out, turn] of [[-18, 5, 0], [-16.6, 5.4, 0.4], [-6, 4.4, 0], [2, 6.2, 2.4], [3.2, 6.6, -1], [12, 4.2, 0.2], [24, 5.6, 0], [36, 5, 0.2], [-2, 32.4, 3.1], [3, 32, 2.6], [10, 33, 1.6]]) k.person(al, out, y0, turn);
+      // across the road: the low downtown of the Golden Heart City (brick and offices, nothing tall), and the log
+      // cultural and visitor centre by the river
+      for (const [al, out, w, d, h, style] of [[-118, 96, 30, 22, 14, 'brick'], [-80, 99, 28, 26, 22, 'office'], [-44, 95, 26, 20, 12, 'brick'], [82, 97, 30, 24, 18, 'office'], [118, 95, 26, 20, 11, 'brick']]) {
+        const F = k.stand(al, out, w + 4, d + 4, 'out', PAD, 6), tint = [0xffffff, 0xe9dcc4, 0xd8e2ea][Math.floor(k.rng() * 3)];
+        k.add(buildBlock({ w, d, h, style, tint, seed: 310 + al }), F); k.block(F, w / 2 + 0.3, d / 2 + 0.3, h);
+      }
+      { const F = k.stand(18, 104, 40, 20, 'out', PAD, 3);
+        lodge(S, F, { w: 36, d: 15, h: 5.2, surf: 'log', roof: 0x3d5a45, name: 'MORRIS THOMPSON CENTER', glassW: 12, pal: { body: 0x7a5a3c, trim: 0x2f4a30, accent: 0x5a3a26 } });
+        k.block(F, 18.3, 7.8, 10); }
+      { const F = k.stand(18, 81.5, 4.6, 0.8, 0, 0x5c5a55, 1.2);
+        for (const sx of [-2.1, 2.1]) S.box(F, sx, 1.1, 0, 0.16, 2.2, 0.16, 0x3a2616);
+        for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -2.3, 1.0, 2.3, 2.4, 0.09, (g, W, H) => { g.fillStyle = '#4a3220'; g.fillRect(0, 0, W, H); g.strokeStyle = '#2a1c10'; g.lineWidth = 5; g.strokeRect(3, 3, W - 6, H - 6); K.paintLetters(g, 'FAIRBANKS', W / 2, H * 0.34, W - 30, H * 0.32, '#f3ecd8'); K.paintLetters(g, 'THE GOLDEN HEART CITY', W / 2, H * 0.72, W - 30, H * 0.2, '#e3b33c'); }, 0.75, 'golden-heart'); }
+      for (const [al, out, turn] of [[12, 84, 0.4], [13.4, 84.6, -0.6], [-60, 84, 3.1]]) k.person(al, out, k.ground(al, out, 0.12), turn);
+      // Pioneer Park, behind downtown: the sternwheeler Nenana, which carried people and freight on the Tanana and the
+      // Yukon until 1954, standing on timber cribbing on the lawn; and a row of gold-rush cabins moved in from the town,
+      // each one a little shop now. A footpath runs up to it between the downtown blocks.
+      { k.drape(-110, 60, 124, 176, 0x56703e, 'dirt', 0.06, 6);
+        k.drape(-20, -14, 75, 124, 0x77705f, 'dirt', 0.1, 4);
+        const B = buildSternwheeler({ name: 'NENANA', length: 58 }), Fb = k.stand(-60, 152, B.beam + 1, B.length + 1, 'n', 0x5a4a38, 0);
+        let lo = 1e9, hi = -1e9; for (let al = -94; al <= -26; al += 6) for (const out of [146, 152, 158]) { const h = k.ground(al, out); lo = Math.min(lo, h); hi = Math.max(hi, h); }
+        Fb.y = hi + 1.1;
+        for (let z = -27; z <= 27; z += 4.5) for (const x of [-3.2, 0, 3.2]) S.box(Fb, x, (lo - Fb.y) / 2, z, 0.9, Fb.y - lo, 0.9, 0x6b5238, 0, 'boards');
+        k.add(B.group, Fb); k.block(Fb, B.beam / 2 + 0.2, B.length / 2, 16);
+        const C = [['TRADING POST', 0x8a6a48], ['GOLD PANNING', 0x7a5a3c], ['ICE CREAM', 0x6f5238], ['PIONEER MUSEUM', 0x8a6a48]];
+        C.forEach(([sign, body], i) => K.store(S, k.stand(4 + i * 13, 150, 9, 11, 0), { w: 8, d: 9, sign, pal: { body, trim: 0xe8e2d2, accent: 0x5a3a26 }, seed: 70 + i }));
+        { const F = k.stand(-17, 128, 4.2, 0.6, 0, 0, 0);
+          for (const sx of [-1.8, 1.8]) S.box(F, sx, 0.95, 0, 0.16, 3.9, 0.16, 0x5a3a26);
+          for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -2.0, 1.6, 2.0, 2.9, 0.09, (g, W, H) => { g.fillStyle = '#5a3a26'; g.fillRect(0, 0, W, H); g.strokeStyle = '#e8dcc0'; g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'PIONEER PARK', W / 2, H * 0.55, W - 30, H * 0.5, '#f6c21c'); }, 0.75, 'pioneer-park'); }
+        for (const [al, out, turn] of [[-30, 142, 1.6], [-28.8, 142.6, -1.4], [-1, 140, 3], [18, 140, 0.3], [19.2, 140.4, 2.9], [-74, 142, 1.2]]) k.person(al, out, k.ground(al, out, 0.12), turn); }
+      departuresBoard(k, S, 46, 7.2, TOP, ['DENALI STAR · ANCHORAGE', 'AURORA · ANCHORAGE']);
+    } },
+  // ------------------------------------------------------------ Anchorage (Ship Creek): the platform on the Ship Creek loop,
+  // where the Coastal Classic and the Glacier Discovery start and end (on the outside of the curve; the loop is 75 m round)
+  { id: 'shipcreek', centre: [0, 20], spot: [8, 5.2], clear: [[0, 18, 70]],
+    build(k, S) {
+      const TOP = 0.3, y0 = k.pt(0).y + TOP;
+      platform(k, -66, 66, 8.5, TOP);
+      k.slab(-24, 24, 8.5, 30, TOP, 0x4b4943, { run: 3, farRun: 4 });
+      k.canopy(-30, 30, 2.6, 8.2, 7.6, TOP);
+      K.railShed(S, k.on(0, 14.2, TOP), { w: 9, d: 5, pal: ARR_PAL, sign: 'SHIP CREEK' });
+      for (const al of [-20, -8, 8, 20]) K.bench(S, k.on(al, 6.8, TOP), 0, 0);
+      k.board(-44, 7.6, y0, 'ANCHORAGE · SHIP CREEK', 6.2); k.board(44, 7.6, y0, 'ANCHORAGE · SHIP CREEK', 6.2);
+      baggageCart(k, S, k.on(-14, 5.6, TOP, 'n'));
+      k.bays(-21, 21, 20, 29.4, TOP);
+      k.carRow(-19.55, 19.6, 22.8, y0, Math.PI, 0.6);
+      k.car('bus', -6, 17.4, y0, 'n', 0xe9e9e6); k.car('taxi', 8, 17.4, y0, 'n', 0xf2c417);
+      for (const [al, out, turn] of [[-12, 4.8, 0], [-10.6, 5.2, 0.4], [2, 4.6, 0], [3.4, 5.4, -0.5], [16, 5, 0.2], [26, 4.8, 0]]) k.person(al, out, y0, turn);
+      departuresBoard(k, S, 36, 7.2, TOP, ['COASTAL CLASSIC · SEWARD', 'GLACIER DISCOVERY · WHITTIER']);
     } },
   // ------------------------------------------------------------ Seward: the depot north of the port, the town's street behind it
   // (shift: `al` here is counted so that 300 = the station; the platform runs 262..345)
@@ -590,6 +655,19 @@ const TOWNS = [
       for (const [al, out, t] of [[319.4, 50, 0], [319.4, 68, 0], [325.6, 84, Math.PI]]) k.car('pickup', al, out, k.ground(al, out, 0.12), t);
       for (const [al, out, turn] of [[292, 4.8, 0], [293.4, 5.2, 0.5], [304, 4.6, 0], [312, 5, -0.3]]) k.person(al, out, y0, turn);
       for (const [al, out, turn] of [[321, 38, 1.2], [323, 38.6, -2], [322, 70, 3]]) k.person(al, out, k.ground(al, out, 0.12), turn);
+      // Mile 0: the Alaska Railroad's line is measured from here (the real marker stands by the Seward waterfront)
+      { const F = k.stand(288, 21, 3.2, 1.0, 0, 0x5c5a55, 1.2);
+        for (const sx of [-1.25, 1.25]) S.box(F, sx, 1.1, 0, 0.16, 2.2, 0.16, 0x2a3140);
+        for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -1.45, 1.0, 1.45, 2.4, 0.09, (g, W, H) => { g.fillStyle = rgb(BLUE); g.fillRect(0, 0, W, H); g.strokeStyle = rgb(YELLOW); g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'MILE 0', W / 2, H * 0.36, W - 30, H * 0.34, rgb(YELLOW)); K.paintLetters(g, 'ALASKA RAILROAD', W / 2, H * 0.72, W - 30, H * 0.2, '#f3ecd8'); }, 0.75, 'mile0'); }
+      // the Alaska SeaLife Center: the aquarium on the shore at the foot of Fourth Avenue (seals, sea lions, puffins)
+      { const F = k.stand(270, 58, 34, 16, 'out', PAD, 3);
+        lodge(S, F, { w: 30, d: 12, h: 6.4, surf: 'clap', roof: 0x4f6f7f, name: 'ALASKA SEALIFE CENTER', glassW: 12, pal: { body: 0xd9dcd6, trim: 0x1f5a73, accent: 0x1f5a73 } });
+        k.block(F, 15.3, 6.3, 11);
+        // a puffin on a post by the door (a black body, a white face, the orange beak)
+        const P = Site.sub(F, 9, 0, 8.6);
+        S.box(P, 0, 0.55, 0, 0.5, 1.1, 0.5, 0x6a5a48); S.tube(P, 0, 1.1, 0, 0.26, 0.2, 0.62, 0x1b1c1e, 10); S.box(P, 0, 1.62, 0.12, 0.34, 0.3, 0.12, 0xf2f0ea); S.box(P, 0, 1.6, 0.27, 0.1, 0.14, 0.18, 0xe8742c);
+        for (const [al, out, turn] of [[262, 47, 0.2], [263.4, 47.6, -0.6], [276, 48, 3.0]]) k.person(al, out, k.ground(al, out, 0.12), turn); }
+      departuresBoard(k, S, 322, 7.0, TOP, ['COASTAL CLASSIC · ANCHORAGE']);
     } },
 ];
 

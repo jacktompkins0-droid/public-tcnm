@@ -8,20 +8,25 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
-import { PTS, at as A, trackY, yawAlong } from './cotalayout.js';
+import { PTS, at as A, trackY, yawAlong, shift } from './cotalayout.js';
 import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
+import { createWeekend, fmtHour } from './cotaweekend.js';
 import { buildCircuitExtras } from './cotacircuit.js';
 import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBaker, makeOf } from './shop.js';
 const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildCotaPark } from './cotapark.js';
+import { buildCotaPaddock } from './cotapaddock.js';
+import { buildCotaTrackside } from './cotatrackside.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
 const YAW = yawAlong(), YAW_N = [Math.cos(YAW), -Math.sin(YAW)];      // YAW_N: the +n direction (into the circuit)
-const LAPS = 6;
+const LAPS = 15;                // about 150 km (the owner's choice, 5 Dec 2026): about 48 real minutes, 9 AM to 6 PM game time
+// the end of the COTA rail line (main.js builds the line to it from the Utah main), where it was first drawn, moved with the circuit
+const STATION = (() => { const [x, z] = shift(9492, -720); return { x, y: 18, z }; })();
 
 function mesh(parts, mat = PART_MAT) { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
 
@@ -177,16 +182,9 @@ export function buildCota(scene) {
     for (let t = 0; t < NT; t++) {
       const a = -480 + GPITCH / 2 + t * GPITCH, c1 = TEAMS[t].c[0], c2 = TEAMS[t].c[1], y0 = trackY(a), n = 101;
       const P = (da, dn, w, h, d, col, y) => { const [px, pz] = A(a + da, n + dn); parts.push({ geo: B(w, h, d), color: col, x: px, y: y0 + y, z: pz, ry: YAW }); };
-      P(0, 0, 22, 4.2, 36, c1, 2.1);
-      P(0, -11.05, 0.12, 3.0, 30, 0x9fc6e8, 1.9);
-      P(0, -1, 24, 0.4, 38, 0x2b2d31, 4.4);
-      P(0, -1, 22, 3.6, 36, c2, 6.4);
-      P(0, -12.05, 0.12, 2.4, 34, 0x9fc6e8, 6.4);
-      P(0, -1, 24.5, 0.35, 38.5, 0xe8e8e8, 8.4);
+      // (the motorhome itself, walk-in with its strategy room, is built by cotapaddock.js on this same spot)
       P(0, -15, 8, 0.1, 10, c1, 0.06);
       for (const da of [-12, 12]) { P(da, -16, 0.15, 7, 0.15, 0xdddddd, 3.5); P(da + 0.7, -16, 1.2, 2.4, 0.04, c1, 5.6); }
-      footprints.push([a, n, 19, 12]);
-      const [bx, bz] = A(a, n); addBlocker(bx, bz, YAW, 11, 18, y0 + 8.4);
     }
     { const a = 60, y0 = trackY(a);
       for (const [da, h] of [[0, 1.6], [-3, 1.1], [3, 0.7]]) { const [px, pz] = A(a + da, 76); parts.push({ geo: B(3, h, 3), color: 0xf4f4f4, x: px, y: y0 + h / 2, z: pz, ry: YAW }); addWalkable(px, pz, YAW, 1.5, 1.5, y0 + h); }
@@ -374,6 +372,8 @@ export function buildCota(scene) {
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
+  // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
+  const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -404,9 +404,26 @@ export function buildCota(scene) {
   // ---- the race ----
   const listeners = [];
   const race = createRace({ L, at: (s) => { track.posAt(s, _a); track.tanAt(s, _t); return { x: _a.x, y: _a.y, z: _a.z, tx: _t.x, tz: _t.z }; } }, {
-    laps: LAPS, pit: PIT, seed: 2026, gridWait: 25, cooldown: 80,
+    laps: LAPS, pit: PIT, seed: 2026, gridWait: 25, cooldown: 80, scheduled: true,
     onEvent: (text, kind) => { for (const f of listeners) f(text, kind); },
   });
+  // the weekend runs on the game's clock (cotaweekend.js): Friday practice, Saturday qualifying, Sunday the race.
+  // Until main.js hands over the clock (setClock) the race runs on by itself, a weekend a day of nothing but racing.
+  const dayStore = { get() { try { return parseInt(localStorage.getItem('tcnm_cota_day'), 10); } catch (e) { return null; } }, set(n) { try { localStorage.setItem('tcnm_cota_day', String(n)); } catch (e) { /* no storage */ } } };
+  let weekend = null, gameClock = null;
+  // the words on top of the big screen and the board: what session, and what is going on in it
+  function headline() {
+    const st = race.state, W = weekend, day = W ? W.dayName.toUpperCase() : '';
+    if (st === 'idle') {
+      const nx = W && W.next;
+      return { title: 'COTA · ' + (day || 'RACE WEEKEND'), status: nx ? `NEXT: ${nx.name.toUpperCase()} ${nx.inDays ? DAYNAME(nx.day) : fmtHour(nx.from)}` : '' };
+    }
+    if (st === 'practice') return { title: 'COTA ' + race.session.toUpperCase(), status: race.timer < race.sessionMax ? clock(Math.max(0, race.sessionMax - race.timer)) : 'CHEQUERED FLAG' };
+    if (st === 'quali' || st === 'parc') return { title: 'COTA QUALIFYING', status: st === 'quali' ? clock(Math.max(0, 900 - race.timer)) : 'QUALIFYING OVER' };
+    const status = st === 'togrid' ? 'CARS TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'done' ? 'RACE OVER' : race.flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : race.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, race.lap) + ' / ' + LAPS;
+    return { title: 'COTA GRAND PRIX', status };
+  }
+  const DAYNAME = (d) => ['FRIDAY', 'SATURDAY', 'SUNDAY'][d - 1];
   // smoke from locked wheels, spins and crashes: a pool of soft puffs
   const puffTex = signTex(64, 64, (g) => { const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(235,235,235,0.9)'); gr.addColorStop(1, 'rgba(235,235,235,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); });
   const puffs = [];
@@ -442,27 +459,30 @@ export function buildCota(scene) {
   const mapPts = [];
   for (let s = 0; s <= L; s += 80) { track.posAt(s, _a); mapPts.push([_a.x, _a.z]); }
 
+  // ---- the paddock (cotapaddock.js): its fence and pass gate, walk-in motorhomes, the Paddock Club over the garages, demos, stores ----
+  const paddock = buildCotaPaddock(group, { amenities, labels, footprints, race, mapPts, GPITCH, garage: { a0: G0, a1: G1, n0: GN0, n1: GN1 } });
+
   // ---- the big screen: the running order, the lap, the flag, the last news ----
   const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   // where a car is in a session, in a word for the screens
-  const carWhere = (c) => (c.gar ? (c.gar.mode === 'parked' ? 'GARAGE' : c.gar.mode === 'in' ? 'IN' : 'OUT') : c.inPit ? 'PIT LANE' : c.q === 'out' ? 'OUT LAP' : c.q === 'fly' ? 'FLYING LAP' : c.q === 'in' ? 'IN LAP' : '');
+  const carWhere = (c) => (c.gar ? (c.gar.mode === 'parked' ? 'GARAGE' : c.gar.mode === 'in' ? 'IN' : 'LEAVING') : c.inPit ? 'PIT LANE' : c.q === 'out' ? 'OUT LAP' : c.q === 'fly' ? 'FLYING LAP' : c.q === 'in' ? 'IN LAP' : '');
   function drawScreen() {
     const g = screen.canvas.getContext('2d'), W = 1024, H = 576;
     g.fillStyle = '#0b0f17'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, 64);
     g.fillStyle = '#fff'; g.font = 'bold 34px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
-    const st = race.state === 'quali' ? 'QUALIFYING ' + clock(Math.max(0, 900 - race.timer)) : race.state === 'parc' ? 'QUALIFYING OVER' : race.state === 'togrid' ? 'CARS TO THE GRID' : race.state === 'grid' ? 'ON THE GRID' : race.state === 'lights' ? 'LIGHTS…' : race.state === 'done' ? 'RACE OVER' : race.flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : race.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, race.lap) + ' / ' + LAPS;
-    g.fillText(race.isQuali() ? 'COTA QUALIFYING' : 'COTA GRAND PRIX', 24, 33); g.textAlign = 'right'; g.fillText(st, W - 24, 33); g.textAlign = 'left';
+    const hl = headline();
+    g.fillText(hl.title, 24, 33); g.textAlign = 'right'; g.fillText(hl.status, W - 24, 33); g.textAlign = 'left';
     g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
     race.order().forEach((c, k) => {
-      const x = 24 + (k < 10 ? 0 : 500), y = 96 + (k % 10) * 38;
+      const x = 24 + (k < 11 ? 0 : 500), y = 96 + (k % 11) * 38;        // (eleven a column: 22 cars)
       g.fillStyle = k % 2 ? '#141a26' : '#101520'; g.fillRect(x - 8, y - 17, 486, 34);
       g.fillStyle = '#fff'; g.fillText(String(k + 1), x, y);
       g.fillStyle = hex(c.colors[0] === 0x161616 ? 0xffd400 : c.colors[0]); g.fillRect(x + 40, y - 13, 6, 26);
       g.fillStyle = '#fff'; g.fillText(c.code, x + 56, y); g.fillStyle = '#9fb0cc'; g.fillText(c.team, x + 120, y);
       g.textAlign = 'right';
-      const q = race.isQuali() || race.state === 'togrid', where = carWhere(c);
-      const status = q ? (c.qbest != null ? (k === 0 ? race.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : where) : race.state === 'grid' || race.state === 'lights' ? 'GRID ' + c.grid : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'IN GARAGE' : 'FINISHED') : k === 0 ? 'LEADER' : c.gap != null ? '+' + c.gap.toFixed(1) : '';
+      const q = race.isTimed() || race.state === 'togrid' || (race.state === 'idle' && c.qbest != null), where = carWhere(c);
+      const status = q ? (c.qbest != null && (k === 0 || c.gap != null) ? (k === 0 ? race.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : where) : race.state === 'grid' || race.state === 'lights' ? 'GRID ' + c.grid : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'IN GARAGE' : 'FINISHED') : k === 0 ? 'LEADER' : c.gap != null ? '+' + c.gap.toFixed(1) : '';
       g.fillStyle = c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'; g.fillText(status, x + 430, y);
       g.fillStyle = TYRES[c.tyre].col; g.beginPath(); g.arc(x + 460, y, 11, 0, Math.PI * 2); g.fill(); g.fillStyle = '#111'; g.textAlign = 'center'; g.font = 'bold 14px "Segoe UI", Verdana, sans-serif'; g.fillText(c.tyre, x + 460, y + 1); g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
       g.textAlign = 'left';
@@ -492,12 +512,16 @@ export function buildCota(scene) {
     trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
-    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park,
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside, paddock,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
-    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })()],
+    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],
+    get weekend() { return weekend; }, headline,
+    screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
+    // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
+    setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore }); },
     update(dt, near = true) {
-      race.step(dt);
+      if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       race.cars.forEach((c, k) => {
         const b = bodies[k], vis = !c.gone;
@@ -519,7 +543,9 @@ export function buildCota(scene) {
         let tx, tz, ty = null;
         const k3 = pod ? pod.findIndex((p) => p.code === w.car.code) : -1;
         // a driver whose car is out on track is in it; back in the garage beside it when it is parked again
-        if (k3 < 0 && !(w.car.gar && w.car.gar.mode === 'parked')) { if (!w.hidden) { w.hidden = true; w.g.visible = false; } continue; }
+        // and only while the drivers are at the circuit: nights (and breakfast) are at the Four Seasons in Austin
+        const away = weekend && weekend.drivers !== 'circuit';
+        if (k3 < 0 && (away || !(w.car.gar && w.car.gar.mode === 'parked'))) { if (!w.hidden) { w.hidden = true; w.g.visible = false; } continue; }
         if (w.hidden) { w.hidden = false; w.g.visible = true; w.k = 3; [w.x, w.z] = A(...w.route[3]); w.wait = 4 + rngW() * 6; }
         if (k3 >= 0) { [tx, tz] = A(60 + [0, -3, 3][k3], 76); ty = trackY(60) + [1.6, 1.1, 0.7][k3]; }
         else [tx, tz] = A(...w.route[w.k]);
@@ -535,11 +561,11 @@ export function buildCota(scene) {
       screenT -= dt;
       if (screenT <= 0) { screenT = 1; drawScreen(); }
     },
-    center: { x: 10000, z: -2100 },
+    center: (() => { const [x, z] = shift(10000, -2100); return { x, z }; })(),
     spawn: (() => { const [x, z] = A(300, -160); return { x, z }; })(),
-    station: { x: 9492, y: 18, z: -720 },
+    station: STATION,
     marker: (() => { const [x, z] = A(300, -160); return { name: 'Circuit of the Americas', x, z }; })(),
     mapPts,
-    places: [{ x: 10000, z: -2100 }, { x: 9000, z: -1600 }, { x: 11200, z: -1800 }, (() => { const [x, z] = A(-240, 76); return { x, z }; })()],
+    places: [[10000, -2100], [9000, -1600], [11200, -1800]].map(([x0, z0]) => { const [x, z] = shift(x0, z0); return { x, z }; }).concat([ (() => { const [x, z] = A(-240, 76); return { x, z }; })()]),
   };
 }

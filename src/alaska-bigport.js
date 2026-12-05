@@ -49,6 +49,22 @@ const STEEL = 0x70767c, IRON = 0x2c2f33, CONC = 0x9b9d99, PILE = 0x4a3b2c, RUBBE
 
 // ====================================================================== the rails
 // tracks: layAlaskaTracks()'s result. world: { addTerrainTrack }. Adds the drawn tracks to tracks.lay.
+// The road freight gives back each of the timetable's keys it holds as soon as the whole train is past that key's
+// stretch (out: toward Anchorage; in: toward the yard), instead of holding them all until the far turnout.
+// S: the port's state; R: its layout's routes; ranges: layPortTracks().keyRanges.
+export function releasePassed(ops, unit, S, R, ranges) {
+  if (!unit.held.size || !ranges) return;
+  const c = S.consists.R, st = S.road.st, r = c && R[c.route];
+  if (!r) return;
+  const out = st === 'outbound', inb = st === 'inbound' || st.startsWith('held at');
+  if (!out && !inb) return;
+  const lo = c.s - c.len - r.w, hi = c.s - r.w;
+  for (const k of [...unit.held]) {
+    const q = ranges[k];
+    if (q && (out ? q[1] < lo - 2 : q[0] > hi + 2)) ops.release(unit, [k]);
+  }
+}
+
 export function layPortTracks(tracks, world) {
   const { lay, S } = tracks, br = lay.whittier, main = lay.main, wl = br.L;
   br.posAt(wl - 112, _p); br.tanAt(wl - 112, _t);                       // (the frame alaska-ports.js builds the quay in)
@@ -121,6 +137,10 @@ export function layPortTracks(tracks, world) {
     l0: far(mainPt(sA + LOOP.l0, LOOP.gap * side)), l1: far(mainPt(sA + LOOP.l1, LOOP.gap * side)),
     L: routes.Y1.L - w - 0.3, Lrr: routes.RR.L - w - 0.3,
   };
+  // where the road freight gives the timetable's keys back (alaska-portops.js makeLayout): clear of the Whittier
+  // loop's turnout coming in, clear of the Ship Creek loop's turnout going out
+  if (tracks.loops && tracks.loops.whittier) { br.posAt(Math.min(wl, tracks.loops.whittier.sT + 50), _p); long.fr = far([_p.x, _p.y, _p.z]); }
+  if (tracks.loops && tracks.loops.anchorageSouth) long.an = far(mainPt(tracks.loops.anchorageSouth.sT + 45));
   // the tracks to draw: each from its dead end to just past its switch
   const T = PLAN.tracks;
   const loopPts = []; for (let a = LOOP.a0 - 2; a <= LOOP.a1 + 2; a += 2) loopPts.push(mainPt(sA + a, loopLat(a)));
@@ -139,7 +159,19 @@ export function layPortTracks(tracks, world) {
   if (lay.whittierDock) { const i = TrackTable.allOpen.indexOf(lay.whittierDock); if (i >= 0) TrackTable.allOpen.splice(i, 1); delete lay.whittierDock; }
   if (tracks.sidings) delete tracks.sidings.whittier;
   Object.assign(lay, drawn);
-  return { W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
+  // where each of the timetable's keys the road freight holds lies along its way, in metres from the end of the
+  // port's trunk (the measure its controller uses): [from, to]. The road freight gives each one back as soon as the
+  // whole train is past it, instead of holding them all to the far turnout.
+  const keyRanges = {};
+  for (const k of tracks.portKeys || []) {
+    let lo = Infinity, hi = -Infinity;
+    for (const [t, s0, s1] of (tracks.keySpans && tracks.keySpans[k]) || []) {
+      if (t === br) { const a = Math.max(0, s0), b = Math.min(sW, s1); if (b > a) { lo = Math.min(lo, sW - b); hi = Math.max(hi, sW - a); } }
+      if (t === main) { const a = Math.max(S.portage, s0), b = Math.min(sA + LOOP.end, s1); if (b > a) { lo = Math.min(lo, sW + a - S.portage); hi = Math.max(hi, sW + b - S.portage); } }
+    }
+    if (hi > lo) keyRanges[k] = [lo, hi];
+  }
+  return { keyRanges, W, x0, z0, dx, dz, nx, nz, yaw: Math.atan2(dx, dz), TOP, seaY, deckY, endY, qY, brAt, at, pt, mainPt, routes, drawn, measure, long, side, sA, loopLat };
 }
 
 // ====================================================================== ships
@@ -334,15 +366,21 @@ export function buildBigPort(env) {
 
   // ---------------------------------------------------------------- the controller
   const layout = makeLayout(L.measure, L.long, veh);
-  const KEY = 'blk-seward-anchorage', unit = { name: 'ARR Whittier Turn', where: 'whittier' };
-  let live = false, holding = false;                  // (the hours before the player arrives are run without the radio)
+  // The road freight shares the branch and the main line with the timetable's trains (alaskaops.js): it holds every
+  // key between the port and the Ship Creek loop (alaska-integration.js WHITTIER_TURN_KEYS) from the moment it
+  // leaves one end until its rear is clear of them, asking for all of them at once, as the timetable's trains do.
+  // And it runs on the railway's own clock (ops.attach), so it is where it should be whenever the trains are.
+  const KEYS = (env.tracks && env.tracks.portKeys) || [], unit = { name: 'ARR Whittier Turn', where: 'whittier', held: new Set() };
+  const shared = !!(ops && ops.grant && ops.attach && KEYS.length);
   const line = {
-    free: () => !live || !ops || !ops.keys || !ops.keys.has(KEY) || ops.keys.get(KEY) === unit,
-    take: () => { holding = true; if (live && ops && ops.grant) ops.grant(unit, KEY); },
-    release: () => { holding = false; if (live && ops && ops.release) ops.release(unit, KEY); },
+    // (while it waits, the line is reserved for it: trains not already on it are not let on)
+    free: () => { if (!shared) return true; const f = ops.isFree(unit, KEYS); ops.reserve(unit, f ? null : KEYS); return f; },
+    take: () => { if (shared && !ops.grant(unit, KEYS)) console.warn('[Alaska port] the road freight took the line without its keys'); },
+    release: () => { if (shared) ops.release(unit, KEYS); },
   };
   const port = createPort(layout, { seed: 907, line, crane: { ...CRV, DECK: 6.35 + 0.25 + seaY - TOP, CAR: 1.3 + (L.qY - TOP) } });
   const PS = port.S;
+  const stepPort = (d) => { port.step(d); if (shared) releasePassed(ops, unit, PS, layout.R, L.keyRanges); };
 
   // ---------------------------------------------------------------- the scenery (one mesh, one lit mesh)
   const parts = [], lit = [];
@@ -838,10 +876,10 @@ export function buildBigPort(env) {
     if (want !== panel.shown) showPanel(want);
   }
 
-  // the hours before the player arrives: run without drawing, so the port is found busy (two ships in, a third due)
-  for (let i = 0; i < 6200; i++) port.step(0.5);
-  live = true;
-  if (holding && ops && ops.grant) ops.grant(unit, KEY);
+  // the port runs on the railway's clock from now on (the dispatcher's catch-up brings it to the present with the
+  // trains; the railway starts two hours in, so the port is found busy). Without the dispatcher it runs alone.
+  if (shared) ops.attach((d) => stepPort(d));
+  else for (let i = 0; i < 6200; i++) port.step(0.5);
   if (crane && crane.pose) crane.pose(0, -11.75);
   sync(0, null, true);
 
@@ -850,16 +888,16 @@ export function buildBigPort(env) {
   const tris = (root) => { let n = 0; root.traverse((o) => { if (o.isMesh && o.geometry) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
   return {
     group: G, sites, port, layout, lay: L, veh, hulls, board, panel,
-    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0) port.step(d); sync(d, v); },
+    update(dt, v) { const d = Math.min(dt || 0, 0.5); if (d > 0 && !shared) port.step(d); sync(d, v); },
     setNight(k) { night = k; LIT_MAT.emissiveIntensity = 0.15 + 1.7 * k; SHIP_LIT.emissiveIntensity = 1.1 * k; },
     // ---- for tests and the console (TCNM.alaska.port) ----
     schedule: () => port.schedule(),
     rows: () => boardRows(),
     moored,
     // run the port on `sec` seconds without drawing each step, then show where it stands
-    skip(sec) { for (let t = 0; t < sec; t += 0.5) port.step(0.5); sync(0, viewer, true); return PS.t; },
+    skip(sec) { for (let t = 0; t < sec; t += 0.5) stepPort(0.5); sync(0, viewer, true); return PS.t; },
     // run on until fn(state) is true (at most `max` seconds); the seconds it took, or -1
-    until(fn, max = 6000, step = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { port.step(step); t += step; } sync(0, viewer, true); return t < max ? t : -1; },
+    until(fn, max = 6000, step = 0.5) { let t = 0; while (t < max && !fn(PS, port)) { stepPort(step); t += step; } sync(0, viewer, true); return t < max ? t : -1; },
     // bring berth b's next ship forward: she comes through the gate now (b: 0 container, 1 the rail barge, 2 tanker)
     arrive(b, inSec = 0) { port.hurry(b, inSec); return port.callOf(b, PS.next[b]).name; },
     threeIn(max = 9000) { return this.until(() => moored() === 3, max); },

@@ -18,6 +18,7 @@ const RR_S = { body: 0xc9a465, trim: 0x5b3d2a, accent: 0x5b3d2a };        // Sil
 export function buildDsTowns(scene, rail, env) {
   const { heightAt, addBlocker } = env;
   const sites = [], folk = [];
+  let silvertonSpawn = null;
   const yawOf = (dx, dz) => Math.atan2(dx, dz);          // the turn that points a frame's front (+z) along (dx, dz)
   // a frame for a building w x d at (x, z) facing (dx, dz): high enough to clear the ground under all of it, on a stone footing
   const stand = (S, x, z, dx, dz, w, d, lift = 0.06) => {
@@ -193,6 +194,7 @@ export function buildDsTowns(scene, rail, env) {
     st(5, -206, 5, 6, 28);                           // the street the trains stand in
     st(-150, 14, 165, 14, 15);                       // the cross street at the end of the tracks
     st(6, 21, 6, 80, 13);                            // on up to the main street
+    { const [sx, sz] = W(6, 40); silvertonSpawn = { x: sx, z: sz }; }   // G menu "Silverton": the open street up to Greene St
     st(-150, 88, 165, 88, 17);                       // the main street
     st(-52, 21, -52, 80, 11); st(75, 21, 75, 80, 11);
     // ---- the depot, left of the tracks, with its platform ----
@@ -247,7 +249,7 @@ export function buildDsTowns(scene, rail, env) {
     cabins.forEach(([x, z, face, kind], i) => { const [cx, cz] = W(x, z), w = 4.6 + (i % 3) * 0.6, d = 6 + (i % 2); K.cabin(S, stand(S, cx, cz, ...FACE[face], w, d), { w, d, kind, pal: pal(i + 2), seed: i + 40, porch: i % 3 === 0 }); if (i % 2 === 0) { const [qx, qz] = W(x + 5, z + 4); K.lumber(S, onGround(qx, qz, 1, 0), 2.2, 1.2, 0.7, 0x9a7a52); } });
     // ---- things in the streets: lamps, hitching rails, wagons, barrels ----
     for (let z = -150; z <= -10; z += 23) { K.lampPost(S, onGround(...W(15.6, z), 1, 0), 0, 0); }
-    for (let x = -120; x <= 120; x += 30) { K.lampPost(S, onGround(...W(x, 21.4), 1, 0), 0, 0); K.lampPost(S, onGround(...W(x + 15, 79), 1, 0), 0, 0); K.lampPost(S, onGround(...W(x, 97), 1, 0), 0, 0); }
+    for (let x = -120; x <= 120; x += 30) { K.lampPost(S, onGround(...W(x, 21.4), 1, 0), 0, 0); K.lampPost(S, onGround(...W(x + 15, 79), 1, 0), 0, 0); K.lampPost(S, onGround(...W(x === -60 ? -53.25 : x, 97), 1, 0), 0, 0); }   // (-60 is the clothing store's doorway now: dsshops.js)
     for (const [x, z, face] of [[14.8, -122, 'N'], [14.8, -61, 'N'], [14.8, -20, 'N'], [-88, 20.6, 'E'], [-36, 20.6, 'E'], [43, 20.6, 'E'], [-34, 79.8, 'E'], [26, 96.4, 'E'], [-30, 96.4, 'E']]) K.hitchRail(S, onGround(...W(x, z), ...FACE[face]), 0, 0, 3.4, Math.PI / 2);
     for (const [x, z, face, kind] of [[12, 30, 'N', 'ore'], [-20, 16, 'E', 'flat'], [60, 12, 'W', 'ore'], [-70, 86, 'E', 'ore'], [40, 90, 'W', 'flat'], [-104, 16, 'E', 'ore'], [88, 16, 'W', 'flat']]) K.wagon(S, onGround(...W(x, z), ...FACE[face]), kind);
     // ---- the freight house by the freight tracks, and the deck across their ends where cars are unloaded ----
@@ -455,5 +457,5 @@ export function buildDsTowns(scene, rail, env) {
       scene.add(lod);
     }
   }
-  return { sites, setNight(k) { for (const s of sites) s.setNight(k); } };
+  return { sites, silvertonSpawn, setNight(k) { for (const s of sites) s.setNight(k); } };
 }

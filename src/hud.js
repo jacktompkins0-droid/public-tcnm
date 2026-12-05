@@ -75,7 +75,12 @@ export function initHud() {
     <div id="tp-menu" style="display:none">
       <div class="menu-card">
         <div class="menu-head"><span>🌀 Teleport to a station</span></div>
+        <div id="tp-search-row" style="display:flex;gap:8px;align-items:center;margin:-2px 0 10px;">
+          <input id="tp-search" type="search" maxlength="40" autocomplete="off" spellcheck="false" placeholder="🔎 Search places… (type, then Enter)" aria-label="Search places" style="flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid #3a5280;background:#0e1828;color:#fff;font:600 15px 'Segoe UI',Verdana,sans-serif;outline:none;">
+          <span id="tp-count" style="font:700 12px 'Segoe UI',Verdana,sans-serif;opacity:.7;white-space:nowrap;"></span>
+        </div>
         <div id="tp-list"></div>
+        <div id="tp-none" style="display:none;padding:14px 4px;text-align:center;opacity:.8;font-size:14px;">No places match that. Try fewer letters.</div>
         <div class="menu-foot"><button id="tp-close" class="menu-btn">✕ Close</button></div>
       </div>
     </div>
@@ -524,13 +529,147 @@ export function initSpawnMenu(callbacks) {
   document.getElementById('menu-close').addEventListener('click', () => callbacks.onClose());
 }
 
+// the lines drawn on the map (main.js initMap): the phone's Maps app draws the same railways
+export function mapLinesForApps() { return mapLine || []; }
+
 // --- teleport menu ---------------------------------------------------------------
+// 🔎 The search box at the top filters the cards live. It works on the cards in the list (not on the
+// list main.js passed in), so cards other files add themselves (luggage.js's "Your suitcase") are found
+// too. A card matches when every word typed starts a word of its name or its small line, ignoring case, accents and
+// emoji ("lego", "galveston air", "silverton", "cota"). Enter (or a click) picks the highlighted card;
+// ↑ ↓ move the highlight; Esc clears the box, a second Esc closes the menu.
+const TP_SEARCH_MIN = 7;   // smaller lists (the pilot's three questions) need no search box
+let tpHi = -1;
+const tpNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+function tpCards() { return [...document.querySelectorAll('#tp-list .tp-item')]; }
+function tpVisible() { return tpCards().filter((c) => c.style.display !== 'none'); }
+function tpHighlight(i) {
+  const vis = tpVisible();
+  for (const c of tpCards()) c.style.borderColor = '';
+  tpHi = vis.length ? Math.max(0, Math.min(vis.length - 1, i)) : -1;
+  const q = document.getElementById('tp-search');
+  if (tpHi >= 0 && q && q.value.trim()) {
+    vis[tpHi].style.borderColor = 'var(--c)';
+    vis[tpHi].scrollIntoView({ block: 'nearest' });
+  }
+}
+function tpFilter() {
+  const q = document.getElementById('tp-search');
+  const phrase = tpNorm(q ? q.value : '');
+  const words = phrase.split(' ').filter(Boolean);
+  const cards = tpCards();
+  const nameHits = [], otherHits = [];
+  cards.forEach((c, i) => {
+    if (!c._tpName) {   // cache the plain text (and the menu's own order) once per card
+      c._tpOrder = c.dataset.luggage ? -1 : i;
+      const b = c.querySelector('b'), sm = c.querySelector('small');
+      c._tpName = tpNorm(b ? b.textContent : c.textContent);
+      c._tpAll = ' ' + c._tpName + ' ' + tpNorm(sm ? sm.textContent : '');
+      c._tpWords = ' ' + c._tpName;
+    }
+    const ok = words.every((w) => c._tpAll.includes(' ' + w));   // each word starts a word ("air" is not in Fairbanks)
+    c.style.display = ok ? '' : 'none';
+    if (ok && words.length) (words.every((w) => c._tpWords.includes(' ' + w)) ? nameHits : otherHits).push(c);
+  });
+  // best first: the name is what you typed, then starts with it, then has it as one run of words, then has
+  // every word somewhere; cards that only match on the small line come last. Ties keep the menu's own order.
+  const list = document.getElementById('tp-list');
+  const rank = (c) => {
+    const n = c._tpName;
+    if (n === phrase) return 0;
+    if (n.startsWith(phrase)) return 1;
+    return (' ' + n).includes(' ' + phrase) ? 2 : 3;
+  };
+  if (list && words.length) {
+    const order = new Map(cards.map((c) => [c, c._tpOrder]));
+    nameHits.sort((a, b) => rank(a) - rank(b) || order.get(a) - order.get(b));
+    otherHits.sort((a, b) => order.get(a) - order.get(b));
+    const want = [...nameHits, ...otherHits];
+    const now = [...list.children].filter((c) => c.style.display !== 'none');
+    if (want.some((c, i) => now[i] !== c)) for (const c of want) list.appendChild(c);
+  } else if (list) {   // box emptied: put the cards back in the menu's own order
+    const back = [...cards].sort((a, b) => a._tpOrder - b._tpOrder);
+    if (back.some((c, i) => cards[i] !== c)) for (const c of back) list.appendChild(c);
+  }
+  const shown = words.length ? nameHits.length + otherHits.length : cards.length;
+  const none = document.getElementById('tp-none');
+  if (none) none.style.display = shown ? 'none' : 'block';
+  const cnt = document.getElementById('tp-count');
+  if (cnt) cnt.textContent = words.length ? `${shown} of ${cards.length}` : `${cards.length} places`;
+  if (list && words.length) list.scrollTop = 0;
+  tpHighlight(0);
+}
+function tpSearchReset(count) {
+  const row = document.getElementById('tp-search-row');
+  const q = document.getElementById('tp-search');
+  if (!row || !q) return;
+  q.value = '';
+  const want = count >= TP_SEARCH_MIN;
+  row.style.display = want ? 'flex' : 'none';
+  if (want) {
+    tpFilter();
+    // focus straight away on a computer so you can just start typing; on a touch screen wait for a tap
+    // (focusing there pops the keyboard up over the list)
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!touch) setTimeout(() => { if (teleportMenuOpen()) q.focus({ preventScroll: true }); }, 0);
+  } else if (document.activeElement === q) q.blur();
+}
+// While the search box has the keyboard, no game key may fire: walking, E, G, M, number keys, the
+// capture-phase listeners in legoland.js, storeplay.js and the rest. This listener is added when hud.js is
+// first loaded, before any other file adds one, so it runs first and stops the key going any further. Key-ups
+// still go through so a key held down when the menu opened is let go of properly.
+// Any other text box can ask for the same by having a data-nogamekeys attribute (the phone's Maps and Train times
+// search boxes do); there Esc just lets go of the box.
+window.addEventListener('keydown', (e) => {
+  const q = document.getElementById('tp-search');
+  const t = e.target;
+  if (t && t !== q && t.dataset && 'nogamekeys' in t.dataset) {
+    e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); t.blur(); }
+    else if (e.key === 'Enter' && typeof t.__onEnter === 'function') { e.preventDefault(); t.__onEnter(); }
+    return;
+  }
+  if (!q || t !== q) return;
+  e.stopImmediatePropagation();
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (q.value) { q.value = ''; tpFilter(); } else { q.blur(); hideTeleportMenu(); }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const vis = tpVisible();
+    const pick = vis[tpHi >= 0 ? tpHi : 0];
+    if (pick) { q.blur(); pick.click(); }
+  } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    tpHighlight(tpHi + (e.key === 'ArrowDown' ? 1 : -1));
+  }
+}, true);
+
 export function initTeleportMenu(onPick) {
   document.getElementById('tp-close').addEventListener('click', () => hideTeleportMenu());
   document.getElementById('tp-menu').addEventListener('click', (e) => {
     const btn = e.target.closest('.tp-item');
     if (btn) onPick(btn.dataset.name);
   });
+  const q = document.getElementById('tp-search');
+  if (q) {
+    q.addEventListener('input', tpFilter);
+    q.addEventListener('search', tpFilter);   // the little ✕ inside a search box
+  }
+  // a card added a moment after the menu opened (the suitcase) joins the filter
+  const list = document.getElementById('tp-list');
+  if (list && window.MutationObserver) {
+    new MutationObserver(() => {
+      // only a new card counts (the filter's own re-ordering moves cards that already have _tpName)
+      if (!tpCards().some((c) => !c._tpName)) return;
+      if (teleportMenuOpen() && q && q.value.trim()) tpFilter();
+      else {
+        const cnt = document.getElementById('tp-count');
+        if (cnt && q && !q.value.trim()) cnt.textContent = `${tpCards().length} places`;
+      }
+    }).observe(list, { childList: true });
+  }
 }
 
 export function showTeleportMenu(stations, { title } = {}) {
@@ -551,10 +690,13 @@ export function showTeleportMenu(stations, { title } = {}) {
   if (head) head.textContent = title || '🌀 Teleport to a station';
   document.getElementById('tp-menu').style.display = 'flex';
   if (document.exitPointerLock) document.exitPointerLock();
+  tpSearchReset(stations.length);
 }
 
 export function hideTeleportMenu() {
   document.getElementById('tp-menu').style.display = 'none';
+  const q = document.getElementById('tp-search');
+  if (q && document.activeElement === q) q.blur();
   const head = document.querySelector('#tp-menu .menu-head span');
   if (head) head.textContent = '🌀 Teleport to a station';
 }

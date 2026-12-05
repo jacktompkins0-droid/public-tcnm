@@ -16,6 +16,7 @@ import { attachPlaneLights, addRunwayLights, addTowerBeacon } from './aviationli
 import { buildTerminal } from './terminal.js';
 import { buildConcourse } from './concourse.js';
 import { STORES, HUB_STORES, buildStore } from './shop.js';
+import { LEMANS_STORE, LEMANS_BAY, lemansFront } from './lemansstores.js';
 import { buildSkyway, SKY_PL, SKY_FLOOR } from './skyway.js';
 import { buildControllers } from './controllers.js';
 import { buildBaggage } from './baggage.js';
@@ -500,6 +501,7 @@ export function buildPublicAirports(scene, hubs) {
         team: { ...team, name: team.short || team.name, number: team.number || [16, 44, 7, 22, 3][i % 5] },
         airlines: air.map((l) => ({ name: l.name, col: l.cheat })),
         stores: HUB_STORES[hub.id] || [], buildStore,
+        landStores: [{ def: LEMANS_STORE, bay: LEMANS_BAY, front: lemansFront }],   // LE MANS 24 · CAR STORE in every big terminal's landside hall
         floorHole: lowerLevelHole(hub.id),
       });
       term.group.position.set(hub.x, gy, hub.z);
