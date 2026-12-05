@@ -2,6 +2,7 @@
 // Items show in a bottom bar; equip one to hold it in your right hand while walking.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
+import { LOUNGE_ITEMS } from './loungeitems.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
@@ -194,6 +195,8 @@ export const ITEM_CATALOG = {
     },
   },
 };
+// the airport lounges' free drinks and grand prix merchandise (loungeitems.js)
+Object.assign(ITEM_CATALOG, LOUNGE_ITEMS);
 
 function bodyMesh(parts) {
   const m = new THREE.Mesh(mergeParts(parts), PART_MAT);

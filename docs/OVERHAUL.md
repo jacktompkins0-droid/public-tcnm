@@ -1270,3 +1270,37 @@ Crowds helper's work (`src/terminalcrowd.js` new; `terminal.js`, `concourse.js`,
   shore south-east of San Antonio's new airport and round objects in the water at the port by Austin's terminal (old).
 - **Not got to:** tugs against the player or crowd people; night; by hand; the Christmas missions; `updateStalled`;
   a real aeroplane being held by the crowd; walking off the island's edge.
+
+## Airport lounges and the train playground (5 December 2026)
+
+`src/lounges.js` (new), `src/loungeitems.js` (new); small changes in `terminal.js`, `items.js`, `bigairports.js`, `main.js`.
+Built into every big terminal (all five airports), in the terminal's own frame.
+
+- **Lounge level:** a mezzanine 5.2 m over the airside concourse along the security wall (x SX-16..SX, z -168..-92), on
+  steel columns, with a glass balustrade. A 30-step stair (17 cm risers, 32 cm treads) comes up at its north end onto an
+  open gallery; off it a reception (board of lounges, receptionist) and three glass-walled lounges:
+  the **Sky Lounge** sponsored by a second team (Austin Williams, island Aston Martin, San Antonio Haas, Telluride Alpine,
+  Aspen Cadillac), opened by having 2,500 coins; the **Paddock Club** of the airport's own team with its show car, 25,000 coins;
+  the **Ten-Hour Club**, only for the `play-10h` badge (the BONO promo cannot open it). Coins are only checked, never taken.
+  Press E at the door; the glass doors slide open for you from then on, and always from inside.
+- Inside each: a bar (E gives a free drink: lemonade, hot chocolate, orange juice, cola, milkshake, one after another), a lit
+  cabinet of free team merchandise (E: the team cap, then a model of the team's car; the Ten-Hour Club gives a gold #16 mini
+  helmet and a T Racing cap), armchairs along the glass, a sofa in front of a big screen showing a race, plants, staff and
+  travellers sitting in the chairs. The Ten-Hour Club has a model railway with a train going round.
+- **Train playground** on the concourse floor south of it (x AX+22..SX, z -234..-172): soft floor with a painted oval of
+  track, fence with two gates and an arch sign, benches with parents, children. A **spiral tube slide** (two turns, 5.2 m)
+  from the gallery's south end into the playground (E at the top; you ride it sitting, about 4.5 s). A **walk-through tunnel**
+  through a little rocky mountain with stone portals. A **display train** on a plinth: D&S-style K-28 No. 478, its tender and
+  wooden coach 257 (the builders' own models); the coach's seats come out on one side and pictures go up on the other, and a
+  boarding platform with steps lets you walk in at one end, down the aisle and out at the other.
+- The old three "badge lounges" (bare slabs) are gone, so **all four security lanes are used** now.
+- **Tested** (headless, scripted, using the player's own `updateWalk`): up the stair onto the gallery; a lounge door stays shut
+  without enough coins and opens with them; walking out of a lounge from inside; the balustrade stops you at the edge; the
+  ground floor under the deck is walkable; the slide ridden top to bottom (271 frames, you are put down in the playground);
+  up the boarding steps, onto the coach, through the aisle and out the other end; through the tunnel; out of the gate.
+  Crowds 5 minutes at the 07:30 rush at Austin and the island: nobody inside anything, nobody in the new areas; people at
+  each of the four security lanes. Pictures of every part at Austin and the island. All five terminals build.
+- **Not tested:** by hand, in a real browser with a GPU; night; the Ten-Hour Club door with a real 10-hour save (the badge
+  check is `badgesFx.earned('play-10h')`); multiplayer; Concourse B (it has no lounge level).
+- **Known:** the lounges are empty of moving people (the crowd only walks the ground floor); the rider on the slide is
+  placed by eye; the model cars in the cabinets are small (about 30 cm, as real 1:18 models).

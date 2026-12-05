@@ -9801,7 +9801,7 @@ function scanInteractions() {
         label: a.label,
         go: () => {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
-            a.use({ toast, boardRide, player, addCoins, unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+            a.use({ toast, boardRide, player, addCoins, coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
               shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; shopping.openCheckout(def, ownedCards()); } } });
           } else if (a.kind === 'scuderia') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
@@ -9887,11 +9887,6 @@ function scanInteractions() {
               giveItem('toy_steam', true);
               toast('🚂 The shopkeeper hands you a mini steam engine. It is in your backpack.', 6000);
             } else toast('🚂 The N-scale layout is running. Your mini steam engine is already in your backpack.', 5000);
-          } else if (a.kind === 'lounge10' || a.kind === 'lounge20' || a.kind === 'loungehard') {
-            const need = a.kind === 'lounge10' ? 10 : 20;
-            const got = badgesFx ? badgesFx.list.filter((b) => badgesFx.earned(b.id)).length : 0;
-            if (got >= need) toast(`🛋️ Welcome in. You have ${got} badges. The chairs are yours until your flight.`, 5000);
-            else toast(`🛋️ This lounge needs ${need} badges. You have ${got}. Press I to see them.`, 5000);
           } else if (a.kind === 'security') {
             const hubId = nearestHubId();
             const k = hubId && ticketsFx.from(hubId)[0];

@@ -14,6 +14,7 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildTerminalCrowd } from './terminalcrowd.js';
+import { buildLounges } from './lounges.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -145,7 +146,7 @@ export function buildTerminal(o) {
   const parts = [], glass = [], lights = [], dark = [], ceil = [];
   const P = (geo, color, x, y, z, ry = 0, rx = 0, rz = 0) => parts.push({ geo, color, x, y, z, ry, rx, rz });
   const box = (w, h, d, color, x, y, z, ry = 0) => P(B(w, h, d), color, x, y, z, ry);
-  const blockers = [], walkables = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
+  const blockers = [], walkables = [], interiors = [], spots = { bagdrop: [], lanes: [], claim: [], gateDoors: [], amenities: [] };
   const block = (x, z, hw, hl, top = FLOOR + 3) => blockers.push({ x, z, hw, hl, top });
   const len = 2 * ZL, mid = (AX + BX) / 2;
   const GL = (gi) => (o.gateLabels ? o.gateLabels[gi] : String(gi + 1));          // a gate's name ("3", or "A3" where there are two concourses)
@@ -247,20 +248,6 @@ export function buildTerminal(o) {
     sign(group, 'SECURITY CHECKPOINT', '#1d2738', '#ffffff', 9, 1.1, SX + 0.25, FLOOR + 4.8, 0, Math.PI / 2, { lit: true, sub: 'Present ticket · Gates' });
     spots.amenities.push({ x: SX + 2, z: 0, kind: 'security', label: '🛂 Press E — present ticket at security' });
 
-  // ---- special badge lounges (unique floorplan extensions) ----
-  // 10-badge lounge
-  box(12, 0.3, 10, 0x2a3a5a, AX + 30, FLOOR + 0.2, 40);
-  box(0.3, 3.5, 10, 0x1a2a4a, AX + 24, FLOOR + 1.8, 40);
-  box(12, 0.3, 0.3, 0x1a2a4a, AX + 30, FLOOR + 1.8, 45);
-  spots.amenities.push({ x: AX + 26, z: 40, kind: 'lounge10', label: '🛋️ Press E — present phone for 10-Badge Lounge' });
-  // 20-badge lounge (more exclusive, different shape)
-  box(10, 0.3, 8, 0x3a2a1a, AX + 30, FLOOR + 0.2, -40);
-  box(0.3, 4.0, 8, 0x2a1a0a, AX + 25, FLOOR + 2.0, -40);
-  spots.amenities.push({ x: AX + 26, z: -40, kind: 'lounge20', label: '🛋️ Press E — present phone for 20-Badge Lounge' });
-  // hard-badge special lounge
-  box(8, 0.3, 8, 0x1a3a2a, AX + 45, FLOOR + 0.2, 0);
-  box(0.3, 3.8, 8, 0x0a2a1a, AX + 41, FLOOR + 1.9, 0);
-  spots.amenities.push({ x: AX + 43, z: 0, kind: 'loungehard', label: '🛋️ Press E — present phone for Special Badge Lounge' });
   }
 
   // ---- CHECK-IN: four islands, each with desks both sides and a bag belt down the middle ----
@@ -670,10 +657,11 @@ export function buildTerminal(o) {
   for (const z of LANES) { person(SX - 1.2, z - 0.9, -Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e }); person(SX + 2, z + 2.6, Math.PI / 2, { ...UNIFORM, shirt: 0x2b4a6e, skin: 0x8d5a3b }); }
   gatesZ.forEach((gz) => person(AX + 2.4, gz - 3.8, Math.PI / 2, { ...UNIFORM, shirt: 0x1f4d7a }));
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
+  // ---- the lounge level over the concourse and the train playground (lounges.js) ----
+  const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [
     [SX - 0.35, SX + 18, -12.7, 12.7, true],                                    // the whole checkpoint (its queue and lanes are walked by rule)
-    [AX + 40.8, SX, -4.1, 4.1], [AX + 23.8, AX + 36, 35, 45.3], [AX + 24.8, AX + 35, -44, -36],          // the badge lounges
     [AX + 14, AX + 30, 49, 61], [AX + 34, AX + 66, 29, 51], [AX + 45, AX + 63, 42, 54], [AX + 36, AX + 57, 28.8, 31.2],   // RC track, model railroad shop
     [AX + 6.8, AX + 9.2, 49.2, 64.3], [AX + 9.6, AX + 13.6, 67.6, 71],          // sleep pods, the play area's blocks
     [SX - 9, SX, 50, 88], [SX - 9, SX, -24, -14], [SX, SX + 9, 14, 48],         // the open-fronted shops
@@ -681,6 +669,7 @@ export function buildTerminal(o) {
     [show.x - 4.7, show.x + 4.7, show.z - 4.7, show.z + 4.7],
     [BX - 11.1, BX - 6.9, 23.1, 24.9], [BX - 4.2, BX - 2.8, -170, -166], [BX - 4.2, BX - 2.8, -178, -174],
   ];
+  avoid.push(...lounges.avoid);
   if (stores.length) avoid.push([SX - 5.8, SX, 94, 94 + 17 * stores.length - 1]);
   for (let z = 54; z < 170; z += 8) avoid.push([BX - 3.3, BX - 2.7, z - 0.25, z + 0.25]);
   for (const gz of gatesZ) avoid.push([AX + 14.8, AX + 16.2, gz - 17.7, gz - 16.3], [AX + 15.3, AX + 15.7, gz + 15.8, gz + 16.2], [AX + 2.1, AX + 2.7, gz - 4.1, gz - 3.5]);
@@ -702,10 +691,11 @@ export function buildTerminal(o) {
       myBag.position.set(pt.x, FLOOR + 0.66, pt.z); myBag.rotation.y = -pt.a;
     }
     crowd.update(dt, near, ctx);
+    if (near) lounges.update(dt);
   }
   return {
     stores,
-    group, blockers, walkables, spots, bridges, show, update, crowd,
+    group, blockers, walkables, interiors, spots, bridges, show, update, crowd, lounges,
     // your suitcase onto (or off) carousel k at this airport; where it is now (local)
     putMyBag(k) { myBagOn = k; myBagU = 0.02; myBag.visible = k >= 0; },
     get myBagLocal() { return myBagOn >= 0 ? { x: myBag.position.x, z: myBag.position.z } : null; },
