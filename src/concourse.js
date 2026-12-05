@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { sign, between } from './terminal.js';
 import { buildStore } from './shop.js';
+import { buildTrainLayout, buildPlaneLayout, buildRcTrack } from './storeextras.js';
 import { buildConcourseCrowd } from './terminalcrowd.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -145,10 +146,19 @@ export function buildConcourse(o) {
   const stores = [];
   const byNear = shopBays.map((bay, i) => ({ bay, i, d: Math.abs((bay.z0 + bay.z1) / 2) })).sort((p, q) => p.d - q.d || p.i - q.i);
   const taken = new Set();
-  (o.stores || []).forEach((def, k) => {
-    const slot = byNear[k]; if (!slot) return;
+  // the train shop, the aeroplane shop and the RC shop each get the bay beside them for their model layout or track (storeextras.js)
+  const extras = [], host = { group, P, box, block, lights, ceil, glass };
+  const extraFor = (def) => (def.trains ? buildTrainLayout : /^planes/.test(def.id) ? buildPlaneLayout : def.id === 'rc' ? buildRcTrack : null);
+  (o.stores || []).forEach((def) => {
+    const slot = byNear.find((s) => !taken.has(s.i)); if (!slot) return;
     taken.add(slot.i);
-    stores.push(buildStore(def, { x0: X1 - 5.4, x1: X1, z0: slot.bay.z0, z1: slot.bay.z1 }, { group, P, box, block, lights, ceil, glass }));
+    stores.push(buildStore(def, { x0: X1 - 5.4, x1: X1, z0: slot.bay.z0, z1: slot.bay.z1 }, host));
+    const fn = extraFor(def); if (!fn) return;
+    const zc = (slot.bay.z0 + slot.bay.z1) / 2;
+    const nb = shopBays.map((bay, i) => ({ bay, i })).filter((p) => !taken.has(p.i)).sort((p, q) => Math.abs((p.bay.z0 + p.bay.z1) / 2 - zc) - Math.abs((q.bay.z0 + q.bay.z1) / 2 - zc))[0];
+    if (!nb) return;
+    taken.add(nb.i);
+    extras.push(fn({ x0: X1 - 5.4, x1: X1, z0: nb.bay.z0, z1: nb.bay.z1 }, host));
   });
   for (const [bi, bay] of shopBays.entries()) {                              // (no shop here: a planter wall and a bench)
     if (taken.has(bi)) continue;
@@ -179,6 +189,6 @@ export function buildConcourse(o) {
   for (const [bi, bay] of shopBays.entries()) if (taken.has(bi)) avoid.push([X1 - 5.5, X1, bay.z0, bay.z1]);         // the open-fronted stores
   const crowd = buildConcourseCrowd({ parent: detail, floor: FLOOR, seed: (o.seed || 23) * 13 + 3, X0, X1, ZL, gates, blockers, avoid, gateBase: o.gateBase || 0 });
   // ctx: { viewer { x, z } in the airport's frame, clock, planes, hubId } (bigairports.js)
-  function update(dt, near = true, ctx = null) { detail.visible = near; crowd.update(dt, near, ctx); }
-  return { group, blockers, walkables, spots, bridges, shopBays, stores, update, crowd };
+  function update(dt, near = true, ctx = null) { detail.visible = near; crowd.update(dt, near, ctx); for (const x of extras) x.update(dt, near, ctx && ctx.viewer); }
+  return { group, blockers, walkables, spots, bridges, shopBays, stores, extras, update, crowd };
 }

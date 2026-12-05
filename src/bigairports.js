@@ -627,6 +627,10 @@ export function buildPublicAirports(scene, hubs) {
         conc.crowd.addBlockers(sky.blockers); conc.crowd.setSkyway(sky.ends[1].crowd);
         T.gateDoors = T.gateDoors.concat(toW(conc.spots.gateDoors).map((d, k) => ({ ...d, gate: gatesA.length + k })));
         wireStores(conc.stores);
+        for (const ex of conc.extras || []) for (const sp of ex.spots) {      // the model layouts and the RC track beside the stores (storeextras.js)
+          const [x, z] = W(sp.x, sp.z);
+          amenities.push({ x, z, r: sp.r, kind: 'storeextra', hubId: hub.id, get label() { return sp.label; }, use: sp.use });
+        }
         T.stores = conc.stores.concat(term.stores);
         // the Skyway's prompts: board the car when it is in, and the two lifts
         const wy = (y) => gy + y;

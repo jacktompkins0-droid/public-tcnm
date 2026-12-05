@@ -3,7 +3,7 @@
 // Press 1, type a slot number from 1 to 100, and you see that slot:
 //   • something is in it: its name and picture, and E (or Enter) takes it out into your hand
 //   • it is empty: E (or Enter) puts what you are holding into it
-// Esc closes, Backspace rubs out. Things bought in the shops go into the first empty slot.
+// W puts on a shirt or hat straight from its slot. Esc closes, Backspace rubs out. Things bought in the shops go into the first empty slot.
 //
 //   initBackpack(api)   api: { held() -> item id in your hand or null, give(id) puts an item in your hand,
 //                              drop(id) takes it out of your hand and off the item bar, toast(text, ms) }
@@ -46,7 +46,8 @@ function draw() {
   const n = parseInt(typed, 10), valid = n >= 1 && n <= SLOTS, id = valid ? getSlot(n) : null, spec = id && ITEM_CATALOG[id];
   const held = api && api.held ? api.held() : null, heldSpec = held && ITEM_CATALOG[held];
   let body = '<div style="opacity:.6;font-size:15px;min-height:54px">Type a slot number, 1 to 100</div>';
-  if (valid && spec) body = `<div style="font-size:44px;line-height:1">${spec.emoji || '📦'}</div><div style="font-size:18px;font-weight:700;margin:4px 0">${spec.name}</div><div style="font-size:13px;opacity:.7">${spec.desc || ''}</div><div style="margin-top:10px;font-size:15px;color:#ffd23b">Press E to take it out</div>`;
+  const pic = valid && spec && api && api.picture ? api.picture(id) : null;
+  if (valid && spec) body = (pic ? `<img src="${pic}" width="140" height="140" style="display:block;margin:0 auto;border-radius:14px;background:radial-gradient(circle,#3a4250,#1c1c1e 70%)">` : `<div style="font-size:44px;line-height:1">${spec.emoji || '📦'}</div>`) + `${api && api.wearable && api.wearable(id) ? '<div style="font-size:13px;color:#9fe6ff;margin-top:4px">W to take it out and put it on</div>' : ''}<div style="font-size:18px;font-weight:700;margin:4px 0">${spec.name}</div><div style="font-size:13px;opacity:.7">${spec.desc || ''}</div><div style="margin-top:10px;font-size:15px;color:#ffd23b">Press E to take it out</div>`;
   else if (valid) body = `<div style="font-size:18px;opacity:.75;margin:8px 0">Slot ${n} is empty</div>` + (heldSpec ? `<div style="font-size:15px;color:#ffd23b">Press E to put your ${heldSpec.emoji || ''} ${heldSpec.name} in here</div>` : '<div style="font-size:13px;opacity:.6">Hold something (tap it on the bar at the bottom) and you can put it in here.</div>');
   let near = '';
   if (valid) for (let i = Math.max(1, n - 3); i <= Math.min(SLOTS, n + 3); i++) { const s = getSlot(i), sp = s && ITEM_CATALOG[s]; near += `<div style="opacity:${i === n ? 1 : 0.5};font-size:13px;text-align:left">${i === n ? '▸' : '&nbsp;'} ${i}: ${sp ? (sp.emoji || '') + ' ' + sp.name : '—'}</div>`; }
@@ -86,6 +87,7 @@ export function initBackpack(a) {
     if (e.code === 'Escape') { open = false; draw(); return; }
     if (e.code === 'Enter' || e.code === 'KeyE') { useSlot(); return; }
     if (e.code === 'Backspace') { typed = typed.slice(0, -1); draw(); return; }
+    if (e.code === 'KeyW') { const n = parseInt(typed, 10), id = getSlot(n); if (id && api && api.wearable && api.wearable(id)) { useSlot(); if (api.wear) api.wear(id); } return; }
     if (e.key >= '0' && e.key <= '9') { const next = typed + e.key; if (next.length <= 3 && parseInt(next, 10) <= SLOTS && parseInt(next, 10) >= 1) { typed = next; draw(); } }
   }, true);
 }
