@@ -19,6 +19,7 @@ import { addInterior } from './world.js';
 import { sign } from './terminal.js';
 import { buildStore, productBaker, makeOf } from './shop.js';
 import { SHOP_STREET } from './shopmore.js';
+import { buildTeamRails } from './teamwear.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { animalParts } from './gfx/animals.js';
@@ -147,6 +148,14 @@ export function buildShopStreet(ctx) {
     const baker = productBaker(F.detail); details.push(F.detail);
     DISPLAY[kind](F, baker, w, d - 6.2, def);
     baker.finish();
+    if (kind === 'f1') {                                                                          // the teams' jackets and hoodies on two rails (teamwear.js)
+      const { spots } = buildTeamRails(F, { x: d - 6.2 - 1.6, face: 1, floor: FLOOR });
+      const where = { def, x: 0, z: 0, r: 0 }; [where.x, where.z] = F.toW(st.center.x, st.center.z); where.r = st.half + 6;
+      for (const sp of spots) {
+        const [x, z] = F.toW(sp.x, sp.z), item = sp.item;
+        amenities.push({ x, z, y: B2Y, r: 0.6, kind: 'shopitem', hubId, item, store: st, label: `🛒 Press E — ${item.name} (${item.price ? item.price + '🪙' : 'FREE'})`, use: (c) => c.shop.add(item, def, where) });
+      }
+    }
     F.finish();
   }
   function wire(F, st) {

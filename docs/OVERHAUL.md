@@ -2600,3 +2600,33 @@ Michael: "every weekend I have to get a new paddock pass delivered". A COTA Padd
 - `paddockpass.js`: `hasPaddockPass` = BONO or a valid pass; `passRefusal(owns)` gives the gate's words for an expired pass. `cotapaddock.js` uses it at the turnstiles and for paddock security.
 - main.js: passes are kept out of the display rooms (NOT_ON_SHOW), since moving one onto a shelf would take it out of the backpack and the gate could no longer see it.
 - Tested headless: no pass refused; pass for weekend 2 opens the gate; after three nights it is weekend 3, the pass reads "(expired)", the gate refuses with the weekend message, the lounge asks for payment; BONO still opens the gate; a new pass is ordered, picked up (one pass in the backpack) and opens the gate. `node dev/test-cotaweekend.mjs` passes; overlap check 0, no page errors; Four Seasons walk-through unchanged.
+
+## F1 team jackets and hoodies you can buy and wear (5 Dec 2026)
+
+Michael: "lets make there also be f1 jackets and hoodies you can buy." All eleven 2026 teams, with their real names and
+colours (the teams' logos are drawn as their names in type, not copied artwork).
+
+- **Items** (`src/teamwear.js`, registered with `extendShop`): 22 things, a `<Team> 2026 Team Jacket` (85 coins) and a
+  `<Team> 2026 Team Hoodie` (60 coins) per team, ids `teamwear_<team>_jacket|hoodie`. `TEAM_KIT` has each team's full
+  2026 name and the body / panel / trim colours used for the clothes. Folded look (looks `teamjacket`, `teamhoodie`) for
+  the hand, the backpack, counters and shelves.
+- **Where sold:** two clothes rails, TEAM JACKETS and TEAM HOODIES, with a mannequin at the end of each, in the
+  F1 Store on Shop Street (both airports), the COTA Official Store in the fan zone and Paddock Exclusives inside the
+  paddock (`buildTeamRails`; `teamRails` in `cotafans.js`). Each team's stall at the circuit also has its own jacket and
+  hoodie on the counter (spliced into `COTA_TEAM_STORES`). Rails sell through the store's own till, so Apple Pay works
+  as for everything else. The clothes hang fanned out a little so they overlap without touching.
+- **Wearing:** `WEAR` maps both looks to `'layer'`. `gfx/human.js` `dressRig(rig, { …, layer: { kind, body, panel, trim } })`
+  builds a second shell over the chest and long sleeves to the wrists: a jacket has a stand-up collar, zip, shoulder,
+  side and sleeve panels and trim; a hoodie has a hood on the back, drawstrings, a pouch pocket and ribbed cuffs and hem.
+  `layerDecals(chest, item)` adds the front print and the team name across the back (one texture atlas for all 33
+  prints). main.js: `look.layer` / `look.layerItem` (saved with the look), `wearItem` puts one on (E on it again takes it
+  off), buying one puts it on straight away unless you already wear one, the shirt's own print is hidden under it,
+  the Character menu has a "Team jackets & hoodies" row (🚫 None and every one you own). Works over any shirt, a COTA tee
+  or the Lights Out shirt.
+- **Tested** headless: 22 rail spots at the F1 Store, 66 at COTA (22 official, 22 paddock, 2 x 11 stalls); pictures of
+  the rails in all three stores, a team stall's counter, and the player front and back in a McLaren jacket, a Red Bull
+  hoodie and a Mercedes jacket; buying a Ferrari jacket on the F1 Store rail: refused with no coins, paid 85 with
+  Apple Pay, in the backpack, worn at once with both prints, saved in `tcnm_look`; taking it off clears the prints.
+  `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+- **Not tested:** by hand at 60 fps, a phone, multiplayer (other players do not see your jacket), the Character menu row
+  clicked by hand (its code path is the same as wearing from the backpack).
