@@ -290,8 +290,8 @@ export function buildCotaSupport(root, o) {
     for (const [dl, ds] of [[-4.5, -3.5], [-4.5, 3.5], [4.5, -3.5], [4.5, 3.5]]) put(sMerch + ds, latMerch + dl, 0.12, 2.8, 0.12, 0x5a5f66, my);
     put(sMerch, latMerch, 10.2, 0.06, 8.2, 0x00305f, my + 2.7);
     // sign
-    const signMesh = sign('SUPPORT MERCH', '#ffffff', '#00305f');
-    if (signMesh) { signMesh.position.set(mx, my + 3.2, mz); signMesh.rotation.y = f.yaw - Math.PI / 2; group.add(signMesh); }
+    const signMesh = sign(group, 'SUPPORT MERCH', '#ffffff', '#00305f', 8, 0.6, mx, my + 3.2, mz, f.yaw - Math.PI / 2, { lit: true });
+    // sign already placed and added by the call above
     // merch is free to browse; items are available via the support paddock shops (no pass required)
     // visual tent is already placed above; full shop integration uses existing COTA store patterns
   }

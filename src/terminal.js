@@ -46,7 +46,7 @@ export function signTex(text, bg, fg, w = 1024, h = 160, font = 'bold 96px "Sego
 }
 export function sign(group, text, bg, fg, w, h, x, y, z, ry, opts = {}) {
   const { lit = false, font, sub, px } = opts || {};
-  if (!group) { console.warn('sign(): no group', text); return null; }
+  if (!group || typeof group !== 'object' || !group.isObject3D) { console.warn('sign(): bad group', text, typeof group); return null; }
   if (!group.userData) group.userData = {};
   const tex = signTex(text, bg, fg, px || 1024, Math.max(64, Math.round((px || 1024) * h / w)), font, sub);
   const mat = lit ? new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }) : new THREE.MeshLambertMaterial({ map: tex });
