@@ -15,12 +15,12 @@
 import { TEAMS, T_RACING } from './cotarace.js';
 
 export const TIERS = {
-  common: { name: 'Common', odds: 0.78, col: '#c9ced6', rank: 0 },
-  rare: { name: 'Rare · Holo', odds: 0.16, col: '#3fb6ff', rank: 1 },
-  super: { name: 'Super Rare', odds: 0.05, col: '#f2c12e', rank: 2 },
-  ultra: { name: 'Golden Turbo', odds: 0.01, col: '#ff5a1f', rank: 3 },
+  common: { name: 'Common', odds: 0.999, col: '#c9ced6', rank: 0 },
+  rare: { name: 'Rare · Holo', odds: 0.0008, col: '#3fb6ff', rank: 1 },
+  super: { name: 'Super Rare', odds: 0.00015, col: '#f2c12e', rank: 2 },
+  ultra: { name: 'Golden Turbo', odds: 0.00005, col: '#ff5a1f', rank: 3 },
 };
-export const RARE_RANK = 1;                               // a card of this rank or better is "rare" (the game tells you)
+export const RARE_RANK = 1;                               // a card of this rank or better is "rare" (about 1 in 1,000)
 
 // the legends: [model key in gfx/f1car.js F1_MODELS, car, driver, number, year, base, accent, helmet]
 const LEGENDS = [
@@ -36,18 +36,80 @@ const LEGENDS = [
   ['rb19', 'Red Bull RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 0x1e2a5a],
 ];
 
+// 2026 season, after the Abu Dhabi finale (wins, podiums). Career lines are only where a published total was checked.
+const SEASON = {
+  NOR: [3, 7], PIA: [0, 5], LEC: [1, 6], HAM: [1, 7], VER: [5, 14], HAD: [0, 3],
+  RUS: [3, 9], ANT: [10, 18], ALO: [0, 0], STR: [0, 0], ALB: [0, 0], SAI: [0, 0],
+  GAS: [0, 0], COL: [0, 0], OCO: [0, 0], BEA: [0, 0], LAW: [0, 0], LIN: [0, 0],
+  HUL: [0, 0], BOR: [0, 0], PER: [0, 0], BOT: [0, 0],
+};
+const CAREER = {
+  VER: { wins: 76, line: '76 career wins' },
+  LEC: { wins: 9, poles: 27, pods: 56, line: '9 wins · 27 poles · 56 podiums' },
+  ALO: { wins: 32, poles: 22, line: '32 wins · 22 poles' },
+  HAM: { fromPole: 61, line: '61 wins from pole' },
+};
+// team heads, 2026. Two squads list a principal and a second boss, so both get a card.
+const HEADS = [
+  ['McLaren', 'Andrea Stella', 'Team Principal'],
+  ['Ferrari', 'Fred Vasseur', 'Team Principal'],
+  ['Red Bull', 'Laurent Mekies', 'Team Principal'],
+  ['Mercedes', 'Toto Wolff', 'Team Principal'],
+  ['Aston Martin', 'Adrian Newey', 'Team Principal'],
+  ['Williams', 'James Vowles', 'Team Principal'],
+  ['Alpine', 'Steve Nielsen', 'Team Principal'],
+  ['Alpine', 'Flavio Briatore', 'Executive Adviser'],
+  ['Haas', 'Ayao Komatsu', 'Team Principal'],
+  ['Racing Bulls', 'Alan Permane', 'Team Principal'],
+  ['Audi', 'Mattia Binotto', 'Team Principal'],
+  ['Audi', 'Allan McNish', 'Racing Director'],
+  ['Cadillac', 'Marcin Budkowski', 'Team Principal'],
+];
+const RACES = ['Australia', 'China', 'Japan', 'Bahrain', 'Saudi Arabia', 'Miami', 'Emilia-Romagna', 'Monaco', 'Spain', 'Canada', 'Austria', 'Britain', 'Belgium', 'Hungary', 'Netherlands', 'Italy', 'Azerbaijan', 'Singapore', 'United States', 'Mexico', 'Brazil', 'Las Vegas', 'Qatar', 'Abu Dhabi'];
+const PITS = [
+  ['1.80s', 'NOR', 'Lando Norris', 'McLaren', 'Qatar 2023', 'ultra', 'World record'],
+  ['1.82s', 'VER', 'Max Verstappen', 'Red Bull', 'Brazil 2019', 'super', 'Former record'],
+  ['1.86s', 'VER', 'Max Verstappen', 'Red Bull', 'Russia 2020', 'super', ''],
+  ['1.86s', 'ALB', 'Alexander Albon', 'Red Bull', 'Portugal 2020', 'super', ''],
+  ['1.88s', 'VER', 'Max Verstappen', 'Red Bull', 'Germany 2019', 'rare', ''],
+  ['1.90s', 'VER', 'Max Verstappen', 'Red Bull', 'China 2024', 'super', ''],
+  ['1.90s', 'PIA', 'Oscar Piastri', 'McLaren', 'Mexico 2024', 'super', ''],
+  ['1.91s', 'NOR', 'Lando Norris', 'McLaren', '2025', 'rare', 'Fastest of 2025'],
+];
+
 // ------------------------------------------------------------------ the set
 export const CARDS = [];
 {
   let no = 0;
   const add = (o) => { o.no = ++no; CARDS.push(o); };
+  const teamOf = (name) => TEAMS.find((t) => t.name === name) || T_RACING;
   const DTIER = [['common', ''], ['rare', 'Holo'], ['super', 'Gold Signature'], ['ultra', 'Golden Turbo']];
-  for (const t of TEAMS) for (const [name, code, num] of t.drivers) for (const [tier, ver] of DTIER) {
-    add({ id: `d_${code.toLowerCase()}_${tier}`, kind: 'driver', tier, ver, name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, sub: `${t.name} · no. ${num}${ver ? ' · ' + ver : ''}` });
+  for (const t of TEAMS) for (const [name, code, num] of t.drivers) {
+    const [wins, pods] = SEASON[code] || [0, 0];
+    const career = CAREER[code] || null;
+    for (const [tier, ver] of DTIER) {
+      add({ id: `d_${code.toLowerCase()}_${tier}`, kind: 'driver', tier, ver, name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, wins, pods, career, sub: `${t.name} · no. ${num}${ver ? ' · ' + ver : ''} · 2026 ${wins} wins, ${pods} podiums` });
+    }
+    add({ id: `s_${code.toLowerCase()}_2026`, kind: 'stat', tier: 'rare', ver: '2026 Sheet', name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, wins, pods, sheet: '2026', sub: `2026 · ${wins} wins · ${pods} podiums` });
+    if (career) add({ id: `s_${code.toLowerCase()}_career`, kind: 'stat', tier: 'super', ver: 'Career', name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, career, sheet: 'career', sub: career.line });
   }
   for (const t of [...TEAMS, T_RACING]) for (const [tier, ver] of [['common', ''], ['rare', 'Holo']]) {
     const num = t.drivers ? t.drivers[0][2] : 16;
     add({ id: `c_${t.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${tier}`, kind: 'car', tier, ver, name: `${t.name} ${t.car}`, team: t.name, car: t.car, num, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, sub: `2026 car${ver ? ' · ' + ver : ''}` });
+  }
+  for (const [team, person, role] of HEADS) {
+    const t = teamOf(team);
+    const slug = (person + '_' + role).toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    add({ id: `h_${slug}`, kind: 'head', tier: 'rare', ver: 'Team Head', name: person, role, team, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, sub: `${team} · ${role}` });
+  }
+  for (const [time, code, driver, team, race, tier, note] of PITS) {
+    const t = teamOf(team);
+    add({ id: `p_${time.replace('.', '')}_${code.toLowerCase()}_${race.toLowerCase().replace(/[^a-z0-9]+/g, '')}`, kind: 'pit', tier, ver: note || 'Pit Stop', name: time, driver, code, team, race, note, car: t.car, num: (t.drivers && t.drivers.find((d) => d[1] === code) || [0, 0, 1])[2], c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, sub: `${driver} · ${team} · ${race}` });
+  }
+  for (let i = 0; i < RACES.length; i++) {
+    const t = TEAMS[i % TEAMS.length];
+    const name = RACES[i];
+    add({ id: `r_${name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}`, kind: 'race', tier: 'common', ver: '2026 Calendar', name: name + ' GP', round: i + 1, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, sub: `Round ${i + 1} · 2026 calendar` });
   }
   for (const [model, car, driver, num, year, c, a, helmet] of LEGENDS) {
     add({ id: `l_${model}`, kind: 'legend', tier: 'super', ver: 'Legend', name: car, driver, num, year, model, c, a, helmet, team: car.split(' ')[0], sub: `${driver} · ${year} · Legend` });
@@ -56,6 +118,15 @@ export const CARDS = [];
 export const CARD = Object.fromEntries(CARDS.map((x) => [x.id, x]));
 const BY_TIER = Object.fromEntries(Object.keys(TIERS).map((k) => [k, CARDS.filter((x) => x.tier === k)]));
 export const rankOf = (id) => (CARD[id] ? TIERS[CARD[id].tier].rank : -1);
+export const chaseCards = () => CARDS.filter((c) => rankOf(c.id) >= RARE_RANK);
+export function tierLabel(x) {
+  if (!x) return '';
+  if (x.kind === 'pit' && x.tier === 'ultra') return 'PIT RECORD';
+  if (x.kind === 'pit') return 'PIT STOP';
+  if (x.kind === 'head') return 'TEAM HEAD';
+  if (x.kind === 'stat') return x.sheet === 'career' ? 'CAREER' : '2026 SHEET';
+  return ({ rare: 'HOLO', super: x.kind === 'legend' ? 'LEGEND' : 'SUPER RARE', ultra: 'GOLDEN TURBO' })[x.tier] || '';
+}
 
 // ------------------------------------------------------------------ packs
 export const PACKS = [
@@ -69,15 +140,15 @@ export const packOf = (size) => PACKS.find((p) => p.size === size) || null;
 
 function mulberry32(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// One pack: `size` cards, each drawn on the tier odds; the last card of every 11 is at least a holo, so every pack
-// has one rare card at the least. Rarest first, then by set number. -> { cards: [id], rares: [id], best }
+// One pack: `size` cards, each drawn on the tier odds. A rare card (holo, stat sheet, team head,
+// pit stop, gold, or Golden Turbo) comes out about 1 in 1,000. Nothing is guaranteed.
+// Rarest first, then by set number. -> { cards: [id], rares: [id], best }
 export function openPack(size, seed) {
   const rnd = mulberry32((seed * 2654435761) ^ (size * 40503)), cards = new Array(size);
   const tiers = Object.keys(TIERS);
   for (let i = 0; i < size; i++) {
     let r = rnd(), tier = 'common', acc = 0;
     for (const k of tiers) { acc += TIERS[k].odds; if (r < acc) { tier = k; break; } tier = k; }
-    if (i % 11 === 10 && tier === 'common') tier = 'rare';
     const list = BY_TIER[tier];
     cards[i] = list[Math.floor(rnd() * list.length)].id;
   }
@@ -138,8 +209,8 @@ export function createCollection(store) {
     },
     unarchive(id) { if (take(s.archive, id)) { add(s.kept, id); save(); return true; } return false; },
     archive(id) { if (take(s.kept, id)) { add(s.archive, id); save(); return true; } return false; },
-    keptIds() { return Object.keys(s.kept).sort((p, q) => CARD[p].no - CARD[q].no); },
-    archiveIds() { return Object.keys(s.archive).sort((p, q) => CARD[p].no - CARD[q].no); },
+    keptIds() { return Object.keys(s.kept).filter((id) => CARD[id]).sort((p, q) => CARD[p].no - CARD[q].no); },
+    archiveIds() { return Object.keys(s.archive).filter((id) => CARD[id]).sort((p, q) => CARD[p].no - CARD[q].no); },
     count(bag) { return Object.values(bag === 'archive' ? s.archive : s.kept).reduce((p, q) => p + q, 0); },
     owned(id) { return (s.kept[id] || 0) + (s.archive[id] || 0); },
     setDone() { return CARDS.filter((c) => api.owned(c.id) > 0).length; },
