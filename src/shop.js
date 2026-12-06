@@ -402,6 +402,33 @@ const COTA_ALL = [...COTA_TEAM_STORES, COTA_STORES.hats, COTA_STORES.shirts, COT
 const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.values(LOWER_STORES), ...COTA_ALL];
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
 export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES, ...REWARDS.map((r) => r.item)].map((x) => [x.id, x]));
+
+// Generate size variants for every poster so they can be bought and stored
+for (const [id, item] of Object.entries(SHOP_ITEMS)) {
+  if (item.look === 'poster' && !item.size) {
+    for (const sz of POSTER_SIZES) {
+      const vid = id + '_' + sz.key;
+      if (!SHOP_ITEMS[vid]) {
+        SHOP_ITEMS[vid] = {
+          ...item,
+          id: vid,
+          name: item.name + ' (' + sz.name + ')',
+          price: Math.round(item.price * sz.mult),
+          size: sz.key,
+          scale: sz.scale,
+          store: item.store,
+        };
+      }
+    }
+  }
+}
+
+const POSTER_SIZES = [
+  { key: 'small', name: 'Small', mult: 1, scale: 1 },
+  { key: 'medium', name: 'Medium', mult: 1.5, scale: 1.5 },
+  { key: 'large', name: 'Large', mult: 2.5, scale: 2.5 },
+  { key: 'huge', name: 'Huge', mult: 4, scale: 4 },
+];
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
 // More stores from another file (shopmore.js: the Shop Street, and stores added to the concourses): their own looks,
 // and their items given ids and made known to the backpack, the wardrobe and the checkout like everything above.
@@ -415,7 +442,14 @@ export function extendShop({ looks = {}, stores = [] } = {}) {
   }
 }
 export function installShopItems(CATALOG) {
-  for (const x of Object.values(SHOP_ITEMS)) CATALOG[x.id] = { name: x.name, emoji: x.emoji, desc: x.sub ? (x.look === 'f1' ? `Grand prix car model · ${x.sub}` : x.sub) : (ALL_STORES.find((s) => s.id === x.store) || {}).name || 'From the airport shops.', make: makeOf(x) };
+  for (const x of Object.values(SHOP_ITEMS)) {
+    let make = makeOf(x);
+    if (x.look === 'poster' && x.scale && x.scale !== 1) {
+      const baseMake = make;
+      make = () => { const m = baseMake(); m.scale.setScalar(x.scale); return m; };
+    }
+    CATALOG[x.id] = { name: x.name, emoji: x.emoji, desc: x.sub ? (x.look === 'f1' ? `Grand prix car model · ${x.sub}` : x.sub) : (ALL_STORES.find((s) => s.id === x.store) || {}).name || 'From the airport shops.', make };
+  }
 }
 
 // Things put on show, baked: every ordinary painted product into ONE mesh, the grand prix models' painted parts into
@@ -550,6 +584,10 @@ export function buildStore(def, bay, host) {
   return { def, products, till: { x: tx, z: tz - 1.3 }, stand, center: { x: xc, z: zc }, half: w / 2 + 3, clerk: { rig } };
 }
 
+
+// Poster size options for all posters (Small / Medium / Large / Huge)
+
+
 // ------------------------------------------------------------------ the cart and the checkout
 // api: { toast, getCoins, addCoins, promoOn(), applyPromo(code), give(itemId) (into the backpack), owns(itemId),
 //        buyTrain(rosterId) -> true if newly unlocked, trainOwned(rosterId), onPaid(total, n) }
@@ -579,8 +617,46 @@ export function createShopping(api) {
     if (item.card && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('💳 You already have that card.', 3000); return; }
     if (item.pass && (api.owns(item.id) || cart.some((x) => x.id === item.id))) { api.toast('🎫 You already have the All-Lounge Pass. Every lounge door opens for you.', 3500); return; }
     if (cart.length >= 30) { api.toast('🛒 Your cart is full. Pay for these first.', 3000); return; }
+    // Posters: offer 4 sizes before adding to cart
+    if (item.look === 'poster' && !item.size) {
+      showPosterSizes(item, def);
+      return;
+    }
     store = def; cart.push(item); showHud();
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
+  }
+  function showPosterSizes(item, def) {
+    if (panel) panel.remove();
+    panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,20,.78);z-index:260;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Verdana,sans-serif;color:#fff';
+    const sizesHtml = POSTER_SIZES.map(s => {
+      const priced = Math.round(item.price * s.mult);
+      return `<button data-size="${s.key}" style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:10px;border:none;background:#5a2f8f;color:#fff;font:700 15px inherit;cursor:pointer">${s.name} · ${priced}🪙</button>`;
+    }).join('');
+    panel.innerHTML = `<div style="background:#1c1c1e;padding:24px 28px;border-radius:18px;min-width:320px;text-align:center;border:1px solid rgba(255,255,255,.1)">
+      <div style="font-size:22px;font-weight:700;margin-bottom:6px">${item.emoji} ${item.name}</div>
+      <div style="opacity:.7;margin-bottom:14px">Choose a size</div>
+      ${sizesHtml}
+      <button data-cancel style="margin-top:10px;padding:8px 16px;border-radius:8px;border:none;background:#333;color:#fff;cursor:pointer">Cancel</button>
+    </div>`;
+    document.body.appendChild(panel);
+    panel.querySelectorAll('[data-size]').forEach(b => {
+      b.onclick = () => {
+        const key = b.dataset.size;
+        const sz = POSTER_SIZES.find(s => s.key === key);
+        const sized = {
+          ...item,
+          id: item.id + '_' + key,
+          name: item.name + ' (' + sz.name + ')',
+          price: Math.round(item.price * sz.mult),
+          size: key,
+          scale: sz.scale,
+        };
+        closePanel();
+        add(sized, def);  // re-enter with sized version
+      };
+    });
+    panel.querySelector('[data-cancel]').onclick = closePanel;
   }
   function clear(why) { if (cart.length && why) api.toast(why, 4000); cart = []; store = null; showHud(); closePanel(); }
   function closePanel() { if (panel) { panel.remove(); panel = null; } }
