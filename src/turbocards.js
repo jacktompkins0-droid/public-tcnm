@@ -15,7 +15,7 @@
 // suit and helmet (the gfx/human.js rig), each car with gfx/f1car.js buildF1Car. Pictures are made the first time a
 // card is shown and kept (about 45 of them for the whole set), so a 1000-card case only ever draws ten at a time.
 import * as THREE from 'three';
-import { CARDS, CARD, TIERS, PACKS, packOf, rankOf, RARE_RANK, rareSummary, createCollection, SECTION } from './turboattacks.js';
+import { CARDS, CARD, TIERS, PACKS, packOf, rankOf, RARE_RANK, rareSummary, createCollection, SECTION, tierLabel, chaseCards } from './turboattacks.js';
 import { snapshot } from './storeplay.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
@@ -26,13 +26,18 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ------------------------------------------------------------------ the pictures
 const pics = new Map();
-function artKey(x) { return x.kind === 'driver' ? 'd_' + x.code : x.kind === 'car' ? 'c_' + x.team : 'l_' + x.model; }
+function artKey(x) {
+  if (x.kind === 'driver' || x.kind === 'stat' || x.kind === 'pit') return 'd_' + (x.code || x.team);
+  if (x.kind === 'head') return 'h_' + x.team + '_' + x.name;
+  if (x.kind === 'car' || x.kind === 'race') return 'c_' + x.team;
+  return 'l_' + x.model;
+}
 function picture(x) {
   const key = artKey(x);
   if (pics.has(key)) return pics.get(key);
   let cv = null, obj = null;
   try {
-    if (x.kind === 'driver') {
+    if (x.kind === 'driver' || x.kind === 'stat' || x.kind === 'pit' || x.kind === 'head') {
       // in the race suit, helmet on, gloves on: the team's colours from top to toe
       const rig = makeRig();
       dressRig(rig, { shirt: x.c, pants: x.c, skin: 0x17181b, hair: 0x17181b, shoes: x.a, shortSleeve: false, hatStyle: 'racing', hatColor: x.helmet });
@@ -71,22 +76,28 @@ export function drawCard(g, x, W, H, pic) {
   // the picture
   const py = m + ih * 0.12, ph = ih * 0.54;
   if (pic) { const k = Math.min(iw / pic.width, ph / pic.height), dw = pic.width * k, dh = pic.height * k; g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = W * 0.04; g.drawImage(pic, m + (iw - dw) / 2, py + (ph - dh) / 2, dw, dh); g.restore(); }
-  else { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `${W * 0.32}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x.kind === 'driver' ? '⛑️' : '🏎️', W / 2, py + ph / 2); }
+  else { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `${W * 0.32}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x.kind === 'pit' ? '⏱️' : x.kind === 'head' ? '🎙️' : x.kind === 'driver' || x.kind === 'stat' ? '⛑️' : '🏎️', W / 2, py + ph / 2); }
   // holo shine over the whole card
   if (x.tier !== 'common') { const sh = g.createLinearGradient(m, m, m + iw, m + ih); sh.addColorStop(0, 'rgba(255,255,255,0)'); sh.addColorStop(0.45, 'rgba(255,255,255,.22)'); sh.addColorStop(0.55, 'rgba(255,255,255,0)'); g.fillStyle = sh; g.fillRect(m, m, iw, ih); }
   // the top bar: TURBO ATTACKS, the number
   g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(m, m, iw, ih * 0.095);
   g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillStyle = '#ff5a1f'; g.font = `italic 900 ${W * 0.072}px "Segoe UI", Verdana, sans-serif`; g.fillText('TURBO ATTACKS', m + W * 0.03, m + ih * 0.05);
-  g.textAlign = 'right'; g.fillStyle = '#ffffff'; g.font = `800 ${W * 0.06}px "Segoe UI", Verdana, sans-serif`; g.fillText(x.kind === 'legend' ? `${x.year}` : `${x.num}`, m + iw - W * 0.03, m + ih * 0.05);
-  // the name plate
-  g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(m, m + ih * 0.69, iw, ih * 0.31);
+  g.textAlign = 'right'; g.fillStyle = '#ffffff'; g.font = `800 ${W * 0.06}px "Segoe UI", Verdana, sans-serif`; g.fillText(x.kind === 'pit' ? x.name : x.kind === 'legend' ? `${x.year}` : x.num != null ? `${x.num}` : '', m + iw - W * 0.03, m + ih * 0.05);
+  g.fillStyle = 'rgba(0,0,0,.72)'; g.fillRect(m, m + ih * 0.60, iw, ih * 0.40);
   g.textAlign = 'center'; g.fillStyle = '#ffffff';
-  const title = (x.kind === 'legend' ? x.driver : x.name).toUpperCase(); let fs = W * 0.085; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; while (g.measureText(title).width > iw * 0.92 && fs > 8) { fs -= 1; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; }
-  g.fillText(title, W / 2, m + ih * 0.755);
-  g.fillStyle = 'rgba(255,255,255,.82)'; g.font = `600 ${W * 0.048}px "Segoe UI", Verdana, sans-serif`;
-  const line2 = x.kind === 'driver' ? `${x.team} · ${x.car}` : x.kind === 'legend' ? x.name : `${x.team} · 2026 car`; g.fillText(line2, W / 2, m + ih * 0.835);
-  g.fillStyle = T.col; g.font = `800 ${W * 0.05}px "Segoe UI", Verdana, sans-serif`; g.fillText((x.ver || T.name).toUpperCase(), W / 2, m + ih * 0.9);
-  g.fillStyle = 'rgba(255,255,255,.5)'; g.font = `600 ${W * 0.038}px "Segoe UI", Verdana, sans-serif`; g.fillText(`${x.no} / ${CARDS.length} · 2026 SERIES`, W / 2, m + ih * 0.96);
+  const title = (x.kind === 'legend' ? x.driver : x.name).toUpperCase(); let fs = W * 0.072; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; while (g.measureText(title).width > iw * 0.92 && fs > 8) { fs -= 1; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; }
+  g.fillText(title, W / 2, m + ih * 0.68);
+  g.fillStyle = 'rgba(255,255,255,.88)'; g.font = `600 ${W * 0.038}px "Segoe UI", Verdana, sans-serif`;
+  const line2 = x.kind === 'pit' ? `${x.driver} · ${x.race}` : x.kind === 'head' ? `${x.team} · ${x.role}` : x.kind === 'race' ? `Round ${x.round} · 2026` : x.kind === 'stat' ? (x.sheet === 'career' ? x.career.line : `2026 · ${x.wins} wins · ${x.pods} podiums`) : x.kind === 'driver' ? `${x.team} · ${x.car}` : x.kind === 'legend' ? x.name : `${x.team} · 2026 car`;
+  g.fillText(line2, W / 2, m + ih * 0.755);
+  let line3 = '';
+  if (x.kind === 'driver') line3 = `2026   ${x.wins} WINS   ·   ${x.pods} PODIUMS`;
+  else if (x.kind === 'stat' && x.sheet === 'career') line3 = x.career.poles != null ? `${x.career.wins} WINS · ${x.career.poles} POLES` : (x.career.fromPole ? `${x.career.fromPole} WINS FROM POLE` : x.career.line);
+  else if (x.kind === 'pit') line3 = (x.note || 'FASTEST PIT STOP').toUpperCase();
+  else if (x.kind === 'race') line3 = 'CALENDAR CARD';
+  if (line3) { g.fillStyle = '#ffd23b'; g.font = `800 ${W * 0.036}px "Segoe UI", Verdana, sans-serif`; g.fillText(line3, W / 2, m + ih * 0.83); }
+  g.fillStyle = T.col; g.font = `800 ${W * 0.04}px "Segoe UI", Verdana, sans-serif`; g.fillText((tierLabel(x) || x.ver || T.name).toUpperCase(), W / 2, m + ih * 0.90);
+  g.fillStyle = 'rgba(255,255,255,.5)'; g.font = `600 ${W * 0.032}px "Segoe UI", Verdana, sans-serif`; g.fillText(`${x.no} / ${CARDS.length} · 2026 SERIES`, W / 2, m + ih * 0.96);
   g.restore();
 }
 export function cardCanvas(id, w = 200) {
@@ -146,12 +157,13 @@ export function getTurboCards() {
   function paint() {
     if (!ui) return;
     const s = col.state, v = ui.view;
-    const tabs = [['shop', '🛒 Packs'], ['open', s.sorting ? '🃏 Sorting…' : '🃏 Open'], ['binder', `📒 My cards (${col.keptIds().length})`], ['archive', `🗄️ Archive (${col.archiveIds().length})`]]
+    const tabs = [['shop', '🛒 Packs'], ['open', s.sorting ? '🃏 Sorting…' : '🃏 Open'], ['need', '🎯 Still need'], ['binder', `📒 My cards (${col.keptIds().length})`], ['archive', `🗄️ Archive (${col.archiveIds().length})`]]
       .map(([k, l]) => `<button data-tab="${k}" style="background:${v === k ? '#ff5a1f' : '#1c1e24'};color:#fff;border:0;border-radius:18px;padding:7px 14px;font:700 13px "Segoe UI",Verdana,sans-serif;cursor:pointer;margin:0 3px">${l}</button>`).join('');
     let body = '';
     if (v === 'shop') {
       const sealed = {}; for (const p of s.unopened) sealed[p.size] = (sealed[p.size] || 0) + 1;
-      body = `<div style="max-width:880px;text-align:center"><p style="color:#c9ced6;margin:4px 0 14px">Every driver on the grid, every car, and ten legends of the past: ${CARDS.length} cards. Every 11 cards hold at least one holo. Golden Turbo cards are 1 in 100.</p>
+      const chase = chaseCards(), have = chase.filter((c) => col.owned(c.id) > 0).length;
+      body = `<div style="max-width:880px;text-align:center"><p style="color:#c9ced6;margin:4px 0 14px">${CARDS.length} cards. A rare is about 1 in 1,000: holos, 2026 stat sheets, career cards, team heads, and pit stops. The 1.80s pit record and Golden Turbos are rarer still. You have ${have} of ${chase.length} chase cards.</p>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">${PACKS.map((p) => `<div style="background:#16181d;border:2px solid #2c2f37;border-radius:14px;padding:12px;width:150px">
           <div style="height:110px;border-radius:10px;background:linear-gradient(160deg,#ff5a1f,#7a1200 60%,#17181b);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 3px #ffd23b55">
             <div style="font:italic 900 15px "Segoe UI",Verdana,sans-serif;letter-spacing:.5px">TURBO ATTACKS</div><div style="font:900 34px "Segoe UI",Verdana,sans-serif">${p.size}</div><div style="font:700 11px "Segoe UI",Verdana,sans-serif;opacity:.8">CARDS</div></div>
@@ -167,13 +179,21 @@ export function getTurboCards() {
         body = `${rev}<div style="text-align:center;color:#c9ced6;margin-bottom:6px">Section ${so.at / SECTION + 1} of ${nSec} · ${so.size}-card pack · tap a card to check it. Checked cards are kept and put on show; the others go to your archive.</div>
           <div style="display:grid;grid-template-columns:repeat(5,150px);gap:12px;justify-content:center">${sec.cards.map((id, k) => {
             const on = sec.checked.includes(k), x = CARD[id];
+            if (!x) return '';
             return `<div data-card="${k}" style="cursor:pointer;position:relative;border-radius:10px;outline:${on ? '4px solid #26d07c' : '2px solid transparent'};outline-offset:2px">
               <img src="${cardURL(id, 200)}" style="width:150px;height:210px;display:block;border-radius:8px">
               <div style="position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;background:${on ? '#26d07c' : 'rgba(0,0,0,.55)'};border:2px solid #fff;font:900 16px/22px "Segoe UI",Verdana,sans-serif;text-align:center">${on ? '✓' : ''}</div>
-              ${rankOf(id) >= RARE_RANK ? `<div style="position:absolute;left:6px;top:6px;background:${TIERS[x.tier].col};color:#111;border-radius:6px;padding:1px 5px;font:800 9px "Segoe UI",Verdana,sans-serif;max-width:96px;white-space:nowrap;overflow:hidden">${({ rare: 'HOLO', super: x.kind === 'legend' ? 'LEGEND' : 'SUPER RARE', ultra: 'GOLDEN TURBO' })[x.tier]}</div>` : ''}</div>`; }).join('')}</div>
+              ${rankOf(id) >= RARE_RANK ? `<div style="position:absolute;left:6px;top:6px;background:${TIERS[x.tier].col};color:#111;border-radius:6px;padding:1px 5px;font:800 9px "Segoe UI",Verdana,sans-serif;max-width:110px;white-space:nowrap;overflow:hidden">${tierLabel(x)}</div>` : ''}</div>`; }).join('')}</div>
           <div style="text-align:center;margin-top:12px">${ghost('checkall', 'Check all ten')}${ghost('uncheck', 'Uncheck all')}${btn('next', so.at + SECTION >= so.cards.length ? `Done: keep ${sec.checked.length}, archive the rest` : `Keep ${sec.checked.length} ✓ · next ten ›`)}</div>
           <div style="text-align:center;margin-top:6px">${ghost('finish:1', 'Quick sort: keep every rare card left, archive the rest')}${ghost('finish:99', 'Archive everything left')}</div>`;
       }
+    } else if (v === 'need') {
+      const missing = chaseCards().filter((c) => col.owned(c.id) === 0);
+      const per = 18, pages = Math.max(1, Math.ceil(missing.length / per)); ui.page = Math.min(ui.page, pages - 1);
+      const slice = missing.slice(ui.page * per, ui.page * per + per);
+      body = missing.length ? `<div style="text-align:center;color:#c9ced6;margin-bottom:8px">${missing.length} chase cards still missing. A pack almost never has one. These are the ones worth opening for.</div>
+        <div style="max-width:760px;margin:0 auto">${slice.map((c) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:7px 10px;margin:4px 0;background:#16181d;border-radius:10px;border-left:4px solid ${TIERS[c.tier].col}"><span><b>${esc(c.name)}</b> <span style="color:#9aa0aa">${esc(c.sub)}</span></span><span style="color:${TIERS[c.tier].col};font:800 12px sans-serif;white-space:nowrap">${tierLabel(c)}</span></div>`).join('')}</div>
+        <div style="text-align:center;margin-top:10px">${pages > 1 ? `${ghost('page:-1', '‹')} page ${ui.page + 1} of ${pages} ${ghost('page:1', '›')}` : ''}</div>` : `<p>You have every chase card.</p>`;
     } else {
       const ids = v === 'binder' ? col.keptIds() : col.archiveIds(), per = 24, pages = Math.max(1, Math.ceil(ids.length / per)); ui.page = Math.min(ui.page, pages - 1);
       const bag = v === 'binder' ? s.kept : s.archive;
@@ -215,7 +235,7 @@ export function getTurboCards() {
     if (col.state.sorting) { ui.view = 'open'; return paint(); }
     const r = col.open(size); if (!r) return;
     ui.view = 'open';
-    ui.reveal = r.rares.length ? `✨ RARE CARDS! ${rareSummary(r.rares)} — best: ${esc(CARD[r.best].name)} (${TIERS[CARD[r.best].tier].name})` : 'No rare cards in this one.';
+    ui.reveal = r.rares.length ? `✨ RARE CARDS! ${rareSummary(r.rares)} — best: ${esc(CARD[r.best].name)} (${tierLabel(CARD[r.best])})` : 'No rare cards. About 1 card in 1,000 is rare.';
     toast(r.rares.length ? `✨ ${r.size}-card pack opened: ${rareSummary(r.rares)}!` : `🃏 ${r.size}-card pack opened.`, 6000);
     paint();
   }
