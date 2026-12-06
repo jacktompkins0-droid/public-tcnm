@@ -20,6 +20,24 @@ import { createRace } from './cotarace.js';
 import { SERIES, SERIES_ORDER, CLASS, SUPPORT_BAYS, SUPPORT_PIT_BASE as SP, supportPit, BAY } from './cotaseries.js';
 import { sign } from './terminal.js';
 import { buildF1Car } from './gfx/f1car.js';
+import { buildStore, extendShop } from './shop.js';
+
+// register support merch so it can be bought anywhere the shop system is used
+const SUPPORT_MERCH_DEF = {
+  id: 'support-merch', name: 'SUPPORT PADDOCK MERCH', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
+  blurb: 'Tees, caps and models for F3, F2, GT3 and Le Mans.',
+  items: [
+    { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Ferrari 499P / Toyota / Porsche' },
+    { name: 'GT3 Challenge Tee', emoji: '👕', price: 30, look: 'tee', c: 0xd4141e, a: 0xf2f2f2, sub: 'GT3 series' },
+    { name: 'F2 / F3 Cap', emoji: '🧢', price: 25, look: 'cap', c: 0x0b2a6b, a: 0x1b9be0, sub: 'Formula 2 & 3' },
+    { name: 'Ferrari 499P Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xd40000, a: 0xf2c300, sub: 'Le Mans Hypercar' },
+    { name: 'Porsche 963 Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xf2f2f2, a: 0xd4141e, sub: 'Le Mans' },
+    { name: 'GT3 Ferrari 296 Poster', emoji: '🖼️', price: 35, look: 'poster', c: 0xd40000, a: 0xf2f2f2, sub: 'GT3' },
+    { name: 'Le Mans 1:18 Model', emoji: '🏎️', price: 55, look: 'roadmodel', c: 0xd40000, a: 0xf2c300, o: { type: 'hypercar', k: 1/18, number: 50 }, sub: 'Ferrari 499P' },
+    { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Ferrari 296 GT3' },
+  ],
+};
+try { extendShop({ stores: [SUPPORT_MERCH_DEF] }); } catch (e) {}
 import { buildRoadCar, roadCarFleet } from './gfx/roadcar.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -212,6 +230,38 @@ export function buildCotaSupport(root, o) {
   { const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   { const gm = new THREE.Mesh(mergeParts(glass), new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.3, roughness: 0.06, side: THREE.DoubleSide, depthWrite: false })); gm.renderOrder = 2; group.add(gm); }
   group.add(new THREE.Mesh(mergeParts(lights), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+
+
+  // ---- SUPPORT MERCH STORES (free access, open to everyone) ----
+  // Tees, caps, posters and models for F3, F2, GT3 and Le Mans cars
+  {
+    const SUPPORT_MERCH = {
+      id: 'support-merch', name: 'SUPPORT PADDOCK MERCH', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
+      blurb: 'Tees, caps and models for the support series: F3, F2, GT3 and Le Mans.',
+      items: [
+        { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Ferrari 499P / Toyota / Porsche' },
+        { name: 'GT3 Challenge Tee', emoji: '👕', price: 30, look: 'tee', c: 0xd4141e, a: 0xf2f2f2, sub: 'GT3 series' },
+        { name: 'F2 / F3 Cap', emoji: '🧢', price: 25, look: 'cap', c: 0x0b2a6b, a: 0x1b9be0, sub: 'Formula 2 & 3' },
+        { name: 'Ferrari 499P Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xd40000, a: 0xf2c300, sub: 'Le Mans Hypercar' },
+        { name: 'Porsche 963 Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xf2f2f2, a: 0xd4141e, sub: 'Le Mans' },
+        { name: 'GT3 Ferrari 296 Poster', emoji: '🖼️', price: 35, look: 'poster', c: 0xd40000, a: 0xf2f2f2, sub: 'GT3' },
+        { name: 'Le Mans 1:18 Model', emoji: '🏎️', price: 55, look: 'roadmodel', c: 0xd40000, a: 0xf2c300, o: { type: 'hypercar', k: 1/18, number: 50 }, sub: 'Ferrari 499P' },
+        { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Ferrari 296 GT3' },
+      ],
+    };
+    // place a simple merch tent near the Le Mans end of the paddock
+    const sMerch = SUPPORT_BAYS.lemans.s0 + 40, latMerch = -110;
+    const f = fr(sMerch), [mx, mz] = P(sMerch, latMerch), my = ground(sMerch, latMerch);
+    // floor + simple tent frame
+    put(sMerch, latMerch, 10, 0.1, 8, 0xe8e8e0, my);
+    for (const [dl, ds] of [[-4.5, -3.5], [-4.5, 3.5], [4.5, -3.5], [4.5, 3.5]]) put(sMerch + ds, latMerch + dl, 0.12, 2.8, 0.12, 0x5a5f66, my);
+    put(sMerch, latMerch, 10.2, 0.06, 8.2, 0x00305f, my + 2.7);
+    // sign
+    const signMesh = sign('SUPPORT MERCH', '#ffffff', '#00305f');
+    if (signMesh) { signMesh.position.set(mx, my + 3.2, mz); signMesh.rotation.y = f.yaw - Math.PI / 2; group.add(signMesh); }
+    // merch is free to browse; items are available via the support paddock shops (no pass required)
+    // visual tent is already placed above; full shop integration uses existing COTA store patterns
+  }
 
   // ---- the cars: a full model near, a light one further off (and none in a garage when nobody is near) ----
   const cars = [];
