@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { at as A, trackY, yawAlong } from './cotalayout.js';
 import { sign } from './terminal.js';
+import { buildStore, TEAM_COWBOY_HATS } from './shop.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
 
@@ -99,6 +100,23 @@ export function buildTeamFanZones(root, ctx) {
     group.add(car);
     // Haas red accent wall
     put(a - 4, n + 2, 8, 2.2, 0.1, haas.c[1], y + 1.1);
+  }
+
+
+  // ---- TEAM COWBOY HATS STORE ----
+  {
+    const a = 2600, n = -60;
+    const y = trackY(a);
+    put(a, n, 14, 3.2, 9, 0x8a5a32, y);
+    put(a, n, 14.4, 0.15, 9.4, 0xc8102e, y + 3.2);
+    const [x, z] = A(a, n + 4.8);
+    sign(group, 'TEAM COWBOY HATS', '#ffffff', '#8a5a32', 10, 0.7, x, y + 2.6, z, YAW, { lit: true });
+    sign(group, 'EVERY TEAM', '#f2c300', '#1a1a1a', 6, 0.4, x, y + 1.7, z, YAW, { lit: true });
+    // hat displays on the front
+    const hatColors = [0xdc0000, 0xc8ccd0, 0x1e2a5a, 0xff8000, 0xf2f2f2];
+    for (let k = 0; k < 5; k++) {
+      put(a - 5 + k * 2.2, n + 3, 0.9, 0.35, 0.9, hatColors[k], y + 1.4);
+    }
   }
 
   if (parts.length) {

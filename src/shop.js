@@ -356,6 +356,23 @@ const LEGO_SETS = [
 // Hadjar's yellow with purple and black (a nod to Senna's)
 const GAS = { c: 0x1c4fd8, stripes: [0x0a2a8a, 0xffffff, 0xe0202e], band: 0xffffff }, HAD = { c: 0xf5d000, stripes: [0x111111, 0x6b2fb3, 0x111111], band: 0x6b2fb3 };
 const helm = (who, num, d, k, scale, price) => ({ ...it(`${who} ${scale} Helmet`, '⛑️', price, 'drhelmet', d.c, d.stripes[1], { o: { k, stripes: d.stripes, band: d.band } }), sub: `no. ${num} · 2026 design` });
+export const TEAM_COWBOY_HATS = {
+  id: 'team-cowboy-hats', name: 'TEAM COWBOY HATS', col: 0x8a5a32, fg: '#ffffff', clerk: 0x5a3a1a,
+  blurb: 'Team-colored cowboy hats for every F1 team.',
+  items: [
+    { name: 'Ferrari Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xdc0000, a: 0xf4f4f4, sub: 'Scuderia Ferrari' },
+    { name: 'Mercedes Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xc8ccd0, a: 0x00a19b, sub: 'Mercedes' },
+    { name: 'Red Bull Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x1e2a5a, a: 0xdb0a40, sub: 'Red Bull' },
+    { name: 'McLaren Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xff8000, a: 0x17181b, sub: 'McLaren' },
+    { name: 'Haas Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0xf2f2f2, a: 0xe6002b, sub: 'Haas' },
+    { name: 'Cadillac Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x17181b, a: 0xf2f2f2, sub: 'Cadillac' },
+    { name: 'Williams Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x005aff, a: 0xffffff, sub: 'Williams' },
+    { name: 'Alpine Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x0090ff, a: 0xff87bc, sub: 'Alpine' },
+    { name: 'Aston Martin Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x00594f, a: 0xcedc00, sub: 'Aston Martin' },
+    { name: 'Texas Star Cowboy Hat', emoji: '🤠', price: 35, look: 'cowboy', c: 0xc8102e, a: 0xf2c300, sub: 'COTA special' },
+  ],
+};
+
 export const COTA_FAN_STORES = {
   official: { id: 'cota_official', name: 'COTA OFFICIAL STORE', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Only sold at the circuit: COTA tees with the cars on them (wear them straight away), caps and things for home.',
     items: [...COTA_TEES, it('COTA Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('COTA Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('COTA Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
