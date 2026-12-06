@@ -16,6 +16,7 @@ import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBak
 const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
+import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -376,6 +377,7 @@ export function buildCota(scene) {
   }
   // ---- the fan zone's row of buildings (LEGO, COTA store, sims) and the paddock's helmet and ice cream shops: cotafans.js ----
   const fans = buildCotaFans(group, { amenities, labels, footprints });
+  const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
