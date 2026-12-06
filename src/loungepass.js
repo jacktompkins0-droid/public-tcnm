@@ -11,7 +11,10 @@ export const ALL_LOUNGE_PASS = 'shop_bank_all_lounge_pass';      // the item's i
 export const ALL_LOUNGE_PASS_PRICE = 1500;
 
 export function promoOn() {
-  try { return typeof localStorage !== 'undefined' && localStorage.getItem('tcnm_promo') === 'bono'; } catch (e) { return false; }
+  try {
+    const v = typeof localStorage !== 'undefined' && localStorage.getItem('tcnm_promo');
+    return v === 'bono' || v === 'bono12121';
+  } catch (e) { return false; }
 }
 // owns: (itemId) => bool, as main.js's ownsItem (in the inventory or the backpack)
 export function hasPass(owns) { return !!(owns && owns(ALL_LOUNGE_PASS)); }
