@@ -208,6 +208,39 @@ export function buildCotaSupport(root, o) {
       const [x, z] = P(s, lat + 8.1); sign(detail, 'LMP2  ·  HOSPITALITY', '#00305f', '#ffffff', 14, 1.0, x, y + 3.0, z, f.yaw - Math.PI / 2, { lit: true });
       const [bx, bz] = P(s, lat); addBlocker(bx, bz, f.yaw, 0.3, 0.3, y + 4);
     }
+
+    // ---- LE MANS STYLE ACTIVITIES (free, open to everyone) ----
+    // Driver autograph table, pit stop practice, car inspection zone, hospitality lounge
+    {
+      // Driver autograph area
+      const sA = SUPPORT_BAYS.lemans.s0 + 80, latA = -95, yA = ground(sA, latA), fA = fr(sA);
+      put(sA, latA, 6, 0.08, 4, 0xe8e0c8, yA);  // table
+      put(sA, latA - 1.5, 0.4, 0.9, 0.4, 0x3a2a1a, yA + 0.45);  // chair
+      const [ax, az] = P(sA, latA + 2.2);
+      sign(detail, 'DRIVER AUTOGRAPHS', '#00305f', '#ffffff', 8, 0.7, ax, yA + 1.8, az, fA.yaw - Math.PI / 2, { lit: true });
+      // Pit stop practice stand
+      const sP = sA + 22, latP = -95, yP = ground(sP, latP), fP = fr(sP);
+      put(sP, latP, 5, 0.15, 3, 0x1a1a1a, yP);  // platform
+      put(sP, latP, 0.3, 1.2, 0.3, 0xf2c300, yP + 0.8);  // wheel gun stand
+      const [px, pz] = P(sP, latP + 2);
+      sign(detail, 'PIT STOP PRACTICE', '#d4141e', '#ffffff', 8, 0.6, px, yP + 2.2, pz, fP.yaw - Math.PI / 2, { lit: true });
+      // Car inspection zone
+      const sI = sA + 44, latI = -95, yI = ground(sI, latI), fI = fr(sI);
+      put(sI, latI, 8, 0.06, 6, 0xd0d0d0, yI);
+      for (const k of [-3, 3]) put(sI + k, latI, 0.12, 1.6, 0.12, 0x5a5f66, yI);
+      const [ix, iz] = P(sI, latI + 3.2);
+      sign(detail, 'TECH INSPECTION', '#00305f', '#ffffff', 9, 0.6, ix, yI + 2.0, iz, fI.yaw - Math.PI / 2, { lit: true });
+      // Hospitality lounge seating
+      const sH = sA + 66, latH = -100, yH = ground(sH, latH), fH = fr(sH);
+      put(sH, latH, 12, 0.08, 8, 0x2a3a4a, yH);
+      for (let k = -2; k <= 2; k++) {
+        put(sH + k * 2.2, latH - 2, 1.6, 0.45, 0.8, 0x4a5a6a, yH + 0.25);  // benches
+        put(sH + k * 2.2, latH + 1.5, 0.9, 0.35, 0.9, 0x3a4a5a, yH + 0.2);  // tables
+      }
+      const [hx, hz] = P(sH, latH + 4.5);
+      sign(detail, 'HOSPITALITY LOUNGE', '#00305f', '#f2c300', 10, 0.7, hx, yH + 2.4, hz, fH.yaw - Math.PI / 2, { lit: true });
+    }
+
     // the arch over the paddock road at the Le Mans end, and the big screen facing the paddock
     {
       const s = SUPPORT_BAYS.lemans.s0 - 3, f = fr(s), y = ground(s, -73);
