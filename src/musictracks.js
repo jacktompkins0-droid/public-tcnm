@@ -44,32 +44,32 @@ export function line(str) {
 const PROG_A = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A'];
 const LIGHTS_THEME = [
   'D5:1.5 E5:.5 F5:1 A5:1', 'Bb5:2 A5:1 F5:1', 'A5:1.5 G5:.5 F5:1 C6:1', 'G5:3 r:1',
-  'D5:1.5 E5:.5 F5:1 A5:1', 'D6:2 C6:1 Bb5:1', 'Bb5:1 A5:1 G5:1 Bb5:1', 'A5:3 r:1',
+  'D5:1.5 E5:.5 F5:1 A5:1', 'D6:2 C6:1 Bb5:1', 'Bb5:1 A5:1 G5:1 Bb5:1', 'A5:3 r:1'
 ];
 const LAP_PROG = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B'];
 const LAP_THEME = [
   'E5:1 B4:.5 E5:.5 G5:1 F#5:1', 'E5:2 r:.5 G5:.5 A5:1', 'B5:1.5 A5:.5 G5:1 D5:1', 'F#5:3 r:1',
-  'E5:1 B4:.5 E5:.5 G5:1 B5:1', 'C6:2 B5:1 A5:1', 'A5:1 G5:1 F#5:1 E5:1', 'D#5:3 r:1',
+  'E5:1 B4:.5 E5:.5 G5:1 B5:1', 'C6:2 B5:1 A5:1', 'A5:1 G5:1 F#5:1 E5:1', 'D#5:3 r:1'
 ];
 const HARBOUR_A = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'E'];
 const HARBOUR_A_MEL = [
   'E5:1.5 D5:.5 C5:1 B4:1', 'C5:1.5 A4:.5 A4:2', 'G4:1 C5:1 E5:1 G5:1', 'F5:1.5 E5:.5 D5:2',
-  'E5:1.5 D5:.5 C5:1 E5:1', 'A5:2 G5:1 F5:1', 'E5:1 G5:1 C5:1.5 D5:.5', 'B4:3 r:1',
+  'E5:1.5 D5:.5 C5:1 E5:1', 'A5:2 G5:1 F5:1', 'E5:1 G5:1 C5:1.5 D5:.5', 'B4:3 r:1'
 ];
 const HARBOUR_B = ['F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'E'];
 const HARBOUR_B_MEL = [
   'A5:1.5 G5:.5 F5:1 E5:1', 'D5:1 E5:1 F5:1 G5:1', 'G5:1.5 E5:.5 B4:2', 'C5:1 E5:1 A5:2',
-  'A5:1 C6:1 B5:1 A5:1', 'G5:1.5 F5:.5 D5:2', 'E5:1 D5:1 C5:1 B4:1', 'G#4:2 B4:2',
+  'A5:1 C6:1 B5:1 A5:1', 'G5:1.5 F5:.5 D5:2', 'E5:1 D5:1 C5:1 B4:1', 'G#4:2 B4:2'
 ];
 const RAIN_A = ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A'];
 const RAIN_A_MEL = [
   'A5:3 F5:1', 'D5:2 F5:1 E5:1', 'C5:3 A4:1', 'E5:2 G5:2',
-  'F5:1 E5:1 D5:1 A5:1', 'Bb5:2 A5:1 G5:1', 'G5:1.5 F5:.5 E5:1 D5:1', 'C#5:4',
+  'F5:1 E5:1 D5:1 A5:1', 'Bb5:2 A5:1 G5:1', 'G5:1.5 F5:.5 E5:1 D5:1', 'C#5:4'
 ];
 const RAIN_B = ['Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'F', 'A'];
 const RAIN_B_MEL = [
   'D6:2 C6:1 Bb5:1', 'C6:1.5 Bb5:.5 A5:1 G5:1', 'A5:2 E5:2', 'F5:1 A5:1 D6:2',
-  'D6:1 C6:1 Bb5:1 G5:1', 'E5:1 G5:1 C6:2', 'A5:1.5 G5:.5 F5:1 C5:1', 'E5:2 C#5:2',
+  'D6:1 C6:1 Bb5:1 G5:1', 'E5:1 G5:1 C6:2', 'A5:1.5 G5:.5 F5:1 C5:1', 'E5:2 C#5:2'
 ];
 
 export const TRACKS = [
@@ -121,23 +121,7 @@ export const TRACKS = [
       { bars: RAIN_A, mel: RAIN_A_MEL, parts: ['pianoArp', 'pianoMel'] },
       { bars: ['Dm'], parts: ['pianoEnd'] },
     ],
-  },
-  {
-    id: 'fight-to-the-flag', title: 'Fight to the Flag', artist: 'TCNM Railway Orchestra', style: 'racing', bpm: 128,
-    sections: [
-      { bars: ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B'], mel: [
-        'E5:1.5 F#5:.5 G5:1 B5:1', 'C6:2 B5:1 G5:1', 'B5:1.5 A5:.5 G5:1 D6:1', 'A5:3 r:1',
-        'E5:1.5 F#5:.5 G5:1 B5:1', 'E6:2 D6:1 C6:1', 'C6:1 B5:1 A5:1 C6:1', 'B5:3 r:1',
-      ], parts: ['tick', 'drone', 'boom2', 'bass', 'brass', 'strings'] },
-      { bars: ['Em', 'C', 'G', 'D'], mel: [
-        'G5:1 B5:1 E6:1 D6:1', 'C6:2 B5:1 G5:1', 'A5:1.5 B5:.5 C6:1 E6:1', 'D6:3 r:1',
-      ], parts: ['tick16', 'boom4', 'ostinato', 'bass', 'brass', 'strings', 'rise'] },
-      { bars: ['Em', 'C', 'G', 'D', 'Em', 'B', 'Em', 'Em'], mel: [
-        'E5:2 G5:1 B5:1', 'C6:2 E6:1 D6:1', 'B5:1 A5:1 G5:1 B5:1', 'E6:3 r:1',
-        'E5:1.5 G5:.5 B5:1 E6:1', 'D6:2 C6:1 B5:1', 'A5:1 B5:1 C6:1 D6:1', 'E6:4',
-      ], parts: ['tick', 'boom2', 'bass', 'pad', 'brass', 'strings', 'endHit'] },
-    ],
-  },
+  }
 ];
 
 // ---------- turning a song into notes ----------

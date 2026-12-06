@@ -21,6 +21,17 @@ function seeded(seed) {
 }
 
 const SONGS = TRACKS.map((t) => ({ ...t, ...trackEvents(t) }));
+// real MP3 from Drive: Fight to the Flag
+SONGS.push({
+  id: 'fight-to-the-flag',
+  title: 'Fight to the Flag',
+  artist: 'TCNM Railway',
+  style: 'file',
+  bpm: 120,
+  seconds: 180,
+  events: [],
+  file: 'assets/music/fight-to-the-flag.mp3',
+});
 
 // ---------- the synth ----------
 let ctx = null, master = null, verb = null, noiseBuf = null;
@@ -154,9 +165,17 @@ const INST = {
 const S = { idx: 0, playing: false, repeat: false, t0: 0, offset: 0, next: 0, timer: 0 };
 const song = () => SONGS[S.idx];
 const spb = () => 60 / song().bpm;                       // seconds per beat
-function pos() { return S.playing && ctx ? Math.min(song().seconds, ctx.currentTime - S.t0) : S.offset; }
+function pos() {
+  if (fileAudio && S.playing) return fileAudio.currentTime || 0;
+  return S.playing && ctx ? Math.min(song().seconds, ctx.currentTime - S.t0) : S.offset;
+}
 
 function pump() {                                         // queue the next quarter second of notes
+  if (fileAudio && S.playing) {
+    if (fileAudio.ended) { if (S.repeat) start(S.idx, 0); else start((S.idx + 1) % SONGS.length, 0); }
+    if (fileAudio.duration && song().seconds === 180) song().seconds = fileAudio.duration;
+    return;
+  }
   if (!S.playing || !bus) return;
   const sg = song(), k = spb(), until = ctx.currentTime + 0.3;
   while (S.next < sg.events.length) {
@@ -171,11 +190,26 @@ function pump() {                                         // queue the next quar
   }
 }
 
+let fileAudio = null;
 function start(i, from) {
   if (!setup()) return false;
   killBus();
+  if (fileAudio) { fileAudio.pause(); fileAudio = null; }
   S.idx = ((i % SONGS.length) + SONGS.length) % SONGS.length;
-  const sg = song(), off = Math.max(0, Math.min(sg.seconds - 0.5, from || 0)), beat = off / spb();
+  const sg = song();
+  if (sg.file) {
+    // play the MP3
+    fileAudio = new Audio(sg.file);
+    fileAudio.volume = vol();
+    const off = Math.max(0, from || 0);
+    fileAudio.currentTime = off;
+    fileAudio.play().catch(() => {});
+    S.offset = off; S.t0 = 0; S.playing = true; S.next = 0;
+    if (!S.timer) S.timer = setInterval(() => { pump(); refresh(); }, 100);
+    refresh();
+    return true;
+  }
+  const off = Math.max(0, Math.min(sg.seconds - 0.5, from || 0)), beat = off / spb();
   S.offset = off; S.t0 = ctx.currentTime + 0.08 - off; S.playing = true;
   S.next = 0; while (S.next < sg.events.length && sg.events[S.next].t < beat - 1e-6) S.next++;
   bus = newBus();
@@ -185,7 +219,9 @@ function start(i, from) {
 }
 function pause() {
   if (!S.playing) return;
-  S.offset = pos(); S.playing = false; killBus(); refresh();
+  S.offset = pos(); S.playing = false;
+  if (fileAudio) { fileAudio.pause(); }
+  killBus(); refresh();
 }
 
 const API = {
