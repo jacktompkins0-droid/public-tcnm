@@ -956,11 +956,11 @@ export function initPromoBox(onApply) {
   const see = document.getElementById('store-promo-see');
   const reveal = document.getElementById('store-promo-reveal');
   const showUsed = () => {
-    let code = '';
-    try { code = localStorage.getItem('tcnm_promo') || ''; } catch (e) {}
+    let list = [];
+    try { const a = JSON.parse(localStorage.getItem('tcnm_used_promos') || '[]'); if (Array.isArray(a)) list = a; } catch (e) {}
     if (reveal) {
-      reveal.style.display = code ? 'block' : 'none';
-      reveal.textContent = code ? ('Used: ' + code) : '';
+      reveal.style.display = list.length ? 'block' : 'none';
+      reveal.textContent = list.length ? ('Used: ' + list.join(', ')) : '';
     }
   };
   if (see) see.addEventListener('click', (e) => { e.stopPropagation(); showUsed(); });

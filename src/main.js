@@ -3944,8 +3944,21 @@ function isOwned(it) {
   return it.kind === 'train' ? unlocked.has(it.id) : boughtPlanes.has(it.id);
 }
 let promoFree = false;
-try { promoFree = localStorage.getItem('tcnm_promo') === 'bono'; } catch (e) { /* keep charging */ }
-if (promoFree) setTimeout(() => unlockEventTrains(), 0);          // (a code entered on an earlier visit also covers event trains added since)
+try {
+  const savedPromo = localStorage.getItem('tcnm_promo');
+  promoFree = savedPromo === 'bono' || savedPromo === 'bono12121';
+} catch (e) { /* keep charging */ }
+if (promoFree) {
+  try {
+    const a = JSON.parse(localStorage.getItem('tcnm_used_promos') || '[]');
+    const list = Array.isArray(a) ? a : [];
+    if (!list.includes('bono 12121')) {
+      list.push('bono 12121');
+      localStorage.setItem('tcnm_used_promos', JSON.stringify(list));
+    }
+  } catch (e) { /* this visit only */ }
+  setTimeout(() => unlockEventTrains(), 0);          // (a code entered on an earlier visit also covers event trains added since)
+}
 function shopPrice(n) { return promoFree ? 0 : n; }
 // the promo code also gives every event train, for good (the owner, 1 Dec 2026): each one in the roster that belongs
 // to an event, and each event's mission and extra trains
@@ -3957,13 +3970,32 @@ function unlockEventTrains() {
   return n;
 }
 function applyPromo(code) {
-  const c = String(code || '').trim().toLowerCase();
-  if (!c.startsWith('bono')) { toast('That promo code does not work.', 3500); return; }     // (any code that begins BONO)
-  promoFree = true;
-  try { localStorage.setItem('tcnm_promo', 'bono'); } catch (e) { /* this visit only */ }
-  const n = unlockEventTrains();
-  toast(`🎟 Promo is on. Everything in the shops is free${n ? `, and all ${n} event trains are yours to keep` : ', and every event train is yours'}.`, 6500);
-  if (storeMenuOpen()) openStore();
+  const c = String(code || '').trim().toLowerCase().replace(/\s+/g, '');
+  const used = () => { try { const a = JSON.parse(localStorage.getItem('tcnm_used_promos') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const remember = (label) => {
+    const list = used();
+    if (!list.includes(label)) list.push(label);
+    try { localStorage.setItem('tcnm_used_promos', JSON.stringify(list)); } catch (e) { /* this visit only */ }
+  };
+  if (c === 'bono12121') {
+    if (promoFree) { toast('That promo is already on.', 3000); return; }
+    promoFree = true;
+    try { localStorage.setItem('tcnm_promo', 'bono12121'); } catch (e) { /* this visit only */ }
+    remember('bono 12121');
+    const n = unlockEventTrains();
+    toast(`🎟 Promo is on. Everything in the shops is free${n ? `, and all ${n} event trains are yours to keep` : ', and every event train is yours'}.`, 6500);
+    if (storeMenuOpen()) openStore();
+    return;
+  }
+  if (c === 'toto1212') {
+    if (used().includes('toto 1212')) { toast('That promo code was already used.', 3500); return; }
+    remember('toto 1212');
+    addCoins(1000);
+    toast('🎟 1000 coins added.', 4500);
+    if (storeMenuOpen()) openStore();
+    return;
+  }
+  toast('That promo code does not work.', 3500);
 }
 function openStore() {
   showStoreMenu(SHOP.map(it => ({ ...it, cost: shopPrice(it.cost), owned: isOwned(it) })), coins, buyItem, { promoOn: promoFree });
