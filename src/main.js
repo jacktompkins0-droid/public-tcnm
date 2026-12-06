@@ -7974,20 +7974,53 @@ function enterRoadster() {
       return;
     }
     player.worldPos(_pw);
-    // prefer a parked car already nearby
-    let best = null, bd = 18;
+    // Build picker: nearby parked + special Ferrari F1 + a few others
+    const options = [];
+    // nearby parked cars
     for (const car of carsFx.cars) {
       const p = car.group.position;
       const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
-      if (d < bd) { bd = d; best = car; }
+      if (d < 25) options.push({ kind: 'parked', car, label: car.name || 'Parked car', dist: d });
     }
-    if (best) {
-      carGame.start(best);
-      return;
-    }
-    if (!carGame.summonAndStart(_pw.x, _pw.z)) {
-      toast('🚗 Walk nearer a road (gray street), then tap 🚗 Drive!', 5000);
-    }
+    // always offer Ferrari F1 and a couple others
+    options.push({ kind: 'summon', spec: { model: 'ferrari', color: 0xdc0000, name: 'Ferrari F1 Car' }, label: '🏎️ Ferrari F1 Car' });
+    options.push({ kind: 'summon', spec: { model: 'super', color: 0xd0241c, name: 'a Rosso supercar' }, label: '🚗 Rosso Supercar' });
+    options.push({ kind: 'summon', spec: { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' }, label: '⚡ Red Tesla' });
+    options.push({ kind: 'summon', spec: { model: 'roadster', color: 0xf3f4f6, name: 'the Tesla Roadster' }, label: '🚀 Tesla Roadster' });
+
+    // simple overlay picker
+    let panel = document.getElementById('drive-picker');
+    if (panel) panel.remove();
+    panel = document.createElement('div');
+    panel.id = 'drive-picker';
+    panel.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,20,.82);z-index:270;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Verdana,sans-serif;color:#fff';
+    const btns = options.map((o, i) => `<button data-i="${i}" style="display:block;width:100%;margin:7px 0;padding:14px;border-radius:12px;border:none;background:${o.kind==='parked'?'#2e7d46':'#c8102e'};color:#fff;font:700 16px inherit;cursor:pointer;text-align:left">${o.label}${o.dist?` <span style="opacity:.7;float:right">${Math.round(o.dist)}m</span>`:''}</button>`).join('');
+    panel.innerHTML = `<div style="background:#1c1c1e;padding:26px 30px;border-radius:20px;min-width:340px;max-width:90vw;text-align:center;border:1px solid rgba(255,255,255,.1)">
+      <div style="font-size:22px;font-weight:700;margin-bottom:8px">🚗 Pick a car to drive</div>
+      <div style="opacity:.65;margin-bottom:14px;font-size:14px">Ferrari F1 and nearby cars</div>
+      ${btns}
+      <button data-cancel style="margin-top:12px;padding:8px 18px;border-radius:8px;border:none;background:#333;color:#fff;cursor:pointer">Cancel</button>
+    </div>`;
+    document.body.appendChild(panel);
+    const close = () => panel.remove();
+    panel.querySelector('[data-cancel]').onclick = close;
+    panel.querySelectorAll('[data-i]').forEach(b => {
+      b.onclick = () => {
+        const o = options[+b.dataset.i];
+        close();
+        if (o.kind === 'parked') {
+          carGame.start(o.car);
+        } else {
+          const spawned = carsFx.spawnCarNear(_pw.x, _pw.z, o.spec);
+          if (spawned) {
+            carGame.start(spawned);
+            toast(`🏎️ Driving the ${o.spec.name}! W gas · S brake · A/D steer · E get out`, 5000);
+          } else {
+            toast('🚗 Need to be near a road to drive.', 4000);
+          }
+        }
+      };
+    });
   };
   btn.addEventListener('click', go);
   btn.addEventListener('touchstart', go, { passive: false });
