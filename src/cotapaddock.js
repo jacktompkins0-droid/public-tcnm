@@ -275,7 +275,7 @@ export function buildCotaPaddock(root, o) {
       if (i < 3) {
         const [x, z] = W(a + 2.2, n);
         amen.push({ x, z, y: gyA(a), r: 1.3, kind: 'paddockgate', label: '🎫 Press E — tap your paddock pass on the reader', use: (c) => {
-          if (hasPaddockPass(c.owns)) { openLane(i); c.toast(promoOn() ? '✅ Beep! BONO: welcome to the paddock. Walk on through.' : '✅ Beep! Paddock pass accepted. Welcome to the paddock: walk on through.', 4500); }
+          if (hasPaddockPass(c.owns)) { openLane(i); c.toast(promoOn() ? '✅ Beep! Promo: welcome to the paddock. Walk on through.' : '✅ Beep! Paddock pass accepted. Welcome to the paddock: walk on through.', 4500); }
           else { refuse(i); c.toast(passRefusal(c.owns), 7000); }
         } });
       } else {

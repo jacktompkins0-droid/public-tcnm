@@ -100,8 +100,10 @@ export function initHud() {
         <div id="store-promo" style="display:flex;gap:8px;align-items:center;padding:10px 4px 0;">
           <input id="store-promo-in" type="text" maxlength="24" autocomplete="off" placeholder="Promo code" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #3a5280;background:#0e1828;color:#fff;font:600 15px 'Segoe UI',Verdana,sans-serif;">
           <button id="store-promo-go" class="menu-btn" type="button">Apply</button>
+          <span id="store-promo-see" style="font:500 9px sans-serif;color:#2a3a50;cursor:pointer;opacity:0.35;user-select:none;padding:2px 4px;" title="">see</span>
         </div>
-        <div id="store-promo-note" style="display:none;padding:6px 2px 0;font:700 13px 'Segoe UI',Verdana,sans-serif;color:#8fd18a;">Promo BONO is on. Every coin price is free.</div>
+        <div id="store-promo-note" style="display:none;padding:6px 2px 0;font:700 13px 'Segoe UI',Verdana,sans-serif;color:#8fd18a;">Promo is on. Every coin price is free.</div>
+        <div id="store-promo-reveal" style="display:none;padding:6px 2px 0;font:600 12px 'Segoe UI',Verdana,sans-serif;color:#8fd18a;"></div>
         <div class="menu-foot">
           <button id="store-unlock" class="menu-btn dir" style="display:none">Unlock</button>
           <button id="store-close" class="menu-btn">✕ Close</button>
@@ -951,8 +953,25 @@ function paintStoreUnlock() {
 export function initPromoBox(onApply) {
   const go = document.getElementById('store-promo-go');
   const input = document.getElementById('store-promo-in');
+  const see = document.getElementById('store-promo-see');
+  const reveal = document.getElementById('store-promo-reveal');
+  const showUsed = () => {
+    let code = '';
+    try { code = localStorage.getItem('tcnm_promo') || ''; } catch (e) {}
+    if (reveal) {
+      reveal.style.display = code ? 'block' : 'none';
+      reveal.textContent = code ? ('Used: ' + code) : '';
+    }
+  };
+  if (see) see.addEventListener('click', (e) => { e.stopPropagation(); showUsed(); });
   if (!go || !input || !onApply) return;
-  const run = (e) => { e.preventDefault(); e.stopPropagation(); onApply(input.value); };
+  const run = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const v = (input.value || '').trim().toLowerCase();
+    if (v === 'see' || v === 'seee') { showUsed(); input.value = ''; return; }
+    onApply(input.value);
+    input.value = '';
+  };
   go.addEventListener('click', run);
   input.addEventListener('keydown', (e) => {
     e.stopPropagation();

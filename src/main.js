@@ -3963,7 +3963,7 @@ function applyPromo(code) {
   promoFree = true;
   try { localStorage.setItem('tcnm_promo', 'bono'); } catch (e) { /* this visit only */ }
   const n = unlockEventTrains();
-  toast(`🎟 Promo BONO is on. Everything in the shops is free${n ? `, and all ${n} event trains are yours to keep` : ', and every event train is yours'}.`, 6500);
+  toast(`🎟 Promo is on. Everything in the shops is free${n ? `, and all ${n} event trains are yours to keep` : ', and every event train is yours'}.`, 6500);
   if (storeMenuOpen()) openStore();
 }
 function openStore() {
@@ -3979,12 +3979,12 @@ function buyItem(id) {
     unlocked.add(it.id);
     try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
     refreshMenus();
-    toast(price ? `🎉 You bought the ${it.name}! Spawn it from any station's yellow circle.` : `🎉 The ${it.name} is yours, free with BONO! Spawn it from any yellow circle.`, 6000);
+    toast(price ? `🎉 You bought the ${it.name}! Spawn it from any station's yellow circle.` : `🎉 The ${it.name} is yours, free with the promo! Spawn it from any yellow circle.`, 6000);
   } else {
     boughtPlanes.add(it.id);
     try { localStorage.setItem('tcnm_planes', JSON.stringify([...boughtPlanes])); } catch (e) {}
     airportsFx.buyPlane(it.id);
-    toast(price ? `🎉 You bought the ${it.name}! It's at the Air Depot — tap 🛫 Hangar to send it.` : `🎉 The ${it.name} is yours, free with BONO! It's at the Air Depot.`, 6500);
+    toast(price ? `🎉 You bought the ${it.name}! It's at the Air Depot — tap 🛫 Hangar to send it.` : `🎉 The ${it.name} is yours, free with the promo! It's at the Air Depot.`, 6500);
   }
   openStore();   // re-render with the new owned/coin state
 }
@@ -10652,21 +10652,21 @@ function scanInteractions() {
               toast('🧱 Welcome to Brick Toys! The brick train is unlocked in the spawn menu!', 7000);
             } else if (shopPrice(5) === 0 || coins >= 5) {
               addCoins(-shopPrice(5));
-              toast(promoFree ? '🧱 You got a giant brick set! Free with BONO.' : '🧱 You bought a giant brick set! (−5🪙)', 5500);
+              toast(promoFree ? '🧱 You got a giant brick set! Free with the promo.' : '🧱 You bought a giant brick set! (−5🪙)', 5500);
             } else {
-              toast('🧱 Brick Toys: train unlocked! Sets cost 5🪙. Or put BONO in the Store promo box.', 5000);
+              toast('🧱 Brick Toys: train unlocked! Sets cost 5🪙. Or put the promo code in the Store promo box.', 5000);
             }
           } else if (a.kind === 'vending') {
             if (coins >= shopPrice(1)) {
               addCoins(-shopPrice(1));
               const snacks = ['soda 🥤', 'chips 🥔', 'candy bar 🍫', 'trail mix 🥜', 'juice box 🧃'];
-              toast(promoFree ? `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]}. Free with BONO.` : `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]} (−1🪙)`, 4000);
-            } else toast('🥤 The machine wants 1🪙 — go deliver some freight, or put BONO in the Store.', 3500);
+              toast(promoFree ? `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]}. Free with the promo.` : `🥤 Clunk! You got ${snacks[Math.floor(Math.random() * snacks.length)]} (−1🪙)`, 4000);
+            } else toast('🥤 The machine wants 1🪙 — go deliver some freight, or put the promo code in the Store.', 3500);
           } else if (a.kind === 'carvend') {
             if (coins >= shopPrice(2)) {
               addCoins(-shopPrice(2));
               const cars = ['a red toy coupe', 'a white toy truck', 'a yellow toy van'];
-              toast(`🚗 The machine drops ${cars[Math.floor(Math.random() * cars.length)]}.${promoFree ? ' Free with BONO.' : ' (−2🪙)'}`, 4500);
+              toast(`🚗 The machine drops ${cars[Math.floor(Math.random() * cars.length)]}.${promoFree ? ' Free with the promo.' : ' (−2🪙)'}`, 4500);
             } else toast('🚗 The car machine wants 2🪙.', 3500);
           } else if (a.kind === 'legovend') {
             if (!unlocked.has('lego')) {
@@ -10676,7 +10676,7 @@ function scanInteractions() {
               toast('🧱 The LEGO machine unlocks the brick train in the spawn menu!', 6000);
             } else if (coins >= shopPrice(2)) {
               addCoins(-shopPrice(2));
-              toast(promoFree ? '🧱 A bag of bricks drops out. Free with BONO.' : '🧱 A bag of bricks drops out. (−2🪙)', 4000);
+              toast(promoFree ? '🧱 A bag of bricks drops out. Free with the promo.' : '🧱 A bag of bricks drops out. (−2🪙)', 4000);
             } else toast('🧱 The LEGO machine wants 2🪙.', 3500);
           } else if (a.kind === 'arcade') {
             // open the Aspen lodge Pac-Man mini-game from the airport arcade
@@ -10685,8 +10685,8 @@ function scanInteractions() {
           } else if (a.kind === 'cafe') {
             if (coins >= shopPrice(2)) {
               addCoins(-shopPrice(2));
-              toast(promoFree ? '☕ Fresh coffee and a warm cookie! Free with BONO.' : '☕ Fresh coffee and a warm cookie! (−2🪙) Ready for your next flight.', 4500);
-            } else toast('☕ The café needs 2🪙 — hop a freight job, or put BONO in the Store.', 3500);
+              toast(promoFree ? '☕ Fresh coffee and a warm cookie! Free with the promo.' : '☕ Fresh coffee and a warm cookie! (−2🪙) Ready for your next flight.', 4500);
+            } else toast('☕ The café needs 2🪙 — hop a freight job, or put the promo code in the Store.', 3500);
           } else if (a.kind === 'toys' || (a.kind === 'gift' && a.hubId)) {
             const list = a.kind === 'toys' ? ['toy_steam', 'toy_diesel', 'toy_bullet'] : ['toy_jet', 'toy_prop', 'toy_jumbo'];
             const id = list.find((t) => !inventory.includes(t));
@@ -10696,12 +10696,12 @@ function scanInteractions() {
             if (coins >= shopPrice(3)) {
               addCoins(-shopPrice(3));
               const gifts = ['a mini plane toy 🛩', 'a TCNM keychain 🔑', 'a city mug ☕', 'a sticker pack ✨', 'a plush luggage tag 🧳'];
-              toast(`🎁 You got ${gifts[Math.floor(Math.random() * gifts.length)]}!${promoFree ? ' Free with BONO.' : ' (−3🪙)'}`, 4500);
-            } else toast('🎁 Gift shop souvenirs cost 3🪙 — or put BONO in the Store.', 3500);
+              toast(`🎁 You got ${gifts[Math.floor(Math.random() * gifts.length)]}!${promoFree ? ' Free with the promo.' : ' (−3🪙)'}`, 4500);
+            } else toast('🎁 Gift shop souvenirs cost 3🪙 — or put the promo code in the Store.', 3500);
           } else if (a.kind === 'news') {
             if (coins >= shopPrice(1)) {
               addCoins(-shopPrice(1));
-              toast(promoFree ? '📰 You grabbed a comic & a cold juice box! Free with BONO.' : '📰 You grabbed a comic & a cold juice box! (−1🪙)', 4000);
+              toast(promoFree ? '📰 You grabbed a comic & a cold juice box! Free with the promo.' : '📰 You grabbed a comic & a cold juice box! (−1🪙)', 4000);
             } else toast('📰 The newsstand wants 1🪙 for a comic.', 3000);
           } else if (a.kind === 'info') {
             const hubId = nearestHubId();
@@ -10733,7 +10733,7 @@ function scanInteractions() {
             if (got >= need || pass) {
               if (a.to) { player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0); }   // through the door
               toast(pass && got < need ? `🎫 *beep* The door opens for ${accessWords(pass)}. Armchairs, coffee and pastries until your flight.` : `🛋️ *beep* The door opens: you have ${got} badges. Armchairs, coffee and pastries until your flight.`, 5500);
-            } else toast(`🛋️ The door stays shut. This lounge needs ${need} badges (you have ${got}; press I to see them), or an All-Lounge Pass, or the BONO code.`, 6000);
+            } else toast(`🛋️ The door stays shut. This lounge needs ${need} badges (you have ${got}; press I to see them), or an All-Lounge Pass, or the promo code.`, 6000);
           } else if (a.kind === 'loungeout' && a.to) {
             player.group.position.x = a.to.x; player.group.position.z = a.to.z; player.vel.set(0, 0, 0);
             toast('🚪 Back out in the concourse.', 2500);
