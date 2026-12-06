@@ -163,6 +163,7 @@ const INST = {
 
 // ---------- the player ----------
 const S = { idx: 0, playing: false, repeat: false, t0: 0, offset: 0, next: 0, timer: 0 };
+let fileAudio = null;
 const song = () => SONGS[S.idx];
 const spb = () => 60 / song().bpm;                       // seconds per beat
 function pos() {
@@ -190,7 +191,6 @@ function pump() {                                         // queue the next quar
   }
 }
 
-let fileAudio = null;
 function start(i, from) {
   if (!setup()) return false;
   killBus();
@@ -236,7 +236,7 @@ const API = {
   next() { return start(S.idx + 1, 0); },
   prev() { return pos() > 3 && S.playing ? start(S.idx, 0) : start(S.idx - 1, 0); },
   seek(s) { if (S.playing) start(S.idx, s); else { S.offset = Math.max(0, Math.min(song().seconds, s)); refresh(); } },
-  setVolume(v) { v = Math.min(1, Math.max(0, v)); localStorage.setItem('tcnm_music_vol', String(v)); if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.03); },
+  setVolume(v) { v = Math.min(1, Math.max(0, v)); localStorage.setItem('tcnm_music_vol', String(v)); if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.03); if (fileAudio) fileAudio.volume = v; },
   setRepeat(on) { S.repeat = !!on; refresh(); },
   // for tests: play a whole song (or its first `secs`) into an OfflineAudioContext and give back the AudioBuffer
   async renderOffline(id, secs) {
