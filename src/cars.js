@@ -128,7 +128,7 @@ const car = (type) => (color) => buildRoadCar({ type, color });
 const lum = (c) => (0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)) / 255;
 const buildSupercar = (color) => buildRoadCar({ type: 'super', color, accent: lum(color) > 0.55 ? 0x111214 : 0xf2efe6 });
 // how fast each kind goes: [top speed on the road m/s, acceleration m/s²]. Anything not listed is an ordinary car.
-const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10], ferrari: [62, 42], f1: [58, 40] };
+const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10], ferrari: [38, 26], f1: [38, 26] };
 
 function buildFerrariF1() {
   // Life-size Ferrari SF-26 (or current) open-wheel car, wheels that spin
