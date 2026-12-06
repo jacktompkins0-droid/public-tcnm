@@ -6,7 +6,9 @@ import { addBlocker, addWalkable } from './world.js';
 import { at as A, trackY, yawAlong } from './cotalayout.js';
 import { sign } from './terminal.js';
 import { buildJetliner } from './gfx/airliner.js';
-import { buildStore } from './shop.js';
+import { buildStore, COTA_AUTOGRAPHS } from './shop.js';
+import { buildF1Car } from './gfx/f1car.js';
+import { TEAMS } from './cotarace.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const YAW = yawAlong();
@@ -53,6 +55,24 @@ export function buildExtraFanZones(root, ctx) {
   }
 
   // ---- POP-UP FAN ZONES around the track ----
+  // exact duplicate of the main fan zone row (same shops/activities layout)
+  {
+    const baseA = 1200, baseN = -40;
+    const y = trackY(baseA);
+    // LEGO-style
+    put(baseA, baseN, 14, 3.2, 8, 0xf2efe6, y);
+    const [x1, z1] = A(baseA, baseN + 4.2);
+    sign(group, 'LEGO STORE', '#ffffff', '#d01012', 8, 0.6, x1, y + 2.6, z1, YAW, { lit: true });
+    // COTA Official
+    put(baseA + 16, baseN, 14, 3.2, 8, 0x1a1a1a, y);
+    const [x2, z2] = A(baseA + 16, baseN + 4.2);
+    sign(group, 'COTA OFFICIAL', '#ffffff', '#c8102e', 8, 0.6, x2, y + 2.6, z2, YAW, { lit: true });
+    // Sim Centre
+    put(baseA + 32, baseN, 14, 3.2, 8, 0x2a2d33, y);
+    const [x3, z3] = A(baseA + 32, baseN + 4.2);
+    sign(group, 'F1 SIM CENTRE', '#ffffff', '#f2c300', 8, 0.5, x3, y + 2.6, z3, YAW, { lit: true });
+  }
+
   const popups = [
     { a: 800, n: -40, name: 'TURN 1 POP-UP', color: 0x1b9be0 },
     { a: 2400, n: 60, name: 'ESSES VISIT', color: 0xd4141e },
@@ -87,6 +107,56 @@ export function buildExtraFanZones(root, ctx) {
     group.add(m);
   }
   if (lights.length) group.add(new THREE.Mesh(mergeParts(lights), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+
+
+  // ---- DRIVER POSTCARDS (collectible, free) ----
+  const POSTCARDS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({
+    id: 'postcard_' + code.toLowerCase(),
+    name: name + ' Postcard',
+    team: t.name,
+    num,
+    color: t.c[0],
+  })));
+  // place postcard stands at pop-ups
+  popups.forEach((p, i) => {
+    const y = trackY(p.a);
+    put(p.a + 4, p.n, 1.6, 0.9, 0.08, 0xf4f4f4, y + 0.5);
+    const [x, z] = A(p.a + 4, p.n + 1.5);
+    sign(group, 'FREE POSTCARD', '#1a1a1a', '#ffffff', 3.2, 0.35, x, y + 1.6, z, YAW, { lit: true });
+  });
+
+  // ---- KITKAT POP-UP + KITKAT F1 CAR ----
+  {
+    const a = 480, n = -200;
+    const y = trackY(a);
+    // KitKat booth (red/white)
+    put(a, n, 10, 3.0, 7, 0xd40000, y);
+    put(a, n, 10.4, 0.12, 7.4, 0xffffff, y + 3.0);
+    const [kx, kz] = A(a, n + 3.8);
+    sign(group, 'KITKAT', '#ffffff', '#d40000', 8, 0.7, kx, y + 2.4, kz, YAW, { lit: true });
+    sign(group, 'HAVE A BREAK', '#d40000', '#ffffff', 6, 0.4, kx, y + 1.6, kz, YAW, { lit: true });
+    // KitKat F1 car (red with white accents)
+    const kitcar = buildF1Car({ team: 'Ferrari', number: 16, wheels: true, base: 0xd40000, accent: 0xffffff, helmet: 0xd40000 });
+    const [cx, cz] = A(a + 14, n);
+    kitcar.position.set(cx, y + 0.15, cz);
+    kitcar.rotation.y = YAW;
+    group.add(kitcar);
+    const [sx, sz] = A(a + 14, n - 2.5);
+    sign(group, 'KITKAT F1 CAR', '#ffffff', '#d40000', 6, 0.45, sx, y + 2.2, sz, YAW, { lit: true });
+    // free KitKat bar stand
+    put(a - 3, n + 1, 1.4, 0.6, 0.8, 0xd40000, y + 0.3);
+    sign(group, 'FREE KITKAT', '#ffffff', '#d40000', 3, 0.3, kx - 3, y + 1.2, kz, YAW, { lit: true });
+  }
+
+  // ---- MORE TRADING CARD POP-UPS ----
+  {
+    const a = 600, n = -50;
+    const y = trackY(a);
+    put(a, n, 8, 2.6, 6, 0x1c3d82, y);
+    const [x, z] = A(a, n + 3.2);
+    sign(group, 'TURBO ATTACKS', '#ffffff', '#1c3d82', 7, 0.5, x, y + 2.0, z, YAW, { lit: true });
+    sign(group, 'MORE CARDS HERE', '#f2c300', '#1a1a1a', 5, 0.35, x, y + 1.4, z, YAW, { lit: true });
+  }
 
   return { group, spots: [] };
 }
