@@ -4020,7 +4020,7 @@ const collectorModel = (x) => {
 };
 const inspector = createInspector({
   camera, scene, toast,
-  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : collectorModel(x) || makeHeldItem(id); },
+  make: (id) => { const x = SHOP_ITEMS[id]; return x && x.look === 'poster' ? makePosterFlat(x.name, x.scale || 1) : collectorModel(x) || makeHeldItem(id); },
   name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
   wearable: isWearable, wear: (id) => wearItem(id),
   onOpen: () => { if (player.heldMesh) player.heldMesh.visible = false; },
@@ -4031,7 +4031,7 @@ const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron',
 const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
 const displayFx = createDisplayRooms({
   scene, camera, toast,
-  make: (id) => { const x = SHOP_ITEMS[id], sp = ITEM_CATALOG[id]; return x && x.look === 'poster' ? makePosterFlat(x.name) : collectorModel(x) || (sp && sp.make ? sp.make() : null); },
+  make: (id) => { const x = SHOP_ITEMS[id], sp = ITEM_CATALOG[id]; return x && x.look === 'poster' ? makePosterFlat(x.name, x.scale || 1) : collectorModel(x) || (sp && sp.make ? sp.make() : null); },
   name: (id) => { const sp = ITEM_CATALOG[id]; return sp ? `${sp.emoji || ''} ${sp.name}` : id; },
   collect: (max) => {
     const out = takeFromBackpack(showable, max);

@@ -189,11 +189,13 @@ export function pumpPictures() {
   } catch (e) { /* the painted poster stays */ }
 }
 // a poster as you hold it up: unrolled in a thin black frame
-export function makePosterFlat(name) {
+export function makePosterFlat(name, scale = 1) {
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(mergeParts([{ geo: new THREE.BoxGeometry(0.44, 0.64, 0.012), color: 0x17181b }]), PART_MAT));
-  const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.6), new THREE.MeshStandardMaterial({ map: posterTexture(name), roughness: 0.55 }));
+  const fw = 0.44 * scale, fh = 0.64 * scale, pw = 0.4 * scale, ph = 0.6 * scale;
+  g.add(new THREE.Mesh(mergeParts([{ geo: new THREE.BoxGeometry(fw, fh, 0.012), color: 0x17181b }]), PART_MAT));
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: posterTexture(name.replace(/ \(.*\)$/, '')), roughness: 0.55 }));
   pic.position.z = 0.0065; g.add(pic); g.userData.poster = true;
+  g.scale.setScalar(1); // already sized
   return g;
 }
 
