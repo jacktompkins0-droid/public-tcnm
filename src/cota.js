@@ -18,6 +18,7 @@ import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildLegoFanZone } from './cota-lego-fanzone.js';
+import { buildTeamFanZones } from './cota-team-fanzones.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -380,6 +381,7 @@ export function buildCota(scene) {
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
   const legoFan = buildLegoFanZone(group, { amenities, labels, footprints });
+  const teamFans = buildTeamFanZones(group, { amenities, labels, footprints });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
