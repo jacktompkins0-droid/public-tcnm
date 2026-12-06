@@ -537,7 +537,7 @@ export function buildWayfinding(o) {
     { who: 'a traveller', side: 'air', near: () => deck ? [deck.X0 - 3, deck.ZN + 18] : [AX + 26, -80], face: HALF,
       look: { shirt: 0xe0e0e0, pants: 0x46587a, skin: SKIN[2], hair: 0x6b3a1e, hatStyle: 'none' },
       lines: ['The lounges are up those stairs. The Sky Lounge has free lemonade and comfy chairs.',
-        'Somebody told me the word BONO in the Store promo box opens every lounge. Worth a try!',
+        'Somebody told me there is a secret promo code in the Store. Worth a try!',
         `I come through ${city.charAt(0) + city.slice(1).toLowerCase()} every week. The food court tacos are the best.`] },
   ];
   for (const pd of PEOPLE) {

@@ -17,4 +17,4 @@ export function promoOn() {
 export function hasPass(owns) { return !!(owns && owns(ALL_LOUNGE_PASS)); }
 // why you may go into any lounge: 'promo', 'pass' or null
 export function allLoungeAccess(owns) { return promoOn() ? 'promo' : hasPass(owns) ? 'pass' : null; }
-export const accessWords = (why) => (why === 'promo' ? 'your BONO promo code' : 'your All-Lounge Pass');
+export const accessWords = (why) => (why === 'promo' ? 'your promo code' : 'your All-Lounge Pass');
