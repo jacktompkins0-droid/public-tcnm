@@ -26,7 +26,7 @@ SONGS.push({
   id: 'fight-to-the-flag',
   title: 'Fight to the Flag',
   artist: 'TCNM Railway',
-  style: 'file',
+  style: 'racing',
   bpm: 120,
   seconds: 180,
   events: [],
