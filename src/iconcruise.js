@@ -538,7 +538,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
   function timetable(n = 4) {
     const cyc = cycleAt(clock()), rows = [];
     for (let k = 0; k < 3; k++) for (const [from, to, ph, arr] of [['Galveston', 'Seward', 'GAL', 'K'], ['Seward', 'Galveston', 'SEWARD', 'A']]) {
-      const s = PH[ph][1] % CYCLE + k * CYCLE, a = PH[arr][1] + k * CYCLE + (ph === 'GAL' ? CYCLE : 0);
+      const s = PH[ph][1] % CYCLE + k * CYCLE, a = PH[arr][1] + k * CYCLE;      // (Galveston's departure is second 0 of a cycle)
       if (s > cyc) rows.push({ s, from, to, dep: clockText(clock() + (s - cyc) / DAY), arr: clockText(clock() + (a - cyc) / DAY) });
     }
     return rows.sort((a, b) => a.s - b.s).slice(0, n);
