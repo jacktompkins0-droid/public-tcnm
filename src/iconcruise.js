@@ -188,7 +188,6 @@ function buildGalTerminal(groundY) {
   for (let row = 0; row < 5; row++) for (let k = 0; k < 4; k++) { const x = H.x0 + 76 + k * 11, z = H.z0 + 44 + row * 9; P(x, x + 8, y, y + 0.45, z, z + 1.6, 0x2f6fbf); P(x, x + 8, y + 0.45, y + 1.0, z + 1.3, z + 1.6, 0x2f6fbf); W(x, x + 8, z, z + 1.6, y, y + 0.6, { cam: false }); }
   // planters down the middle, light panels in the ceiling, a banner of the ship on the west wall
   for (let z = H.z0 + 40; z < H.z1 - 16; z += 18) { P(H.x0 + 60, H.x0 + 63, y, y + 0.7, z, z + 3, 0x8a7d6b); parts.push({ geo: new THREE.IcosahedronGeometry(1.5, 1), color: 0x3f8f3a, x: H.x0 + 61.5 - TC.x, y: y + 1.9, z: z + 1.5 - TC.z }); W(H.x0 + 60, H.x0 + 63, z, z + 3, y, y + 0.9, { cam: false }); }
-  for (let x = H.x0 + 10; x < H.x1 - 10; x += 20) for (let z = H.z0 + 10; z < H.z1 - 6; z += 20) P(x, x + 8, H.top - 0.45, H.top - 0.4, z, z + 3, 0xfff6dc);
   // the gate: a glass wall across the ship end of the hall, with the turnstile in the middle (one way: see update)
   const gz = T.gateZ;
   W(H.x0 + 100, T.gang.x0 - 2, gz - 0.2, gz + 0.2, y, y + 2.2); W(T.gang.x1 + 2, H.x1, gz - 0.2, gz + 0.2, y, y + 2.2);
@@ -216,6 +215,7 @@ function buildGalTerminal(groundY) {
   W(q.x0, q.x1, q.z1, q.z1 + 0.3, q.y, q.y + 1.1, { cam: false, tag: 'quayedge' });
   P(q.x0, q.x1, q.y, q.y + 1.1, q.z0 - 0.3, q.z0, 0xdddddd);
   plan.finish();
+  for (let x = H.x0 + 10; x < H.x1 - 10; x += 20) for (let z = H.z0 + 10; z < H.z1 - 6; z += 20) { const [a0, c0] = L(x, z); box(ceil, a0, a0 + 8, H.top - 0.14, H.top - 0.09, c0, c0 + 3, 0xffffff); }   // light panels
   const mesh = new THREE.Mesh(mergeParts(parts), INSIDE_MAT()); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
   group.add(new THREE.Mesh(mergeParts(ceil), new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd2d2d2 })));
   // the signs
