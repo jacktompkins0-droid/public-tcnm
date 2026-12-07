@@ -42,7 +42,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
       <div style="position:absolute;left:${w / 16}px;top:${w / 18}px;font:700 ${w / 16}px inherit;${c.coins ? '' : 'text-shadow:0 1px 2px #000a'}">${esc(c.name)}</div>
       <div style="position:absolute;right:${w / 16}px;top:${w / 20}px;font-size:${w / 11}px">${c.coins ? '🪙' : '💳'}</div>
       <div style="position:absolute;left:${w / 16}px;bottom:${w / 16}px;font:600 ${w / 20}px monospace;letter-spacing:2px;opacity:.85">•••• ${c.coins ? '0016' : String(c.name.length * 97 % 9000 + 1000)}</div>
-      ${c.coins ? `<div style="position:absolute;right:${w / 16}px;bottom:${w / 18}px;font:800 ${w / 14}px inherit">${promoOn() ? 'BONO' : getCoins() + '🪙'}</div>` : ''}</div>`;
+      ${c.coins ? `<div style="position:absolute;right:${w / 16}px;bottom:${w / 18}px;font:800 ${w / 14}px inherit">${promoOn() ? 'FREE' : getCoins() + '🪙'}</div>` : ''}</div>`;
 
   // ---------------------------------------------------------------- the pay sheet
   // o = { merchant, lines: [{ label, amount }], total, onPaid(how), other: fn | null }
@@ -117,7 +117,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
     });
   }
   function charge(merchant, amount, onPaid, label) {
-    return show({ merchant, lines: [{ label: label || merchant, amount }], total: amount, shortMsg: 'Earn some on a freight job or a work shift, or turn on the BONO promo code.', onPaid: () => { if (!promoOn() && amount) addCoins(-amount); if (onPaid) onPaid(); } });
+    return show({ merchant, lines: [{ label: label || merchant, amount }], total: amount, shortMsg: 'Earn some on a freight job or a work shift, or turn on the promo code.', onPaid: () => { if (!promoOn() && amount) addCoins(-amount); if (onPaid) onPaid(); } });
   }
 
   // ---------------------------------------------------------------- tap to pay at a kiosk (café, vending, newsstand)
@@ -145,7 +145,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
     const w = wallet(), c = card();
     const cart = sh && sh.cart.length ? sh.cart : null;
     const ago = (t) => { const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? `${Math.round(s / 60)} min ago` : s < 86400 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`; };
-    el.innerHTML = `<div style="padding:14px 14px 4px;display:flex;justify-content:space-between;align-items:center">${PAY_MARK(24)}<span style="color:#8e8e93;font-size:13px">${promoOn() ? 'Promo BONO is on: everything is free' : `You have ${getCoins()}🪙`}</span></div>
+    el.innerHTML = `<div style="padding:14px 14px 4px;display:flex;justify-content:space-between;align-items:center">${PAY_MARK(24)}<span style="color:#8e8e93;font-size:13px">${promoOn() ? 'Promo is on: everything is free' : `You have ${getCoins()}🪙`}</span></div>
       <div style="display:flex;justify-content:center;padding:6px 0 4px">${cardArt(c, 300)}</div>
       ${w.length > 1 ? `<div style="display:flex;gap:8px;overflow-x:auto;padding:8px 14px">${w.map((x) => `<button data-card="${esc(x.id)}" style="flex:none;border:2px solid ${x.id === c.id ? '#0a84ff' : 'transparent'};border-radius:10px;padding:0;background:none;cursor:pointer">${cardArt(x, 90)}</button>`).join('')}</div><p style="color:#8e8e93;font-size:12px;margin:0 14px">Tap a card to pay with it.</p>`
         : '<p style="color:#8e8e93;font-size:12px;margin:6px 14px">Get a credit card at the Card Desk and it shows up here too.</p>'}

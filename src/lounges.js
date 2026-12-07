@@ -253,7 +253,7 @@ export function buildLounges(o) {
     person(dx + 0.75, LY, dz + 0.4, -HALF, { ...STAFF, shirt: 0x1f4d7a, skin: 0xe0b184, hair: 0x5a3a22, long: true });
     spots.amenities.push({ x: dx - 1.2, z: dz, y: LY, r: 1.8, kind: 'loungepass', label: `🎫 Press E — the All-Lounge Pass (${fmt(ALL_LOUNGE_PASS_PRICE)} coins): every lounge, every airport`, use: (ctx) => sellPass(ctx) });
     // the board of lounges on the back wall
-    const tex = plaqueTex(['THE LOUNGES', `${partner.name} Sky Lounge  ·  2,500 coins`, `${team.name} Paddock Club  ·  25,000 coins`, 'Ten-Hour Club  ·  Ten-Hour Railroader badge', 'BONO or an All-Lounge Pass opens all three'], '#13233f', '#e8eef7', '#f2c12e');
+    const tex = plaqueTex(['THE LOUNGES', `${partner.name} Sky Lounge  ·  2,500 coins`, `${team.name} Paddock Club  ·  25,000 coins`, 'Ten-Hour Club  ·  Ten-Hour Railroader badge', 'A promo code or an All-Lounge Pass opens all three'], '#13233f', '#e8eef7', '#f2c12e');
     const bm = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 3.0), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); bm.position.set(X1 - 0.12, LY + 2.0, -96); bm.rotation.y = -HALF; detail.add(bm);
     box(0.1, 3.2, 5.0, 0x2b2f36, X1 - 0.06, LY + 2.0, -96);
     placeParts(parts, plant(), GX + 0.8, LY, -93.0); solid(GX + 0.4, GX + 1.2, -93.4, -92.6, LY + 1.6, LY - 0.3);
@@ -309,7 +309,7 @@ export function buildLounges(o) {
     });
     const room = { x0: GX, x1: X1, z0, z1 };
     doors.push({ L, z: doorZ, leaves, block: doorBlock, room, open: 0, pass: false });
-    spots.amenities.push({ x: GX - 1.3, z: doorZ, y: LY, r: 1.9, kind: 'lounge', label: `🛋️ Press E — ${L.badge ? 'show your Ten-Hour Railroader badge' : 'show your coins'} (or BONO / All-Lounge Pass) at the ${L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
+    spots.amenities.push({ x: GX - 1.3, z: doorZ, y: LY, r: 1.9, kind: 'lounge', label: `🛋️ Press E — ${L.badge ? 'show your Ten-Hour Railroader badge' : 'show your coins'} (or promo / All-Lounge Pass) at the ${L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`,
       use: (ctx) => tryDoor(L.id, ctx) });
 
     // the bar: a counter across the back half, the back bar against the glass, stools in front, the bartender
@@ -418,12 +418,12 @@ export function buildLounges(o) {
     if (why) { d.pass = true; ctx.toast(`🎫 "Welcome to the ${nice}." You show ${accessWords(why)} and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); return; }
     if (L.badge) {
       if (ctx.hasBadge && ctx.hasBadge(L.badge)) { d.pass = true; ctx.toast('🏆 "Welcome to the Ten-Hour Club." The doors slide open. Free drinks at the bar, a gold #16 helmet in the cabinet.', 6500); }
-      else ctx.toast('🏆 The Ten-Hour Club is for Ten-Hour Railroaders (play for 10 hours: press I to see how far you are), or anyone with an All-Lounge Pass (reception desk) or the BONO code.', 7500);
+      else ctx.toast('🏆 The Ten-Hour Club is for Ten-Hour Railroaders (play for 10 hours: press I to see how far you are), or anyone with an All-Lounge Pass (reception desk) or the promo code.', 7500);
       return;
     }
     const have = ctx.coins ? ctx.coins() : 0;
     if (have >= L.coins) { d.pass = true; ctx.toast(`🛋️ "Welcome to the ${nice}." You show your ${fmt(have)} coins and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); }
-    else ctx.toast(`🛋️ This lounge is for travellers with ${fmt(L.coins)} coins or more (you have ${fmt(have)}; nothing is taken), or anyone with an All-Lounge Pass from the reception desk or the BONO code.`, 7000);
+    else ctx.toast(`🛋️ This lounge is for travellers with ${fmt(L.coins)} coins or more (you have ${fmt(have)}; nothing is taken), or anyone with an All-Lounge Pass from the reception desk or the promo code.`, 7000);
   }
   // the reception desk sells the All-Lounge Pass, through the same cart and checkout as the shops (free with BONO)
   const DESK = { id: 'lounge_desk', name: 'LOUNGE RECEPTION', blurb: 'The All-Lounge Pass opens every lounge at every airport.' };
