@@ -3178,7 +3178,7 @@ adds its milliseconds there.
   show the picture fix on this machine (each frame takes over 250 ms here, so the slot is always free); on a real
   computer it means at most four pictures a second instead of one every frame. Telluride still has one very long
   first frame on arrival in software graphics (in the render, probably shader compiling): not looked into.
-### Icon of the Seas: the ship model and walk-aboard system (5 Dec 2026, stopped part way)
+### Icon of the Seas: the ship model and walk-aboard system (5 Dec 2026, stopped part way; finished 7 Dec, see below)
 
 Michael asked for Royal Caribbean's Icon of the Seas sailing out of Galveston to the game's Alaska (15 minutes each way,
 open sea with oil rigs, your own cabin plus a few corridors walk-in). Work was stopped on his word before it was put in
@@ -3210,3 +3210,59 @@ the game. What exists:
   ship must not use the west channel. Schedule idea: Galveston 8:00 AM and PM, Seward 2:00 PM and AM, 900 s each way.
   Still to do: terminal, phone Cruise app ticket with Apple Pay, boarding gate, schedule and voyage, crossing fade,
   Seward pier, oil rigs, elevator menu, slide and Crown's Edge rides, LOD switching, wiring into main.js, tests.
+
+### Icon of the Seas sails: Galveston ⇄ Seward on a timetable (7 Dec 2026, PR #82)
+
+Michael OK'd finishing the cruise (7 Dec). Built on the 5 Dec ship model:
+- **`src/iconcruise.js`** `createIconCruise(...)`, made in `main.js` after the player (`cruiseFx`, `TCNM.cruiseFx`).
+  - **Timetable** (`PH`, `shipPose(cyc)`, `cycleAt(clockT)`): one round trip every 3,840 real s (12 game hours). Leaves
+    Galveston 8:00 AM and PM (backs out, turns round, runs south past the rigs), fades across to the Gulf of Alaska and
+    sails up Resurrection Bay to Seward (15 real minutes), 17 minutes alongside, 15 back, 17 alongside. Paths are
+    centripetal Catmull-Rom curves with eased speed (`PATHS`, `EASE`). The ship is placed from the game clock every frame,
+    so it is always where the timetable says, watched or not. Gangway doors open on the quay side only (`setDoors('port'
+    | 'starboard')`), 20 s after arriving until 60 s before leaving. Horn on departure; arrival and departure toasts.
+  - **Galveston Cruise Terminal 3** (static vessel plan, origin (3225, 2090)): ramp from the hill at z 1980 down to a
+    hall on piles (x 3160..3290, z 2004..2120, floor 6.5), check-in desks, seats, planters, the gate at z 2126 (one way:
+    shut toward the ship without a ticket or with the doors closed), covered gangway x 3278.5..3281.5 to the ship's deck 4
+    door at z 2190.6, a quay x 3100..3480, z 2150..2189 with bollards. Ship berth centre (3290, 2215), bow west.
+  - **Seward cruise pier** (static vessel plan, origin (16190, -12400), shown only in the Alaska pocket): walkway from
+    the shore (found by `alaskaGround`, x ≈ 16002) at z -12470..-12462, quay x 16226..16240, ramp up to the deck 4
+    door landing, one-way gate at the ramp foot. Berth centre (16270, -12350), yaw π.
+  - **Oil rigs**: six in the Gulf (`rigSites()`, each checked for 5 m+ water and 700 m+ from the route), flare flames.
+  - **Tickets**: phone 🛳 Cruise app (`registerPhoneApp` in phone.js, new): status, next sailings with game times,
+    round trip 400 🪙 / one way 250 🪙 through Apple Pay (BONO promo free), "my cruise" with cabin number. Kept in
+    localStorage `tcnm_cruise_v1`. A trip is used when the ship leaves with you aboard.
+  - **On board (E)**: elevator menu in any lift lobby (decks named), the six Category 6 slides from the tower top
+    (rides along the slide's own curve), Crown's Edge (ramp up from deck 16, then step off the plank and swing), shops
+    on the Royal Promenade and the four Central Park restaurants (Apple Pay), your cabin, the ship's horn on the bridge.
+  - **Crossing**: if you are aboard, a 3 s fade; Alaska is fetched (`loadAlaskaRegion`) during the last 260 s in the
+    Gulf, Galveston's ground is warmed before the return jump. `carry(player)` moves you with the ship (main.js
+    `carryOnTrain` hands vessels to it: the old train code turns the offset the wrong way, which a ship's 180° turn shows).
+  - **Teleports (G)**: "Galveston Cruise Terminal (Icon of the Seas)" and "Icon of the Seas (on board)" (needs a ticket).
+- **`src/gfx/iconship.js`** fixes: shops now 5 a side (z -64..-1) so the midship lift lobbies open onto the promenade;
+  wall gaps cut (`plan.cut`, new in vesselplan.js) for the lifts at the park and the cabin corridors; mid lifts stop
+  only where there is a corridor (port 10, starboard 12); the deck 4→5 stair ramp removed; Windjammer door and a deck 15
+  walkway across the park's aft end; Thrill Island railings; a real ramp up to Crown's Edge; walls added by
+  `buildNear` go into the plan once and the grid is rebuilt; cabin walls drawn; ceilings drawn bright (MeshBasic) and
+  hull/balcony faces two-sided (they were see-through from inside); the crowd uses terminal.js `personParts`
+  (~900 triangles a person; `npcBodyGeo` crowds were 2.5 million triangles).
+- **`src/gfx/vesselplan.js`**: `cut()`; `floorAt` looks 0.4 m round when nothing is under the very point (doorways
+  through a wall's thickness used to drop you a deck).
+- **Moved**: the aircraft carrier home (ships.js, main.js, spyhq.js) to (3720, 2750) and one cargo freighter to
+  (4300, 2150): both sat on the new quay and berth.
+- **Fixed on main while here** (the game would not start): shop.js used `POSTER_SIZES` before defining it;
+  cota-fanzone-extra.js passed `true` as `tailLogo`; cotasupport.js called terminal.js `sign()` with the wrong arguments.
+- **Tested (headless, peek.mjs)**: every hull outline point along all legs is in water (Gulf heightAt < -1.5, worst
+  -7.0; Alaska `alaskaGround` < -1, worst -5.1; the first try ran over the rail embankment at x 4926, z 3780, so the
+  south leg moved to x 4810). Walked from the hill into the terminal, through the gate (held without a ticket, passed
+  with one), along the gangway onto deck 4 (`onTrainCar` = the ship), lift to deck 9, into the cabin, a promenade shop;
+  sailed with the player in the cabin from Galveston to Seward (2 s steps: no drift in ship-frame position at all,
+  through the pivot and the crossing), lift to deck 4, out of the starboard door, down the ramp and the pier to the
+  shore. Slide ride, Crown's Edge ramp and plank, horn/shop/lift E prompts. `node dev/overlap-check.mjs`: 0 overlaps,
+  0 page errors. Pictures looked at: terminal and ship at berth, gangway, pivot, at sea, rig, promenade, park, top decks,
+  cabin, Seward pier (`/tmp` only). Frame time in swiftshader near the ship ≈ elsewhere (56 vs 82 ms there).
+- **Not done / known**: no visible door opening in the hull at the gangway (you walk through the painted side); the
+  hull is drawn below the Gulf floor at the berth (hidden under water); FlowRider and ice skating are scenery only;
+  other cruise ships (ships.js) do not avoid the Icon's route; the Seward departure board does not list the ship;
+  played only by script, not by hand.
+

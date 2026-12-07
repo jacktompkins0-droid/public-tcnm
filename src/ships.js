@@ -236,16 +236,15 @@ function buildYachtMesh() {
 // home berths next to the wooden harbor pier (pier centre ~1855, -490)
 const CRUISE_HOME = { x: 1834, z: -505, yaw: 0 };     // bow +Z (south into bay)
 const YACHT_HOME = { x: 1838, z: -468, yaw: Math.PI }; // bow toward pier approach
-// open Gulf south-east of Galveston Island — keep z ≤ ~2150 so ships stay
-// inside WORLD.maxZ (2200); otherwise heli/boat clamps can't reach them.
-const CARRIER_HOME = { x: 3380, z: 2120, yaw: -0.55 };
+// open Gulf south-east of Galveston Island, east of the air island (the world now reaches z 5900)
+const CARRIER_HOME = { x: 3720, z: 2750, yaw: -0.55 };   // (moved out of the Icon of the Seas berth, iconcruise.js)
 // New York Disney cruise berth (east harbor quay, bow along water)
 const DISNEY_HOME = { x: 12745, z: -7240, yaw: Math.PI / 2 };
 // cargo freighter berths / patrol starts in the shipping lanes
 const CARGO_HOMES = [
   { x: 3100, z: 2050, yaw: 0.4 },
   { x: 3550, z: 2000, yaw: -1.2 },
-  { x: 3480, z: 2140, yaw: 2.1 },
+  { x: 4300, z: 2150, yaw: 2.1 },                    // (moved off the cruise terminal's quay)
   { x: 3000, z: 1980, yaw: 1.0 },
 ];
 

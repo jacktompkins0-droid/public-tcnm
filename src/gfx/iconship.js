@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from '../util.js';
 import { createVesselPlan } from './vesselplan.js';
 import { npcBodyGeo, CHAR_MAT } from './human.js';
+import { personParts } from '../terminal.js';
 
 export const SHIP = { L: 364.75, HW: 24.25, BOW: 182.4, STERN: -182.4, DRAFT: 9.25, TOPW: 26 };
 export const DY = (n) => 1.5 + 3.0 * (n - 2);           // deck n floor height above the waterline
@@ -167,8 +168,10 @@ function signTexture(text, bg = '#0b2f6b', fg = '#ffffff', w = 512, h = 128) {
 const MAT = {};
 function mats() {
   if (MAT.hull) return MAT;
-  MAT.hull = new THREE.MeshStandardMaterial({ map: hullTexture(), roughness: 0.42, metalness: 0.05 });
-  MAT.balc = new THREE.MeshStandardMaterial({ map: balconyTexture(), roughness: 0.55 });
+  MAT.hull = new THREE.MeshStandardMaterial({ map: hullTexture(), roughness: 0.42, metalness: 0.05, side: THREE.DoubleSide });   // (two-sided: from inside, the decks are walled)
+  MAT.balc = new THREE.MeshStandardMaterial({ map: balconyTexture(), roughness: 0.55, side: THREE.DoubleSide });
+  MAT.ceil = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd2d2d2 });
+  MAT.inside = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x3c3c3c });   // interiors: ceilings lit, not left to the sky's ground colour
   MAT.funnel = new THREE.MeshStandardMaterial({ map: funnelTexture(), roughness: 0.5 });
   MAT.smooth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
   MAT.glass = new THREE.MeshPhysicalMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
@@ -527,7 +530,8 @@ export function buildIconShip(o = {}) {
     box(midParts, -24, 24, y16 - 0.1, y16 + 0.02, T.z0, T.z1, 0x3a7fb5);
     plan.floor(-24, 24, T.z0, T.z1, y16, { tag: 'thrill' });
     rail(-24, T.z0, -24, T.z1, y16); rail(24, T.z0, 24, T.z1, y16); rail(-24, T.z0, 24, T.z0, y16);
-    plan.wall(-24.4, -23.8, T.z0, T.z1, y16, y16 + 1.15, { cam: false }); plan.wall(23.8, 24.4, T.z0, -100, y16, y16 + 1.15, { cam: false });
+    plan.wall(-24.4, -23.8, T.z0, T.z1, y16, y16 + 1.15, { cam: false }); plan.wall(23.8, 24.4, T.z0, T.z1, y16, y16 + 1.15, { cam: false });
+    for (const [x0, x1] of [[-24, -20], [-12, 12], [20, 24]]) plan.wall(x0, x1, T.z1, T.z1 + 0.4, y16, y16 + 1.15, { cam: false, tag: 'rail86' });
     plan.wall(-24, 24, T.z0 - 0.4, T.z0, y16, y16 + 1.15, { cam: false });
     // ramps from the tower tops (deck 15) up to Thrill Island (deck 16), one each side
     for (const s of [-1, 1]) {
@@ -612,9 +616,12 @@ export function buildIconShip(o = {}) {
 
     // ---- Crown's Edge: a ropes course along the starboard edge, ending on a plank out over the sea
     const CE = { x0: 18, x1: 34, z: -100, y: y16 + 4.2 };
-    box(midParts, 16.5, 18.5, y16, CE.y, -104, -96, 0x2a6f8f);                                   // the stair tower
-    plan.floor(14.5, 16.4, -104, -96, CE.y, { y1: y16, along: 'z', tag: 'ramp' });               // its stair, as a ramp
-    box(midParts, 14.5, 16.4, y16, y16 + 0.2, -104, -96, 0x9aa3ab);
+    // a ramp up from the deck to the start of the course (x 10 at the deck, x 16.4 at the course)
+    plan.floor(10, 16.4, -101, -99, y16, { y1: CE.y, along: 'x', tag: 'ramp' });
+    plan.wall(10, 16.4, -101.4, -101, y16, CE.y + 1.1, { cam: false }); plan.wall(10, 16.4, -99, -98.6, y16, CE.y + 1.1, { cam: false });
+    structure.push({ geo: B(Math.hypot(6.4, CE.y - y16), 0.25, 2), color: 0x2a6f8f, x: 13.2, y: (y16 + CE.y) / 2 - 0.1, z: -100, rz: Math.atan2(CE.y - y16, 6.4) });
+    for (const z of [-101.2, -98.8]) structure.push({ geo: B(Math.hypot(6.4, CE.y - y16), 0.08, 0.08), color: 0xffd23b, x: 13.2, y: (y16 + CE.y) / 2 + 1.0, z, rz: Math.atan2(CE.y - y16, 6.4) });
+    box(midParts, 16.4, 18.5, CE.y - 0.2, CE.y, -101.5, -98.5, 0x2a6f8f);
     // the course itself: beams and nets out from the tower to the plank 9 m past the hull side
     for (let x = 18.5; x < CE.x1; x += 2.5) {
       box(midParts, x, x + 1.6, CE.y - 0.15, CE.y, -101, -99, 0x6b4a2e);
@@ -685,7 +692,7 @@ export function buildIconShip(o = {}) {
     const x0 = s > 0 ? 23.4 : -24, x1 = s > 0 ? 24 : -23.4;
     plan.wall(x0, x1, -172, P.gangDoorZ - 1.4, y4, y5);
     plan.wall(x0, x1, P.gangDoorZ + 1.4, 140, y4, y5);
-    doorWalls.push(plan.wall(x0, x1, P.gangDoorZ - 1.4, P.gangDoorZ + 1.4, y4, y5, { tag: 'door' }));
+    const dw = plan.wall(x0, x1, P.gangDoorZ - 1.4, P.gangDoorZ + 1.4, y4, y5, { tag: 'door' }); dw.side = s > 0 ? 'starboard' : 'port'; doorWalls.push(dw);
     // the door sill reaches the hull side, so the gangway meets it
     plan.floor(s > 0 ? 23.4 : -24.8, s > 0 ? 24.8 : -23.4, P.gangDoorZ - 1.3, P.gangDoorZ + 1.3, y4, { ceil: y4 + 2.4, tag: 'sill' });
   }
@@ -700,9 +707,6 @@ export function buildIconShip(o = {}) {
   // deck 5: the Royal Promenade, two decks high, with shops and cafés both sides (rooms with a door onto it)
   const PR = P.promenade;
   plan.floor(PR.x0, PR.x1, PR.z0, PR.z1, y5, { ceil: PR.ceil, tag: 'promenade' });
-  // stairs between deck 4 and the promenade, at its aft end
-  plan.floor(-3, 3, -86, -70, y5, { y1: y4, along: 'z', ceil: PR.ceil, tag: 'stair' });
-  plan.wall(-3.4, -3, -86, -70, y4, y5 + 1); plan.wall(3, 3.4, -86, -70, y4, y5 + 1);
   const shops = [];
   const SHOP_NAMES = [
     ['Royal Caribbean Store', 0x0b2f6b], ['Sorrento\'s Pizza', 0xc0392b], ['Pearl Café', 0x2c6e63], ['Sugar Beach', 0xff6fa8],
@@ -711,7 +715,7 @@ export function buildIconShip(o = {}) {
   ];
   {
     let i = 0;
-    for (const s of [-1, 1]) for (let z = -64; z + 11 <= 60; z += 13) {
+    for (const s of [-1, 1]) for (let z = -64; z + 11 <= 0; z += 13) {
       if (i >= SHOP_NAMES.length) break;
       const [name, color] = SHOP_NAMES[i++];
       const x0 = s > 0 ? 10.4 : -22, x1 = s > 0 ? 22 : -10.4;
@@ -722,7 +726,8 @@ export function buildIconShip(o = {}) {
     for (const s of [-1, 1]) {
       const xw0 = s > 0 ? 10.1 : -10.4, xw1 = s > 0 ? 10.4 : -10.1;
       plan.wall(xw0, xw1, PR.z0, -64, y5, PR.ceil);
-      plan.wall(xw0, xw1, 66, PR.z1, y5, PR.ceil);
+      plan.wall(xw0, xw1, -1, 4.5, y5, PR.ceil);
+      plan.wall(xw0, xw1, 7.5, PR.z1, y5, PR.ceil);
     }
     plan.wall(-10, 10, PR.z1, PR.z1 + 0.4, y5, PR.ceil);
   }
@@ -774,13 +779,12 @@ export function buildIconShip(o = {}) {
     const doorZ = (myCabin.z0 + myCabin.z1) / 2;
     // cut a door into the corridor's outer wall
     for (const w of plan.walls) if (w.y0 === y && Math.abs(w.x0 + 17.9) < 0.01 && w.z0 <= doorZ && w.z1 >= doorZ) {
-      const zEnd = w.z1; w.z1 = doorZ - 0.5; plan.wall(w.x0, w.x1, doorZ + 0.5, zEnd, w.y0, w.y1);
+      const zEnd = w.z1; w.z1 = doorZ - 0.85; plan.wall(w.x0, w.x1, doorZ + 0.85, zEnd, w.y0, w.y1);
     }
     plan.wall(-26, -17.9, myCabin.z0 - 0.15, myCabin.z0, y, y + 2.7); plan.wall(-26, -17.9, myCabin.z1, myCabin.z1 + 0.15, y, y + 2.7);
     plan.wall(-26.3, -26, myCabin.z0, myCabin.z1, y, y + 1.1, { cam: false });
     plan.wall(-24.3, -24.2, myCabin.z0, myCabin.z0 + 1.2, y, y + 2.6);                       // the balcony door frame
     plan.wall(-21.5, -18.2, myCabin.z0, myCabin.z0 + 0.1, y, y + 2.6);
-    plan.wall(-20.0, -17.95, myCabin.z1 - 1.8, myCabin.z1 - 1.7, y, y + 2.6);                  // bathroom wall
     plan.wall(-23.9, -22.2, myCabin.z0 + 0.2, myCabin.z0 + 2.3, y, y + 0.6, { tag: 'bed' });   // the bed
     spots.mycabin = { x: -21, y, z: doorZ, yaw: -Math.PI / 2, deck: 9, name: 'Your cabin' };
     spots.corridor9 = { x: -16.7, y, z: 4, yaw: Math.PI, deck: 9, name: 'Deck 9 cabins' };
@@ -799,8 +803,8 @@ export function buildIconShip(o = {}) {
   // elevator lobbies: floor patches at each stop (and their walls), which the elevator menu moves you between
   const banks = [
     { id: 'fwd', name: 'Forward elevators', x: 0, z: 88, stops: [4, 5, 14, 15] },
-    { id: 'mid', name: 'Midship elevators', x: -13.5, z: 6, stops: [4, 5, 8, 9, 10, 12, 15] },
-    { id: 'mid2', name: 'Midship elevators', x: 13.5, z: 6, stops: [4, 5, 8, 9, 10, 12, 15] },
+    { id: 'mid', name: 'Midship elevators (port)', x: -13.5, z: 6, stops: [4, 5, 8, 9, 10, 15] },
+    { id: 'mid2', name: 'Midship elevators (starboard)', x: 13.5, z: 6, stops: [4, 5, 8, 9, 12, 15] },
     { id: 'aft', name: 'Aft elevators', x: 0, z: -138, stops: [4, 7, 15, 16] },
   ];
   for (const b of banks) for (const d of b.stops) {
@@ -817,14 +821,16 @@ export function buildIconShip(o = {}) {
     const bx = s * 13.5;
     plan.floor(s > 0 ? 9 : -11, s > 0 ? 11 : -9, 4.5, 7.5, DY(8), { ceil: DY(8) + 2.7 });
     plan.floor(s > 0 ? 10.4 : -11, s > 0 ? 11 : -10.4, 4.5, 7.5, y5, { ceil: y5 + 2.7 });
-    for (const d of [9, 10, 12]) plan.floor(s > 0 ? 15.8 : -16, s > 0 ? 16 : -15.8, 4.5, 7.5, DY(d), { ceil: DY(d) + 2.7 });
+    for (const d of (s > 0 ? [9, 12] : [9, 10])) { plan.floor(s > 0 ? 15.8 : -16, s > 0 ? 16 : -15.8, 4.5, 7.5, DY(d), { ceil: DY(d) + 2.7 }); plan.cut(s > 0 ? 15.4 : -16, s > 0 ? 16 : -15.4, 4.5, 7.5, DY(d) + 1); }
+    plan.cut(s > 0 ? 8.9 : -9.5, s > 0 ? 9.5 : -8.9, 4.5, 7.5, DY(8) + 1);              // the park's side wall
+    // the lobby's own walls: fore and aft of it on the decks with rooms round it
     void bx;
   }
   // aft: 7 onto Surfside, 16 onto Thrill Island, 15 a deck below it (the stern end of the tower-top walk)
   plan.floor(-2, 2, -146, -140.5, y7, { ceil: y7 + 2.7 });
   plan.floor(-24, 24, -146, -86, y15, { ceil: y16 - 0.3, tag: 'windjammer' });                // the Windjammer under Thrill Island
-  plan.wall(-24, 24, -86.3, -86, y15, y16 - 0.1); // its front (the ramps up to deck 16 are outside, on the tower tops)
-  plan.floor(-1.5, 1.5, -86, -80, y15, { ceil: y15 + 2.7 });
+  plan.wall(-24, -1.5, -86.3, -86, y15, y16 - 0.1); plan.wall(1.5, 24, -86.3, -86, y15, y16 - 0.1);   // its front, with a door in the middle
+  plan.floor(-24, 24, -86, -80, y15, { tag: 'deck15walk' });                                    // a walkway across the park's aft end
   spots.lobby = { x: 0, y: y4, z: P.gangDoorZ, yaw: 0, deck: 4, name: 'Deck 4 · the gangway lobby' };
   spots.promenade = { x: 0, y: y5, z: 0, yaw: 0, deck: 5, name: 'Royal Promenade' };
   spots.park = { x: 0, y: PK.y, z: 0, yaw: Math.PI, deck: 8, name: 'Central Park' };
@@ -837,15 +843,18 @@ export function buildIconShip(o = {}) {
   // ---------------------------------------------------------------------------------------- near detail (lazy)
   let nearBuilt = false;
   const nearAnim = [];
+  let nearWalls = false;
   function buildNear() {
     if (nearBuilt) return;
     nearBuilt = true;
+    const pw = (...a) => { if (!nearWalls) plan.wall(...a); };      // tables and counters: into the plan once
     const p = [];                      // merged interior structure
+    const ceil = [];                   // ceilings: drawn unlit-bright, as if the lights were on (else the sky's ground colour turns them olive)
     const rng = mulberry32(0x1C04);
     // deck 4 hall: floor carpet and the ceiling, the lobby, the long windows
     box(p, -23.4, 23.4, y4 - 0.1, y4, -172, 140, 0x34465c);
-    box(p, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -172, -128, 0xeeeeea);
-    box(p, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -76, 96, 0xeeeeea);
+    box(ceil, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -172, -128, 0xeeeeea);
+    box(ceil, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -76, 96, 0xeeeeea);
     box(p, -6, 6, y4, y4 + 0.02, 0, 20, 0xc9a24a);                                         // the lobby's gold inlay
     box(p, -4, 4, y4, y4 + 1.1, 25, 27, 0x5d3a22);                                         // a desk: Guest Services
     // gangway doors (painted panels that slide away when open: see setDoors)
@@ -870,22 +879,22 @@ export function buildIconShip(o = {}) {
     for (let z = -168; z <= -138; z += 4) for (let x = -18; x <= 18; x += 4.5) {
       p.push({ geo: CYL(0.9, 0.9, 0.06, 18), color: 0xffffff, x, y: y4 + 0.76, z });
       p.push({ geo: CYL(0.1, 0.1, 0.74, 8), color: 0x4a4a4a, x, y: y4 + 0.37, z });
-      plan.wall(x - 0.9, x + 0.9, z - 0.9, z + 0.9, y4, y4 + 0.8, { cam: false });
+      pw(x - 0.9, x + 0.9, z - 0.9, z + 0.9, y4, y4 + 0.8, { cam: false });
     }
-    box(p, -22, 22, P.dining.ceil - 0.1, P.dining.ceil, -172, -134, 0xf2efe6);
+    box(ceil, -22, 22, P.dining.ceil - 0.1, P.dining.ceil, -172, -134, 0xf2efe6);
     // the promenade: marble floor, the shop fronts with their signs, The Pearl at the forward end
     box(p, PR.x0, PR.x1, y5 - 0.08, y5, PR.z0, PR.z1, 0xe8e3d8);
     for (let z = PR.z0 + 3; z < PR.z1; z += 6) box(p, -0.3, 0.3, y5, y5 + 0.01, z - 1.5, z + 1.5, 0xc9a24a);
-    box(p, PR.x0, PR.x1, PR.ceil - 0.1, PR.ceil, PR.z0, PR.z1, 0xf8f6f0);
+    box(ceil, PR.x0, PR.x1, PR.ceil - 0.1, PR.ceil, PR.z0, PR.z1, 0xf8f6f0);
     for (const s of shops) {
       const fx = s.side > 0 ? 10.25 : -10.25;
       box(p, Math.min(fx, fx + s.side * 0.3), Math.max(fx, fx + s.side * 0.3), y5, y5 + HT + 0.4, s.z0, s.z1, s.color);
       box(p, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 - 0.06, y5, s.z0, s.z1, 0xd8d2c4);
-      box(p, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 + HT, y5 + HT + 0.1, s.z0, s.z1, 0xf4f1ea);
+      box(ceil, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 + HT, y5 + HT + 0.1, s.z0, s.z1, 0xf4f1ea);
       // counter and shelves inside
       const cx = s.side > 0 ? 19 : -19;
       box(p, cx - 0.5, cx + 0.5, y5, y5 + 1.0, s.z0 + 2, s.z1 - 2, 0x6b4a2e);
-      plan.wall(cx - 0.5, cx + 0.5, s.z0 + 2, s.z1 - 2, y5, y5 + 1.0);
+      pw(cx - 0.5, cx + 0.5, s.z0 + 2, s.z1 - 2, y5, y5 + 1.0);
       box(p, s.side > 0 ? 21.6 : -22, s.side > 0 ? 22 : -21.6, y5, y5 + 2.2, s.z0 + 0.5, s.z1 - 0.5, 0xb89a6a);
       for (let k = 0; k < 10; k++) box(p, s.side > 0 ? 21.3 : -21.6, s.side > 0 ? 21.6 : -21.3, y5 + 0.4 + (k % 3) * 0.65, y5 + 0.65 + (k % 3) * 0.65, s.z0 + 1 + k * 0.9, s.z0 + 1.6 + k * 0.9, [0xe23b4e, 0x2fc3df, 0xffd23b, 0x7b4bd6][k % 4]);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), new THREE.MeshBasicMaterial({ map: signTexture(s.name, '#' + s.color.toString(16).padStart(6, '0')), toneMapped: false }));
@@ -896,13 +905,13 @@ export function buildIconShip(o = {}) {
       // The Pearl: a great hollow sphere of tiles at the promenade's forward end
       const pearl = new THREE.Mesh(new THREE.IcosahedronGeometry(6.2, 3), new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.3, metalness: 0.6, flatShading: true, wireframe: false }));
       pearl.position.set(0, y5 + 6.2, 74); pearl.name = 'the-pearl'; near.add(pearl);
-      plan.wall(-4.6, 4.6, 69.4, 78.6, y5, y5 + 12.4);
+      pw(-4.6, 4.6, 69.4, 78.6, y5, y5 + 12.4);
       nearAnim.push((dt) => { pearl.rotation.y += dt * 0.05; });
     }
     // Central Park: paths, lawns, real trees, benches, lamps, the restaurant fronts
     box(p, PK.x0, PK.x1, PK.y - 0.08, PK.y, PK.z0, PK.z1, 0xb8a98c);
     for (const s of [-1, 1]) box(p, s > 0 ? 3 : -8.6, s > 0 ? 8.6 : -3, PK.y, PK.y + 0.4, PK.z0 + 2, PK.z1 - 2, 0x4f8a3a);
-    for (const s of [-1, 1]) for (const [x0, x1] of [[s > 0 ? 3 : -8.6, s > 0 ? 8.6 : -3]]) plan.wall(x0, x1, PK.z0 + 2, PK.z1 - 2, PK.y, PK.y + 0.4, { cam: false, tag: 'planter' });
+    for (const s of [-1, 1]) for (const [x0, x1] of [[s > 0 ? 3 : -8.6, s > 0 ? 8.6 : -3]]) pw(x0, x1, PK.z0 + 2, PK.z1 - 2, PK.y, PK.y + 0.4, { cam: false, tag: 'planter' });
     {
       const tree = mergeParts([
         { geo: CYL(0.14, 0.22, 3.4, 8), color: 0x5b4130, y: 1.7 },
@@ -929,7 +938,7 @@ export function buildIconShip(o = {}) {
       box(p, r.x0, r.x1, PK.y - 0.06, PK.y, r.z0, r.z1, 0x6b4a2e);
       for (let z = r.z0 + 3; z < r.z1 - 2; z += 4) for (let x = (r.s > 0 ? 13 : -21); x <= (r.s > 0 ? 21 : -13); x += 4) {
         p.push({ geo: CYL(0.6, 0.6, 0.05, 14), color: 0xffffff, x, y: PK.y + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: PK.y + 0.37, z });
-        plan.wall(x - 0.6, x + 0.6, z - 0.6, z + 0.6, PK.y, PK.y + 0.8, { cam: false });
+        pw(x - 0.6, x + 0.6, z - 0.6, z + 0.6, PK.y, PK.y + 0.8, { cam: false });
       }
     }
     // the cabin corridors: carpet, ceiling, door after door (instanced), numbers
@@ -946,7 +955,7 @@ export function buildIconShip(o = {}) {
       for (const [d, s] of [[9, -1], [9, 1], [10, -1], [12, 1]]) {
         const y = DY(d), xc0 = s > 0 ? 15.8 : -17.6, xc1 = s > 0 ? 17.6 : -15.8;
         box(p, xc0, xc1, y - 0.06, y, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0x2a4d7a);
-        box(p, xc0, xc1, y + 2.6, y + 2.65, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xf4f1ea);
+        box(ceil, xc0, xc1, y + 2.6, y + 2.65, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xf4f1ea);
         for (const xw of [s > 0 ? 15.6 : -17.8, s > 0 ? 17.8 : -15.6]) box(p, xw - 0.1, xw + 0.1, y, y + 2.6, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xe9e2d4);
         for (let z = PARK_TOWER.z0 + 6; z < PARK_TOWER.z1 - 2; z += 8) p.push({ geo: B(0.5, 0.06, 0.5), color: 0xfff1c9, x: (xc0 + xc1) / 2, y: y + 2.58, z });
       }
@@ -955,7 +964,10 @@ export function buildIconShip(o = {}) {
     {
       const y = DY(9), z0 = myCabin.z0, z1 = myCabin.z1;
       box(p, -24.2, -17.95, y - 0.05, y, z0, z1, 0x8a7d6b);
-      box(p, -24.2, -17.95, y + 2.6, y + 2.65, z0, z1, 0xf4f1ea);
+      box(ceil, -24.2, -17.95, y + 2.6, y + 2.65, z0, z1, 0xf4f1ea);
+      box(p, -24.25, -17.9, y, y + 2.6, z0 - 0.15, z0, 0xe9e2d3); box(p, -24.25, -17.9, y, y + 2.6, z1, z1 + 0.15, 0xe9e2d3);   // the cabin's side walls
+      { const dz = (z0 + z1) / 2; box(p, -17.95, -17.65, y, y + 2.6, z0, dz - 0.85, 0xe9e2d3); box(p, -17.95, -17.65, y, y + 2.6, dz + 0.85, z1, 0xe9e2d3); box(p, -17.95, -17.65, y + 2.15, y + 2.6, dz - 0.85, dz + 0.85, 0xe9e2d3); }
+      box(p, -20.0, -17.95, y, y + 2.6, z1 - 0.9, z1 - 0.8, 0xdcd4c4);                                                       // the bathroom's wall
       box(p, -23.9, -22.2, y, y + 0.55, z0 + 0.2, z0 + 2.3, 0xffffff);
       box(p, -24.1, -23.9, y, y + 1.2, z0 + 0.2, z0 + 2.3, 0x5d3a22);
       box(p, -22.9, -22.3, y + 0.55, y + 0.7, z0 + 0.4, z0 + 2.1, 0x1c6fb3);
@@ -980,9 +992,9 @@ export function buildIconShip(o = {}) {
     for (let z = -140; z <= -92; z += 6) for (let x = -18; x <= 18; x += 6) {
       if (Math.abs(x) < 3 && z < -132) continue;
       p.push({ geo: CYL(0.7, 0.7, 0.05, 14), color: 0xffffff, x, y: y15 + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: y15 + 0.37, z });
-      plan.wall(x - 0.7, x + 0.7, z - 0.7, z + 0.7, y15, y15 + 0.8, { cam: false });
+      pw(x - 0.7, x + 0.7, z - 0.7, z + 0.7, y15, y15 + 0.8, { cam: false });
     }
-    box(p, -10, 10, y15, y15 + 1.0, -90, -88.5, 0x8a8f96); plan.wall(-10, 10, -90, -88.5, y15, y15 + 1.0);
+    box(p, -10, 10, y15, y15 + 1.0, -90, -88.5, 0x8a8f96); pw(-10, 10, -90, -88.5, y15, y15 + 1.0);
     box(p, -24, 24, y16 - 0.4, y16 - 0.3, -146, -86, 0xf4f1ea);
     // lift doors at every stop
     for (const b of banks) for (const d of b.stops) {
@@ -993,24 +1005,24 @@ export function buildIconShip(o = {}) {
     {
       const looks = [0xe23b4e, 0x2fc3df, 0xffd23b, 0x7b4bd6, 0xffffff, 0x3f9b3a, 0xf28c1c, 0x1c6fb3];
       const skins = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
+      const hairs = [0x1a1a1e, 0x6b3a1e, 0xd8b36a, 0x3a2a1c];
       const crowd = [];
-      const add = (x, y, z, ry) => {
-        const c = { skin: skins[Math.floor(rng() * skins.length)], shirt: looks[Math.floor(rng() * looks.length)], pants: [0x2b3a55, 0x6b6b6b, 0xd9cfb4, 0x1a1a1a][Math.floor(rng() * 4)], outfit: rng() < 0.3 ? 'dress' : 'pants' };
-        const g = npcBodyGeo(c);
-        const sc = 0.75 + rng() * 0.3;
-        g.scale(sc, sc, sc); g.rotateY(ry); g.translate(x, y, z);
-        crowd.push(g);
+      // low-poly people (terminal.js personParts, ~900 triangles each; a full npcBodyGeo is ~8,600)
+      const add = (x, y, z, ry, pose = 'stand') => {
+        const c = { skin: skins[Math.floor(rng() * skins.length)], shirt: looks[Math.floor(rng() * looks.length)], pants: [0x2b3a55, 0x6b6b6b, 0xd9cfb4, 0x1a1a1a][Math.floor(rng() * 4)], hair: hairs[Math.floor(rng() * 4)], long: rng() < 0.35 };
+        const sc = 0.8 + rng() * 0.25;
+        const g = mergeParts(personParts(c, pose)); g.scale(sc, sc, sc); g.rotateY(ry); g.translate(x, y, z); crowd.push(g);
       };
-      for (let i = 0; i < 70; i++) add(-8 + rng() * 16, y5, PR.z0 + 2 + rng() * (PR.z1 - PR.z0 - 14), rng() * 6.28);
-      for (let i = 0; i < 40; i++) add((rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 2), PK.y, PK.z0 + 2 + rng() * (PK.z1 - PK.z0 - 4), rng() * 6.28);
-      for (let i = 0; i < 60; i++) { const a = rng(); add(a < 0.5 ? -22 + rng() * 9 : 13 + rng() * 9, y15, a < 0.7 ? 44 + rng() * 52 : -80 + rng() * 110, rng() * 6.28); }
-      for (let i = 0; i < 25; i++) add(-20 + rng() * 40, DY(7), -158 + rng() * 10, rng() * 6.28);
-      for (let i = 0; i < 25; i++) add(-20 + rng() * 14, y16, -126 + rng() * 22, rng() * 6.28);
-      for (let i = 0; i < 40; i++) add(-15 + rng() * 30, y15 + 0.5, 112 + rng() * 6, 0);
-      for (let i = 0; i < 30; i++) add(-15 + rng() * 30, y4 + 1.2, 104 + rng() * 20, Math.PI);
-      const cm = new THREE.Mesh(mergeGeos(crowd), CHAR_MAT); cm.name = 'icon-crowd'; near.add(cm);
+      for (let i = 0; i < 50; i++) add(-8 + rng() * 16, y5, PR.z0 + 2 + rng() * (PR.z1 - PR.z0 - 14), rng() * 6.28);
+      for (let i = 0; i < 28; i++) add((rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 2), PK.y, PK.z0 + 2 + rng() * (PK.z1 - PK.z0 - 4), rng() * 6.28);
+      for (let i = 0; i < 40; i++) { const a = rng(); add(a < 0.5 ? -22 + rng() * 9 : 13 + rng() * 9, y15, a < 0.7 ? 44 + rng() * 52 : -80 + rng() * 110, rng() * 6.28); }
+      for (let i = 0; i < 16; i++) add(-20 + rng() * 40, DY(7), -158 + rng() * 10, rng() * 6.28);
+      for (let i = 0; i < 16; i++) add(-20 + rng() * 14, y16, -126 + rng() * 22, rng() * 6.28);
+      for (let i = 0; i < 26; i++) add(-15 + rng() * 30, y15 + 0.5, 112 + rng() * 6, 0, 'sit');
+      for (let r = 0; r < 18; r += 2) for (let k = 0; k < 4; k++) { const zz = 101 + r * 1.5; add(-15 + rng() * 30, y4 + (r * 1.5 + 0.75) / 28 * 3.2, zz, 0, 'sit'); }
+      const cm = new THREE.Mesh(mergeGeos(crowd), PART_MAT); cm.name = 'icon-crowd'; near.add(cm); for (const g of crowd) g.dispose();
     }
-    const nm = meshOf(p, PART_MAT); nm.name = 'icon-interiors';
+    const nm = meshOf(p, M.inside); nm.name = 'icon-interiors'; { const cm = new THREE.Mesh(mergeParts(ceil), M.ceil); cm.name = 'icon-ceilings'; near.add(cm); }
     near.add(nm);
     // the shows: AquaTheater divers, skaters on the ice
     {
@@ -1036,6 +1048,7 @@ export function buildIconShip(o = {}) {
         });
       });
     }
+    if (!nearWalls) { nearWalls = true; plan.finish(); }
   }
   function dropNear() {
     if (!nearBuilt) return;
@@ -1046,7 +1059,8 @@ export function buildIconShip(o = {}) {
   }
 
   // ---- doors: closed at sea (the gangway door walls are solid), open at the berth
-  function setDoors(open) { for (const w of doorWalls) w.on = !open; }
+  // open: false/null (all shut), true (both), 'port' or 'starboard' (the quay side only)
+  function setDoors(open) { for (const w of doorWalls) w.on = !(open === true || open === w.side); }
   setDoors(false);
 
   let detail = 2;

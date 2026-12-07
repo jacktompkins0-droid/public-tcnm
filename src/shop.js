@@ -403,6 +403,13 @@ const ALL_STORES = [...STORES, ...Object.values(HUB_STORES).flat(), ...Object.va
 for (const s of ALL_STORES) for (const x of s.items) { if (!x) throw new Error('shop.js: ' + s.id + ' lists something that is not in the lists above'); if (!x.id) x.id = 'shop_' + s.id + '_' + slug(x.name); if (!x.store) x.store = s.id; }
 export const SHOP_ITEMS = Object.fromEntries([...ALL_STORES.flatMap((s) => s.items), ...Object.values(CARS), ...Object.values(TRAINS), ...Object.values(JETS), ...COTA_AUTOGRAPHS, ...COTA_PRIZES, ...REWARDS.map((r) => r.item)].map((x) => [x.id, x]));
 
+const POSTER_SIZES = [
+  { key: 'small', name: 'Small', mult: 1, scale: 1 },
+  { key: 'medium', name: 'Medium', mult: 1.5, scale: 1.5 },
+  { key: 'large', name: 'Large', mult: 2.5, scale: 2.5 },
+  { key: 'huge', name: 'Huge', mult: 4, scale: 4 },
+];
+
 // Generate size variants for every poster so they can be bought and stored
 for (const [id, item] of Object.entries(SHOP_ITEMS)) {
   if (item.look === 'poster' && !item.size) {
@@ -423,12 +430,6 @@ for (const [id, item] of Object.entries(SHOP_ITEMS)) {
   }
 }
 
-const POSTER_SIZES = [
-  { key: 'small', name: 'Small', mult: 1, scale: 1 },
-  { key: 'medium', name: 'Medium', mult: 1.5, scale: 1.5 },
-  { key: 'large', name: 'Large', mult: 2.5, scale: 2.5 },
-  { key: 'huge', name: 'Huge', mult: 4, scale: 4 },
-];
 export const makeOf = (x) => (LOOK[x.look] || LOOK.box)(x.c, x.a, x.o);
 // More stores from another file (shopmore.js: the Shop Street, and stores added to the concourses): their own looks,
 // and their items given ids and made known to the backpack, the wardrobe and the checkout like everything above.

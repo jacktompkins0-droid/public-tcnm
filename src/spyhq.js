@@ -69,7 +69,7 @@ const DEFAULT_TARGETS = [
   { name: 'Cape Texas Spaceport', x: 650, z: 1820, kind: 'place' },
   { name: 'Six Flags', x: 650, z: 480, kind: 'place' },
   { name: 'Hadley Ella Victory Park', x: 500, z: 880, kind: 'place' },
-  { name: 'TCNM Aircraft Carrier', x: 3380, z: 2120, kind: 'place' },
+  { name: 'TCNM Aircraft Carrier', x: 3720, z: 2750, kind: 'place' },
   { name: 'Event Fairgrounds', x: 1780, z: -220, kind: 'place' },
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
   { name: 'Jack\'s Sky Mansion', x: -2800, z: 400, kind: 'place' },

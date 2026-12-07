@@ -6,6 +6,7 @@
 //                                                                     end of `along`, y1 at the high end)
 //   P.wall(x0, x1, z0, z1, y0, y1, { tag, cam })                      a solid box (cam: false = the camera sees through)
 //   P.room(x0, x1, z0, z1, y, ceil, doors)                            walls round a room; doors: [{ side: 'n'|'s'|'e'|'w', at, w }]
+//   P.cut(x0, x1, z0, z1, y)                                          split walls at height y round a door gap
 //   P.finish()                                                        build the grid (after the last floor or wall)
 //   P.floorAt(x, z, ly)  P.resolve(p, r)  P.camBlocked(x, y, z, from)  (what world.js asks)
 // n = +z (forward), s = -z, e = +x, w = -x.
@@ -43,6 +44,22 @@ export function createVesselPlan({ x0 = -40, x1 = 40, z0 = -200, z1 = 200, cell 
     side('e', Z0, Z1, (a, b) => wall(X1 - T, X1, a, b, y, top, o));
     side('w', Z0, Z1, (a, b) => wall(X0, X0 + T, a, b, y, top, o));
   }
+  // open a gap: every wall that overlaps the box (x0..x1, z0..z1) at height y is split round it along its long side
+  function cut(ax, bx, az, bz, y) {
+    const X0 = Math.min(ax, bx), X1 = Math.max(ax, bx), Z0 = Math.min(az, bz), Z1 = Math.max(az, bz);
+    for (const w of [...walls]) {
+      if (w.x1 <= X0 || w.x0 >= X1 || w.z1 <= Z0 || w.z0 >= Z1 || y < w.y0 - 0.01 || y > w.y1) continue;
+      if (w.z1 - w.z0 >= w.x1 - w.x0) {
+        const end = w.z1; w.z1 = Z0;
+        if (end > Z1) walls.push({ ...w, z0: Z1, z1: end });
+        if (w.z1 <= w.z0) w.on = false;
+      } else {
+        const end = w.x1; w.x1 = X0;
+        if (end > X1) walls.push({ ...w, x0: X1, x1: end });
+        if (w.x1 <= w.x0) w.on = false;
+      }
+    }
+  }
   function cellsOf(b, fn) {
     const i0 = Math.max(0, Math.floor((b.x0 - x0) / cell)), i1 = Math.min(nx - 1, Math.floor((b.x1 - x0) / cell));
     const k0 = Math.max(0, Math.floor((b.z0 - z0) / cell)), k1 = Math.min(nz - 1, Math.floor((b.z1 - z0) / cell));
@@ -63,8 +80,17 @@ export function createVesselPlan({ x0 = -40, x1 = 40, z0 = -200, z1 = 200, cell 
     const t = f.along === 'x' ? (x - f.x0) / (f.x1 - f.x0) : (z - f.z0) / (f.z1 - f.z0);
     return f.y + (f.y1 - f.y) * t;
   };
-  // the highest floor at (x, z) that is not above ly + a step (ly = Infinity: the very top one)
+  // the highest floor at (x, z) that is not above ly + a step (ly = Infinity: the very top one). Where there is
+  // none under the very point (a doorway through a wall's thickness, a seam between two floors) the feet still
+  // stand on a floor up to 0.4 m away: a person is half a metre wide.
   function floorAt(x, z, ly = Infinity) {
+    const y = floorAt0(x, z, ly);
+    if (y > ly - 0.5) return y;
+    let best = y;
+    for (let k = 0; k < 4; k++) { const v = floorAt0(x + (k === 0 ? 0.4 : k === 1 ? -0.4 : 0), z + (k === 2 ? 0.4 : k === 3 ? -0.4 : 0), ly); if (v > best) best = v; }
+    return best;
+  }
+  function floorAt0(x, z, ly) {
     const c = cellAt(x, z);
     if (c < 0) return -Infinity;
     let best = -Infinity;
@@ -116,5 +142,5 @@ export function createVesselPlan({ x0 = -40, x1 = 40, z0 = -200, z1 = 200, cell 
     if (f && f.ceil !== Infinity && y > f.ceil - 0.25) return true;
     return false;
   }
-  return { floors, walls, floor, wall, room, finish, floorAt, floorRec, resolve, camBlocked, fy };
+  return { floors, walls, floor, wall, room, cut, finish, floorAt, floorRec, resolve, camBlocked, fy };
 }

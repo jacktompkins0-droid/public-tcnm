@@ -303,3 +303,9 @@ export function presentTicket() {
   toast(`🎫 ${k.no} to ${k.to}, gate ${k.gate}.`, 5000);
   return true;
 }
+
+// another file's app (same shape as EXTRA's entries): call any time, before or after initPhone
+export function registerPhoneApp(x) {
+  if (!x || EXTRA.has(x.id)) return;
+  EXTRA.set(x.id, x); APPS.push(x);
+}

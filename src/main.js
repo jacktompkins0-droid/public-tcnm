@@ -181,7 +181,8 @@ import { buildCotaEscort } from './cotaescort.js';
 import { buildCotaDropoff } from './cotadropoff.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
-import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR, alaskaTimetable } from './alaska-boot.js';
+import { startAlaskaRegion, tickAlaskaRegion, alaskaTeleportItems, alaskaTeleport, alaskaLocation, shouldBlockNonARR, alaskaTimetable, loadAlaskaRegion } from './alaska-boot.js';
+import { createIconCruise } from './iconcruise.js';
 import { buildFanZone } from './fanzone.js';
 import { TEAMS as COTA_TEAMS } from './cotarace.js';
 import { buildBulletLounge } from './bulletlounge.js';
@@ -1557,7 +1558,7 @@ spyFx.setTargets([
   { name: 'Six Flags', x: 650, z: 480, kind: 'place' },
   { name: 'Hadley Ella Victory Park', x: 500, z: 880, kind: 'place' },
   { name: 'Cape Texas Spaceport', x: 650, z: 1820, kind: 'place' },
-  { name: 'TCNM Aircraft Carrier', x: 3380, z: 2120, kind: 'place' },
+  { name: 'TCNM Aircraft Carrier', x: 3720, z: 2750, kind: 'place' },
   { name: 'Event Fairgrounds', x: 1780, z: -220, kind: 'place' },
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
 ]);
@@ -6739,6 +6740,8 @@ updateDepartureBoards(0);   // seed the boards before the first frame paints
 // --- player --------------------------------------------------------------------
 const player = new Player();
 const alaskaFx = startAlaskaRegion({ scene, trains, player, toast, nightness: () => weatherFx.state.nightness });      // remembers the game; Alaska itself is built on the first visit
+// Icon of the Seas: Galveston ⇄ Seward on a timetable, with its terminal, the Seward pier and the Gulf's oil rigs (iconcruise.js)
+const cruiseFx = createIconCruise({ scene, player, toast: (m, ms) => toast(m, ms), applePay: () => applePayFx, clock: () => weatherFx.state.clockT, loadAlaska: () => loadAlaskaRegion(), warm: (x, z) => warmTerrain(x, z) });
 player.spawn(stations[0].x, stations[0].z);
 scene.add(player.group);
 
@@ -9630,6 +9633,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
     { name: 'Montana', state: 'MT · Billings' },
     ...alaskaTeleportItems(),
+    ...cruiseFx.teleports,
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
     { name: 'Las Vegas', state: 'NV · Neon Limited' },
     { name: 'San Francisco', state: 'CA' },
@@ -9922,7 +9926,8 @@ const teleportPick = (name) => {
     toast('🏔 Wyoming. Climb Devils Tower. The geyser blows every few seconds. A steam train loops the state.', 7500);
     return;
   }
-  if (alaskaTeleport(name)) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
+  if (alaskaTeleport(name)) { hideTeleportMenu(); return; }
+  if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
     hideTeleportMenu();
     warmTerrain(7608, 4124);
@@ -10273,6 +10278,7 @@ function scanInteractions() {
   }
   // 🗄️ a display room: the unpack stand, or the thing on the shelf in front of you
   { const da = displayFx.action(_pw.x, _pw.y, _pw.z); if (da && da.d < bestD) { bestD = da.d; nearestAction = { label: da.label, go: da.go }; } }
+  { const ca = cruiseFx.action(_pw.x, _pw.y, _pw.z); if (ca && ca.d < bestD) { bestD = ca.d; nearestAction = { label: ca.label, go: ca.go }; } }
   { const ga = gingerFx.action(_pw.x, _pw.y, _pw.z); if (ga && ga.d < bestD) { bestD = ga.d; nearestAction = { label: ga.label, go: ga.go }; } }
   // 🚇 the Jack Line: ride the private subway between the mansion and Jack's airfield
   if (jackSubwayFx && !jackSubwayFx.moving) {
@@ -11118,6 +11124,7 @@ Train.onDerail = (train) => { toast('💥 Off the rails! That curve was taken fa
 function carryOnTrain() {
   const car = player.onTrainCar;
   if (!car) { player._carRef = null; player._carPose = null; return; }
+  if (car.isVessel) { cruiseFx.carry(player); return; }          // the cruise ship turns about its middle (iconcruise.js)
   const g = car.group;
   const cx = g.position.x, cz = g.position.z, cy = g.position.y, cyaw = g.rotation.y;
   const pose = (player._carRef === car) ? player._carPose : null;
@@ -11889,6 +11896,7 @@ function frame() {
   }
   // passenger ships are solid decks you can walk on (same carry system as trains)
   shipsFx.registerDecks();
+  cruiseFx.update(realDt, camera.position);
   if (mode === 'walk') carryOnTrain();
   BB('bump');
   // no ghosting through the train ahead: touch a STANDING CUT of cars and you
@@ -12734,6 +12742,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
+  cruiseFx,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx,
