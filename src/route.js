@@ -784,6 +784,10 @@ export const FIELD_LEVELS = [
   // LEGOLAND Houston (legoland.js): the park between Union Station's line and downtown, level at 2.8 m; the land rose
   // to 7 m toward the shore across its southern half
   { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
+  // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
+  { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
+  // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
+  { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [
@@ -1099,6 +1103,8 @@ export const FLAT_PADS = [
   { x: -5143, z: -1524, r: 17, y: 49.6 }, // durango: the track cars' turntable
   { x: -6500, z: -1988, r: 78, y: 90 },   // Jack's Mansion: the level top above Jack's Station
   { x: -6500, z: -1968, r: 26, y: 88.6 }, // …and the hollow its swimming pool sits in (hidden under the terrace)
+  { x: -6300, z: -2025, r: 85, y: 93.5 }, // Jack's Collection Mansion and its F1 Hall (collectionmansion.js), east of the house
+  { x: -6288.4, z: -2161.1, r: 16, y: 56.2 }, // …and the foot of its car lift, cut into the canyon wall beside Jack's road (f1lift.js)
   { x: -6200, z: -1700, r: 170, y: 96 },  // Jack's airfield: runway and apron (north of the railway that runs past at z -1830)
   { x: -6200, z: -1600, r: 140, y: 96 },  // …its hangar end, cut into the mountain's foot
   { x: -6305, z: -1700, r: 95, y: 96 },   // …and both runway ends
@@ -1306,6 +1312,16 @@ export const ROADS = [
     id: 'austin-6th', closed: true, speed: 9, city: true,
     points: [[1520, 500], [2120, 500], [2120, 612], [1520, 612]],
   },
+  // (Dec 2026) the three streets that used to stop short of the tracks on both sides now cross them too, at gated
+  // crossings like the others: the streets at z 440 and 560 on one circuit, z 664 on another
+  {
+    id: 'austin-440-560', closed: true, speed: 9, city: true,
+    points: [[1520, 440], [2120, 440], [2120, 560], [1520, 560]],
+  },
+  {
+    id: 'austin-664', closed: true, speed: 9, city: true,
+    points: [[1520, 664], [2120, 664], [2120, 612], [1520, 612]],
+  },
   {
     id: 'austin-congress', closed: true, speed: 9, city: true,
     points: [[1836, 440], [1836, 720], [1740, 720], [1740, 440]],
@@ -1350,7 +1366,7 @@ ROADS.push({
 export const AUSTIN_GRID = {
   avenues: [1520, 1680, 1740, 1836, 1916, 1994, 2120],
   streets: [340, 440, 500, 560, 612, 664, 720],
-  cross: [340, 500, 612, 720],
+  cross: [340, 440, 500, 560, 612, 664, 720],   // every street crosses the tracks (440, 560, 664 since Dec 2026; they used to stop short)
   rail: [[1610.5, 1637.5], [2054.5, 2069.5]],
   roadHalf: 4, walk: 3,            // roadway half-width, sidewalk width
   westExits: [612, 664],           // where the highway meets West Avenue (in, and back out)

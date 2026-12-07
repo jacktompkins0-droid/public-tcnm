@@ -2882,6 +2882,302 @@ Michael: "please make there be more display shelfs as well as more thing to buy"
   too); TEXAS DIECAST adds Tesla Cybertruck, Cybercab and Model Y, a school bus, a Dallas police car, a Union Pacific Big
   Boy and an American Airlines 787; WILD ANIMALS adds deer, wolf, mountain goat and camel. No clothing (another thread).
 
+## COTA support racing: F3, F2, GT3 and Le Mans (5 Dec 2026, branch claude/project-thread-cqf2ip)
+
+Michael: "make there be a gt3 paddock and a lemans paddock ... lemans at night ... also have f2 and f3". He chose the Le
+Mans flag at 7:50 AM Sunday with all cars in by 8:20 (F1 times unchanged), and a GT3 night race on Sunday night.
+
+- **Where**: a second pit lane, garages and paddock OUTSIDE the back straight (s 4200..5240 along the lap, lat 0..-300;
+  `cotalayout.SUPPORT`, `cotaseries.SUPPORT_PIT_BASE`, `SUPPORT_BAYS`). Garages by series F3, F2, GT3, Le Mans; transporters,
+  GT3 tents per make, Le Mans hospitality units, LMP2 marquee, arches, a big screen. Footbridge at s 5050 widened.
+  Teleport: "COTA GT3 & Le Mans Paddock". Keep other builds out of that area.
+- **Cars**: roadcar.js types `gt3` and `lmp2` (plus existing `hypercar`); f1car.js eras `f2`/`f3` and a `lod` option.
+  Each support car has a full model (within 75 m) and a lod model.
+- **Racing**: cotarace.js generalised (classes with speed factor k, entries, left-side pit lanes, timed races, endurance
+  stops, inAtFinish). New cotaseries.js (entries), cotasupport.js (buildings, cars, makeSupportRaces), timetable
+  `SUPPORT_SCHEDULE` in cotaweekend.js: something every day and Le Mans practice/hyperpole Friday night, Le Mans race
+  Saturday ~7:15 PM to the flag ~7:40-7:50 AM Sunday. Support sessions only start when the F1 cars are all in.
+  Fri -> Sat -> Sun -> Fri already cycles (days % 3), so every game day has racing.
+- **Fix**: the COTA hills used the old (pre-move) points, so most of the track floated up to 26 m in the air. world.js now
+  shapes the hills from `cotalayout.lapNear` and applies them again at the end of heightRaw.
+- Tested: node dev/test-cotarace.mjs, test-cotaweekend.mjs, new test-cotasupport.mjs (3 game days) all pass; overlap
+  check 0, no page errors; in-game pictures of the paddock and a parked F3 car.
+- Not done / known: Le Mans flag falls ~7:40-7:50; at 8:20 up to ~4 cars still on the garage path are put away by hand.
+  Only the F3 car was looked at close up in game; GT3/hypercar/LMP2 models were built but not pictured in game.
+
+
+### Secret Agent job: Gadget Lab, five levels, gadgets, the Glitch Gang (5 Dec 2026)
+
+The owner asked for a secret agent job: pick a level, go and get devices, fight bad guys, in the spirit of spy films
+(but the game's own agency, villains and gadgets, and family-friendly: sleepy darts and arrests, nobody is hurt).
+Michael chose five levels and to build it on Shadow Key, the existing spy island. Finishing missions earns special trains.
+
+- **Built:**
+  - `src/agentlevels.js` (pure rules, no three.js): `LEVELS` (5), `GADGETS` (Stun Watch, Smoke Pen, Chameleon Jacket,
+    Jet Sneakers, EMP Coin), `AGENT_TRAINS`, `planLevel` (seeded layout of devices, patrol loops, cameras, laser rings),
+    `sees` (vision cone), `pickStunTarget` (camera looks along -sin/-cos yaw), `levelPay` (stars: finish, clean sweep,
+    never caught), `unlockedLevels`. Node test: `node dev/test-agentjob.mjs` (11 checks).
+  - `src/agentjob.js`: the **Gadget Lab** on Shadow Key (open-fronted `buildShed` hall, 22 x 12 m, at spy-island
+    centre x+1, z-40, facing the HQ bunker; walls by `addRoomWalls`, floor walkable), a **mission board** (drawn screen,
+    E opens the pick menu: 5 levels, then Agency drop / brief / quit), five **pedestals** with the gadgets under glass.
+    A level: take its new gadget from the glowing pedestal (E), use the board's 🚁 Agency drop (or travel), find the
+    glowing devices (E), dodge or stun the bad guys (C = Stun Watch dart, J = gadget, Shift+J = switch gadget).
+    Bad guys are real `Player` bodies (walls, ground, walk cycle) dressed by `LOOKS`; green → red vision cones; they
+    patrol, half-see you and stop to look, chase (share of a sprint by level), search, and when they catch you march
+    you back to the site's entry (3 catches = mission off). Stunned ones lie down with 💤, then 🚓 ARRESTED and are
+    taken away. Cameras sweep (seen ~1 s = alarm: the gang chases you); level 5 has three blinking laser rings round the
+    vault (tripping one = alarm), opened by the EMP Coin or by putting Count Glitch to sleep. Level 4's boss Fast Freddie
+    Fuse runs from you and tires; Count Glitch needs 3 darts.
+  - Sites (open flat ground, checked against blockers and rails): 1 Shadow Key training yard (3674, 2130); 2 the
+    field between the river and the Austin Passenger Yard (1800, 858); 3 the lawn north of Galveston Island
+    International (3022, 2560); 4 the far west lot at COTA, cotalayout a -680 n -150 (1510, -3124); 5 the Glitch Gang
+    hideout in the Mesa Wells desert (-343, 17). Site props (crates, cameras, lasers, containers) exist only while
+    their level runs; level 5's two containers add blockers then (they stay in the list after the level; harmless).
+  - Special trains in `ROSTER` (locked until earned): `agent_shadowrunner` Shadow Runner (level 2, black/cyan F-unit +
+    3 coaches), `agent_midnight` Midnight Express (level 4, black/gold high-speed set), `agent_shadowkey` Shadow Key
+    Special (level 5, silver A-A F-units + 3 coaches). Level 1 also gives the Official Spy Badge if you lack it.
+  - Small changes elsewhere: `player.speedMul` (Jet Sneakers), `setJob({ html })` banner in `hud.js`, keys C and J in
+    the loading-screen key manual, `tcnm_agent` kept out of multiplayer saves, Gadget Lab always on the G list, a
+    Shadow Key op cannot start during an agent level (and the other way round), spyhq.js palms skip the lab's ground,
+    and the island's walkable moved from +0.4 to +0.75 (the grass top: everyone's feet sank 35 cm into it before).
+  - Hooks: `TCNM.agentJob` (`status()` for a phone list, `start(n, { travel })` (the phone's Missions app: takes you to the pedestal or the site), `abort()`, `mission`, `save`, `grab(i)`, `sleepAll()`,
+    `reset()`); window event `tcnm:agent` { level, stars, coins, train } when a level is finished.
+- **Tested** (headless, dev/peek.mjs scripts): level 1 played through with real keys: board prompt, menu pick,
+  pedestal E, agency drop, bad guys patrol, a C dart puts one to sleep and it is arrested 2 s later, standing in front
+  of one gets you caught and put back at the entry, devices grabbed → +150 coins and the save. Levels 2-5: gadget
+  pedestal, drop, J gadget (smoke used, sneakers speed 1.75, EMP), every bad guy's feet on the ground, cameras and
+  lasers built, level 5 vault prompt, bosses arrested, all five finished, the three trains unlocked and built
+  (51k, 53k, 70k triangles). Pictures of the lab, the board, a bad guy, each site from above and the trains.
+  No page errors. `node dev/test-agentjob.mjs` passes. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports).
+- **Not tested:** a real person playing it with mouse and keyboard (the chase difficulty is a guess); touch controls
+  (C and J have no on-screen buttons yet); night; multiplayer; frame rate on a real graphics card with 8 bad guys.
+- **Known:** the Gadget Lab is dim inside (no lamp, to avoid an extra light in every shader; it has emissive ceiling
+  panels); bad guys walk through the crates (only level 5's containers are solid); there is no getaway car or chase
+  in a vehicle yet; the phone missions list is another thread's (it was told about `status()` and `tcnm:agent`).
+
+## Bug bot and a bug hunt over main (5 Dec 2026, branch claude/project-thread-63yt3x)
+
+Michael: "make a bot to check for bugs in the current code". Closed out early on his word ("no new features"), so only
+safe fixes went in.
+
+- **The bot:** `node dev/bugbot.mjs` (add `--overlap` for the overlap check, `--quick` for no browser, `--only <place>`).
+  It writes `dev/bugbot/report.md` and exits 1 on a bug. Checks: every `src` file parses; every import names a real file
+  and a real export (catches half-merged PRs); no name declared twice in a file; the owner's rules (snakes, seeded
+  random); saves read but never written or the other way; keys and element ids used by more than one file; every node
+  test in `dev/test-*.mjs`; then the game in headless Chrome (`dev/bugbot/smoke.js` through `dev/peek.mjs`): every
+  place in the G teleport menu (110), every phone app, the walking keys, buying a shop item, saves parse, all 313 roster
+  trains build, a game minute of frames, with any page error or console.error counted as a bug.
+- **Found on main (b01af9b) and fixed:** the How to play pages opened on every load, though "Start" saves
+  `tcnm_howto` (nothing read it back). Now they open on the first visit only; the How to play button still opens them.
+  A comment that called a street light "cobra-head" now says "curved-arm" (no snakes rule).
+- **Found, all fine:** all 10 node tests pass; every import resolves; no page errors at any of the 110 places; every
+  train builds.
+- **Found, not changed:** the station "Rattlesnake Flats" keeps its name (Michael decided; the bot allows it). 135 `Math.random()` calls remain in older files
+  (wildlife, nightlife, weather, fireworks, smoke, spy missions, mini-games, main.js flights and snack machines); they
+  are effects and game luck, not layout, so the world still loads the same; the bot lists them as warnings.
+  `src/multiplayer.js` must keep its real random (room codes, player ids). Keys E, W, S, X and others are read in several
+  files; each is guarded by its own mode, listed as warnings.
+- **Memory, found on the newest main (with PRs #78 to #85):** visiting every teleport place one after another in one
+  session, the headless page grew from 2.5 GB of JS heap at the start to about 3.4 GB and the tab was killed for memory
+  (5.5 GB) at the Walmart in Houston. The Walmart on its own is fine (heap 2.5 to 3.0 GB). So places that were built stay
+  in memory after you leave; nothing was changed here (speed and memory work belongs to the speed thread, which had
+  closed). The bot now notices a crashed page (Inspector.targetCrashed in dev/perf/cdp.mjs) instead of hanging, and logs
+  the JS heap at every step.
+- **Not tested:** multiplayer rooms with two players, touch controls, a real graphics card.
+### Working model railways and model airports at the four mainland airports (5 Dec 2026)
+
+Asked for: the train and aeroplane shops at Austin, San Antonio, Telluride and Aspen had no layouts (only Galveston's
+Concourse B had them, PR 36). Give each airport its own working layout, each a bit different, and make what those shops
+sell show up properly on the shelves at home.
+
+- **Where:** the airside store wall at those four terminals is full (see the Le Mans store note), so the layouts went into
+  the landside MODEL RAILROAD SHOP room every terminal already had (terminal frame x SX+10..SX+34, z 176..198). Its old
+  N-scale table (boxes and flat bars) is gone at those four (kept at Galveston's Terminal A). The room is now
+  "MODEL TRAINS & PLANES": the railway table against the x0 wall, the airport table against the x1 wall (both
+  x 5.55 m by 15.3 m, z 177.3..192.6), a 12.6 m walk between, the 1/8 steam engines still along the back.
+- **Code:** `src/modelhall.js` (`buildModelHall(hubId, room, host)`, passed into `buildTerminal` as `o.modelHall` from
+  bigairports.js). A generic table builder (works facing either way), `railLayout(theme)` and `airLayout(theme)`, and the
+  eight themes. `storeextras.js` now exports its path, strip, texture and bake helpers and a `trainMake` hook (main.js
+  hands it the ROSTER), so **the trains on each layout are the real trains that airport's train shop sells**, at 1:48.
+  - Austin: Colorado River across the table under two through-truss bridges, the Capitol and downtown towers, a twisting
+    little circuit with the red tower, a grandstand and three F1 cars racing. Daylight + Tesla Car Train. Airport:
+    the river and skyline behind it, a hot-air balloon drifting, Capitol Air and Jack Air flying.
+  - San Antonio: brush country, a red flat-topped mesa with the tunnel, the Alamo front (real outline, at about 1:48),
+    the River Walk with three tour boats going round, umbrellas and cypresses, a windmill turning, longhorns. Desert
+    Runner + H-E-B Grocery Express. Airport: desert, mesas, a cargo apron with a freighter, the tall tower with its pod.
+  - Telluride: narrow gauge (On3 rails). The outer line climbs 20 cm onto a long curved timber trestle over a creek
+    at one end; a snowy peak with two tunnels at the other; Bridal Veil-style falls (moving water) down a rock bluff
+    with a power house on top; a mine headframe; a colourful Victorian town. Durango & Silverton + Galloping Goose.
+    Airport: the runway on top of a mesa 30 cm up with cliffs all round, a valley town and river below, mountains
+    behind; a turboprop and a regional jet take off over the edge.
+  - Aspen: deep snow, a gondola with ten cabins running up the mountain over three towers, two skiers coming down,
+    seven skaters on the pond, chalets, a church, a Christmas tree, snowmen. Aspen Ski Express + Glacier Express.
+    Airport: snowbanks, an FBO apron of private jets, two snowplows driving the road, mountains at both ends.
+  - E at the front of each table says what is running and which shop past security sells it.
+- **Home shelves:** `src/collectmodels.js`. A bought train (any `shop_trains_*` item, so Galveston's too) now stands on
+  a display shelf, and in the X look-at view, as the real train (engine and two cars) at HO 1:87 on a walnut plinth with
+  track; a model jet (any `look: 'plane'` item) is the real airliner at 1:200 in its airline's colours on a desk stand
+  (type chosen by airline name, the same type the layouts park). Store shelves and the item in your hand are unchanged.
+- **Tested (headless, swiftshader):** all four terminals build with no page errors; pictures of all eight layouts
+  (several angles each) and fixes from them (rivers were hidden under their banks; the waterfall cliff was a grey
+  block); trains, jets, balloon, boats, windmill, gondola, skaters, skiers, plows, race cars all move. Walked
+  (`AT.walkTo`, real collision) from the check-in hall into the room at Austin and Telluride to both tables and pressed
+  E on each. Home: 32 trains and jets from the four shops unpacked onto Jack's Collection shelves, all 32 placed,
+  pictured (unpack took 0.75 s to build the 32 models). `node dev/overlap-check.mjs`: 0 solids, 0 rails, 0 roads,
+  0 page errors.
+- **Cost:** a railway table is 170,000 to 225,000 triangles (most of it the real trains), an airport 42,000 to 71,000;
+  updating both is under 0.03 ms a frame. The layouts are drawn and moved only within 45 m of the room.
+- **Not tested / known:** frame rate on a real graphics card in the room; pictures at night; the X look-at view of a
+  train was not opened in a test (it uses the same model as the shelf); each X look-at of a train builds a fresh model and
+  does not free its geometry afterwards (small leak per look). The weather's falling snow shows inside the room
+  (as it did before). Galveston's Terminal A room still has the old N-scale table. The trains are full detail (not lod).
+## Walmart Houston, Target Austin, die-casts, monster truck stand, gingerbread kits (5 Dec 2026)
+
+- **Asked (Michael, from Jack):** a Walmart with lots of things in Houston and a Target in Austin; ship and GT3
+  die-casts at both and online; monster truck die-casts at the monster truck show and Walmart; gingerbread house
+  and train kits at Target that you build at home, E for each step, then pick 1 of 6 decorations.
+- **src/bigbox.js:** one shared big-box builder (`buildBigBoxStores`). Walmart Supercenter at x 2594..2642,
+  z 1277..1335 (front east, car park to x 2694); Target at x 1800..1842, z 196..268 (front west, car park from
+  x 1748), each on its own levelled lot (route.js FIELD_LEVELS 'walmart', 'target'). Car park with bays, lamps,
+  cart corrals and parked cars; glass vestibules; numbered aisles with department banners; coolers; a bikes and
+  TVs platform; checkout lanes (Walmart 7, Target 12) that pay with Apple Pay; customer service; Starbucks at
+  Target. Products are baked into one mesh per material and filled only within 260 m (shown within 190 m).
+  Hook `TCNM.bigBoxFx` (byId.walmart/target: facings(), lanes; near(x, z); checkClear()).
+- **src/bigboxgoods.js:** what they sell, through `extendShop` (stores 'walmart_houston', 'target_austin'): about
+  670 facings each of real-brand groceries, snacks, toys, LEGO, electronics, sports, clothes, home and school,
+  Target's Holiday aisle; 18 ship die-casts, 14 GT3 die-casts, 11 monster trucks (1:24, and 1:64 for the Monster
+  Jam ones). One 4096 label atlas for all the boxes. `ONLINE_DIECASTS` goes into the Four Seasons Orders app
+  (fourseasons.js `addOnlineItems`), charged as Walmart.com or Target.com and delivered to the mail room.
+- **src/monsterstand.js:** Monster Truck Merch stand just outside the arena's ring railway (x 2930..2942,
+  z 1170..1178, open to the north): the 11 trucks, tees, a cap, foam finger, ear defenders.
+- **src/gingerbread.js:** Target's Gingerbread House Kit and Train Kit. At any home with display shelves, E starts
+  the build (the kit is used up), E for each of 8 steps, then 1-6 picks Candy Canes, Gumdrops, Snowy Icing,
+  Peppermints, Rainbow Sprinkles or Fairy Lights. The finished house or train (`ginger_<kind>_<deco>`) goes to the
+  backpack and onto the shelves like anything else. Progress saved in localStorage `tcnm_ginger`; Esc stops and
+  keeps your place. Hook `TCNM.gingerFx`.
+- **Tested headless:** bought the house kit at Target with E, paid at a lane with Apple Pay, built it at Jack's
+  Collection, picked Snowy Icing, unpacked it onto the shelves; ordered a Porsche 911 GT3 R 1:18 online (in the
+  Orders list). Pictures of both stores and the stand. `node dev/overlap-check.mjs`: 0 solids, rails, roads,
+  airports, page errors.
+- **Not tested:** frame rate on a real graphics card inside the stores; the 1:64 trucks' look up close; walking
+  the full car park by hand.
+
+## Jack's Collection Mansion: rooms for everything you buy, and an F1 Hall with a car lift (5 Dec 2026)
+
+Michael: "also make a mansion just for the stuff i buy and storing it, it can be by durango mansion", and for the
+life-size F1 cars "both have room now" (the F1 garage by Jack's Mansion keeps its six bays and the new mansion gets more).
+
+- **Where:** `src/collectionmansion.js`, on the level top 200 m east of Jack's Mansion, inside its 470 m keep-out, on its
+  own pad (route.js FLAT_PADS: -6300, -2025, r 85, y 93.5). Building x -6332..-6268, z -2047..-2003, floor 93.85. Modern,
+  in Jack's red, white and light blue; a path from Jack's Mansion's front lawn. Teleport menu: "🗄️ Jack's Collection Mansion".
+- **Inside** (each a display room, `displayroom.js`): Lobby with a sorting stand, Picture Gallery (364 m of wall space in
+  three rows, the lobby walls too), Trophy Room (301 m of shelf), Toy & Book Room (243 m), Wardrobe (249 m), Garage Hall
+  (830 m, deep train shelves along the back, four long islands), Storage Vault (392 m of steel racks, with its own stand
+  that puts everything in storage).
+- **Sorting stand** (new in displayroom.js: `addSorter({ id, name, kiosk, rules, fallback })`, `unpackSorted`; rooms may
+  now have no stand of their own): E empties the backpack and the item bar and sends each thing to its room by the
+  item's look (posters/paintings → gallery, cars/trains/planes/Lego kits → garage, helmets/trophies/racing parts →
+  trophy room, clothes → wardrobe, food and drink → storage, the rest → toy room). A full room's overflow goes to storage,
+  then the toy room; what fits nowhere stays in the backpack. The existing per-room `unpack` is unchanged (refactored `fly`).
+- **F1 Hall + car lift** (`src/f1lift.js`): a fifth delivery home, `vault` in `f1collection.js` HOMES ("Jack's Collection
+  Mansion, F1 Hall", 8 bays, `buildDisplayGarage` north of the mansion at -6300, -2062, doors north). The flatbed uses the
+  Durango dock and Jack's road, stops 35 m short of a glass lift tower at the foot of the canyon wall (-6289, -2165; a small
+  FLAT_PADS notch r 16 cuts the wall level behind it), backs up and rolls the car onto the platform. The platform rises
+  39 m, turns the car round, and a robot dolly carries it over a 38 m bridge and along the drive to its bay, nose out.
+  The bridge deck is walkable with railings; the tower is solid.
+- **Tested (headless, dev/peek.mjs):** no page errors; 72 things of 18 looks given and sorted with one E: all 72 placed,
+  each in the right room. An SF-26 ordered to `vault`: train, Jack's road, back-up, roll-off, lift up, turn, drive,
+  into bay 1 (all phases ran, about 75 s of game time after the roll-off). Pictures in project files `collection-mansion/`.
+  `node dev/test-f1collection.mjs` (updated for the fifth home) passes. `node dev/overlap-check.mjs` after merging main: 0 overlaps, 0 page errors.
+- **Not tested / known:** riding along in the flatbed to the lift by hand; walking every aisle with the real walker (aisles
+  behind the small islands in the Toy & Book Room are 1.1 m); the player cannot ride the car lift (it only carries cars);
+  the lobby ceiling reads dark olive in the low-quality render.
+### Mission board: missions, daily challenges and goals that pay coins and win special trains (5 Dec 2026)
+
+- **What:** `src/missions.js` (the board), `src/phonemissions.js` (🎯 Missions app on the phone, beside Maps and Trains),
+  `src/missiontrains.js` (7 special trains, in `ROSTER` as `MISSION_ROSTER`, locked until won). Saved in localStorage
+  `tcnm_missionboard` (added to the multiplayer `SOLO_KEYS`, so a shared game never reads or writes it).
+- **Missions (one at a time, from the phone):** 🚆 timetable run (get any train you drive or ride to a station 1 to 6 km
+  away before the clock; on time pays a bonus), 📦 delivery run (a dispatcher freight job from the nearest dispatcher,
+  +20 on delivery), 🏁 race day (top 3 in a kart race at COTA Karting or New Braunfels Speedway: 60 / 40 / 25),
+  🚕 taxi shift (a street car is brought to you; three passengers wave at the kerb ahead on the road you are on; fare by
+  distance, a tip for a quick drop), 📸 photo hunt (three places from the G list; E within 35 m takes the picture, with
+  a white flash), 🕶️ secret agent (a slot: `window.TCNM.agentJob` from the agent thread is read automatically, its
+  `start(level, { travel: true })`, `abort()` and its `tcnm:agent` event; or any job can call `TCNM.missions.registerAgent`).
+  A tall coloured light stands over the target and a banner under the job banner shows the arrow, distance and clock.
+- **Daily challenges:** three a day from 12 (picked by a seed made from the date, so the same all day), paid when done,
+  +50 for all three. **Goals:** eight running totals with three tiers each; one tier of seven of them wins a train
+  (On-Time Limited, Courier Freight, Checkered Flag Special, Yellow Cab Flyer, Shutterbug Steamer, Daily Star, Mission
+  Master). Everything is paid at once (no claim button) with a toast.
+- **Counted from:** `bumpMission('jobs'|'spy')` (now always told to the board, even with no festival on), a new
+  `tickMissionBoard(dt)` in `main.js` (train km while driving, station stops of the train you are with), the work-mode
+  pay, Cybercab fares, flights landing (both old flight paths), both kart venues' `onFinish` (`karting.js` now returns
+  `venue`), the COTA sims (`ctx.note`). Test hooks: `TCNM.missions` (`_test`), `TCNM.nearestAction`.
+- **Tested** (`node dev/test-missions.mjs`, headless, 19 checks, all pass): the app and its sections; the daily three
+  are stable; a timetable run with a real spawned train under your control pays on arrival (the target was moved to the
+  train to save driving 1.6 km); a delivery run hands out and pays a real freight job; race day 2nd place; a taxi shift
+  brings a real car and pays three fares (stops moved to the car, the arrival test is the real one); a photo hunt
+  picked 3 places and E at each took the picture (through the real key handler); goal tiers pay and unlock the Yellow
+  Cab Flyer; all 7 special trains build; the agent slot with a stand-in `agentJob` and with `registerAgent`; no page
+  errors. Pictures looked at: the app, all 7 trains (side by side in a plain scene), the beacon from a car, the waving
+  passenger. `node dev/overlap-check.mjs`: clean (0 solids, rails, roads, airports; nothing solid was added).
+- **After merging main (with the real Secret Agent job):** the test reads its 5 levels (Training Day … The Glitch Vault) on the phone; 19 of 19 pass; overlap check clean.
+- **Not tested:** driving a whole timetable run or taxi fare by hand; the taxi shift outside Austin's roads (it uses the
+  nearest road table, any road); how the passenger looks at the real kerb at night; the agent levels with the agent
+  thread's real code (only a stand-in with the same hooks); a phone screen narrower than 440 px.
+- **Known:** the passenger is a full rig (one more set of draw calls while waiting); a summoned car can appear on grass
+  beside the road (cars.js `spawnCarNear`, unchanged). A timetable run or taxi shift running when the game closes is
+  dropped on the next load (they depend on where the train or car was); races, photo hunts and deliveries carry over.
+
+### More gates, Austin crossings (5 Dec 2026, evening)
+
+- **Ten gates at the four mainland airports** (Austin, San Antonio, Telluride, Aspen; was six, 96 m apart):
+  `gatePlan` in `bigairports.js` now gives eight narrow gates 48 m apart (z -168..168, spans up to 45 m, the same
+  places as Galveston's Terminal A, so everything inside the terminal was already clear of them) and a wide gate at
+  each end (z ±240, where gates 1 and 6 were). Numbered 1 to 10 from the south; the wide two are last in the list so
+  small jets fill the others first. 16 more gates in all (60 with Galveston's 20). Lead-in lines follow the plan.
+  Twenty airliners now start in the air (was fourteen) so the swaps keep coming.
+- **gateops.js:** with gates 48 m apart the lane crossings overlap, and the first test jammed (a departure held two
+  crossings and wanted a third an arrival held, and the other way round). A crossing is now taken together with every
+  crossing the aeroplane will be in at the same time, all or none. The "next one passes in front of our nose" pushback
+  (`yFirst`) is off where gates are under 60 m apart (`A.tight`), since the nose would stand in the next gate's crossing.
+- **Austin:** the three streets that stopped short of the tracks (z 440, 560, 664) now cross both lines: `AUSTIN_GRID.cross`
+  has every street, and two new traffic circuits (`austin-440-560`, `austin-664` in `route.js`) carry cars over them, so
+  roads.js finds six new gated crossings and crossings.js builds them (30 crossings in the game, was 24). The taxi map
+  follows `cross` by itself.
+- **Baggage:** was already at all five airports (PR 50). It works the new gates by itself (it reads `plan.gates`).
+- **Tested** (headless): 20 minutes of day traffic: 59 departures, 55 arrivals, the longest any gate stood empty 59 s
+  (most 53 to 58 s), no overlaps closer than 1 m, nothing stuck, nothing under the ground. 20 minutes standing at Austin
+  and at San Antonio: bag and fuel jobs at the new gates (6, 7, 8, 9). Pictures of three of the new crossings from the
+  street (they match the old ones). `node dev/overlap-check.mjs` after merging main.
+- **Not tested:** night traffic with ten gates; pictures of the fuller aprons from above; the jet bridges and gate
+  lounges at the new gates walked by hand; a ticket trip to one of the new gates; frame rate with the 6 extra airliners.
+- **Known:** at Austin a yellow ring and a diamond sign by the station sit right beside the new z 440 crossing (they were
+  there before, beside the dead end). The gate next to the baggage hall (gate 10) still gets no tug (its lane would run
+  through the hall's mouth), and Galveston's Concourse B still has no ground crew.
+### Speed pass (5 Dec 2026, evening)
+
+Measured headless (software graphics, so compare places, do not read as frame rates) by teleporting to each big area
+and timing 30–40 frames, split by the frame's own breadcrumbs. New dev hook: set `window.__tcnmProf = {}` and each
+part of the frame (the `BB('…')` names in `main.js`, now also `clouds`, `terrain`, `lod`, `groundfx`, `xmas`, `cull`)
+adds its milliseconds there.
+
+- **Found:** the first ~40 frames after starting, and 10 frames on reaching Houston, each drew one picture
+  (`pumpPictures` posters, LEGOLAND box art from 700 m, airport ads): a whole model built, rendered and read back
+  every frame, 1.3–1.5 s a frame on the test machine, the "freezes" on arriving. Airport lower levels
+  (`lowerlevel.js`) were built when near and then drawn from anywhere: 270 draw calls of Galveston's hall seen from COTA.
+- **Fixed:** `storeplay.js` `pictureSlot()`: posters, box art and ads share one slot, one picture every 250 ms at most.
+  LEGO box art only within 250 m of the park. Lower levels hidden beyond 900 m.
+- **Not fixed, next steps:** ground streaming (`updateTerrainStream`) spends its 4–10 ms budget every frame while tiles
+  are queued; terminal detail groups, the airport and Jack subway tunnels and Houston city parts are still drawn from
+  3–5 km (radius > 55 m, so `cull.js` leaves them alone): a whole-group distance hide like `registerFarCar` would
+  cut COTA's ~2,600 drawn meshes a lot. `groundfx` costs ~9 ms a frame in New York. LEGO box-art models are not
+  disposed after their picture. Nothing tested on a real graphics card or by hand.
+- **Tested:** merged with main (multiplayer, music, teamwear), `node dev/overlap-check.mjs` 0 overlaps and 0 page errors;
+  headless loads of Four Seasons, Houston, Galveston, COTA and Telluride with no page errors. The re-measure cannot
+  show the picture fix on this machine (each frame takes over 250 ms here, so the slot is always free); on a real
+  computer it means at most four pictures a second instead of one every frame. Telluride still has one very long
+  first frame on arrival in software graphics (in the render, probably shader compiling): not looked into.
 ### Icon of the Seas: the ship model and walk-aboard system (5 Dec 2026, stopped part way)
 
 Michael asked for Royal Caribbean's Icon of the Seas sailing out of Galveston to the game's Alaska (15 minutes each way,

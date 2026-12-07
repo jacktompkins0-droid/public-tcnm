@@ -37,3 +37,42 @@ export function flatAt(x, z) {                                    // -> [weight 
   if (w <= 0) return null;
   return [w, trackY(Math.max(FLAT.a0, Math.min(FLAT.a1, a))) - 0.06];
 }
+
+// ---- the whole lap, as a line (no drawing): how far along it and how far off it a point is ----
+// (the track as drawn is a smooth TrackTable through PTS; this straight-segment line is within a metre or two of it)
+const PS = [0];
+for (let i = 1; i <= PTS.length; i++) { const a = PTS[i - 1], b = PTS[i % PTS.length]; PS.push(PS[i - 1] + Math.hypot(b[0] - a[0], b[2] - a[2])); }
+export const LAP = PS[PTS.length];
+const CELL = 100, GRID = new Map(), gkey = (cx, cz) => cx * 100003 + cz;
+for (let i = 0; i < PTS.length; i++) {                             // each cell lists the segments within 260 m of it
+  const a = PTS[i], b = PTS[(i + 1) % PTS.length], R = 260;
+  for (let cx = Math.floor((Math.min(a[0], b[0]) - R) / CELL); cx <= Math.floor((Math.max(a[0], b[0]) + R) / CELL); cx++)
+    for (let cz = Math.floor((Math.min(a[2], b[2]) - R) / CELL); cz <= Math.floor((Math.max(a[2], b[2]) + R) / CELL); cz++) {
+      const k = gkey(cx, cz); if (!GRID.has(k)) GRID.set(k, []); GRID.get(k).push(i);
+    }
+}
+// the nearest point of the lap to (x, z): { s, lat (+ the same side as n, into the circuit on the pit straight), d, y } or null past 260 m
+export function lapNear(x, z) {
+  const list = GRID.get(gkey(Math.floor(x / CELL), Math.floor(z / CELL)));
+  if (!list) return null;
+  let best = null;
+  for (const i of list) {
+    const a = PTS[i], b = PTS[(i + 1) % PTS.length], dx = b[0] - a[0], dz = b[2] - a[2], L2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[2]) * dz) / L2)), px = a[0] + dx * t, pz = a[2] + dz * t, d = Math.hypot(x - px, z - pz);
+    if (!best || d < best.d) { const l = Math.sqrt(L2); best = { d, s: PS[i] + l * t, lat: ((x - px) * dz - (z - pz) * dx) / l, y: a[1] + (b[1] - a[1]) * t }; }
+  }
+  return best && best.d < 260 ? best : null;
+}
+// the support paddock (cotasupport.js): GT3, Le Mans, F2 and F3 garages and their own pit lane, outside the back
+// straight (s along the lap, lat across it: negative is outside the circuit). The ground there is level across and
+// follows the straight's slope along it.
+export const SUPPORT = { s0: 4230, s1: 5980, lat0: -300, lat1: 0, feather: 50 };
+export function supportFlatAt(x, z) {
+  const q = lapNear(x, z);
+  if (!q) return null;
+  const F = SUPPORT, e = F.feather;
+  if (q.s < F.s0 - e || q.s > F.s1 + e || q.lat < F.lat0 - e || q.lat > F.lat1) return null;
+  const k = (v, lo, hi) => { const t = Math.min(v - lo, hi - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+  const w = Math.min(k(q.s, F.s0 - e, F.s1 + e), q.lat < F.lat0 ? k(q.lat, F.lat0 - e, F.lat0 + e) : 1);
+  return w > 0 ? [w, q.y - 0.06] : null;
+}

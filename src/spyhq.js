@@ -152,11 +152,12 @@ export function buildSpyHq(scene) {
     const a = rng() * Math.PI * 2;
     const r = 35 + rng() * 50;
     const tx = CX + Math.cos(a) * r, tz = CZ + Math.sin(a) * r;
+    if (tx > CX - 14 && tx < CX + 16 && tz > CZ - 52 && tz < CZ - 26) continue;   // the Gadget Lab stands here (agentjob.js)
     island.push({ geo: CYL(0.35, 5.5, 6), color: 0x6e5236, x: tx, y: baseY + 2.8, z: tz });
     island.push({ geo: CONE(2.4, 2.2, 7), color: 0x2e6b3a, x: tx, y: baseY + 6.2, z: tz });
   }
   group.add(staticMesh(island));
-  addWalkable(CX, CZ, 0, 70, 60, baseY + 0.4);
+  addWalkable(CX, CZ, 0, 70, 60, baseY + 0.75);   // the grass disc's top (at +0.4 everyone's feet sank into it)
   addWalkable(CX, CZ + 70, 0, 5, 16, baseY + 0.7); // dock
 
   // --- HQ bunker ---

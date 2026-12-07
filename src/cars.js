@@ -18,6 +18,7 @@ import { clamp } from './util.js';
 import { heightAt } from './world.js';
 import { wedgeGeo } from './shapes.js';
 import { buildRoadCar } from './gfx/roadcar.js';
+import { buildF1Car } from './gfx/f1car.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -127,20 +128,31 @@ const car = (type) => (color) => buildRoadCar({ type, color });
 const lum = (c) => (0.3 * (c >> 16 & 255) + 0.59 * (c >> 8 & 255) + 0.11 * (c & 255)) / 255;
 const buildSupercar = (color) => buildRoadCar({ type: 'super', color, accent: lum(color) > 0.55 ? 0x111214 : 0xf2efe6 });
 // how fast each kind goes: [top speed on the road m/s, acceleration m/s²]. Anything not listed is an ordinary car.
-const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10] };
+const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10], ferrari: [38, 26], f1: [38, 26] };
 
+function buildFerrariF1() {
+  // Life-size Ferrari SF-26 (or current) open-wheel car, wheels that spin
+  const g = buildF1Car({ team: 'Ferrari', number: 16, wheels: true, base: 0xdc0000, accent: 0xfff200, helmet: 0xf2e94e });
+  g.scale.setScalar(1); // already real size
+  return g;
+}
+function buildF1(team = 'Ferrari', num = 16, base = 0xdc0000, accent = 0xfff200) {
+  return buildF1Car({ team, number: num, wheels: true, base, accent });
+}
 const MODELS = {
   hero: buildHeroCar,
   super: buildSupercar,
-  tesla: car('electric'),        // the smooth electric fastback (the game's own design)
+  tesla: car('electric'),
   roadster: buildRoadster,
   police: car('police'),
   truck: car('truck'),
   bus: car('bus'),
   taxi: car('taxi'),
   pickup: car('pickup'),
-  cyber: car('angular'),         // the angular stainless pickup
+  cyber: car('angular'),
   sedan: car('sedan'),
+  ferrari: () => buildFerrariF1(),
+  f1: (color) => buildF1('Ferrari', 16, color || 0xdc0000, 0xfff200),
 };
 
 // Export builders so multiplayer can spawn matching ghost cars for friends.
@@ -155,6 +167,8 @@ const PARKED_SPEC = [
   // Scuderia / race row
   { anchor: [690, 565], model: 'hero', color: 0xd11f24, name: 'the #1 Racer' },
   { anchor: [1255, 575], model: 'super', color: 0xd0241c, name: 'a Rosso supercar' },
+  { anchor: [1280, 560], model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
+  { anchor: [1750, 500], model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
   { anchor: [1205, 558], model: 'super', color: 0xf2c41a, name: 'a Giallo supercar' },
   { anchor: [1150, 545], model: 'super', color: 0x1763c9, name: 'a Blu supercar' },
   { anchor: [-150, 567], model: 'super', color: 0x16161a, name: 'a Nero supercar' },
@@ -211,6 +225,7 @@ const PARKED_SPEC = [
 ];
 
 const SUMMON_MODELS = [
+  { model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
   { model: 'cyber', color: 0xc5ccd4, name: 'the Cybertruck' },
   { model: 'hero', color: 0xd11f24, name: 'the #1 Racer' },
   { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' },

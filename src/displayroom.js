@@ -89,6 +89,12 @@ export function kioskParts(parts, glow, k, colors = {}) {
 }
 
 export function addDisplayRoom(def) { if (manager) manager.addRoom(def); else PENDING.push(def); }
+// A sorting stand (Dec 2026, Jack's Collection Mansion): one stand for a house of several rooms. E there empties the
+// backpack and sends each thing to the first room whose rule takes it, in the order of `rules`; when that room is full
+// it tries the rooms in `fallback`, and what fits nowhere stays in the backpack. Rooms may then have no stand of their own
+// (leave out `kiosk`). def: { id, name, kiosk: { x, y, z }, rules: [{ room, accept(id, hangs) }], fallback: [room ids] }
+const PENDING_SORTERS = [];
+export function addSorter(def) { if (manager) manager.addSorter(def); else PENDING_SORTERS.push(def); }
 
 // ---------------------------------------------------------------- the manager (made once, in main.js)
 // api: { scene, camera, make(id) -> Object3D at real size, name(id), toast(text, ms),
@@ -239,12 +245,21 @@ export function createDisplayRooms(api) {
     if (!ids.length) { api.toast(`🎒 There is nothing in your backpack to put on show. Buy something in a shop, then come back! (${room.list.length} things on the shelves)`, 4500); return 0; }
     const start = room.list.length;
     room.list.push(...ids); layout(room);
-    let n = 0; const back = [];
+    const back = [];
     for (let i = room.list.length - 1; i >= start; i--) if (!room.place[i]) { back.push(room.list[i]); room.list.splice(i, 1); }
     for (const id of back) api.putBack(id);                                 // the shelves are full: those go back in the backpack
     layout(room);
+    const added = room.list.length - start;
+    fly(room, start, from);
+    keep(room);
+    if (added) api.toast(`✨ ${added} thing${added > 1 ? 's' : ''} out of your backpack and onto the shelves! ${room.list.length} on show in ${room.name}.${back.length ? ` The shelves are full: ${back.length} stayed in your backpack.` : ''} Walk up to one: X to look at it, E to take it back.`, 6500);
+    else api.toast(`🗄️ Every shelf in ${room.name} is full. Take something off first.`, 4000);
+    return added;
+  }
+  // the things from `start` on fly from `from` to their places, one after another
+  function fly(room, start, from) {
     const added = room.list.length - start, spread = Math.min(4, added * 0.08);
-    for (let i = start; i < room.list.length; i++, n++) {
+    for (let i = start, n = 0; i < room.list.length; i++, n++) {
       const pl = room.place[i], obj = fitted(room.list[i], pl);
       if (!obj) continue;
       const end = obj.position.clone();
@@ -252,9 +267,48 @@ export function createDisplayRooms(api) {
       room.group.add(obj);
       room.flying.set(i, { obj, from: from.clone(), end, endScale: pl.k, t: -(added > 1 ? (spread * n) / (added - 1) : 0), dur: 0.75, spin: pl.yaw });
     }
-    keep(room);
-    if (added) api.toast(`✨ ${added} thing${added > 1 ? 's' : ''} out of your backpack and onto the shelves! ${room.list.length} on show in ${room.name}.${back.length ? ` The shelves are full: ${back.length} stayed in your backpack.` : ''} Walk up to one: X to look at it, E to take it back.`, 6500);
-    else api.toast(`🗄️ Every shelf in ${room.name} is full. Take something off first.`, 4000);
+  }
+  // E at a sorting stand: each thing goes to its own room (see addSorter). Things for a room you are standing in fly
+  // there from the stand; things for the other rooms simply appear on their shelves.
+  const sorters = [];
+  function addSorter(def) { const s = { ...def, fallback: def.fallback || [] }; sorters.push(s); return s; }
+  function unpackSorted(sorter, from) {
+    const roomsOf = [...new Set([...sorter.rules.map((r) => r.room), ...sorter.fallback])].map((id) => byId[id]).filter(Boolean);
+    const total = () => roomsOf.reduce((n, r) => n + r.list.length, 0);
+    const ids = api.collect(1000);
+    if (!ids.length) { api.toast(`🎒 There is nothing in your backpack to put away. Buy something in a shop, then come back! (${total()} things on show in ${sorter.name})`, 4500); return 0; }
+    for (const r of roomsOf) ready(r);
+    let pending = ids.map((id) => {
+      const p = proto(id), h = !!p && hangs(id, p);
+      const prefs = [...new Set([...sorter.rules.filter((r) => { try { return r.accept(id, h); } catch (e) { return false; } }).map((r) => r.room), ...sorter.fallback])].filter((r) => byId[r]);
+      return { id, prefs, k: 0 };
+    });
+    const start = new Map(), back = [];
+    while (pending.length) {
+      const next = [], by = new Map();
+      for (const e of pending) { const r = e.prefs[e.k]; if (!r) { back.push(e.id); continue; } if (!by.has(r)) by.set(r, []); by.get(r).push(e); }
+      for (const [rid, list] of by) {
+        const room = byId[rid], s0 = room.list.length;
+        if (!start.has(rid)) start.set(rid, s0);
+        room.list.push(...list.map((e) => e.id)); layout(room);
+        for (let i = room.list.length - 1; i >= s0; i--) if (!room.place[i]) { room.list.splice(i, 1); const e = list[i - s0]; e.k++; next.push(e); }
+        layout(room);
+      }
+      pending = next;
+    }
+    for (const id of back) api.putBack(id);
+    const parts = [];
+    for (const [rid, s0] of start) {
+      const room = byId[rid], n = room.list.length - s0;
+      if (!n) continue;
+      parts.push(`${n} to the ${room.name}`);
+      const dx = from.x - room.center.x, dz = from.z - room.center.z;
+      if (dx * dx + dz * dz < room.radius * room.radius) fly(room, s0, from); else rebuild(room);
+      keep(room);
+    }
+    const added = ids.length - back.length;
+    if (added) api.toast(`✨ ${added} thing${added > 1 ? 's' : ''} put away: ${parts.join(', ')}.${back.length ? ` Every room is full: ${back.length} stayed in your backpack.` : ''} ${total()} on show in ${sorter.name}.`, 7000);
+    else api.toast(`🗄️ Every room in ${sorter.name} is full. Take something off a shelf first.`, 4000);
     return added;
   }
   function takeBack(room, i) {
@@ -314,8 +368,14 @@ export function createDisplayRooms(api) {
   // what E would do here (for main.js's nearest-action list): { d, label, go } or null
   function action(px, py, pz) {
     let best = null;
+    for (const so of sorters) {
+      const k = so.kiosk, dk = Math.hypot(k.x - px, k.z - pz);
+      if (dk < 2.6 && Math.abs((k.y || 0) - py) < 2.5 && (!best || dk < best.d)) {
+        best = { d: dk, label: `🗂️ Press E — unpack your backpack: everything goes to its own room in ${so.name}`, go: () => { api.camera.getWorldDirection(_f); unpackSorted(so, new THREE.Vector3(px + _f.x * 0.4, py + 1.2, pz + _f.z * 0.4)); } };
+      }
+    }
     for (const room of rooms) {
-      if (!room.group.visible) continue;
+      if (!room.group.visible || !room.kiosk) continue;
       const k = room.kiosk, dk = Math.hypot(k.x - px, k.z - pz);
       if (dk < 2.6 && Math.abs((k.y || 0) - py) < 2.5 && (!best || dk < best.d)) {
         best = { d: dk, label: `🗄️ Press E — unpack your backpack onto the shelves in ${room.name} (${room.list.length} things on show)`, go: () => { api.camera.getWorldDirection(_f); unpack(room, new THREE.Vector3(px + _f.x * 0.4, py + 1.2, pz + _f.z * 0.4)); } };
@@ -329,10 +389,11 @@ export function createDisplayRooms(api) {
   }
 
   manager = {
-    rooms, byId, addRoom, update, action, unpack, takeBack,
+    rooms, byId, addRoom, update, action, unpack, takeBack, sorters, addSorter, unpackSorted,
     looking: () => (looking ? looking.room.list[looking.i] : null),
     stats: () => rooms.map((r) => ({ id: r.id, shelfMetres: +r.shelfLen.toFixed(1), wallMetres: +(r.walls || []).reduce((n, w) => n + w.len, 0).toFixed(1), hung: r.place ? r.place.filter((p) => p && p.wall).length : null, shown: r.list.length, placed: r.place ? r.place.filter(Boolean).length : null, built: r.built, flying: r.flying.size, extras: r.extras.length, tris: r.merged ? r.merged.geometry.attributes.position.count / 3 : 0 })),
   };
   for (const d of PENDING.splice(0)) addRoom(d);
+  for (const d of PENDING_SORTERS.splice(0)) addSorter(d);
   return manager;
 }
