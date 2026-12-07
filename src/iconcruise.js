@@ -1,0 +1,678 @@
+// iconcruise.js — Royal Caribbean's Icon of the Seas, sailing between Galveston and Seward (Alaska) on a timetable.
+//
+//   const cruise = createIconCruise({ scene, player, toast, applePay: () => applePayFx, clock: () => clockT, camera })
+//   cruise.update(dt, camPos)       every frame, after the trains (it moves the ship; the player is carried by carry())
+//   cruise.carry(player)            main.js carryOnTrain() hands a vessel over to this (the ship turns about its middle)
+//   cruise.action(x, y, z)          { d, label, go } for the E prompt, or null
+//   cruise.teleports / cruise.teleport(name)
+//
+// The ship (gfx/iconship.js) is built at true size. Its decks are a "vessel plan" (gfx/vesselplan.js) that world.js
+// asks for floors and walls while it moves (addVessel). The Galveston cruise terminal and the Seward pier are two
+// more vessel plans that never move.
+//
+// The timetable (one round trip every 3,840 real s = 12 game hours; the game day is 7,680 s):
+//   leaves Galveston 8:00 AM and 8:00 PM, 15 minutes (real) to Seward, 17 minutes alongside, 15 back, 17 alongside.
+//   The open sea in between is the Gulf: past the oil rigs, then a fade, then the Gulf of Alaska into Resurrection Bay.
+import * as THREE from 'three';
+import { buildIconShip, SHIP, DY, LAYOUT } from './gfx/iconship.js';
+import { createVesselPlan } from './gfx/vesselplan.js';
+import { addVessel, heightAt } from './world.js';
+import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { registerPhoneApp } from './phone.js';
+import { alaskaGround } from './alaska.js';
+
+const DAY = 7680, CYCLE = 3840, ORIGIN = 640;           // ORIGIN: 8:00 AM is 2 game hours after the clock's 6:00 AM zero
+export const GAL_SEA = -1.0, AK_SEA = 0;                 // water levels (galveston.js GULF_Y, alaska.js ALASKA_SEA_Y)
+export const GAL_BERTH = { x: 3290, z: 2215, yaw: -Math.PI / 2 };   // bow west, port side (local -x) to the quay (north)
+export const AK_BERTH = { x: 16270, z: -12350, yaw: Math.PI };      // starboard (local +x) to the Seward pier (west)
+const PRICE_ROUND = 400, PRICE_ONE = 250;
+
+// ---- the timetable: phases in seconds of the cycle
+export const PH = {
+  R: [0, 180],          // backing out of the Galveston berth (stern first)
+  P: [180, 260],        // turning round in the channel
+  F: [260, 660],        // out into the Gulf, past the rigs
+  K: [660, 900],        // the Gulf of Alaska: into Resurrection Bay and alongside at Seward
+  SEWARD: [900, 1920],  // alongside at Seward
+  D: [1920, 2120],      // away from Seward, out of the bay
+  A: [2120, 2820],      // the Gulf again, back to Galveston and alongside
+  GAL: [2820, 3840],    // alongside at Galveston
+};
+const DOOR_PAD_IN = 20, DOOR_PAD_OUT = 60;               // gangway doors open 20 s after arriving, close 60 s before leaving
+
+// ---- the courses (x, z), each sailed bow first except R
+export const PATHS = {
+  R: [[3290, 2215], [3420, 2216], [3560, 2226], [3720, 2255], [3850, 2300], [3950, 2360]],
+  F: [[3950, 2360], [4300, 2430], [4600, 2560], [4800, 2800], [4810, 3150], [4810, 3700], [4860, 4300], [5300, 4950], [5900, 5300], [7000, 5450]],
+  K: [[17400, -12850], [17000, -12835], [16760, -12720], [16670, -12500], [16660, -12300], [16610, -12130], [16470, -12040], [16340, -12110], [16275, -12240], [16270, -12350]],
+  D: [[16270, -12350], [16272, -12520], [16330, -12680], [16480, -12800], [16800, -12860], [17400, -12860]],
+  A: [[7000, 5450], [5900, 5300], [5300, 4950], [4860, 4300], [4810, 3700], [4810, 3150], [4800, 2800], [4600, 2560], [4250, 2380], [3900, 2275], [3650, 2228], [3450, 2216], [3290, 2215]],
+};
+// easing in and out of each leg (seconds at the start and end spent speeding up / slowing down)
+const EASE = { R: [40, 40], F: [60, 0], K: [0, 90], D: [60, 0], A: [0, 140] };
+
+const mod = (a, n) => ((a % n) + n) % n;
+const smooth = (t) => t * t * (3 - 2 * t);
+function makeCurve(pts) {
+  const c = new THREE.CatmullRomCurve3(pts.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+  c.arcLengthDivisions = 400;
+  return c;
+}
+const CURVES = Object.fromEntries(Object.entries(PATHS).map(([k, p]) => [k, makeCurve(p)]));
+const LEN = Object.fromEntries(Object.entries(CURVES).map(([k, c]) => [k, c.getLength()]));
+
+// distance along a leg of length L, T seconds long, t seconds in, with ein/eout seconds of easing
+function along(L, T, t, ein, eout) {
+  const v = L / (T - ein / 2 - eout / 2);
+  if (t <= 0) return 0;
+  if (t >= T) return L;
+  let s = 0;
+  if (t < ein) return v * t * t / (2 * ein);
+  s = v * ein / 2;
+  const cruise = T - ein - eout;
+  if (t < ein + cruise) return s + v * (t - ein);
+  s += v * cruise;
+  const u = t - ein - cruise;
+  return Math.min(L, s + v * u - v * u * u / (2 * eout));
+}
+const _p = new THREE.Vector3(), _t = new THREE.Vector3();
+function onLeg(k, t, out) {
+  const [a, b] = PH[k], [ein, eout] = EASE[k];
+  const s = along(LEN[k], b - a, t, ein, eout), u = Math.min(1, Math.max(0, s / LEN[k]));
+  CURVES[k].getPointAt(u, _p); CURVES[k].getTangentAt(u, _t);
+  out.x = _p.x; out.z = _p.z;
+  out.yaw = k === 'R' ? Math.atan2(-_t.x, -_t.z) : Math.atan2(_t.x, _t.z);
+  out.moving = t > 0 && t < b - a;
+  return out;
+}
+const yawR1 = (() => { CURVES.R.getTangentAt(1, _t); return Math.atan2(-_t.x, -_t.z); })();
+const yawF0 = (() => { CURVES.F.getTangentAt(0, _t); return Math.atan2(_t.x, _t.z); })();
+const angDiff = (a, b) => mod(b - a + Math.PI, Math.PI * 2) - Math.PI;
+
+// where the ship is at second `cyc` of its cycle: { x, z, yaw, sea, region: 'tx'|'ak', phase, moving }
+export function shipPose(cyc, out = {}) {
+  cyc = mod(cyc, CYCLE);
+  out.moving = false;
+  if (cyc < PH.R[1]) { onLeg('R', cyc - PH.R[0], out); out.phase = 'R'; }
+  else if (cyc < PH.P[1]) {
+    const f = smooth((cyc - PH.P[0]) / (PH.P[1] - PH.P[0]));
+    const [x, z] = PATHS.R[PATHS.R.length - 1];
+    out.x = x; out.z = z; out.yaw = yawR1 + angDiff(yawR1, yawF0) * f; out.phase = 'P'; out.moving = true;
+  } else if (cyc < PH.F[1]) { onLeg('F', cyc - PH.F[0], out); out.phase = 'F'; }
+  else if (cyc < PH.K[1]) { onLeg('K', cyc - PH.K[0], out); out.phase = 'K'; }
+  else if (cyc < PH.SEWARD[1]) { out.x = AK_BERTH.x; out.z = AK_BERTH.z; out.yaw = AK_BERTH.yaw; out.phase = 'SEWARD'; }
+  else if (cyc < PH.D[1]) { onLeg('D', cyc - PH.D[0], out); out.phase = 'D'; }
+  else if (cyc < PH.A[1]) { onLeg('A', cyc - PH.A[0], out); out.phase = 'A'; }
+  else { out.x = GAL_BERTH.x; out.z = GAL_BERTH.z; out.yaw = GAL_BERTH.yaw; out.phase = 'GAL'; }
+  if (out.phase === 'SEWARD' || out.phase === 'GAL') out.moving = false;
+  out.region = (out.phase === 'K' || out.phase === 'SEWARD' || out.phase === 'D') ? 'ak' : 'tx';
+  out.sea = out.region === 'ak' ? AK_SEA : GAL_SEA;
+  return out;
+}
+// the cycle second for a game clock (0..1 from 6:00 AM)
+export const cycleAt = (clockT) => mod(clockT * DAY - ORIGIN, CYCLE);
+export function doorsOpenAt(cyc) {
+  cyc = mod(cyc, CYCLE);
+  const at = (p) => cyc >= PH[p][0] + DOOR_PAD_IN && cyc < PH[p][1] - DOOR_PAD_OUT;
+  return at('SEWARD') ? 'ak' : at('GAL') ? 'tx' : null;
+}
+// "8:00 PM" for a game clock (0..1 from 6:00 AM)
+export function clockText(clockT) {
+  const m = Math.round(mod(clockT, 1) * 1440 + 360) % 1440, h = Math.floor(m / 60), mm = m % 60;
+  return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+// ---- small builders
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const CYL = (r0, r1, h, n = 10) => new THREE.CylinderGeometry(r0, r1, h, n);
+const box = (parts, x0, x1, y0, y1, z0, z1, color, o = {}) => parts.push({ geo: B(x1 - x0, y1 - y0, z1 - z0), color, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, ...o });
+function signMesh(text, w, h, bg = '#0b2f6b', fg = '#ffffff', sub = null) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * h / w);
+  const g = cv.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = Math.round(cv.height * (sub ? 0.46 : 0.62));
+  g.font = `bold ${fs}px sans-serif`;
+  while (g.measureText(text).width > cv.width * 0.92 && fs > 10) { fs -= 2; g.font = `bold ${fs}px sans-serif`; }
+  g.fillText(text, cv.width / 2, cv.height * (sub ? 0.38 : 0.52));
+  if (sub) { g.font = `${Math.round(cv.height * 0.2)}px sans-serif`; g.fillText(sub, cv.width / 2, cv.height * 0.78); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  return m;
+}
+
+let _inside = null;
+const INSIDE_MAT = () => (_inside = _inside || new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x2e2e2e }));
+// ---------------------------------------------------------------------------------------- Galveston Cruise Terminal
+// A hall on piles over the water south of the island's shore, a covered gangway to the ship's deck 4 door, the
+// ticket gate, and a quay along the berth. Its plan is in its own frame: origin TC, no turn.
+const TC = { x: 3225, z: 2090 };
+export const GAL_TERMINAL = {
+  hall: { x0: 3160, x1: 3290, z0: 2004, z1: 2120, y: 6.5, top: 15 },
+  ramp: { x0: 3200, x1: 3240, z0: 1980, z1: 2004 },
+  gang: { x0: 3278.5, x1: 3281.5, z0: 2120, z1: 2190.6 },
+  gateZ: 2126,
+  quay: { x0: 3100, x1: 3480, z0: 2150, z1: 2189.4, y: 2.4 },
+  door: { x: 3280, z: 2190.2, y: 6.5 },
+};
+function buildGalTerminal(groundY) {
+  const T = GAL_TERMINAL, H = T.hall, y = H.y;
+  const group = new THREE.Group(); group.name = 'cruise-terminal'; group.position.set(TC.x, 0, TC.z);
+  const L = (x, z) => [x - TC.x, z - TC.z];
+  const plan = createVesselPlan({ x0: -80, x1: 270, z0: -130, z1: 120, cell: 8 });
+  const F = (x0, x1, z0, z1, yy, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); return plan.floor(a, b, c, d, yy, o); };
+  const W = (x0, x1, z0, z1, y0, y1, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); return plan.wall(a, b, c, d, y0, y1, o); };
+  const parts = [];
+  const P = (x0, x1, y0, y1, z0, z1, color, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); box(parts, a, b, y0, y1, c, d, color, o); };
+  // the entrance ramp down from the road on the hill to the hall floor
+  const r = T.ramp, gy = Math.max(y, groundY);
+  F(r.x0, r.x1, r.z0, r.z1, gy, { y1: y, along: 'z', tag: 'ramp' });
+  W(r.x0 - 0.4, r.x0, r.z0 + 4, r.z1, y, gy + 1.1, { cam: false }); W(r.x1, r.x1 + 0.4, r.z0 + 4, r.z1, y, gy + 1.1, { cam: false });
+  P(r.x0, r.x1, Math.min(y, gy) - 1.2, Math.max(y, gy), r.z0, r.z1, 0xb9b4a8);
+  // the hall: floor, walls with the doors, roof, glass front
+  F(H.x0, H.x1, H.z0, H.z1, y, { ceil: H.top - 0.4, tag: 'terminal' });
+  W(H.x0, r.x0, H.z0, H.z0 + 0.5, y, H.top); W(r.x1, H.x1, H.z0, H.z0 + 0.5, y, H.top);
+  W(H.x0, H.x0 + 0.5, H.z0, H.z1, y, H.top); W(H.x1 - 0.5, H.x1, H.z0, H.z1, y, H.top);
+  W(H.x0, T.gang.x0, H.z1 - 0.5, H.z1, y, H.top); W(T.gang.x1, H.x1, H.z1 - 0.5, H.z1, y, H.top);
+  P(H.x0, H.x1, y - 0.4, y, H.z0, H.z1, 0xd8d2c4);                                // floor
+  P(H.x0, H.x1, H.top, H.top + 0.6, H.z0, H.z1, 0xeef2f5);                         // roof
+  const ceil = []; { const [a0, c0] = L(H.x0 + 0.5, H.z0 + 0.5), [b0, d0] = L(H.x1 - 0.5, H.z1 - 0.5); box(ceil, a0, b0, H.top - 0.08, H.top, c0, d0, 0xe6e8ea); }
+  P(H.x0 + 4, H.x1 - 4, H.top + 0.6, H.top + 2.6, H.z0 + 6, H.z1 - 6, 0x0b2f6b);   // the blue clerestory
+  P(H.x0, H.x0 + 0.5, y, H.top, H.z0, H.z1, 0xf4f1ea); P(H.x1 - 0.5, H.x1, y, H.top, H.z0, H.z1, 0xf4f1ea);
+  P(H.x0, H.x1, y, H.top, H.z1 - 0.5, H.z1, 0xf4f1ea);
+  P(H.x0, r.x0, y + 4, H.top, H.z0, H.z0 + 0.5, 0xf4f1ea); P(r.x1, H.x1, y + 4, H.top, H.z0, H.z0 + 0.5, 0xf4f1ea); P(r.x0, r.x1, y + 5, H.top, H.z0, H.z0 + 0.5, 0xf4f1ea);
+  // piles under the hall, into the water
+  for (let x = H.x0 + 6; x < H.x1; x += 16) for (let z = H.z0 + 6; z < H.z1; z += 16) P(x - 0.6, x + 0.6, GAL_SEA - 6, y - 0.4, z - 0.6, z + 0.6, 0x9a9488);
+  // inside: check-in counters (Royal Caribbean blue), seats, the security arch, the ticket gate
+  for (let i = 0; i < 6; i++) { const x = H.x0 + 14 + i * 9; P(x, x + 6, y, y + 1.1, H.z0 + 26, H.z0 + 28, 0x1c4f9b); W(...[x, x + 6].map((q) => q), H.z0 + 26, H.z0 + 28, y, y + 1.1); }
+  for (let row = 0; row < 5; row++) for (let k = 0; k < 4; k++) { const x = H.x0 + 76 + k * 11, z = H.z0 + 44 + row * 9; P(x, x + 8, y, y + 0.45, z, z + 1.6, 0x2f6fbf); P(x, x + 8, y + 0.45, y + 1.0, z + 1.3, z + 1.6, 0x2f6fbf); W(x, x + 8, z, z + 1.6, y, y + 0.6, { cam: false }); }
+  // planters down the middle, light panels in the ceiling, a banner of the ship on the west wall
+  for (let z = H.z0 + 40; z < H.z1 - 16; z += 18) { P(H.x0 + 60, H.x0 + 63, y, y + 0.7, z, z + 3, 0x8a7d6b); parts.push({ geo: new THREE.IcosahedronGeometry(1.5, 1), color: 0x3f8f3a, x: H.x0 + 61.5 - TC.x, y: y + 1.9, z: z + 1.5 - TC.z }); W(H.x0 + 60, H.x0 + 63, z, z + 3, y, y + 0.9, { cam: false }); }
+  // the gate: a glass wall across the ship end of the hall, with the turnstile in the middle (one way: see update)
+  const gz = T.gateZ;
+  W(H.x0 + 100, T.gang.x0 - 2, gz - 0.2, gz + 0.2, y, y + 2.2); W(T.gang.x1 + 2, H.x1, gz - 0.2, gz + 0.2, y, y + 2.2);
+  const gate = W(T.gang.x0 - 2, T.gang.x1 + 2, gz - 0.2, gz + 0.2, y, y + 2.2, { tag: 'gate' });
+  P(H.x0 + 100, H.x1, y, y + 2.2, gz - 0.1, gz + 0.1, 0x9fd3e6);
+  W(H.x0 + 100, H.x0 + 100.4, gz - 0.2, H.z1, y, y + 2.2);                          // the gate pen's side
+  P(H.x0 + 100, H.x0 + 100.4, y, y + 2.2, gz, H.z1, 0x9fd3e6);
+  P(T.gang.x0 - 2.3, T.gang.x0 - 1.9, y, y + 2.4, gz - 0.6, gz + 0.6, 0x333a44); P(T.gang.x1 + 1.9, T.gang.x1 + 2.3, y, y + 2.4, gz - 0.6, gz + 0.6, 0x333a44);
+  // the covered gangway out to the ship's door
+  const g = T.gang;
+  F(g.x0, g.x1, g.z0 - 0.5, g.z1, y, { ceil: y + 2.6, tag: 'gangway' });
+  W(g.x0 - 0.3, g.x0, g.z0, g.z1, y, y + 2.6); W(g.x1, g.x1 + 0.3, g.z0, g.z1, y, y + 2.6);
+  const endWall = W(g.x0, g.x1, g.z1 - 0.2, g.z1 + 0.2, y, y + 2.6, { tag: 'gangend' });      // when no ship is there
+  P(g.x0 - 0.3, g.x1 + 0.3, y - 0.3, y, g.z0, g.z1, 0x8a8f96); P(g.x0 - 0.3, g.x1 + 0.3, y + 2.6, y + 2.8, g.z0, g.z1, 0xeef2f5);
+  P(g.x0 - 0.3, g.x0, y + 1.1, y + 2.6, g.z0, g.z1, 0x9fd3e6); P(g.x1, g.x1 + 0.3, y + 1.1, y + 2.6, g.z0, g.z1, 0x9fd3e6);
+  P(g.x0 - 0.3, g.x0, y, y + 1.1, g.z0, g.z1, 0xeef2f5); P(g.x1, g.x1 + 0.3, y, y + 1.1, g.z0, g.z1, 0xeef2f5);
+  for (let z = g.z0 + 10; z < g.z1; z += 16) P((g.x0 + g.x1) / 2 - 0.4, (g.x0 + g.x1) / 2 + 0.4, GAL_SEA - 3, y - 0.3, z - 0.4, z + 0.4, 0x9a9488);
+  // the quay along the berth (a deck on piles), with bollards and fenders
+  const q = T.quay;
+  P(q.x0, q.x1, q.y - 0.8, q.y, q.z0, q.z1, 0xa8a398);
+  for (let x = q.x0 + 4; x < q.x1; x += 12) { P(x - 0.5, x + 0.5, GAL_SEA - 5, q.y - 0.8, q.z0 + 3, q.z0 + 4, 0x8a857a); P(x - 0.5, x + 0.5, GAL_SEA - 5, q.y - 0.8, q.z1 - 4, q.z1 - 3, 0x8a857a); }
+  for (let x = q.x0 + 10; x < q.x1; x += 24) { parts.push({ geo: CYL(0.35, 0.45, 0.8, 10), color: 0x222428, x: x - TC.x, y: q.y + 0.4, z: q.z1 - 1.2 - TC.z }); P(x - 1.2, x + 1.2, q.y - 2.6, q.y - 0.3, q.z1 - 0.2, q.z1 + 0.4, 0x1a1a1a); }
+  F(q.x0, q.x1, q.z0, q.z1, q.y, { tag: 'quay' });
+  W(q.x0, q.x1, q.z0 - 0.3, q.z0, q.y, q.y + 1.1, { cam: false }); W(q.x0 - 0.3, q.x0, q.z0, q.z1, q.y, q.y + 1.1, { cam: false }); W(q.x1, q.x1 + 0.3, q.z0, q.z1, q.y, q.y + 1.1, { cam: false });
+  W(q.x0, q.x1, q.z1, q.z1 + 0.3, q.y, q.y + 1.1, { cam: false, tag: 'quayedge' });
+  P(q.x0, q.x1, q.y, q.y + 1.1, q.z0 - 0.3, q.z0, 0xdddddd);
+  plan.finish();
+  for (let x = H.x0 + 10; x < H.x1 - 10; x += 20) for (let z = H.z0 + 10; z < H.z1 - 6; z += 20) { const [a0, c0] = L(x, z); box(ceil, a0, a0 + 8, H.top - 0.14, H.top - 0.09, c0, c0 + 3, 0xffffff); }   // light panels
+  const mesh = new THREE.Mesh(mergeParts(parts), INSIDE_MAT()); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+  group.add(new THREE.Mesh(mergeParts(ceil), new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd2d2d2 })));
+  // the signs
+  const s1 = signMesh('ROYAL CARIBBEAN', 60, 7, '#0b2f6b', '#ffffff', 'GALVESTON CRUISE TERMINAL 3');
+  { const [x, z] = L((H.x0 + H.x1) / 2, H.z0 - 0.4); s1.position.set(x, H.top - 4.5, z); s1.rotation.y = Math.PI; group.add(s1); }
+  const s2 = signMesh('⚓ ICON OF THE SEAS', 18, 2.4, '#ffffff', '#0b2f6b', 'Boarding · Gate 1 · tickets on your phone (Cruise app)');
+  { const [x, z] = L((g.x0 + g.x1) / 2, gz - 0.5); s2.position.set(x, y + 4.2, z); s2.rotation.y = Math.PI; group.add(s2); }
+  const s3 = signMesh('Check-in · Royal Caribbean', 50, 3, '#1c4f9b', '#ffffff');
+  { const [x, z] = L(H.x0 + 40, H.z0 + 27.2); s3.position.set(x, y + 3.4, z); s3.rotation.y = Math.PI; group.add(s3); }
+  const s4 = signMesh('ICON OF THE SEAS', 40, 6, '#2fc3df', '#0b2f6b', '20 decks · 365 m · the world\'s biggest cruise ship · to Alaska');
+  { const [x, z] = L(H.x0 + 0.6, (H.z0 + H.z1) / 2); s4.position.set(x, y + 6, z); s4.rotation.y = Math.PI / 2; group.add(s4); }
+  group.traverse((o) => { o.__noCull = true; });
+  return { group, plan, gate, endWall };
+}
+
+// ---------------------------------------------------------------------------------------- the Seward cruise pier
+// A walkway from the shore out to a quay, a ramp up to a landing at the ship's deck 4 door. Plan origin SC.
+const SC = { x: 16190, z: -12400 };
+export const AK_PIER = {
+  walk: { z0: -12470, z1: -12462, y: 2.5 },
+  quay: { x0: 16226, x1: 16240, z0: -12470, z1: -12300, y: 2.5 },
+  ramp: { x0: 16236, x1: 16240, z0: -12420, z1: -12380 },       // y 2.5 at z0, 7.5 at z1
+  landing: { x0: 16236, x1: 16240, z0: -12380, z1: -12357 },
+  bridge: { x0: 16240, x1: 16245.6, z0: -12361.3, z1: -12358.7 },
+  door: { x: 16245.2, z: -12360, y: 7.5 },
+};
+function buildSewardPier() {
+  const A = AK_PIER, group = new THREE.Group(); group.name = 'cruise-pier-seward'; group.position.set(SC.x, 0, SC.z);
+  const L = (x, z) => [x - SC.x, z - SC.z];
+  const plan = createVesselPlan({ x0: -200, x1: 80, z0: -100, z1: 120, cell: 8 });
+  const F = (x0, x1, z0, z1, yy, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); return plan.floor(a, b, c, d, yy, o); };
+  const W = (x0, x1, z0, z1, y0, y1, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); return plan.wall(a, b, c, d, y0, y1, o); };
+  const parts = [];
+  const P = (x0, x1, y0, y1, z0, z1, color, o) => { const [a, c] = L(x0, z0), [b, d] = L(x1, z1); box(parts, a, b, y0, y1, c, d, color, o); };
+  // where the walkway meets the land: walk west from the quay until the ground is above the deck
+  let shoreX = A.quay.x0 - 20;
+  for (let x = A.quay.x0; x > SC.x - 190; x -= 2) { if (alaskaGround(x, (A.walk.z0 + A.walk.z1) / 2).h > A.walk.y - 0.3) { shoreX = x; break; } shoreX = x; }
+  const wy = A.walk.y, q = A.quay;
+  F(shoreX - 4, q.x0, A.walk.z0, A.walk.z1, wy, { tag: 'pier' });
+  W(shoreX, q.x0, A.walk.z0 - 0.3, A.walk.z0, wy, wy + 1.1, { cam: false }); W(shoreX, q.x0, A.walk.z1, A.walk.z1 + 0.3, wy, wy + 1.1, { cam: false });
+  P(shoreX - 4, q.x0, wy - 0.7, wy, A.walk.z0, A.walk.z1, 0x8b7a62);
+  P(shoreX, q.x0, wy, wy + 1.1, A.walk.z0 - 0.15, A.walk.z0, 0x5a4a38); P(shoreX, q.x0, wy, wy + 1.1, A.walk.z1, A.walk.z1 + 0.15, 0x5a4a38);
+  for (let x = shoreX + 4; x < q.x0; x += 8) for (const z of [A.walk.z0 + 0.6, A.walk.z1 - 0.6]) P(x - 0.3, x + 0.3, AK_SEA - 6, wy - 0.7, z - 0.3, z + 0.3, 0x4a3f33);
+  // the quay
+  F(q.x0, q.x1, q.z0, q.z1, wy, { tag: 'quay' });
+  P(q.x0, q.x1, wy - 1.0, wy, q.z0, q.z1, 0x9d9a92);
+  for (let z = q.z0 + 4; z < q.z1; z += 10) for (const x of [q.x0 + 1, q.x1 - 1]) P(x - 0.5, x + 0.5, AK_SEA - 8, wy - 1, z - 0.5, z + 0.5, 0x6e6b64);
+  W(q.x0 - 0.3, q.x0, A.walk.z1 + 0.3, q.z1, wy, wy + 1.1, { cam: false }); W(q.x0, q.x1, q.z1, q.z1 + 0.3, wy, wy + 1.1, { cam: false }); W(q.x0, q.x1, q.z0 - 0.3, q.z0, wy, wy + 1.1, { cam: false });
+  W(q.x1, q.x1 + 0.3, q.z0, A.ramp.z0, wy, wy + 1.1, { cam: false }); W(q.x1, q.x1 + 0.3, A.landing.z1, q.z1, wy, wy + 1.1, { cam: false });
+  P(q.x0 - 0.15, q.x0, wy, wy + 1.1, A.walk.z1 + 0.3, q.z1, 0xdddddd); P(q.x1, q.x1 + 0.15, wy, wy + 1.1, q.z0, A.ramp.z0, 0xdddddd);
+  for (let z = q.z0 + 8; z < q.z1; z += 24) parts.push({ geo: CYL(0.35, 0.45, 0.8, 10), color: 0x222428, x: q.x1 - 1.2 - SC.x, y: wy + 0.4, z: z - SC.z });
+  // the ramp up to the landing, and the landing to the door bridge
+  const r = A.ramp, la = A.landing, b = A.bridge, dy = A.door.y;
+  F(r.x0, r.x1, r.z0, r.z1, wy, { y1: dy, along: 'z', tag: 'ramp' });
+  W(r.x0 - 0.3, r.x0, r.z0, r.z1, wy, dy + 1.1, { cam: false });
+  F(la.x0, la.x1, la.z0, la.z1, dy, { tag: 'landing' });
+  W(la.x0 - 0.3, la.x0, la.z0, la.z1, dy, dy + 1.1, { cam: false }); W(la.x0, la.x1, la.z1, la.z1 + 0.3, dy, dy + 1.1, { cam: false });
+  W(la.x1, la.x1 + 0.3, la.z0, b.z0, dy, dy + 1.1, { cam: false });
+  const gate = W(r.x0, r.x1, r.z0 - 0.4, r.z0, wy, wy + 2.2, { tag: 'gate' });
+  F(b.x0 - 0.2, b.x1, b.z0, b.z1, dy, { tag: 'gangway' });
+  W(b.x0, b.x1, b.z0 - 0.3, b.z0, dy, dy + 1.1, { cam: false }); W(b.x0, b.x1, b.z1, b.z1 + 0.3, dy, dy + 1.1, { cam: false });
+  const endWall = W(b.x1 - 0.3, b.x1, b.z0, b.z1, dy, dy + 2.2, { tag: 'gangend' });
+  // the ramp and landing drawn as one sloped box and a flat one
+  { const len = Math.hypot(r.z1 - r.z0, dy - wy); const [cx, cz] = L((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2); parts.push({ geo: B(r.x1 - r.x0, 0.3, len), color: 0x8a8f96, x: cx, y: (wy + dy) / 2 - 0.15, z: cz, rx: -Math.atan2(dy - wy, r.z1 - r.z0) }); }
+  P(la.x0, la.x1, dy - 0.3, dy, la.z0, la.z1, 0x8a8f96); P(b.x0, b.x1, dy - 0.3, dy, b.z0, b.z1, 0x8a8f96);
+  for (let z = la.z0 + 2; z < la.z1; z += 8) P(la.x0 + 1.5, la.x0 + 2.2, wy, dy - 0.3, z, z + 0.7, 0x6e6b64);
+  P(la.x0 - 0.15, la.x0, dy, dy + 1.1, la.z0, la.z1, 0xffd23b);
+  P(r.x0 - 0.3, r.x0, wy, wy + 2.2, r.z0 - 0.6, r.z0 - 0.2, 0x333a44); P(r.x1, r.x1 + 0.3, wy, wy + 2.2, r.z0 - 0.6, r.z0 - 0.2, 0x333a44);
+  plan.finish();
+  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh);
+  const s = signMesh('ROYAL CARIBBEAN · SEWARD', 14, 2.2, '#0b2f6b', '#ffffff', 'Icon of the Seas · boarding at the ramp');
+  { const [x, z] = L(q.x0 + 4, r.z0 - 6); s.position.set(x, wy + 3.6, z); s.rotation.y = -Math.PI / 2; group.add(s); }
+  for (const z of [r.z0 - 6]) { const [x, zz] = L(q.x0 + 4, z); for (const dx of [-0.2]) { const pole = new THREE.Mesh(B(0.2, 3.6, 0.2), new THREE.MeshLambertMaterial({ color: 0x333a44 })); pole.position.set(x + dx + 0.3, wy + 1.8, zz); group.add(pole); } }
+  group.traverse((o) => { o.__noCull = true; });
+  return { group, plan, gate, endWall, shoreX };
+}
+
+// ---------------------------------------------------------------------------------------- oil rigs in the Gulf
+const RIG_SPOTS = [[3800, 4300], [8600, 5200], [10200, 4400], [9500, 2800], [11400, 3400], [4200, 5600], [6500, 4300]];
+export function rigSites() {
+  const out = [];
+  for (const [x, z] of RIG_SPOTS) {
+    let ok = true;
+    for (let dx = -40; dx <= 40 && ok; dx += 20) for (let dz = -40; dz <= 40 && ok; dz += 20) if (heightAt(x + dx, z + dz) > -5) ok = false;
+    if (!ok) continue;
+    let near = Infinity;
+    for (const k of ['F', 'A', 'R']) for (let u = 0; u <= 1; u += 0.01) { CURVES[k].getPointAt(u, _p); near = Math.min(near, Math.hypot(_p.x - x, _p.z - z)); }
+    if (near < 700) continue;
+    out.push({ x, z, yaw: (x * 0.013 + z * 0.007) % Math.PI });
+  }
+  return out;
+}
+function buildRig(rng) {
+  const parts = [], Y = GAL_SEA;
+  const leg = 0xc9b037, deck = 0x5f6a72, white = 0xe8e8e8, red = 0xc23a2b;
+  for (const [x, z] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) { parts.push({ geo: CYL(1.6, 2.2, 44, 10), color: leg, x, y: Y + 8, z }); parts.push({ geo: CYL(1.6, 1.6, 4, 10), color: 0x333333, x, y: Y + 31, z }); }
+  for (const yy of [Y + 4, Y + 16]) { box(parts, -14, 14, yy, yy + 0.8, -14.4, -13.6, leg); box(parts, -14, 14, yy, yy + 0.8, 13.6, 14.4, leg); box(parts, -14.4, -13.6, yy, yy + 0.8, -14, 14, leg); box(parts, 13.6, 14.4, yy, yy + 0.8, -14, 14, leg); }
+  box(parts, -22, 22, Y + 30, Y + 36, -20, 20, deck);
+  box(parts, -21, 2, Y + 36, Y + 44, -19, 2, white);
+  box(parts, -21, -4, Y + 44, Y + 50, -19, -6, white);
+  for (let i = 0; i < 12; i++) box(parts, -20 + i * 1.8, -19 + i * 1.8, Y + 37, Y + 38.2, 2, 2.1, 0x2a6f9f);
+  // the derrick: a tapering lattice tower
+  const H = 42, base = Y + 36;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) parts.push({ geo: B(0.6, H, 0.6), color: white, x: 10 + sx * 3.2, y: base + H / 2, z: 8 + sz * 3.2, rx: sz * 0.07, rz: -sx * 0.07 });
+  for (let k = 1; k < 9; k++) { const yy = base + k * H / 9, w = 6.4 * (1 - k / 11); box(parts, 10 - w / 2, 10 + w / 2, yy, yy + 0.3, 8 - w / 2, 8 + w / 2, white); }
+  box(parts, 8.5, 11.5, base + H, base + H + 2, 6.5, 9.5, red);
+  // the crane, the helideck, the flare boom
+  parts.push({ geo: CYL(1, 1.2, 8, 10), color: 0xf2c300, x: -16, y: Y + 40, z: 14 });
+  parts.push({ geo: B(1, 1, 30), color: 0xf2c300, x: -16, y: Y + 48, z: 14 + 12, rx: -0.5 });
+  parts.push({ geo: CYL(11, 11, 0.6, 20), color: 0x2f3a30, x: -10, y: Y + 51, z: -12 });
+  parts.push({ geo: CYL(7, 7, 0.65, 20), color: 0xf2c300, x: -10, y: Y + 51.02, z: -12 });
+  parts.push({ geo: CYL(6.2, 6.2, 0.7, 20), color: 0x2f3a30, x: -10, y: Y + 51.04, z: -12 });
+  parts.push({ geo: B(1, 1, 36), color: 0x8a8f96, x: 34, y: Y + 40, z: -32, ry: Math.PI * 0.75, rx: 0.35 });   // the flare boom, out from the deck corner
+  void rng;
+  const g = new THREE.Group();
+  const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; g.add(m);
+  const flame = new THREE.Mesh(new THREE.ConeGeometry(1.8, 6, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.9, toneMapped: false }));
+  flame.position.set(46.7, Y + 44.4 + 3.2, -43.9); g.add(flame);
+  g.userData.flame = flame;
+  g.traverse((o) => { o.__noCull = true; });
+  return g;
+}
+
+// ---------------------------------------------------------------------------------------- the ship's horn
+let _ac = null;
+function horn(gain = 0.35) {
+  try {
+    _ac = _ac || new (window.AudioContext || window.webkitAudioContext)();
+    const ac = _ac, t = ac.currentTime, out = ac.createGain();
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(gain, t + 0.25); out.gain.setValueAtTime(gain, t + 2.4); out.gain.linearRampToValueAtTime(0, t + 3.1);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(out); out.connect(ac.destination);
+    for (const f of [73.4, 110, 146.8]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = f === 110 ? 0.5 : 0.3; o.connect(g); g.connect(lp); o.start(t); o.stop(t + 3.2); }
+  } catch (e) { /* no sound */ }
+}
+
+// ---------------------------------------------------------------------------------------- the cruise
+export function createIconCruise({ scene, player, toast = () => {}, applePay = () => null, clock = () => 0, loadAlaska = null, warm = null }) {
+  const S = buildIconShip();
+  scene.add(S.group);
+  const ship = S.group;
+  const car = { group: ship, isVessel: true, ship: false, name: 'Icon of the Seas' };
+  const vessel = addVessel({ group: ship, r: 200, active: true, car, floorAt: S.plan.floorAt, resolve: S.plan.resolve, camBlocked: S.plan.camBlocked });
+
+  // the terminal and the pier
+  const galGround = Math.max(heightAt(3220, 1982), GAL_TERMINAL.hall.y);
+  const term = buildGalTerminal(galGround);
+  scene.add(term.group);
+  addVessel({ group: term.group, r: 290, active: true, car: null, floorAt: term.plan.floorAt, resolve: term.plan.resolve, camBlocked: term.plan.camBlocked });
+  const pier = buildSewardPier();
+  pier.group.visible = false;
+  scene.add(pier.group);
+  const pierV = addVessel({ group: pier.group, r: 220, active: false, car: null, floorAt: pier.plan.floorAt, resolve: pier.plan.resolve, camBlocked: pier.plan.camBlocked });
+
+  // the rigs
+  const rigs = rigSites().map((s, i) => { const g = buildRig(mulberry32(0x0111 + i)); g.position.set(s.x, 0, s.z); g.rotation.y = s.yaw; scene.add(g); return g; });
+
+  // ---- your ticket (kept between visits)
+  const KEY = 'tcnm_cruise_v1';
+  let tk = { trips: 0, bought: 0 };
+  try { tk = { ...tk, ...(JSON.parse(localStorage.getItem(KEY) || 'null') || {}) }; } catch (e) { /* fresh */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(tk)); } catch (e) { /* private mode */ } };
+  function buy(trips) {
+    const price = trips === 2 ? PRICE_ROUND : PRICE_ONE;
+    const ap = applePay();
+    const done = () => { tk.trips += trips; tk.bought++; save(); toast(`🛳 Booked: ${trips === 2 ? 'a round trip' : 'one way'} on Icon of the Seas. Cabin ${S.myCabin.no}, deck 9. Show your phone at the gate.`, 6000); };
+    if (ap && ap.charge) ap.charge('Royal Caribbean', price, done, `Icon of the Seas · ${trips === 2 ? 'Galveston ⇄ Seward round trip' : 'one way'}`);
+    else done();
+  }
+
+  // ---- where the ship is
+  const pose = { x: 0, z: 0, yaw: 0, sea: 0, region: 'tx', phase: 'GAL', moving: false };
+  let lastPhase = null, lastCyc = null, doorsSide = null, t = 0;
+  const playerOn = () => player.onTrainCar === car;
+  const aboardNow = () => {
+    if (playerOn()) return true;
+    const p = player.group.position;
+    const dx = p.x - ship.position.x, dz = p.z - ship.position.z;
+    if (dx * dx + dz * dz > 200 * 200) return false;
+    const c = Math.cos(ship.rotation.y), s = Math.sin(ship.rotation.y);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    return Math.abs(lx) < SHIP.HW + 9 && lz > SHIP.STERN && lz < SHIP.BOW && p.y > ship.position.y + 2;
+  };
+  function place(cyc) {
+    shipPose(cyc, pose);
+    ship.position.set(pose.x, pose.sea, pose.z);
+    ship.rotation.y = pose.yaw;
+  }
+
+  // ---- the fade at the crossing (only when you are aboard)
+  let fadeEl = null;
+  function fade(text) {
+    if (typeof document === 'undefined') return;
+    if (!fadeEl) {
+      fadeEl = document.createElement('div');
+      fadeEl.style.cssText = 'position:fixed;inset:0;z-index:9000;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;color:#fff;font:600 22px sans-serif;text-align:center;padding:30px;';
+      document.body.appendChild(fadeEl);
+    }
+    fadeEl.textContent = text; fadeEl.style.opacity = '1';
+    setTimeout(() => { if (fadeEl) fadeEl.style.opacity = '0'; }, 2600);
+  }
+
+  // ---- rides: a slide, the Crown's Edge swing
+  let ride = null;
+  const _w = new THREE.Vector3();
+  const toWorld = (lx, ly, lz, out = _w) => { const c = Math.cos(ship.rotation.y), s = Math.sin(ship.rotation.y); out.set(ship.position.x + lx * c + lz * s, ship.position.y + ly, ship.position.z - lx * s + lz * c); return out; };
+  function startSlide(sl) {
+    ride = { kind: 'slide', sl, t: 0, T: Math.max(6, sl.length / 9) };
+    toast(`💦 ${sl.name}!`, 2500);
+  }
+  function startSwing() { ride = { kind: 'swing', t: 0, T: 7 }; toast("🎢 Crown's Edge: hold on!", 2500); }
+  function tickRide(dt) {
+    if (!ride) return;
+    ride.t += dt;
+    const f = Math.min(1, ride.t / ride.T);
+    const pos = player.group.position;
+    if (ride.kind === 'slide') {
+      const p = ride.sl.curve.getPointAt(Math.min(1, f * f * 0.4 + f * 0.6));
+      toWorld(p.x, p.y + 0.4, p.z); pos.copy(_w);
+    } else {
+      const e = S.spots.crownsedgeEnd, k = Math.sin(f * Math.PI);
+      toWorld(e.x + k * 4, e.y - k * 5, e.z); pos.copy(_w);
+    }
+    if (player.vel) player.vel.set(0, 0, 0);
+    if (f >= 1) {
+      const sp = ride.kind === 'slide' ? { x: -15, y: DY(16), z: -94 } : S.spots.crownsedge;
+      toWorld(sp.x, sp.y + 0.05, sp.z); pos.copy(_w);
+      ride = null;
+      player._carRef = null;
+    }
+  }
+
+  // ---- the lifts: a little menu of decks
+  const DECK_NAMES = { 4: 'Deck 4 · gangway, ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer', 16: 'Deck 16 · Thrill Island' };
+  let liftEl = null;
+  function closeLift() { if (liftEl) { liftEl.remove(); liftEl = null; } }
+  function openLift(bank, deckNow) {
+    closeLift();
+    if (typeof document === 'undefined') return;
+    liftEl = document.createElement('div');
+    liftEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10002;background:#10203a;border:3px solid #c9a24a;border-radius:16px;padding:14px 16px;color:#fff;font:600 15px sans-serif;min-width:320px;box-shadow:0 10px 40px #000a;';
+    liftEl.innerHTML = `<div style="margin-bottom:8px;color:#c9a24a;">🛗 ${bank.name}</div>` + bank.stops.slice().reverse().map((d) => `<button type="button" data-d="${d}" style="display:block;width:100%;margin:5px 0;padding:10px;border-radius:10px;border:none;text-align:left;font:600 14px sans-serif;cursor:pointer;background:${d === deckNow ? '#c9a24a' : '#24406b'};color:#fff;">${DECK_NAMES[d] || 'Deck ' + d}${d === deckNow ? ' (you are here)' : ''}</button>`).join('') + '<div style="margin-top:6px;color:#9fb3cc;font-size:12px;">Esc to stay</div>';
+    liftEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; goDeck(bank, +b.dataset.d); closeLift(); });
+    const esc = (e) => { if (e.code === 'Escape') { closeLift(); window.removeEventListener('keydown', esc, true); } };
+    window.addEventListener('keydown', esc, true);
+    document.body.appendChild(liftEl);
+  }
+  function goDeck(bank, d) {
+    toWorld(bank.x, DY(d) + 0.05, bank.z);
+    player.group.position.copy(_w);
+    if (player.vel) player.vel.set(0, 0, 0);
+    player._carRef = null;
+    toast(`🛗 ${DECK_NAMES[d] || 'Deck ' + d}`, 2200);
+  }
+  function bankAt(lx, ly, lz) {
+    for (const b of S.banks) if (Math.abs(lx - b.x) < 2.6 && Math.abs(lz - b.z) < 2.6) for (const d of b.stops) if (Math.abs(ly - DY(d)) < 1.2) return { bank: b, deck: d };
+    return null;
+  }
+
+  // ---- what E does near you
+  const _l = { x: 0, y: 0, z: 0 };
+  function local(x, y, z) {
+    const c = Math.cos(ship.rotation.y), s = Math.sin(ship.rotation.y), dx = x - ship.position.x, dz = z - ship.position.z;
+    _l.x = dx * c - dz * s; _l.z = dx * s + dz * c; _l.y = y - ship.position.y; return _l;
+  }
+  function action(x, y, z) {
+    if (ride) return null;
+    let best = null;
+    const take = (d, label, go) => { if (!best || d < best.d) best = { d, label, go }; };
+    // the ticket gates
+    {
+      const g = GAL_TERMINAL.gang, d = Math.hypot(x - (g.x0 + g.x1) / 2, z - (GAL_TERMINAL.gateZ - 1.5));
+      if (d < 6 && Math.abs(y - GAL_TERMINAL.hall.y) < 2) take(d, tk.trips > 0 ? `🛳 Press E — your cruise: ${statusLine()}` : `🎫 Press E — buy an Icon of the Seas ticket (round trip ${PRICE_ROUND} 🪙)`, () => openApp());
+      for (let i = 0; i < 6; i++) { const cx = GAL_TERMINAL.hall.x0 + 17 + i * 9, cz = GAL_TERMINAL.hall.z0 + 29.5; const dd = Math.hypot(x - cx, z - cz); if (dd < 3 && Math.abs(y - GAL_TERMINAL.hall.y) < 2) take(dd, '🎫 Press E — Royal Caribbean check-in (tickets)', () => openApp()); }
+    }
+    if (pier.group.visible) {
+      const r = AK_PIER.ramp, d = Math.hypot(x - (r.x0 + r.x1) / 2, z - (r.z0 - 1.5));
+      if (d < 6) take(d, tk.trips > 0 ? `🛳 Press E — your cruise: ${statusLine()}` : `🎫 Press E — buy an Icon of the Seas ticket (one way ${PRICE_ONE} 🪙)`, () => openApp());
+    }
+    // on board
+    const l = local(x, y, z);
+    if (Math.abs(l.x) < 40 && l.z > SHIP.STERN - 5 && l.z < SHIP.BOW + 5) {
+      const lb = bankAt(l.x, l.y, l.z);
+      if (lb) take(Math.hypot(l.x - lb.bank.x, l.z - lb.bank.z), `🛗 Press E — ${lb.bank.name}: pick a deck`, () => openLift(lb.bank, lb.deck));
+      const sp = S.spots;
+      if (sp.slides && Math.abs(l.y - sp.slides.y) < 1.5 && Math.hypot(l.x - sp.slides.x, l.z - sp.slides.z) < 7) {
+        const k = Math.floor(t / 4) % S.slides.length, sl = S.slides[k];
+        take(Math.hypot(l.x - sp.slides.x, l.z - sp.slides.z), `💦 Press E — ride ${sl.name}`, () => startSlide(sl));
+      }
+      if (sp.crownsedgeEnd && Math.abs(l.y - sp.crownsedgeEnd.y) < 1.5 && Math.hypot(l.x - sp.crownsedgeEnd.x, l.z - sp.crownsedgeEnd.z) < 3) take(1, "🎢 Press E — step off the plank (Crown's Edge)", startSwing);
+      if (sp.bridge && Math.abs(l.y - sp.bridge.y) < 1.5 && Math.hypot(l.x, l.z - 150.5) < 6) take(Math.hypot(l.x, l.z - 150.5), '📯 Press E — sound the ship\'s horn', () => { horn(); toast('📯 HOOOOONK!', 2000); });
+      for (const s of S.shops) {
+        const d = Math.hypot(l.x - s.door.x, l.z - (s.z0 + s.z1) / 2);
+        if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15));
+      }
+      for (const r of S.restaurants) {
+        const d = Math.hypot(l.x - r.door.x, l.z - r.door.z);
+        if (d < 4 && Math.abs(l.y - DY(8)) < 1.5) take(d, `🍽 Press E — eat at ${r.name} (30 🪙)`, () => shopAt(r.name, 30));
+      }
+      if (sp.mycabin && Math.abs(l.y - sp.mycabin.y) < 1.5 && Math.hypot(l.x - sp.mycabin.x, l.z - sp.mycabin.z) < 3) take(2, `🛏 Press E — rest in cabin ${S.myCabin.no}`, () => toast(`🛏 Cabin ${S.myCabin.no}: a comfy bed, a balcony over the sea. ${statusLine()}.`, 5000));
+    }
+    return best;
+  }
+  function shopAt(name, price) {
+    const ap = applePay();
+    const done = () => toast(`✅ ${name}: enjoy!`, 2500);
+    if (ap && ap.charge) ap.charge(name, price, done, `${name} · Icon of the Seas`); else done();
+  }
+
+  // ---- the phone app
+  function statusLine(cyc = cycleAt(clock())) {
+    const at = (s) => clockText(clock() + (s - cyc) / DAY);
+    const nextLeave = (ph) => { let s = PH[ph][1]; if (s <= cyc) s += CYCLE; return at(s); };
+    switch (shipPose(cyc, {}).phase) {
+      case 'GAL': return `alongside in Galveston, sails ${nextLeave('GAL')} for Seward`;
+      case 'SEWARD': return `alongside in Seward, sails ${nextLeave('SEWARD')} for Galveston`;
+      case 'R': case 'P': case 'F': case 'K': return `at sea for Seward, arrives ${at(PH.K[1] + (cyc > PH.K[1] ? CYCLE : 0))}`;
+      default: return `at sea for Galveston, arrives ${at(PH.A[1] + (cyc > PH.A[1] ? CYCLE : 0))}`;
+    }
+  }
+  function timetable(n = 4) {
+    const cyc = cycleAt(clock()), rows = [];
+    for (let k = 0; k < 3; k++) for (const [from, to, ph, arr] of [['Galveston', 'Seward', 'GAL', 'K'], ['Seward', 'Galveston', 'SEWARD', 'A']]) {
+      const s = PH[ph][1] % CYCLE + k * CYCLE, a = PH[arr][1] + k * CYCLE;      // (Galveston's departure is second 0 of a cycle)
+      if (s > cyc) rows.push({ s, from, to, dep: clockText(clock() + (s - cyc) / DAY), arr: clockText(clock() + (a - cyc) / DAY) });
+    }
+    return rows.sort((a, b) => a.s - b.s).slice(0, n);
+  }
+  const app = {
+    id: 'cruise', name: 'Cruise', icon: '🛳', bg: 'linear-gradient(160deg,#0b2f6b,#2fc3df)', title: '🛳 Royal Caribbean', live: true,
+    paint(content, repaint) {
+      const rows = timetable();
+      content.innerHTML = `
+        <div style="padding:14px 16px;">
+          <div style="font:700 18px sans-serif;">Icon of the Seas</div>
+          <div style="color:#c7c7cc;font-size:13px;margin-top:2px;">Galveston ⇄ Seward, Alaska · ${statusLine()}</div>
+          <div style="margin:12px 0;padding:12px;border-radius:14px;background:#123;border:2px solid #0a84ff;">
+            <b>My cruise</b><br><span style="color:#c7c7cc;font-size:13px;">${tk.trips > 0 ? `${tk.trips} trip${tk.trips > 1 ? 's' : ''} left · cabin ${S.myCabin.no}, deck 9 port side. Walk through the gate when the ship is alongside.` : 'No ticket yet.'}</span>
+          </div>
+          <button type="button" data-buy="2" style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:none;background:#007aff;color:#fff;font:700 15px sans-serif;cursor:pointer;">Round trip · ${PRICE_ROUND} 🪙</button>
+          <button type="button" data-buy="1" style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:none;background:#2c2c2e;color:#fff;font:700 15px sans-serif;cursor:pointer;">One way · ${PRICE_ONE} 🪙</button>
+          <div style="margin-top:14px;font:700 14px sans-serif;">Sailings</div>
+          ${rows.map((r) => `<div class="ph-row" style="cursor:default;">${r.from} → ${r.to}<br><span>sails ${r.dep} · arrives ${r.arr}</span></div>`).join('')}
+          <p style="color:#8e8e93;font-size:12px;line-height:1.4;">On board: the elevators (E in a lift lobby), the Category 6 slides from the top of the tower, Crown's Edge, the Royal Promenade's shops, Central Park's restaurants, your cabin on deck 9, and the bridge.</p>
+        </div>`;
+      content.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { buy(+b.dataset.buy); setTimeout(repaint, 400); }));
+    },
+  };
+  registerPhoneApp(app);
+  function openApp() { if (typeof window !== 'undefined' && window.__tcnm_openApp) window.__tcnm_openApp('cruise'); }
+
+  // ---- the gates: one way, toward the ship only with a ticket and when the doors are open
+  function gates(doors) {
+    const p = player.group.position;
+    // Galveston: the gate is on unless you are on the ship side of it, or you have a ticket and the doors are open
+    term.gate.on = !(p.z > GAL_TERMINAL.gateZ || (tk.trips > 0 && doors === 'tx'));
+    term.endWall.on = doors !== 'tx';
+    if (pier.group.visible) {
+      pier.gate.on = !(p.z > AK_PIER.ramp.z0 || (tk.trips > 0 && doors === 'ak'));
+      pier.endWall.on = doors !== 'ak';
+    }
+  }
+
+  // ---- every frame
+  let lastNear = false;
+  function update(dt, cam) {
+    t += dt;
+    const cyc = cycleAt(clock());
+    const aboard = aboardNow();
+    place(cyc);
+    // the doors: only the side at the quay opens
+    const doors = doorsOpenAt(cyc);
+    if (doors !== doorsSide) { doorsSide = doors; S.setDoors(doors === 'tx' ? 'port' : doors === 'ak' ? 'starboard' : null); }
+    gates(doors);
+    // leaving and arriving
+    if (lastPhase !== pose.phase) {
+      const from = lastPhase; lastPhase = pose.phase;
+      if (from) {
+        const p = player.group.position, near = Math.hypot(p.x - ship.position.x, p.z - ship.position.z) < 1500;
+        if ((pose.phase === 'R' || pose.phase === 'D') && near) horn(aboard ? 0.35 : 0.2);
+        if ((pose.phase === 'R' || pose.phase === 'D') && aboard) { if (tk.trips > 0) { tk.trips--; save(); } toast(`🛳 All aboard! Icon of the Seas is leaving ${pose.phase === 'R' ? 'Galveston for Seward, Alaska' : 'Seward for Galveston'}. ${tk.trips} trip${tk.trips === 1 ? '' : 's'} left.`, 6000); }
+        if ((pose.phase === 'SEWARD' || pose.phase === 'GAL') && aboard) toast(`⚓ Welcome to ${pose.phase === 'SEWARD' ? 'Seward, Alaska' : 'Galveston, Texas'}! The gangway opens on deck 4 in a moment.`, 6000);
+        if (aboard && ((from === 'F' && pose.phase === 'K') || (from === 'D' && pose.phase === 'A'))) fade(pose.phase === 'K' ? '🌊 Days at sea… the Gulf of Alaska, Resurrection Bay ahead' : '🌊 Days at sea… the Gulf of Mexico, Galveston ahead');
+      }
+    }
+    // Alaska: fetch it before you get there; the ground at the far end of the jump is made just before it
+    if (aboard && loadAlaska && ((pose.phase === 'F' && cyc > PH.F[1] - 260) || pose.region === 'ak')) loadAlaska();
+    if (aboard && warm && pose.phase === 'D' && cyc > PH.D[1] - 3) warm(PATHS.A[0][0], PATHS.A[0][1]);
+    // what is shown: the decks' detail near, the pier only when you are in Alaska
+    const cx = cam ? cam.x : player.group.position.x, cz = cam ? cam.z : player.group.position.z;
+    const d = Math.hypot(cx - ship.position.x, cz - ship.position.z);
+    S.setDetail(d < 1600 ? 2 : 0);
+    const near = d < 450 || aboard;
+    if (near && !S.nearBuilt) S.buildNear();
+    else if (!near && lastNear === false && S.nearBuilt && d > 800) S.dropNear();
+    lastNear = near;
+    S.update(dt);
+    ship.position.y = pose.sea + (pose.moving && (pose.phase === 'F' || pose.phase === 'A' || pose.phase === 'K' || pose.phase === 'D') ? Math.sin(t * 0.5) * 0.05 : 0);
+    const inAk = cx > 14000;
+    pier.group.visible = inAk; pierV.active = inAk;
+    for (const r of rigs) { r.visible = !inAk; const f = r.userData.flame; if (f && r.visible) { f.scale.set(1 + Math.sin(t * 9 + r.position.x) * 0.12, 1 + Math.sin(t * 7.3 + r.position.z) * 0.2, 1); } }
+    tickRide(dt);
+    lastCyc = cyc;
+  }
+
+  // ---- carrying the player round (main.js carryOnTrain hands vessels here)
+  function carry(pl) {
+    const pose0 = pl._carRef === car ? pl._carPose : null;
+    if (pose0 && !ride) {
+      const pos = pl.group.position;
+      const c0 = Math.cos(pose0.yaw), s0 = Math.sin(pose0.yaw);
+      const dx = pos.x - pose0.x, dz = pos.z - pose0.z;
+      const lx = dx * c0 - dz * s0, lz = dx * s0 + dz * c0;          // where you stood in the ship's frame
+      const c1 = Math.cos(ship.rotation.y), s1 = Math.sin(ship.rotation.y);
+      pos.x = ship.position.x + lx * c1 + lz * s1;
+      pos.z = ship.position.z - lx * s1 + lz * c1;
+      pos.y += ship.position.y - pose0.y;
+      const dyaw = angDiff(pose0.yaw, ship.rotation.y);
+      if (dyaw) { pl.facing += dyaw; if (pl.body) pl.body.rotation.y = pl.facing; }
+    }
+    pl._carRef = car;
+    pl._carPose = { x: ship.position.x, z: ship.position.z, y: ship.position.y, yaw: ship.rotation.y };
+  }
+
+  // ---- getting there (G menu)
+  const teleports = [
+    { name: 'Galveston Cruise Terminal (Icon of the Seas)', state: 'TX · Royal Caribbean · sail to Alaska' },
+    { name: 'Icon of the Seas (on board)', state: 'Wherever the ship is now · with a ticket' },
+  ];
+  function teleport(name, spawn) {
+    if (name === teleports[0].name) {
+      spawn(3220, 1978);
+      toast(`🛳 Galveston Cruise Terminal 3. Icon of the Seas is ${statusLine()}. Tickets: the Cruise app on your phone.`, 7000);
+      return true;
+    }
+    if (name === teleports[1].name) {
+      if (tk.trips <= 0) { spawn(3220, 1978); toast('🎫 You need a ticket first: buy one on your phone (Cruise app), then board at the terminal.', 6000); openApp(); return true; }
+      if (pose.region === 'ak' && loadAlaska) loadAlaska();
+      S.buildNear();
+      const sp = S.spots.promenade;
+      toWorld(sp.x, sp.y + 0.1, sp.z);
+      spawn(_w.x, _w.z);
+      player.group.position.y = _w.y;
+      if (player.vel) player.vel.set(0, 0, 0);
+      player._carRef = null;
+      toast(`🛳 On board Icon of the Seas, the Royal Promenade. The ship is ${statusLine()}.`, 6000);
+      return true;
+    }
+    return false;
+  }
+
+  place(cycleAt(clock()));
+  return {
+    ship: S, car, vessel, terminal: term, pier, rigs, pose, update, carry, action, teleports, teleport,
+    ticket: tk, buy: (n) => buy(n), statusLine, timetable, closeLift,
+    get aboard() { return aboardNow(); },
+    get riding() { return !!ride; },
+    goDeck: (bankId, d) => { const b = S.banks.find((q) => q.id === bankId); if (b) goDeck(b, d); },
+    toWorld: (lx, ly, lz) => toWorld(lx, ly, lz, new THREE.Vector3()),
+  };
+}

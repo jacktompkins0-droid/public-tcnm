@@ -44,7 +44,7 @@ export function buildExtraFanZones(root, ctx) {
     sign(group, 'FREE COTA FLIGHT INFO', '#ffffff', '#00305f', 4, 0.4, bx - 4, y + 1.4, bz, YAW, { lit: true });
     // the jet replica (static display)
     const jetSpec = { L: 22, R: 1.15, span: 20, engines: 2, engR: 0.65 };
-    const jet = buildJetliner(jetSpec, COTA_LIVERY, true);
+    const jet = buildJetliner(jetSpec, COTA_LIVERY);
     jet.scale.setScalar(0.55);
     const [jx, jz] = A(a + 18, n);
     jet.position.set(jx, y + 0.2, jz);

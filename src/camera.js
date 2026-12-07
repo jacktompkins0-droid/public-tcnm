@@ -1,7 +1,7 @@
 // camera.js — pointer-lock orbit camera with walk / chase / cab modes
 import * as THREE from 'three';
 import { clamp, lerp } from './util.js';
-import { heightAt, groundHeightAt, interiorAt, boreAt, clearFraction } from './world.js';
+import { heightAt, groundHeightAt, interiorAt, boreAt, clearFraction, VESSELS, vesselFloorAt } from './world.js';
 import { TUNNELS } from './route.js';
 import { GFX_CUT, CUT_HIDE } from './gfx/settings.js';
 
@@ -281,7 +281,8 @@ export class CameraRig {
         _desired.y = lerp(_target.y, _desired.y, k);
         _desired.z = lerp(_target.z, _desired.z, k);
       }
-      const gy = groundHeightAt(_desired.x, _desired.z) + 0.6;
+      let gy = groundHeightAt(_desired.x, _desired.z) + 0.6;
+      if (VESSELS.length) { const vf = vesselFloorAt(_desired.x, _desired.z, Math.max(_desired.y, _target.y + 0.3)) + 0.6; if (vf > gy) gy = vf; }   // (a ship's deck under it)
       if (_desired.y < gy) _desired.y = gy;
     } else {
       const cell = interiorAt(_target.x, _target.z, _target.y);

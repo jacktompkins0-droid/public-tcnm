@@ -1,0 +1,1126 @@
+// gfx/iconship.js — Royal Caribbean's Icon of the Seas at true size: 364.75 m long, 48.5 m beam at the waterline
+// (65 m across the bridge wings), 20 decks, the waterline 9.25 m above the keel.
+//
+// The ship's own frame: +z is the bow, x across (+x starboard when you face the bow… the port side is -x), y up
+// from the waterline. Deck n's floor is at DY(n) (deck 4 = 7.5 m, deck 8 Central Park = 19.5 m, deck 15 pools =
+// 40.5 m). Everything the player can walk on is also written into a vessel plan (gfx/vesselplan.js), which
+// world.js asks while you walk about.
+//
+// What is where (the real ship's neighbourhoods, moved a little to fit one plan):
+//   bow → AquaDome (deck 15–17, glass dome with the AquaTheater pool, diving towers and the waterfall)
+//         Royal Theater (decks 4–5 forward), the Bridge (deck 14, with its wings)
+//   mid → Royal Promenade (deck 5, two decks high, shops and cafés, The Pearl at its forward end)
+//         Central Park (deck 8, open to the sky between the two cabin towers, real trees, three restaurants)
+//         Chill Island (deck 15: Royal Bay Pool, Cove Pool with its infinity edge, Swim & Tonic, hot tubs)
+//   aft → Thrill Island (deck 16: Category 6 waterpark with six slides, Crown's Edge, FlowRider, climbing wall,
+//         mini golf), the funnel; Absolute Zero ice arena and the main dining room (deck 4 aft);
+//         Surfside (deck 7, open stern: Water's Edge pool, Splashaway Bay, carousel, Surfside Eatery)
+// Cabins: every one shows from outside (balconies are instanced); the walk-in ones are your own cabin and three
+// corridors in the cabin towers (decks 9, 10, 12).
+//
+// buildIconShip() returns
+//   { group, far, mid, near, plan, spots, elevators, rides, anim, setDetail(level), update(dt, t), ... }
+// LOD: `far` (a few thousand triangles: hull, blocks, dome, funnel) beyond ~1.4 km; `mid` (balconies, slides,
+// railings, lifeboats, pools) within it; `near` (interiors, people, park trees, shows) only built when someone is
+// within ~400 m (buildNear()), and dropped again by dropNear().
+import * as THREE from 'three';
+import { mergeParts, PART_MAT, mulberry32 } from '../util.js';
+import { createVesselPlan } from './vesselplan.js';
+import { npcBodyGeo, CHAR_MAT } from './human.js';
+import { personParts } from '../terminal.js';
+
+export const SHIP = { L: 364.75, HW: 24.25, BOW: 182.4, STERN: -182.4, DRAFT: 9.25, TOPW: 26 };
+export const DY = (n) => 1.5 + 3.0 * (n - 2);           // deck n floor height above the waterline
+export const HT = 2.7;                                   // ceiling height of an ordinary deck (floor to ceiling)
+
+// the layout, in the ship's frame (also used by iconcruise.js for prompts and the elevator menu)
+export const LAYOUT = {
+  promenade: { x0: -10, x1: 10, z0: -70, z1: 82, y: DY(5), ceil: DY(7) - 0.3 },
+  park: { x0: -9, x1: 9, z0: -80, z1: 40, y: DY(8) },
+  theater: { x0: -20, x1: 20, z0: 96, z1: 138, y: DY(4), ceil: DY(7) - 0.3 },
+  ice: { x0: -18, x1: 18, z0: -128, z1: -76, y: DY(4), ceil: DY(7) - 0.3 },
+  dining: { x0: -22, x1: 22, z0: -172, z1: -134, y: DY(4), ceil: DY(5) - 0.3 },
+  lobby: { x0: -23.6, x1: 23.6, z0: -2, z1: 22, y: DY(4) },
+  surfside: { x0: -23, x1: 23, z0: -180, z1: -146, y: DY(7) },
+  pool: { x0: -24, x1: 24, z0: 40, z1: 100, y: DY(15) },
+  dome: { z0: 100, z1: 160, y: DY(15), top: DY(15) + 21.5, hw: 23.5 },
+  thrill: { x0: -24, x1: 24, z0: -146, z1: -86, y: DY(16) },
+  bridge: { x0: -24, x1: 24, z0: 140, z1: 152, y: DY(14) },
+  funnel: { z0: -114, z1: -90, hw: 9.5, top: 68 },
+  gangDoorZ: 10,
+};
+const PARK_TOWER = { z0: -86, z1: 40 };
+
+// ---------------------------------------------------------------------------------------------- the hull shape
+// half-width of the hull at (z, y): a fine entry at the bow, flaring out above the waterline, a near-flat transom
+export function hullHW(z, y) {
+  const hw = SHIP.HW;
+  let w = hw;
+  if (z > 92) {
+    const t = Math.min(1, (z - 92) / (SHIP.BOW - 92));
+    const lo = 1 - Math.pow(t, 1.55), hi = 1 - Math.pow(t, 2.6);
+    const k = Math.max(0, Math.min(1, (y + 6) / 22));
+    w = hw * Math.max(0, lo + (hi - lo) * k);
+  } else if (z < -160) {
+    const t = (-160 - z) / (-160 - SHIP.STERN);
+    w = hw * (1 - 0.07 * t) - (y < -2 ? (-2 - y) * 0.9 * t : 0);
+  }
+  if (y < -6.2) { const b = (-6.2 - y) / 3.05; w -= 3.1 * (1 - Math.sqrt(Math.max(0, 1 - b * b))); }   // the bilge turn
+  return Math.max(0, w);
+}
+// height of the top of the hull (the white sheer line) at z: deck 6, rising at the bow
+const sheerY = (z) => DY(6) + (z > 120 ? Math.pow((z - 120) / 62, 2) * 3.5 : 0);
+
+// ---------------------------------------------------------------------------------------------- textures
+const texCache = new Map();
+function canvasTex(key, w, h, draw, o = {}) {
+  if (texCache.has(key)) return texCache.get(key);
+  let c;
+  if (typeof document !== 'undefined') { c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); }
+  const t = c ? new THREE.CanvasTexture(c) : new THREE.Texture();
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  if (o.repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  texCache.set(key, t);
+  return t;
+}
+// the hull sides: waterline paint, the crew portholes, the blue wave on the bow, the name. Two rows: the top row
+// has the bow on the right (the starboard side as you look at it), the bottom row the bow on the left.
+const HULL_V0 = -SHIP.DRAFT, HULL_V1 = 20.5;
+function hullTexture() {
+  return canvasTex('icon-hull', 4096, 1024, (g, W, H) => {
+    const half = H / 2;
+    for (const row of [0, 1]) {
+      g.save();
+      g.translate(0, row * half);
+      if (row === 1) { g.translate(W, 0); g.scale(-1, 1); }
+      const Y = (y) => half - (y - HULL_V0) / (HULL_V1 - HULL_V0) * half;    // ship y → pixel row
+      const X = (z) => (z - SHIP.STERN) / SHIP.L * W;
+      g.fillStyle = '#f4f5f2'; g.fillRect(0, 0, W, half);
+      g.fillStyle = '#7a2622'; g.fillRect(0, Y(0.2), W, half - Y(0.2));            // antifouling
+      g.fillStyle = '#16233f'; g.fillRect(0, Y(1.4), W, Y(0.2) - Y(1.4));           // boot top
+      // portholes and windows: decks 2 and 3 (crew), deck 4 (the long dining and lobby windows)
+      g.fillStyle = '#1f2b3a';
+      for (const [y, h, step, w] of [[3.2, 0.55, 2.2, 0.55], [6.1, 0.6, 2.4, 0.6]]) for (let z = -170; z < 150; z += step) g.fillRect(X(z), Y(y + h), w / SHIP.L * W, (h / (HULL_V1 - HULL_V0)) * half);
+      g.fillStyle = '#26384c';
+      for (let z = -170; z < 140; z += 6.5) g.fillRect(X(z), Y(DY(4) + 2.2), 5.2 / SHIP.L * W, 1.6 / (HULL_V1 - HULL_V0) * half);
+      g.fillStyle = '#26384c';
+      for (let z = -170; z < 135; z += 4.1) g.fillRect(X(z), Y(DY(5) + 2.2), 3.4 / SHIP.L * W, 1.4 / (HULL_V1 - HULL_V0) * half);
+      // the wave on the bow: deep blue sweeping up to aqua
+      const grd = g.createLinearGradient(X(80), 0, X(182), 0);
+      grd.addColorStop(0, '#0b2f6b'); grd.addColorStop(0.6, '#1667b8'); grd.addColorStop(1, '#29b6e8');
+      g.fillStyle = grd;
+      g.beginPath();
+      g.moveTo(X(70), Y(1.4));
+      g.bezierCurveTo(X(110), Y(1.6), X(130), Y(7), X(150), Y(10));
+      g.bezierCurveTo(X(165), Y(13), X(175), Y(17), X(183), Y(20));
+      g.lineTo(X(183), Y(1.4)); g.closePath(); g.fill();
+      g.strokeStyle = '#7fd8f5'; g.lineWidth = 7;
+      g.beginPath(); g.moveTo(X(95), Y(1.9)); g.bezierCurveTo(X(125), Y(3), X(150), Y(9), X(183), Y(17)); g.stroke();
+      // the name on the bow, and the line's name amidships
+      g.fillStyle = '#ffffff'; g.font = `bold ${Math.round(half * 0.07)}px Helvetica, Arial, sans-serif`; g.textAlign = 'center';
+      g.fillText('ICON OF THE SEAS', X(150), Y(8.6));
+      g.fillStyle = '#0b2f6b'; g.font = `bold ${Math.round(half * 0.09)}px Helvetica, Arial, sans-serif`;
+      g.fillText('ROYAL CARIBBEAN', X(-20), Y(11.2));
+      g.restore();
+    }
+  });
+}
+// one balcony bay of a cabin, 4 m wide and one deck (3 m) high, tiled along every cabin face
+function balconyTexture() {
+  return canvasTex('icon-balcony', 256, 192, (g, W, H) => {
+    g.fillStyle = '#f2f3ef'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#2d3f52'; g.fillRect(W * 0.06, H * 0.12, W * 0.88, H * 0.66);          // sliding door glass
+    g.fillStyle = '#5d7b96'; g.fillRect(W * 0.06, H * 0.12, W * 0.88, H * 0.1);
+    g.fillStyle = '#e8e9e4'; g.fillRect(W * 0.49, H * 0.12, W * 0.02, H * 0.66);          // the door frame
+    g.fillStyle = 'rgba(150,200,215,0.55)'; g.fillRect(0, H * 0.5, W, H * 0.36);         // the glass rail in front
+    g.fillStyle = '#d0d4d6'; g.fillRect(0, H * 0.49, W, H * 0.025);                        // its top rail
+    g.fillStyle = '#c9cdcf'; g.fillRect(0, H * 0.86, W, H * 0.14);                         // the deck edge below
+  }, { repeat: true });
+}
+// windows of the public rooms and the dome's frame are done in vertex colours; the ship's crown-and-anchor
+function funnelTexture() {
+  return canvasTex('icon-funnel', 512, 512, (g, W, H) => {
+    g.fillStyle = '#f4f5f2'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0b2f6b'; g.fillRect(0, 0, W, H * 0.16);
+    g.save(); g.translate(W / 2, H * 0.56);
+    g.fillStyle = '#0b2f6b'; g.beginPath(); g.arc(0, 0, W * 0.3, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e8b832';
+    // a crown over an anchor, drawn simply
+    g.beginPath(); g.moveTo(-70, -40); g.lineTo(-50, -95); g.lineTo(-22, -55); g.lineTo(0, -110); g.lineTo(22, -55); g.lineTo(50, -95); g.lineTo(70, -40); g.closePath(); g.fill();
+    g.fillRect(-8, -40, 16, 120);
+    g.fillRect(-45, -18, 90, 14);
+    g.beginPath(); g.arc(0, 60, 62, 0.15 * Math.PI, 0.85 * Math.PI); g.lineWidth = 16; g.strokeStyle = '#e8b832'; g.stroke();
+    g.restore();
+  });
+}
+function signTexture(text, bg = '#0b2f6b', fg = '#ffffff', w = 512, h = 128) {
+  return canvasTex('icon-sign:' + text + bg + fg + w, w, h, (g, W, H) => {
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let fs = H * 0.56; g.font = `bold ${fs}px Helvetica, Arial, sans-serif`;
+    while (g.measureText(text).width > W * 0.92 && fs > 10) { fs -= 2; g.font = `bold ${fs}px Helvetica, Arial, sans-serif`; }
+    g.fillText(text, W / 2, H / 2 + 2);
+  });
+}
+
+// ---------------------------------------------------------------------------------------------- shared materials
+const MAT = {};
+function mats() {
+  if (MAT.hull) return MAT;
+  MAT.hull = new THREE.MeshStandardMaterial({ map: hullTexture(), roughness: 0.42, metalness: 0.05, side: THREE.DoubleSide });   // (two-sided: from inside, the decks are walled)
+  MAT.balc = new THREE.MeshStandardMaterial({ map: balconyTexture(), roughness: 0.55, side: THREE.DoubleSide });
+  MAT.ceil = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd2d2d2 });
+  MAT.inside = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x3c3c3c });   // interiors: ceilings lit, not left to the sky's ground colour
+  MAT.funnel = new THREE.MeshStandardMaterial({ map: funnelTexture(), roughness: 0.5 });
+  MAT.smooth = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.05 });
+  MAT.glass = new THREE.MeshPhysicalMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  MAT.pool = new THREE.MeshStandardMaterial({ color: 0x2fc3df, roughness: 0.08, metalness: 0, emissive: 0x0a4d5c, emissiveIntensity: 0.35, transparent: true, opacity: 0.88 });
+  MAT.ice = new THREE.MeshStandardMaterial({ color: 0xeaf6fb, roughness: 0.12, metalness: 0.05 });
+  MAT.slide = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide });
+  MAT.glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  return MAT;
+}
+const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
+const box = (parts, x0, x1, y0, y1, z0, z1, color, o = {}) => parts.push({ geo: B(x1 - x0, y1 - y0, z1 - z0), color, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, ...o });
+const meshOf = (parts, mat = PART_MAT, shadow = true) => { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
+
+// ---------------------------------------------------------------------------------------------- the hull
+function buildHull() {
+  const Ys = [-9.25, -9.0, -8.4, -7.4, -6.2, -4, -1.5, 0.2, 1.4, 3, 5, 7.5, 10, 12, 1];   // last: sheer (per station)
+  const zs = [];
+  for (let z = SHIP.STERN; z < 92; z += 6) zs.push(z);
+  for (let z = 92; z < SHIP.BOW - 0.01; z += 3) zs.push(z);
+  zs.push(SHIP.BOW);
+  const pos = [], uv = [], idx = [];
+  const nY = Ys.length;
+  // one side at a time: vertices [station][level]
+  for (const side of [1, -1]) {
+    const base = pos.length / 3;
+    for (const z of zs) {
+      const top = sheerY(z);
+      for (let k = 0; k < nY; k++) {
+        const y = k === nY - 1 ? top : Math.min(Ys[k], top - 0.01);
+        let w = hullHW(z, y);
+        if (k === 0) w = 0;                                // keel centre line
+        pos.push(side * w, y, z);
+        const u = (z - SHIP.STERN) / SHIP.L, v = (y - HULL_V0) / (HULL_V1 - HULL_V0);
+        uv.push(side > 0 ? u : 1 - u, side > 0 ? 0.5 + v * 0.5 : v * 0.5);
+      }
+    }
+    for (let i = 0; i < zs.length - 1; i++) for (let k = 0; k < nY - 1; k++) {
+      const a = base + i * nY + k, b = a + 1, c = a + nY, d = c + 1;
+      if (side > 0) idx.push(a, b, c, b, d, c); else idx.push(a, c, b, b, c, d);
+    }
+  }
+  // the transom (stern): a flat face across the stern station
+  {
+    const base = pos.length / 3, z = SHIP.STERN;
+    for (let k = 2; k < nY; k++) {
+      const y = k === nY - 1 ? sheerY(z) : Ys[k];
+      const w = hullHW(z, y);
+      pos.push(-w, y, z, w, y, z);
+      uv.push(0.001, 0.5 + 0.5 * ((y - HULL_V0) / (HULL_V1 - HULL_V0)), 0.001, 0.5 + 0.5 * ((y - HULL_V0) / (HULL_V1 - HULL_V0)));
+    }
+    for (let k = 0; k < nY - 3; k++) { const a = base + k * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mats().hull);
+  m.castShadow = true; m.receiveShadow = true;
+  m.name = 'icon-hull';
+  return m;
+}
+
+// a vertical prism from an outline (x, z points, counter-clockwise from above) between y0 and y1; the sides carry
+// balcony UVs (u = metres along / 4, v = metres up / 3) so the balcony picture tiles at true size
+function prism(outline, y0, y1, o = {}) {
+  const pos = [], uv = [], idx = [];
+  let run = 0;
+  const n = outline.length;
+  for (let i = 0; i < n; i++) {
+    const [ax, az] = outline[i], [bx, bz] = outline[(i + 1) % n];
+    const len = Math.hypot(bx - ax, bz - az);
+    if (len < 1e-3) continue;
+    const b0 = pos.length / 3;
+    pos.push(ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az);
+    const u0 = (o.u0 || 0) + run / 4, u1 = (o.u0 || 0) + (run + len) / 4, v0 = (y0 - (o.vBase ?? y0)) / 3, v1 = (y1 - (o.vBase ?? y0)) / 3;
+    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
+    idx.push(b0, b0 + 2, b0 + 1, b0, b0 + 3, b0 + 2);
+    run += len;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+// a flat roof over an outline (for the deck tops)
+function roof(outline, y, color) {
+  const shape = new THREE.Shape(outline.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ShapeGeometry(shape, 4);
+  g.rotateX(-Math.PI / 2);
+  g.translate(0, y, 0);
+  return { geo: g, color };
+}
+// the outline of the superstructure at deck height between z0 and z1, following the hull's flare at the bow
+function blockOutline(z0, z1, inset = 0, wide = SHIP.TOPW) {
+  const pts = [];
+  const hw = (z) => Math.min(wide, Math.max(1.5, hullHW(z, 13) + 1.6)) - inset;
+  const step = 4;
+  for (let z = z0; z <= z1 + 0.01; z += step) pts.push([hw(Math.min(z, z1)), Math.min(z, z1)]);
+  for (let z = z1; z >= z0 - 0.01; z -= step) pts.push([-hw(Math.max(z, z0)), Math.max(z, z0)]);
+  return pts;
+}
+
+// ---------------------------------------------------------------------------------------------- the whole ship
+export function buildIconShip(o = {}) {
+  const M = mats();
+  const group = new THREE.Group();
+  group.name = 'icon-of-the-seas';
+  const far = new THREE.Group(), mid = new THREE.Group(), near = new THREE.Group();
+  far.name = 'icon-far'; mid.name = 'icon-mid'; near.name = 'icon-near';
+  group.add(far, mid, near);
+  const plan = createVesselPlan({ x0: -40, x1: 40, z0: -190, z1: 190, cell: 8 });
+  const spots = {};                    // named places in the ship frame: { x, y, z, yaw }
+  const anim = [];                     // things that move: fn(dt, t)
+
+  // ---- the hull and the white superstructure (always drawn: these are the "far" model too)
+  far.add(buildHull());
+  const WHITE = 0xf3f4f1, WHITE_D = 0xdfe2e3, DECKC = 0xc7b59a, TEAK = 0xa8835a, NAVY = 0x0b2f6b, WIN = 0x2b3c50, STEEL = 0x9aa3ab;
+  const structure = [];              // merged white structure (vertex colours)
+  const faces = [];                  // balcony-textured sides
+  // the main hull deck (deck 6) top is under everything; the blocks:
+  //   fwd block z 40..154 (decks 6–14, cabins), the bridge on 14 at its front
+  //   park towers |x| 9..26, z -86..40 above deck 8 (decks 8–14), the base under the park (decks 6–7) full width
+  //   aft block z -146..-86 (decks 6–15), the stern terrace above Surfside
+  const y6 = DY(6), y8 = DY(8), y15 = DY(15), y16 = DY(16);
+  const addBlock = (outline, y0, y1, cap = DECKC) => {
+    faces.push(prism(outline, y0, y1, { vBase: y6 }));
+    structure.push(roof(outline, y1, cap));
+  };
+  addBlock(blockOutline(SHIP.STERN, 156), y6, y8, WHITE);                                   // decks 6–7 over the hull, stern to bow
+  addBlock(blockOutline(40, 154), y8, y15, DECKC);                                    // forward block, decks 8–14
+  addBlock(blockOutline(-146, -86), y8, y15, DECKC);                                  // aft block
+  for (const s of [-1, 1]) {                                                          // the two park towers
+    const x0 = s * 9, x1 = s * SHIP.TOPW;
+    const outl = s > 0 ? [[x0, PARK_TOWER.z0], [x1, PARK_TOWER.z0], [x1, PARK_TOWER.z1], [x0, PARK_TOWER.z1]] : [[x1, PARK_TOWER.z0], [x0, PARK_TOWER.z0], [x0, PARK_TOWER.z1], [x1, PARK_TOWER.z1]];
+    addBlock(outl, y8, y15, DECKC);
+  }
+  // the stern terrace: decks 8..14 step back over Surfside (one balcony deck each), so the aft cabins look down on it
+  for (let k = 0; k < 4; k++) {
+    const z1 = -146, z0 = -152 - k * 2;
+    addBlock(blockOutline(z0, z1, 1 + k * 0.4), y8 - 3 + k * 0, y8 + k * 3, DECKC);
+  }
+  // deck 16 over the aft block (Thrill Island) and the side galleries of Chill Island
+  structure.push(roof(blockOutline(-146, -86, 1), y16, DECKC));
+  faces.push(prism(blockOutline(-146, -86, 1), y15, y16, { vBase: y6 }));
+  for (const s of [-1, 1]) {
+    box(structure, s > 0 ? 16 : -24.5, s > 0 ? 24.5 : -16, y15, y16, 40, 98, WHITE);
+    box(structure, s > 0 ? 16 : -24.5, s > 0 ? 24.5 : -16, y16 - 0.05, y16 + 0.05, 40, 98, DECKC);
+  }
+  // wide deck 4/5 "sponson": the lifeboat deck is set into the hull side
+  // the bridge (deck 14) and its wings reaching out to 32.5 m each side (65 m in all)
+  {
+    const yb = DY(14);
+    box(structure, -32.5, 32.5, yb - 0.4, yb + 3.1, 146, 153, WHITE);
+    box(structure, -32.6, 32.6, yb + 1.0, yb + 2.5, 152.9, 153.3, WIN);              // the long bridge window
+    box(structure, -32.5, 32.5, yb + 3.1, yb + 3.4, 145.5, 153.5, WHITE_D);
+  }
+
+  const sMesh = meshOf(structure, PART_MAT);
+  sMesh.name = 'icon-structure';
+  far.add(sMesh);
+  {
+    // one geometry from all the balcony faces
+    const g = mergeUV(faces);
+    const m = new THREE.Mesh(g, M.balc); m.castShadow = true; m.receiveShadow = true; m.name = 'icon-cabins';
+    far.add(m);
+  }
+
+  // ---- the funnel: an oval stack with the crown and anchor, and the exhaust tops
+  {
+    const F = LAYOUT.funnel, zc = (F.z0 + F.z1) / 2;
+    const g = new THREE.CylinderGeometry(1, 1, F.top - y16, 32, 1, true);
+    g.scale(F.hw, 1, (F.z1 - F.z0) / 2); g.translate(0, (F.top + y16) / 2, zc);
+    const m = new THREE.Mesh(g, M.funnel); m.castShadow = true; m.name = 'icon-funnel';
+    far.add(m);
+    const p = [];
+    p.push({ geo: CYL(1, 1, 0.6, 32), color: NAVY, x: 0, y: F.top, z: zc, sx: F.hw, sz: (F.z1 - F.z0) / 2 });
+    for (const [x, z] of [[-3, zc - 4], [3, zc - 4], [0, zc + 5], [-4, zc + 3], [4, zc + 3]]) p.push({ geo: CYL(1.1, 1.1, 3.2, 16), color: 0x2a2d31, x, y: F.top + 1.4, z });
+    far.add(meshOf(p));
+  }
+
+  // ---- the AquaDome: a glass dome on a steel frame of ribs and rings, over the forward end of deck 15
+  const D = LAYOUT.dome, dzc = (D.z0 + D.z1) / 2, dlen = (D.z1 - D.z0) / 2, dh = D.top - D.y;
+  {
+    const g = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+    g.scale(D.hw, dh, dlen); g.translate(0, D.y, dzc);
+    const glass = new THREE.Mesh(g, M.glass); glass.name = 'icon-dome-glass'; glass.renderOrder = 2;
+    far.add(glass);
+    // the frame: meridian ribs and latitude rings as thin tubes
+    const p = [];
+    const at = (th, ph) => new THREE.Vector3(Math.sin(th) * Math.cos(ph) * D.hw, D.y + Math.cos(th) * dh, dzc + Math.sin(th) * Math.sin(ph) * dlen);
+    for (let i = 0; i < 20; i++) {
+      const ph = (i / 20) * Math.PI * 2, pts = [];
+      for (let k = 0; k <= 12; k++) pts.push(at((k / 12) * Math.PI / 2, ph));
+      p.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.22, 5), color: 0xeef0f2 });
+    }
+    for (const th of [0.35, 0.7, 1.05, 1.35]) {
+      const pts = [];
+      for (let k = 0; k <= 40; k++) pts.push(at(th, (k / 40) * Math.PI * 2));
+      p.push({ geo: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 60, 0.24, 5), color: 0xeef0f2 });
+    }
+    const frame = meshOf(p, M.smooth); frame.name = 'icon-dome-frame';
+    far.add(frame);
+  }
+
+  // ---------------------------------------------------------------------------------------- mid detail
+  const midParts = [];
+  // lifeboats: 20 a side, orange and white, hanging in the side of deck 5 (instanced)
+  {
+    const lb = mergeParts([
+      { geo: CYL(1.6, 1.6, 11.5, 14), color: 0xf28c1c, rx: Math.PI / 2, sx: 1, sy: 1, sz: 0.8 },
+      { geo: B(3.0, 0.8, 11.2), color: 0xf4f5f2, y: 1.3 },
+      { geo: B(2.6, 0.6, 5), color: 0xf28c1c, y: 1.9 },
+    ]);
+    const im = new THREE.InstancedMesh(lb, PART_MAT, 40);
+    const mtx = new THREE.Matrix4();
+    let n = 0;
+    for (const s of [-1, 1]) for (let i = 0; i < 20; i++) {
+      const z = -128 + i * 11.8;
+      mtx.makeTranslation(s * 25.6, DY(5) + 1.0, z);
+      im.setMatrixAt(n++, mtx);
+    }
+    im.castShadow = true; im.name = 'icon-lifeboats';
+    mid.add(im);
+    // the davit arms behind them
+    for (const s of [-1, 1]) for (let i = 0; i < 20; i++) for (const dz of [-4, 4]) box(midParts, s * 24.3 - 0.2, s * 24.3 + 0.2, DY(5) - 1, DY(6) + 0.5, -128 + i * 11.8 + dz - 0.2, -128 + i * 11.8 + dz + 0.2, STEEL);
+  }
+  // balcony dividers (white fins between balconies) on every cabin face, instanced
+  {
+    const fin = mergeParts([{ geo: B(0.12, 2.6, 1.6), color: 0xffffff }]);
+    const spots0 = [];
+    const ship = (x, y, z, yaw) => spots0.push([x, y, z, yaw]);
+    for (let d = 7; d <= 14; d++) {
+      const y = DY(d) + 1.3;
+      for (let z = -144; z <= 150; z += 4) {
+        if (d < 8 && z > 150) continue;
+        if (z > 40 || z < -86 || d >= 8) {
+          const hw = Math.min(SHIP.TOPW, hullHW(z, 13) + 1.6);
+          if (hw < 6) continue;
+          if (d >= 8 && z > 40 && z < 154) { ship(hw + 0.75, y, z, 0); ship(-hw - 0.75, y, z, 0); }
+          else if (d >= 8 && z >= -86 && z <= 40) { ship(SHIP.TOPW + 0.75, y, z, 0); ship(-SHIP.TOPW - 0.75, y, z, 0); ship(9 - 0.75, y, z, 0); ship(-9 + 0.75, y, z, 0); }
+          else if (d >= 8 && z < -86 && z > -146) { ship(SHIP.TOPW + 0.75, y, z, 0); ship(-SHIP.TOPW - 0.75, y, z, 0); }
+          else if (d < 8) { ship(hw + 0.75, y, z, 0); ship(-hw - 0.75, y, z, 0); }
+        }
+      }
+    }
+    const im = new THREE.InstancedMesh(fin, PART_MAT, spots0.length);
+    const mtx = new THREE.Matrix4(), col = new THREE.Color(0xf6f7f4);
+    spots0.forEach(([x, y, z], i) => { mtx.makeTranslation(x, y, z); im.setMatrixAt(i, mtx); im.setColorAt(i, col); });
+    im.name = 'icon-balcony-fins';
+    mid.add(im);
+  }
+  // railings: posts and glass all round the open decks
+  const railRuns = [];                 // [x0, z0, x1, z1, y]
+  const rail = (x0, z0, x1, z1, y) => railRuns.push([x0, z0, x1, z1, y]);
+
+  // ---------------------------------------------------------------------------------------- Chill Island (deck 15)
+  {
+    const P = LAYOUT.pool;
+    // deck boards over the forward block top and the tower tops
+    box(midParts, -24, 24, y15 - 0.12, y15, 40, 100, TEAK);
+    for (const s of [-1, 1]) box(midParts, s > 0 ? 9 : -26, s > 0 ? 26 : -9, y15 - 0.12, y15, -86, 40, TEAK);
+    box(midParts, -24, 24, y15 - 0.12, y15, -146, -86, 0x9fb2c0);
+    // Royal Bay Pool: the biggest pool at sea, with its swim-up bar (Swim & Tonic) in the middle
+    const pool = (x0, x1, z0, z1, depth, name) => {
+      box(midParts, x0 - 0.6, x1 + 0.6, y15, y15 + 0.12, z0 - 0.6, z1 + 0.6, 0x1d7fa0);          // the pool's floor (seen through the water)
+      for (const [a0, a1, b0, b1] of [[x0 - 0.6, x1 + 0.6, z0 - 0.6, z0], [x0 - 0.6, x1 + 0.6, z1, z1 + 0.6], [x0 - 0.6, x0, z0, z1], [x1, x1 + 0.6, z0, z1]]) box(midParts, a0, a1, y15, y15 + 0.35, b0, b1, 0xe9e5dc);   // coping
+      const w = new THREE.Mesh(B(x1 - x0, 0.06, z1 - z0), M.pool);
+      w.position.set((x0 + x1) / 2, y15 + 0.26, (z0 + z1) / 2); w.name = name;
+      mid.add(w);
+      plan.wall(x0, x1, z0, z1, y15 - 2, y15 + 0.3, { tag: 'pool', cam: false });            // (you walk round it; the edge is a kerb)
+    };
+    pool(-11, 11, 54, 84, 1.4, 'royal-bay-pool');
+    box(midParts, -3.5, 3.5, y15, y15 + 1.2, 66, 72, 0x2a6f8f);                              // Swim & Tonic: the bar in the pool
+    box(midParts, -3.8, 3.8, y15 + 3.4, y15 + 3.7, 65.7, 72.3, 0xf4f5f2);
+    for (const [x, z] of [[-3.3, 66.2], [3.3, 66.2], [-3.3, 71.8], [3.3, 71.8]]) box(midParts, x - 0.12, x + 0.12, y15, y15 + 3.4, z - 0.12, z + 0.12, STEEL);
+    // the Cove Pool with its infinity edge on the side gallery, and hot tubs
+    pool(13, 22.5, 46, 62, 1.2, 'cove-pool');
+    for (const [x, z] of [[-18, 50], [-18, 58], [18, 74], [18, 82]]) {
+      const hot = new THREE.Mesh(CYL(1.9, 1.9, 0.3, 24), M.pool); hot.position.set(x, y15 + 0.6, z); mid.add(hot);
+      midParts.push({ geo: CYL(2.3, 2.3, 0.5, 24), color: 0xe9e5dc, x, y: y15 + 0.25, z });
+      plan.wall(x - 2.3, x + 2.3, z - 2.3, z + 2.3, y15 - 1, y15 + 0.5, { cam: false });
+    }
+    // sun loungers: rows round the pools (instanced)
+    const lounger = mergeParts([{ geo: B(0.7, 0.12, 1.9), color: 0xffffff, y: 0.38 }, { geo: B(0.7, 0.1, 0.7), color: 0xffffff, y: 0.65, z: -0.75, rx: -0.6 }, { geo: B(0.66, 0.38, 0.06), color: 0x9aa3ab, y: 0.19, z: 0.85 }, { geo: B(0.66, 0.38, 0.06), color: 0x9aa3ab, y: 0.19, z: -0.6 }]);
+    const ls = [];
+    for (let z = 48; z <= 92; z += 2.4) for (const x of [-20, -16.5, 15.5]) if (!(x > 13 && z < 63)) ls.push([x, z]);
+    for (let z = -80; z <= 34; z += 3) for (const x of [-22.5, -19.5, -16, 12.5, 16, 19.5, 22.5]) ls.push([x, z]);
+    const im = new THREE.InstancedMesh(lounger, PART_MAT, ls.length);
+    const mtx = new THREE.Matrix4();
+    ls.forEach(([x, z], i) => { mtx.makeTranslation(x, y15, z); im.setMatrixAt(i, mtx); });
+    im.name = 'icon-loungers'; mid.add(im);
+    for (const [x, z] of ls) plan.wall(x - 0.35, x + 0.35, z - 0.95, z + 0.95, y15, y15 + 0.7, { cam: false });
+    // umbrellas
+    for (const [x, z, c] of [[-14, 46, 0x0b2f6b], [-14, 92, 0x29b6e8], [14, 92, 0x0b2f6b], [-21, 70, 0xf28c1c], [21, 68, 0x29b6e8]]) {
+      midParts.push({ geo: CYL(0.07, 0.07, 2.6, 6), color: 0xdddddd, x, y: y15 + 1.3, z });
+      midParts.push({ geo: new THREE.ConeGeometry(1.8, 0.7, 10), color: c, x, y: y15 + 2.85, z });
+    }
+    // the deck 15 / 16 edges get railings (the park well too)
+    rail(-24, 40, -24, 100, y15); rail(24, 40, 24, 100, y15);
+    for (const s of [-1, 1]) { rail(s * 26, -86, s * 26, 40, y15); rail(s * 9, -80, s * 9, 40, y15); }
+    rail(-9, -80, 9, -80, y15); rail(-9, 40, 9, 40, y15);
+    plan.floor(-24, 24, 40, 100, y15, { tag: 'chill' });
+    for (const s of [-1, 1]) plan.floor(s > 0 ? 9 : -26, s > 0 ? 26 : -9, -86, 40, y15, { tag: 'chill' });
+    for (const s of [-1, 1]) { plan.wall(s > 0 ? 25.6 : -26.2, s > 0 ? 26.2 : -25.6, -86, 40, y15, y15 + 1.15, { cam: false }); plan.wall(s > 0 ? 9 : -9.4, s > 0 ? 9.4 : -9, -80, 40, y15, y15 + 1.15, { cam: false }); }
+    plan.wall(-9, 9, -80.4, -80, y15, y15 + 1.15, { cam: false }); plan.wall(-9, 9, 40, 40.4, y15, y15 + 1.15, { cam: false });
+    for (const s of [-1, 1]) plan.wall(s > 0 ? 23.8 : -24.4, s > 0 ? 24.4 : -23.8, 40, 100, y15, y15 + 1.15, { cam: false });
+    // the side galleries (deck 16) are solid from below on the pool side: a wall, with the gallery reached by ramps
+    for (const s of [-1, 1]) plan.wall(s > 0 ? 16 : -24.5, s > 0 ? 24.5 : -16, 63, 98, y15, y16 - 0.1);
+    spots.chill = { x: 0, y: y15, z: 48, yaw: 0, deck: 15, name: 'Chill Island · Royal Bay Pool' };
+  }
+
+  // ---------------------------------------------------------------------------------------- AquaDome (deck 15 fwd)
+  {
+    const Dz0 = D.z0 + 2, Dz1 = D.z1 - 4;
+    box(midParts, -22, 22, y15 - 0.12, y15, Dz0, Dz1, 0x3e4a55);
+    plan.floor(-22, 22, 100, 150, y15, { ceil: D.top - 2, tag: 'dome' });
+    // the AquaTheater: the pool (deepest at sea), the stage around it, the 10 m diving towers and the seats
+    const pz = 126;
+    box(midParts, -10.6, 10.6, y15, y15 + 0.5, pz - 7.6, pz + 7.6, 0xd9dde0);
+    const w = new THREE.Mesh(B(20, 0.1, 14), M.pool); w.position.set(0, y15 + 0.42, pz); w.name = 'aquatheater-pool'; mid.add(w);
+    plan.wall(-10.6, 10.6, pz - 7.6, pz + 7.6, y15 - 1, y15 + 0.5, { cam: false });
+    for (const x of [-7, 7]) {
+      box(midParts, x - 0.8, x + 0.8, y15, y15 + 10, pz + 9, pz + 10.6, 0x8d96a0);
+      box(midParts, x - 1.4, x + 1.4, y15 + 10, y15 + 10.3, pz + 6.8, pz + 10.6, 0xb9c2ca);   // the boards
+      plan.wall(x - 0.8, x + 0.8, pz + 9, pz + 10.6, y15, y15 + 10);
+    }
+    // the waterfall down the back of the dome (a falling sheet of light blue)
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(8, 18), new THREE.MeshBasicMaterial({ color: 0xcdeffa, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
+    fall.position.set(0, y15 + 9, pz + 14.5); fall.name = 'dome-waterfall'; mid.add(fall);
+    anim.push((dt, t) => { fall.material.opacity = 0.45 + 0.12 * Math.sin(t * 9); });
+    // seats facing the pool, in rows rising back toward the dome's middle
+    for (let r = 0; r < 6; r++) {
+      const z0 = pz - 10 - r * 1.2, y = y15 + r * 0.45;
+      box(midParts, -15, 15, y15, y + 0.45, z0 - 1.2, z0, 0x2d3c4c);
+      for (let x = -14; x <= 14; x += 0.8) box(midParts, x - 0.28, x + 0.28, y + 0.45, y + 0.95, z0 - 0.9, z0 - 0.3, 0x1c6fb3);
+    }
+    plan.floor(-15, 15, pz - 17.2, pz - 10, y15, { y1: y15 + 2.7, along: 'z', tag: 'dome' });  // (rows climb like a ramp)
+    // the dome's own rim walls (glass to the camera)
+    for (let k = 0; k < 24; k++) {
+      const a0 = (k / 24) * Math.PI * 2, a1 = ((k + 1) / 24) * Math.PI * 2;
+      const x0 = Math.cos(a0) * (D.hw - 1), z0 = dzc + Math.sin(a0) * (dlen - 1), x1 = Math.cos(a1) * (D.hw - 1), z1 = dzc + Math.sin(a1) * (dlen - 1);
+      if (Math.min(z0, z1) < 101) continue;                                               // the entrance side
+      plan.wall(Math.min(x0, x1) - 0.3, Math.max(x0, x1) + 0.3, Math.min(z0, z1) - 0.3, Math.max(z0, z1) + 0.3, y15, y15 + 6, { cam: false });
+    }
+    spots.dome = { x: 0, y: y15, z: 104, yaw: 0, deck: 15, name: 'AquaDome · AquaTheater' };
+  }
+
+  // ---------------------------------------------------------------------------------------- Thrill Island (deck 16)
+  const slides = [];
+  {
+    const T = LAYOUT.thrill;
+    box(midParts, -24, 24, y16 - 0.1, y16 + 0.02, T.z0, T.z1, 0x3a7fb5);
+    plan.floor(-24, 24, T.z0, T.z1, y16, { tag: 'thrill' });
+    rail(-24, T.z0, -24, T.z1, y16); rail(24, T.z0, 24, T.z1, y16); rail(-24, T.z0, 24, T.z0, y16);
+    plan.wall(-24.4, -23.8, T.z0, T.z1, y16, y16 + 1.15, { cam: false }); plan.wall(23.8, 24.4, T.z0, T.z1, y16, y16 + 1.15, { cam: false });
+    for (const [x0, x1] of [[-24, -20], [-12, 12], [20, 24]]) plan.wall(x0, x1, T.z1, T.z1 + 0.4, y16, y16 + 1.15, { cam: false, tag: 'rail86' });
+    plan.wall(-24, 24, T.z0 - 0.4, T.z0, y16, y16 + 1.15, { cam: false });
+    // ramps from the tower tops (deck 15) up to Thrill Island (deck 16), one each side
+    for (const s of [-1, 1]) {
+      const x0 = s > 0 ? 12 : -20, x1 = s > 0 ? 20 : -12;
+      plan.floor(x0, x1, -86, -71, y16, { y1: y15, along: 'z', tag: 'ramp' });
+      box(midParts, x0, x1, y15, y15 + 0.15, -86, -71, 0x9aa3ab, { });
+      structure.push({ geo: B(x1 - x0, 0.3, 15.3), color: 0xb0b8bf, x: (x0 + x1) / 2, y: (y15 + y16) / 2, z: -78.5, rx: -Math.atan2(3, 15) });
+    }
+    // the funnel stands in the middle: solid
+    const F = LAYOUT.funnel;
+    plan.wall(-F.hw, F.hw, F.z0, F.z1, y16, F.top);
+    // FlowRider (two surf simulators) at the stern end
+    for (const x of [-12, 12]) {
+      box(midParts, x - 6, x + 6, y16, y16 + 0.6, -145, -132, 0x1c6fb3);
+      const wv = new THREE.Mesh(B(10.5, 0.1, 11.5), M.pool); wv.position.set(x, y16 + 0.66, -138.5); wv.rotation.x = 0.12; mid.add(wv);
+      plan.wall(x - 6, x + 6, -145, -132, y16, y16 + 0.6, { cam: false });
+    }
+    // Adrenaline Peak: the climbing wall up the forward face of the funnel
+    {
+      const rng = mulberry32(0x1C0A);
+      box(midParts, -6, 6, y16, y16 + 14, F.z1 + 0.1, F.z1 + 0.6, 0x6b7c8a);
+      for (let i = 0; i < 70; i++) midParts.push({ geo: B(0.25, 0.2, 0.2), color: [0xf28c1c, 0x2fc3df, 0xe23b4e, 0xffd23b][i % 4], x: -5.5 + rng() * 11, y: y16 + 0.5 + rng() * 13, z: F.z1 + 0.7 });
+    }
+    // the mini golf course on the port side
+    box(midParts, -23, -14, y16, y16 + 0.08, -128, -102, 0x3f9b3a);
+    for (const [x, z] of [[-20, -125], [-16, -118], [-21, -110], [-17, -105]]) midParts.push({ geo: CYL(0.08, 0.08, 0.04, 8), color: 0x111111, x, y: y16 + 0.1, z }, { geo: B(0.02, 1.2, 0.02), color: 0xffffff, x, y: y16 + 0.7, z }, { geo: B(0.02, 0.25, 0.4), color: 0xe23b4e, x, y: y16 + 1.2, z: z + 0.2 });
+    spots.thrill = { x: 0, y: y16, z: -88, yaw: Math.PI, deck: 16, name: 'Thrill Island' };
+
+    // ---- Category 6: the slide tower and six slides
+    const TZ = -128, TY = y16 + 15.5;                       // the top platform (where the slides start)
+    box(midParts, -5, 5, y16, TY, TZ - 5, TZ + 5, 0x2a6f8f);
+    box(midParts, -6, 6, TY, TY + 0.3, TZ - 6, TZ + 6, 0xe9e5dc);
+    box(midParts, -6, 6, TY + 4.0, TY + 4.3, TZ - 6, TZ + 6, 0xf28c1c);                    // the canopy
+    for (const [x, z] of [[-5.8, TZ - 5.8], [5.8, TZ - 5.8], [-5.8, TZ + 5.8], [5.8, TZ + 5.8]]) box(midParts, x - 0.15, x + 0.15, TY, TY + 4, z - 0.15, z + 0.15, STEEL);
+    midParts.push({ geo: B(9.6, 1.6, 0.2), color: NAVY, x: 0, y: TY + 3.0, z: TZ + 6.1 });
+    plan.wall(-5, 5, TZ - 5, TZ + 5, y16, TY);
+    plan.floor(-6, 6, TZ - 6, TZ + 6, TY, { tag: 'slidetop' });
+    rail(-6, TZ - 6, 6, TZ - 6, TY); rail(-6, TZ + 6, 6, TZ + 6, TY); rail(-6, TZ - 6, -6, TZ + 6, TY); rail(6, TZ - 6, 6, TZ + 6, TY);
+    // splash-out pool where every slide ends
+    box(midParts, -22, -8, y16, y16 + 0.5, -100, -88, 0xe9e5dc);
+    const sp = new THREE.Mesh(B(13, 0.1, 11), M.pool); sp.position.set(-15, y16 + 0.45, -94); mid.add(sp);
+    // the slides: each a curve from the top platform down to the splash-out, open (half-pipe) or closed tube
+    const top = (dx, dz) => new THREE.Vector3(dx, TY + 0.3, TZ + dz);
+    const end = (x, z) => new THREE.Vector3(x, y16 + 0.9, z);
+    const defs = [
+      { name: 'Pressure Drop', color: 0xe23b4e, r: 0.7, open: true, pts: [top(0, -6), new THREE.Vector3(0, TY - 1, TZ - 9), new THREE.Vector3(0, y16 + 3, TZ - 16), new THREE.Vector3(-6, y16 + 1.6, -108), end(-13, -97)] },
+      { name: 'Frightening Bolt', color: 0xffd23b, r: 0.65, pts: [top(-6, 0), new THREE.Vector3(-14, TY - 3, TZ), new THREE.Vector3(-20, TY - 7, TZ + 10), new THREE.Vector3(-26, y16 + 6, TZ + 18), new THREE.Vector3(-20, y16 + 3, -100), end(-17, -96)] },
+      { name: 'Storm Surge', color: 0x7b4bd6, r: 1.4, open: true, pts: [top(6, 0), new THREE.Vector3(14, TY - 2, TZ - 4), new THREE.Vector3(20, TY - 5, TZ - 14), new THREE.Vector3(26, TY - 8, TZ + 2), new THREE.Vector3(18, y16 + 4, -104), new THREE.Vector3(2, y16 + 2, -98), end(-10, -92)] },
+      { name: 'Hurricane Hunter', color: 0x1c6fb3, r: 1.4, open: true, pts: [top(4, 6), new THREE.Vector3(10, TY - 2, TZ + 12), new THREE.Vector3(4, TY - 6, TZ + 20), new THREE.Vector3(-8, TY - 9, TZ + 18), new THREE.Vector3(-14, y16 + 3, -104), end(-12, -95)] },
+      { name: 'Navigator', color: 0x2fc3df, r: 0.75, open: true, pts: [top(-3, 6), new THREE.Vector3(-3, TY - 3, TZ + 13), new THREE.Vector3(-3, y16 + 5, TZ + 21), new THREE.Vector3(-14, y16 + 2, -101), end(-19, -92)] },
+      { name: 'Storm Chasers', color: 0xf28c1c, r: 0.75, pts: [top(-1, 6), new THREE.Vector3(-1, TY - 3, TZ + 13), new THREE.Vector3(-1, y16 + 5, TZ + 21), new THREE.Vector3(-11, y16 + 2, -99), end(-16, -91)] },
+    ];
+    const sp2 = [];
+    for (const d of defs) {
+      const curve = new THREE.CatmullRomCurve3(d.pts, false, 'centripetal');
+      const segs = 80, rad = d.r;
+      let geo;
+      if (d.open) {
+        // a half pipe: the lower half of a tube
+        geo = new THREE.TubeGeometry(curve, segs, rad, 10, false);
+        const pos = geo.attributes.position, n = geo.attributes.normal;
+        const keep = [];
+        const idx = geo.index.array;
+        for (let i = 0; i < idx.length; i += 3) { let up = 0; for (let k = 0; k < 3; k++) up += n.getY(idx[i + k]); if (up < 0.8) keep.push(idx[i], idx[i + 1], idx[i + 2]); }
+        geo.setIndex(keep);
+        void pos;
+      } else geo = new THREE.TubeGeometry(curve, segs, rad, 12, false);
+      const c = new THREE.Color(d.color), cols = new Float32Array(geo.attributes.position.count * 3);
+      for (let i = 0; i < cols.length; i += 3) { cols[i] = c.r; cols[i + 1] = c.g; cols[i + 2] = c.b; }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      sp2.push(geo);
+      slides.push({ name: d.name, curve, length: curve.getLength(), open: !!d.open });
+      // the struts holding it up, every few metres where it is high
+      for (let k = 2; k < 20; k += 3) {
+        const p = curve.getPointAt(k / 20);
+        if (p.y - y16 > 2.5 && Math.abs(p.x) < 23 && p.z > -145) box(midParts, p.x - 0.12, p.x + 0.12, y16, p.y - rad, p.z - 0.12, p.z + 0.12, STEEL);
+      }
+    }
+    const sm = new THREE.Mesh(mergeGeos(sp2), M.slide); sm.castShadow = true; sm.name = 'icon-slides';
+    mid.add(sm);
+    spots.slides = { x: 0, y: TY, z: TZ - 4, yaw: Math.PI, deck: 19, name: 'Category 6 · the slide tops' };
+
+    // ---- Crown's Edge: a ropes course along the starboard edge, ending on a plank out over the sea
+    const CE = { x0: 18, x1: 34, z: -100, y: y16 + 4.2 };
+    // a ramp up from the deck to the start of the course (x 10 at the deck, x 16.4 at the course)
+    plan.floor(10, 16.4, -101, -99, y16, { y1: CE.y, along: 'x', tag: 'ramp' });
+    plan.wall(10, 16.4, -101.4, -101, y16, CE.y + 1.1, { cam: false }); plan.wall(10, 16.4, -99, -98.6, y16, CE.y + 1.1, { cam: false });
+    structure.push({ geo: B(Math.hypot(6.4, CE.y - y16), 0.25, 2), color: 0x2a6f8f, x: 13.2, y: (y16 + CE.y) / 2 - 0.1, z: -100, rz: Math.atan2(CE.y - y16, 6.4) });
+    for (const z of [-101.2, -98.8]) structure.push({ geo: B(Math.hypot(6.4, CE.y - y16), 0.08, 0.08), color: 0xffd23b, x: 13.2, y: (y16 + CE.y) / 2 + 1.0, z, rz: Math.atan2(CE.y - y16, 6.4) });
+    box(midParts, 16.4, 18.5, CE.y - 0.2, CE.y, -101.5, -98.5, 0x2a6f8f);
+    // the course itself: beams and nets out from the tower to the plank 9 m past the hull side
+    for (let x = 18.5; x < CE.x1; x += 2.5) {
+      box(midParts, x, x + 1.6, CE.y - 0.15, CE.y, -101, -99, 0x6b4a2e);
+      for (const z of [-101.1, -98.9]) box(midParts, x - 0.05, x + 1.65, CE.y + 1.0, CE.y + 1.1, z - 0.05, z + 0.05, 0xffd23b);
+    }
+    for (const x of [18.5, 26, 33.5]) box(midParts, x - 0.2, x + 0.2, CE.y, CE.y + 6, -100.2, -99.8, STEEL);
+    box(midParts, 18.5, 33.5, CE.y + 6, CE.y + 6.3, -100.4, -99.6, STEEL);
+    plan.floor(16.4, CE.x1, -101, -99, CE.y, { tag: 'crownsedge' });
+    plan.wall(16.4, CE.x1, -101.5, -101.05, CE.y, CE.y + 1.2, { cam: false }); plan.wall(16.4, CE.x1, -98.95, -98.5, CE.y, CE.y + 1.2, { cam: false });
+    plan.wall(CE.x1, CE.x1 + 0.5, -101.5, -98.5, CE.y, CE.y + 1.2, { cam: false });
+    spots.crownsedge = { x: 31, y: CE.y, z: -100, yaw: Math.PI / 2, deck: 16, name: "Crown's Edge" };
+    spots.crownsedgeEnd = { x: CE.x1 - 1, y: CE.y, z: -100 };
+  }
+
+  // ---------------------------------------------------------------------------------------- Surfside (deck 7 aft)
+  {
+    const S = LAYOUT.surfside, ys = S.y;
+    box(midParts, S.x0, S.x1, ys - 0.12, ys, S.z0, S.z1, TEAK);
+    plan.floor(S.x0, S.x1, S.z0, S.z1, ys, { tag: 'surfside' });
+    rail(S.x0, S.z0, S.x1, S.z0, ys); rail(S.x0, S.z0, S.x0, S.z1, ys); rail(S.x1, S.z0, S.x1, S.z1, ys);
+    plan.wall(S.x0 - 0.3, S.x1 + 0.3, S.z0 - 0.4, S.z0, ys, ys + 1.15, { cam: false });
+    plan.wall(S.x0 - 0.4, S.x0, S.z0, S.z1, ys, ys + 1.15, { cam: false }); plan.wall(S.x1, S.x1 + 0.4, S.z0, S.z1, ys, ys + 1.15, { cam: false });
+    // Water's Edge pool, the Splashaway Bay splash pad with its tipping bucket, the carousel
+    box(midParts, -16, -4, ys, ys + 0.35, -176, -164, 0xe9e5dc);
+    const wp = new THREE.Mesh(B(11, 0.1, 11), M.pool); wp.position.set(-10, ys + 0.3, -170); wp.name = 'waters-edge-pool'; mid.add(wp);
+    plan.wall(-16, -4, -176, -164, ys - 1, ys + 0.35, { cam: false });
+    box(midParts, 4, 18, ys, ys + 0.06, -176, -162, 0x29b6e8);
+    for (const [x, z, c] of [[7, -173, 0xf28c1c], [11, -166, 0xe23b4e], [15, -172, 0xffd23b]]) {
+      midParts.push({ geo: CYL(0.15, 0.15, 3, 8), color: c, x, y: ys + 1.5, z });
+      midParts.push({ geo: CYL(0.7, 0.5, 0.9, 12), color: c, x, y: ys + 3.3, z });
+    }
+    midParts.push({ geo: CYL(0.3, 0.3, 5.5, 10), color: 0x2fc3df, x: 11, y: ys + 2.75, z: -170 }, { geo: CYL(1.6, 1.2, 1.4, 16), color: 0xffd23b, x: 11, y: ys + 6, z: -170 });
+    plan.wall(10.6, 11.4, -170.4, -169.6, ys, ys + 6.5);
+    spots.surfside = { x: 0, y: ys, z: -150, yaw: Math.PI, deck: 7, name: 'Surfside' };
+  }
+
+  // railings as instanced posts + one merged glass panel run
+  {
+    const posts = [];
+    const glassParts = [];
+    for (const [x0, z0, x1, z1, y] of railRuns) {
+      const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2));
+      for (let i = 0; i <= n; i++) posts.push([x0 + (x1 - x0) * i / n, y, z0 + (z1 - z0) * i / n]);
+      const ang = Math.atan2(x1 - x0, z1 - z0);
+      glassParts.push({ geo: B(0.04, 1.0, len), color: 0xffffff, x: (x0 + x1) / 2, y: y + 0.55, z: (z0 + z1) / 2, ry: ang });
+      midParts.push({ geo: B(0.12, 0.08, len), color: 0xdfe3e6, x: (x0 + x1) / 2, y: y + 1.08, z: (z0 + z1) / 2, ry: ang });
+    }
+    const im = new THREE.InstancedMesh(mergeParts([{ geo: B(0.07, 1.1, 0.07), color: 0xd8dce0 }]), PART_MAT, posts.length);
+    const mtx = new THREE.Matrix4();
+    posts.forEach(([x, y, z], i) => { mtx.makeTranslation(x, y + 0.55, z); im.setMatrixAt(i, mtx); });
+    im.name = 'icon-rail-posts'; mid.add(im);
+    const gm = new THREE.Mesh(mergeParts(glassParts), MAT.glass); gm.name = 'icon-rail-glass'; mid.add(gm);
+  }
+  const midMesh = meshOf(midParts, PART_MAT); midMesh.name = 'icon-mid-structure';
+  mid.add(midMesh);
+
+  // ---------------------------------------------------------------------------------------- the walkable inside
+  // (the floors and walls go into the plan now; their meshes are only made by buildNear())
+  const P = LAYOUT;
+  // deck 4: one long hall from the dining room aft to the theatre forward, with the gangway lobby amidships
+  const y4 = DY(4), y5 = DY(5), y7 = DY(7);
+  plan.floor(-23.6, 23.6, -172, 140, y4, { ceil: y5 - 0.3, tag: 'deck4' });
+  plan.floor(P.ice.x0, P.ice.x1, P.ice.z0, P.ice.z1, y4, { ceil: P.ice.ceil, tag: 'ice' });
+  plan.floor(P.theater.x0, P.theater.x1, P.theater.z0, P.theater.z1, y4, { ceil: P.theater.ceil, tag: 'theater' });
+  // the outer walls of deck 4 (with the gangway doors), and the ice arena and theatre walls
+  const doorWalls = [];
+  for (const s of [-1, 1]) {
+    const x0 = s > 0 ? 23.4 : -24, x1 = s > 0 ? 24 : -23.4;
+    plan.wall(x0, x1, -172, P.gangDoorZ - 1.4, y4, y5);
+    plan.wall(x0, x1, P.gangDoorZ + 1.4, 140, y4, y5);
+    const dw = plan.wall(x0, x1, P.gangDoorZ - 1.4, P.gangDoorZ + 1.4, y4, y5, { tag: 'door' }); dw.side = s > 0 ? 'starboard' : 'port'; doorWalls.push(dw);
+    // the door sill reaches the hull side, so the gangway meets it
+    plan.floor(s > 0 ? 23.4 : -24.8, s > 0 ? 24.8 : -23.4, P.gangDoorZ - 1.3, P.gangDoorZ + 1.3, y4, { ceil: y4 + 2.4, tag: 'sill' });
+  }
+  plan.wall(-23.6, 23.6, -172.4, -172, y4, y5); plan.wall(-23.6, 23.6, 140, 140.4, y4, y7);
+  plan.room(P.ice.x0, P.ice.x1, P.ice.z0, P.ice.z1, y4, P.ice.ceil, [{ side: 'n', at: 0, w: 6 }], { noFloor: true });
+  plan.room(P.theater.x0, P.theater.x1, P.theater.z0, P.theater.z1, y4, P.theater.ceil, [{ side: 's', at: -8, w: 4 }, { side: 's', at: 8, w: 4 }], { noFloor: true });
+  plan.room(P.dining.x0, P.dining.x1, P.dining.z0, P.dining.z1, y4, P.dining.ceil, [{ side: 'n', at: 0, w: 5 }], { noFloor: true });
+  // the ice rink's boards (you watch from round it); the theatre's stage is solid
+  plan.wall(-12, 12, -118, -86, y4, y4 + 1.1, { cam: false, tag: 'rink' });
+  plan.wall(-18, 18, 130, 138, y4, y4 + 1.2, { tag: 'stage' });
+  plan.floor(-17, 17, 100, 128, y4, { y1: y4 + 3.2, along: 'z', ceil: P.theater.ceil, tag: 'theater' });   // the raked stalls, as a ramp up toward the back
+  // deck 5: the Royal Promenade, two decks high, with shops and cafés both sides (rooms with a door onto it)
+  const PR = P.promenade;
+  plan.floor(PR.x0, PR.x1, PR.z0, PR.z1, y5, { ceil: PR.ceil, tag: 'promenade' });
+  const shops = [];
+  const SHOP_NAMES = [
+    ['Royal Caribbean Store', 0x0b2f6b], ['Sorrento\'s Pizza', 0xc0392b], ['Pearl Café', 0x2c6e63], ['Sugar Beach', 0xff6fa8],
+    ['Icon Photo Gallery', 0x333a44], ['Guest Services', 0x1c6fb3], ['Watch & Jewel Shop', 0x8a6d1f], ['Toys & Treats', 0xf28c1c],
+    ['Sweets Parlour', 0xa0428a], ['Lime & Coconut Juice Bar', 0x5fae3b],
+  ];
+  {
+    let i = 0;
+    for (const s of [-1, 1]) for (let z = -64; z + 11 <= 0; z += 13) {
+      if (i >= SHOP_NAMES.length) break;
+      const [name, color] = SHOP_NAMES[i++];
+      const x0 = s > 0 ? 10.4 : -22, x1 = s > 0 ? 22 : -10.4;
+      plan.room(x0, x1, z, z + 11, y5, y5 + HT, [{ side: s > 0 ? 'w' : 'e', at: z + 5.5, w: 3.2 }]);
+      shops.push({ name, color, x0, x1, z0: z, z1: z + 11, side: s, door: { x: s > 0 ? 10.4 : -10.4, z: z + 5.5 } });
+    }
+    // the promenade's own side walls between and beyond the shops
+    for (const s of [-1, 1]) {
+      const xw0 = s > 0 ? 10.1 : -10.4, xw1 = s > 0 ? 10.4 : -10.1;
+      plan.wall(xw0, xw1, PR.z0, -64, y5, PR.ceil);
+      plan.wall(xw0, xw1, -1, 4.5, y5, PR.ceil);
+      plan.wall(xw0, xw1, 7.5, PR.z1, y5, PR.ceil);
+    }
+    plan.wall(-10, 10, PR.z1, PR.z1 + 0.4, y5, PR.ceil);
+  }
+  // deck 8: Central Park, open to the sky, with the restaurants in the towers on each side
+  const PK = P.park;
+  plan.floor(PK.x0, PK.x1, PK.z0, PK.z1, PK.y, { tag: 'park' });
+  for (const s of [-1, 1]) plan.wall(s > 0 ? 9 : -9.4, s > 0 ? 9.4 : -9, PK.z0, PK.z1, PK.y, PK.y + 3.2);
+  plan.wall(-9, 9, PK.z0 - 0.4, PK.z0, PK.y, PK.y + 3.2); plan.wall(-9, 9, PK.z1, PK.z1 + 0.4, PK.y, PK.y + 3.2);
+  const restaurants = [];
+  for (const [name, s, z0, z1, color] of [['Chops Grille', 1, -70, -48, 0x5a2e1f], ['Izumi', -1, -70, -48, 0x2b2b2b], ['Giovanni\'s Italian Kitchen', 1, -20, 2, 0x7a3b1d], ['Park Café', -1, -20, 2, 0x2c6e63]]) {
+    const x0 = s > 0 ? 9.4 : -24, x1 = s > 0 ? 24 : -9.4;
+    plan.room(x0, x1, z0, z1, PK.y, PK.y + HT, [], { noFloor: false, tag: 'rest' });
+    restaurants.push({ name, color, s, x0, x1, z0, z1, door: { x: s > 0 ? 9.2 : -9.2, z: (z0 + z1) / 2 } });
+    // the doorway through the park's side wall into it
+    const mid0 = (z0 + z1) / 2;
+    for (const w of plan.walls) if (w.y0 === PK.y && ((s > 0 && w.x0 === 9) || (s < 0 && w.x1 === -9)) && w.z0 <= mid0 && w.z1 >= mid0) {
+      const a = { ...w, z1: mid0 - 1.6 }, b = { ...w, z0: mid0 + 1.6 };
+      w.z1 = a.z1; plan.wall(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1);
+    }
+    for (const w of plan.walls) if (w.y0 === PK.y && w.tag === null && ((s > 0 && Math.abs(w.x0 - x0) < 0.01) || (s < 0 && Math.abs(w.x1 - x1) < 0.01)) && w.z0 <= mid0 && w.z1 >= mid0 && w.x1 - w.x0 < 0.5) {
+      const zEnd = w.z1; w.z1 = mid0 - 1.6; plan.wall(w.x0, w.x1, mid0 + 1.6, zEnd, w.y0, w.y1);
+    }
+  }
+  // the cabin corridors: decks 9, 10 and 12 in the towers; your cabin is on deck 9, port side
+  const cabins = [];
+  const corridor = (deck, s) => {
+    const y = DY(deck), xc0 = s > 0 ? 15.8 : -17.6, xc1 = s > 0 ? 17.6 : -15.8;
+    plan.floor(xc0, xc1, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, y, { ceil: y + 2.6, tag: 'corridor' });
+    plan.wall(s > 0 ? 15.5 : -17.9, s > 0 ? 15.8 : -17.6, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, y, y + 2.7);
+    plan.wall(s > 0 ? 17.6 : -15.8, s > 0 ? 17.9 : -15.5, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, y, y + 2.7);
+    plan.wall(xc0, xc1, PARK_TOWER.z0 + 1.6, PARK_TOWER.z0 + 2, y, y + 2.7);
+    plan.wall(xc0, xc1, PARK_TOWER.z1 - 2, PARK_TOWER.z1 - 1.6, y, y + 2.7);
+    for (let z = PARK_TOWER.z0 + 4; z < PARK_TOWER.z1 - 4; z += 4) for (const side of ['out', 'in']) {
+      const n = `${deck}${s > 0 ? (side === 'out' ? 1 : 2) : (side === 'out' ? 5 : 6)}${String(Math.round((z - PARK_TOWER.z0) / 4)).padStart(2, '0')}`;
+      cabins.push({ no: n, deck, s, side, z, y });
+    }
+  };
+  corridor(9, -1); corridor(9, 1); corridor(10, -1); corridor(12, 1);
+  // your cabin: an outside balcony cabin off the deck 9 port corridor
+  const myCabin = { deck: 9, s: -1, z0: -10, z1: -6, no: null };
+  {
+    const y = DY(9);
+    const c = cabins.find((q) => q.deck === 9 && q.s < 0 && q.side === 'out' && Math.abs(q.z - (-8)) < 2.1);
+    myCabin.no = c ? c.no : '9516';
+    myCabin.z0 = c ? c.z - 2 : -10; myCabin.z1 = myCabin.z0 + 4;
+    // its room (x -24.25..-17.9), bathroom at the corridor end, balcony out to -26
+    plan.floor(-24.25, -17.9, myCabin.z0, myCabin.z1, y, { ceil: y + 2.6, tag: 'mycabin' });
+    plan.floor(-26, -24.25, myCabin.z0, myCabin.z1, y, { tag: 'mybalcony' });
+    const doorZ = (myCabin.z0 + myCabin.z1) / 2;
+    // cut a door into the corridor's outer wall
+    for (const w of plan.walls) if (w.y0 === y && Math.abs(w.x0 + 17.9) < 0.01 && w.z0 <= doorZ && w.z1 >= doorZ) {
+      const zEnd = w.z1; w.z1 = doorZ - 0.85; plan.wall(w.x0, w.x1, doorZ + 0.85, zEnd, w.y0, w.y1);
+    }
+    plan.wall(-26, -17.9, myCabin.z0 - 0.15, myCabin.z0, y, y + 2.7); plan.wall(-26, -17.9, myCabin.z1, myCabin.z1 + 0.15, y, y + 2.7);
+    plan.wall(-26.3, -26, myCabin.z0, myCabin.z1, y, y + 1.1, { cam: false });
+    plan.wall(-24.3, -24.2, myCabin.z0, myCabin.z0 + 1.2, y, y + 2.6);                       // the balcony door frame
+    plan.wall(-21.5, -18.2, myCabin.z0, myCabin.z0 + 0.1, y, y + 2.6);
+    plan.wall(-23.9, -22.2, myCabin.z0 + 0.2, myCabin.z0 + 2.3, y, y + 0.6, { tag: 'bed' });   // the bed
+    spots.mycabin = { x: -21, y, z: doorZ, yaw: -Math.PI / 2, deck: 9, name: 'Your cabin' };
+    spots.corridor9 = { x: -16.7, y, z: 4, yaw: Math.PI, deck: 9, name: 'Deck 9 cabins' };
+  }
+  // the bridge (deck 14), for the tour
+  {
+    const y = DY(14), Bd = P.bridge;
+    plan.floor(-31.5, 31.5, 146.6, 152.4, y, { ceil: y + 2.9, tag: 'bridge' });
+    plan.floor(-3, 3, 140, 146.6, y, { ceil: y + 2.6, tag: 'bridge' });
+    plan.room(-31.8, 31.8, 146.3, 152.8, y, y + 2.9, [{ side: 's', at: 0, w: 2.4 }], { noFloor: true });
+    plan.wall(-3.3, -3, 140, 146.3, y, y + 2.6); plan.wall(3, 3.3, 140, 146.3, y, y + 2.6);
+    plan.wall(-12, 12, 150.6, 151.4, y, y + 1.1, { tag: 'console', cam: false });
+    void Bd;
+    spots.bridge = { x: 0, y, z: 149, yaw: 0, deck: 14, name: 'The Bridge' };
+  }
+  // elevator lobbies: floor patches at each stop (and their walls), which the elevator menu moves you between
+  const banks = [
+    { id: 'fwd', name: 'Forward elevators', x: 0, z: 88, stops: [4, 5, 14, 15] },
+    { id: 'mid', name: 'Midship elevators (port)', x: -13.5, z: 6, stops: [4, 5, 8, 9, 10, 15] },
+    { id: 'mid2', name: 'Midship elevators (starboard)', x: 13.5, z: 6, stops: [4, 5, 8, 9, 12, 15] },
+    { id: 'aft', name: 'Aft elevators', x: 0, z: -138, stops: [4, 7, 15, 16] },
+  ];
+  for (const b of banks) for (const d of b.stops) {
+    const y = DY(d);
+    plan.floor(b.x - 2.5, b.x + 2.5, b.z - 2.5, b.z + 2.5, y, { ceil: y + 2.7, tag: 'lift' });
+  }
+  // links from each lobby to where it opens: (short corridor floors)
+  // fwd: deck 4/5 at z 85–90 onto the hall / the promenade's forward end; 14 to the bridge; 15 to the dome entrance
+  plan.floor(-2, 2, 82, 86, y5, { ceil: y5 + 2.7 });
+  plan.floor(-2, 2, 90.5, 100, y15, { ceil: y15 + 2.7 });
+  plan.floor(-2, 2, 90.5, 140, DY(14), { ceil: DY(14) + 2.6 });
+  // mid: deck 8 onto the park, 9/10/12 onto the corridors (they open at z 6), 15 onto the tower tops, 5 onto the promenade
+  for (const s of [-1, 1]) {
+    const bx = s * 13.5;
+    plan.floor(s > 0 ? 9 : -11, s > 0 ? 11 : -9, 4.5, 7.5, DY(8), { ceil: DY(8) + 2.7 });
+    plan.floor(s > 0 ? 10.4 : -11, s > 0 ? 11 : -10.4, 4.5, 7.5, y5, { ceil: y5 + 2.7 });
+    for (const d of (s > 0 ? [9, 12] : [9, 10])) { plan.floor(s > 0 ? 15.8 : -16, s > 0 ? 16 : -15.8, 4.5, 7.5, DY(d), { ceil: DY(d) + 2.7 }); plan.cut(s > 0 ? 15.4 : -16, s > 0 ? 16 : -15.4, 4.5, 7.5, DY(d) + 1); }
+    plan.cut(s > 0 ? 8.9 : -9.5, s > 0 ? 9.5 : -8.9, 4.5, 7.5, DY(8) + 1);              // the park's side wall
+    // the lobby's own walls: fore and aft of it on the decks with rooms round it
+    void bx;
+  }
+  // aft: 7 onto Surfside, 16 onto Thrill Island, 15 a deck below it (the stern end of the tower-top walk)
+  plan.floor(-2, 2, -146, -140.5, y7, { ceil: y7 + 2.7 });
+  plan.floor(-24, 24, -146, -86, y15, { ceil: y16 - 0.3, tag: 'windjammer' });                // the Windjammer under Thrill Island
+  plan.wall(-24, -1.5, -86.3, -86, y15, y16 - 0.1); plan.wall(1.5, 24, -86.3, -86, y15, y16 - 0.1);   // its front, with a door in the middle
+  plan.floor(-24, 24, -86, -80, y15, { tag: 'deck15walk' });                                    // a walkway across the park's aft end
+  spots.lobby = { x: 0, y: y4, z: P.gangDoorZ, yaw: 0, deck: 4, name: 'Deck 4 · the gangway lobby' };
+  spots.promenade = { x: 0, y: y5, z: 0, yaw: 0, deck: 5, name: 'Royal Promenade' };
+  spots.park = { x: 0, y: PK.y, z: 0, yaw: Math.PI, deck: 8, name: 'Central Park' };
+  spots.ice = { x: 0, y: y4, z: -80, yaw: Math.PI, deck: 4, name: 'Absolute Zero · the ice arena' };
+  spots.theater = { x: 0, y: y4, z: 94, yaw: 0, deck: 4, name: 'Royal Theater' };
+  spots.dining = { x: 0, y: y4, z: -132, yaw: Math.PI, deck: 4, name: 'Main Dining Room' };
+  spots.windjammer = { x: 0, y: y15, z: -100, yaw: Math.PI, deck: 15, name: 'Windjammer' };
+  plan.finish();
+
+  // ---------------------------------------------------------------------------------------- near detail (lazy)
+  let nearBuilt = false;
+  const nearAnim = [];
+  let nearWalls = false;
+  function buildNear() {
+    if (nearBuilt) return;
+    nearBuilt = true;
+    const pw = (...a) => { if (!nearWalls) plan.wall(...a); };      // tables and counters: into the plan once
+    const p = [];                      // merged interior structure
+    const ceil = [];                   // ceilings: drawn unlit-bright, as if the lights were on (else the sky's ground colour turns them olive)
+    const rng = mulberry32(0x1C04);
+    // deck 4 hall: floor carpet and the ceiling, the lobby, the long windows
+    box(p, -23.4, 23.4, y4 - 0.1, y4, -172, 140, 0x34465c);
+    box(ceil, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -172, -128, 0xeeeeea);
+    box(ceil, -23.4, 23.4, y5 - 0.35, y5 - 0.3, -76, 96, 0xeeeeea);
+    box(p, -6, 6, y4, y4 + 0.02, 0, 20, 0xc9a24a);                                         // the lobby's gold inlay
+    box(p, -4, 4, y4, y4 + 1.1, 25, 27, 0x5d3a22);                                         // a desk: Guest Services
+    // gangway doors (painted panels that slide away when open: see setDoors)
+    // the ice arena: the rink, the boards, tiered seats
+    box(p, -12, 12, y4, y4 + 0.05, -118, -86, 0xffffff);
+    const ice = new THREE.Mesh(B(23.6, 0.06, 31.6), M.ice); ice.position.set(0, y4 + 0.06, -102); near.add(ice);
+    for (const [x0, x1, z0, z1] of [[-12.2, 12.2, -118.3, -118], [-12.2, 12.2, -86, -85.7], [-12.3, -12, -118, -86], [12, 12.3, -118, -86]]) box(p, x0, x1, y4, y4 + 1.1, z0, z1, 0xdde7ee);
+    for (let r = 0; r < 5; r++) for (const s of [-1, 1]) box(p, s > 0 ? 13 + r * 1.0 : -14 - r * 1.0, s > 0 ? 14 + r * 1.0 : -13 - r * 1.0, y4, y4 + 0.5 + r * 0.5, -120, -84, 0x1c6fb3);
+    box(p, -18, 18, P.ice.ceil - 0.1, P.ice.ceil, -128, -76, 0x0f1824);
+    // the Royal Theater: raked seats, the stage, the proscenium and its curtain
+    for (let r = 0; r < 18; r++) {
+      const z = 101 + r * 1.5, y = y4 + (r * 1.5 + 0.75) / 28 * 3.2;
+      box(p, -17, 17, y4, y, z - 0.75, z + 0.75, 0x2b1f22);
+      for (let x = -16.4; x <= 16.4; x += 0.6) if (Math.abs(x) > 1.2) box(p, x - 0.24, x + 0.24, y, y + 0.55, z - 0.3, z + 0.3, 0x8e1b2b);
+    }
+    box(p, -18, 18, y4, y4 + 1.2, 130, 138, 0x2a2a2e);
+    box(p, -18, 18, y4 + 1.2, P.theater.ceil, 138, 138.6, 0x111114);
+    const curtain = new THREE.Mesh(B(30, 7.2, 0.2), new THREE.MeshStandardMaterial({ color: 0x8e1b2b, roughness: 0.9 }));
+    curtain.position.set(0, y4 + 1.2 + 3.6, 131); near.add(curtain);
+    box(p, -20, 20, P.theater.ceil - 0.1, P.theater.ceil, 96, 138, 0x14101a);
+    // the dining room: round tables with white cloths
+    for (let z = -168; z <= -138; z += 4) for (let x = -18; x <= 18; x += 4.5) {
+      p.push({ geo: CYL(0.9, 0.9, 0.06, 18), color: 0xffffff, x, y: y4 + 0.76, z });
+      p.push({ geo: CYL(0.1, 0.1, 0.74, 8), color: 0x4a4a4a, x, y: y4 + 0.37, z });
+      pw(x - 0.9, x + 0.9, z - 0.9, z + 0.9, y4, y4 + 0.8, { cam: false });
+    }
+    box(ceil, -22, 22, P.dining.ceil - 0.1, P.dining.ceil, -172, -134, 0xf2efe6);
+    // the promenade: marble floor, the shop fronts with their signs, The Pearl at the forward end
+    box(p, PR.x0, PR.x1, y5 - 0.08, y5, PR.z0, PR.z1, 0xe8e3d8);
+    for (let z = PR.z0 + 3; z < PR.z1; z += 6) box(p, -0.3, 0.3, y5, y5 + 0.01, z - 1.5, z + 1.5, 0xc9a24a);
+    box(ceil, PR.x0, PR.x1, PR.ceil - 0.1, PR.ceil, PR.z0, PR.z1, 0xf8f6f0);
+    for (const s of shops) {
+      const fx = s.side > 0 ? 10.25 : -10.25;
+      box(p, Math.min(fx, fx + s.side * 0.3), Math.max(fx, fx + s.side * 0.3), y5, y5 + HT + 0.4, s.z0, s.z1, s.color);
+      box(p, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 - 0.06, y5, s.z0, s.z1, 0xd8d2c4);
+      box(ceil, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 + HT, y5 + HT + 0.1, s.z0, s.z1, 0xf4f1ea);
+      // counter and shelves inside
+      const cx = s.side > 0 ? 19 : -19;
+      box(p, cx - 0.5, cx + 0.5, y5, y5 + 1.0, s.z0 + 2, s.z1 - 2, 0x6b4a2e);
+      pw(cx - 0.5, cx + 0.5, s.z0 + 2, s.z1 - 2, y5, y5 + 1.0);
+      box(p, s.side > 0 ? 21.6 : -22, s.side > 0 ? 22 : -21.6, y5, y5 + 2.2, s.z0 + 0.5, s.z1 - 0.5, 0xb89a6a);
+      for (let k = 0; k < 10; k++) box(p, s.side > 0 ? 21.3 : -21.6, s.side > 0 ? 21.6 : -21.3, y5 + 0.4 + (k % 3) * 0.65, y5 + 0.65 + (k % 3) * 0.65, s.z0 + 1 + k * 0.9, s.z0 + 1.6 + k * 0.9, [0xe23b4e, 0x2fc3df, 0xffd23b, 0x7b4bd6][k % 4]);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), new THREE.MeshBasicMaterial({ map: signTexture(s.name, '#' + s.color.toString(16).padStart(6, '0')), toneMapped: false }));
+      sg.position.set(s.side > 0 ? 10.0 : -10.0, y5 + HT + 0.9, (s.z0 + s.z1) / 2); sg.rotation.y = s.side > 0 ? -Math.PI / 2 : Math.PI / 2;
+      near.add(sg);
+    }
+    {
+      // The Pearl: a great hollow sphere of tiles at the promenade's forward end
+      const pearl = new THREE.Mesh(new THREE.IcosahedronGeometry(6.2, 3), new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.3, metalness: 0.6, flatShading: true, wireframe: false }));
+      pearl.position.set(0, y5 + 6.2, 74); pearl.name = 'the-pearl'; near.add(pearl);
+      pw(-4.6, 4.6, 69.4, 78.6, y5, y5 + 12.4);
+      nearAnim.push((dt) => { pearl.rotation.y += dt * 0.05; });
+    }
+    // Central Park: paths, lawns, real trees, benches, lamps, the restaurant fronts
+    box(p, PK.x0, PK.x1, PK.y - 0.08, PK.y, PK.z0, PK.z1, 0xb8a98c);
+    for (const s of [-1, 1]) box(p, s > 0 ? 3 : -8.6, s > 0 ? 8.6 : -3, PK.y, PK.y + 0.4, PK.z0 + 2, PK.z1 - 2, 0x4f8a3a);
+    for (const s of [-1, 1]) for (const [x0, x1] of [[s > 0 ? 3 : -8.6, s > 0 ? 8.6 : -3]]) pw(x0, x1, PK.z0 + 2, PK.z1 - 2, PK.y, PK.y + 0.4, { cam: false, tag: 'planter' });
+    {
+      const tree = mergeParts([
+        { geo: CYL(0.14, 0.22, 3.4, 8), color: 0x5b4130, y: 1.7 },
+        { geo: new THREE.IcosahedronGeometry(1.6, 1), color: 0x3f7a35, y: 3.9, sx: 1.1, sy: 0.9, sz: 1.1 },
+        { geo: new THREE.IcosahedronGeometry(1.1, 1), color: 0x55913f, x: 0.8, y: 4.6, z: 0.3 },
+      ]);
+      const pts = [];
+      for (let z = PK.z0 + 5; z < PK.z1 - 3; z += 6.5) for (const s of [-1, 1]) pts.push([s * (5.5 + (rng() - 0.5) * 2), z + (rng() - 0.5) * 2]);
+      const im = new THREE.InstancedMesh(tree, PART_MAT, pts.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+      pts.forEach(([x, z], i) => { const k = 0.8 + rng() * 0.5; sc.set(k, k, k); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6); m4.compose(new THREE.Vector3(x, PK.y + 0.4, z), q, sc); im.setMatrixAt(i, m4); });
+      im.castShadow = true; im.name = 'park-trees'; near.add(im);
+      for (let z = PK.z0 + 8; z < PK.z1; z += 10) for (const s of [-1, 1]) {
+        box(p, s * 2.6 - 0.25, s * 2.6 + 0.25, PK.y, PK.y + 0.45, z - 0.8, z + 0.8, 0x6b4a2e);
+        p.push({ geo: CYL(0.06, 0.08, 3.4, 8), color: 0x2a2d31, x: s * 2.7, y: PK.y + 1.7, z: z + 4 });
+        p.push({ geo: new THREE.SphereGeometry(0.22, 10, 8), color: 0xfff1c9, x: s * 2.7, y: PK.y + 3.5, z: z + 4 });
+      }
+    }
+    for (const r of restaurants) {
+      const fx = r.s > 0 ? 9.25 : -9.25;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ map: signTexture(r.name, '#' + r.color.toString(16).padStart(6, '0')), toneMapped: false }));
+      sg.position.set(r.s > 0 ? 8.95 : -8.95, PK.y + 2.8, (r.z0 + r.z1) / 2); sg.rotation.y = r.s > 0 ? -Math.PI / 2 : Math.PI / 2; near.add(sg);
+      box(p, Math.min(fx, fx + r.s * 0.2), Math.max(fx, fx + r.s * 0.2), PK.y + 3.2, PK.y + 3.4, r.z0, r.z1, r.color);
+      box(p, r.x0, r.x1, PK.y - 0.06, PK.y, r.z0, r.z1, 0x6b4a2e);
+      for (let z = r.z0 + 3; z < r.z1 - 2; z += 4) for (let x = (r.s > 0 ? 13 : -21); x <= (r.s > 0 ? 21 : -13); x += 4) {
+        p.push({ geo: CYL(0.6, 0.6, 0.05, 14), color: 0xffffff, x, y: PK.y + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: PK.y + 0.37, z });
+        pw(x - 0.6, x + 0.6, z - 0.6, z + 0.6, PK.y, PK.y + 0.8, { cam: false });
+      }
+    }
+    // the cabin corridors: carpet, ceiling, door after door (instanced), numbers
+    {
+      const doors = [];
+      for (const c of cabins) {
+        const x = c.s > 0 ? (c.side === 'out' ? 17.62 : 15.78) : (c.side === 'out' ? -17.62 : -15.78);
+        doors.push([x, c.y, c.z]);
+      }
+      const dm = new THREE.InstancedMesh(mergeParts([{ geo: B(0.06, 2.1, 0.95), color: 0xffffff }]), PART_MAT, doors.length);
+      const m4 = new THREE.Matrix4(), col = new THREE.Color();
+      doors.forEach(([x, y, z], i) => { m4.makeTranslation(x, y + 1.05, z); dm.setMatrixAt(i, m4); dm.setColorAt(i, col.set(0x1c6fb3)); });
+      dm.name = 'cabin-doors'; near.add(dm);
+      for (const [d, s] of [[9, -1], [9, 1], [10, -1], [12, 1]]) {
+        const y = DY(d), xc0 = s > 0 ? 15.8 : -17.6, xc1 = s > 0 ? 17.6 : -15.8;
+        box(p, xc0, xc1, y - 0.06, y, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0x2a4d7a);
+        box(ceil, xc0, xc1, y + 2.6, y + 2.65, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xf4f1ea);
+        for (const xw of [s > 0 ? 15.6 : -17.8, s > 0 ? 17.8 : -15.6]) box(p, xw - 0.1, xw + 0.1, y, y + 2.6, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xe9e2d4);
+        for (let z = PARK_TOWER.z0 + 6; z < PARK_TOWER.z1 - 2; z += 8) p.push({ geo: B(0.5, 0.06, 0.5), color: 0xfff1c9, x: (xc0 + xc1) / 2, y: y + 2.58, z });
+      }
+    }
+    // your cabin: bed, sofa, desk, the balcony with two chairs, the bathroom
+    {
+      const y = DY(9), z0 = myCabin.z0, z1 = myCabin.z1;
+      box(p, -24.2, -17.95, y - 0.05, y, z0, z1, 0x8a7d6b);
+      box(ceil, -24.2, -17.95, y + 2.6, y + 2.65, z0, z1, 0xf4f1ea);
+      box(p, -24.25, -17.9, y, y + 2.6, z0 - 0.15, z0, 0xe9e2d3); box(p, -24.25, -17.9, y, y + 2.6, z1, z1 + 0.15, 0xe9e2d3);   // the cabin's side walls
+      { const dz = (z0 + z1) / 2; box(p, -17.95, -17.65, y, y + 2.6, z0, dz - 0.85, 0xe9e2d3); box(p, -17.95, -17.65, y, y + 2.6, dz + 0.85, z1, 0xe9e2d3); box(p, -17.95, -17.65, y + 2.15, y + 2.6, dz - 0.85, dz + 0.85, 0xe9e2d3); }
+      box(p, -20.0, -17.95, y, y + 2.6, z1 - 0.9, z1 - 0.8, 0xdcd4c4);                                                       // the bathroom's wall
+      box(p, -23.9, -22.2, y, y + 0.55, z0 + 0.2, z0 + 2.3, 0xffffff);
+      box(p, -24.1, -23.9, y, y + 1.2, z0 + 0.2, z0 + 2.3, 0x5d3a22);
+      box(p, -22.9, -22.3, y + 0.55, y + 0.7, z0 + 0.4, z0 + 2.1, 0x1c6fb3);
+      box(p, -20.8, -19.9, y, y + 0.45, z1 - 1.0, z1 - 0.2, 0x2c6e63);
+      box(p, -24.1, -20.4, y, y + 0.75, z1 - 0.6, z1 - 0.1, 0x6b4a2e);
+      box(p, -26, -24.25, y - 0.05, y, z0, z1, 0x9aa3ab);
+      for (const z of [z0 + 1, z1 - 1]) box(p, -25.4, -24.9, y, y + 0.8, z - 0.25, z + 0.25, 0x2a2d31);
+      const glassDoor = new THREE.Mesh(B(0.05, 2.3, 2.6), M.glass); glassDoor.position.set(-24.25, y + 1.15, (z0 + z1) / 2 + 0.6); near.add(glassDoor);
+      const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18), new THREE.MeshBasicMaterial({ map: signTexture(myCabin.no, '#c9a24a', '#111', 256, 96), toneMapped: false }));
+      tag.position.set(-17.65, y + 1.7, (z0 + z1) / 2 - 0.7); tag.rotation.y = Math.PI / 2; near.add(tag);
+    }
+    // the bridge: consoles, screens, the captain's chair, a wheel
+    {
+      const y = DY(14);
+      box(p, -31.5, 31.5, y - 0.05, y, 146.6, 152.4, 0x3a3f46);
+      box(p, -12, 12, y, y + 1.0, 150.6, 151.4, 0x2a2d31);
+      for (let x = -11; x <= 11; x += 2) box(p, x - 0.7, x + 0.7, y + 1.0, y + 1.5, 150.8, 151.0, 0x14304a);
+      p.push({ geo: CYL(0.4, 0.5, 1.0, 12), color: 0x2a2d31, x: 0, y: y + 0.5, z: 148.6 }, { geo: B(0.9, 0.12, 0.9), color: 0x1c1c1c, x: 0, y: y + 1.05, z: 148.6 });
+      for (const s of [-1, 1]) box(p, s * 30 - 1, s * 30 + 1, y, y + 1.0, 150.6, 151.4, 0x2a2d31);
+    }
+    // the Windjammer under Thrill Island: buffet counters and tables
+    for (let z = -140; z <= -92; z += 6) for (let x = -18; x <= 18; x += 6) {
+      if (Math.abs(x) < 3 && z < -132) continue;
+      p.push({ geo: CYL(0.7, 0.7, 0.05, 14), color: 0xffffff, x, y: y15 + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: y15 + 0.37, z });
+      pw(x - 0.7, x + 0.7, z - 0.7, z + 0.7, y15, y15 + 0.8, { cam: false });
+    }
+    box(p, -10, 10, y15, y15 + 1.0, -90, -88.5, 0x8a8f96); pw(-10, 10, -90, -88.5, y15, y15 + 1.0);
+    box(p, -24, 24, y16 - 0.4, y16 - 0.3, -146, -86, 0xf4f1ea);
+    // lift doors at every stop
+    for (const b of banks) for (const d of b.stops) {
+      const y = DY(d);
+      box(p, b.x - 2.4, b.x + 2.4, y, y + 2.6, b.z - (b.x === 0 ? -2.4 : 0) - 0.15 + (b.x === 0 ? 0 : 0), b.z - (b.x === 0 ? -2.4 : 0) + 0.0, 0xc9a24a);
+    }
+    // people: merged low-poly crowds on the promenade, in the park, round the pools, at Surfside and Thrill Island
+    {
+      const looks = [0xe23b4e, 0x2fc3df, 0xffd23b, 0x7b4bd6, 0xffffff, 0x3f9b3a, 0xf28c1c, 0x1c6fb3];
+      const skins = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac];
+      const hairs = [0x1a1a1e, 0x6b3a1e, 0xd8b36a, 0x3a2a1c];
+      const crowd = [];
+      // low-poly people (terminal.js personParts, ~900 triangles each; a full npcBodyGeo is ~8,600)
+      const add = (x, y, z, ry, pose = 'stand') => {
+        const c = { skin: skins[Math.floor(rng() * skins.length)], shirt: looks[Math.floor(rng() * looks.length)], pants: [0x2b3a55, 0x6b6b6b, 0xd9cfb4, 0x1a1a1a][Math.floor(rng() * 4)], hair: hairs[Math.floor(rng() * 4)], long: rng() < 0.35 };
+        const sc = 0.8 + rng() * 0.25;
+        const g = mergeParts(personParts(c, pose)); g.scale(sc, sc, sc); g.rotateY(ry); g.translate(x, y, z); crowd.push(g);
+      };
+      for (let i = 0; i < 50; i++) add(-8 + rng() * 16, y5, PR.z0 + 2 + rng() * (PR.z1 - PR.z0 - 14), rng() * 6.28);
+      for (let i = 0; i < 28; i++) add((rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 2), PK.y, PK.z0 + 2 + rng() * (PK.z1 - PK.z0 - 4), rng() * 6.28);
+      for (let i = 0; i < 40; i++) { const a = rng(); add(a < 0.5 ? -22 + rng() * 9 : 13 + rng() * 9, y15, a < 0.7 ? 44 + rng() * 52 : -80 + rng() * 110, rng() * 6.28); }
+      for (let i = 0; i < 16; i++) add(-20 + rng() * 40, DY(7), -158 + rng() * 10, rng() * 6.28);
+      for (let i = 0; i < 16; i++) add(-20 + rng() * 14, y16, -126 + rng() * 22, rng() * 6.28);
+      for (let i = 0; i < 26; i++) add(-15 + rng() * 30, y15 + 0.5, 112 + rng() * 6, 0, 'sit');
+      for (let r = 0; r < 18; r += 2) for (let k = 0; k < 4; k++) { const zz = 101 + r * 1.5; add(-15 + rng() * 30, y4 + (r * 1.5 + 0.75) / 28 * 3.2, zz, 0, 'sit'); }
+      const cm = new THREE.Mesh(mergeGeos(crowd), PART_MAT); cm.name = 'icon-crowd'; near.add(cm); for (const g of crowd) g.dispose();
+    }
+    const nm = meshOf(p, M.inside); nm.name = 'icon-interiors'; { const cm = new THREE.Mesh(mergeParts(ceil), M.ceil); cm.name = 'icon-ceilings'; near.add(cm); }
+    near.add(nm);
+    // the shows: AquaTheater divers, skaters on the ice
+    {
+      const divers = [];
+      const dg = mergeParts([{ geo: CYL(0.16, 0.12, 1.5, 8), color: 0x1c6fb3, y: 0.75 }, { geo: new THREE.SphereGeometry(0.13, 8, 6), color: 0xf1c27d, y: 1.65 }]);
+      for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(dg, PART_MAT); near.add(m); divers.push(m); }
+      const pz = 126;
+      nearAnim.push((dt, t) => {
+        divers.forEach((m, i) => {
+          const c = ((t * 0.18 + i / 3) % 1);
+          const x = i === 1 ? 0 : (i === 0 ? -7 : 7);
+          if (c < 0.55) { m.position.set(x, y15 + 10.3, pz + 8); m.rotation.set(0, Math.PI, 0); }
+          else { const k = (c - 0.55) / 0.45; m.position.set(x, y15 + 10.3 + 3 * Math.sin(k * Math.PI) - 10.5 * k * k, pz + 8 - 5 * k); m.rotation.x = k * Math.PI * 2.5; }
+        });
+      });
+      const skaters = [];
+      for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(npcBodyGeo({ skin: 0xf1c27d, shirt: [0x7fd8f5, 0xe23b4e, 0xffffff][i % 3], pants: 0x1c1c1c, outfit: i % 2 ? 'dress' : 'pants' }), CHAR_MAT); near.add(m); skaters.push(m); }
+      nearAnim.push((dt, t) => {
+        skaters.forEach((m, i) => {
+          const a = t * 0.45 + (i / skaters.length) * Math.PI * 2;
+          m.position.set(Math.cos(a) * 8, y4 + 0.08, -102 + Math.sin(a) * 12);
+          m.rotation.y = -a; m.rotation.z = 0.1;
+        });
+      });
+    }
+    if (!nearWalls) { nearWalls = true; plan.finish(); }
+  }
+  function dropNear() {
+    if (!nearBuilt) return;
+    nearBuilt = false;
+    for (const c of [...near.children]) { near.remove(c); c.traverse((q) => { if (q.geometry) q.geometry.dispose(); }); }
+    nearAnim.length = 0;
+    // (walls that buildNear added for tables and counters stay in the plan: cheap, and harmless when unseen)
+  }
+
+  // ---- doors: closed at sea (the gangway door walls are solid), open at the berth
+  // open: false/null (all shut), true (both), 'port' or 'starboard' (the quay side only)
+  function setDoors(open) { for (const w of doorWalls) w.on = !(open === true || open === w.side); }
+  setDoors(false);
+
+  let detail = 2;
+  function setDetail(level) {
+    if (level === detail) return;
+    detail = level;
+    mid.visible = level >= 1;
+  }
+  let t = 0;
+  function update(dt) {
+    t += dt;
+    if (mid.visible) for (const f of anim) f(dt, t);
+    if (nearBuilt) for (const f of nearAnim) f(dt, t);
+  }
+
+  group.traverse((q) => { q.__noCull = true; });
+  return {
+    group, far, mid, near, plan, spots, banks, slides, shops, restaurants, cabins, myCabin,
+    buildNear, dropNear, setDoors, setDetail, update,
+    get nearBuilt() { return nearBuilt; },
+  };
+}
+
+// merge plain geometries that carry position (and normal, uv, color if they have them); indexed or not
+export function mergeGeos(list) {
+  let n = 0;
+  const flat = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  for (const g of flat) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let o = 0;
+  const hasCol = flat.every((g) => g.attributes.color);
+  for (const g of flat) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    if (hasCol) col.set(g.attributes.color.array, o * 3);
+    o += g.attributes.position.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (hasCol) out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  out.computeBoundingSphere();
+  return out;
+}
+// merge geometries with uvs (the balcony faces)
+function mergeUV(list) {
+  let n = 0, ni = 0;
+  for (const g of list) { n += g.attributes.position.count; ni += g.index.count; }
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = new Uint32Array(ni);
+  let o = 0, oi = 0;
+  for (const g of list) {
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); uv.set(g.attributes.uv.array, o * 2);
+    const gi = g.index.array; for (let i = 0; i < gi.length; i++) idx[oi + i] = gi[i] + o;
+    o += g.attributes.position.count; oi += gi.length;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  out.setIndex(new THREE.BufferAttribute(idx, 1));
+  out.computeBoundingSphere();
+  return out;
+}

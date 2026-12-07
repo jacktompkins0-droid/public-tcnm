@@ -885,6 +885,7 @@ function deckSupportAt(x, z, ground) {
 // which car the player is actually standing ON (over the footprint, feet near
 // the roof) — main.js uses this to carry the player along with a rolling train.
 export function trainCarUnder(x, z, feetY, tol = 0.7) {
+  if (VESSELS.length) { const v = vesselUnder(x, z, feetY, tol); if (v) return v; }
   let best = null, bestY = -Infinity;
   for (let i = 0; i < _deckCount; i++) {
     const d = TRAIN_DECKS[i];
@@ -893,6 +894,80 @@ export function trainCarUnder(x, z, feetY, tol = 0.7) {
     const lz = dx * d.sin + dz * d.cos;
     if (Math.abs(lx) > d.halfW + 0.15 || Math.abs(lz) > d.halfL + 0.15) continue;
     if (feetY >= d.roofY - tol && d.roofY > bestY) { bestY = d.roofY; best = d.car; }
+  }
+  return best;
+}
+
+// --- vessels: a big moving thing you walk about INSIDE (iconcruise.js: Icon of the Seas) --------------------
+// Each vessel keeps its own decks, stairs and walls in its own frame (x across, y up from its origin, z forward)
+// and answers for any point you ask about; the world asks it here, so walking, falling, the camera and riding
+// along (trainCarUnder → main.js carryOnTrain) all work the same as on land, while it sails.
+//   v = { group, r, active, car, floorAt(lx, lz, ly) → local y | -Infinity, resolve(p, radius) (p local, moved),
+//         camBlocked(lx, ly, lz) → bool }
+// ly is the feet's height in the vessel frame (Infinity: the highest floor there).
+export const VESSELS = [];
+export function addVessel(v) { VESSELS.push(v); return v; }
+const _vl = { x: 0, y: 0, z: 0 };
+function vesselLocal(v, x, y, z, out = _vl) {
+  const g = v.group, yaw = g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
+  const dx = x - g.position.x, dz = z - g.position.z;
+  out.x = dx * c - dz * s; out.z = dx * s + dz * c; out.y = y - g.position.y;
+  return out;
+}
+function vesselNear(v, x, z, pad = 0) {
+  if (!v.active) return false;
+  const dx = x - v.group.position.x, dz = z - v.group.position.z, r = v.r + pad;
+  return dx * dx + dz * dz < r * r;
+}
+// the deck under (x, z) at or below feetY on any vessel, in world y (-Infinity: none)
+export function vesselFloorAt(x, z, feetY) {
+  let best = -Infinity;
+  for (let i = 0; i < VESSELS.length; i++) {
+    const v = VESSELS[i];
+    if (!vesselNear(v, x, z)) continue;
+    const l = vesselLocal(v, x, feetY == null ? 0 : feetY, z);
+    const f = v.floorAt(l.x, l.z, feetY == null ? Infinity : l.y);
+    if (f > -Infinity) { const wy = f + v.group.position.y; if (wy > best) best = wy; }
+  }
+  return best;
+}
+// the vessel (its .car) whose deck the feet are on, or null
+function vesselUnder(x, z, feetY, tol) {
+  for (let i = 0; i < VESSELS.length; i++) {
+    const v = VESSELS[i];
+    if (!vesselNear(v, x, z)) continue;
+    const l = vesselLocal(v, x, feetY, z);
+    const f = v.floorAt(l.x, l.z, l.y + 0.05);
+    if (f > -Infinity && l.y - f < tol + 0.5 && l.y - f > -tol) return v.car;
+  }
+  return null;
+}
+function vesselResolve(pos, radius) {
+  for (let i = 0; i < VESSELS.length; i++) {
+    const v = VESSELS[i];
+    if (!vesselNear(v, pos.x, pos.z, 4)) continue;
+    const g = v.group, l = vesselLocal(v, pos.x, pos.y, pos.z);
+    const ox = l.x, oz = l.z;
+    v.resolve(l, radius);
+    if (l.x === ox && l.z === oz) continue;
+    const yaw = g.rotation.y, c = Math.cos(yaw), s = Math.sin(yaw);
+    pos.x = g.position.x + l.x * c + l.z * s;
+    pos.z = g.position.z - l.x * s + l.z * c;
+  }
+}
+// how far along a→b before the line runs into a vessel's wall, floor or ceiling (1 = clear)
+function vesselClear(ax, ay, az, bx, by, bz) {
+  let best = 1;
+  for (let i = 0; i < VESSELS.length; i++) {
+    const v = VESSELS[i];
+    if (!vesselNear(v, ax, az, 30) && !vesselNear(v, bx, bz, 30)) continue;
+    const a = vesselLocal(v, ax, ay, az, { x: 0, y: 0, z: 0 }), b = vesselLocal(v, bx, by, bz, { x: 0, y: 0, z: 0 });
+    const N = 14;
+    for (let k = 1; k <= N; k++) {
+      const t = k / N;
+      if (t >= best) break;
+      if (v.camBlocked(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t, a)) { best = Math.max(0, (k - 1) / N); break; }
+    }
   }
   return best;
 }
@@ -1067,6 +1142,7 @@ export function addRoomWalls(cx, cz, yaw, halfW, halfL, topY, doorHalfW = 1.15) 
 
 // push a position out of any building it overlaps (player radius included)
 export function resolveBlockers(pos, radius = 0.55) {
+  if (VESSELS.length) vesselResolve(pos, radius);
   const cut = UNDER_CUTS.length ? underCut(pos.x, pos.z, pos.y) : null;
   for (const b of BLOCKERS) {
     if (cut && !cut.hole && b.topY > cut.levelY) continue;   // a wall of the building overhead, not down here
@@ -1091,7 +1167,7 @@ export function resolveBlockers(pos, radius = 0.55) {
 // is in the way? 1 = the whole line is clear, otherwise the fraction of the way
 // to the first wall. (Lines that pass over a roof are clear.)
 export function clearFraction(ax, ay, az, bx, by, bz) {
-  let best = 1;
+  let best = VESSELS.length ? vesselClear(ax, ay, az, bx, by, bz) : 1;
   const minX = Math.min(ax, bx), maxX = Math.max(ax, bx), minZ = Math.min(az, bz), maxZ = Math.max(az, bz);
   const cut = UNDER_CUTS.length ? underCut(ax, az, Math.max(ay, by)) : null;      // (a camera in a room under a building)
   for (let i = 0; i < BLOCKERS.length; i++) {
@@ -1174,6 +1250,10 @@ export function groundHeightAt(x, z, feetY) {
   }
   if (_deckCount) {
     const s = deckSupportAt(x, z, h);
+    if (s > h) h = s;
+  }
+  if (VESSELS.length && feetY != null) {               // (no feet height: the land; the camera asks vesselFloorAt itself)
+    const s = vesselFloorAt(x, z, feetY);
     if (s > h) h = s;
   }
   return h;
