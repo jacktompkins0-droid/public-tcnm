@@ -3312,3 +3312,11 @@ only.
 - **Not done / known**: built houses are not part of the overlap check (they appear only when ordered; every lot was
   checked clear instead). Ceilings look olive under the game's hemisphere light. Trucks drive straight in from the lot
   edge, not along real roads. Played by script only, not by hand.
+
+## Racing: overtakes, a pit lane you can see into, and a crew that runs out
+
+- **Overtakes** (`src/cotarace.js`): in a race a quicker car commits to a pass on any wide, fairly quick part of the lap, not only the two long straights. It moves over at 6.4 m/s and does not ram the gearbox while it is still directly behind. The same pair waits 7 s before swapping back. Qualifying is still straight-only. No extra speed above the corner limit, so a timed race still ends when it should.
+- **Pit lane** (`src/cota.js`, `src/cotasupport.js`): the concrete wall stays about 1.05 m (you can see over it at eye height). The old mesh above it was 2.6 m and hid a stopped car. Posts on top are short. F1 and support cars are not frustum-culled off the racing line, and a car in the pit is drawn a little higher so it is not in the asphalt. A support car in the pit uses its full model out to 450 m.
+- **Crew**: four mechanics per stop (a pool of 16 at each pit lane), dressed in the team's colours, run from the garage mouth to the four wheels as the car comes into its box, stand there for the stop, then run back. `makeRig` / `dressRig` / `animateHuman`.
+- **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
+- **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
