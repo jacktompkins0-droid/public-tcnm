@@ -1,4 +1,4 @@
-// cota-cooldowns.js — AMEX and Visa cooldown rooms at COTA
+// cota-cooldowns.js — AMEX and Visa cooldown rooms at COTA (quality pass)
 // Entry requires 500+ spent on that card. Gold (2000+ or promo bono) gets priority line and extras.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
@@ -7,14 +7,13 @@ import { at as A, trackY, yawAlong } from './cotalayout.js';
 import { sign } from './terminal.js';
 import { extendShop } from './shop.js';
 import { promoOn } from './loungepass.js';
-import { TEAMS } from './cotarace.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (r, h, seg = 12) => new THREE.CylinderGeometry(r, r, h, seg);
 const YAW = yawAlong();
 const it = (name, emoji, price, look, c, a, extra = {}) => ({ name, emoji, price, look, c, a, ...extra });
 
-// free items
+// free items (registered so give/owns works)
 const COOLDOWN_ITEMS = {
   amex: {
     toy: it('Free AMEX Race Car Toy', '🏎️', 0, 'car', 0x016fd0, 0xffffff, { sub: 'Complimentary from the AMEX Cooldown Room' }),
@@ -33,7 +32,6 @@ const COOLDOWN_ITEMS = {
     food: [it('Complimentary Cola', '🥤', 0, 'can', 0xb8121c), it('Complimentary Chips', '🥔', 0, 'bag', 0xf2c12e)],
   }
 };
-// register as a prizes store so give works
 extendShop({ stores: [{ id: 'cota_cooldown_prizes', name: 'COOLDOWN', col: 0x17181b, fg: '#ffffff', items: [
   ...Object.values(COOLDOWN_ITEMS.amex).flat(),
   ...Object.values(COOLDOWN_ITEMS.visa).flat(),
@@ -49,14 +47,22 @@ export function isGold() { return amexSpent() >= 2000 || visaSpent() >= 2000 || 
 export function buildCotaCooldowns(root, ctx) {
   const group = new THREE.Group();
   root.add(group);
-  const parts = [];
+  const parts = [], lights = [];
   const put = (geo, color, a, n, yOff = 0, ry = 0) => {
     const [x, z] = A(a, n);
     parts.push({ geo, color, x, y: trackY(a) + yOff, z, ry: YAW + ry });
   };
   const signAt = (text, bg, fg, w, h, a, n, y, face = 0) => {
     const [x, z] = A(a, n);
-    sign(group, text, bg, fg, w, h, x, trackY(a) + y, z, YAW + face, { lit: true });
+    sign(group, text, bg, fg, w, h, x, trackY(a) + y, z, YAW + face, { lit: true, px: 1024 });
+  };
+  const block = (a, n, hn, ha, top, bot = 0) => {
+    const [x, z] = A(a, n);
+    addBlocker(x, z, YAW, hn, ha, trackY(a) + top, trackY(a) + bot);
+  };
+  const walk = (a, n, ha, hn, y = 0.05) => {
+    const [x, z] = A(a, n);
+    addWalkable(x, z, YAW, ha, hn, trackY(a) + y);
   };
   const giveIf = (c, item, label) => {
     if (c.owns && c.owns(item.id)) { c.toast(`You already have the ${item.name}.`, 3000); return; }
@@ -64,146 +70,202 @@ export function buildCotaCooldowns(root, ctx) {
     c.toast(label || `🎁 ${item.name} is in your backpack.`, 4500);
   };
 
-  // ======================================================== AMEX COOLDOWN ROOM
+  // helper for queue stanchions
+  const stanchions = (a, n, count = 4, spacing = 1.2) => {
+    for (let i = 0; i < count; i++) {
+      put(CY(0.04, 1.0, 8), 0xc0c0c0, a, n + i * spacing, 0.5);
+      put(CY(0.08, 0.04, 8), 0xd9b13b, a, n + i * spacing, 1.0);
+    }
+  };
+
+  // ======================================================== AMEX COOLDOWN ROOM (quality)
   {
     const a = 720, n = -200;
     const y = trackY(a);
-    // building shell
-    put(B(28, 6, 16), 0x016fd0, a, n, 3);
-    put(B(28.4, 0.3, 16.4), 0xffffff, a, n, 6);
-    signAt('AMEX COOLDOWN ROOM', '#ffffff', '#016fd0', 16, 0.8, a, n + 8.2, 4.5);
-    signAt('SPEND 500+ ON AMEX · GOLD PRIORITY', '#f7b600', '#016fd0', 12, 0.45, a, n + 8.2, 3.6);
-    // regular line
-    signAt('REGULAR LINE', '#ffffff', '#016fd0', 6, 0.4, a - 6, n + 10, 1.5);
-    const [rx, rz] = A(a - 6, n + 9);
-    ctx.amenities.push({ x: rx, z: rz, y, r: 1.8, kind: 'amex-entry', label: '🚪 Press E — enter AMEX Cooldown (regular)', use: (c) => {
-      if (amexSpent() < 500) { c.toast('💳 You need to have spent 500 coins or more on your American Express card to enter.', 5000); return; }
-      c.toast('✅ Welcome to the AMEX Cooldown Room. Complimentary items inside.', 4500);
-      // teleport a bit inside
-      const [ix, iz] = A(a, n + 2);
-      if (c.teleport) c.teleport(ix, y + 0.5, iz);
+    // floor + walls with door openings
+    walk(a, n, 14, 8, 0.05);
+    put(B(28, 0.1, 16), 0xe8eef5, a, n, 0.05); // light floor
+    // walls
+    put(B(28, 5.5, 0.3), 0x016fd0, a, n + 8, 2.75); // front
+    put(B(28, 5.5, 0.3), 0x016fd0, a, n - 8, 2.75); // back
+    put(B(0.3, 5.5, 16), 0x016fd0, a - 14, n, 2.75); // left
+    put(B(0.3, 5.5, 16), 0x016fd0, a + 14, n, 2.75); // right
+    // door openings (gaps already by not blocking full)
+    block(a, n + 8, 0.2, 10, 5.5); // front wall blockers leaving center open
+    block(a - 6, n + 8, 0.2, 3, 5.5);
+    block(a + 6, n + 8, 0.2, 3, 5.5);
+    put(B(28.2, 0.25, 16.2), 0xffffff, a, n, 5.6); // roof trim
+    signAt('AMEX COOLDOWN ROOM', '#ffffff', '#016fd0', 16, 0.9, a, n + 8.3, 4.8);
+    signAt('500+ SPENT ON AMEX · GOLD PRIORITY LINE', '#f7b600', '#016fd0', 14, 0.5, a, n + 8.3, 3.8);
+
+    // queue lines with stanchions
+    stanchions(a - 7, n + 9.5, 5, 1.1);
+    signAt('REGULAR LINE', '#ffffff', '#016fd0', 5, 0.4, a - 7, n + 10.5, 1.6);
+    const [rx, rz] = A(a - 7, n + 9);
+    ctx.amenities.push({ x: rx, z: rz, y, r: 1.6, kind: 'amex-entry', label: '🚪 Press E — enter AMEX Cooldown (regular line)', use: (c) => {
+      if (amexSpent() < 500) { c.toast('💳 Spend 500 coins or more on your American Express card to enter the cooldown room.', 5000); return; }
+      c.toast('✅ Welcome to the AMEX Cooldown Room. Enjoy the complimentary items and the Museum of F1.', 5000);
     } });
-    // gold line
-    signAt('GOLD PRIORITY LINE', '#ffd700', '#016fd0', 6, 0.4, a + 6, n + 10, 1.5);
-    const [gx, gz] = A(a + 6, n + 9);
-    ctx.amenities.push({ x: gx, z: gz, y, r: 1.8, kind: 'amex-gold', label: '⭐ Press E — gold priority entry', use: (c) => {
-      if (!isGold()) { c.toast('⭐ Gold access requires 2,000+ spent on AMEX/Visa or the promo code “bono”.', 5000); return; }
-      c.toast('⭐ Gold member priority access. Extra perks inside.', 4500);
-      const [ix, iz] = A(a, n + 2);
-      if (c.teleport) c.teleport(ix, y + 0.5, iz);
+    stanchions(a + 7, n + 9.5, 3, 1.1);
+    signAt('GOLD PRIORITY', '#ffd700', '#016fd0', 5, 0.4, a + 7, n + 10.5, 1.6);
+    const [gx, gz] = A(a + 7, n + 9);
+    ctx.amenities.push({ x: gx, z: gz, y, r: 1.6, kind: 'amex-gold', label: '⭐ Press E — gold priority entry', use: (c) => {
+      if (!isGold()) { c.toast('⭐ Gold members (2,000+ spent or promo “bono”) use the shorter priority line.', 5000); return; }
+      c.toast('⭐ Gold member access. Extra complimentary item and exclusive photo spot available.', 4500);
     } });
-    // interior free items
-    const [tx, tz] = A(a - 4, n - 2);
-    ctx.amenities.push({ x: tx, z: tz, y: y + 0.3, r: 1.5, kind: 'amex-toy', label: '🏎️ Press E — free AMEX race car toy', use: (c) => {
-      const rare = Math.random() < (isGold() ? 0.35 : 0.12);
-      giveIf(c, rare ? COOLDOWN_ITEMS.amex.rareToy : COOLDOWN_ITEMS.amex.toy, rare ? '🎁 Rare AMEX race car toy!' : '🎁 Free AMEX race car toy.');
+
+    // interior: couches, tables, pedestals
+    put(B(2.2, 0.45, 0.8), 0x2b2d31, a - 6, n - 2, 0.25); // couch
+    put(B(2.2, 0.45, 0.8), 0x2b2d31, a + 6, n - 2, 0.25);
+    put(B(1.4, 0.05, 0.8), 0x8b6914, a, n - 4, 0.5); // coffee table
+    // pedestals for free items
+    put(CY(0.35, 0.8, 16), 0x016fd0, a - 4, n - 1, 0.4);
+    put(CY(0.35, 0.8, 16), 0x016fd0, a + 4, n - 1, 0.4);
+    put(B(0.6, 0.1, 0.6), 0xffffff, a - 4, n - 1, 0.85);
+    put(B(0.6, 0.1, 0.6), 0xffffff, a + 4, n - 1, 0.85);
+
+    const [tx, tz] = A(a - 4, n - 1);
+    ctx.amenities.push({ x: tx, z: tz, y: y + 0.4, r: 1.4, kind: 'amex-toy', label: '🏎️ Press E — free AMEX race car toy', use: (c) => {
+      const rare = Math.random() < (isGold() ? 0.4 : 0.15);
+      giveIf(c, rare ? COOLDOWN_ITEMS.amex.rareToy : COOLDOWN_ITEMS.amex.toy, rare ? '🎁 Rare gold-accent AMEX race car toy!' : '🎁 Free AMEX race car toy.');
     } });
-    const [trix, triz] = A(a + 4, n - 2);
-    ctx.amenities.push({ x: trix, z: triz, y: y + 0.3, r: 1.5, kind: 'amex-trophy', label: '🏆 Press E — free mini trophy', use: (c) => {
+    const [trix, triz] = A(a + 4, n - 1);
+    ctx.amenities.push({ x: trix, z: triz, y: y + 0.4, r: 1.4, kind: 'amex-trophy', label: '🏆 Press E — free mini trophy', use: (c) => {
       giveIf(c, isGold() ? COOLDOWN_ITEMS.amex.goldTrophy : COOLDOWN_ITEMS.amex.trophy);
     } });
-    // food
+
+    // food counter
+    put(B(4, 1.0, 0.8), 0x016fd0, a, n - 6, 0.5);
     COOLDOWN_ITEMS.amex.food.forEach((f, i) => {
-      const [fx, fz] = A(a - 2 + i * 4, n - 6);
-      ctx.amenities.push({ x: fx, z: fz, y: y + 0.3, r: 1.2, kind: 'amex-food', label: `🍽️ Press E — ${f.name}`, use: (c) => giveIf(c, f) });
+      const [fx, fz] = A(a - 1.2 + i * 2.4, n - 6);
+      ctx.amenities.push({ x: fx, z: fz, y: y + 0.5, r: 1.1, kind: 'amex-food', label: `🍽️ Press E — ${f.name}`, use: (c) => giveIf(c, f) });
     });
     if (isGold()) {
-      const [ex, ez] = A(a + 2, n - 6);
-      ctx.amenities.push({ x: ex, z: ez, y: y + 0.3, r: 1.2, kind: 'amex-extra', label: '⭐ Press E — gold extra complimentary item', use: (c) => giveIf(c, COOLDOWN_ITEMS.amex.food[0], '⭐ Extra gold member complimentary item.') });
+      const [ex, ez] = A(a + 2.5, n - 6);
+      ctx.amenities.push({ x: ex, z: ez, y: y + 0.5, r: 1.1, kind: 'amex-extra', label: '⭐ Press E — gold extra complimentary', use: (c) => giveIf(c, COOLDOWN_ITEMS.amex.food[0], '⭐ Extra gold member complimentary item.') });
     }
-    // photo area
-    signAt('RACE DRIVER PICTURE AREA', '#ffffff', '#016fd0', 8, 0.4, a, n - 8, 1.8);
-    const [phx, phz] = A(a, n - 9);
-    ctx.amenities.push({ x: phx, z: phz, y, r: 2, kind: 'amex-photo', label: '📸 Press E — race driver photo', use: (c) => c.toast('📸 Smile with the race drivers! Photo in your backpack.', 4000) });
-    // balcony
-    put(B(12, 0.2, 6), 0x2b2d31, a, n + 12, 4.5);
-    signAt('BALCONY', '#ffffff', '#016fd0', 6, 0.35, a, n + 14, 5.2);
+
+    // photo area with backdrop
+    put(B(4, 2.2, 0.15), 0x17181b, a, n - 7.5, 1.2);
+    signAt('RACE DRIVER PICTURE AREA', '#ffffff', '#016fd0', 6, 0.4, a, n - 7.2, 2.4);
+    const [phx, phz] = A(a, n - 8.5);
+    ctx.amenities.push({ x: phx, z: phz, y, r: 1.8, kind: 'amex-photo', label: '📸 Press E — race driver photo', use: (c) => c.toast('📸 Perfect shot with the drivers. Photo saved to your backpack.', 4000) });
+
+    // balcony with railings
+    walk(a, n + 12, 6, 3, 4.5);
+    put(B(12, 0.15, 6), 0x2b2d31, a, n + 12, 4.5);
+    // railings
+    put(B(12, 0.9, 0.08), 0xc0c0c0, a, n + 15, 4.95);
+    put(B(0.08, 0.9, 6), 0xc0c0c0, a - 6, n + 12, 4.95);
+    put(B(0.08, 0.9, 6), 0xc0c0c0, a + 6, n + 12, 4.95);
+    signAt('BALCONY VIEW', '#ffffff', '#016fd0', 6, 0.4, a, n + 14.5, 5.4);
     const [bx, bz] = A(a, n + 13);
-    ctx.amenities.push({ x: bx, z: bz, y: y + 4.5, r: 2, kind: 'amex-balcony', label: '🌤️ Press E — step onto the balcony', use: (c) => {
-      c.toast('🌤️ Great view from the AMEX balcony.', 3500);
-      if (isGold()) c.toast('⭐ Gold exclusive photo spot available here.', 3000);
-    } });
+    ctx.amenities.push({ x: bx, z: bz, y: y + 4.5, r: 2, kind: 'amex-balcony', label: '🌤️ Press E — balcony', use: (c) => c.toast('🌤️ Panoramic view of the circuit from the AMEX balcony.', 3500) });
     if (isGold()) {
-      const [gphx, gphz] = A(a + 3, n + 13);
-      ctx.amenities.push({ x: gphx, z: gphz, y: y + 4.5, r: 1.5, kind: 'amex-gold-photo', label: '⭐ Press E — exclusive gold balcony photo', use: (c) => c.toast('⭐ Exclusive gold member photo on the balcony!', 4000) });
+      const [gphx, gphz] = A(a + 2.5, n + 13.5);
+      ctx.amenities.push({ x: gphx, z: gphz, y: y + 4.5, r: 1.4, kind: 'amex-gold-photo', label: '⭐ Press E — exclusive gold balcony photo', use: (c) => c.toast('⭐ Exclusive gold member photo on the balcony!', 4000) });
     }
-    // Museum of F1 on bottom floor (simple displays)
-    signAt('MUSEUM OF F1 · BOTTOM FLOOR', '#ffffff', '#016fd0', 10, 0.45, a - 10, n, 1.2);
+
+    // Museum of F1 (bottom floor displays)
+    signAt('MUSEUM OF F1', '#ffffff', '#016fd0', 8, 0.5, a - 10, n + 2, 2.2);
     for (let k = 0; k < 4; k++) {
-      put(B(1.5, 1.2, 0.1), 0x17181b, a - 10, n - 4 + k * 2.5, 1.5);
+      const ma = a - 10, mn = n - 2 + k * 2.2;
+      put(B(1.8, 1.6, 0.12), 0x17181b, ma, mn, 1.2);
+      put(B(1.6, 0.08, 0.08), 0xd9b13b, ma, mn, 1.9); // frame
+      signAt(['SENNA 1988', 'SCHUMACHER 2004', 'HAMILTON 2020', 'VERSTAPPEN 2023'][k], '#ffffff', '#016fd0', 1.6, 0.25, ma, mn + 0.1, 1.0);
     }
+    lights.push({ geo: B(0.1, 0.05, 8), color: 0xfff6e0, a: a - 10, n, y: 2.8 });
   }
 
-  // ======================================================== VISA COOLDOWN ROOM
+  // ======================================================== VISA COOLDOWN ROOM (quality)
   {
     const a = 780, n = -200;
     const y = trackY(a);
-    put(B(26, 5.5, 14), 0x1a1f71, a, n, 2.75);
-    put(B(26.4, 0.3, 14.4), 0xf7b600, a, n, 5.5);
-    signAt('VISA COOLDOWN ROOM', '#ffffff', '#1a1f71', 14, 0.7, a, n + 7.2, 4.2);
-    signAt('SPEND 500+ ON VISA · GOLD PRIORITY', '#f7b600', '#1a1f71', 11, 0.4, a, n + 7.2, 3.4);
-    // lines
-    signAt('REGULAR LINE', '#ffffff', '#1a1f71', 6, 0.4, a - 5, n + 9, 1.5);
-    const [rx, rz] = A(a - 5, n + 8);
-    ctx.amenities.push({ x: rx, z: rz, y, r: 1.8, kind: 'visa-entry', label: '🚪 Press E — enter Visa Cooldown (regular)', use: (c) => {
-      if (visaSpent() < 500) { c.toast('💳 You need to have spent 500 Visa points (coins on your Visa card) to enter.', 5000); return; }
-      c.toast('✅ Welcome to the Visa Cooldown Room.', 4500);
-      const [ix, iz] = A(a, n + 1);
-      if (c.teleport) c.teleport(ix, y + 0.5, iz);
+    walk(a, n, 13, 7, 0.05);
+    put(B(26, 0.1, 14), 0xf0f4ff, a, n, 0.05);
+    put(B(26, 5.2, 0.3), 0x1a1f71, a, n + 7, 2.6);
+    put(B(26, 5.2, 0.3), 0x1a1f71, a, n - 7, 2.6);
+    put(B(0.3, 5.2, 14), 0x1a1f71, a - 13, n, 2.6);
+    put(B(0.3, 5.2, 14), 0x1a1f71, a + 13, n, 2.6);
+    put(B(26.2, 0.25, 14.2), 0xf7b600, a, n, 5.3);
+    signAt('VISA COOLDOWN ROOM', '#ffffff', '#1a1f71', 14, 0.8, a, n + 7.3, 4.5);
+    signAt('500+ VISA POINTS · GOLD PRIORITY', '#f7b600', '#1a1f71', 12, 0.45, a, n + 7.3, 3.6);
+
+    stanchions(a - 6, n + 8.5, 5, 1.1);
+    signAt('REGULAR LINE', '#ffffff', '#1a1f71', 5, 0.4, a - 6, n + 9.5, 1.6);
+    const [rx, rz] = A(a - 6, n + 8);
+    ctx.amenities.push({ x: rx, z: rz, y, r: 1.6, kind: 'visa-entry', label: '🚪 Press E — enter Visa Cooldown (regular)', use: (c) => {
+      if (visaSpent() < 500) { c.toast('💳 Spend 500 coins or more on your Visa card to enter.', 5000); return; }
+      c.toast('✅ Welcome to the Visa Cooldown Room and the History of VCarb exhibit.', 5000);
     } });
-    signAt('GOLD PRIORITY LINE', '#ffd700', '#1a1f71', 6, 0.4, a + 5, n + 9, 1.5);
-    const [gx, gz] = A(a + 5, n + 8);
-    ctx.amenities.push({ x: gx, z: gz, y, r: 1.8, kind: 'visa-gold', label: '⭐ Press E — gold priority entry', use: (c) => {
-      if (!isGold()) { c.toast('⭐ Gold access requires 2,000+ spent or the promo code “bono”.', 5000); return; }
-      c.toast('⭐ Gold member priority access.', 4500);
-      const [ix, iz] = A(a, n + 1);
-      if (c.teleport) c.teleport(ix, y + 0.5, iz);
+    stanchions(a + 6, n + 8.5, 3, 1.1);
+    signAt('GOLD PRIORITY', '#ffd700', '#1a1f71', 5, 0.4, a + 6, n + 9.5, 1.6);
+    const [gx, gz] = A(a + 6, n + 8);
+    ctx.amenities.push({ x: gx, z: gz, y, r: 1.6, kind: 'visa-gold', label: '⭐ Press E — gold priority entry', use: (c) => {
+      if (!isGold()) { c.toast('⭐ Gold members (2,000+ or promo “bono”) use the priority line.', 5000); return; }
+      c.toast('⭐ Gold member access. Upgraded tote and free choice of helmet or card.', 4500);
     } });
-    // free tote
-    const [ttx, ttz] = A(a - 3, n - 1);
-    ctx.amenities.push({ x: ttx, z: ttz, y: y + 0.3, r: 1.5, kind: 'visa-tote', label: '👜 Press E — free Visa tote bag', use: (c) => {
+
+    // interior details
+    put(B(2, 0.4, 0.7), 0x1634cb, a - 5, n - 1.5, 0.2);
+    put(B(2, 0.4, 0.7), 0x1634cb, a + 5, n - 1.5, 0.2);
+    put(CY(0.3, 0.7, 16), 0x1a1f71, a - 3, n - 0.5, 0.35);
+    put(CY(0.3, 0.7, 16), 0x1a1f71, a + 3, n - 0.5, 0.35);
+
+    const [ttx, ttz] = A(a - 3, n - 0.5);
+    ctx.amenities.push({ x: ttx, z: ttz, y: y + 0.4, r: 1.4, kind: 'visa-tote', label: '👜 Press E — free Visa tote bag', use: (c) => {
       giveIf(c, isGold() ? COOLDOWN_ITEMS.visa.goldTote : COOLDOWN_ITEMS.visa.tote);
     } });
-    // helmet or card choice for gold
-    const [hx, hz] = A(a + 3, n - 1);
-    ctx.amenities.push({ x: hx, z: hz, y: y + 0.3, r: 1.5, kind: 'visa-helmet', label: '⛑️ Press E — special Liam Lawson helmet', use: (c) => {
-      if (!isGold() && c.owns && c.owns(COOLDOWN_ITEMS.visa.helmet.id)) { c.toast('Gold members can choose freely; others have a limit.', 4000); return; }
+    const [hx, hz] = A(a + 3, n - 0.5);
+    ctx.amenities.push({ x: hx, z: hz, y: y + 0.4, r: 1.4, kind: 'visa-helmet', label: '⛑️ Press E — special Liam Lawson helmet', use: (c) => {
       giveIf(c, COOLDOWN_ITEMS.visa.helmet);
     } });
-    const [cx, cz] = A(a, n - 3);
-    ctx.amenities.push({ x: cx, z: cz, y: y + 0.3, r: 1.5, kind: 'visa-card', label: '🃏 Press E — mini VCarb logo card or poster', use: (c) => {
-      const item = isGold() || Math.random() < 0.5 ? COOLDOWN_ITEMS.visa.card : COOLDOWN_ITEMS.visa.poster;
-      const rare = Math.random() < (isGold() ? 0.4 : 0.1);
-      giveIf(c, rare ? COOLDOWN_ITEMS.visa.rarePoster : item);
+    const [cx, cz] = A(a, n - 2.5);
+    ctx.amenities.push({ x: cx, z: cz, y: y + 0.4, r: 1.4, kind: 'visa-card', label: '🃏 Press E — VCarb card or poster', use: (c) => {
+      const item = Math.random() < 0.6 ? COOLDOWN_ITEMS.visa.card : COOLDOWN_ITEMS.visa.poster;
+      const rare = Math.random() < (isGold() ? 0.45 : 0.12);
+      giveIf(c, rare ? COOLDOWN_ITEMS.visa.rarePoster : item, rare ? '🎁 Rare VCarb poster!' : undefined);
     } });
-    // food
+
+    put(B(4, 0.9, 0.7), 0x1a1f71, a, n - 5, 0.45);
     COOLDOWN_ITEMS.visa.food.forEach((f, i) => {
-      const [fx, fz] = A(a - 2 + i * 4, n - 5);
-      ctx.amenities.push({ x: fx, z: fz, y: y + 0.3, r: 1.2, kind: 'visa-food', label: `🍽️ Press E — ${f.name}`, use: (c) => giveIf(c, f) });
+      const [fx, fz] = A(a - 1.2 + i * 2.4, n - 5);
+      ctx.amenities.push({ x: fx, z: fz, y: y + 0.5, r: 1.1, kind: 'visa-food', label: `🍽️ Press E — ${f.name}`, use: (c) => giveIf(c, f) });
     });
     if (isGold()) {
-      const [ex, ez] = A(a + 1, n - 5);
-      ctx.amenities.push({ x: ex, z: ez, y: y + 0.3, r: 1.2, kind: 'visa-extra', label: '⭐ Press E — gold extra item', use: (c) => giveIf(c, COOLDOWN_ITEMS.visa.food[1], '⭐ Extra gold complimentary item.') });
+      const [ex, ez] = A(a + 2.2, n - 5);
+      ctx.amenities.push({ x: ex, z: ez, y: y + 0.5, r: 1.1, kind: 'visa-extra', label: '⭐ Press E — gold extra complimentary', use: (c) => giveIf(c, COOLDOWN_ITEMS.visa.food[1], '⭐ Extra gold member item.') });
     }
-    // History of VCarb exhibit
-    signAt('HISTORY OF VCARB EXHIBIT', '#ffffff', '#1a1f71', 10, 0.45, a - 8, n, 1.5);
-    for (let k = 0; k < 3; k++) {
-      put(B(2, 1.5, 0.1), 0x1634cb, a - 8, n - 3 + k * 3, 1.8);
+
+    // History of VCarb exhibit — better panels
+    signAt('HISTORY OF VCARB', '#ffffff', '#1a1f71', 10, 0.5, a - 9, n + 1, 2.3);
+    const history = ['TORO ROSSO 2006', 'ALPHA TAURI 2020', 'VISA CASH APP RB 2024', 'LIAM LAWSON'];
+    for (let k = 0; k < 4; k++) {
+      const ma = a - 9, mn = n - 2 + k * 2;
+      put(B(2.2, 1.8, 0.12), 0x0a0f40, ma, mn, 1.3);
+      put(B(2, 0.06, 0.06), 0xf7b600, ma, mn, 2.1);
+      signAt(history[k], '#f7b600', '#1a1f71', 1.8, 0.28, ma, mn + 0.1, 1.1);
     }
-    const [exh, ez] = A(a - 8, n - 6);
-    ctx.amenities.push({ x: exh, z: ez, y, r: 2, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 History of VCarb: from Toro Rosso to Visa Cash App Racing Bulls. Special helmet and merch available.', 5500) });
+    const [exh, ez] = A(a - 9, n - 5);
+    ctx.amenities.push({ x: exh, z: ez, y, r: 2, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 From Toro Rosso to Visa Cash App Racing Bulls. Special Lawson helmet and merch on display.', 5500) });
     if (isGold()) {
-      const [gphx, gphz] = A(a - 8, n - 8);
+      const [gphx, gphz] = A(a - 9, n - 7);
       ctx.amenities.push({ x: gphx, z: gphz, y, r: 1.5, kind: 'visa-gold-photo', label: '⭐ Press E — exclusive gold photo by VCarb history', use: (c) => c.toast('⭐ Exclusive gold photo next to the VCarb history display!', 4000) });
     }
-    // VCarb merch display
-    signAt('VCARB MERCH', '#f7b600', '#1a1f71', 6, 0.35, a + 6, n - 2, 1.8);
+
+    // VCarb merch wall
+    signAt('VCARB MERCHANDISE', '#f7b600', '#1a1f71', 7, 0.4, a + 8, n - 1, 2.0);
+    put(B(3, 2, 0.1), 0x1634cb, a + 8, n - 2, 1.2);
   }
 
   if (parts.length) {
     const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
     m.castShadow = true; m.receiveShadow = true;
     group.add(m);
+  }
+  if (lights.length) {
+    const lm = new THREE.Mesh(mergeParts(lights.map(l => ({ ...l, geo: l.geo, color: l.color, x: A(l.a, l.n)[0], y: trackY(l.a) + l.y, z: A(l.a, l.n)[1] }))), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+    group.add(lm);
   }
   return { group };
 }
