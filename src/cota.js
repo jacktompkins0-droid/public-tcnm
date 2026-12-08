@@ -24,6 +24,7 @@ import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildMoreCota } from './cota-more.js';
+import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
@@ -113,13 +114,13 @@ export function buildCota(scene) {
     const boxes = (s) => { const a = ((s - S(-480)) % L + L) % L; return a < 480 ? 17.3 : 4; };     // (in front of the garages the asphalt runs right up to the garage floor)
     { const m = new THREE.Mesh(ribbon(track, PIT.in0, PIT.out1, (s) => [14, Math.max(16.5, lat(s) + boxes(s))], 4, 0.14), new THREE.MeshLambertMaterial({ color: 0x34343b })); m.receiveShadow = true; group.add(m); }
     const wall = [];
-    for (let a = -560; a < 160; a += 10) { const [x, z] = A(a + 5, 19.4); wall.push({ geo: B(0.6, 1.1, 10), color: 0xd9dadc, x, y: trackY(a) + 0.55, z, ry: YAW }); }
-    for (let a = -560; a <= 160; a += 5) { const [x, z] = A(a, 19.4); wall.push({ geo: B(0.08, 2.8, 0.08), color: 0x777a80, x, y: trackY(a) + 2.5, z, ry: YAW }); }
+    for (let a = -560; a < 160; a += 10) { const [x, z] = A(a + 5, 19.4); wall.push({ geo: B(0.55, 1.05, 10), color: 0xd9dadc, x, y: trackY(a) + 0.525, z, ry: YAW }); }
+    for (let a = -560; a <= 160; a += 5) { const [x, z] = A(a, 19.4); wall.push({ geo: B(0.08, 0.5, 0.08), color: 0x777a80, x, y: trackY(a) + 1.3, z, ry: YAW }); }
     for (let a = -560; a < 160; a += 6) { const [x, z] = A(a + 3, PIT.lane + 3.6); wall.push({ geo: B(0.25, 0.03, 4), color: 0xffffff, x, y: trackY(a) + 0.16, z, ry: YAW }); }
     for (let t = 0; t < NT; t++) for (const m of [0, 1]) { const a = -480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9), col = TEAMS[t].c[0] === 0x161616 ? 0xffd400 : TEAMS[t].c[0]; for (const [da, dn, w, d] of [[0, 36.2, 6, 0.3], [-2.9, 33, 0.3, 6.4], [2.9, 33, 0.3, 6.4]]) { const [x, z] = A(a + da, dn); wall.push({ geo: B(d, 0.03, w), color: col, x, y: trackY(a) + 0.165, z, ry: YAW }); } }
     group.add(mesh(wall));
-    const fence = new THREE.Mesh(new THREE.PlaneGeometry(720, 2.6), new THREE.MeshLambertMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false }));
-    { const [x, z] = A(-200, 19.4); fence.position.set(x, trackY(-200) + 2.4, z); fence.rotation.y = YAW + Math.PI / 2; group.add(fence); }
+    const fence = new THREE.Mesh(new THREE.PlaneGeometry(720, 0.32), new THREE.MeshLambertMaterial({ color: 0xd5dbe3, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
+    { const [x, z] = A(-200, 19.4); fence.position.set(x, trackY(-200) + 1.22, z); fence.rotation.y = YAW + Math.PI / 2; group.add(fence); }
   }
 
   // ---- the garages: one long building, a garage per team with two bays, a glass floor above ----
@@ -388,6 +389,7 @@ export function buildCota(scene) {
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
   const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
   const more = buildMoreCota(group, { amenities, labels, footprints });
+  const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -398,7 +400,7 @@ export function buildCota(scene) {
   group.add(stripeMesh);
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
   const NUMS = DRIVERS.map((d) => d[2]);
-  const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.traverse((m) => { m.userData.noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far": the wheels are not, and a car showed as four wheels alone)
+  const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far", and never culled when the car is off the racing line in the pit lane)
   // the show car in the fan zone: the red one
   const FER = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;
@@ -466,6 +468,79 @@ export function buildCota(scene) {
     [w.x, w.z] = A(...route[w.k]);
     walkers.push(w);
   });
+  // the pit crew: four mechanics run out of the garage to a car that has stopped, work the wheels, then run back
+  const CREW_N = 16, CREW_SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
+  const crew = [];
+  for (let i = 0; i < CREW_N; i++) {
+    const rig = makeRig();
+    const g = new THREE.Group(); g.add(rig.root); rig.root.scale.setScalar(0.64);
+    g.visible = false; g.frustumCulled = false;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.noCull = true; o.__noCull = true; } });
+    group.add(g);
+    crew.push({ rig, g, job: -1, slot: 0, x: 0, z: 0, yaw: 0, team: -1, phase: 'idle', hx: 0, hz: 0 });
+  }
+  const boxAof = (c) => -480 + GPITCH / 2 + c.teamIndex * GPITCH + (c.mate ? 9 : -9);
+  const carStopping = (c) => {
+    if (c.gone || c.gar || c.toGarage || !c.inPit) return false;
+    if (c.boxT > 0) return true;
+    if (c.boxT !== 0 || c.v > 26) return false;
+    const [bx, bz] = A(boxAof(c), 33);
+    return Math.hypot(c.x - bx, c.z - bz) < 70;
+  };
+  const wheelAt = (x, z, yaw, slot) => {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const front = slot < 2, left = slot % 2 === 0;
+    return [x + fx * (front ? 1.55 : -1.65) + rx * (left ? 1.05 : -1.05), z + fz * (front ? 1.55 : -1.65) + rz * (left ? 1.05 : -1.05)];
+  };
+  function updateCrew(dt) {
+    const jobs = [];
+    race.cars.forEach((c, i) => { if (carStopping(c)) jobs.push(i); });
+    const want = new Set(jobs.slice(0, 4));
+    for (const p of crew) if (p.job >= 0 && p.phase !== 'back' && !want.has(p.job)) p.phase = 'back';
+    for (const ji of want) {
+      const have = crew.filter((p) => p.job === ji && p.phase !== 'back');
+      for (const p of crew) {
+        if (have.length >= 4) break;
+        if (p.job >= 0) continue;
+        const c = race.cars[ji];
+        p.job = ji; p.phase = 'out'; p.slot = have.length; have.push(p);
+        if (p.team !== c.teamIndex) {
+          const shirt = c.colors[0] === 0xf4f4f4 || c.colors[0] === 0xffffff ? 0x1b1d22 : c.colors[0];
+          const cap = c.colors[1] === 0xf4f4f4 || c.colors[1] === 0xf2f2f2 ? shirt : c.colors[1];
+          dressRig(p.rig, { shirt, pants: 0x1a1c20, skin: CREW_SKIN[p.slot % 4], hatStyle: 'cap', hatColor: cap, hair: 0x2a1a10, shoes: 0x111111, shortSleeve: true });
+          p.team = c.teamIndex;
+        }
+        const along = (p.slot - 1.5) * 1.15, fx = Math.sin(YAW), fz = Math.cos(YAW);
+        const [gx, gz] = A(boxAof(c), 46.2);
+        p.hx = gx + fx * along; p.hz = gz + fz * along;
+        if (!p.g.visible) { p.x = p.hx; p.z = p.hz; }
+        p.g.visible = true;
+      }
+    }
+    for (const p of crew) {
+      if (p.job < 0) { p.g.visible = false; continue; }
+      const c = race.cars[p.job], back = p.phase === 'back';
+      let tx, tz;
+      if (back) { tx = p.hx; tz = p.hz; }
+      else {
+        const [bx, bz] = A(boxAof(c), 33), useCar = Math.hypot(c.x - bx, c.z - bz) < 12;
+        [tx, tz] = wheelAt(useCar ? c.x : bx, useCar ? c.z : bz, useCar ? c.yaw : YAW, p.slot);
+      }
+      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+      let speed = 0;
+      if (d > 0.4) {
+        speed = back ? 4.4 : 6.4;
+        const step = Math.min(d, speed * dt);
+        p.x += (dx / d) * step; p.z += (dz / d) * step;
+        p.yaw = Math.atan2(dx, dz);
+      } else if (back) { p.job = -1; p.phase = 'idle'; p.g.visible = false; continue; }
+      else p.yaw = Math.atan2((c.x || tx) - p.x, (c.z || tz) - p.z);
+      let y = heightAt(p.x, p.z);
+      if (y < c.y - 0.15) y = c.y;
+      p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.yaw;
+      if (speed > 0.4) animateHuman(p.rig, { speed }, dt); else settleHuman(p.rig, dt);
+    }
+  }
   const LINES = (w) => [
     `I'm ${w.name}, car ${w.car.num} for ${w.team}. Turn 1 is the big one: brake too late and you lock up.`,
     `Our plan today: ${w.car.plan ? w.car.plan.tyres.map((t) => TYRES[t].name).join(' tyres, then ') + ' tyres' : 'a secret'}. They wear out fast here.`,
@@ -550,8 +625,8 @@ export function buildCota(scene) {
         const b = bodies[k], vis = !c.gone;
         b.visible = vis;
         if (!vis) { _m.makeScale(0, 0, 0); for (let w = 0; w < 4; w++) { wheelMesh.setMatrixAt(k * 4 + w, _m); stripeMesh.setMatrixAt(k * 4 + w, _m); } return; }
-        b.position.set(c.x, c.y + 0.15, c.z); b.rotation.set(0, c.yaw, c.out ? 0.06 : 0); b.updateMatrix();
-        placeWheels(k, c.x, c.y + 0.15, c.z, c.yaw, c.wheel, c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
+        b.position.set(c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z); b.rotation.set(0, c.yaw, c.out ? 0.06 : 0); b.updateMatrix();
+        placeWheels(k, c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z, c.yaw, c.wheel, c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
         if (near && c.smoke > 0 && Math.random() < dt * (c.out ? 8 : 18)) puff(c.x + (Math.random() - 0.5) * 2, c.y, c.z + (Math.random() - 0.5) * 2, c.out);
       });
       show.rotation.y += dt * 0.25; show.position.set(showAt[0], showY, showAt[1]);
@@ -560,7 +635,8 @@ export function buildCota(scene) {
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       park.update(dt, near);
       if (more && more.update) more.update(dt);
-      if (!near) return;
+      if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
+      updateCrew(dt);
       // the people in the paddock; after a race the top three stand on the podium
       const pod = race.state === 'done' && race.podium ? race.podium : null;
       for (const w of walkers) {
