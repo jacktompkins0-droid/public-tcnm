@@ -246,7 +246,7 @@ export const STORES = [
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
       it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n })),
       // the pass that opens every airport lounge (loungepass.js); one each, it is not a way to pay
-      it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Ferrari Lounge is free anyway.' })] },
+      it('Visa Card', '💳', 5, 'card', 0x1a1f71, 0xf7b600, { card: true }), it('American Express Card', '💳', 5, 'card', 0x016fd0, 0xffffff, { card: true }), it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Ferrari Lounge is free anyway.' })] },
 ];
 // The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
 // both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
@@ -665,6 +665,9 @@ export function createShopping(api) {
     const t = total();
     if (t > api.getCoins()) { api.toast(`🪙 You need ${t - api.getCoins()} more coins. Take something out, or use a promo code.`, 4500); return; }
     if (t) api.addCoins(-t);
+    // track card spending for cooldown rooms
+    if (method && method.includes("Visa")) { try { const s = +(localStorage.getItem("tcnm_visa_spent") || 0) + t; localStorage.setItem("tcnm_visa_spent", s); } catch(e){} }
+    if (method && method.includes("American Express")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
     let trains = 0;
     for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
     const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
