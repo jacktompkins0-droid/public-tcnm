@@ -4486,7 +4486,7 @@ function checkSpyMission(dt) {
 }
 
 // --- train management ------------------------------------------------------------------
-const MAX_TRAINS = 100;
+const MAX_TRAINS = 150;
 const trains = [];        // { train, def, controller, permanent? }
 let dsFx = null;
 let activeEntry = null;
