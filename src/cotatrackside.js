@@ -61,9 +61,22 @@ for (const [model, car, driver, num, year, c, a, helmet, style] of LEGEND_POSTER
   POSTERS[key] = { kind: 'f1', model, c: [c, a, num, style], helmet, bg: [dark(c === 0xf4f4f4 ? a : c), hex(c === 0xf4f4f4 ? a : c)], line: `LEGEND · ${year} · NO. ${num}`, foot: 'COTA · TRACKSIDE POSTERS' };
   LEGENDS.push(it(key + ' Poster', '🏆', 14, 'poster', c, a, { sub: `Legend poster · ${driver}, ${year}` }));
 }
+
+// special F1 impasto artworks sold at COTA (user-provided paintings)
+const ART_URLS = {
+  'Ferrari #16 Impasto': new URL('../assets/cota/ferrari-16.jpg', import.meta.url).href,
+  'Williams #23 Impasto': new URL('../assets/cota/williams-23.jpg', import.meta.url).href,
+};
+POSTERS['Ferrari #16 Impasto'] = { kind: 'photo', url: ART_URLS['Ferrari #16 Impasto'], bg: ['#8b0000', '#1a1a1a'], line: 'CHARLES LECLERC · SCUDERIA FERRARI', foot: 'COTA · IMPASTO ARTWORK' };
+POSTERS['Williams #23 Impasto'] = { kind: 'photo', url: ART_URLS['Williams #23 Impasto'], bg: ['#001a4d', '#0a0a0a'], line: 'ALEXANDER ALBON · WILLIAMS RACING', foot: 'COTA · IMPASTO ARTWORK' };
+const ARTWORKS = [
+  it('Ferrari #16 Impasto Poster', '🎨', 28, 'poster', 0xdc0000, 0xf4f4f4, { sub: 'Impasto painting · Charles Leclerc Ferrari #16' }),
+  it('Williams #23 Impasto Poster', '🎨', 28, 'poster', 0x0057b8, 0xffffff, { sub: 'Impasto painting · Alexander Albon Williams #23' }),
+];
+
 export const POSTER_STORES = {
   pitlane: { id: 'cota_pitlane_posters', name: 'PIT LANE POSTERS', col: 0x17181b, fg: '#f2c12e', clerk: 0x17181b, blurb: 'Replica posters: every team\'s front wing, and every whole car on the 2026 grid.', items: [...WINGS, ...WHOLE] },
-  trackside: { id: 'cota_trackside_posters', name: 'TRACKSIDE POSTERS', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Posters you only get at the track: the 2026 cars whole and their front wings, and ten legends of the past.', items: [...WHOLE, ...LEGENDS, ...WINGS] },
+  trackside: { id: 'cota_trackside_posters', name: 'TRACKSIDE POSTERS', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Posters you only get at the track: the 2026 cars whole and their front wings, and ten legends of the past. Plus special impasto artworks.', items: [...WHOLE, ...LEGENDS, ...WINGS, ...ARTWORKS] },
 };
 // the card store's shelf: things for your collection (the packs themselves are at the counter)
 const TURBO_SHELF = { id: 'cota_turbo_shop', name: 'TURBO ATTACKS', col: 0xff5a1f, fg: '#ffffff', clerk: 0xff5a1f, blurb: 'Turbo Attacks binders, sleeves and frames. Packs of cards are at the counter in the middle.',

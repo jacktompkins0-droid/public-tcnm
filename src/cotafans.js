@@ -27,6 +27,14 @@ import { TEAMS } from './cotarace.js';
 import { simLap, pitStopSim } from './cotagames.js';
 import { buildTeamRails } from './teamwear.js';
 
+const muralTex = new THREE.TextureLoader().load(new URL('../assets/cota/train-mural.jpg', import.meta.url).href);
+muralTex.colorSpace = THREE.SRGBColorSpace;
+muralTex.anisotropy = 8;
+
+const muralTex = new THREE.TextureLoader().load(new URL('../assets/cota/train-mural.jpg', import.meta.url).href);
+muralTex.colorSpace = THREE.SRGBColorSpace;
+muralTex.anisotropy = 8;
+
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const YAW = yawAlong();
@@ -182,6 +190,20 @@ export function buildCotaFans(root, ctx) {
   {
     const p = []; for (let a = 143; a < 302; a += 10) { const [x, z] = A(a + 5, (FRONT - 1.5 + -232) / 2); p.push({ geo: B(6.5, 0.06, 10.02), color: (a / 10) % 2 ? 0xb3ab9b : 0xaea694, x, y: trackY(a + 5) + 0.0, z, ry: YAW }); }
     const m = new THREE.Mesh(mergeParts(p), PART_MAT); m.receiveShadow = true; root.add(m);
+  }
+
+  // stained-glass American train mural (public, visible without paddock pass)
+  {
+    const a = 340, n = -220, w = 16, h = 6;
+    const [x, z] = A(a, n);
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.3, h, w), PART_MAT);
+    wall.position.set(x, trackY(a) + h / 2, z); wall.rotation.y = YAW; wall.material = new THREE.MeshStandardMaterial({ color: 0x2b2d31 });
+    root.add(wall);
+    addBlocker(x, z, YAW, 0.2, w / 2, trackY(a) + h);
+    const mural = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.2, h - 0.2), new THREE.MeshStandardMaterial({ map: muralTex, roughness: 0.4 }));
+    mural.position.set(x + Math.sin(YAW) * 0.16, trackY(a) + h / 2, z + Math.cos(YAW) * 0.16); mural.rotation.y = YAW;
+    root.add(mural);
+    sign(root, 'AMERICAN TRAIN MURAL', '#17181b', '#f2c12e', 10, 0.5, x - Math.sin(YAW) * 0.1, trackY(a) + h - 0.4, z - Math.cos(YAW) * 0.1, YAW + Math.PI, { lit: true });
   }
 
   // ======================================================== LEGO STORE · F1 2027

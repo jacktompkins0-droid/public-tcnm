@@ -88,7 +88,9 @@ export const CARDS = [];
     const [wins, pods] = SEASON[code] || [0, 0];
     const career = CAREER[code] || null;
     for (const [tier, ver] of DTIER) {
-      add({ id: `d_${code.toLowerCase()}_${tier}`, kind: 'driver', tier, ver, name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, wins, pods, career, sub: `${t.name} · no. ${num}${ver ? ' · ' + ver : ''} · 2026 ${wins} wins, ${pods} podiums` });
+      const layouts = ['portrait', 'helmet', 'rays', 'graphic'];
+      const layout = layouts[(no + tier.length) % layouts.length];
+      add({ id: `d_${code.toLowerCase()}_${tier}`, kind: 'driver', tier, ver, layout, name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, wins, pods, career, sub: `${t.name} · no. ${num}${ver ? ' · ' + ver : ''} · 2026 ${wins} wins, ${pods} podiums` });
     }
     add({ id: `s_${code.toLowerCase()}_2026`, kind: 'stat', tier: 'rare', ver: '2026 Sheet', name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, wins, pods, sheet: '2026', sub: `2026 · ${wins} wins · ${pods} podiums` });
     if (career) add({ id: `s_${code.toLowerCase()}_career`, kind: 'stat', tier: 'super', ver: 'Career', name, code, num, team: t.name, car: t.car, c: t.c[0], a: t.c[1], helmet: t.helmet, style: t.style, career, sheet: 'career', sub: career.line });
