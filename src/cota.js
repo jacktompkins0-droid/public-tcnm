@@ -23,6 +23,7 @@ import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
+import { buildMoreCota } from './cota-more.js';
 import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
@@ -387,6 +388,7 @@ export function buildCota(scene) {
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
   const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
+  const more = buildMoreCota(group, { amenities, labels, footprints });
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
@@ -632,6 +634,7 @@ export function buildCota(scene) {
       wheelMesh.instanceMatrix.needsUpdate = true; stripeMesh.instanceMatrix.needsUpdate = true; if (stripeMesh.instanceColor) stripeMesh.instanceColor.needsUpdate = true;
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       park.update(dt, near);
+      if (more && more.update) more.update(dt);
       if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
       updateCrew(dt);
       // the people in the paddock; after a race the top three stand on the podium
