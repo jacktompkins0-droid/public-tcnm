@@ -5014,6 +5014,7 @@ const AUTO_YARDS = [
   { key: 'houston-freight', label: 'Freight yard' },
   { key: 'Austin', label: 'Austin station' },
   { key: 'Bandera Junction', label: 'Bandera station' },
+  { key: 'Bonneville', label: 'Bonneville station' },
 ];
 let autoPending = null;            // { def, cars, len, yard } built, waiting for room
 function autoStandingRoom(yard, len) {
