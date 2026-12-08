@@ -21,6 +21,7 @@ import { SERIES, SERIES_ORDER, CLASS, SUPPORT_BAYS, SUPPORT_PIT_BASE as SP, supp
 import { sign } from './terminal.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { buildStore, extendShop } from './shop.js';
+import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 
 // register support merch so it can be bought anywhere the shop system is used
 const SUPPORT_MERCH_DEF = {
@@ -85,9 +86,10 @@ export function buildCotaSupport(root, o) {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: 0x34343b, side: THREE.DoubleSide })); m.receiveShadow = true; group.add(m);
-    // the pit wall, its posts and the lane's white line, between the track and the pit lane
-    for (let s = SP.in1 - 40; s < SP.out0; s += 10) { put(s + 5, -19.4, 0.6, 1.1, 10.05, 0xd9dadc, fr(s + 5).y); }
-    for (let s = SP.in1 - 40; s <= SP.out0; s += 5) put(s, -19.4, 0.08, 2.8, 0.08, 0x777a80, fr(s).y + 1.1);
+    // the pit wall, its posts and the lane's white line, between the track and the pit lane.
+    // knee-to-chest concrete, short posts on top: a standing person can see a stopped car over it
+    for (let s = SP.in1 - 40; s < SP.out0; s += 10) { put(s + 5, -19.4, 0.55, 1.05, 10.05, 0xd9dadc, fr(s + 5).y); }
+    for (let s = SP.in1 - 40; s <= SP.out0; s += 5) put(s, -19.4, 0.08, 0.5, 0.08, 0x777a80, fr(s).y + 1.05);
     for (let s = SP.in1; s < SP.out0; s += 6) put(s + 3, SP.lane - 3.6, 0.25, 0.03, 4, 0xffffff, fr(s).y + 0.15);
     // each car's box: three lines in the series' colour
     for (const id of SERIES_ORDER) {
@@ -308,9 +310,82 @@ export function buildCotaSupport(root, o) {
         full = buildRoadCar({ type: cls.model, color: base, accent, number: c.num, cabin: false });
         lod = buildRoadCar({ type: cls.model, color: base, accent, number: c.num, lod: true, static: true });
       }
-      for (const g of [full, lod]) { g.matrixAutoUpdate = false; g.visible = false; g.traverse((m) => { m.userData.noCull = true; }); group.add(g); }
+      for (const g of [full, lod]) { g.matrixAutoUpdate = false; g.visible = false; g.frustumCulled = false; g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); }
       cars.push({ c, id, full, lod, wheels: full.userData.wheels || [] });
     });
+  }
+
+  // pit crew for a support stop: four people run out of the garage (further outside) to the wheels, then back
+  const CREW_N = 16, CREW_SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
+  const crew = [];
+  for (let i = 0; i < CREW_N; i++) {
+    const rig = makeRig();
+    const g = new THREE.Group(); g.add(rig.root); rig.root.scale.setScalar(0.64);
+    g.visible = false; g.frustumCulled = false;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.noCull = true; o.__noCull = true; } });
+    group.add(g);
+    crew.push({ rig, g, job: null, slot: 0, x: 0, z: 0, yaw: 0, team: -1, phase: 'idle', hx: 0, hz: 0, yy: 0 });
+  }
+  const allCars = () => SERIES_ORDER.flatMap((id) => races[id].cars);
+  const supportStopping = (c) => {
+    if (c.gone || c.gar || c.toGarage || !c.inPit || c.boxS == null) return false;
+    if (c.boxT > 0) return true;
+    if (c.boxT !== 0 || c.v > 24) return false;
+    const f = fr(c.boxS), bx = f.x + f.nx * -33, bz = f.z + f.nz * -33;
+    return Math.hypot(c.x - bx, c.z - bz) < 70;
+  };
+  const wheelAt = (x, z, yaw, slot) => {
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const front = slot < 2, left = slot % 2 === 0;
+    return [x + fx * (front ? 1.45 : -1.55) + rx * (left ? 0.95 : -0.95), z + fz * (front ? 1.45 : -1.55) + rz * (left ? 0.95 : -0.95)];
+  };
+  function updateCrew(dt) {
+    const jobs = [];
+    allCars().forEach((c, i) => { if (supportStopping(c)) jobs.push(c); });
+    const want = new Set(jobs.slice(0, 4));
+    for (const p of crew) if (p.job && p.phase !== 'back' && !want.has(p.job)) p.phase = 'back';
+    for (const c of want) {
+      const have = crew.filter((p) => p.job === c && p.phase !== 'back');
+      for (const p of crew) {
+        if (have.length >= 4) break;
+        if (p.job) continue;
+        p.job = c; p.phase = 'out'; p.slot = have.length; have.push(p);
+        const key = (c.team || '') + (c.colors ? c.colors[0] : '');
+        if (p.team !== key) {
+          const shirt = !c.colors || c.colors[0] === 0xf2f2f2 || c.colors[0] === 0xffffff ? 0x1b1d22 : c.colors[0];
+          const cap = c.colors && c.colors[1] !== 0xf2f2f2 && c.colors[1] !== 0xffffff ? c.colors[1] : shirt;
+          dressRig(p.rig, { shirt, pants: 0x1a1c20, skin: CREW_SKIN[p.slot % 4], hatStyle: 'cap', hatColor: cap, hair: 0x2a1a10, shoes: 0x111111, shortSleeve: true });
+          p.team = key;
+        }
+        const f = fr(c.boxS), along = (p.slot - 1.5) * 1.1;
+        p.hx = f.x + f.nx * -45.2 + f.tx * along; p.hz = f.z + f.nz * -45.2 + f.tz * along; p.yy = f.y;
+        if (!p.g.visible) { p.x = p.hx; p.z = p.hz; }
+        p.g.visible = true;
+      }
+    }
+    for (const p of crew) {
+      if (!p.job) { p.g.visible = false; continue; }
+      const c = p.job, back = p.phase === 'back';
+      let tx, tz;
+      if (back) { tx = p.hx; tz = p.hz; }
+      else {
+        const f = fr(c.boxS), bx = f.x + f.nx * -33, bz = f.z + f.nz * -33, useCar = Math.hypot(c.x - bx, c.z - bz) < 12;
+        [tx, tz] = wheelAt(useCar ? c.x : bx, useCar ? c.z : bz, useCar ? c.yaw : f.yaw, p.slot);
+      }
+      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+      let speed = 0;
+      if (d > 0.4) {
+        speed = back ? 4.2 : 6.0;
+        const step = Math.min(d, speed * dt);
+        p.x += (dx / d) * step; p.z += (dz / d) * step;
+        p.yaw = Math.atan2(dx, dz);
+      } else if (back) { p.job = null; p.phase = 'idle'; p.g.visible = false; continue; }
+      else p.yaw = Math.atan2(c.x - p.x, c.z - p.z);
+      let y = heightAt(p.x, p.z);
+      if (y < c.y - 0.15) y = c.y;
+      p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.yaw;
+      if (speed > 0.4) animateHuman(p.rig, { speed }, dt); else settleHuman(p.rig, dt);
+    }
   }
 
   // ---- the big screen: whichever support session is on (or what is next) ----
@@ -368,11 +443,13 @@ export function buildCotaSupport(root, o) {
         const d = Math.hypot(px - c.x, pz - c.z);
         const show = !c.gone && (parked ? d < 260 : d < 3000);
         if (!show) { k.full.visible = k.lod.visible = false; continue; }
-        const near = d < 75, g = near ? k.full : k.lod, other = near ? k.lod : k.full;
+        const near = d < ((c.inPit || (c.gar && c.gar.mode !== 'parked')) ? 450 : 75), g = near ? k.full : k.lod, other = near ? k.lod : k.full;
         other.visible = false; g.visible = true;
-        _e.set(0, c.yaw, c.out ? 0.06 : 0, 'YXZ'); _q.setFromEuler(_e); _m.compose(_p.set(c.x, c.y + 0.15, c.z), _q, _one); g.matrix.copy(_m); g.matrixWorldNeedsUpdate = true;
+        const lift = c.inPit || c.gar ? 0.28 : 0.15;
+        _e.set(0, c.yaw, c.out ? 0.06 : 0, 'YXZ'); _q.setFromEuler(_e); _m.compose(_p.set(c.x, c.y + lift, c.z), _q, _one); g.matrix.copy(_m); g.matrixWorldNeedsUpdate = true;
         if (near) for (const w of k.wheels) w.rotation.x = c.wheel;
       }
+      if (dPad < 800) updateCrew(dt); else { for (const p of crew) { p.g.visible = false; p.job = null; p.phase = 'idle'; } }
       if (dPad < 500) { screenT -= dt; if (screenT <= 0) { screenT = 1; drawScreen(W); } }
     },
   };

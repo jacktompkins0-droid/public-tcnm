@@ -10,7 +10,8 @@
 //     depends on how much too fast it is when it gets to the bend: it scrubs through, runs wide over the kerbs
 //     and loses time, spins, or goes off into the barrier and is out. A car that locks up right behind another
 //     can run into it;
-//   - a car only passes on the straights, going round the outside of the car ahead; otherwise it waits behind.
+//   - in a race a car goes for the pass wherever the track is wide enough, not only on a straight, so there
+//     are overtakes all the way round; qualifying is still straight-only. Two cars do not immediately swap back;
 //
 // A race weekend goes round and round: QUALIFYING (every car leaves its garage, does an out-lap, one flying lap
 // and an in-lap, and drives back into its garage; the best times make the grid), then the cars leave the garages
@@ -25,7 +26,7 @@
 // createRace(track, opts) -> race; race.step(dt) moves it on. track = { L, at(s) -> { x, y, z, tx, tz } }.
 // race.cars[i] = { name, code, team, colors, x, y, z, yaw, state, pos, tyre, wear, ... }
 
-const VTOP0 = 91, ALAT0 = 31, BRAKE0 = 40, ACC0 = 13.5, PIT_V = 22, LANE_V = 3.2;
+const VTOP0 = 91, ALAT0 = 31, BRAKE0 = 40, ACC0 = 13.5, PIT_V = 22, LANE_V = 6.4;
 const STEP = 2;                                   // metres between samples of the circuit
 // The grid is the real one: the eleven teams of the 2026 season, their cars' names, their colours and their drivers
 // with their own numbers (the owner's choice, 30 Nov 2026: "the same livery and name as the real F1 cars and same
@@ -362,7 +363,7 @@ export function createRace(track, opts = {}) {
     const cn = cornerAt(s);
     if (cn && c.lastCorner !== cn) {
       c.lastCorner = cn;
-      const battle = ahead && ahead.gapM < 25 ? 1.8 : 1;
+      const battle = ahead && ahead.gapM < 12 ? 1.8 : 1;
       const p = 0.0045 * Math.min(1, 5 / LAPS) * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (R.vsc > 0 ? 0 : 1);   // (the same few incidents in a long race as in a short one)
       if (R.state === 'race' && !c.inPit && !c.finished && rng() < p) {
         const r = rng() * (1 + c.wear * 0.25);                   // (worn tyres make it worse, but a crash stays the rare end)
@@ -384,28 +385,36 @@ export function createRace(track, opts = {}) {
       }
     }
     if (c.wide > 0) { c.wide -= dt; c.wantLane = c.wideDir * (c.wide > 1.5 ? 21 : 0); target = Math.min(target, c.v); }
-    // a pass under way: done once clear ahead, given up if it goes nowhere
+    // a pass under way: done once clear ahead, given up if it goes nowhere.
+    // the same pair does not immediately swap back (passCd): a real move, not a ping-pong
+    if (c.passCd > 0) c.passCd -= dt;
     if (c.passing) {
       const p = c.passing;
       if (p.out || p.gone || p.dist - c.dist > 60) { c.passing = null; c.wantLane = 0; }
-      else if (c.dist - p.dist > 10) { c.passing = null; c.wantLane = 0; if (!p.inPit) say(`${c.code} passes ${p.code}${p.dist < c.dist - L / 2 ? ' (a lap down)' : ''}!`, 'pass'); }
+      else if (c.dist - p.dist > 8) { c.passing = null; c.wantLane = 0; c.justPassed = p; c.passCd = 7; if (!p.inPit) say(`${c.code} passes ${p.code}${p.dist < c.dist - L / 2 ? ' (a lap down)' : ''}!`, 'pass'); }
     }
-    // traffic: wait behind the car ahead, or go round it on a straight
+    // traffic: wait behind the car ahead, or go round it wherever the track is wide enough
     if (ahead && !(ahead.boxT > 0) && R.state !== 'grid' && R.state !== 'lights') {
       const side = Math.abs(lateralFor(c) - lateralFor(ahead)) < 3.2;
       const straight = V[(i + Math.round(220 / ds)) % N] > VTOP * 0.9 && V[i] > VTOP * 0.8;
-      if ((R.state === 'race' || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && ahead.gapM < 45 && straight && target > ahead.v + 1.5 && R.vsc <= 0 && !ahead.out) {
-        c.passing = ahead; c.wantLane = ahead.lane > 0 ? -5.5 : 5.5;
+      const racing = R.state === 'race';
+      // a race: anywhere the circuit is still wide and fairly quick, a car that is even a little faster goes for it
+      const wide = squeeze(c.dist) > 0.45 && V[i] > VTOP * 0.6 && V[(i + Math.round(80 / ds)) % N] > VTOP * 0.52;
+      const quicker = target > ahead.v + (ahead.gapM < 30 ? 0.05 : 0.35) || (ahead.gapM < 40 && c.pace > ahead.pace + 0.0015);
+      const rivalOk = !(c.justPassed === ahead && c.passCd > 0);
+      const canGo = racing ? (wide && quicker && rivalOk && ahead.gapM < 75) : (straight && ahead.gapM < 45 && target > ahead.v + 1.5);
+      if ((racing || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && canGo && R.vsc <= 0 && !ahead.out) {
+        c.passing = ahead; c.wantLane = ahead.lane > 0 ? -6.4 : 6.4;
       }
-      // the fastest it can go and still stop behind the car ahead if that one stops braking as hard as it can
-      if (side && ahead.gapM > 0) { const room = ahead.gapM - 9 - c.v * (dt + 0.06); target = Math.min(target, room > 0 ? Math.sqrt(ahead.v * ahead.v + 2 * BRAKE * 0.75 * room) : ahead.v * Math.max(0, 1 + room / 4)); }
-      if (side && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4) contact(c, ahead);
+      // still directly behind: brake for the car ahead even in the middle of a pass, so the move is alongside, not into the gearbox
+      if (side && ahead.gapM > 0) { const roomG = ahead.gapM - 8 - c.v * (dt + 0.06); target = Math.min(target, roomG > 0 ? Math.sqrt(ahead.v * ahead.v + 2 * BRAKE * 0.75 * roomG) : ahead.v * Math.max(0, 1 + roomG / 4)); }
+      if (side && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4 && c.passing !== ahead) contact(c, ahead);
     }
-    // side by side into a tight bend: the one a little behind gives way and tucks in behind
+    // side by side into a tight bend: the one a little behind gives way. Open and medium corners stay side by side in a race.
     if (R.state === 'race' || R.state === 'finish') {
       let tight = 1;
       for (let m = 0; m <= 80; m += 10) tight = Math.min(tight, squeeze(c.dist + m));
-      if (tight < 0.7) {
+      if (tight < (R.state === 'race' ? 0.42 : 0.7)) {
         const sc = ((c.dist % L) + L) % L, lc = lateralFor(c);
         for (const a of cars) {
           if (a === c || a.out || a.gone || a.inPit || c.inPit) continue;
