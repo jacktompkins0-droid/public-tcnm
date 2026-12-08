@@ -495,6 +495,51 @@ export const TARGET_DEPTS = [
   ] },
 ];
 
+// THE HOME DEPOT (Houston, homedepot.js): tools, paint, hardware, lumber, the garden and a drinks cooler by the tills
+const HD = 0xf96302;
+export const HOMEDEPOT_DEPTS = [
+  { name: 'Power Tools', col: HD, items: [
+    pk('DEWALT', '20V Cordless Drill', '🔩', 99, 0xfebd17, BLK, [0.32, 0.26, 0.1]), pk('DEWALT', 'Impact Driver Kit', '🔩', 129, 0xfebd17, BLK, [0.36, 0.28, 0.12]),
+    pk('Milwaukee', 'M18 Drill Driver', '🔧', 119, 0xc8102e, BLK, [0.32, 0.26, 0.1]), pk('Milwaukee', 'Circular Saw', '🪚', 159, 0xc8102e, BLK, [0.4, 0.3, 0.2]),
+    pk('RYOBI', 'ONE+ Drill Kit', '🔋', 69, 0xcde000, 0x2b2d31, [0.32, 0.26, 0.1]), pk('RYOBI', 'ONE+ Leaf Blower', '🍂', 99, 0xcde000, 0x2b2d31, [0.6, 0.25, 0.15]),
+    pk('RIDGID', 'Shop Vac 6 gal', '🧹', 79, 0xe2231a, 0x2b2d31, [0.4, 0.5, 0.4]), pk('Makita', 'Jig Saw', '🪚', 89, 0x00909e, BLK, [0.3, 0.24, 0.1]),
+  ] },
+  { name: 'Hand Tools', col: HD, items: [
+    pk('Husky', 'Claw Hammer', '🔨', 15, HD, BLK, [0.12, 0.34, 0.04], 'card'), pk('Husky', '20-Piece Screwdriver Set', '🪛', 20, HD, BLK, [0.25, 0.3, 0.04], 'card'),
+    pk('Husky', 'Tape Measure 25 ft', '📏', 12, 0xf2c400, BLK, [0.1, 0.14, 0.05], 'card'), pk('Husky', 'Socket Set 100 pc', '🔧', 50, HD, BLK, [0.42, 0.08, 0.3]),
+    pk('Empire', 'Torpedo Level', '📐', 10, 0xf2c400, BLK, [0.24, 0.06, 0.03], 'card'), pk('Husky', '26 in. Tool Box', '🧰', 40, HD, BLK, [0.66, 0.3, 0.3]),
+    pk('Stanley', 'Utility Knife', '🔪', 8, 0xf2c400, BLK, [0.1, 0.2, 0.03], 'card'), pk('Klein Tools', 'Pliers Set', '🔧', 35, 0xf28c28, 0x2b2d31, [0.2, 0.3, 0.04], 'card'),
+  ] },
+  { name: 'Paint', col: 0x1f78d1, items: [
+    pk('BEHR', 'Ultra White Paint 1 gal', '🎨', 40, 0xf4f4f0, 0x1f4fa8, [0.17, 0.19, 0.17], 'tub'), pk('BEHR', 'Sky Blue Paint 1 gal', '🎨', 40, 0x6cb4e4, 0x1f4fa8, [0.17, 0.19, 0.17], 'tub'),
+    pk('BEHR', 'Barn Red Paint 1 gal', '🎨', 40, 0xa0303a, 0x1f4fa8, [0.17, 0.19, 0.17], 'tub'), pk('BEHR', 'Sage Green Paint 1 gal', '🎨', 40, 0x7d8f6a, 0x1f4fa8, [0.17, 0.19, 0.17], 'tub'),
+    pk('Glidden', 'Sunny Yellow Paint 1 gal', '🎨', 35, 0xf2c12e, 0xc8102e, [0.17, 0.19, 0.17], 'tub'), pk('Rust-Oleum', 'Spray Paint Gloss Black', '🖌️', 7, BLK, HD, [0.07, 0.23, 0.07], 'tub'),
+    pk('Purdy', 'Paint Brush 2 in', '🖌️', 12, 0x6e4a2f, 0xc8102e, [0.06, 0.25, 0.02], 'card'), pk('HDX', 'Paint Roller Kit', '🧽', 15, HD, WHT, [0.26, 0.36, 0.08], 'card'),
+    pk('ScotchBlue', 'Painters Tape', '🟦', 8, 0x2f8fd8, WHT, [0.11, 0.05, 0.11], 'tub'),
+  ] },
+  { name: 'Hardware', col: 0x5b6068, items: [
+    pk('Everbilt', 'Wood Screws 100 pc', '🔩', 8, 0x5b6068, HD, [0.1, 0.14, 0.05]), pk('Grip-Rite', 'Framing Nails 5 lb', '📌', 15, 0xc8102e, 0xf4f4f0, [0.14, 0.2, 0.1]),
+    pk('Kwikset', 'Front Door Handle Set', '🚪', 60, 0x2b2d31, 0xd9b13b, [0.24, 0.3, 0.1]), pk('Schlage', 'Smart Door Lock', '🔐', 220, BLK, 0xc8102e, [0.2, 0.28, 0.1]),
+    pk('Everbilt', 'Door Hinges 3 pk', '🚪', 9, 0x5b6068, HD, [0.12, 0.18, 0.03], 'card'), pk('Gorilla', 'Wood Glue', '🧴', 6, 0xf2c400, BLK, [0.07, 0.18, 0.05], 'tub'),
+    pk('WD-40', 'Smart Straw', '🧴', 7, 0x1c3d82, 0xf2c400, [0.07, 0.22, 0.07], 'tub'), pk('Commercial Electric', 'LED Flashlight', '🔦', 12, BLK, HD, [0.1, 0.22, 0.04], 'card'),
+  ] },
+  { name: 'Lumber & Building', col: 0x8a5a32, items: [
+    pk('Lumber', '2x4 Stud 8 ft Bundle', '🪵', 40, 0xd9b77e, 0x6e4a2f, [0.4, 0.1, 0.35]), pk('Lumber', 'Plywood Sheet 1/2 in', '🪵', 45, 0xc9a26a, 0x6e4a2f, [0.4, 0.05, 0.4]),
+    pk('Quikrete', 'Concrete Mix 80 lb', '🧱', 6, 0xf2c400, 0xc8102e, [0.4, 0.14, 0.28], 'bag'), pk('Owens Corning', 'Pink Insulation Roll', '🧶', 30, 0xff9ab8, 0xc8102e, [0.38, 0.38, 0.38], 'bag'),
+    pk('Bricks', 'Red Brick Pallet Sample', '🧱', 2, 0xa5543a, 0x6e4a2f, [0.2, 0.06, 0.1]), pk('GAF', 'Shingles Bundle', '🏠', 35, 0x3a3d42, 0xc8102e, [0.4, 0.08, 0.3]),
+    pk('Sheetrock', 'Drywall Panel 4x8', '⬜', 15, 0xf4f4f0, 0x1f4fa8, [0.4, 0.04, 0.4]), pk('Werner', 'Step Ladder 6 ft', '🪜', 90, HD, 0x5b6068, [0.5, 0.8, 0.1]),
+  ] },
+  { name: 'Garden Center', col: 0x2e9e4f, items: [
+    pk('Vigoro', 'Potting Soil', '🪴', 8, 0x2e7d46, 0xf2c400, [0.3, 0.42, 0.12], 'bag'), pk('Scotts', 'Turf Builder Grass Seed', '🌱', 25, 0x2e9e4f, 0xf2c400, [0.22, 0.3, 0.1], 'bag'),
+    pk('Miracle-Gro', 'Plant Food', '🌻', 12, 0x2e9e4f, 0xf2c400, [0.14, 0.2, 0.08], 'tub'), pk('Vigoro', 'Red Rose Bush', '🌹', 20, 0xc8102e, 0x2e7d46, [0.25, 0.4, 0.25], 'tub'),
+    pk('Vigoro', 'Sunflower Seeds', '🌻', 3, 0xf2c400, 0x2e7d46, [0.09, 0.14, 0.01], 'card'), pk('Weber', 'Spirit Gas Grill (box)', '🔥', 449, BLK, 0xc8102e, [0.7, 0.6, 0.5]),
+    pk('Suncast', 'Garden Hose 50 ft', '🚿', 30, 0x2e9e4f, HD, [0.35, 0.14, 0.35], 'tub'), pk('Fiskars', 'Garden Trowel', '🪴', 10, HD, BLK, [0.08, 0.3, 0.03], 'card'),
+  ] },
+  { name: 'Drinks', col: 0x2e9e4f, items: [
+    pk('Coca-Cola', '12 Pack Cans', '🥤', 7, 0xd40000, WHT, SZ.case12), it('Gatorade Cool Blue', '🧃', 2, 'bottle', 0x1f78d1, 0xf28c28), pk('Ozarka', 'Water 24 Pack', '💧', 5, 0x9fd8f0, 0x1f4fa8, [0.4, 0.22, 0.27]),
+  ] },
+];
+for (const D of HOMEDEPOT_DEPTS) for (const x of D.items) if (x.look === 'pack') x.o.cell = cellFor(x.o.brand, x.o.label, x.c, x.a);
 // the label cells for every packet, then the atlas is drawn once
 for (const D of [...WALMART_DEPTS, ...TARGET_DEPTS]) for (const x of D.items) if (x.look === 'pack') x.o.cell = cellFor(x.o.brand, x.o.label, x.c, x.a);
 // the boxed models on the upper shelves (stockLook 'pack'): a window box in the store's colour with the model's name
@@ -505,9 +550,10 @@ for (const [D, brand, c, a] of [[WALMART_DEPTS, 'Walmart Collectibles', WM, WMY]
 drawAtlas();
 
 export const WALMART_STORE = { id: 'walmart_houston', name: 'Walmart Supercenter', col: WM, fg: '#ffffff', clerk: WM, blurb: 'Save money. Live better. Groceries, toys, electronics, bikes, clothes, and die-cast ships and GT3 cars. Put things in your cart and pay at any checkout lane.', items: WALMART_DEPTS.flatMap((d) => d.items) };
+export const HOMEDEPOT_STORE = { id: 'homedepot_houston', name: 'The Home Depot', col: HD, fg: '#ffffff', clerk: HD, blurb: 'How doers get more done. Tools, paint, hardware, lumber and the garden, and the Design Center where you pick a house and we build it for you. Pay at any checkout lane.', items: HOMEDEPOT_DEPTS.flatMap((d) => d.items) };
 export const TARGET_STORE = { id: 'target_austin', name: 'Target', col: TR, fg: '#ffffff', clerk: TR, blurb: 'Expect more. Pay less. Toys, games, Apple, snacks, Cat & Jack, home, books, and die-cast ships and GT3 cars. Pay at any checkout lane.', items: TARGET_DEPTS.flatMap((d) => d.items) };
-extendShop({ looks: BIGBOX_LOOKS, stores: [WALMART_STORE, TARGET_STORE] });
-for (const s of [WALMART_STORE, TARGET_STORE]) for (const x of s.items) x.sub = x.sub ? `${x.sub} · ${s.name}${s === WALMART_STORE ? ' Houston' : ' Austin'}` : `${s.name}`;
+extendShop({ looks: BIGBOX_LOOKS, stores: [WALMART_STORE, TARGET_STORE, HOMEDEPOT_STORE] });
+for (const s of [WALMART_STORE, TARGET_STORE, HOMEDEPOT_STORE]) for (const x of s.items) x.sub = x.sub ? `${x.sub} · ${s.name}${s === TARGET_STORE ? ' Austin' : ' Houston'}` : `${s.name}`;
 // the upper-shelf stock of a model: its window box
 export const stockOf = (x) => (x.stockO ? BIGBOX_LOOKS.pack(x.store === TARGET_STORE.id ? TR : WM, x.store === TARGET_STORE.id ? WHT : WMY, { ...x.stockO, form: 'box' }) : makeOf(x));
 

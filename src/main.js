@@ -129,6 +129,7 @@ import { buildHouston } from './houston.js';
 import { buildLegoland } from './legoland.js';
 import { buildFourSeasons } from './fourseasons.js';
 import { buildBigBoxStores } from './bigbox.js';
+import { createHomeDepot } from './homedepot.js';
 import { buildMonsterStand } from './monsterstand.js';
 import { createGingerbread } from './gingerbread.js';
 import { ONLINE_DIECASTS } from './bigboxgoods.js';
@@ -1512,6 +1513,20 @@ const f1ShowFx = buildF1Showroom(scene, {
   at: cotaAtF1, yawN: Math.atan2(-COTA_STRAIGHT_F1.uz, COTA_STRAIGHT_F1.ux), heightAt, addBlocker, addWalkable, addInterior,
   collection: f1Cars, delivery: f1Fx, toast: (m, t) => toast(m, t), promoOn: () => promoFree,
   applePay: { charge: (...a) => (applePayFx ? applePayFx.charge(...a) : a[2]()) },
+});
+// THE HOME DEPOT house builder: the Design Center in the Houston store, 50 lots, deliveries, crews (homedepot.js)
+const homeDepotFx = createHomeDepot({
+  scene, store: bigBoxFx.byId.homedepot, toast: (m, t) => toast(m, t), promoOn: () => promoFree,
+  applePay: { charge: (...a) => (applePayFx ? applePayFx.charge(...a) : a[2]()) },
+  tableByName: (n) => { for (const e of trains) if (e.train.table && e.train.table.name === n) return e.train.table; for (const t of serviceTables) if (t.name === n) return t; return null; },
+  spawnTrain: (name, table, cars, s, opts) => {
+    const train = new Train(name, table, cars, s, opts); train.place(); train.addToScene(scene);
+    trains.push({ train, controller: null, permanent: true, dsAi: true, hd: true, def: { id: 'hdsupply', name, desc: 'The Home Depot supply train', color: '#f96302', cruise: 30 } });
+    return train;
+  },
+  removeTrain: (train) => { for (const c of train.cars) scene.remove(c.group); const i = trains.findIndex((e) => e.train === train); if (i >= 0) trains.splice(i, 1); },
+  followCap: (train) => followCap(traffic.lookAhead(train), 14),
+  goTo: (name) => teleportPick(name),
 });
 const crossingsFx = buildRealCrossings(scene, roadsFx.crossingSpots);
 // Level crossings: the gates come down for a train that is on the crossing, or moving and coming toward it
@@ -9666,6 +9681,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     { name: 'Montana', state: 'MT · Billings' },
     ...alaskaTeleportItems(),
     ...cruiseFx.teleports,
+    ...homeDepotFx.teleports(),
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
     { name: 'Las Vegas', state: 'NV · Neon Limited' },
     { name: 'San Francisco', state: 'CA' },
@@ -9959,7 +9975,8 @@ const teleportPick = (name) => {
     return;
   }
   if (alaskaTeleport(name)) { hideTeleportMenu(); return; }
-  if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
+  if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
     hideTeleportMenu();
     warmTerrain(7608, 4124);
@@ -12218,6 +12235,7 @@ function frame() {
     if (jackRoadFx.takeArrived() && aboard && jackRoadFx.standingAt >= 0) { const k = jackRoadFx.standingAt; exitRide(); toast(k ? "🚐 Jack's Station. The stair and the little train are just ahead." : '🚐 Durango. The depot is down the line.', 4500); }
   }
   f1Fx.update(dt, camera.position.x, camera.position.z);
+  homeDepotFx.update(dt, camera.position.x, camera.position.z);
   f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
@@ -12777,7 +12795,7 @@ window.TCNM = {
   cruiseFx,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,

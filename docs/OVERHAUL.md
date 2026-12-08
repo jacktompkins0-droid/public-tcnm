@@ -3266,3 +3266,49 @@ Michael OK'd finishing the cruise (7 Dec). Built on the 5 Dec ship model:
   other cruise ships (ships.js) do not avoid the Icon's route; the Seward departure board does not list the ship;
   played only by script, not by hand.
 
+
+### The Home Depot, Houston: design a house, have it delivered and built (8 Dec 2026)
+
+Asked 5 Dec (Michael): a building store in Houston where you pick a house design, customise it, choose one of about
+50 preset places, and the supplies and vehicles go by truck or train and the house is built. Michael's picks: a build
+takes about 30 minutes real time once the supplies arrive, in visible stages; the Durango lots take old-fashioned houses
+only.
+
+- **Store**: `src/bigbox.js` builds a third big box, `BIGBOX_SITES.homedepot` at (2918, 1390), 56 x 44 m, car park to
+  the west (store + car park x 2889..2992, z 1358..1422; route.js FIELD_LEVELS `'homedepot'` x 2888..2992, z 1358..1422,
+  y 2.6, fade 12). The builder takes a `LOOKS` entry per brand (logo, colours, staff, Target-only extras). Goods in
+  `src/bigboxgoods.js` `HOMEDEPOT_DEPTS` (power and hand tools, paint, hardware, lumber, garden, drinks) through the
+  usual shop (`HOMEDEPOT_STORE`, extendShop).
+- **Design Center** (`src/homedepot.js`): a desk just inside the doors with screens and 1:40 model houses; E opens the
+  panel: 1 pick a house, 2 colours (wall, roof, trim, door) and extras (garage, pool, fence, garden), 3 a lot (grouped by
+  region; taken lots and, for new styles, the Durango lots are greyed), 4 truck or train (train only where the lot has
+  a railway beside it), then Apple Pay ("BONO" promo: free). Saved in localStorage `tcnm_homedepot_v1`; time away
+  counts.
+- **Houses** (`src/gfx/house.js`, shared builder): Texas Ranch, Craftsman Bungalow, Colonial, Modern Farmhouse, Modern
+  Glass House, Victorian (tower, wrap porch), Log Cabin. Each is planned as parts tagged with a stage, plus blockers,
+  floors and walkables, so it goes up in 6 stages (site and footings, slab, framing, roof, walls and windows,
+  finishing and yard: `STAGE_SHARE`). Two-storey houses have real stairs (one interior zone per step) and an upper floor
+  round the open stair well; doorways are cut 0.3 m wider each side than the door because the walker is 1.1 m across.
+  When done: furniture, kitchen, lights, a display shelf (`addDisplayRoom` id `hd_<lot>`), trees, a car on the drive.
+- **Lots** (`src/homeplots.js`, 50): found headless (36 m square, ground within 0.9 m, away from roads, airports,
+  SITES/FIELD_LEVELS/FLAT_PADS, water) and each checked clear of every mesh and blocker in the game. 28 have a running
+  railway 34..150 m away for train delivery. 4 in Durango are `old: true`.
+- **Delivery**: truck = three orange flatbeds (`gfx/towtruck.js`) with an excavator, telehandler and pallets
+  (`src/gfx/sitekit.js`: telehandler, mixer truck, pallet loads); the decks tip, the machines roll off, the telehandler
+  stacks the pallets. Train = an orange road diesel and three flat cars spawned on the lot's own timetable (only when
+  you are within 1.5 km), stopping beside the lot; it holds the clock until it stops, ramps go down, the machines drive
+  off and the telehandler lifts the pallets off. Then the 30-minute build: excavator, mixer, telehandler and a crew of
+  four in hard hats working round the rising house.
+- **Phone**: 🏡 Home Builder app: each house with its stage and minutes left, "Go there", "Go to the store".
+  G teleports: "The Home Depot Design Center (Houston)" and "🏡 My <house> · <lot>" for each one ordered.
+- **Hooks**: `TCNM.homeDepotFx` (`open`, `order({design, colors, extras, plot, mode})`, `info()`, `skip(id, s)`,
+  `finishNow(id)`, `reset()`, `builds`, `plots`, `desk`).
+- **Tested (headless, peek.mjs)**: store, desk and aisles rendered; the panel picks a house, colour, lot and train and
+  greys the Durango lots for a new style; a Colonial by truck from order to finished house; truck unloading up close; a
+  Modern Farmhouse by train at San Antonio (train arrives, stops, unloads over ~225 s, leaves); all 7 designs finished
+  and rendered; walked with the real walk code from the street, up the porch steps, through the front door, up the
+  stairs (heights 0.21..3.0 by step), into the back bedroom through the upstairs doorway and back out. `node
+  dev/overlap-check.mjs`: 0 overlaps, 0 page errors. `node dev/bugbot.mjs --quick` and `--only "Home Depot"`: 0 bugs.
+- **Not done / known**: built houses are not part of the overlap check (they appear only when ordered; every lot was
+  checked clear instead). Ceilings look olive under the game's hemisphere light. Trucks drive straight in from the lot
+  edge, not along real roads. Played by script only, not by hand.

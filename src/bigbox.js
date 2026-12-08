@@ -27,7 +27,7 @@ import { addLamp } from './gfx/nightlights.js';
 import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { sign, personParts, mergeColored } from './terminal.js';
 import { makeOf } from './shop.js';
-import { WALMART_STORE, TARGET_STORE, WALMART_DEPTS, TARGET_DEPTS, stockOf } from './bigboxgoods.js';
+import { WALMART_STORE, TARGET_STORE, WALMART_DEPTS, TARGET_DEPTS, HOMEDEPOT_STORE, HOMEDEPOT_DEPTS, stockOf } from './bigboxgoods.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -50,11 +50,31 @@ export const BIGBOX_SITES = {
   // downtown's north row of buildings starts at z 305
   target: { def: TARGET_STORE, depts: TARGET_DEPTS, brand: 'target', gx: 1800, gz: 232, ry: 0, G: 2.0, W: 72, D: 42, H: 7.5,
     entrances: [-22], lot: { x0: -52, x1: -1, z0: -60, z1: 62 }, place: 'Target (Austin)' },
+  // Houston: THE HOME DEPOT (homedepot.js adds its Design Center and the delivery yard behind): x 2918..2962,
+  // z 1362..1418, its front to the west over a car park x 2889..2917; east of downtown (whose avenues end at x 2856)
+  homedepot: { def: HOMEDEPOT_STORE, depts: HOMEDEPOT_DEPTS, brand: 'homedepot', gx: 2918, gz: 1390, ry: 0, G: 2.6, W: 56, D: 44, H: 8,
+    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Home Depot (Houston)' },
+};
+// each store's own colours and words
+const LOOKS = {
+  walmart: { brand: 0x0071ce, css: '#0071ce', acc: 0xffc220, wall: 0xd8d4cb, wall2: 0x9aa0a6, vest: 0x2a6fd6, pants: 0x23324a, seed: 0x3a1f, seed2: 91, pw: 36, ent: (ez) => (ez < 0 ? 'Grocery & Pharmacy' : 'Home & Pickup'), cool: 'Dairy · Drinks · Frozen', big: 'Bikes · TVs' },
+  target: { brand: 0xcc0000, css: '#cc0000', acc: 0xffffff, wall: 0xd9ccb4, wall2: 0xb7a68a, vest: 0xcc0000, pants: 0xb5a27a, seed: 0x7a29, seed2: 92, pw: 30, ent: () => 'Welcome', cool: 'Market · Drinks', big: 'Bikes · TVs' },
+  homedepot: { brand: 0xf96302, css: '#f96302', acc: 0xffffff, wall: 0xd6d0c4, wall2: 0x8f8a80, vest: 0xf96302, pants: 0x2b3a55, seed: 0x4d1e, seed2: 93, pw: 22, ent: (ez) => (ez < 0 ? 'Design Center · Pro Desk' : 'Garden Center'), cool: 'Cold Drinks', big: 'Big Things' },
 };
 
 // ------------------------------------------------------------------ drawn things: the logos, the floor tiles
 function logoTex(brand) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+  if (brand === 'homedepot') {
+    // the orange square with THE HOME DEPOT stacked in it (the sign is drawn on a 4:1 canvas: the square in the middle)
+    g.fillStyle = 'rgba(0,0,0,0)'; g.clearRect(0, 0, 1024, 256);
+    const x0 = 384, s = 256; g.fillStyle = '#f96302'; g.fillRect(x0, 0, s, s);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.translate(x0 + s / 2, s / 2); g.rotate(-Math.PI / 4);
+    g.font = '900 42px "Arial Black", Arial, sans-serif'; g.fillText('THE', 0, -66); g.font = '900 64px "Arial Black", Arial, sans-serif'; g.fillText('HOME', 0, -10); g.fillText('DEPOT', 0, 56);
+    g.restore();
+    const t2 = new THREE.CanvasTexture(c); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 8; return t2;
+  }
   if (brand === 'walmart') {
     g.fillStyle = '#0071ce'; g.fillRect(0, 0, 1024, 256);
     g.fillStyle = '#ffffff'; g.font = '700 170px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('Walmart', 70, 132);
@@ -162,13 +182,13 @@ function buildBigBox(scene, sp) {
   const Wd = (x, z) => [gx + x * cs + z * sn, gz - x * sn + z * cs];
   const root = new THREE.Group(); root.position.set(gx, G, gz); root.rotation.y = ry; scene.add(root);
   const detail = new THREE.Group(); root.add(detail); detail.visible = false;
-  const rng = mulberry32(sp.brand === 'walmart' ? 0x3a1f : 0x7a29);
+  const LK = LOOKS[sp.brand], rng = mulberry32(LK.seed);
   const parts = [], glass = [], lights = [], ceil = [], foot = [];
   const P = (geo, color, x, y, z, r = 0) => parts.push({ geo, color, x, y, z, ry: r });
   const box = (w, h, d, color, x, y, z) => parts.push({ geo: B(w, h, d), color, x, y, z });
   const block = (x, z, hx, hz, top, name) => { const [wx, wz] = Wd(x, z); addBlocker(wx, wz, ry, hx, hz, G + top); if (name) foot.push([name, x - hx, z - hz, x + hx, z + hz]); };
-  const isW = sp.brand === 'walmart', BRAND = isW ? 0x0071ce : 0xcc0000, ACC = isW ? 0xffc220 : 0xffffff;
-  const WALL = isW ? 0xd8d4cb : 0xd9ccb4, WALL2 = isW ? 0x9aa0a6 : 0xb7a68a;
+  const isW = sp.brand === 'walmart', isT = sp.brand === 'target', BRAND = LK.brand, ACC = LK.acc, CSS = LK.css;
+  const WALL = LK.wall, WALL2 = LK.wall2;
   const amenities = [], labels = { item: null, till: null };
   const [cxW, czW] = Wd(D / 2, 0), where = { def, x: cxW, z: czW, r: Math.max(W, D) / 2 + 4 };
 
@@ -190,7 +210,7 @@ function buildBigBox(scene, sp) {
     // from each door; a cart corral and lamp posts on the line between the two rows of a double row
     const bays = [], dbl = [];
     for (let x = -9.5; x - 11 >= L.x0 - 0.5; x -= 17) dbl.push(x - 5.5);
-    const r2 = mulberry32(sp.brand === 'walmart' ? 91 : 92);
+    const r2 = mulberry32(LK.seed2);
     dbl.forEach((xm, i) => {
       const cz = L.z0 + (L.z1 - L.z0) * (i % 2 ? 0.68 : 0.32);
       for (const sd of [-1, 1]) for (let z = L.z0 + 3; z + 2.7 <= L.z1 - 3; z += 2.7) {
@@ -208,7 +228,7 @@ function buildBigBox(scene, sp) {
       for (const s of [-1, 1]) box(4.2, 0.05, 0.05, 0x8a8f96, xm, 0.95, cz + s * 0.8);
       for (const s of [-1, 1]) for (const e of [-2.1, 2.1]) P(CY(0.04, 0.04, 1.0, 8), 0x8a8f96, xm + e, 0.5, cz + s * 0.8);
       box(0.06, 1.7, 1.7, BRAND, xm - 2.1, 1.0, cz);
-      sign(detail, 'CART RETURN', isW ? '#0071ce' : '#cc0000', '#ffffff', 1.5, 0.4, xm - 2.16, 1.3, cz, -Math.PI / 2, { px: 512 });
+      sign(detail, 'CART RETURN', CSS, '#ffffff', 1.5, 0.4, xm - 2.16, 1.3, cz, -Math.PI / 2, { px: 512 });
       for (let k = 0; k < 4; k++) parts.push(...cartParts(BRAND, xm + 1.2 - k * 0.32, 0.0, cz, -Math.PI / 2));
       block(xm, cz, 2.2, 0.9, 1.1, 'cart corral');
     });
@@ -244,10 +264,11 @@ function buildBigBox(scene, sp) {
     // the roof (flat, with rooftop units), and the raised parapet with the sign over the middle of the front
     box(D + 0.4, 0.5, W + 0.4, 0x7d8085, D / 2, H + 0.25, 0);
     for (let i = 0; i < 6; i++) { const ux = 8 + (i % 3) * 13, uz = -W / 4 + Math.floor(i / 3) * W / 2; box(3, 1.4, 2.2, 0xb9bdc2, ux, H + 1.2, uz); box(1.2, 0.2, 1.2, 0x5b6068, ux, H + 2.0, uz); }
-    const pw = isW ? 36 : 30;
+    const pw = LK.pw;
     box(1.2, 3.2, pw, WALL, -0.4, H + 1.4, 0); box(1.25, 0.3, pw + 0.1, WALL2, -0.4, H + 3.05, 0);
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(pw * 0.8, pw * 0.2), new THREE.MeshBasicMaterial({ map: logoTex(sp.brand), toneMapped: false }));
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(pw * 0.8, pw * 0.2), new THREE.MeshBasicMaterial({ map: logoTex(sp.brand), toneMapped: false, transparent: sp.brand === 'homedepot', alphaTest: 0.5 }));
     logo.position.set(-1.02, H + 1.5, 0); logo.rotation.y = -Math.PI / 2; root.add(logo);
+    if (sp.brand === 'homedepot') { logo.geometry = new THREE.PlaneGeometry(28, 7); logo.position.y = H - 0.6; }   // the orange square, 7 m
     // entrance vestibules: glass boxes 4 m out from the wall with a canopy, the doors open at the front
     for (const ez of sp.entrances) {
       for (const s of [-1, 1]) { glass.push({ geo: B(4, 3.4, 0.05), color: 0xffffff, x: -2, y: FLOOR + 1.7, z: ez + s * 3.2 }); box(4, 0.12, 0.14, 0x3a3d42, -2, FLOOR + 3.45, ez + s * 3.2); block(-2, ez + s * 3.2, 2, 0.12, 3.6, 'vestibule glass'); }
@@ -256,9 +277,9 @@ function buildBigBox(scene, sp) {
       for (const s of [-1, 1]) block(-4, ez + s * 2.4, 0.1, 0.8, 3.6);
       box(6, 0.4, 7.4, BRAND, -3.5, FLOOR + 3.75, ez); box(4.2, FLOOR, 6.4, 0xb9b6ae, -2, FLOOR / 2, ez);
       const [vx, vz] = Wd(-2, ez); addWalkable(vx, vz, ry, 2.1, 3.2, G + FLOOR);
-      sign(root, isW ? (ez < 0 ? 'Grocery & Pharmacy' : 'Home & Pickup') : 'Welcome', isW ? '#0071ce' : '#cc0000', '#ffffff', 4.6, 0.5, -6.52, FLOOR + 3.75, ez, -Math.PI / 2, { lit: true, px: 1024 });
+      sign(root, LK.ent(ez), CSS, '#ffffff', 4.6, 0.5, -6.52, FLOOR + 3.75, ez, -Math.PI / 2, { lit: true, px: 1024 });
       foot.push(['vestibule area', -4, ez - 3.2, 0, ez + 3.2]);
-      if (!isW) for (let k = -3; k <= 3; k++) { if (Math.abs(k) < 2) continue; P(new THREE.SphereGeometry(0.42, 18, 12), 0xcc0000, -6.8, 0.42, ez + k * 1.6); const [bx, bz] = Wd(-6.8, ez + k * 1.6); addBlocker(bx, bz, 0, 0.42, 0.42, G + 0.84); }   // the red concrete balls
+      if (isT) for (let k = -3; k <= 3; k++) { if (Math.abs(k) < 2) continue; P(new THREE.SphereGeometry(0.42, 18, 12), 0xcc0000, -6.8, 0.42, ez + k * 1.6); const [bx, bz] = Wd(-6.8, ez + k * 1.6); addBlocker(bx, bz, 0, 0.42, 0.42, G + 0.84); }   // the red concrete balls
     }
     if (isW) {                                                                                           // the orange Pickup tower and bays sign
       sign(root, 'Pickup', '#f28c28', '#ffffff', 3.2, 0.8, -0.05, 3.2, W / 2 - 8, -Math.PI / 2, { lit: true, px: 512, sub: 'park in an orange bay' });
@@ -300,7 +321,7 @@ function buildBigBox(scene, sp) {
       for (let k = 0; k < 3; k++) box(0.02, 0.3, 0.3, 0xf2f2ee, 3.1 + k * 0.3, 1.05 + FLOOR, cz + 0.05);    // bags hanging
       P(CY(0.04, 0.04, 2.4, 8), 0x5b6068, 7.4, 1.2 + FLOOR, cz - 0.3);                                     // the lane light pole and its number
       box(0.5, 0.5, 0.5, 0xffffff, 7.4, 2.65 + FLOOR, cz - 0.3);
-      sign(detail, String(n), isW ? '#0071ce' : '#cc0000', '#ffffff', 0.44, 0.44, 7.13, 2.65 + FLOOR, cz - 0.3, -Math.PI / 2, { lit: true, px: 256 });
+      sign(detail, String(n), CSS, '#ffffff', 0.44, 0.44, 7.13, 2.65 + FLOOR, cz - 0.3, -Math.PI / 2, { lit: true, px: 256 });
       block(5.0, cz - 0.3, 2.5, 0.75, 1.2, 'checkout ' + n);
       const [tx, tz] = Wd(3.6, cz + 1.4);
       const lane = { n, z: cz, till: { x: tx, z: tz } };
@@ -310,12 +331,12 @@ function buildBigBox(scene, sp) {
     // customer service desk in the corner by the last door
     const sz = W / 2 - 2.9, sl = sp.entrances.length > 1 ? 3.6 : 5;
     box(2.6, 1.05, sl, 0xf4f2ee, 3.5, 0.52 + FLOOR, sz - sl / 2 + 1.8); box(2.7, 0.05, sl + 0.1, 0x2b2f36, 3.5, 1.07 + FLOOR, sz - sl / 2 + 1.8); block(3.5, sz - sl / 2 + 1.8, 1.35, sl / 2 + 0.05, 1.2, 'service desk');
-    sign(detail, 'Customer Service', isW ? '#0071ce' : '#cc0000', '#ffffff', 3.4, 0.55, 2.15, 3.2, sz - sl / 2 + 1.8, -Math.PI / 2, { lit: true, px: 1024 });
+    sign(detail, 'Customer Service', CSS, '#ffffff', 3.4, 0.55, 2.15, 3.2, sz - sl / 2 + 1.8, -Math.PI / 2, { lit: true, px: 1024 });
     // carts in rows inside the doors
     for (const ez of sp.entrances) for (let r = 0; r < 2; r++) { const z0 = ez + (ez < 0 ? 4.4 : -4.4) + (ez < 0 ? r : -r) * 0.75; for (let k = 0; k < 6; k++) parts.push(...cartParts(BRAND, 1.2 + k * 0.32, FLOOR, z0, -Math.PI / 2)); block(2.0, z0, 1.1, 0.35, 1.1, 'carts'); }
     // the Starbucks counter at Target, the McCafé-style snack bar at Walmart: a counter and a menu board
     const cz2 = sp.entrances.length > 1 ? 0 : -W / 2 + 4.5;
-    if (!isW) {
+    if (isT) {
       box(5, 1.05, 1.2, 0x1e3932, 7.5, 0.52 + FLOOR, cz2); box(5.1, 0.05, 1.3, 0x2b2f36, 7.5, 1.07 + FLOOR, cz2); block(7.5, cz2, 2.55, 0.65, 1.2, 'Starbucks counter');
       sign(detail, 'STARBUCKS', '#00704a', '#ffffff', 4, 0.7, 7.5, 3.2, cz2 - 0.62, Math.PI, { lit: true, px: 1024, sub: 'coffee · frappuccino · cake pops' });
     }
@@ -370,9 +391,9 @@ function buildBigBox(scene, sp) {
     const names = [...new Set([a && a.dept && a.dept.name, b && b.dept && b.dept.name, i < produce.length || i + 1 < produce.length ? 'Produce' : null].filter(Boolean))];
     aisleSigns.push({ n: i + 1, z, names });
     box(0.06, 0.9, 1.6, 0x2b2f36, GX0 + 0.5, 3.6, z); for (const s of [-1, 1]) P(CY(0.01, 0.01, H - 4.1, 4), 0x5b6068, GX0 + 0.5, 4.05 + (H - 4.1) / 2, z + s * 0.6);
-    sign(detail, String(i + 1), isW ? '#0071ce' : '#cc0000', '#ffffff', 1.5, 0.4, GX0 + 0.46, 3.85, z, -Math.PI / 2, { lit: true, px: 256 });
+    sign(detail, String(i + 1), CSS, '#ffffff', 1.5, 0.4, GX0 + 0.46, 3.85, z, -Math.PI / 2, { lit: true, px: 256 });
     sign(detail, names.join(' · ') || ' ', '#ffffff', '#17181b', 1.5, 0.4, GX0 + 0.46, 3.42, z, -Math.PI / 2, { lit: true, px: 512 });
-    sign(detail, String(i + 1), isW ? '#0071ce' : '#cc0000', '#ffffff', 1.5, 0.4, GX0 + 0.54, 3.85, z, Math.PI / 2, { lit: true, px: 256 });   // (and on its back, seen from down the aisle)
+    sign(detail, String(i + 1), CSS, '#ffffff', 1.5, 0.4, GX0 + 0.54, 3.85, z, Math.PI / 2, { lit: true, px: 256 });   // (and on its back, seen from down the aisle)
     sign(detail, names.join(' · ') || ' ', '#ffffff', '#17181b', 1.5, 0.4, GX0 + 0.54, 3.42, z, Math.PI / 2, { lit: true, px: 512 });
   }
   // the department banners hung high over the middle of each department's aisles
@@ -391,14 +412,14 @@ function buildBigBox(scene, sp) {
     for (const y of SHELF_Y.slice(1)) box(0.7, 0.03, zB - zA, 0xf4f4f2, D - T - 0.55, y + FLOOR, (zA + zB) / 2);
     lights.push({ geo: B(0.05, 0.05, zB - zA), color: 0xeaf6ff, x: D - T - 0.95, y: 2.25 + FLOOR, z: (zA + zB) / 2 });
     for (let z = zA; z < zB - 0.2; z += 1.25) { glass.push({ geo: B(0.04, 2.0, 1.2), color: 0xffffff, x: D - T - 1.0, y: 1.15 + FLOOR, z: z + 0.62 }); box(0.06, 2.1, 0.05, 0x3a3d42, D - T - 1.0, 1.15 + FLOOR, z); box(0.08, 0.5, 0.03, 0x9aa1aa, D - T - 1.04, 1.2 + FLOOR, z + 1.1); }
-    sign(detail, isW ? 'Dairy · Drinks · Frozen' : 'Market · Drinks', '#ffffff', isW ? '#0071ce' : '#cc0000', 8, 0.8, D - T - 0.06, H - 2.0, 0, -Math.PI / 2, { lit: true, px: 1024 });
+    sign(detail, LK.cool, '#ffffff', CSS, 8, 0.8, D - T - 0.06, H - 2.0, 0, -Math.PI / 2, { lit: true, px: 1024 });
     if (food.length) runs.push({ ax: D - T - 1.05, az: zA, dx: 0, dz: 1, nx: -1, nz: 0, len: zB - zA, kind: 'cooler', items: food.map((q) => q.x), pitch: 1.25 });
     // the platform along the -z wall
     const x0 = GX0 + 1, x1 = GX1 - 1;
     box(x1 - x0, 0.3, 1.4, 0x3a3d42, (x0 + x1) / 2, 0.15 + FLOOR, -W / 2 + T + 0.8); box(x1 - x0, 0.03, 1.42, BRAND, (x0 + x1) / 2, 0.31 + FLOOR, -W / 2 + T + 0.8);
     block((x0 + x1) / 2, -W / 2 + T + 0.8, (x1 - x0) / 2, 0.72, 0.6, 'big things platform');
     if (big.length) runs.push({ ax: x0, az: -W / 2 + T + 1.5, dx: 1, dz: 0, nx: 0, nz: 1, len: x1 - x0, kind: 'platform', items: big.map((q) => q.x), pitch: Math.min(2.4, (x1 - x0) / big.length) });
-    sign(detail, 'Bikes · TVs', '#ffffff', isW ? '#0071ce' : '#cc0000', 5, 0.8, (x0 + x1) / 2, H - 2.0, -W / 2 + T + 0.06, 0, { lit: true, px: 1024 });
+    sign(detail, LK.big, '#ffffff', CSS, 5, 0.8, (x0 + x1) / 2, H - 2.0, -W / 2 + T + 0.06, 0, { lit: true, px: 1024 });
   }
 
   // ---- the things on the shelves (made the first time you come near: products, cashiers, shoppers) ----
@@ -436,8 +457,8 @@ function buildBigBox(scene, sp) {
     }
     bk.finish(detail);
     // the cashiers at the lanes, a greeter at each door; shoppers with carts in the aisles (one merged crowd)
-    const vest = isW ? 0x2a6fd6 : 0xcc0000;
-    const staff = (x, z, face) => { const rig = makeRig(); dressRig(rig, { shirt: vest, pants: isW ? 0x23324a : 0xb5a27a, skin: SKIN[Math.floor(rng() * 4)], hair: HAIR[Math.floor(rng() * 4)], shoes: 0x1c1c20, shortSleeve: true }); rig.root.scale.setScalar(0.63); const h = new THREE.Group(); h.add(rig.root); h.position.set(x, FLOOR, z); h.rotation.y = face; animateHuman(rig, { speed: 0 }, 0); detail.add(h); };
+    const vest = LK.vest;
+    const staff = (x, z, face) => { const rig = makeRig(); dressRig(rig, { shirt: vest, pants: LK.pants, skin: SKIN[Math.floor(rng() * 4)], hair: HAIR[Math.floor(rng() * 4)], shoes: 0x1c1c20, shortSleeve: true }); rig.root.scale.setScalar(0.63); const h = new THREE.Group(); h.add(rig.root); h.position.set(x, FLOOR, z); h.rotation.y = face; animateHuman(rig, { speed: 0 }, 0); detail.add(h); };
     lanes.forEach((l, i) => { if (i % 2 === 0 || lanes.length < 5) staff(4.0, l.z - 1.25, 0); });
     for (const ez of sp.entrances) staff(1.4, ez + (ez < 0 ? 2.2 : -2.2), -Math.PI / 2);
     const cp = [];
