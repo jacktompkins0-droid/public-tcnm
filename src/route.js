@@ -787,6 +787,8 @@ export const FIELD_LEVELS = [
   // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
   { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
+  // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
+  { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
   { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
