@@ -4302,3 +4302,22 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
 - **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
+
+## The COTA race on the phone, aeroplane seat screens, hotel and restaurant TVs (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/racescreen.js` draws the live race into any 2D canvas from the shared race feed (`racefeed.js`, which now
+  exposes `target` and `frames` so the picture can be read back once per drawn frame and shared). On top: a TV tower (lap,
+  top five with gaps), a flag banner (SAFETY CAR, VSC, RED FLAG) and the caption. The land is only loaded within 2800 m of the
+  player (`world.js` LOAD_R2), so farther than 2000 m from COTA (or in an aeroplane cabin) it shows **LIVE TIMING**: the track
+  map with every car and the Safety Car as dots, from the same race. With nothing on track: the feed's card (the next race).
+  - 📺 **Race TV** phone app (`registerPhoneApp`): the screen, the latest race messages and the whole order.
+  - ✈️ **Seat-back screen**: a new Snack & Show choice, "LIVE: COTA Race TV" (`inflightshows.js` `setLiveShow`), runs until
+    you stop it.
+  - 🏨 **Four Seasons**: the TV in Apartment 44 (level 16) and the F1 Lounge's big screen (level 20) show the race whenever
+    one is on track (else their timing boards as before).
+  - 🍝 **Ferrari Lounge**: the three dining room screens show the race live instead of the replay while one is on track.
+- **Tested**: headless (`docs/img/race-screens/`): TV pictures near COTA with the Safety Car banner; live timing far away;
+  the phone app; the seat-back show; the Apartment 44 TV and the Ferrari dining room screen (both live timing: 4.2 km from
+  COTA). Overlap check: no solids, no page errors. `node dev/perf/import-graph.mjs --preload` re-run.
+- **Not done / known**: not played by hand; the TVs in Austin are too far from COTA for the camera pictures (the land there
+  is not loaded), so they show live timing. Reading the picture back costs a little time while a 2D screen is open.

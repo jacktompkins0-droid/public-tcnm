@@ -109,6 +109,9 @@ import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
 import { createRaceTv } from './cotatv.js';
 import { createRaceFeed } from './racefeed.js';
+import { createRaceScreens } from './racescreen.js';
+import { registerPhoneApp } from './phone.js';
+import { setLiveShow } from './inflightshows.js';
 import { createBadges } from './badges.js';
 import { planMtnRoad, buildMtnRoad } from './mtnroad.js';
 import { buildHadleyPark } from './hadleypark.js';
@@ -1048,6 +1051,14 @@ const raceFeed = createRaceFeed({ renderer, scene,
   offAir: () => 'Le Mans Sat 7:15 PM · Grand Prix Sun 9 AM · GT3 Sun night',
   before: (cam) => { if (cotaFx.support) cotaFx.support.update(0, cam.position, cotaFx.weekend); },
   after: () => { if (cotaFx.support) cotaFx.support.update(0, camera.position, cotaFx.weekend); } });
+// 📺 the race on flat screens (racescreen.js): the phone's Race TV app, the aeroplane seat-back show, the hotel and
+// restaurant TVs. The TV pictures near COTA, live timing farther away: the land is only loaded within 2800 m of the
+// player (world.js LOAD_R2), and the cameras can be 800 m from the middle of the circuit.
+const RACE_VIDEO_R = 2000;
+const raceScreens = createRaceScreens({ feed: raceFeed, renderer, getRace: () => { const l = cotaFx.live ? cotaFx.live() : null; return l && l.race && l.race.state !== 'idle' ? l.race : cotaFx.race; },
+  near: () => nearSpot(cotaFx.center.x, cotaFx.center.z, RACE_VIDEO_R * RACE_VIDEO_R) && mode !== 'cabin' });
+registerPhoneApp(raceScreens.phoneApp);
+setLiveShow((g, W, H) => raceScreens.paint(g, W, H, { title: 'IN-FLIGHT · COTA RACE TV' }));
 buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -4184,6 +4195,7 @@ Object.assign(ferrariFx.env, {
   },
 });
 fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
+fourSeasonsFx.env.raceScreen = ferrariFx.env.raceScreen = raceScreens;   // 📺 the race live on the hotel room TV, the F1 Lounge screen and the Ferrari Lounge's dining room screens
 ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Ferrari app's shop delivers to the Four Seasons Mail Room     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
 // the train shop shows the very train you are looking at on its stand, built from the real train at small scale
@@ -12361,6 +12373,7 @@ function frame() {
     if (jackSubwayFx.arrived) { jackSubwayFx.arrived = false; if (fairRide && fairRide.ride === jackSubwayFx.ride) { exitRide(); toast(jackSubwayFx.at === 1 ? "🚇 Jack's airfield. Mind the gold." : "🚇 Jack's Mansion. Welcome home.", 4000); } }
   }
   raceFeed.update(dt);                                             // 📺 the live race picture (only drawn while a screen wants it)
+  raceScreens.update(dt);                                          // 📺 the phone's Race TV app, while it is open
   if (cotaFx.monorail) {                                           // 🚝 the COTA Express monorail (cotamonorail.js): runs on its timetable
     cotaFx.monorail.update(dt);
     const tr = fairRide ? cotaFx.monorail.takeArrived(fairRide.ride) : null;
@@ -12944,7 +12957,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  cruiseFx, raceTv, raceFeed,
+  cruiseFx, raceTv, raceFeed, raceScreens,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, nightVansFx, stockTagsFx, church: churchFx,
