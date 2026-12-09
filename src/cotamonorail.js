@@ -46,7 +46,7 @@ const B_LAT = -175, B_END = 4985;          // (lap s where the buffer stops are;
 // ---- the route: a plan line of straights with curves at the corners, sampled every 2 m ----
 // The Turn 15 stop: a straight 178 m out from the Turn 15 hairpin (the TURN15 frame's k), behind the Turn 15 Fan Village's
 // shop row, the station's middle at j T_J. (Kept out of k 60..158 j 104..225 too: the Turn 15 fan zone by Duracell.)
-const T_K = 178, T_J = -34.5;   // (its village-side hall door then lines up with the 3 m gap between the shops at j -39..-36)
+const T_K = 178, T_J = -30.1;   // (its village-side hall door then lines up with the 3 m gap between the shops at j -39..-36)
 const T15P = (k, j) => [TURN15.x + TURN15.ox * k - TURN15.oz * j, TURN15.z + TURN15.oz * k + TURN15.ox * j];
 export function monorailRoute() {
   const E0 = A(505, -143);                                         // the fan zone station's buffer stops

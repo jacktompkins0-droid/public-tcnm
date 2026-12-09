@@ -513,29 +513,59 @@ export function buildMonorailStation(o) {
   const halls = [];
   if (TH) {
     // ---- a stair up the outside of each platform, from a small glass hall on the ground ----
-    const RUN = (PY - 0.1) / Math.tan(35 * Math.PI / 180), SZ1 = GAP0, SZ0 = SZ1 - RUN, slope = Math.atan2(PY, RUN), Ls = Math.hypot(RUN, PY);
+    // Two flights of real steps (a tread and riser each, 0.175 m) with a half landing, glass balustrades and a steel
+    // handrail all the way, arriving on a landing that is the platform floor carried out through the outer wall: the
+    // same slab, the same finish, level with it, under a canopy that carries on the station roof.
+    const ANG = 33 * Math.PI / 180, MID = 2.2;                        // the flights' pitch; the half landing's length
+    const H1 = PY / 2, RUN1 = H1 / Math.tan(ANG), SZ1 = GAP0, SZ0 = SZ1 - 2 * RUN1 - MID;
+    const NS = Math.round(H1 / 0.175), RISE = H1 / NS, TREAD = RUN1 / NS;
     const HW2 = 3.4, HD = 5.5, HH = 4.2, HZ = SZ0 - HD + 1.5;
+    // the flights: [z at the foot, y at the foot]
+    const FL = [[SZ0, 0], [SZ0 + RUN1 + MID, H1]];
     for (const s of [-1, 1]) {
-      const XA = E1 + 1.4, XB = E1 + 3.6, W = XB - XA, XC = s * (XA + XB) / 2, zm = (SZ0 + SZ1) / 2;
-      parts.push({ geo: B(W, 0.08, Ls), color: 0x9aa0a6, x: XC, y: PY / 2 + 0.05, z: zm, rx: slope });
-      for (const e of [-1, 1]) parts.push({ geo: B(0.12, 1.0, Ls), color: 0xd9dde1, x: XC + e * (W / 2 + 0.06), y: PY / 2 + 0.55, z: zm, rx: slope });
-      for (const e of [-1, 1]) parts.push({ geo: B(0.09, 0.09, Ls), color: 0x111214, x: XC + e * (W / 2 + 0.06), y: PY / 2 + 1.07, z: zm, rx: slope });
-      parts.push({ geo: B(W + 0.3, 0.6, Ls), color: STEEL, x: XC, y: PY / 2 - 0.4, z: zm, rx: slope });              // the stringer
-      glass.push({ geo: B(W + 0.5, 0.04, Ls), color: 0xffffff, x: XC, y: PY / 2 + 2.6, z: zm, rx: slope });          // a glass canopy
-      for (let k = 0; k <= 4; k++) { const t = k / 4, z = SZ0 + RUN * t, y = PY * t; for (const e of [-1, 1]) parts.push({ geo: B(0.1, 2.6, 0.1), color: STEEL, x: XC + e * (W / 2 + 0.2), y: y + 1.3, z }); }
-      for (const t of [0.4, 0.75]) { const z = SZ0 + RUN * t, h = PY * t - 0.8; parts.push({ geo: B(0.4, h, 0.4), color: CONC, x: XC, y: h / 2, z }); blockers.push([XC, z, 0.3, 0.3, h]); }
-      // the landing at the top, through the opening in the platform's outer wall
-      const LX = s * (E1 - 0.1 + XB + 0.2) / 2, LW = XB + 0.3 - E1;
-      parts.push({ geo: B(LW, 0.5, Z1 - SZ1 + 0.4), color: CONC, x: LX, y: PY - 0.25, z: (SZ1 + Z1) / 2 + 0.1 });
-      parts.push({ geo: B(0.4, PY - 0.5, 0.4), color: CONC, x: s * (XB - 0.1), y: (PY - 0.5) / 2, z: Z1 - 0.3 }); blockers.push([s * (XB - 0.1), Z1 - 0.3, 0.3, 0.3, PY - 0.5]);
-      walks.push([LX, (SZ1 + Z1) / 2 + 0.1, LW / 2, (Z1 - SZ1) / 2 + 0.3, PY, PY - 1.2]);
-      for (const [x, z, hw, hl] of [[s * (XB + 0.2), (SZ1 + Z1) / 2, 0.08, (Z1 - SZ1) / 2 + 0.3], [LX, Z1 + 0.3, LW / 2, 0.08]]) {
-        parts.push({ geo: B(hw * 2, 1.1, hl * 2), color: 0xd9dde1, x, y: PY + 0.55, z }); blockers.push([x, z, hw + 0.04, hl, PY + 1.1, PY - 0.6]);
+      const XA = E1 + 1.4, XB = E1 + 3.6, W = XB - XA, XC = s * (XA + XB) / 2;
+      const slope = Math.atan2(H1, RUN1), Lf = Math.hypot(RUN1, H1);
+      for (const [z0, y0] of FL) {
+        const zm = z0 + RUN1 / 2, ym = y0 + H1 / 2;
+        for (let i = 0; i < NS; i++) {                                    // the steps
+          const zt = z0 + TREAD * (i + 0.5), yt = y0 + RISE * (i + 1);
+          parts.push({ geo: B(W, 0.05, TREAD + 0.03), color: 0x9aa0a6, x: XC, y: yt - 0.025, z: zt });
+          parts.push({ geo: B(W, RISE, 0.04), color: 0xcfd3d6, x: XC, y: yt - RISE / 2, z: z0 + TREAD * i + 0.02 });
+          parts.push({ geo: B(W - 0.1, 0.012, 0.05), color: 0xf2cd37, x: XC, y: yt + 0.006, z: z0 + TREAD * i + 0.05 });   // nosing
+        }
+        parts.push({ geo: B(W + 0.3, 0.35, Lf), color: STEEL, x: XC, y: ym - 0.35, z: zm, rx: -slope });                // the stringer
+        for (const e of [-1, 1]) {                                        // glass balustrades with a handrail on top
+          glass.push({ geo: B(0.03, 0.95, Lf), color: 0xffffff, x: XC + e * (W / 2 + 0.05), y: ym + 0.55, z: zm, rx: -slope });
+          parts.push({ geo: C(0.035, Lf, 10), color: STEEL, x: XC + e * (W / 2 + 0.05), y: ym + 1.05, z: zm, rx: Math.PI / 2 - slope });
+          for (let k = 0; k <= 3; k++) { const t = k / 3; parts.push({ geo: B(0.05, 1.05, 0.05), color: STEEL, x: XC + e * (W / 2 + 0.05), y: y0 + H1 * t + 0.52, z: z0 + RUN1 * t }); }
+        }
+        for (let i = 0; i < 10; i++) { const z = z0 + RUN1 * (i + 0.5) / 10, y = y0 + H1 * (i + 0.5) / 10; for (const x of [s * (XA - 0.1), s * (XB + 0.1)]) blockers.push([x, z, 0.12, RUN1 / 20 + 0.05, y + 1.4, y - 0.4]); }
+        for (let i = 0; i < NS; i++) { const top = y0 + RISE * (i + 1), z = z0 + TREAD * (i + 0.5); walks.push([XC, z, W / 2, TREAD / 2 + 0.02, top, top - 0.75]); }
       }
-      // walk up (or down): a step every 0.25 m, rails each side
-      const n = Math.ceil(PY / 0.25);
-      for (let i = 0; i < n; i++) { const top = PY * (i + 1) / n, z = SZ0 + RUN * (i + 0.5) / n; walks.push([XC, z, W / 2, RUN / n / 2 + 0.02, top, top - 0.75]); }
-      for (let i = 0; i < 10; i++) { const z = SZ0 + RUN * (i + 0.5) / 10, y = PY * (i + 0.5) / 10; for (const x of [s * (XA - 0.1), s * (XB + 0.1)]) blockers.push([x, z, 0.12, RUN / 20 + 0.05, y + 1.4, y - 0.4]); }
+      // the half landing, on two columns, with its own balustrade round the outside
+      { const z0 = SZ0 + RUN1, zc = z0 + MID / 2;
+        parts.push({ geo: B(W + 0.3, 0.3, MID + 0.1), color: CONC, x: XC, y: H1 - 0.15, z: zc });
+        parts.push({ geo: B(W, 0.02, MID), color: 0x8e9196, x: XC, y: H1 + 0.01, z: zc });
+        walks.push([XC, zc, W / 2, MID / 2 + 0.05, H1, H1 - 0.75]);
+        for (const e of [-1, 1]) { glass.push({ geo: B(0.03, 0.95, MID), color: 0xffffff, x: XC + e * (W / 2 + 0.05), y: H1 + 0.55, z: zc }); parts.push({ geo: B(0.07, 0.07, MID), color: STEEL, x: XC + e * (W / 2 + 0.05), y: H1 + 1.05, z: zc }); blockers.push([XC + e * (W / 2 + 0.1), zc, 0.12, MID / 2, H1 + 1.4, H1 - 0.4]); }
+        for (const zz of [z0 + 0.3, z0 + MID - 0.3]) { parts.push({ geo: C(0.2, H1 - 0.3, 14), color: CONC, x: XC, y: (H1 - 0.3) / 2, z: zz }); blockers.push([XC, zz, 0.25, 0.25, H1 - 0.3]); }
+      }
+      // the top landing: the platform floor carried out through the opening in the outer wall, level with it
+      const XL0 = E1 - 0.1, XL1 = XB + 0.25, LX = s * (XL0 + XL1) / 2, LW = XL1 - XL0, ZL0 = SZ1, ZL1 = Z1 + 0.25, LZ = (ZL0 + ZL1) / 2, LL = ZL1 - ZL0;
+      parts.push({ geo: B(LW, 0.5, LL), color: CONC, x: LX, y: PY - 0.25, z: LZ });
+      parts.push({ geo: B(LW, 0.02, LL), color: 0x8e9196, x: LX, y: PY + 0.01, z: LZ });
+      walks.push([LX, LZ, LW / 2, LL / 2, PY, PY - 1.2]);
+      parts.push({ geo: C(0.32, PY - 0.5, 16), color: CONC, x: s * (XB - 0.3), y: (PY - 0.5) / 2, z: Z1 - 0.4 }); blockers.push([s * (XB - 0.3), Z1 - 0.4, 0.4, 0.4, PY - 0.5]);
+      // its glass balustrade: along the outside, across the end, and over the drop beside the stair's head
+      for (const [x, z, hw, hl] of [[s * XL1, LZ, 0, LL / 2], [LX, ZL1, LW / 2, 0], [s * (XL0 + XA - 0.1) / 2 + s * 0.05, ZL0, (XA - XL0) / 2, 0]]) {
+        glass.push({ geo: B(hw * 2 + 0.03, 1.0, hl * 2 + 0.03), color: 0xffffff, x, y: PY + 0.55, z });
+        parts.push({ geo: B(hw * 2 + 0.07, 0.07, hl * 2 + 0.07), color: STEEL, x, y: PY + 1.08, z });
+        blockers.push([x, z, hw + 0.1, hl + 0.1, PY + 1.1, PY - 0.6]);
+      }
+      // a canopy over the landing and the top of the stair, at the station's eaves, white edge like the roof
+      parts.push({ geo: B(LW + 0.4, 0.18, LL + 3.6), color: WHITE, x: LX, y: PY + 4.2, z: LZ - 1.6 });
+      glow.push({ geo: B(LW - 0.6, 0.03, 0.3), color: 0xfff6e2, x: LX, y: PY + 4.1, z: LZ });
+      for (const zz of [ZL1 - 0.1]) parts.push({ geo: B(0.1, 4.2, 0.1), color: WHITE, x: s * (XL1 - 0.05), y: PY + 2.1, z: zz });
       // the hall round the foot of the stair, its door on the -z side
       parts.push({ geo: B(HW2 * 2 + 0.6, 0.25, HD * 2 + 0.6), color: WHITE, x: XC, y: HH + 0.12, z: HZ });
       parts.push({ geo: B(HW2 * 2, 0.12, HD * 2), color: 0x8e9196, x: XC, y: 0.06, z: HZ });
@@ -557,13 +587,21 @@ export function buildMonorailStation(o) {
   const RUN = (PY - 0.1) / Math.tan(30 * Math.PI / 180), EZ1 = CZ0, EZ0 = CZ0 - RUN;   // 30° escalators
   const slope = Math.atan2(PY, RUN), L = Math.hypot(RUN, PY);
   for (const [x, w, col] of [[-1.6, 1.2, 0x2b2e33], [0, 1.2, 0x2b2e33], [1.8, 1.6, 0x9aa0a6]]) {
-    parts.push({ geo: B(w, 0.06, L), color: col, x, y: PY / 2 + 0.05, z: (EZ0 + EZ1) / 2, rx: slope });
-    for (const e of [-1, 1]) parts.push({ geo: B(0.12, 1.0, L), color: 0xd9dde1, x: x + e * (w / 2 + 0.06), y: PY / 2 + 0.55, z: (EZ0 + EZ1) / 2, rx: slope });
-    for (const e of [-1, 1]) parts.push({ geo: B(0.09, 0.09, L), color: 0x111214, x: x + e * (w / 2 + 0.06), y: PY / 2 + 1.07, z: (EZ0 + EZ1) / 2, rx: slope });
+    parts.push({ geo: B(w, 0.06, L), color: col, x, y: PY / 2 - 0.2, z: (EZ0 + EZ1) / 2, rx: -slope });
+    for (const e of [-1, 1]) parts.push({ geo: B(0.12, 1.0, L), color: 0xd9dde1, x: x + e * (w / 2 + 0.06), y: PY / 2 + 0.55, z: (EZ0 + EZ1) / 2, rx: -slope });
+    for (const e of [-1, 1]) parts.push({ geo: B(0.09, 0.09, L), color: 0x111214, x: x + e * (w / 2 + 0.06), y: PY / 2 + 1.07, z: (EZ0 + EZ1) / 2, rx: -slope });
   }
+  // steps on the stair lane and the escalators' moving treads (a tread and riser every ~0.2 m), yellow nosings
+  { const n = Math.round(PY / 0.2), rise = PY / n, tr = RUN / n;
+    for (const [x, w, c1, c2] of [[-1.6, 1.2, 0x3a3d42, 0x24262a], [0, 1.2, 0x3a3d42, 0x24262a], [1.8, 1.6, 0x9aa0a6, 0xcfd3d6]]) for (let i = 0; i < n; i++) {
+      const yt = rise * (i + 1), z = EZ0 + tr * i;
+      parts.push({ geo: B(w, 0.05, tr + 0.02), color: c1, x, y: yt - 0.025, z: z + tr / 2 });
+      parts.push({ geo: B(w, rise, 0.04), color: c2, x, y: yt - rise / 2, z: z + 0.02 });
+      parts.push({ geo: B(w - 0.08, 0.012, 0.05), color: 0xf2cd37, x, y: yt + 0.006, z: z + 0.05 });
+    } }
   // the truss under them, and a glass canopy over the top
-  parts.push({ geo: B(5.4, 0.7, L), color: STEEL, x: 0.1, y: PY / 2 - 0.4, z: (EZ0 + EZ1) / 2, rx: slope });
-  glass.push({ geo: B(5.6, 0.04, L), color: 0xffffff, x: 0.1, y: PY / 2 + 2.6, z: (EZ0 + EZ1) / 2, rx: slope });
+  parts.push({ geo: B(5.4, 0.7, L), color: STEEL, x: 0.1, y: PY / 2 - 0.4, z: (EZ0 + EZ1) / 2, rx: -slope });
+  glass.push({ geo: B(5.6, 0.04, L), color: 0xffffff, x: 0.1, y: PY / 2 + 2.6, z: (EZ0 + EZ1) / 2, rx: -slope });
   for (let k = 0; k <= 4; k++) { const t = k / 4, z = EZ0 + RUN * t, y = PY * t; for (const s of [-1, 1]) parts.push({ geo: B(0.1, 2.6, 0.1), color: STEEL, x: 0.1 + s * 2.75, y: y + 1.3, z }); }
   // posts under the escalator truss
   for (const t of [0.35, 0.7]) { const z = EZ0 + RUN * t, h = PY * t - 0.8; parts.push({ geo: B(0.5, h, 0.5), color: CONC, x: 0.1, y: h / 2, z }); blockers.push([0.1, z, 0.4, 0.4, h]); }

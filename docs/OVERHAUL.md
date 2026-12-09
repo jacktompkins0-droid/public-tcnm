@@ -3383,6 +3383,13 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
   hall and up its stair to the platform (y 10.52); boarded the train there and rode on to the paddock hall. The paddock
   walk still walks end to end. A beam clearance scan finds nothing in the way (a track fence 3.9 m under the beam).
   `node dev/overlap-check.mjs`: same single main-branch overlap, 0 page errors. Pictures: `docs/img/cota-monorail/stop_*`.
+- **Smoother stairs (the owner, 9 Dec)**: the stair and escalators were drawn tilted the wrong way (`rx: slope` tips a
+  box's +z end down, so they stood high by the hall and low by the platform; the walkables were right). All fixed with
+  `rx: -slope`. Turn 15 stairs rebuilt: two 33° flights of real steps (0.175 m risers, yellow nosings) with a half
+  landing on columns, glass balustrades and handrails, arriving on a landing that is the platform floor carried out
+  through the wall, level with it, under a canopy at the eaves; the drop beside the stair head is railed. End stations:
+  the escalators and stair lane got treads and nosings. The Turn 15 stair is 3.5 m longer, so T_J moved to -30.1 to keep
+  the village-side door on the shop-row gap. Walked hall → platform again (y 10.52); overlap check unchanged.
 - **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
   reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
