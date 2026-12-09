@@ -17,6 +17,7 @@
 //     wheels: true or a tyre-band colour = four wheels that turn (userData.wheels); 'fixed' = wheels in the body mesh
 //   F1_WHEELS  [x, radius, z, width] of the 2026 car's wheels;  f1WheelGeometry()  a unit wheel (scale x by width, y/z by radius)
 import * as THREE from 'three';
+import { helmetParts } from './helmet.js';
 import { TEAMS } from '../cotarace.js';
 
 const CARB = 0x16171a, DARK = 0x0b0c0e, ALU = 0xb9bfc7;
@@ -362,7 +363,7 @@ function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
   // the cockpit opening, the driver's helmet, the wheel
   const K = E.cockpit, [hy, hz] = E.head;
   b.add(loft([[K[0], K[2] * 0.85, 0.012, K[3] - 0.012, 2.6], [(K[0] + K[1]) / 2, K[2], 0.012, K[3], 2.8], [K[1], K[2] * 0.95, 0.012, K[3] + 0.012, 2.6]], () => DARK, { seg: sg(14), capFront: DARK, capBack: DARK }));
-  { const h = new THREE.SphereGeometry(0.135, 14, 10); b.add(h, helmet, new THREE.Matrix4().makeTranslation(0, hy, hz)); b.box(0.19, 0.05, 0.06, 0x0e0f12, 0, hy + 0.01, hz + 0.12, -0.25); }
+  { const m = new THREE.Matrix4().makeTranslation(0, hy + 0.015, hz); for (const p of helmetParts({ r: 0.15, color: helmet, detail: 'xlo', pivot: false, vent: false, brow: lod ? null : 0xf2f2f2 })) b.add(p.geo, p.color, m); }   // (gfx/helmet.js)
   b.box(0.3, 0.02, 0.14, DARK, 0, K[3] - 0.02, K[0] - 0.1, -0.5);
   if (E.padding) { b.box(0.42, 0.11, 0.3, 0x1c1d20, 0, 0.79, -0.33); for (const s of [-1, 1]) b.box(0.07, 0.09, 0.5, 0x1c1d20, s * 0.2, 0.775, -0.02); }
   else { b.box(0.2, 0.2, 0.1, 0x1c1d20, 0, hy - 0.06, hz - 0.2); b.box(0.36, 0.1, 0.22, 0x202226, 0, hy - 0.22, hz - 0.02); }   // headrest, shoulders

@@ -12,6 +12,7 @@
 //   createShopping(api)         the cart, the checkout panel, rewards points. api: see the bottom of this file
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
+import { helmetParts } from './gfx/helmet.js';
 import { sign } from './terminal.js';
 import { toyJet } from './items.js';
 import { buildF1Car, F1_PAINT } from './gfx/f1car.js';
@@ -65,7 +66,10 @@ const LOOK = {
   box: (c, a = 0xffffff) => () => mesh([{ geo: B(0.24, 0.17, 0.1), color: c, y: 0.095 }, { geo: B(0.2, 0.09, 0.102), color: a, y: 0.1 }, { geo: B(0.242, 0.03, 0.102), color: dark(c), y: 0.17 }]),
   mug: (c, a = 0xffffff) => () => mesh([{ geo: CY(0.045, 0.04, 0.1, 18), color: c, y: 0.06 }, { geo: new THREE.TorusGeometry(0.03, 0.008, 8, 14), color: c, x: 0.055, y: 0.06 }, { geo: CY(0.046, 0.046, 0.03, 18), color: a, y: 0.06 }]),
   plush: (c, a = 0x17181b) => () => mesh([{ geo: new THREE.SphereGeometry(0.09, 14, 10), color: c, y: 0.1, sy: 0.9 }, { geo: new THREE.SphereGeometry(0.065, 14, 10), color: c, y: 0.21 }, ...[-1, 1].map((s) => ({ geo: new THREE.SphereGeometry(0.025, 8, 6), color: c, x: s * 0.05, y: 0.265 })), ...[-1, 1].map((s) => ({ geo: new THREE.SphereGeometry(0.008, 6, 5), color: a, x: s * 0.024, y: 0.22, z: 0.058 }))]),
-  helmet: (c, a = 0xffffff) => () => mesh([{ geo: new THREE.SphereGeometry(0.11, 18, 14), color: c, y: 0.12, sz: 1.12 }, { geo: B(0.17, 0.05, 0.06), color: 0x10161c, y: 0.13, z: 0.09 }, { geo: B(0.225, 0.02, 0.2), color: a, y: 0.17 }, { geo: B(0.02, 0.03, 0.16), color: a, y: 0.235 }]),
+  // a replica race helmet on a little round stand: one smooth shell (gfx/helmet.js), the team's second colour as a stripe
+  // over the top and a brow above the visor
+  helmet: (c, a = 0xffffff) => () => mesh([...helmetParts({ r: 0.125, y: 0.112, color: c, stripes: [a], stripeW: 0.2, brow: a, detail: 'lo' }),
+    { geo: CY(0.075, 0.085, 0.024, 20), color: 0x17181b, y: 0.012 }]),
   card: (c, a = 0xf2c12e) => () => mesh([{ geo: B(0.18, 0.115, 0.006), color: c, y: 0.07 }, { geo: B(0.18, 0.022, 0.007), color: a, y: 0.095 }, { geo: B(0.03, 0.024, 0.008), color: 0xd9b13b, x: -0.055, y: 0.062 }, { geo: B(0.07, 0.01, 0.008), color: 0xffffff, x: 0.03, y: 0.04 }]),
   toy: (c, a = 0xf2c12e) => () => mesh([{ geo: B(0.1, 0.1, 0.1), color: c, y: 0.06 }, { geo: B(0.1, 0.1, 0.1), color: a, x: 0.07, y: 0.16, ry: 0.5 }, { geo: new THREE.SphereGeometry(0.05, 12, 8), color: dark(c, 1.3) & 0xffffff, x: -0.06, y: 0.16 }]),
   f1cap: (c, a = 0xffffff) => () => mesh([                       // a cap with F1 on the front in raised letters
@@ -111,14 +115,9 @@ Object.assign(LOOK, {
   },
   // a driver's helmet: shell, his stripes over the top, the visor, the chin; o: { k (size), stripes: [colours], band }
   drhelmet: (c, a, o = {}) => () => {
-    const r = 0.11 * (o.k ?? 1), S = (pS, pL, tS, tL, col, k = 1) => ({ geo: new THREE.SphereGeometry(r * k, 28, 18, pS, pL, tS, tL), color: col, y: r * 1.05, sz: 1.12 });
-    const parts = [S(0, Math.PI * 2, 0, Math.PI * 0.72, c)];
-    const st = o.stripes || [a], wd = 0.11;
-    st.forEach((col, i) => { const p0 = Math.PI / 2 + (i - st.length / 2) * wd; for (const p of [p0, p0 + Math.PI]) parts.push(S(p, wd, 0, Math.PI * 0.6, col, 1.006)); });
-    if (o.band) parts.push(S(0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.1, o.band, 1.008));
-    parts.push(S(Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.36, Math.PI * 0.17, 0x1a2030, 1.012));      // visor
-    parts.push({ geo: B(0.13 * (o.k ?? 1), 0.035 * (o.k ?? 1), 0.04 * (o.k ?? 1)), color: o.band ?? a, y: r * 0.32, z: r * 0.95 });   // chin
-    parts.push({ geo: CY(r * 1.25, r * 1.25, 0.012, 24), color: 0x17181b, y: 0.006 });                // display stand
+    const r = 0.125 * (o.k ?? 1);                                                                       // (gfx/helmet.js: the shared smooth shell)
+    const parts = helmetParts({ r, y: r * 0.72 + 0.012, color: c, stripes: o.stripes || [a], stripeW: 0.1, band: o.band ?? null, brow: o.band ?? a, detail: o.k > 1.2 ? 'mid' : 'lo' });
+    parts.push({ geo: CY(r * 1.1, r * 1.1, 0.012, 24), color: 0x17181b, y: 0.006 });                  // display stand
     return mesh(parts);
   },
   cone: (c, a = 0xf4e1c1) => () => mesh([{ geo: CY(0.035, 0.004, 0.12, 16), color: 0xc98d4a, y: 0.06 }, { geo: new THREE.SphereGeometry(0.036, 16, 12), color: c, y: 0.13 }, { geo: new THREE.SphereGeometry(0.03, 14, 10), color: a, y: 0.18 }]),
