@@ -25,6 +25,7 @@ import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { personParts, mergeColored } from './terminal.js';
 import { addLamp } from './gfx/nightlights.js';
 import { broadleafGeometry, broadleafGeometryLow, treeField } from './gfx/trees.js';
+import { animalGeometry, ANIMAL_MAT } from './gfx/wildlifekit.js';
 import { registerPhoneApp } from './phone.js';
 import { SERMONS, PASTOR, CHURCH, serviceLines, lineSeconds, sermonForDay } from './sermons.js';
 
@@ -149,7 +150,7 @@ export function buildChurch(scene) {
       block(PORCH.x0 - 1.6, a, PORCH.x0 - 0.2, b, G + 0.9, 'flower bed');
     }
     const trees = [];
-    for (const [x, z] of [[1846, 673.4], [1862, 672.6], [1876, 672.6], [1890, 672.6], [1846, 710.6], [1862, 711.4], [1876, 711.4], [1890, 711.4]]) {
+    for (const [x, z] of [[1862, 672.6], [1876, 672.6], [1890, 672.6], [1846, 710.6], [1862, 711.4], [1876, 711.4], [1890, 711.4]]) {
       trees.push([x, G + 0.1, z, 0.72 + rng() * 0.15]); block(x - 0.3, z - 0.3, x + 0.3, z + 0.3, G + 4, 'tree');
     }
     const o = { height: 3.6, spread: 3.2, dark: 0x2a4a22, light: 0x6c9a44 };
@@ -180,7 +181,7 @@ export function buildChurch(scene) {
     board(root, signTex, 4.0, 1.5, sx + 0.36, G + 1.5, sz, Math.PI / 2, false);
     block(sx - 0.5, sz - 2.6, sx + 0.5, sz + 2.6, G + 2.6, 'monument sign');
     // the cross: 7.5 m, white, on a limestone footing
-    const cx = 1846.5, cz = 681.0;
+    const cx = 1847.6, cz = 706.2;
     box(parts, 1.4, 0.6, 1.4, C.stone, cx, G + 0.3, cz);
     box(parts, 0.36, 7.5, 0.36, C.trim, cx, G + 0.6 + 3.75, cz); box(parts, 0.36, 0.36, 3.0, C.trim, cx, G + 0.6 + 5.4, cz);
     block(cx - 0.7, cz - 0.7, cx + 0.7, cz + 0.7, G + 8.1, 'cross');
@@ -477,6 +478,113 @@ export function buildChurch(scene) {
     lights.push({ geo: B(0.06, 0.12, 0.3), color: 0xfff1cc, x: X1 + 0.1, y: FY + 2.6, z: ZM }); addLamp(X1 + 0.3, FY + 2.6, ZM, { ground: G + 0.2, power: 0.5 });
   }
 
+  // ---------------- THE NATIVITY (Michael, 9 Dec 2026: "Around Christmas time please put a nativity out front. It appears
+  // during human earth winter."): on the north front lawn, shown in real-world winter (the player's own calendar,
+  // December, January and February). A timber stable open to the street, the manger with the baby, Mary on a hay bale,
+  // Joseph with his staff, a donkey and sheep, two shepherds, the three wise men with their gifts, a lit star over the
+  // roof, warm lamps, and a little sign. Built once and hidden out of season (its blockers lift with it).
+  const nativity = new THREE.Group(); nativity.name = 'nativity'; root.add(nativity);
+  const natBlocks = [], natLamps = [];
+  {
+    const np = [], nl = [], people = [];
+    const nbox = (w, h, d, color, x, y, z, r) => np.push({ geo: B(w, h, d), color, x, y, z, ...r });
+    const nblock = (x0, z0, x1, z1, top) => natBlocks.push(addBlocker((x0 + x1) / 2, (z0 + z1) / 2, 0, (x1 - x0) / 2, (z1 - z0) / 2, top));
+    const SX0 = 1844.6, SX1 = 1848.8, SZ0 = 675.0, SZ1 = 681.4, SZM = (SZ0 + SZ1) / 2, EV = G + 2.5, RID = G + 3.5;
+    const TIM = 0x6b4a2e, TIMDK = 0x4e3520, STRAW = 0xd9b86a, HAY = 0xc9a24e;
+    // straw on the ground under it
+    nbox(SX1 - SX0 + 1.0, 0.06, SZ1 - SZ0 + 0.6, STRAW, (SX0 + SX1) / 2 - 0.3, G + 0.1, SZM);
+    // posts, the beams, the back wall of planks, half walls at the sides
+    for (const x of [SX0, SX1]) for (const z of [SZ0, SZ1]) { nbox(0.2, EV - G, 0.2, TIMDK, x, (EV + G) / 2, z); nblock(x - 0.12, z - 0.12, x + 0.12, z + 0.12, EV); }
+    for (const z of [SZ0, SZ1]) nbox(SX1 - SX0 + 0.3, 0.2, 0.2, TIM, (SX0 + SX1) / 2, EV, z);
+    for (const x of [SX0, SX1]) nbox(0.2, 0.2, SZ1 - SZ0 + 0.3, TIM, x, EV, SZM);
+    nbox(0.14, RID - G, 0.16, TIMDK, SX0, (RID + G) / 2, SZM); nbox(0.14, RID - G, 0.16, TIMDK, SX1, (RID + G) / 2, SZM);
+    nbox(SX1 - SX0 + 0.6, 0.18, 0.18, TIM, (SX0 + SX1) / 2, RID, SZM);                                      // ridge beam
+    for (let k = 0; k < 12; k++) { const z = SZ0 + 0.27 + k * (SZ1 - SZ0 - 0.4) / 11; nbox(0.06, EV - G - 0.1, 0.5, k % 2 ? TIM : 0x7a5838, SX1 + 0.05, (EV + G) / 2, z); }   // back planks
+    nblock(SX1 - 0.1, SZ0, SX1 + 0.2, SZ1, EV);
+    for (const z of [SZ0, SZ1]) { for (let k = 0; k < 3; k++) nbox(SX1 - SX0 - 1.4, 0.16, 0.06, TIM, (SX0 + SX1) / 2 + 0.7, G + 0.35 + k * 0.35, z); nblock(SX0 + 1.4, z - 0.08, SX1, z + 0.08, G + 1.2); }
+    // the roof: two slopes of weathered boards, and a thatch edge
+    const half = (SZ1 - SZ0) / 2 + 0.4, slope = Math.hypot(half, RID - EV), ang = Math.atan2(RID - EV, half);
+    for (const sd of [-1, 1]) {
+      nbox(SX1 - SX0 + 0.9, 0.08, slope, 0x5e4630, (SX0 + SX1) / 2, (RID + EV) / 2 + 0.08, SZM + sd * half / 2, { rx: sd * ang });
+      for (let k = 0; k < 6; k++) nbox(SX1 - SX0 + 0.95, 0.03, 0.05, 0x46331f, (SX0 + SX1) / 2, EV + 0.12 + (RID - EV) * k / 6, SZM + sd * half * (1 - k / 6), { rx: sd * ang });
+      nbox(SX1 - SX0 + 1.0, 0.12, 0.4, HAY, (SX0 + SX1) / 2, EV + 0.02, SZM + sd * (half - 0.1), { rx: sd * ang });
+    }
+    // the manger: a timber trough on crossed legs, full of hay, the baby wrapped in white
+    const MX = 1846.6, MZ = SZM;
+    nbox(0.55, 0.32, 1.0, TIM, MX, G + 0.62, MZ); nbox(0.5, 0.08, 0.95, HAY, MX, G + 0.8, MZ);
+    for (const s of [-1, 1]) for (const r of [-0.45, 0.45]) nbox(0.07, 0.65, 0.07, TIMDK, MX + s * 0.2, G + 0.3, MZ + r * 0.9, { rx: s * 0.25 });
+    np.push({ geo: new THREE.CapsuleGeometry(0.11, 0.32, 6, 12), color: 0xf6f3ec, x: MX, y: G + 0.9, z: MZ - 0.05, rx: Math.PI / 2 });
+    np.push({ geo: new THREE.SphereGeometry(0.085, 14, 10), color: SKIN[1], x: MX, y: G + 0.93, z: MZ + 0.27 });
+    nblock(MX - 0.35, MZ - 0.55, MX + 0.35, MZ + 0.55, G + 0.95);
+    nl.push({ geo: new THREE.SphereGeometry(0.06, 8, 6), color: 0xfff1c4, x: MX, y: G + 1.15, z: MZ + 0.25 });      // a soft glow over the baby
+    // people: still figures (the merged crowd parts), robes in plain colours; Mary sits on a hay bale
+    const person = (look, x, z, face, pose = 'stand', y = G + 0.12) => { const g = mergeParts(personParts(look, pose)); g.rotateY(face); g.translate(x, y, z); people.push(g); };
+    const robe = (c, skin, hair) => ({ shirt: c, pants: c, skin, hair, long: true });
+    nbox(0.5, 0.45, 0.8, HAY, MX + 0.2, G + 0.33, MZ + 1.05);
+    person(robe(0x3c5fa8, SKIN[1], 0x3a2a1c), MX + 0.2, MZ + 1.05, Math.PI, 'sit', G + 0.12 + 0.45 - 0.48 + 0.02);   // Mary, facing the manger
+    np.push({ geo: new THREE.SphereGeometry(0.15, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), color: 0xf2efe6, x: MX + 0.2, y: G + 0.12 + 0.45 - 0.48 + 0.02 + 1.26, z: MZ + 1.05 });   // her white headscarf
+    person(robe(0x8a6a3e, SKIN[2], 0x4a3220), MX + 0.4, MZ - 1.2, -0.3);                                       // Joseph
+    np.push({ geo: CY(0.025, 0.03, 1.9, 8), color: TIMDK, x: MX + 0.15, y: G + 1.05, z: MZ - 1.45 });          // his staff
+    nblock(MX - 0.1, MZ + 0.6, MX + 0.6, MZ + 1.5, G + 1.4); nblock(MX + 0.05, MZ - 1.6, MX + 0.7, MZ - 0.9, G + 1.9);
+    // the donkey and the sheep in the back of the stable
+    const ani = (kind, v, x, z, face) => { const m = new THREE.Mesh(animalGeometry(kind, v), ANIMAL_MAT); m.position.set(x, G + 0.12, z); m.rotation.y = face; m.castShadow = true; nativity.add(m); };
+    ani('burro', 0, SX1 - 0.6, SZM - 1.4, -Math.PI / 2 + 0.3); nblock(SX1 - 1.2, SZM - 2.1, SX1 - 0.1, SZM - 0.7, G + 1.2);
+    ani('sheep', 0, SX1 - 0.7, SZM + 1.8, -Math.PI / 2 - 0.4); ani('sheep', 1, 1844.4, 683.4, -Math.PI / 2 + 0.6);
+    nblock(SX1 - 1.2, SZM + 1.4, SX1 - 0.2, SZM + 2.4, G + 1.0); nblock(1843.9, 682.9, 1844.9, 683.9, G + 1.0);
+    // two shepherds with crooks on the south side, the three wise men with their gifts on the north side
+    for (const [x, z, c, f] of [[1844.9, 682.3, 0x9a8a6a, 2.8], [1846.0, 683.3, 0x6e7a52, 3.05]]) {
+      person(robe(c, SKIN[3 - (x > 1845 ? 1 : 0)], 0x1a1a1e), x, z, f);
+      np.push({ geo: CY(0.025, 0.03, 1.8, 8), color: TIMDK, x: x - 0.32, y: G + 1.0, z: z - 0.1 });
+      np.push({ geo: new THREE.TorusGeometry(0.12, 0.025, 6, 12, Math.PI), color: TIMDK, x: x - 0.2, y: G + 1.9, z: z - 0.1 });
+      nblock(x - 0.45, z - 0.4, x + 0.35, z + 0.4, G + 1.9);
+    }
+    const kings = [[1844.9, 673.9, 0x7a2a8a, 0xd4a63a], [1845.9, 673.2, 0xa8322a, 0xc9ccd0], [1846.9, 674.0, 0x1f5d46, 0xd4a63a]];
+    for (const [x, z, c, gift] of kings) {
+      person(robe(c, x > 1846 ? SKIN[3] : SKIN[1 + (x > 1845.5 ? 1 : 0)], 0x2a2a2e), x, z, 0.35);
+      np.push({ geo: CY(0.12, 0.1, 0.12, 12), color: 0xd4a63a, x, y: G + 0.12 + 1.78, z });                   // crown
+      nbox(0.24, 0.18, 0.2, gift, x + 0.05, G + 0.12 + 1.0, z + 0.32);                                         // the gift held out
+      nl.push({ geo: B(0.05, 0.05, 0.05), color: 0xfff0b0, x: x + 0.05, y: G + 0.12 + 1.12, z: z + 0.32 });
+      nblock(x - 0.35, z - 0.35, x + 0.35, z + 0.5, G + 1.9);
+    }
+    // the star over the roof: five points, gold, lit, on a thin rod
+    {
+      const sh = new THREE.Shape();
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.22 : 0.55, a = Math.PI / 2 + k * Math.PI / 5; const px = Math.cos(a) * r, py = Math.sin(a) * r; if (k) sh.lineTo(px, py); else sh.moveTo(px, py); }
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.1, bevelEnabled: false }); g.translate(0, 0, -0.05);
+      nl.push({ geo: g, color: 0xffe28a, x: SX0 + 0.2, y: RID + 1.1, z: SZM, ry: Math.PI / 2 });
+      np.push({ geo: CY(0.02, 0.02, 1.0, 6), color: 0x3a3b3f, x: SX0 + 0.25, y: RID + 0.45, z: SZM });
+      natLamps.push(() => addLamp(SX0 + 0.1, RID + 1.1, SZM, { ground: G + 0.1, power: 0.6, color: 0xffe9a8 }));
+    }
+    // warm lamps on the ground pointing in, and a little sign
+    for (const z of [SZ0 + 1, SZ1 - 1]) { np.push({ geo: CY(0.12, 0.16, 0.25, 12), color: 0x24292b, x: 1843.6, y: G + 0.2, z }); natLamps.push(() => addLamp(1843.8, G + 0.6, z, { ground: G + 0.1, power: 0.9, color: 0xffd9a0 })); }
+    natLamps.push(() => addLamp(MX - 0.3, G + 2.2, MZ, { ground: G + 0.1, floor: G + 0.1, power: 0.7, color: 0xfff0d0 }));
+    const natTex = canvasTex(512, 256, (g, w, h) => {
+      g.fillStyle = '#f4efe4'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2f4737'; g.lineWidth = 10; g.strokeRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#2f4737'; g.textAlign = 'center'; g.font = 'italic 700 58px "Brush Script MT", "Segoe Script", Georgia, serif'; g.fillText('Merry Christmas', w / 2, 92);
+      g.font = '26px Georgia, serif'; g.fillText('"For unto you is born this day', w / 2, 150); g.fillText('in the city of David a Saviour"', w / 2, 184); g.font = 'italic 22px Georgia, serif'; g.fillText('Luke 2:11', w / 2, 222);
+    });
+    nbox(0.08, 0.9, 0.08, TIMDK, 1843.75, G + 0.45, 684.6); nbox(0.08, 0.9, 0.08, TIMDK, 1843.75, G + 0.45, 685.6);
+    board(nativity, natTex, 1.2, 0.6, 1843.7, G + 1.05, 685.1, -Math.PI / 2, false); nbox(0.04, 0.64, 1.24, TIMDK, 1843.74, G + 1.05, 685.1);
+    nblock(1843.6, 684.5, 1843.9, 685.7, G + 1.4);
+    { const m = new THREE.Mesh(mergeParts(np), PART_MAT); m.castShadow = true; m.receiveShadow = true; nativity.add(m); }
+    nativity.add(new THREE.Mesh(mergeParts(nl), LIGHT_MAT));
+    if (people.length) { const m = new THREE.Mesh(mergeColored(people), PART_MAT); m.castShadow = true; nativity.add(m); }
+    foot.push(['nativity area', 1843.4, 672.4, SX1 + 0.3, 685.8]);
+  }
+  for (const b of natBlocks) b.userData = { top: b.topY };
+  // winter on the player's own calendar (northern winter: December, January, February); ?winter=1 / ?winter=0 to test
+  const urlWinter = (() => { try { const q = new URLSearchParams(location.search).get('winter'); return q == null ? null : q === '1'; } catch (e) { return null; } })();
+  let winterForced = urlWinter;
+  const isWinter = () => { if (winterForced != null) return winterForced; const m = new Date().getMonth() + 1; return m === 12 || m === 1 || m === 2; };
+  let natOn = null;
+  function showNativity() {
+    const on = isWinter(); if (on === natOn) return; natOn = on;
+    nativity.visible = on;
+    for (const b of natBlocks) b.topY = on ? b.userData.top : -Infinity;
+  }
+  showNativity();
+  if (isWinter()) for (const f of natLamps) f();                    // (its lamps only when it is up at load: a lamp cannot be taken back)
+
   // ---------------- merge
   { const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; root.add(m); }
   { const m = new THREE.Mesh(mergeParts(inParts), PART_MAT); m.receiveShadow = true; detail.add(m); }
@@ -604,6 +712,7 @@ export function buildChurch(scene) {
   let near = false;
   function update(dt, px, py, pz) {
     sec.now += dt;
+    if ((sec.tick = (sec.tick || 0) + 1) % 120 === 0) showNativity();   // (the calendar, now and then)
     const h = hourNow();
     // a new morning: the next message (the day turns at 3 AM, so a late night is still "today")
     // (crossing 3 AM, also in one jump such as a night's sleep: the clock went forward past it, or round past midnight and on)
@@ -729,6 +838,8 @@ export function buildChurch(scene) {
     state: () => { const l = liveAt(); return { day, hour: +hourNow().toFixed(3), live: l.on, line: l.i, of: l.lines.length, title: l.s.title, tuned, inside, mode: mode ? mode.kind : null, said: mode ? mode.said : -1, speaking: !!speaking, caption, crowd: crowdG.userData.count || 0, crowdOn: crowdG.visible, pastor: pastor.g.visible, synth: !!synth, voice: voice ? voice.name : null }; },
     forceLive(on = true) { forced = on ? sec.now : null; },              // (tests) start today's service right now
     setDay(n) { day = n; },
+    setWinter(on) { winterForced = on == null ? null : !!on; showNativity(); return nativity.visible; },   // (tests) null = the real calendar
+    get nativity() { return nativity.visible; },
     get caption() { return caption; }, spoken, chairs: chairs.length,
     places: [{ name: PLACE, x: PORCH.x0 - 6, z: ZM, kind: 'stop' }],
     checkClear() {

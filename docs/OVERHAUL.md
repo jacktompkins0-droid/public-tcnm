@@ -3459,3 +3459,13 @@ sermon you can actually listen to; people can "tune in" on their phones and hear
 - **Not tested / known**: the voice itself was not heard (headless Chrome has no voices; the timing fallback ran
   instead), so how it sounds depends on the player's browser and computer. iPhone/iPad Safari may only speak after a
   tap. Not walked through by hand. The upper floor (offices) has no inside.
+- **Nativity** (Michael, 9 Dec: "Around Christmas time please put a nativity out front. It appears during human earth
+  winter."): on the church's north front lawn (x 1843.4..1849.1, z 672.4..685.8), shown in real-world northern winter
+  (the player's own calendar: December, January, February; `?winter=1` / `?winter=0` or `TCNM.church.setWinter(on)` to
+  test). A timber stable open to Congress Avenue, the manger with the baby, Mary on a hay bale, Joseph with his staff, the
+  donkey and two sheep (wildlifekit), two shepherds with crooks, the three wise men with crowns and gifts, a lit gold star
+  over the roof, warm ground lamps and a "Merry Christmas" sign with Luke 2:11 (KJV). Its blockers lift when it is hidden.
+  The white cross moved to the south lawn to make room, and one tree came out. Its lamps are only added if it is winter
+  when the game loads (a lamp cannot be taken back), so a game left running from February into March keeps the glow until
+  reloaded. Tested headless: pictures day and night, shown/hidden toggle, overlap check unchanged (only the old
+  cota-sponsor-zones.js overlap), no page errors.
