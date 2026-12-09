@@ -32,8 +32,8 @@ export const SCHEDULE = [
 // is the GT3 night race (also the owner's choice). flag: when a race's leader is shown the chequered flag.
 // A lap is about half a game hour, so every session leaves a lap for the cars to get out and back in.
 export const SUPPORT_SCHEDULE = [
-  { day: 1, series: 'f3', session: 'practice', name: 'F3 Practice', from: 6.5, to: 9.6 },
-  { day: 1, series: 'f2', session: 'practice', name: 'F2 Practice', from: 12.5, to: 13.95 },
+  { day: 1, series: 'f3', session: 'practice', name: 'F3 Practice', from: 6.5, to: 7.95 },
+  { day: 1, series: 'f2', session: 'practice', name: 'F2 Practice', from: 8.05, to: 9.6 },   // (moved from Friday midday for the pit walk, 9 Dec 2026)
   { day: 1, series: 'f2', session: 'quali', name: 'F2 Qualifying', from: 16.67, to: 18.15 },
   { day: 1, series: 'gt3', session: 'practice', name: 'GT3 Practice', from: 18.2, to: 19.95 },
   { day: 1, series: 'lemans', session: 'practice', name: 'Le Mans Practice', from: 20, to: 23.5 },
@@ -48,6 +48,23 @@ export const SUPPORT_SCHEDULE = [
   { day: 3, series: 'gt3', session: 'race', name: 'GT3 Night Race', from: 22.15, to: 26.5, flag: 25.6 },
   { day: 3, series: 'f3', session: 'race', name: 'F3 Feature Race', from: 26.65, to: 29.8, flag: 28.9 },
 ];
+// The pit walk (cotapitwalk.js; asked for by the owner, 9 Dec 2026): no cars on track, the teams practise pit stops in
+// front of their garages, and anyone may walk the main straight and the pit lane through the gate by the start line.
+// Ropes keep people out of the team's working area and off the rest of the lap; anyone still inside when it closes is
+// sent back to the fan zone. It only opens once every F1 and support car is back in its garage, and closes a few game
+// minutes before the next session so the pit lane is clear when the cars come out. warn: when the last call is given.
+export const PIT_WALK = [
+  { day: 1, name: 'Pit Walk', from: 12.5, to: 13.75, warn: 13.5 },
+];
+export function pitWalkAt(day, hour) { return PIT_WALK.find((e) => e.day === day && hour >= e.from && hour < e.to) || null; }
+export function nextPitWalk(day, hour) {
+  for (let k = 0; k < 4; k++) {
+    const d = ((day - 1 + k) % 3) + 1;
+    const e = PIT_WALK.filter((s) => s.day === d && (k > 0 || s.from > hour)).sort((a, b) => a.from - b.from)[0];
+    if (e) return { ...e, inDays: k };
+  }
+  return null;
+}
 // the support session on at (day, hour), and the one before it that may run on past midnight (to > 30): at day d,
 // hour h is also hour h + 24 of day d - 1
 export function supportAt(day, hour) {
@@ -62,8 +79,14 @@ export function nextSupport(day, hour) {
   }
   return null;
 }
-// the drivers: at the hotel (breakfast 6:30 to 7:30), driven to the circuit, there all day, driven back
-export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.5, leave: { 1: 17, 2: 17.5, 3: 19.5 } };
+// the drivers: at the hotel (breakfast 6:30 to 7:30), driven to the circuit, there all day, driven back.
+// (9 Dec 2026, driverrides.js: the trip is 45 game minutes door to door now, with the walk through the drivers' tunnel
+// and car park, and the drivers leave the paddock an hour after the last session so they can walk out to the cars)
+export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.75, leave: { 1: 18, 2: 18.5, 3: 19.5 } };
+
+// drivers (by code) walking to or from their team car, or riding in it (driverrides.js fills it each frame); cota.js keeps
+// its own paddock walker of each of them out of sight meanwhile, so nobody is in two places
+export const RIDE_BUSY = new Set();
 
 export function driversAt(day, hour) {
   const dep = DRIVE.depart[day] ?? 7.5;
@@ -109,6 +132,10 @@ export function createWeekend(race, { cycle = 7680, store = null, support = null
     support: null,                                                // the support session on now: { e, series, race } or null
     get nextSupport() { return nextSupport(W.day, W.hour); },
     supportLog: [],                                               // (tests) what was put away at the end of a session
+    // the pit walk: { e, open, lastCall } while its time is on (open once the track is clear of every car), else null
+    pitWalk: null,
+    get nextPitWalk() { return nextPitWalk(W.day, W.hour); },
+    pitWalkSchedule: PIT_WALK,
     // tests: jump to a weekend day (1..3)
     setDay(d) { days = Math.floor(days / 3) * 3 + ((d - 1) % 3); if (store) store.set(days); },
   };
@@ -164,6 +191,8 @@ export function createWeekend(race, { cycle = 7680, store = null, support = null
     lastT = clockT;
     const h = W.hour = hourOf(clockT), day = W.day, absT = (days + (((clockT % 1) + 1) % 1)) * cycle;
     stepSupport(h, day, absT, dt);
+    { const pw = pitWalkAt(day, h);
+      W.pitWalk = pw ? { e: pw, open: race.state === 'idle' && !W.support && race.cars.every((c) => c.gone || (c.gar && c.gar.mode === 'parked')), lastCall: pw.warn != null && h >= pw.warn } : null; }
     const wk = Math.floor(days / 3);
     // a new weekend from Friday morning on: fresh cars (and each team's car for this weekend)
     if (day === 1 && wk !== weekendNo && race.state === 'idle') { weekendNo = wk; race.newWeekend(); }

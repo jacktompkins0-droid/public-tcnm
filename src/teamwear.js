@@ -102,6 +102,21 @@ function toSlot(geo, sl) {
   return geo;
 }
 
+// ------------------------------------------------------------------ a garment with its own prints (not a team's atlas slot)
+// registerLayerPrint(key, { front(g, W, H), back(g, W, H) }): each draws on a clear 512 x 320 canvas. An item with
+// `print: key` (and o.print = key for its folded look) wears those prints instead of its team's. (ferrarilounge.js)
+const PRINTS = new Map();
+export function registerLayerPrint(key, draw) { PRINTS.set(key, { draw, mats: null }); }
+function printMats(key) {
+  const P = PRINTS.get(key); if (!P) return null;
+  if (!P.mats) {
+    const mk = (fn) => { const c = document.createElement('canvas'); c.width = PW; c.height = PH; fn(c.getContext('2d'), PW, PH); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshLambertMaterial({ map: t, transparent: true, alphaTest: 0.35, polygonOffset: true, polygonOffsetFactor: -2 }); };
+    P.mats = { front: mk(P.draw.front), back: mk(P.draw.back) };
+  }
+  return P.mats;
+}
+const FULL = { u0: 0, v0: 0, du: 1, dv: 1 };
+
 // ------------------------------------------------------------------ the items
 const it = (team, kind) => {
   const k = TEAM_KIT[team.name], jacket = kind === 'jacket';
@@ -123,18 +138,19 @@ function foldedParts(c, a, o, kind) {
   const k = TEAM_KIT[o.team] || TEAM_KIT.McLaren, hood = kind === 'hoodie';
   const P = [
     { geo: B(0.36, 0.44, 0.07), color: c, y: 0.25 },                                                    // the folded body
-    { geo: B(0.15, 0.14, 0.072), color: hood ? c : a, x: -0.2, y: 0.4, rz: 0.5 }, { geo: B(0.15, 0.14, 0.072), color: hood ? c : a, x: 0.2, y: 0.4, rz: -0.5 },   // sleeves folded in
-    { geo: B(0.362, 0.035, 0.074), color: hood ? shade(c, 0.8) : k.trim, y: 0.045 },                     // hem band
+    { geo: B(0.15, 0.14, 0.072), color: hood ? (o.sleeve ?? c) : a, x: -0.2, y: 0.4, rz: 0.5 }, { geo: B(0.15, 0.14, 0.072), color: hood ? (o.sleeve ?? c) : a, x: 0.2, y: 0.4, rz: -0.5 },   // sleeves folded in
+    { geo: B(0.362, 0.035, 0.074), color: hood ? (o.rib ?? shade(c, 0.8)) : k.trim, y: 0.045 },          // hem band
   ];
-  if (hood) P.push({ geo: CY(0.11, 0.12, 0.05, 18), color: shade(c, 0.9), y: 0.45, z: 0.0, rx: HALF, sy: 0.6 }, { geo: B(0.24, 0.1, 0.006), color: shade(c, 0.88), y: 0.12, z: 0.037 });
+  if (hood) P.push({ geo: CY(0.11, 0.12, 0.05, 18), color: o.hoodIn ?? shade(c, 0.9), y: 0.45, z: 0.0, rx: HALF, sy: 0.6 }, { geo: B(0.24, 0.1, 0.006), color: shade(c, 0.88), y: 0.12, z: 0.037 });
   else P.push({ geo: CY(0.06, 0.065, 0.06, 16), color: c, y: 0.47, z: 0.01 }, { geo: B(0.012, 0.42, 0.006), color: shade(c, 0.45), y: 0.25, z: 0.037 }, ...[-1, 1].map((s) => ({ geo: B(0.04, 0.42, 0.074), color: a, x: s * 0.165, y: 0.25 })));
   return P;
 }
 function folded(kind) {
   return (c, a, o = {}) => () => {
     const g = new THREE.Group(); g.add(shopMesh(foldedParts(c, a, o, kind)));
-    const A = atlas(), pl = toSlot(new THREE.PlaneGeometry(0.3, 0.1875), A.slot(teamIdx(o.team), kind === 'jacket' ? 0 : 1));
-    const m = new THREE.Mesh(pl, A.mat); m.position.set(0, 0.27, 0.0375); g.add(m);
+    const pm = o.print && printMats(o.print), A = pm ? null : atlas();
+    const pl = pm ? new THREE.PlaneGeometry(0.3, 0.1875) : toSlot(new THREE.PlaneGeometry(0.3, 0.1875), A.slot(teamIdx(o.team), kind === 'jacket' ? 0 : 1));
+    const m = new THREE.Mesh(pl, pm ? pm.front : A.mat); m.position.set(0, 0.27, 0.0375); g.add(m);
     return g;
   };
 }
@@ -151,6 +167,12 @@ for (const st of COTA_TEAM_STORES) {
 // The shell itself is dressRig's (spec.layer); this adds the team's print on the chest and its name across the back.
 export function layerDecals(chest, item) {
   if (!chest || !item || !item.layer) return [];
+  const pm = item.print && printMats(item.print);
+  if (pm) {
+    const out = [];
+    for (const [g, mt] of [[toSlot(layerDecalGeometry(0.4, 0.25, 1.8, false), FULL), pm.front], [toSlot(layerDecalGeometry(0.44, 0.275, 1.74, true), FULL), pm.back]]) { const m = new THREE.Mesh(g, mt); m.userData.layerPrint = true; chest.add(m); out.push(m); }
+    return out;
+  }
   const A = atlas(), ti = teamIdx(item.team), out = [];
   const front = toSlot(layerDecalGeometry(0.4, 0.25, 1.8, false), A.slot(ti, item.layer.kind === 'jacket' ? 0 : 1));
   const back = toSlot(layerDecalGeometry(0.44, 0.275, 1.74, true), A.slot(ti, 2));

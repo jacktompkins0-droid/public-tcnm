@@ -91,6 +91,7 @@ export function buildCircuitExtras(group, o) {
     const s = i * ds;
     if (side > 0 && inArc(s, sA(o.garage.a0 + 1), sA(o.garage.a1 - 1))) return true;          // the garages are the wall here
     if (side < 0 && o.garage2 && inArc(s, o.garage2.s0 + 1, o.garage2.s1 - 1)) return true;   // the support garages too
+    for (const g of o.fenceGaps || []) if (g.side === side && inArc(s, sA(g.a0), sA(g.a1))) return true;   // a gateway (cotapitwalk.js hangs a gate in it)
     const [x, z] = fenceAt(side, i);
     return nearTrack(x, z, s, 120) < 19;                                // it would stand on (or right by) another part of the track
   };
@@ -154,6 +155,12 @@ export function buildCircuitExtras(group, o) {
     posts.matrixAutoUpdate = false; group.add(posts);
     // where the fence meets the garage building's ends, close the gap
     for (const a of [o.garage.a0, o.garage.a1]) { const [x, z] = A(a, 42.5); addBlocker(x, z, o.YAW, 2.6, 0.5, o.trackY(a) + WALL_H + MESH_H); fences.blockers++; }
+    // the gateways: where the fence stops each side of the gap (the gate is hung between these two points)
+    fences.gaps = (o.fenceGaps || []).map((g) => {
+      const i0 = Math.floor(sA(g.a0) / ds) % N, i1 = Math.ceil(sA(g.a1) / ds) % N;
+      const end = (i) => { const [x, z] = fenceAt(g.side, i); return { x, z, y: Math.max(ground(x, z), Y[i] - 0.4) }; };
+      return { ...g, from: end(i0), to: end(i1), wallH: WALL_H, meshH: MESH_H };
+    });
     if (o.garage2) for (const s of [o.garage2.s0, o.garage2.s1]) { const f = frame(s); addBlocker(f.x - f.nx * 42.5, f.z - f.nz * 42.5, Math.atan2(f.tx, f.tz), 2.6, 0.5, f.y + WALL_H + MESH_H); fences.blockers++; }
   }
 
