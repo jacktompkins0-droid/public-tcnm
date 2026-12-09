@@ -19,6 +19,7 @@ import { buildCotaFans } from './cotafans.js';
 import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildTurn15Village } from './cota-turn15.js';
 import { buildFerrariCooldown } from './cota-ferrari-cooldown.js';
+import { buildPaddock3 } from './cota-paddock3.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -28,7 +29,7 @@ import { buildCotaMonorail } from './cotamonorail.js';
 import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, breakF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
-import { buildCotaSafety, MARSHAL_EXITS, EXIT_HALF } from './cotasafety.js';
+import { buildCotaSafety, MARSHAL_EXITS, BUS_GATES, EXIT_HALF } from './cotasafety.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
 import { buildCota2026 } from './cota2026.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
@@ -237,7 +238,7 @@ export function buildCota(scene) {
     pit2: SUPPORT_PIT_BASE, garage2: { s0: SUPPORT_PIT_BASE.g0, s1: SUPPORT_BAYS.g1 },        // the support pit lane and garages on the back straight (cotasupport.js)
     tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) },
     fenceGaps: [{ side: -1, a0: PIT_WALK_GATE.a0, a1: PIT_WALK_GATE.a1, id: 'pitwalk' },       // the pit walk gate by the start line
-      ...MARSHAL_EXITS.map((e) => ({ side: e.side, a0: e.s - EXIT_HALF, a1: e.s + EXIT_HALF, id: e.id }))] });   // the marshals' gates (cotasafety.js)
+      ...[...MARSHAL_EXITS, ...BUS_GATES].map((e) => ({ side: e.side, a0: e.s - (e.half || EXIT_HALF), a1: e.s + (e.half || EXIT_HALF), id: e.id }))] });   // the marshals' and the shuttle bus's gates (cotasafety.js)
   extras.footbridge(96, 38, 46, 'PADDOCK  ·  CIRCUIT OF THE AMERICAS');      // the main one: grandstand side to the paddock
   for (const s of [1320, 3660, 5750, 8240]) extras.footbridge(s, 37, 37);
   extras.footbridge(5050, 48, 37, 'SUPPORT PADDOCK  ·  GT3  ·  LE MANS');       // (over the support pit lane too: its outside stairs land past the pit fence)
@@ -396,6 +397,7 @@ export function buildCota(scene) {
   const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, LEGO, KitKat, Duracell x Williams (cota-turn15.js)
   // the Prancing Horse statue and the Ferrari Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
   const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
+  const paddock3 = buildPaddock3(group, { weekend: () => weekend, labels });   // the Turn 15 Paddock (cota-paddock3.js)
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -570,9 +572,9 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans, pitWalk, ferrariRoom,
+    support, turn15, extraFans, pitWalk, ferrariRoom, paddock3,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...paddock3.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
     safety,                                                         // the Safety Car, marshals, crane trucks (cotasafety.js)
     y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
@@ -582,6 +584,7 @@ export function buildCota(scene) {
       support.update(dt, cam || support.center, weekend);
       y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
       ferrariRoom.update(dt);
+      paddock3.update(dt, cam);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
       if (sponsor) sponsor.setWeekend(wkNo);

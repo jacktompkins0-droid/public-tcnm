@@ -4303,6 +4303,23 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
 
+## Germania Amphitheater: lots more seating (9 Dec 2026)
+
+Asked by Michael: "please add lots of seating at the amphitheater."
+
+- **New shared builder** `src/gfx/seats.js`: `stadiumSeatGeometry` (moulded seat pan and back on a riser bracket, real
+  size 0.46 m wide, seat 0.43 m up) with a low version for far away, `lawnChairGeometry`, `blanketGeometry`, and
+  `seatInstances(geo, list)` (one InstancedMesh, colour per seat). Use it for any stand, bowl or lawn.
+- **The bowl** (`src/cotaland.js`): 22 rows (was 14), 1 m apart and 40 cm up each, wider (±1.15 rad), with **1,988
+  fold-down seats**: the front five rows blue (VIP), the rest red. Five aisles with yellow step marks, handrails with
+  posts up the three inner aisles. The old painted red strips are gone.
+- **The lawn** above the top row is bigger (out to 50 m, berm down to 64 m): 262 folding lawn chairs in little groups
+  and 80 picnic blankets with cool boxes, seeded (mulberry32), a path kept up the middle and a walkway along the top.
+  The name sign moved out to the foot of the new berm.
+- Seats are hidden past 600 m and switch to the low seat past 170 m.
+- **Tested**: headless pictures from above, the aisle, the lawn and the front row (`docs/img/cota-2026-amph/`); no page
+  errors; `node dev/overlap-check.mjs`: 0 overlaps. Not played by hand (walking up the aisles not tried).
+
 ### Turn 15 Fan Fest: night concerts on the stage + their songs in the Music app (9 Dec 2026)
 - Michael asked for night shows at the Turn 15 Fan Fest stage in the style of a film-score composer, a country singer and the creator who makes songs about the drivers, with the songs in the Music app, family-friendly. Earlier he chose "our own songs in their style" with made-up performers, so nothing here copies a real song, recording or person.
 - Schedule (cota-turn15-fest.js slotAt): 7 PM Wade Callahan & the Hill Country Band (country), 8 PM Benny Box-Box (pop songs about the drivers), 9 PM The Apex Symphony Orchestra (film score), until 10 PM. nextSlot now skips the slot already on; the screen text shrinks to fit.
@@ -4473,6 +4490,42 @@ San Antonio that I can book online."
   (x 584..641, z 1202..1222). `sanantonio.js` now cuts that corner into 3 x 2 m cells and leaves out any cell within 6 m
   of an open railway, so the paving steps back along the rails. Looked at top-down and from the side; overlap check
   clean; no page errors.
+## COTA Turn 15 Paddock (paddock 3) and the Paddock Shuttle bus (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/cota-paddock3.js` (new, `cotaFx.paddock3`): a third paddock building on open ground just past the Ferrari
+  Cool-Down Room at Turn 15 (TURN15 k 56..112, j -152..-202; ground levelled by `PADDOCK3` in `cotalayout.js`). 50 x 56 m,
+  one storey, glass on the fan zone and track sides. Its own entrance on the fan zone side (sliding glass doors under a
+  red canopy, "TURN 15 PADDOCK" signs) and a back door to the bus stop; both check the pass (`hasPaddockPass`, BONO, or
+  the All-Lounge Pass), the inside buttons just open them. Inside: welcome desk, race weekend board, a Mercedes W17 on a
+  turning stand (`buildF1Car`) with a photo spot, the winner's trophy in a glass case (`gfx/trophy.js`, new shared lathe
+  trophy builder), the Pit Lane Play Zone (sit-in mini F1 car, podium, wheel-change game, ball pit, foam tyres, kerbs),
+  the Hairpin Cinema (screen, curtains, 4 risers of red seats, free popcorn, a looping cartoon race film drawn on a
+  canvas), a couch lounge with a TV that shows the live race (`raceFeed`), a model of Austin's airport
+  (`buildModelAirport('hub_austin')`, new export from `modelhall.js`), a stage for the **Valtteri Bottas Q&A**
+  (`BOTTAS_QA` in `cotaweekend.js`: Saturday 1:15-1:50 PM, between Practice 3 and Qualifying; he hides from the paddock
+  walkers then via `MEET_BUSY`; E asks a question and gives a signed photo), the Turn 15 Paddock Shop (Mercedes model, caps,
+  tee) with the **gold and red Ferrari jacket** (120 coins, `t15p3_ferrari_gold_jacket`, a team-jacket layer with its own
+  print) on a mannequin, and stairs to the **rooftop deck** (glass balustrade, three rows of bleachers over Turn 15,
+  umbrellas, lemonade bar).
+- **The Paddock Shuttle** (`src/paddockbus.js`, new, `paddockBusFx` in main.js): two white and red buses (`buildRoadCar`
+  bus with a new `dest` option for the destination board) half a cycle apart. Stop A just outside the main paddock's gate
+  (a 117, n 116), then the drivers' car park road, the drivers' tunnel under the main straight (in the dark, screen goes
+  black), round the fan zone side, through a new bus gate in the catch fence at s 470 (`BUS_GATES` in `cotasafety.js`, 15 m
+  wide, opened only for the bus), backwards round the **marshals' walkway** to a second bus gate at s 7160, then its own
+  road to the stop behind the building, and the same way back (about 5 minutes each way, 40 s at each stop). The lane moves
+  in from the fence where the fence's straight blockers cut a corner (`fences.blk`, new); a passing bay on the track side is
+  placed where the two buses meet. Departures boards and shelters at both stops; the race on a screen in the bus. The
+  tunnel barrier lifts for the bus (`TUNNEL_TRAFFIC` in `driverrides.js`). G menu: "🏁 COTA Turn 15 Paddock".
+- **Tested** (headless): page loads with no errors; overlap check 0 in every list; bus route sampled every 0.5 s over a
+  whole cycle against every blocker (only the tunnel portal/barrier and the bus gates, which the bus is meant to pass, are
+  touched; monorail piers and the fence are clear); the two buses never come closer than 4.2 m; doors: no pass refused,
+  BONO and the All-Lounge Pass let you in; boarded the bus at the main paddock stop and rode it (game frames) to the
+  Turn 15 stop, 327 s, got off 6 m from the stop. test-cotasafety and test-cotaweekend pass. Pictures in
+  `docs/img/turn15-paddock/`.
+- **Not done / known**: not played by hand; the Bottas Q&A, the shop till and the play zone buttons were checked by reading,
+  not pressed in a test; the main-paddock stop is outside the paddock fence by its gate (about 30 m walk), not inside it;
+  the bus shares the drivers' tunnel with the convoy (they do not wait for each other); the cinema seats are simple boxes.
+
 
 ## The COTA race on the phone, aeroplane seat screens, hotel and restaurant TVs (9 Dec 2026, Michael's ask)
 
