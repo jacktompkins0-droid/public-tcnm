@@ -45,6 +45,7 @@ All in `src/`. A car builder returns
 | Real trucks with profiled wheels | `addRealBogie(group, wheels, z, r, opts)` | `gfx/trainkit.js` |
 | Small parts: couplers, underbody, grab irons, steps, louvres, fans, horns | `couplerParts`, `underbodyParts`, `grabParts`, `stepParts`, `louvreParts`, `roofFanParts`, `hornParts` | `gfx/trainkit.js` |
 | A side wall painted as a picture (windows, stripes, numbers, dirt) | `addPaintedSides(group, spec, halfWidth)` | `coachkit.js` |
+| Straddle-beam monorail car (cab or middle), its beam, T piers, an elevated station with stairs | `buildMonorailCar(o)`, `beamGeometry`, `pierParts`, `buildMonorailStation(o)` | `gfx/monorail.js` |
 
 How trains move (weight, traction, brakes, slack, curves) is in `src/trainphysics.js`, with node tests in
 `dev/test-trainphysics.mjs`; read `docs/train-physics.md` before changing it. A car's weight comes from its kind and
@@ -62,6 +63,8 @@ Vegas, show cars and the carrier train. `loft()` in that file makes a smooth bod
 cross-sections and paints each small panel one flat colour, so two colours meet on a clean line.
 Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
 lock-ups, crashes) is a pure module tested with node.
+A LEGO-brick F1 car at any size (a dashboard toy or a life-size one): `legoF1Car({ base, accent, helmet, unit })` in
+`src/gfx/legof1.js` (built from `gfx/brick.js`).
 
 ## Road vehicles
 

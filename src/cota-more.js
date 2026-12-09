@@ -1,5 +1,5 @@
 // cota-more.js — more fan areas, special attractions and rides around COTA
-// (extra Texas BBQ zone, kids play area, observation Ferris wheel, COTA Express monorail)
+// (extra Texas BBQ zone, kids play area, food trucks, trophy garden; the COTA Express monorail is cotamonorail.js)
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { addBlocker, addWalkable } from './world.js';
@@ -133,40 +133,8 @@ export function buildMoreCota(root, ctx) {
     ctx.amenities.push({ x: tx, z: tz, y: y, r: 2.5, kind: "trophygarden", label: "🏆 Press E — champions photo", use: (c) => c.toast("🏆 You and the COTA champions trophies. Perfect photo for the album!", 4000) });
   }
 
-  // ======================================================== COTA EXPRESS MONORAIL
-  const monoCars = [];
-  {
-    const baseA = 280, baseN = -300;
-    // elevated track (simple straight + return)
-    for (let i = 0; i < 12; i++) {
-      const a = baseA + i * 18;
-      put(B(16, 0.3, 1.2), 0x17181b, a, baseN, 6.5);
-      put(CY(0.2, 6.5, 8), 0x2b2d31, a, baseN, 3.25);
-    }
-    // return track
-    for (let i = 0; i < 12; i++) {
-      const a = baseA + i * 18;
-      put(B(16, 0.3, 1.2), 0x17181b, a, baseN - 8, 6.5);
-    }
-    // station
-    const sa = baseA, sn = baseN;
-    put(B(8, 3.2, 6), 0xc8102e, sa, sn - 4, 1.6);
-    signAt('COTA EXPRESS · MONORAIL', '#ffffff', '#c8102e', 10, 0.5, sa, sn - 1, 2.8);
-    signAt('PRESS E TO RIDE', '#f2c12e', '#17181b', 6, 0.35, sa, sn - 1, 2.1);
-    const [sx, sz] = A(sa, sn - 2);
-    ctx.amenities.push({ x: sx, z: sz, y: trackY(sa), r: 2.2, kind: 'monorail', label: '🚝 Press E — ride the COTA Express', use: (c) => c.toast('🚝 All aboard the COTA Express! A loop around the fan zone with views of the track.', 5000) });
-    // cars (visual, will animate)
-    for (let k = 0; k < 3; k++) {
-      const car = new THREE.Group();
-      const body = new THREE.Mesh(B(6, 1.8, 1.6), new THREE.MeshStandardMaterial({ color: 0xc8102e }));
-      car.add(body);
-      const win = new THREE.Mesh(B(5.2, 0.8, 1.4), new THREE.MeshStandardMaterial({ color: 0x87ceeb, transparent: true, opacity: 0.6 }));
-      win.position.y = 0.3;
-      car.add(win);
-      group.add(car);
-      monoCars.push({ car, offset: k / 3 });
-    }
-  }
+  // (the COTA Express monorail that stood here, a row of boxes, was rebuilt as a real line to the support paddock:
+  //  cotamonorail.js, 9 Dec 2026)
 
   // finish static parts
   if (parts.length) {
@@ -177,18 +145,6 @@ export function buildMoreCota(root, ctx) {
 
   return {
     group,
-    update(dt) {
-      // Ferris wheel
-      // monorail cars along the track
-      const t = (performance.now() / 1000) % 40;
-      monoCars.forEach((mc, i) => {
-        const progress = (t / 40 + mc.offset) % 1;
-        const a = 280 + progress * 200;
-        const n = progress < 0.5 ? -300 : -308;
-        const [x, z] = A(a, n);
-        mc.car.position.set(x, trackY(a) + 7.2, z);
-        mc.car.rotation.y = YAW + (progress < 0.5 ? 0 : Math.PI);
-      });
-    }
+    update() {},
   };
 }
