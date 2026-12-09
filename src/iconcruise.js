@@ -509,6 +509,85 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     const g = S.spots.court.gate; toWorld(g.x, S.spots.court.y + 0.05, g.z); player.group.position.copy(_w);
     player._carRef = null;
   }
+  // the arcade: tickets are kept (localStorage), won at the machines, swapped for prizes at the counter. Results come
+  // from a seeded generator stepped once per play (no Math.random)
+  const ARCADE_KEY = 'tcnm_arcade_v1', ARCADE_COST = { skee: 2, claw: 2, race: 2, video: 1, hockey: 2 };
+  let arc = { tickets: 0, plays: 0, prizes: [] };
+  try { arc = { ...arc, ...(JSON.parse(localStorage.getItem(ARCADE_KEY) || 'null') || {}) }; } catch (e) { /* fresh */ }
+  const saveArc = () => { try { localStorage.setItem(ARCADE_KEY, JSON.stringify(arc)); } catch (e) { /* private mode */ } };
+  const arcRoll = () => { arc.plays++; return mulberry32(0xA2CADE ^ (arc.plays * 2654435761))(); };
+  const winTickets = (n, msg) => { arc.tickets += n; saveArc(); toast(`${msg} +${n} 🎟 (${arc.tickets} tickets)`, 3500); };
+  function payThen(name, price, fn) { const ap = applePay(); if (ap && ap.charge) ap.charge(name, price, fn, `${name} · Icon of the Seas arcade`); else fn(); }
+  function playArcade(g) {
+    if (g.kind === 'skee') { payThen('Skee-Ball', ARCADE_COST.skee, () => startSkee(g)); return; }
+    payThen(g.name, ARCADE_COST[g.kind], () => {
+      const r = arcRoll();
+      if (g.kind === 'claw') { if (r < 0.34) { arc.prizes.push('Claw machine plush'); winTickets(5, '🧸 The claw grabbed a plush! It\'s yours.'); } else winTickets(1, '🦾 So close! The plush slipped out of the claw.'); }
+      else if (g.kind === 'race') { const place = 1 + Math.floor(r * 4); winTickets([12, 8, 5, 3][place - 1], `🏎 Grand Prix racer: you finished P${place}!`); }
+      else if (g.kind === 'hockey') { const me = 7, them = Math.floor(r * 9); winTickets(them < me ? 8 : 3, them < me ? `🏒 Air hockey: you win ${me}–${them}!` : `🏒 Air hockey: so close, ${me - 1}–${me}!`); }
+      else { const score = Math.round(1000 + r * 9000); winTickets(1 + Math.floor(score / 2500), `👾 ${g.name}: ${score.toLocaleString()} points!`); }
+    });
+  }
+  // Skee-Ball: 5 balls with a meter; the middle rings score most
+  let skee = null, sball = null;
+  function skeeKey(e) { if (!skee) return; if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); skeeRoll(); } else if (e.code === 'Escape') { endSkee(true); } }
+  function startSkee(g) {
+    if (!sball) { sball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 8), new THREE.MeshLambertMaterial({ color: 0x8a5a2b })); sball.name = 'skee-ball'; ship.add(sball); }
+    skee = { g, ball: 0, score: 0, power: 0, dir: 1, roll: null };
+    sball.visible = true;
+    if (typeof window !== 'undefined') window.addEventListener('keydown', skeeKey, true);
+    ride = { kind: 'skee', t: 0, T: Infinity };
+    toast('🎳 Skee-Ball: 5 balls. Press E when the meter is in the green!', 3000);
+  }
+  function skeeRoll() {
+    if (!skee || skee.roll) return;
+    const p = skee.power, off = Math.abs(p - 0.7), pts = off < 0.05 ? 50 : off < 0.12 ? 30 : off < 0.22 ? 20 : 10;
+    skee.ball++; skee.roll = { t: 0, T: 1.3, pts, p };
+  }
+  function skeeTick(dt) {
+    const k = skee, g = k.g, y = S.spots.arcade.y;
+    if (k.roll) {
+      const r = k.roll; r.t += dt; const f = Math.min(1, r.t / r.T), len = 3.2 + r.p * 2.2;
+      sball.position.set(g.x, y + 0.85 + Math.max(0, f - 0.6) * 1.2, g.z + 0.6 + len * f);
+      if (r.t >= r.T + 0.4) {
+        k.score += r.pts; toast(`🎳 ${r.pts}!`, 900); k.roll = null;
+        if (k.ball >= 5) { const t = Math.max(1, Math.round(k.score / 20)); winTickets(t, `🎳 Skee-Ball: ${k.score} points!`); endSkee(false); return; }
+      }
+    } else {
+      k.power += k.dir * dt * 1.1;
+      if (k.power > 1) { k.power = 1; k.dir = -1; } if (k.power < 0) { k.power = 0; k.dir = 1; }
+      sball.position.set(g.x, y + 0.85, g.z + 0.5);
+    }
+    toWorld(g.x, y + 0.05, g.z - 0.2); player.group.position.copy(_w);
+    if (player.body) player.body.rotation.y = player.facing = ship.rotation.y;
+    const bar = Math.round(k.power * 20);
+    golfUi(`🎳 Ball ${Math.min(5, k.ball + 1)} of 5 · ${k.score} points<br><span style="font-family:monospace;letter-spacing:1px">${Array.from({ length: 20 }, (_, i) => `<span style="color:${i >= 13 && i < 15 ? '#3fd16b' : '#9fb3cc'}">${i < bar ? '█' : '░'}</span>`).join('')}</span><br><span style="color:#9fb3cc;font-size:12px">E / Space / tap to roll · Esc to stop</span>`);
+  }
+  function endSkee(quit) {
+    if (quit && skee) toast('🎳 Maybe next time!', 2000);
+    const g = skee && skee.g;
+    skee = null; ride = null;
+    if (sball) sball.visible = false;
+    if (golfEl) { golfEl.remove(); golfEl = null; }
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', skeeKey, true);
+    if (g) { toWorld(g.x, S.spots.arcade.y + 0.05, g.z - 1.2); player.group.position.copy(_w); }
+    player._carRef = null;
+  }
+  const PRIZES = [['⭐ Sticker', 10], ['🦆 Rubber duck', 25], ['🦜 Plush parrot', 50], ['🛳 Toy cruise ship', 100], ['🧸 Giant teddy bear', 200]];
+  let prizeEl = null;
+  function closePrizes() { if (prizeEl) { prizeEl.remove(); prizeEl = null; } }
+  function openPrizes() {
+    closePrizes();
+    if (typeof document === 'undefined') return;
+    prizeEl = document.createElement('div');
+    prizeEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10002;background:#1b1633;border:3px solid #ff3fa4;border-radius:16px;padding:14px 16px;color:#fff;font:600 15px sans-serif;min-width:320px;box-shadow:0 10px 40px #000a;';
+    prizeEl.innerHTML = `<div style="margin-bottom:8px;color:#ff9cc6;">🎟 Prize counter · you have ${arc.tickets} tickets</div>` + PRIZES.map(([n, t], i) => `<button type="button" data-i="${i}" ${arc.tickets < t ? 'disabled' : ''} style="display:block;width:100%;margin:5px 0;padding:10px;border-radius:10px;border:none;text-align:left;font:600 14px sans-serif;cursor:pointer;background:${arc.tickets < t ? '#3a3355' : '#7b2bd6'};color:${arc.tickets < t ? '#9a93b5' : '#fff'};">${n} · ${t} 🎟</button>`).join('') + (arc.prizes.length ? `<div style="margin-top:6px;color:#c9c2e6;font-size:12px;">Your prizes: ${arc.prizes.slice(-6).join(', ')}</div>` : '') + '<div style="margin-top:6px;color:#9fb3cc;font-size:12px;">Esc to leave</div>';
+    prizeEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.disabled) return; const [n, t] = PRIZES[+b.dataset.i]; closePrizes(); buyPrize(n, t); });
+    const esc = (e) => { if (e.code === 'Escape') { closePrizes(); window.removeEventListener('keydown', esc, true); } };
+    window.addEventListener('keydown', esc, true);
+    document.body.appendChild(prizeEl);
+  }
+  function buyPrize(n, t) { if (arc.tickets < t) return false; arc.tickets -= t; arc.prizes.push(n.replace(/^\S+\s/, '')); saveArc(); toast(`🎉 You got a ${n.replace(/^\S+\s/, '')}! (${arc.tickets} tickets left)`, 3500); return true; }
   // Sugar Beach: the candy store's menu
   const CANDY = [['🍭 Giant swirl lollipop', 5], ['🐻 Gummy bears', 4], ['🍫 Chocolate bar', 4], ['☁️ Cotton candy', 5], ['💎 Rock candy', 3], ['🍬 Pick-and-mix bag', 8], ['🍡 Saltwater taffy', 3]];
   let candyEl = null;
@@ -531,7 +610,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     if (!golfEl) {
       golfEl = document.createElement('div');
       golfEl.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:10002;background:#10203acc;border:2px solid #3f9b3a;border-radius:14px;padding:10px 16px;color:#fff;font:600 15px sans-serif;min-width:300px;text-align:center;';
-      golfEl.addEventListener('pointerdown', (e) => { e.preventDefault(); if (hoops) hoopsShoot(); else golfHit(); });
+      golfEl.addEventListener('pointerdown', (e) => { e.preventDefault(); if (hoops) hoopsShoot(); else if (skee) skeeRoll(); else golfHit(); });
       document.body.appendChild(golfEl);
     }
     golfEl.innerHTML = text;
@@ -605,6 +684,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     const pos = player.group.position;
     if (ride.kind === 'golf') { golfTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
     if (ride.kind === 'hoops') { hoopsTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
+    if (ride.kind === 'skee') { skeeTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
     if (ride.kind === 'slide') {
       const p = ride.sl.curve.getPointAt(Math.min(1, f * f * 0.4 + f * 0.6));
       toWorld(p.x, p.y + 0.4, p.z); pos.copy(_w);
@@ -651,7 +731,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
   }
 
   // ---- the lifts: a little menu of decks
-  const DECK_NAMES = { 4: 'Deck 4 · ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade, gangway', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer, Hideaway', 16: 'Deck 16 · Thrill Island, sports court' };
+  const DECK_NAMES = { 4: 'Deck 4 · ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade, gangway', 7: 'Deck 7 · Surfside, arcade', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer, Hideaway', 16: 'Deck 16 · Thrill Island, sports court' };
   let liftEl = null;
   function closeLift() { if (liftEl) { liftEl.remove(); liftEl = null; } }
   function openLift(bank, deckNow) {
@@ -721,6 +801,11 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
         if (s.name === 'Sugar Beach') { if ((d < 4 || inside) && Math.abs(l.y - DY(5)) < 1.5) take(inside ? 0.5 : d, '🍭 Press E — Sugar Beach candy store', openCandy); continue; }
         if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15));
       }
+      // the arcade
+      { const A = sp.arcade; if (A && Math.abs(l.y - A.y) < 1.5 && l.x > A.x0 && l.x < A.x1 && l.z > A.z0 && l.z < A.z1) {
+        for (const g of A.games) { const d = Math.hypot(l.x - g.x, l.z - g.z); if (d < 1.6) take(d, `🕹 Press E — ${g.name} (${ARCADE_COST[g.kind]} 🪙)`, () => playArcade(g)); }
+        const d = Math.hypot(l.x - A.prize.x, l.z - A.prize.z); if (d < 3) take(d, `🎟 Press E — prize counter (${arc.tickets} tickets)`, openPrizes);
+      } }
       // the top decks
       const near15 = (q, r) => { if (!q || Math.abs(l.y - q.y) > 1.5) return Infinity; const d = Math.hypot(l.x - q.x, l.z - q.z); return d < r ? d : Infinity; };
       { const d = near15(sp.limecoconut, 6.5); if (d < Infinity) take(d, '🥥 Press E — a smoothie at Lime & Coconut (8 🪙)', () => shopAt('Lime & Coconut smoothie', 8)); }
@@ -891,7 +976,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     ticket: tk, buy: (n) => buy(n), statusLine, timetable, closeLift,
     get aboard() { return aboardNow(); },
     get riding() { return !!ride; },
-    get ride() { return ride && { kind: ride.kind, t: ride.t, T: ride.T }; }, get golf() { return golf; }, golfHit: () => golfHit(), get hoops() { return hoops; }, hoopsShoot: () => hoopsShoot(), openCandy: () => openCandy(),   // (test hooks)
+    get ride() { return ride && { kind: ride.kind, t: ride.t, T: ride.T }; }, get golf() { return golf; }, golfHit: () => golfHit(), get hoops() { return hoops; }, hoopsShoot: () => hoopsShoot(), openCandy: () => openCandy(), get arcade() { return arc; }, get skee() { return skee; }, skeeRoll: () => skeeRoll(), buyPrize: (i) => buyPrize(...PRIZES[i]),   // (test hooks)
     goDeck: (bankId, d) => { const b = S.banks.find((q) => q.id === bankId); if (b) goDeck(b, d); },
     toWorld: (lx, ly, lz) => toWorld(lx, ly, lz, new THREE.Vector3()),
   };

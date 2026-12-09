@@ -3390,6 +3390,14 @@ rides playable, add Surfside family rides).
   triangles 97k → 107k.
 - **Not done / known**: the Hideaway slab is in the mid detail only (from very far the gap between the towers shows).
   Not played by hand.
+- **Arcade** (asked next: "Please add an arcade."): deck 7, room x 3.5..20.5, z -146..-128 (`spots.arcade`), door from
+  Surfside at x 10.75 with an ARCADE sign. Inside: 3 Skee-Ball lanes (meter game, 5 balls, green = 0.7), 2 claw
+  machines, 4 Grand Prix sit-in racers, 6 video cabinets, air hockey, a prize counter. Plays cost 1–2 coins (Apple Pay),
+  win tickets (localStorage `tcnm_arcade_v1`), swap at the counter for 5 prizes (10–200 tickets). Results from a
+  seeded generator stepped per play. Surfside's forward edge at deck 7 is now a wall (before, walking forward off it
+  except at the lift link found no floor). Hooks: `cruiseFx.arcade`, `skee`, `skeeRoll()`, `buyPrize(i)`. Tested:
+  walk in through the door, wall holds elsewhere, all 14 prompts, every game paid and paid out, Skee-Ball 5 balls,
+  a prize bought, lifts 20/20, overlap check unchanged. (Test note: wait about 1.5 s for each Apple Pay sheet.)
 
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 

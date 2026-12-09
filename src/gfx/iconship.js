@@ -1064,6 +1064,8 @@ export function buildIconShip(o = {}) {
         planterPalm(s * 22.4, -147.2);
         umbrella(s * 11.5, -153, s > 0 ? 0x0b8fb3 : 0xffd23b);
       }
+      sign('ARCADE', '#7b2bd6', 3.6, 0.8, 10.75, y7 + 2.35, -146.32, Math.PI);
+      box(midParts, 10.75 - 1.7, 10.75 + 1.7, y7, y7 + 2.1, -146.36, -146.31, 0x241c45);
       spots.hideaway = { x: 0, y: y15, z: -148, yaw: Math.PI, deck: 15, name: 'The Hideaway', pool: { x0: px0, x1: px1, z: (pz0 + pz1) / 2 } };
     }
   }
@@ -1341,6 +1343,21 @@ export function buildIconShip(o = {}) {
   }
   // aft: 7 onto Surfside, 16 onto Thrill Island, 15 a deck below it (the stern end of the tower-top walk)
   plan.floor(-2, 2, -146, -140.5, y7, { ceil: y7 + 2.7 });
+  // the arcade on deck 7, through a door from Surfside (starboard of the aft lifts); and the rest of Surfside's forward
+  // edge is a wall (deck 7 forward of it has no floor but the lift link and the arcade)
+  const ARC = { x0: 3.5, x1: 20.5, z0: -146, z1: -128, y: y7, door: 10.75 };
+  plan.room(ARC.x0, ARC.x1, ARC.z0, ARC.z1, y7, y7 + 2.7, [{ side: 's', at: ARC.door, w: 3.4 }], { tag: 'arcade' });
+  plan.wall(-24, -2, -146.3, -146, y7, y7 + 2.7); plan.wall(2, ARC.x0, -146.3, -146, y7, y7 + 2.7); plan.wall(ARC.x1, 24, -146.3, -146, y7, y7 + 2.7);
+  plan.wall(-2.3, -2, -146, -140.5, y7, y7 + 2.7); plan.wall(2, 2.3, -146, -140.5, y7, y7 + 2.7);
+  {
+    const games = [];
+    for (let i = 0; i < 3; i++) games.push({ kind: 'skee', x: 17 + i * 1.2, z: -142.6, name: 'Skee-Ball' });
+    for (const x of [5, 6.7]) games.push({ kind: 'claw', x, z: -143.4, name: 'Claw machine' });
+    for (let i = 0; i < 4; i++) games.push({ kind: 'race', x: 6 + i * 2.6, z: -130.4, name: 'Grand Prix racer' });
+    for (let i = 0; i < 3; i++) for (const sd of [-1, 1]) games.push({ kind: 'video', x: 8.4 + i * 1.6, z: -137.5 + sd * 1.2, name: ['Space Splash', 'Pirate Coins', 'Wave Runner'][i] });
+    games.push({ kind: 'hockey', x: 15.5, z: -132.2, name: 'Air hockey' });
+    spots.arcade = { ...ARC, games, prize: { x: 4.6, z: -136 }, deck: 7, name: 'Arcade' };
+  }
   plan.floor(-24, 24, -146, -86, y15, { ceil: y16 - 0.3, tag: 'windjammer' });                // the Windjammer under Thrill Island
   plan.wall(-24, -1.5, -86.3, -86, y15, y16 - 0.1); plan.wall(1.5, 24, -86.3, -86, y15, y16 - 0.1);   // its front, with a door in the middle
   plan.floor(-24, 24, -86, -80, y15, { tag: 'deck15walk' });                                    // a walkway across the park's aft end
@@ -1572,6 +1589,71 @@ export function buildIconShip(o = {}) {
       box(p, s > 0 ? 10.4 : -23.6, s > 0 ? 23.6 : -10.4, y5, y5 + 2.7, dz + 1.6, dz + 1.9, 0xe9e2d4);
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.7), new THREE.MeshBasicMaterial({ map: signTexture('Welcome aboard · Deck 5'), toneMapped: false }));
       sg.position.set(s * 17, y5 + 2.2, dz + 1.55); sg.rotation.y = Math.PI; near.add(sg);
+    }
+    // the arcade (deck 7, off Surfside): dark carpet with neon dots, glowing machines, Skee-Ball, claw machines,
+    // Grand Prix racers, air hockey and the prize counter
+    {
+      const A = spots.arcade, ya = A.y, GLOW = [0xff3fa4, 0x2fe0ff, 0xffe14a, 0x7cff6b, 0xb26bff, 0xff8a2f];
+      box(p, A.x0, A.x1, ya - 0.05, ya, A.z0, A.z1, 0x1b1633);
+      const dr = mulberry32(0xA2CADE);
+      for (let k = 0; k < 90; k++) p.push({ geo: B(0.18, 0.005, 0.18), color: GLOW[k % GLOW.length], x: A.x0 + 0.3 + dr() * (A.x1 - A.x0 - 0.6), y: ya + 0.003, z: A.z0 + 0.3 + dr() * (A.z1 - A.z0 - 0.6) });
+      box(ceil, A.x0, A.x1, ya + 2.7, ya + 2.75, A.z0, A.z1, 0x2a2340);
+      for (const [x0, x1, z0, z1] of [[A.x0, A.x1, A.z1 - 0.3, A.z1], [A.x0, A.x0 + 0.3, A.z0, A.z1], [A.x1 - 0.3, A.x1, A.z0, A.z1]]) box(p, x0, x1, ya, ya + 2.7, z0, z1, 0x241c45);
+      for (const [x0, x1] of [[A.x0, A.door - 1.7], [A.door + 1.7, A.x1]]) box(p, x0, x1, ya, ya + 2.7, A.z0, A.z0 + 0.3, 0x241c45);
+      for (let k = 0; k < 6; k++) box(p, A.x0 + 0.31, A.x0 + 0.33, ya + 2.2, ya + 2.3, A.z0 + 1 + k * 3, A.z0 + 2.6 + k * 3, GLOW[k % GLOW.length]);   // neon strips
+      for (let k = 0; k < 6; k++) box(p, A.x0 + 1 + k * 2.8, A.x0 + 2.6 + k * 2.8, ya + 2.2, ya + 2.3, A.z1 - 0.33, A.z1 - 0.31, GLOW[(k + 2) % GLOW.length]);
+      for (const g of A.games) {
+        const c = GLOW[Math.floor(dr() * GLOW.length)];
+        if (g.kind === 'skee') {           // a lane sloping up to the rings at the far end
+          p.push({ geo: B(0.9, 0.1, 4.6), color: 0xb07a3f, x: g.x, y: ya + 0.95, z: g.z + 2.9, rx: -0.12 });
+          box(p, g.x - 0.5, g.x + 0.5, ya, ya + 0.65, g.z + 0.6, g.z + 5.2, 0x3a2a6a);
+          box(p, g.x - 0.5, g.x + 0.5, ya, ya + 2.3, g.z + 5.2, g.z + 5.6, 0x3a2a6a);
+          for (let r = 0; r < 3; r++) p.push({ geo: CYL(0.42 - r * 0.12, 0.42 - r * 0.12, 0.05, 16), color: [0xffe14a, 0xff3fa4, 0x2fe0ff][r], x: g.x, y: ya + 1.45 + r * 0.02, z: g.z + 4.95 - r * 0.02, rx: Math.PI / 2 - 0.6 });
+          box(p, g.x - 0.45, g.x + 0.45, ya + 1.9, ya + 2.25, g.z + 5.15, g.z + 5.2, c);
+          pw(g.x - 0.5, g.x + 0.5, g.z + 0.6, g.z + 5.6, ya, ya + 1.2, { cam: false });
+        } else if (g.kind === 'claw') {    // a glass box of plush toys and a claw
+          box(p, g.x - 0.7, g.x + 0.7, ya, ya + 0.9, g.z - 0.7, g.z + 0.7, c);
+          p.push({ geo: B(1.3, 1.1, 1.3), color: 0xbfe3f2, x: g.x, y: ya + 1.45, z: g.z });
+          for (let k = 0; k < 6; k++) p.push({ geo: new THREE.SphereGeometry(0.17, 8, 6), color: GLOW[(k + 1) % GLOW.length], x: g.x - 0.4 + (k % 3) * 0.4, y: ya + 1.05, z: g.z - 0.25 + Math.floor(k / 3) * 0.45 });
+          box(p, g.x - 0.72, g.x + 0.72, ya + 2.0, ya + 2.25, g.z - 0.72, g.z + 0.72, c);
+          p.push({ geo: CYL(0.02, 0.02, 0.5, 4), color: 0xdddddd, x: g.x, y: ya + 1.75, z: g.z }, { geo: CYL(0.12, 0.05, 0.15, 6), color: 0xdddddd, x: g.x, y: ya + 1.45, z: g.z });
+          pw(g.x - 0.7, g.x + 0.7, g.z - 0.7, g.z + 0.7, ya, ya + 2.2, { cam: false });
+        } else if (g.kind === 'race') {    // a sit-in racer: seat, wheel, big screen showing a red race car
+          box(p, g.x - 0.75, g.x + 0.75, ya, ya + 1.9, g.z + 0.9, g.z + 1.5, 0x111122);
+          box(p, g.x - 0.65, g.x + 0.65, ya + 0.9, ya + 1.7, g.z + 0.88, g.z + 0.9, 0x2a7fd6);
+          box(p, g.x - 0.2, g.x + 0.2, ya + 1.05, ya + 1.2, g.z + 0.87, g.z + 0.88, 0xe23b4e);
+          box(p, g.x - 0.75, g.x + 0.75, ya + 1.9, ya + 2.2, g.z + 0.9, g.z + 1.5, c);
+          p.push({ geo: new THREE.TorusGeometry(0.17, 0.03, 6, 14), color: 0x222222, x: g.x, y: ya + 0.95, z: g.z + 0.5, rx: -0.5 });
+          box(p, g.x - 0.35, g.x + 0.35, ya, ya + 0.45, g.z - 0.6, g.z, 0xe23b4e); box(p, g.x - 0.35, g.x + 0.35, ya + 0.45, ya + 1.1, g.z - 0.75, g.z - 0.6, 0xe23b4e);
+          pw(g.x - 0.75, g.x + 0.75, g.z + 0.3, g.z + 1.5, ya, ya + 2.0, { cam: false });
+        } else if (g.kind === 'video') {   // an upright cabinet with a glowing screen, back to back down the middle
+          const f = g.z > -137.5 ? 1 : -1;  // which way it faces (the player stands on the open side)
+          const zc = g.z - f * 0.7;
+          box(p, g.x - 0.4, g.x + 0.4, ya, ya + 1.8, zc - 0.35, zc + 0.35, 0x221a3a);
+          box(p, g.x - 0.32, g.x + 0.32, ya + 1.0, ya + 1.5, zc + f * 0.351, zc + f * 0.36, c);
+          box(p, g.x - 0.4, g.x + 0.4, ya + 1.8, ya + 2.0, zc - 0.35, zc + 0.35, GLOW[(GLOW.indexOf(c) + 3) % GLOW.length]);
+          box(p, g.x - 0.36, g.x + 0.36, ya + 0.85, ya + 0.95, zc + f * 0.35, zc + f * 0.55, 0x111111);
+          pw(g.x - 0.4, g.x + 0.4, zc - 0.35, zc + 0.35, ya, ya + 1.9, { cam: false });
+        } else if (g.kind === 'hockey') {  // the air hockey table
+          box(p, g.x - 0.75, g.x + 0.75, ya, ya + 0.8, g.z - 1.25, g.z + 1.25, 0x2a7fd6);
+          box(p, g.x - 0.7, g.x + 0.7, ya + 0.8, ya + 0.82, g.z - 1.2, g.z + 1.2, 0xf4f5f2);
+          box(p, g.x - 0.7, g.x + 0.7, ya + 0.821, ya + 0.825, g.z - 0.02, g.z + 0.02, 0xe23b4e);
+          for (const e of [-1, 1]) p.push({ geo: CYL(0.1, 0.1, 0.08, 12), color: e > 0 ? 0xe23b4e : 0x2fe0ff, x: g.x, y: ya + 0.87, z: g.z + e * 0.8 });
+          p.push({ geo: CYL(0.05, 0.05, 0.02, 10), color: 0x111111, x: g.x + 0.2, y: ya + 0.835, z: g.z - 0.3 });
+          pw(g.x - 0.75, g.x + 0.75, g.z - 1.25, g.z + 1.25, ya, ya + 0.85, { cam: false });
+        }
+      }
+      // the prize counter on the port wall, shelves of prizes behind it
+      const pz = A.prize.z;
+      box(p, A.x0 + 1.6, A.x0 + 2.2, ya, ya + 1.0, pz - 2.5, pz + 2.5, 0xff3fa4);
+      box(p, A.x0 + 1.55, A.x0 + 2.25, ya + 1.0, ya + 1.06, pz - 2.55, pz + 2.55, 0xf4f5f2);
+      pw(A.x0 + 1.6, A.x0 + 2.2, pz - 2.5, pz + 2.5, ya, ya + 1.0, { cam: false });
+      for (let r = 0; r < 3; r++) {
+        box(p, A.x0 + 0.3, A.x0 + 0.7, ya + 0.6 + r * 0.6, ya + 0.64 + r * 0.6, pz - 2.4, pz + 2.4, 0xdddddd);
+        for (let k = 0; k < 8; k++) p.push({ geo: new THREE.SphereGeometry(0.15 + (k % 3) * 0.03, 8, 6), color: GLOW[(k + r) % GLOW.length], x: A.x0 + 0.5, y: ya + 0.82 + r * 0.6, z: pz - 2.1 + k * 0.6 });
+      }
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.6), new THREE.MeshBasicMaterial({ map: signTexture('Prize counter', '#ff3fa4'), toneMapped: false }));
+      sg.position.set(A.x0 + 0.34, ya + 2.35, pz); sg.rotation.y = Math.PI / 2; near.add(sg);
     }
     // the Windjammer under Thrill Island: buffet counters and tables
     for (let z = -140; z <= -92; z += 6) for (let x = -18; x <= 18; x += 6) {
