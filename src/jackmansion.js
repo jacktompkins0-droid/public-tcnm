@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { buildTubeTunnel } from './gfx/tubetunnel.js';
 import { mergeParts, PART_MAT } from './util.js';
+import { helmetGeometry } from './gfx/helmet.js';
 import { heightAt, addWalkable, addBlocker, addTerrainHole } from './world.js';
 import { DS_POINTS, AIRPORTS } from './route.js';
 import { buildCharger } from './charger.js';
@@ -42,45 +43,23 @@ function textTex(w, h, draw) {
 // red shell, a white stripe over the top between two light blue lines, a white band round the base, a dark visor,
 // Jack's number 16 on the sides. No real design, name or logo.
 const HELMET_MAT = new THREE.MeshPhongMaterial({ vertexColors: true, specular: 0xffffff, shininess: 80 });
-const VISOR_MAT = new THREE.MeshPhongMaterial({ color: 0x0c0e12, specular: 0xbfd8ff, shininess: 140 });
+export const HELMET_TILT = -0.12, HELMET_DROP = 0.645;   // the tilt, and how far below its centre the statue's rim reaches (times r)
 export function buildHelmet(r = 1) {
   const g = new THREE.Group();
-  const shell = new THREE.SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.8).toNonIndexed();
-  const pa = shell.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
-  for (let i = 0, n = 3; i < pa.count; i += n) {                // one flat colour per little four-sided panel: colours meet on clean lines
-    n = i < 64 * 3 ? 3 : 6;                                     // (the top row is single triangles, the rest are pairs)
-    let x = 0, y = 0, z = 0; for (let k = 0; k < n; k++) { x += pa.getX(i + k) / n; y += pa.getY(i + k) / n; z += pa.getZ(i + k) / n; }
-    const ax = Math.abs(x);
-    let hex = 0xd3101c;
-    if (y < -0.62) hex = 0xf6f6f2;                              // the white base band
-    else if (y < -0.56) hex = 0x7fd0f5;
-    else if (ax < 0.17) hex = 0xf6f6f2;                         // the stripe over the top
-    else if (ax < 0.235) hex = 0x7fd0f5;                       // light blue either side of it
-    else if (y > -0.5 && y < -0.2 && z < 0.3) hex = Math.floor((Math.atan2(z, x) + Math.PI) * 9) % 2 ? 0xf6f6f2 : 0xd3101c;   // red and white blocks round the back
-    else if (y > 0.34 && y < 0.42 && ax > 0.235) hex = 0x7fd0f5; // a thin light blue ring high on each side
-    c.setHex(hex);
-    for (let k = 0; k < n; k++) { col[(i + k) * 3] = c.r; col[(i + k) * 3 + 1] = c.g; col[(i + k) * 3 + 2] = c.b; }
-  }
-  shell.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const sm = new THREE.Mesh(shell, HELMET_MAT); sm.scale.set(0.92, 0.98, 1.1); sm.castShadow = true; g.add(sm);
-  // the visor: a dark band across the front
-  const visor = new THREE.SphereGeometry(1.012, 40, 12, Math.PI * 0.5 - 1.25, 2.5, Math.PI * 0.43, Math.PI * 0.19);
-  const vm = new THREE.Mesh(visor, VISOR_MAT); vm.scale.set(0.92, 0.98, 1.1); vm.rotation.y = -Math.PI / 2 + Math.PI / 2; g.add(vm);
-  // the chin bar's vents, the visor pivots, a small fin at the back
-  const bits = [];
-  for (const s of [-1, 1]) {
-    bits.push({ geo: CYL(0.09, 0.09, 0.06, 16), color: 0xf6f6f2, x: s * 0.9, y: 0.02, z: 0.28, rz: Math.PI / 2 });
-    bits.push({ geo: BX(0.16, 0.05, 0.03), color: 0x16181c, x: s * 0.2, y: -0.47, z: 1.03 });
-  }
-  bits.push({ geo: BX(0.5, 0.05, 0.36), color: 0x7fd0f5, y: 0.42, z: -0.98, rx: -0.5 });
-  bits.push({ geo: BX(0.06, 0.2, 0.3), color: 0xd3101c, y: 0.33, z: -0.98, rx: -0.5 });
-  const bm = new THREE.Mesh(mergeParts(bits), PART_MAT); g.add(bm);
+  // the shared smooth helmet (gfx/helmet.js): the spoiler grows out of the back of the shell, and the stripes run over the
+  // top and down over it, so there is no step between the dome and the back. Red shell, a white stripe between two light
+  // blue lines, a white band round the bottom edge, a white brow over the dark visor, white visor pivots.
+  const W = 0xf6f6f2, LB = 0x7fd0f5;
+  // (tipped back a touch so it rests on its chin and the back of its rim at once, the way a helmet sits on a shelf)
+  const t = new THREE.Group(); t.rotation.x = HELMET_TILT; t.scale.setScalar(1.06); g.add(t);
+  const sm = new THREE.Mesh(helmetGeometry({ color: 0xd3101c, stripes: [LB, W, W, LB], stripeW: 0.09, band: W, brow: W, pivot: W, detail: 'hi', visor: 0x0c0e12 }), HELMET_MAT);
+  sm.castShadow = true; t.add(sm);
   // Jack's number in a white disc on each side
   if (!buildHelmet.numMat) buildHelmet.numMat = new THREE.MeshBasicMaterial({ map: textTex(256, 256, (q, w) => {
     q.fillStyle = '#7fd0f5'; q.fillRect(0, 0, w, w); q.fillStyle = '#f6f6f2'; q.beginPath(); q.arc(w / 2, w / 2, w * 0.44, 0, 7); q.fill();
     q.fillStyle = '#d3101c'; q.font = 'bold 150px Arial'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('16', w / 2, w / 2 + 8);
   }) });
-  for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.27, 32), buildHelmet.numMat); d.position.set(s * 0.915, 0.06, -0.3); d.rotation.y = s * Math.PI / 2; g.add(d); }
+  for (const s of [-1, 1]) { const d = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), buildHelmet.numMat); d.position.set(s * 0.8, -0.12, -0.42); d.rotation.y = s * (Math.PI / 2 + 0.4); t.add(d); }   // (behind the visor pivot, turned to lie on the curve)
   g.scale.setScalar(r);
   return g;
 }
@@ -522,7 +501,7 @@ export function buildJackMansion(scene, rail) {
   for (let i = 0; i < 28; i++) for (const zz of [ZF - 2.5, ZB + 2.5]) B(HX - 27 + i * 2 + 1, RYF + 0.28, zz, 2, 0.46, 0.06, i % 2 ? RED : WHITE);   // red and white blocks along the roof edge
   { const z0 = topZ - 0.4, z1 = ZF - 1.2; B(topX, GY + 0.014, (z0 + z1) / 2, 1.6, 0.02, z1 - z0, WHITE); for (const sx of [-0.95, 0.95]) B(topX + sx, GY + 0.016, (z0 + z1) / 2, 0.15, 0.02, z1 - z0, LBLUE); }
   // a helmet on a stand in the hall
-  { const h = buildHelmet(0.55); h.position.set(HX - 4.2, FY + 1.75, HZ - 3); h.rotation.y = Math.PI * 0.8; root.add(h);
+  { const h = buildHelmet(0.55); h.position.set(HX - 4.2, FY + 1.245 + 0.55 * HELMET_DROP, HZ - 3); h.rotation.y = Math.PI * 0.8; root.add(h);
     B(HX - 4.2, FY + 0.6, HZ - 3, 0.9, 1.2, 0.9, WHITE); B(HX - 4.2, FY + 1.22, HZ - 3, 1.0, 0.05, 1.0, RED); addBlocker(HX - 4.2, HZ - 3, 0, 0.5, 0.5, FY + 2.3); }
 
   // ============================== the collection room (west of the pool terrace) ==============================
@@ -614,7 +593,7 @@ export function buildJackMansion(scene, rail) {
     parts.push({ geo: CYL(2.3, 2.3, 0.12, 32), color: LBLUE, x, y: y + 2.76, z });
     for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; parts.push({ geo: CYL(0.16, 0.2, 0.5, 10), color: DARK, x: x + Math.cos(a) * 4.9, y: y + 0.75, z: z + Math.sin(a) * 4.9 }); glow.push({ geo: BX(0.22, 0.1, 0.22), color: 0xfff0c0, x: x + Math.cos(a) * 4.9, y: y + 1.03, z: z + Math.sin(a) * 4.9 }); }
     const pm = new THREE.Mesh(mergeParts(parts), PART_MAT); pm.castShadow = true; pm.receiveShadow = true; grp.add(pm);
-    const h = buildHelmet(3.4); h.position.set(x, y + 2.82 + 3.4 * 0.79, z);
+    const h = buildHelmet(3.4); h.position.set(x, y + 2.82 + 3.4 * HELMET_DROP, z);
     h.rotation.y = Math.atan2(ap.x + 72 * c - x, ap.z - 72 * sn - z);           // looks at the gate
     grp.add(h);
     addBlocker(x, z, 0, 3.4, 3.4, y + 9); addWalkable(x, z, 0, 3.9, 3.9, y + 0.6); addWalkable(x, z, Math.PI / 4, 3.9, 3.9, y + 0.6);

@@ -23,6 +23,7 @@
 // Everything is placed in cotalayout.js's measure (a along the straight, n across it), so it moves with the circuit.
 // The paddock: a -492..86, n 42..196 (the garages' back wall and the pit lane fence close the track side).
 import * as THREE from 'three';
+import { helmetParts } from './gfx/helmet.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addWalkable, addInterior } from './world.js';
 import { at as A, trackY, yawAlong, STRAIGHT } from './cotalayout.js';
@@ -718,9 +719,8 @@ export function buildCotaPaddock(root, o) {
     TEAMS.forEach((t, ti) => t.drivers.forEach(([name, code, num], k) => {
       const i = ti * 2 + k, row = i < 11 ? 0 : 1, col = i % 11, a = a0 + 3 + col * ((a1 - a0 - 6) / 10), y = row ? 0.9 : 2.2;
       P(B(0.8, 0.06, 1.0), 0x2b2d31, a, nW - 0.65, y - 0.03);
-      helmets.push({ geo: new THREE.SphereGeometry(0.32, 22, 16), color: k ? t.c[1] === 0xf4f4f4 ? t.c[0] : t.c[1] : t.helmet, a, y: y + 0.33, sz: 1.12 });
-      helmets.push({ geo: B(0.5, 0.13, 0.16), color: 0x10161c, a, y: y + 0.36, dn: -0.27 });
-      helmets.push({ geo: B(0.66, 0.05, 0.56), color: t.c[0], a, y: y + 0.5, dn: 0 });
+      // the shared smooth helmet (gfx/helmet.js), the team's colour as a stripe over the top; facing out of the wall
+      for (const p of helmetParts({ r: 0.34, color: k ? t.c[1] === 0xf4f4f4 ? t.c[0] : t.c[1] : t.helmet, stripes: [t.c[0]], stripeW: 0.22, brow: t.c[0], detail: 'lo' })) helmets.push({ geo: p.geo, color: p.color, a, y: y + 0.25 });
       signAt(`${code} ${num}`, '#17181b', '#ffffff', 1.1, 0.24, a, nW - 0.27, y - 0.25, FACE_MN, { lit: true, px: 256 });
     }));
     for (const h of helmets) P(h.geo, h.color, h.a, nW - 0.75 + (h.dn || 0), h.y, -Math.PI / 2, h.sz ? { sz: h.sz } : {});

@@ -379,4 +379,36 @@ if (m === 'icon') {
   let last = performance.now();
   renderer.setAnimationLoop(() => { const n = performance.now(); S.update((n - last) / 1000); last = n; renderer.render(scene, cam); });
 }
+if (m === 'helmet' && Q.get('solo')) {
+  // the shared helmet alone (src/gfx/helmet.js), from the front, the side, three quarters behind and behind
+  const { helmetMesh } = await import('../src/gfx/helmet.js');
+  const o = { color: 0xd4141e, stripes: [0xf2f2f2], stripeW: 0.16, brow: 0xf2f2f2, band: Q.get('band') ? 0xf2f2f2 : null, detail: Q.get('d') || 'hi' };
+  [0, Math.PI / 2, Math.PI * 0.8, Math.PI].forEach((yaw, i) => { const h = helmetMesh(o); h.position.set((i - 1.5) * 2.4, 1.2, 0); h.rotation.y = yaw; h.castShadow = true; scene.add(h); });
+  cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 200); cam.position.set(0, 1.6 + Number(Q.get('up') || 0), 15); cam.lookAt(0, 1.2, 0);
+  if (Q.get('one')) { const k = Number(Q.get('one')); scene.children.filter((o) => o.isMesh && o !== ground).forEach((o, i) => { o.visible = i === k; o.position.x = 0; }); cam.position.set(0, 1.6 + Number(Q.get('up') || 0), 4.5); cam.lookAt(0, 1.2, 0); }
+  renderer.render(scene, cam);
+} else if (m === 'helmet') {
+  // every kind of helmet the game makes, side by side: a person in the racing helmet, the shop's replica helmet, a driver's
+  // helmet on its stand, Jack's helmet statue (scaled down), the F1 car's driver. v=q|side|rear|front|top
+  const { makeOf } = await import('../src/shop.js');
+  const { buildHelmet } = await import('../src/jackmansion.js');
+  const { buildF1Car } = await import('../src/gfx/f1car.js');
+  const row = [];
+  const put = (o, x, y = 0, s = 1) => { o.position.set(x, y, 0); o.scale.multiplyScalar(s); o.traverse((q) => { if (q.isMesh) q.castShadow = true; }); scene.add(o); row.push(o); };
+  { const rig = makeRig(); dressRig(rig, { shoes: 0x2b2b30, shirt: 0xd4141e, pants: 0xd4141e, skin: 0xf0c49a, hatStyle: 'racing', hatColor: 0xd4141e }); put(rig.root, -2.0, -1.15); }
+  { const rig = makeRig(); dressRig(rig, { shoes: 0x2b2b30, shirt: 0x1e2a5a, pants: 0x1e2a5a, skin: 0xa9744f, hatStyle: 'racing', hatColor: 0x1e2a5a }); rig.root.rotation.y = Math.PI * 0.75; put(rig.root, -0.95, -1.15); }
+  put(makeOf({ look: 'helmet', c: 0xdc0000, a: 0xfff200 })(), 0, 0.55, 3);
+  put(makeOf({ look: 'drhelmet', c: 0xf2f2f2, a: 0xd4141e, o: { k: 1, stripes: [0x7fd0f5, 0xd4141e, 0x7fd0f5], band: 0xd4141e } })(), 0.8, 0.55, 3);
+  { const h = buildHelmet(0.3); put(h, 1.6, 1.2); }
+  { const car = buildF1Car({ base: 0xdc0000, accent: 0xfff200, style: 0, helmet: 0xf5d000, number: 16, wheels: 'fixed' }); car.position.set(0, 0, -3.5); car.rotation.y = Math.PI / 2; scene.add(car); }
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(5, 0.55, 0.8), new THREE.MeshStandardMaterial({ color: 0x3a3d44 })); stand.position.set(0.8, 0.275, 0); scene.add(stand);
+  let tris = 0; for (const o of row) o.traverse((q) => { if (q.isMesh) { const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris) };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 0.05, 200);
+  const at = (x, y, z, lx, ly, lz) => { cam.position.set(x, y, z); cam.lookAt(lx, ly, lz); };
+  ({ q: () => at(2.2, 2.3, 4.6, 0, 1.15, 0), side: () => at(6, 1.3, 0.01, 0, 1.2, 0), rear: () => at(-2.6, 2.1, -4.4, 0, 1.2, 0), front: () => at(0, 1.4, 6, 0, 1.2, 0),
+     top: () => at(0, 7, 0.5, 0, 1, 0), car: () => at(2.2, 2.0, -1.2, 0, 0.8, -3.5), close: () => at(Number(Q.get('cx') || 0) + 1.1, 1.75, 1.1, Number(Q.get('cx') || 0), 1.6, 0) }[v] || (() => {}))();
+  renderer.render(scene, cam);
+}
 window.__labReady = true;

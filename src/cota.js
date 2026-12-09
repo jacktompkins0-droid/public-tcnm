@@ -24,6 +24,7 @@ import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildMoreCota } from './cota-more.js';
 import { buildCotaCooldowns } from './cota-cooldowns.js';
+import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
@@ -388,6 +389,8 @@ export function buildCota(scene) {
   const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
   const more = buildMoreCota(group, { amenities, labels, footprints });
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
+  // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
+  const sponsor = buildSponsorZones(group, { amenities, labels, extras });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -399,6 +402,11 @@ export function buildCota(scene) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
   const NUMS = DRIVERS.map((d) => d[2]);
   const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far", and never culled when the car is off the racing line in the pit lane)
+  // the Racing Bulls in the gold Visa livery: they race in it every 10th race weekend (cota-sponsor-zones.js)
+  const goldBodies = new Map();
+  TEAMS.forEach((tm, t) => { if (tm.name !== 'Racing Bulls') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
+    const g = addVisaGoldDecals(buildF1Car({ model: 'vcarbgold', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null })); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
+    g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); goldBodies.set(i, g); }); });
   // the show car in the fan zone: the red one
   const FER = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;
@@ -608,7 +616,7 @@ export function buildCota(scene) {
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],
-    get weekend() { return weekend; }, headline,
+    get weekend() { return weekend; }, headline, sponsor,
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
@@ -621,11 +629,15 @@ export function buildCota(scene) {
       if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
       support.update(dt, cam || support.center, weekend);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
+      const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
+      if (sponsor) sponsor.setWeekend(wkNo);
       race.cars.forEach((c, k) => {
-        const b = bodies[k], vis = !c.gone;
+        const gb = goldBodies.get(k), b = gb && goldNow ? gb : bodies[k], vis = !c.gone;
+        if (gb) (b === gb ? bodies[k] : gb).visible = false;
         b.visible = vis;
         if (!vis) { _m.makeScale(0, 0, 0); for (let w = 0; w < 4; w++) { wheelMesh.setMatrixAt(k * 4 + w, _m); stripeMesh.setMatrixAt(k * 4 + w, _m); } return; }
         b.position.set(c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z); b.rotation.set(0, c.yaw, c.out ? 0.06 : 0); b.updateMatrix();
+        if (gb) { const o = b === gb ? bodies[k] : gb; o.position.copy(b.position); o.rotation.copy(b.rotation); o.updateMatrix(); }   // (a camera following bodies[k] keeps up on a gold weekend)
         placeWheels(k, c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z, c.yaw, c.wheel, c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
         if (near && c.smoke > 0 && Math.random() < dt * (c.out ? 8 : 18)) puff(c.x + (Math.random() - 0.5) * 2, c.y, c.z + (Math.random() - 0.5) * 2, c.out);
       });
@@ -635,6 +647,7 @@ export function buildCota(scene) {
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       park.update(dt, near);
       if (more && more.update) more.update(dt);
+      if (sponsor) sponsor.update(dt);
       if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
       updateCrew(dt);
       // the people in the paddock; after a race the top three stand on the podium

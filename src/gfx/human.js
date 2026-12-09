@@ -11,6 +11,7 @@
 // Layout (y up, facing +z), feet on y = 0, about 2.75 tall:
 //   hips 1.385 · waist 1.445 · shoulders 2.105 · neck 2.205 · crown ≈ 2.76
 import * as THREE from 'three';
+import { helmetParts } from './helmet.js';
 import { mergeParts } from '../util.js';
 
 // cloth / skin: soft and matte — no automatic "dark = metal" rule here
@@ -181,13 +182,9 @@ const HATS = {
     { geo: sph(0.33), color: 0x1c2a3c, y: HY + 0.01, z: 0.14, sy: 0.72 },                            // dark visor
     { geo: new THREE.TorusGeometry(0.3, 0.06, 10, 26), color: 0xc9cdd4, y: HY - 0.36, rx: Math.PI / 2 }, // neck ring
   ],
-  racing: (c) => [                                                                                   // a full-face race helmet
-    { geo: sph(0.37), color: c, y: HY + 0.02, sz: 1.08, sy: 1.02 },                                  // shell
-    { geo: sph(0.3), color: 0x10141a, y: HY + 0.03, z: 0.13, sy: 0.42, sx: 1.04 },                   // dark visor
-    { geo: box(0.07, 0.03, 0.66), color: 0xf2f2f2, y: HY + 0.385 },                                  // stripe over the top
-    { geo: box(0.5, 0.05, 0.1), color: 0xf2f2f2, y: HY + 0.2, z: 0.3 },                              // band above the visor
-    { geo: box(0.3, 0.1, 0.08), color: 0x1b1d21, y: HY - 0.22, z: 0.36 },                            // chin vent
-  ],
+  // a full-face race helmet (gfx/helmet.js: one smooth shell with the spoiler grown out of the back, the stripe and the
+  // brow painted on its surface)
+  racing: (c) => helmetParts({ r: 0.43, y: HY + 0.04, color: c, stripes: [0xf2f2f2], stripeW: 0.16, brow: 0xf2f2f2, detail: 'mid' }),
   tophat: (c) => [
     { geo: disc(0.42, 0.035), color: c, y: HY + 0.19 },
     { geo: cyl(0.27, 0.255, 0.56), color: c, y: HY + 0.48 },

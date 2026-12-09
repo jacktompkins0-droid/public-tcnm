@@ -3360,3 +3360,33 @@ sizes, drivable Ferrari, music, train cap, Bonneville spawn, overtakes and pit c
 - **Not done / known**: not played by hand. The LEGO badge, KitKat, sticker and postcard prompts only show a message.
   The F1 Sim Centre duplicate was not rebuilt. Grass may poke through the support village paving until the ground
   cover mask redraws (it did in a headless shot taken straight after a teleport). G teleports: "COTA Turn 15 Fan Village" and "COTA Le Mans Fan Village".
+### Helmets: one smooth shared helmet everywhere (9 Dec 2026)
+
+Asked 8 Dec (Michael): make the in-game helmets more realistic; there was no smooth transition between the ball of the
+helmet and the line on the back. The cause: every helmet was a sphere with boxes stuck on it (the worn helmet's white
+stripe was a flat box floating over the crown and sticking out at the back; the shop replica had a flat plate and a fin
+on top; Jack's statue had a box fin at the back).
+
+- **New shared builder** `src/gfx/helmet.js`: `helmetParts(o)` (pieces to merge) and `helmetGeometry(o)` / `helmetMesh(o)`
+  (one vertex-coloured geometry). The shell is one smooth surface: an egg (0.86 wide, 0.9 tall, 1.0 long, times r) with
+  the rear spoiler, chin bar, neck roll and a slightly flatter visor face added as smooth bumps, and the lower half tucked
+  in towards the neck. The shell is gridded round the vertical (pole at the crown, no seam at the ears); the paint
+  (stripes over the top, visor, brow, bottom band, visor pivots, chin vent) is gridded round the ear-to-ear axis, so
+  stripes are straight lines of x and the visor edges are planes through the pivots. Paint sits a hair off the shell (more
+  on coarser detail levels so the facets do not poke through). A rubber trim rolls in under the rim. Detail levels
+  `xlo` (F1 car driver), `lo` (shop items, display walls), `mid` (worn helmet, big replicas), `hi` (statue).
+- **Swapped over**: worn `racing` hat (`gfx/human.js`), shop `helmet` and `drhelmet` looks (`shop.js`), the F1 car's
+  driver (`gfx/f1car.js`), the COTA paddock helmet wall (`cotapaddock.js`), the Four Seasons shelf helmets
+  (`fourseasons.js`), Jack's helmet statue and its two small copies (`jackmansion.js` `buildHelmet`, now tipped back
+  `HELMET_TILT` so it rests on chin and rim; `HELMET_DROP` places it on its plinth; also used by `collectionmansion.js`).
+  Not changed: the astronaut helmet, LEGO figures, the old `player.js` box hats (not used by the rig), brick karts.
+- **Look at it**: `dev/lab.html?m=helmet&v=q|rear|side|front|car` (every kind side by side) and
+  `dev/lab.html?m=helmet&solo=1` (the bare helmet from four sides; `one=<0..3>` for one close up, `band=1`, `d=lo|mid|hi`).
+- **Triangles**: worn helmet about 2,900 (was about 600), shop/wall helmets about 1,400, F1 driver about 600, statue
+  about 7,700. Only the player and the trading-card rigs wear the racing helmet, so the cost is small.
+- **Tested**: lab pictures from all sides; `node dev/bugbot.mjs --quick` (code scans and every node test pass); the game
+  loaded headless with `dev/peek.mjs`, no page errors, the player in the racing helmet at Jack's Mansion and the statue at
+  Jack's airfield pictured. Before/after pictures in `docs/img/helmets/`.
+- **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
+  builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
+  overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
