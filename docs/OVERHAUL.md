@@ -3415,3 +3415,47 @@ seats at the front of the aeroplane.
   (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
   cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
 - **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+### Ferrari Cool-Down Room and Prancing Horse statue at the Turn 15 Fan Village (9 Dec 2026)
+
+Asked 9 Dec (Michael): at the Turn 15 fan zone a Ferrari horse statue and a special Ferrari cool-down room: Schumacher's
+helmet on show, a mini helmet to buy, a photo with the F2004, a free Ferrari shield shirt, a meet and greet with Fred
+Vasseur, and a Ferrari UniCredit card that gives 10% off any Ferrari purchase. The pass comes with the dinner reservation
+at the Austin Ferrari Lounge, or costs 30.
+
+- **Where** (`src/cota-ferrari-cooldown.js`, built from `cota.js` as `cotaFx.ferrariRoom`): the village's west end, past the
+  COTA merch pop-up, in the village's own frame (x out from the Turn 15 apex, the row's fronts at x 0; z along the row).
+  Taken: z -106..-138, x -40..16 (TURN15 k 78..134, j -106..-138). `TURN15.j0` in `cotalayout.js` went from -112 to -142
+  so the ground there is level. The Turn 15 Fan Fest is at the other end (z 104..214); the monorail beam is 35 m behind.
+  On the G teleport list as "🐎 COTA Ferrari Cool-Down Room".
+- **Statue**: a black prancing horse 4.6 m tall, rearing, on a yellow plinth with the shield on each face, facing the
+  track, two Ferrari flags. The horse is a new shared shape, `rearingHorseGeometry()` in `src/gfx/wildlifekit.js` (the
+  horse builder's body tipped up about the hind hips, hind legs to the ground, forelegs folded; quadruped pose 3). Also
+  fixed there: the standing horse's mane started behind the head and stuck up past the ears like a stick.
+- **Shield**: `drawShield()` draws a yellow shield, the green-white-red band, a black rearing horse (a hand-drawn outline,
+  not traced) and S F. Used on the plinth, flags, fascia, walls and the free shirt.
+- **The room** (26 x 16 m, 5 m high, `shell` from `cotafans.js`, Ferrari red with a yellow fascia): sliding glass doors
+  with a host at a check-in podium; inside the welcome desk (free **Ferrari Shield Shirt**, wearable, and the
+  **Ferrari UniCredit Card**), Michael Schumacher's 2004 helmet in a glass case (shared helmet builder, detail hi; the
+  design is kept simple: red, white crown, blue band), the cool-down lounge (sofas, cold towels and iced water, misting
+  fans), the life-size **F2004** (`buildF1Car({ model: 'f2004' })`) behind a rope with the photo spot (free photo),
+  **Fred Vasseur** in front of a Scuderia wall (meet and greet: a few lines and a free signed photo), and the
+  **Ferrari Cool-Down Shop** (`buildStore`, shared cart and Apple Pay): Mini Schumacher 2004 Helmet 30, Mini Scuderia
+  Ferrari Helmet 25, Ferrari F2004 1:14 45, Scuderia Ferrari Cap 15, Prancing Horse Keyring 8.
+- **Entry**: BONO or the All-Lounge Pass (`allLoungeAccess`, the standing lounge rule), a Ferrari Lounge Austin dinner
+  reservation for this race weekend (`localStorage tcnm_ferrari_resv`, written by `ferrarilounge.js`, PR 105), or a
+  30-coin pass for this race weekend through `applePay.charge` (`tcnm_t15_ferrari_pass` = weekendNo). The doors open
+  for 6 s at the podium; inside, E at the door opens them to leave.
+- **Ferrari UniCredit Card** (`src/ferraricard.js`): a wallet card (`card: true`, so Apple Pay's Wallet lists it) and a
+  localStorage flag. `isFerrariThing(item)` (Ferrari / Scuderia / Maranello / Prancing Horse in the name, note or store
+  id); the shared cart's `price()` in `shop.js` takes 10% off those (the toast says so), and the Grand Prix Collection
+  (`f1showroom.js`) takes 10% off the life-size Ferraris. Once PR 105 is in, its boutique till goes through the same
+  cart, so it is covered; its app shop, dinner and reservation charges should ask `ferrariPrice()` too.
+- **Tested**: headless game (`dev/peek.mjs`): no page errors; pictures of the statue, front, car, helmet, Vasseur and the
+  lounge (`docs/img/ferrari-cooldown/`). With a stub context: no pass → the 30-coin charge, then access 'pass', doors
+  open and shut again after 6 s; a reservation for this weekend opens it, last weekend's does not; BONO opens it with no
+  charge; every gift given once (a second press says you have it); with the card, Ferrari Team Shirt 25 → 23, Ferrari
+  Replica Helmet 60 → 54, McLaren Team Shirt stays 25. `resolveBlockers`: the shut doorway pushes you out (0.15 → 0.85 m),
+  open it lets you stand there; back and side walls hold. `node dev/overlap-check.mjs`: 1 overlap, the old one in
+  `cota-sponsor-zones.js` from main, nothing new.
+- **Not done / known**: not played by hand. Fred Vasseur is the game's ordinary person rig in team red with grey hair,
+  not a likeness. The Ferrari Lounge's own app prices (PR 105, not merged) do not yet ask for the card's discount.

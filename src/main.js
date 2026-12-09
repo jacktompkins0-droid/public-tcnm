@@ -9677,6 +9677,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     // used to sit past the world edge and were impossible to find)
     { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
     { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
+    { name: '🐎 COTA Ferrari Cool-Down Room', state: 'Turn 15 Fan Village · the Prancing Horse' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
     { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -9992,6 +9993,12 @@ const teleportPick = (name) => {
     warmTerrain(7608, 4124);
     player.spawn(7608, 4124);
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
+    return;
+  }
+  if (name === '🐎 COTA Ferrari Cool-Down Room' && cotaFx.ferrariRoom) {
+    const sp = cotaFx.ferrariRoom.spot;
+    hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
+    toast('🐎 The Prancing Horse and the Ferrari Cool-Down Room. Entry: your Ferrari Lounge dinner reservation, or 30 coins at the door.', 8000);
     return;
   }
   if (name === '💳 COTA Amex Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
