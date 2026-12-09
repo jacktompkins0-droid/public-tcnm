@@ -4302,3 +4302,30 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
 - **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
+
+## Supply chain: the trucks' home is Houston; a guide for new stores (9 Dec 2026)
+
+Asked by Michael: "make it easy for any new threads to know how to get a new store on the supply chain" and "have the
+home for unused trucks to be Houston".
+
+- **Houston Truck Depot** (`TRUCK_DEPOT` in `src/cargodock.js`, paved and marked in `src/supplyworks.js`, levelled by
+  `FIELD_LEVELS` 'truckdepot'): x 3033..3085.5, z 1266..1305.6, south of Works Street. Ten drive-through bays, a way in
+  down the east side, lamps and its name. The ten supply chain 18-wheelers now stand here between runs (they used to
+  stand at the Galveston dock). A run is now: out of the bay onto Works Street, down the Port Freeway, in at the dock
+  gate, through a dock bay to the crane, back up the freeway to the works (or Kitchen Road), unload, round the yard and
+  home. Timing is unchanged: the first box is on as the load "leaves the dock"; a truck sets off about 80 seconds earlier.
+- **Guide**: AGENTS.md has a new section, "Shops and the supply chain: how to put a new store on it" (the cart, a pay
+  button of your own, what a thing is made of, the night van, how to test).
+- Also fixed on the way, found by measuring every route against every blocker: the yard loop at the works clipped the
+  nose of the truck that stands in the yard (loop moved 5 m east); the dock's way out brushed the ships' board and the
+  way in brushed the gate (both moved clear); a street lamp stood in the depot's way in (moved 8 m east).
+
+**Tested** (headless): at 3 AM and 11:30 PM all ten trucks are in their Houston bays; the cotton truck's whole run
+sampled every 10 seconds (depot, freeway, crane, loading, freeway, works yard, unloading, home); over a whole day every
+truck leaves and comes home; pictures looked at (`docs/img/supply-chain/depot-*.jpg`). Route clearance: nothing solid
+within 1 m of any route's centre line before the last small move of the dock's way in (1.5 m east, not re-measured).
+The depot was trimmed to the ground that is really level (the loop railway to the south-west and the freeway's bank to
+the east tilt the land). `dev/test-supplychain.mjs` 3,027 passed.
+
+**Not tested / known:** the dock's twelve bays are now only driven through and stand empty. Trucks still do not give
+way to each other or to traffic.

@@ -27,6 +27,7 @@ import { extendShop, makeOf, SHOP_ITEMS } from './shop.js';
 import { promoOn } from './loungepass.js';
 import { registerPhoneApp } from './phone.js';
 import { buildSemi } from './gfx/semitruck.js';
+import { TRUCK_DEPOT } from './cargodock.js';
 import { buildCarrierVan, carrierLivery, courierLook } from './gfx/carriervan.js';
 import { createSupplyChain, recipeOf, refusalWords, fmtHour, fmtWhen, MATERIALS, WORKS, CARRIERS, HOURS, WAREHOUSE_PASS, WAREHOUSE_PASS_PRICE } from './supplychain.js';
 
@@ -388,7 +389,7 @@ function buildDistrict(scene) {
   // the yard: two long bays for whole rigs, six short ones for vans
   for (let k = 0; k <= 2; k++) add(B(24, 0.012, 0.12), 0xf2f2ee, 3033, 0.075, 1238.2 + k * 4.2);
   for (let k = 0; k <= 6; k++) add(B(0.12, 0.012, 7), 0xf2f2ee, 3074 + k * 3.6, 0.075, 1241.5);
-  for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3083, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
+  for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3091, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
   const m = new THREE.Mesh(mergeParts(P), PART_MAT); m.receiveShadow = true; scene.add(m);
   // the district's name where the street meets the freeway, and at the far end
   for (const [sx, sz, ry] of [[x1 - 2.6, SZ - 9.5, -Math.PI / 2], [2967, SZ + 8.2, Math.PI / 2]]) {
@@ -397,6 +398,23 @@ function buildDistrict(scene) {
     g.add(new THREE.Mesh(mergeParts(pp), PART_MAT));
     sign(g, 'HOUSTON WORKS', '#23262b', '#ffd23b', 4.2, 0.7, ry > 0 ? 0.09 : -0.09, 2.95, 0, ry, { px: 1024 }); sign(g, 'where the things you buy are made', '#23262b', '#ffffff', 4.2, 0.4, ry > 0 ? 0.09 : -0.09, 2.3, 0, ry, { px: 1024 });
     addBlocker(sx, sz, 0, 0.2, 2.3, G + 3.4);
+  }
+  // the Houston Truck Depot south of the street (cargodock.js TRUCK_DEPOT): the supply chain's own 18-wheelers stand
+  // here between runs. Ten drive-through bays (nose to the street), the way in down the east side, lamps and its name.
+  {
+    const D = TRUCK_DEPOT, Q = [], put = (geo, color, x, y, z) => Q.push({ geo, color, x, y: G + y, z });
+    quad(D.x0, D.z0, D.x1, D.z0 + 8, 'asphalt', 0.06, 0x5d6066); quad(D.x0 + 4.5, D.z0 + 8, D.x1, D.z1, 'asphalt', 0.06, 0x5d6066);   // (cut back on the west: the ground falls to the railway there)
+    for (let k = 0; k <= D.bays; k++) put(B(0.12, 0.012, 30), 0xf2f2ee, D.bayX(k) - 2, 0.075, D.kingZ + 4);                 // bay lines
+    for (let k = 0; k < D.bays; k++) put(B(1.6, 0.012, 0.3), 0xe7c63e, D.bayX(k), 0.075, D.z0 + 3.2);                        // a stop bar before the street
+    put(B(0.12, 0.012, D.laneZ - D.z0 - 6), 0xf2f2ee, D.laneX - 2.4, 0.075, (D.z0 + D.laneZ) / 2 - 1);                       // the way in
+    for (const [lx, lz] of [[D.x0 + 1.5, D.z0 + 4], [D.x0 + 2.8, D.z0 + 24], [3070, D.z1 + 1.2], [D.x1 - 1.5, D.z1 + 1.2], [D.x1 + 1.1, D.z0 + 24]]) {
+      put(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); put(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); put(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5);
+    }
+    scene.add(new THREE.Mesh(mergeParts(Q), PART_MAT));
+    const g = new THREE.Group(); g.position.set(D.x0 + 2.6, G, D.z0 + 1.4); scene.add(g);
+    g.add(new THREE.Mesh(mergeParts([{ geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: -2.0, y: 1.6, z: 0 }, { geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 2.0, y: 1.6, z: 0 }, { geo: B(4.4, 1.5, 0.16), color: 0x23262b, x: 0, y: 2.6, z: 0 }]), PART_MAT));
+    sign(g, 'HOUSTON TRUCK DEPOT', '#23262b', '#ffd23b', 4.2, 0.7, 0, 2.95, -0.09, Math.PI, { px: 1024 }); sign(g, 'home of the supply chain trucks', '#23262b', '#ffffff', 4.2, 0.4, 0, 2.3, -0.09, Math.PI, { px: 1024 });
+    addBlocker(D.x0 + 2.6, D.z0 + 1.4, 0, 2.3, 0.2, G + 3.4);
   }
   // waiting in the yard: one of each kind of truck, nose to the east, and the three carriers' vans
   const yard = [];

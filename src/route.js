@@ -792,6 +792,8 @@ export const FIELD_LEVELS = [
   // HOUSTON WORKS (supplyworks.js): four works round two truck courts, x 2942..3097, z 1194..1270; the land ran from 2 m up to 8 m
   // (nearRail: the loop railway bends round its west end; the yard stays level to 44 m from the rails, world.js)
   { id: 'supplyworks', x: 3027, z: 1232, yaw: 0, y: 5.0, x0: -87, x1: 70, z0: -38, z1: 38, fade: 16, nearRail: true },
+  // the Houston Truck Depot south of Works Street (cargodock.js TRUCK_DEPOT): x 3033..3088, z 1266..1310, the trucks' home
+  { id: 'truckdepot', x: 3060.5, z: 1288, yaw: 0, y: 5.0, x0: -27.5, x1: 27.5, z0: -22, z1: 22, fade: 8, nearRail: true },
   // Texas Pantry Kitchens at Bayport and the Sweetwater Candy Works by Las Vegas (supplyworks.js): each a hall and its truck yard
   { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
   // the Galveston cargo dock (cargodock.js): the yard behind the wharf, x 3234..3388, z 1592..1790
