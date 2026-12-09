@@ -3888,3 +3888,32 @@ cabanas, and a historic F1 car display. All built from `src/cota2026.js` (one pl
   cota-sponsor-zones.js overlap (not ours). `node dev/bugbot.mjs --quick`: 0 bugs. Pictures in `docs/img/cota-2026/`.
 - **Not done / known**: not played by hand. The gondola ride and the swing ride were not ridden end to end in a script
   (the coaster was). Meet and greet stands use the game's made-up support drivers; F1 Academy names are invented.
+### More overtakes, driver racecraft, a 24-person pit crew and tyre strategy at COTA (9 Dec 2026)
+
+Asked 9 Dec (Michael): more overtakes and "crazy battles that you can watch happen", each driver's own overtaking style
+(like Verstappen's risky moves); then: the pit crew (all 24) sit on chairs in the garage and run out when the driver
+hears "box box" on the radio and change the tyres; more strategy, such as some tyres wearing faster.
+
+- **Racecraft** (`src/cotarace.js` `STYLE`): every 2026 driver has attack, late braking, outside moves, defence,
+  switchbacks, calm and tyre care, from 2025 overtake counts (Bearman 128, Albon 118, Stroll 109, Hamilton 107 ...
+  Verstappen 75) and pundit reads (Verstappen's late lunge, Leclerc and Hamilton clean and clever, Albon the defender,
+  Sainz's racecraft). Moves: late dive (Verstappen, Bearman), round the outside, inside, the tow, 2026 Overtake Mode
+  (within 1 s at the line) and Boost (battery), cutback, and switchbacks after being passed in a bend. Defenders cover
+  the inside. Battle news ("Max shuts the door") and pass calls ("dives down the inside at Turn 12, Up to P3").
+- **Safer**: lap-1 pile-ups fixed (cars keep their grid lanes, brake for the car ahead, need real room to change lane).
+  Contact is a front-wing tap; a crash always says the driver is fine. Family-friendly.
+- **Pit stops** (`src/cotagarages.js` `PIT_CREW`, `CREW_CHAIRS`; race side `R.crews`, `R.boxPose`): 24 crew per team
+  (12 wheel men, 2 jacks, 2 stabilisers, 2 wing, lolly, 3 spare, fire, chief) on 24 chairs in each garage. The
+  team radio says "Box, box" (undercut, stay-out and double-stack calls too); the crew run out, wait at the box, the
+  car stops on its marks, goes up on the jacks, the tyres change, it is held for the green light and leaves; the crew
+  walk back carrying the old tyres. Close up (160 m) a pool of 24 real people does it; further away baked crews stand
+  or sit. The old 4-person crew in `src/cota.js` is gone.
+- **Strategy**: 5 plans (one stop, long first stint, soft start, two stop, soft finish) picked by grid slot and track
+  temperature (`R.hot`, said at the start). Wear grows with heat (softs most), drivers hard on tyres and following in
+  dirty air through bends. Undercuts on a car you are stuck behind, staying out, double stacks.
+- **Race TV** (`src/cotatv.js`): sitting in a grandstand on race day, C steps through BATTLE CAM, ONBOARD, TRACKSIDE, off.
+- **Tested**: `node dev/race-stats.mjs 8` (new): before / after over 8 races: clean passes 72 -> 83, all passes 89 -> 91,
+  battle car-min 140 -> 169, side by side 16 -> 21, contacts 14 -> 2.4, crashes 4.3 -> 1.3, lead changes 4.8 -> 5.9;
+  winner usually a top-3 car (7/8). test-cotarace, test-cotaweekend (Leclerc top ten 30/40), test-cotasupport pass.
+  Overlap check: only the known cota-sponsor-zones pair. Pit crew pictured headless (chairs, run, work, back).
+- **Not done / known**: not played by hand; Race TV cuts rather than flies when the fight jumps far away.
