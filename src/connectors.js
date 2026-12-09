@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OpenTrack, buildTrackMeshes } from './track.js';
 import { TUNNELS } from './route.js';
+import { autoBores } from './world.js';
 import { mergeParts, PART_MAT } from './util.js';
 
 const LINKS = [
@@ -194,8 +195,7 @@ const VAULTS = [
       [860, 3, 860],
       [820, 5, 920],
     ],
-    tunnel: { x1: 380, z1: 1285, x2: 804, z2: 1142, r: 18, wide: true },
-    exitTunnel: { x1: 900, z1: 1000, x2: 820, z2: 920, r: 16, wide: true },
+    follow: true,   // under San Antonio, New Braunfels and Gruene: a bore that follows the track (no straight tunnels)
     train: 'daylight',
   },
   {
@@ -363,12 +363,31 @@ export function createConnectors(scene, tablesByRoute) {
     const siding = boreSiding(table, sFlat, Math.min(sClimb - 8, sFlat + 120));
     scene.add(buildTrackMeshes(siding.table, { closed: false }));
     tables.push(siding.table);
-    TUNNELS.push(def.tunnel);
-    if (def.exitTunnel) TUNNELS.push(def.exitTunnel);
     const mouth = def.points[0];
+    if (def.follow) {
+      // one bore that follows the track the whole way under, bends and all (world.js addBore). The two straight
+      // TUNNELS this vault used to have left its climb out in the open: a cutting 17 m deep through New Braunfels
+      // and Gruene, with a hill heaped on the main line at the station and another along a line no track ran on.
+      // It starts and ends where there is a portal's height of rock over it (autoBores); the last stretches up to the
+      // two coloured gates are open cuttings, as they were before.
+      const s0 = table.closestS(mouth[0], mouth[2]), s1 = table.closestSAfter(sClimb, def.mouth[0], def.mouth[2]);
+      autoBores(table, { cover: 9.5, minLen: 44, sMin: s0, sMax: s1, r: 16, wide: true });
+      // the siding runs inside the same wide bore (5.6 m over): it keeps the ground whole too, with no lining of its own
+      siding.table.tunnels = [{ table: siding.table, s0: 0, s1: siding.table.L, r: 16, wide: true }];
+    } else {
+      TUNNELS.push(def.tunnel);
+      if (def.exitTunnel) TUNNELS.push(def.exitTunnel);
+    }
     portal(scene, mouth[0], mouth[1], mouth[2], def.color);
     portal(scene, def.mouth[0], def.mouth[1], def.mouth[2], def.color);
-    wayOutSign(scene, def.mouth[0] + 8, def.mouth[1], def.mouth[2] + 4);
+    if (def.follow) {
+      // the WAY OUT sign stands out in the open past the mouth, beside the line (8 m sideways it was inside the
+      // hill over the bore's end, buried to its top)
+      const sOut = table.closestSAfter(sClimb, def.mouth[0], def.mouth[2]) + 14, p = new THREE.Vector3(), tn = new THREE.Vector3();
+      table.posAt(sOut, p); table.tanAt(sOut, tn);
+      const il = 1 / (Math.hypot(tn.x, tn.z) || 1);
+      wayOutSign(scene, p.x + tn.z * il * 6.5, p.y - 0.7, p.z - tn.x * il * 6.5);
+    } else wayOutSign(scene, def.mouth[0] + 8, def.mouth[1], def.mouth[2] + 4);
     vaults.push({
       menu: def.menu,
       name: def.name,

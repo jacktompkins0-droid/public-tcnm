@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
+import { GRUENE_RIVER } from './route.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
 
 // --- module-level materials (never created in loops) --------------------------
@@ -586,39 +587,51 @@ function buildGruene(scene, rng, riverData) {
   // a vintage truck parked between the hall and the chapel
   vintageTruck(scene, 909, 1017, 2.45, 0x5fa8a0);
 
-  // --- the Guadalupe: a curved ribbon of green water at the pad's south edge,
-  // three flat angled planes following the sampled ground, with drifting tubes.
+  // --- the Guadalupe: green spring-fed water in its own channel (route.js GRUENE_RIVER, cut by world.js), running
+  // along Gruene's south edge clear of the chapel, the water tower and the Speedway, with tubers drifting down it.
+  // (It used to be three flat planes laid on the grass, one end in the chapel's garden and round the water tower's legs.)
   {
-    const RX = [902, 934, 966, 998];
-    const RZ = [1037, 1029, 1017, 1003];
-    const RY = [];
-    for (let i = 0; i < RX.length; i++) {
-      // sample across the channel so the water clears the bank bumps
-      const h0 = heightAt(RX[i], RZ[i]);
-      const h1 = heightAt(RX[i] + 3, RZ[i] + 3);
-      const h2 = heightAt(RX[i] - 3, RZ[i] - 3);
-      RY.push(Math.max(h0, h1, h2) + 0.28);
+    const L = GRUENE_RIVER.line, n = L.length;
+    const RX = [], RZ = [], RY = [];
+    for (let i = 0; i < n; i++) {
+      // the river's ends: carry the line 9 m on so the water fills the round ends of the cut
+      let [x, z] = L[i];
+      if (i === 0 || i === n - 1) {
+        const [ax, az] = L[i === 0 ? 1 : n - 2], dx = x - ax, dz = z - az, l = Math.hypot(dx, dz) || 1;
+        x += dx / l * 9; z += dz / l * 9;
+      }
+      RX.push(x); RZ.push(z);
     }
+    // the water stands 0.9 m over the bed and 1.3 m under the banks; level along its length (the valley is flat)
+    let bed = Infinity;
+    for (const [x, z] of L) bed = Math.min(bed, heightAt(x, z));
+    for (let i = 0; i < n; i++) RY.push(bed + 0.9);
+    // one ribbon 22 m across: its edges run into the banks, so the drawn ground hides them and the shore follows the cut
+    const HALF = 11, pos = [], idx = [];
     const segLen = [], cum = [0], NX = [], NZ = [];
-    for (let i = 0; i < 3; i++) {
-      const dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i];
-      const L = Math.hypot(dx, dz);
-      segLen.push(L); cum.push(cum[i] + L);
-      NX.push(dz / L); NZ.push(-dx / L);
-      const geo = new THREE.PlaneGeometry(9, L + 3);
-      geo.rotateX(-Math.PI / 2);
-      const plane = new THREE.Mesh(geo, WATER_MAT);
-      plane.rotation.order = 'YXZ';
-      plane.rotation.y = Math.atan2(dx, dz);
-      plane.rotation.x = -Math.atan2(RY[i + 1] - RY[i], L);
-      plane.position.set((RX[i] + RX[i + 1]) / 2, (RY[i] + RY[i + 1]) / 2, (RZ[i] + RZ[i + 1]) / 2);
-      plane.receiveShadow = true;
-      scene.add(plane);
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
+      const tx = RX[b] - RX[a], tz = RZ[b] - RZ[a], l = Math.hypot(tx, tz) || 1;
+      const nx = tz / l, nz = -tx / l;
+      pos.push(RX[i] + nx * HALF, RY[i], RZ[i] + nz * HALF, RX[i] - nx * HALF, RY[i], RZ[i] - nz * HALF);
+      if (i < n - 1) {
+        idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+        const dx = RX[i + 1] - RX[i], dz = RZ[i + 1] - RZ[i], sl = Math.hypot(dx, dz);
+        segLen.push(sl); cum.push(cum[i] + sl); NX.push(dz / sl); NZ.push(-dx / sl);
+      }
     }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    if (geo.attributes.normal.getY(0) < 0) { geo.setIndex(idx.map((v, k) => idx[k - (k % 3) + [0, 2, 1][k % 3]])); geo.computeVertexNormals(); }
+    const water = new THREE.Mesh(geo, WATER_MAT);
+    water.receiveShadow = true;
+    scene.add(water);
     riverData.RX = RX; riverData.RZ = RZ; riverData.RY = RY;
     riverData.segLen = segLen; riverData.cum = cum;
     riverData.NX = NX; riverData.NZ = NZ;
-    riverData.len = cum[3];
+    riverData.len = cum[n - 1];
     // three colorful inner tubes floating downstream
     const tubeC = [0xd9402e, 0xe8b832, 0xe8849c];
     for (let i = 0; i < 3; i++) {
@@ -627,13 +640,16 @@ function buildGruene(scene, rng, riverData) {
       ]), PART_MAT);
       tube.castShadow = true;
       scene.add(tube);
-      riverData.tubes.push({ mesh: tube, s: 6 + i * 32, off: [-2.4, 0.5, 1.9][i], ph: i * 2.1 });
+      riverData.tubes.push({ mesh: tube, s: 12 + i * 38, off: [-2.4, 0.5, 1.9][i], ph: i * 2.1 });
     }
-    // shady cypresses leaning over the banks
+    // shady cypresses on the banks, 17 m out from the middle (on the bank top, out of the water)
     const tparts = [];
-    pushOak(tparts, 924, 1037.5, 1.2);
-    pushOak(tparts, 956, 1024.5, 1.05);
-    pushOak(tparts, 984, 1013.5, 1.15);
+    for (const [s0, side, sc] of [[24, 1, 1.2], [62, 1, 1.05], [96, 1, 1.15], [118, -1, 1.1]]) {
+      let i = 0;
+      while (i < n - 2 && s0 > cum[i + 1]) i++;
+      const t = Math.min(1, (s0 - cum[i]) / segLen[i]);
+      pushOak(tparts, RX[i] + (RX[i + 1] - RX[i]) * t + NX[i] * 17 * side, RZ[i] + (RZ[i + 1] - RZ[i]) * t + NZ[i] * 17 * side, sc);
+    }
     scene.add(staticMesh(tparts));
   }
 }
@@ -658,7 +674,7 @@ export function buildHillCountry(scene) {
       tb.s += dt * 1.15;                       // gentle downstream drift
       if (tb.s > len) tb.s -= len;             // loop back to Gruene
       let i = 0;
-      while (i < 2 && tb.s > cum[i + 1]) i++;
+      while (i < segLen.length - 1 && tb.s > cum[i + 1]) i++;
       const t = (tb.s - cum[i]) / segLen[i];
       const x = RX[i] + (RX[i + 1] - RX[i]) * t + NX[i] * tb.off;
       const z = RZ[i] + (RZ[i + 1] - RZ[i]) * t + NZ[i] * tb.off;
