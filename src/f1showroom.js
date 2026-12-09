@@ -6,6 +6,7 @@
 //   buildF1Showroom(scene, env) -> { amenities(px, pz), update(dt, px, pz), open(), footprints }
 //   env: { at(a, n) -> [x, z] (cotalayout.js), yawN (the yaw that faces -n), heightAt, addBlocker, addWalkable,
 //          addInterior, collection, delivery, applePay, toast, promoOn }
+import { ferrariPrice } from './ferraricard.js';
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -106,12 +107,12 @@ export function buildF1Showroom(scene, env) {
       const car = pick && carById(pick);
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:700 20px inherit">🏎 Grand Prix Collection</div><div style="color:#9a9da3;font-size:12px">Life-size F1 cars, built in Houston and delivered by rail to your door${free ? ' · <b style="color:#4cd964">Promo: every car is free</b>' : ''}</div></div><button data-x style="background:#2a2c30;border:0;color:#fff;border-radius:10px;padding:6px 12px;cursor:pointer">Close</button></div>
       <div style="margin:12px 0 6px;color:#9a9da3;font-size:12px">1 · PICK A CAR</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">${F1_CARS.map((c) => `<button data-car="${c.id}" style="text-align:left;background:${pick === c.id ? '#d3101c' : '#24262a'};border:0;border-radius:10px;padding:8px 10px;color:#fff;cursor:pointer"><div style="font-weight:700">${esc(c.name)}</div><div style="font-size:11px;color:${pick === c.id ? '#ffe' : '#9a9da3'}">${c.year} · ${free ? 'free' : c.price.toLocaleString() + ' 🪙'}${C.count(c.id) ? ' · you have ' + C.count(c.id) : ''}</div></button>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">${F1_CARS.map((c) => `<button data-car="${c.id}" style="text-align:left;background:${pick === c.id ? '#d3101c' : '#24262a'};border:0;border-radius:10px;padding:8px 10px;color:#fff;cursor:pointer"><div style="font-weight:700">${esc(c.name)}</div><div style="font-size:11px;color:${pick === c.id ? '#ffe' : '#9a9da3'}">${c.year} · ${free ? 'free' : cost(c).toLocaleString() + ' 🪙'}${!free && cost(c) < c.price ? ' · 10% off' : ''}${C.count(c.id) ? ' · you have ' + C.count(c.id) : ''}</div></button>`).join('')}</div>
       ${car ? `<div style="margin:10px 0;color:#cfd2d6;font-size:13px">${esc(car.blurb || '')}</div>` : ''}
       <div style="margin:12px 0 6px;color:#9a9da3;font-size:12px">2 · WHERE DOES IT GO?</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">${HOME_IDS.map((h) => { const full = C.freeSlot(h) < 0; return `<button data-home="${h}" ${full ? 'disabled' : ''} style="text-align:left;background:${home === h ? '#d3101c' : full ? '#1d1e21' : '#24262a'};border:0;border-radius:10px;padding:8px 10px;color:${full ? '#666' : '#fff'};cursor:${full ? 'default' : 'pointer'}"><div style="font-weight:700">${esc(HOMES[h].name)}</div><div style="font-size:11px;color:${home === h ? '#ffe' : '#9a9da3'}">${full ? 'full' : `${C.at(h).length + C.coming(h).length} of ${HOMES[h].slots} spaces used`}${h === 'austin' ? ' · by road from Houston' : ' · by train, then flatbed'}</div></button>`; }).join('')}</div>
       <label style="display:flex;gap:8px;align-items:center;margin:12px 0;cursor:pointer"><input data-ride type="checkbox" ${ride ? 'checked' : ''}> Ride along in the flatbed from the Houston factory (about ten minutes)</label>
-      <button data-buy ${car && home ? '' : 'disabled'} style="width:100%;background:${car && home ? '#fff' : '#3a3a3c'};color:${car && home ? '#000' : '#8e8e93'};border:0;border-radius:12px;padding:12px 0;font:700 16px inherit;cursor:${car && home ? 'pointer' : 'default'}">${car && home ? `Buy the ${esc(car.name)} · ${free ? 'FREE' : car.price.toLocaleString() + ' 🪙'}` : 'Pick a car and a place'}</button>`;
+      <button data-buy ${car && home ? '' : 'disabled'} style="width:100%;background:${car && home ? '#fff' : '#3a3a3c'};color:${car && home ? '#000' : '#8e8e93'};border:0;border-radius:12px;padding:12px 0;font:700 16px inherit;cursor:${car && home ? 'pointer' : 'default'}">${car && home ? `Buy the ${esc(car.name)} · ${free ? 'FREE' : cost(car).toLocaleString() + ' 🪙'}` : 'Pick a car and a place'}</button>`;
       box.querySelector('[data-x]').onclick = close;
       box.querySelectorAll('[data-car]').forEach((b) => { b.onclick = () => { pick = b.dataset.car; draw(); }; });
       box.querySelectorAll('[data-home]').forEach((b) => { if (!b.disabled) b.onclick = () => { home = b.dataset.home; draw(); }; });
@@ -122,6 +123,8 @@ export function buildF1Showroom(scene, env) {
     draw();
     document.body.appendChild(panel);
   }
+  // the Ferrari UniCredit Card (ferraricard.js, from the Turn 15 Ferrari Cool-Down Room) takes 10% off a Ferrari
+  function cost(car) { return car.ferrari ? ferrariPrice(car.price) : car.price; }
   function pay(car, home, ride) {
     const go = () => {
       const o = env.collection.order(car.id, home);
@@ -131,7 +134,7 @@ export function buildF1Showroom(scene, env) {
       if (ride) { env.toast(`🏎 Your ${car.name} is being loaded at the Houston factory. Climb in — you are riding along to ${where}!`, 6500); setTimeout(() => env.delivery.rideAlongNow(), 400); }
       else env.toast(`🏎 Your ${car.name} is on its way to ${where}. It leaves the Houston factory now.`, 6500);
     };
-    if (env.applePay) env.applePay.charge('Grand Prix Collection', car.price, go, car.name);
+    if (env.applePay) env.applePay.charge('Grand Prix Collection', cost(car), go, car.name + (cost(car) < car.price ? ' · 10% off, Ferrari UniCredit Card' : ''));
     else go();
   }
 

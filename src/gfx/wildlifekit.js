@@ -66,7 +66,7 @@ function quadruped(o, pose) {
   add(ball([0, yb + g * 0.05, zr * 0.9], g * 0.9, g * 0.95, len * 0.26), o.rump || o.col);                   // haunches
   add(ball([0, yb + g * 0.35, -len * 0.5 - o.tail * 0.5], o.tail, o.tail * 1.7, o.tail, -0.5), o.rump || o.col);
   const top = yb - g * 0.1;
-  [[1, zf, 0], [-1, zf, 1], [1, zr, 1], [-1, zr, 0]].forEach(([sx, z, ph]) => {
+  if (pose !== 3) [[1, zf, 0], [-1, zf, 1], [1, zr, 1], [-1, zr, 0]].forEach(([sx, z, ph]) => {
     const sw = pose === 2 ? (ph ? 0.17 : -0.17) * h : 0;                     // walking: the diagonal pairs swing together
     const x = sx * g * 0.5, hip = [x, top, z], knee = [x * 0.94, top * 0.5, z + sw * 0.4 + (z > 0 ? 0.02 : -0.06) * h], foot = [x * 0.92, 0.07, z + sw];
     add(seg(hip, knee, o.legR * 2.0, o.legR * 1.05), o.col);
@@ -74,6 +74,8 @@ function quadruped(o, pose) {
     add(seg(foot, [foot[0], 0, foot[2]], o.legR * 1.1, o.legR * 1.3, 6), o.hoof || 0x1c1815);
     add(ball(knee, o.legR * 1.12, o.legR * 1.12, o.legR * 1.12, 0, 0, 6), o.col);                    // the joint, rounded
   });
+  // pose 3 (rearing, see rearUp below): the legs are added after the body is tipped up, the neck reaches forward more
+  if (pose === 3) o = { ...o, rise: -0.15, pitch: o.pitch + 0.8 };
   const nb = [0, yb + g * 0.45, zf + len * 0.1], down = pose === 1;
   const hd = down ? [0, Math.max(o.hl * 0.45 + 0.08, nb[1] - o.neck * 1.5), nb[2] + o.neck * 0.8] : [0, nb[1] + o.neck * o.rise, nb[2] + o.neck * Math.sqrt(1 - o.rise * o.rise)];
   add(seg(nb, hd, g * o.neckR, Math.min(g * o.neckR * 0.6, o.hr * 0.8), 8), o.neckCol || o.col);
@@ -214,8 +216,52 @@ function horse(kind) {             // 0 bay, 1 bay grazing, 2 chestnut, 3 grey; 
   const cols = [0x6e4628, 0x6e4628, 0x9a5a2e, 0xb9b4aa], spec = { ...SPEC.horse, col: cols[kind] }, q = quadruped(spec, kind === 1 ? 1 : 0), add = (geo, color) => q.parts.push({ geo, color });
   const mane = kind === 3 ? 0x8a8680 : 0x241812, y = spec.h - spec.g * 0.5, z = -spec.len * 0.52;
   add(seg([0, y, z], [0, y - 0.75, z - 0.18], 0.07, 0.03, 7), mane);
-  add(seg(q.at(-0.45, 0.12), [0, y + 0.2, spec.len * 0.36], 0.05, 0.06, 6), mane);
+  add(seg(q.at(-0.12, 0.11), [0, y + 0.2, spec.len * 0.36], 0.05, 0.06, 6), mane);   // (from the poll: from -0.45 it stuck up past the ears like a stick)
   return q.parts;
+}
+// A horse up on its hind legs, the way the prancing horse stands on Ferrari's badge: the body (built level by quadruped's
+// pose 3, which leaves the legs off) is tipped up `tilt` radians about the hind hips, then the hind legs are drawn down
+// to the ground under them (hocks bent back) and the forelegs folded up in front of the chest, one higher than the other.
+function rearUp(q, o, tilt) {
+  const { h, len, g } = o, yb = h - g * 0.95, top = yb - g * 0.1, zr = -len * 0.36, zf = len * 0.36;
+  const M = new THREE.Matrix4().makeTranslation(0, top, zr).multiply(new THREE.Matrix4().makeRotationX(-tilt)).multiply(new THREE.Matrix4().makeTranslation(0, -top, -zr));
+  for (const p of q.parts) p.geo.applyMatrix4(M);
+  const T = (p) => { const v = new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(M); return [v.x, v.y, v.z]; };
+  const add = (geo, color) => q.parts.push({ geo, color });
+  for (const sx of [-1, 1]) {                                                    // hind legs: thigh forward and down, hock back, cannon to the hoof
+    const x = sx * g * 0.5, hip = [x, top, zr], foot = [x * 0.92, 0.07, zr + 0.16 + sx * 0.06], hock = [x * 0.94, top * 0.42, zr - 0.16];
+    const stifle = [x * 0.96, top * 0.72, zr + 0.12];
+    add(seg(hip, stifle, o.legR * 2.4, o.legR * 1.6), o.col);
+    add(seg(stifle, hock, o.legR * 1.6, o.legR * 1.05), o.col);
+    add(seg(hock, foot, o.legR, o.legR * 0.82), o.leg);
+    add(seg(foot, [foot[0], 0, foot[2] + 0.05], o.legR * 1.1, o.legR * 1.35, 6), o.hoof || 0x1c1815);
+    add(ball(hock, o.legR * 1.15, o.legR * 1.15, o.legR * 1.15, 0, 0, 6), o.col);
+    add(ball(stifle, o.legR * 1.7, o.legR * 1.7, o.legR * 1.7, 0, 0, 6), o.col);
+  }
+  for (const sx of [-1, 1]) {                                                    // forelegs: forearm out in front, cannon folded back under it
+    const hi = sx > 0 ? 0.12 : -0.04;
+    const sh = T([sx * g * 0.5, top, zf]), knee = [sh[0] * 0.95, sh[1] - 0.22 + hi, sh[2] + 0.42], hoof = [knee[0], knee[1] - 0.36, knee[2] - 0.12 - hi * 0.5];
+    add(seg(sh, knee, o.legR * 1.9, o.legR * 1.1), o.col);
+    add(ball(knee, o.legR * 1.15, o.legR * 1.15, o.legR * 1.15, 0, 0, 6), o.col);
+    add(seg(knee, hoof, o.legR, o.legR * 0.82), o.leg);
+    add(ball(hoof, o.legR * 1.2, o.legR * 1.0, o.legR * 1.4, 0, 0, 6), o.hoof || 0x1c1815);
+  }
+  return q.parts;
+}
+// the prancing horse for a statue: one geometry, feet on y = 0, facing +z; paint it with one material
+export function rearingHorseGeometry() {
+  if (!_geos.has('rearing')) {
+    const spec = { ...SPEC.horse, col: 0x17181b, leg: 0x17181b, hoof: 0x17181b }, q = quadruped(spec, 3), add = (geo, color) => q.parts.push({ geo, color });
+    const y = spec.h - spec.g * 0.5, z = -spec.len * 0.52;
+    // the tail, swept up and out behind (drawn steeply up here: tipping the body up swings it back toward level)
+    add(seg([0, y, z], [0, y + 0.55, z - 0.25], 0.08, 0.05, 7), spec.col);
+    add(seg([0, y + 0.55, z - 0.25], [0, y + 0.95, z - 0.55], 0.05, 0.02, 7), spec.col);
+    const yb = spec.h - spec.g * 0.95, poll = q.at(-0.12, 0.11), mid = q.at(-0.2, 0.1), withers = [0, yb + spec.g * 0.95, spec.len * 0.3];
+    mid[1] = (poll[1] + withers[1]) / 2 + 0.05; mid[2] = (poll[2] + withers[2]) / 2 - 0.06;       // the mane: down the top of the neck
+    add(seg(poll, mid, 0.05, 0.065, 6), spec.col); add(seg(mid, withers, 0.065, 0.08, 6), spec.col);
+    _geos.set('rearing', mergeParts(rearUp(q, spec, 0.78)));
+  }
+  return _geos.get('rearing');
 }
 function burro(kind) {             // 0 standing, 1 grazing: grey with a pale nose and long ears
   const q = quadruped(SPEC.burro, kind), add = (geo, color) => q.parts.push({ geo, color }), y = SPEC.burro.h - SPEC.burro.g * 0.6, z = -SPEC.burro.len * 0.5;
