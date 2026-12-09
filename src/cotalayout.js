@@ -63,6 +63,30 @@ export function lapNear(x, z) {
   }
   return best && best.d < 260 ? best : null;
 }
+// the point s metres along the lap and lat across it (+ the same side as lapNear's lat), on the straight-segment line:
+// { x, z, y (the line's height), tx, tz (the way the cars go), nx, nz (toward +lat) }. For placing things beside a corner.
+export function lapPoint(s, lat = 0) {
+  s = ((s % LAP) + LAP) % LAP;
+  let lo = 0, hi = PTS.length; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (PS[m] <= s) lo = m; else hi = m; }
+  const a = PTS[lo], b = PTS[(lo + 1) % PTS.length], l = PS[lo + 1] - PS[lo] || 1, t = (s - PS[lo]) / l;
+  const tx = (b[0] - a[0]) / l, tz = (b[2] - a[2]) / l, nx = tz, nz = -tx;            // lapNear's +lat side
+  return { x: a[0] + (b[0] - a[0]) * t + nx * lat, z: a[2] + (b[2] - a[2]) * t + nz * lat, y: a[1] + (b[1] - a[1]) * t, tx, tz, nx, nz };
+}
+// the Turn 15 Fan Village (cota-turn15.js): a level plaza outside the Turn 15 hairpin. Its frame: k metres out from the
+// apex (lap s 7095) away from the track, j along the row. The hills under the lap rise toward the track, so without this
+// the plaza stood a metre proud of the ground at its back.
+export const TURN15 = (() => {
+  const a = lapPoint(7095, 0), o = lapPoint(7095, -60), l = Math.hypot(o.x - a.x, o.z - a.z);
+  return { x: a.x, z: a.z, ox: (o.x - a.x) / l, oz: (o.z - a.z) / l, k0: 50, k1: 158, j0: -112, j1: 112, y: 18.6, feather: 24 };
+})();
+export function turn15Local(x, z) { const F = TURN15, dx = x - F.x, dz = z - F.z; return { k: dx * F.ox + dz * F.oz, j: -dx * F.oz + dz * F.ox }; }
+export function turn15FlatAt(x, z) {                                // -> [weight 0..1, height] or null
+  const F = TURN15, { k, j } = turn15Local(x, z), e = F.feather;
+  if (k < F.k0 - e || k > F.k1 + e || j < F.j0 - e || j > F.j1 + e) return null;
+  const s = (v, lo, hi) => { const t = Math.min(v - (lo - e), (hi + e) - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+  const w = Math.min(s(k, F.k0, F.k1), s(j, F.j0, F.j1));
+  return w > 0 ? [w, F.y] : null;
+}
 // the support paddock (cotasupport.js): GT3, Le Mans, F2 and F3 garages and their own pit lane, outside the back
 // straight (s along the lap, lat across it: negative is outside the circuit). The ground there is level across and
 // follows the straight's slope along it.

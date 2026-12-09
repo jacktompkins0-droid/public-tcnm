@@ -30,7 +30,7 @@ import { buildTeamRails } from './teamwear.js';
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const YAW = yawAlong();
-const FLOOR = 0.3;
+export const FLOOR = 0.3;
 const GLASS_MAT = new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.26, roughness: 0.06, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
 const LIGHT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 const CEIL_MAT = new THREE.MeshBasicMaterial({ color: 0xd3d1ca });
@@ -39,7 +39,11 @@ const FLOOR_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 
 // a building's frame: origin at the middle of its open front, at ground level; x runs in, z across.
 // facing: +1 = the front looks toward +n (into the fan zone from the south), -1 = toward -n (onto the paddock street)
 export function site(root, a, nFront, facing) {
-  const [gx, gz] = A(a, nFront), gy = trackY(a) - 0.06, ry = facing > 0 ? YAW + Math.PI : YAW;
+  const [gx, gz] = A(a, nFront);
+  return siteXY(root, gx, trackY(a) - 0.06, gz, facing > 0 ? YAW + Math.PI : YAW);
+}
+// the same frame anywhere: origin (gx, gy, gz) at the middle of the open front, turned ry (x runs in along (cos ry, -sin ry))
+export function siteXY(root, gx, gy, gz, ry) {
   const group = new THREE.Group(); group.position.set(gx, gy, gz); group.rotation.y = ry; root.add(group);
   const detail = new THREE.Group(); group.add(detail); group.userData.detail = detail;
   const c = Math.cos(ry), s = Math.sin(ry);
@@ -113,6 +117,28 @@ export const person = (S, look, x, z, face, scale = 0.64) => {
   h.traverse((m) => { if (m.isMesh) m.castShadow = true; }); S.detail.add(h); return rig;
 };
 export const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
+
+// small shared pieces for a building frame (cotasupport.js's fan village, cota-turn15.js): a sign on two posts facing out,
+// an open-sided gable tent (floor, posts, roof, valance; front at x 0, d deep, w across), a chair, a stack of tyres
+export const poleSign = (S, text, bg, fg, w, h, x, z, top) => {           // a sign on two posts, facing the road
+  for (const sd of [-1, 1]) S.box(0.12, top, 0.12, 0x3a3d42, x + 0.08, top / 2, z + sd * (w / 2 - 0.2));
+  S.box(0.08, h + 0.16, w + 0.12, 0x2b2d31, x + 0.08, top - h / 2, z);
+  sign(S.group, text, bg, fg, w, h, x + 0.02, top - h / 2, z, -Math.PI / 2, { lit: true });
+};
+export const tent = (S, w, d, col, val) => {                              // an open-sided gable tent: floor, posts, two roof slopes, valance
+  S.floor.push({ geo: B(d, 0.12, w), color: 0xe6e3dc, x: d / 2, y: 0.06, z: 0 });
+  for (let x = 0; x <= d + 0.01; x += d / 2) for (const sd of [-1, 1]) S.box(0.12, 3.0, 0.12, 0xe8e8e8, x, 1.5, sd * (w / 2 - 0.1));
+  for (const sd of [-1, 1]) S.parts.push({ geo: B(d + 0.6, 0.08, w / 2 + 0.5), color: col, x: d / 2, y: 3.0 + w * 0.12, z: sd * w / 4, rx: sd * 0.44 });
+  S.box(0.06, 0.55, w + 0.2, val, -0.3, 2.75, 0);
+  for (const sd of [-1, 1]) S.box(d + 0.6, 0.55, 0.06, val, d / 2, 2.75, sd * (w / 2 + 0.1));
+};
+export const chair = (S, x, z, face, col = 0x2b2d31) => {
+  const c = Math.cos(face), sn = Math.sin(face);
+  S.box(0.46, 0.06, 0.46, col, x, 0.46, z);
+  S.parts.push({ geo: B(0.46, 0.5, 0.05), color: col, x: x - sn * 0.2, y: 0.74, z: z - c * 0.2, ry: face });
+  for (const [a, b] of [[-0.2, -0.2], [-0.2, 0.2], [0.2, -0.2], [0.2, 0.2]]) S.box(0.04, 0.44, 0.04, 0x8a8f96, x + a, 0.22, z + b);
+};
+export const tyres = (S, x, z, n, col = 0x17181b) => { for (let k = 0; k < n; k++) { S.parts.push({ geo: CY(0.36, 0.36, 0.3, 22), color: col, x, y: 0.15 + k * 0.31, z }); S.parts.push({ geo: CY(0.22, 0.22, 0.31, 16), color: 0xc8ccd0, x, y: 0.15 + k * 0.31, z }); } };
 
 // ---------------------------------------------------------------- a brick-built car, life size: LEGO's own kind of
 // show piece, so here bricks are the right material. Studs on every top face. Nose to +z.
