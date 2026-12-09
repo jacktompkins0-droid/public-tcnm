@@ -560,3 +560,49 @@ export function buildMonorailStation(o) {
     footprint: { x0: -E1 - 0.6, x1: E1 + 0.6, z0: HZ - HD - 0.5, z1: Z1 + 1 },
   };
 }
+
+// ---------------------------------------------------------------- the die-cast
+// A die-cast model of a train (or two, on the twin beams) at 1:100 on a black base with a gold plate, as parts for
+// mergeParts / shopMesh. trains: [[{ c, a }, …four cars, front first], …]; front along +z, sitting on y = 0.
+// o.scale: 0.01 is 1:100 (a 0.47 m model); o.lego: a little LEGO-yellow brick car on each middle car's roof sign.
+export function miniMonorailParts(trains, o = {}) {
+  const S = o.scale ?? 0.01, parts = [];
+  const { CAB_BODY: CB, MID_BODY: MB, NOSE, GAP, BEAM_W, BEAM_D } = MONO;
+  const lens = [CB, MB, MB, CB], total = NOSE * 2 + CB * 2 + MB * 2 + GAP * 3;
+  const BASE = 0.03, PIER = 0.06, BY = BASE + PIER + BEAM_D * S;    // the beam top over the bottom of the base
+  const spread = trains.length > 1 ? 2.0 * S : 0;
+  const L = total * S + 0.03, W = trains.length > 1 ? 0.12 : 0.085;
+  parts.push({ geo: new THREE.BoxGeometry(W, BASE, L + 0.02), color: 0x17181b, y: BASE / 2 });
+  parts.push({ geo: new THREE.BoxGeometry(0.06, 0.002, 0.012), color: 0xc9a227, x: 0, y: BASE + 0.001, z: L / 2 - 0.005 });   // the plate
+  parts.push({ geo: new THREE.BoxGeometry(W + 0.002, 0.004, L + 0.022), color: 0xc8102e, y: BASE - 0.004 });                    // red F1 line
+  for (const zp of [-L * 0.3, L * 0.3]) {                                                                                         // two T piers
+    parts.push({ geo: new THREE.CylinderGeometry(0.006, 0.007, PIER, 12), color: 0xd8d4cc, y: BASE + PIER / 2, z: zp });
+    parts.push({ geo: new THREE.BoxGeometry(spread * 2 + BEAM_W * S + 0.008, 0.006, 0.01), color: 0xd8d4cc, y: BASE + PIER - 0.003, z: zp });
+  }
+  trains.forEach((cars, k) => {
+    const xo = trains.length > 1 ? (k ? -spread : spread) : 0;
+    parts.push({ geo: new THREE.BoxGeometry(BEAM_W * S, BEAM_D * S, L), color: 0xd8d4cc, x: xo, y: BY - BEAM_D * S / 2 });
+    let z = total * S / 2 - NOSE * S;                               // the front cab's front end
+    cars.forEach(({ c, a }, i) => {
+      const len = lens[i] * S, zc = z - len / 2, w = HW * 2 * S;
+      const yb = BY + SILL * S, ye = BY + EAVE * S, yt = BY + TOP * S;
+      parts.push({ geo: new THREE.BoxGeometry(w, ye - yb, len), color: c, x: xo, y: (yb + ye) / 2, z: zc });                       // the body
+      parts.push({ geo: new THREE.BoxGeometry(w * 0.9, yt - ye, len), color: 0xf4f4f2, x: xo, y: (ye + yt) / 2, z: zc });            // the roof
+      parts.push({ geo: new THREE.BoxGeometry(w + 0.0006, 0.8 * S, len * 0.92), color: 0x1d2228, x: xo, y: BY + (FLOOR + 1.15) * S, z: zc });            // windows
+      parts.push({ geo: new THREE.BoxGeometry(w + 0.0008, 0.35 * S, len), color: a, x: xo, y: BY + (FLOOR + 0.25) * S, z: zc });      // the team stripe
+      parts.push({ geo: new THREE.BoxGeometry(w + 0.0004, 0.5 * S, len), color: 0x202226, x: xo, y: BY + (SILL + 0.25) * S, z: zc });                    // carbon skirt
+      for (let q = 0; q < 6; q++) parts.push({ geo: new THREE.BoxGeometry(w * 0.9 / 6, 0.05 * S, 0.3 * S), color: q % 2 ? 0x17181b : 0xffffff, x: xo - w * 0.45 + w * 0.9 / 12 * (2 * q + 1), y: yt + 0.02 * S, z: zc });   // chequers
+      if (i === 0 || i === 3) {                                     // a rounded nose with a dark windscreen
+        const sd = i === 0 ? 1 : -1, zn = zc + sd * len / 2;
+        parts.push({ geo: new THREE.SphereGeometry(1, 18, 12), color: c, x: xo, y: (yb + yt) / 2 - 0.15 * S, z: zn, sx: w / 2, sy: (yt - yb) / 2, sz: NOSE * S });
+        parts.push({ geo: new THREE.SphereGeometry(1, 18, 12), color: 0x1d2228, x: xo, y: BY + 2.2 * S, z: zn + sd * 0.25 * S, sx: w / 2 * 0.86, sy: 1.0 * S, sz: NOSE * S * 0.95 });
+      }
+      if (o.lego && (i === 1 || i === 2)) {                         // a tiny yellow brick car on the roof, like the cases inside
+        parts.push({ geo: new THREE.BoxGeometry(w * 0.4, 0.004, len * 0.35), color: 0xffd500, x: xo, y: yt + 0.002, z: zc });
+        for (const zz of [-1, 1]) for (const xx of [-1, 1]) parts.push({ geo: new THREE.CylinderGeometry(0.0014, 0.0014, 0.002, 8), color: 0xffd500, x: xo + xx * w * 0.1, y: yt + 0.005, z: zc + zz * len * 0.08 });
+      }
+      z -= len + GAP * S;
+    });
+  });
+  return parts;
+}

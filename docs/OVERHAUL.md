@@ -3354,8 +3354,17 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
   (y 10.52 m = platform) and got the boarding prompt there. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
   `node dev/test-cotasupport.mjs`, `test-cotarace.mjs`, `test-cotaweekend.mjs`: all pass. Before/after pictures in
   the project files (cota-monorail/).
-- **Not done / known**: no slowing for the 110 m bend (the train takes it at line speed). No ride-back seat choice
-  (always the front window). The paddock hall has no paved path to the paddock (40 m of grass). Not played by hand.
+- **Follow-ups (same PR)**: trains now slow for the curves (`runProfile(dist, capAt)`: no more than 1 m/s² sideways,
+  so ~10 m/s on the 110 m bend and ~18 m/s on the 320 m one; run 143 s). A paved, lit walk with a sign at each end runs
+  from the paddock hall's door along lap s 4943 through the 4.5 m gap between two Le Mans hospitality units to the
+  paddock street (lat -100); walked end to end with `player.updateWalk`.
+- **Die-cast mini monorails (the owner, 9 Dec)**: `miniMonorailParts(trains, o)` in `gfx/monorail.js` makes the COTA
+  Express at 1:100 on a black base (look 'monorail'). COTA EXPRESS DIE-CAST store (`cota-turn15.js`) on the Turn 15
+  Fan Village plaza, at the plaza's track-side edge (frame x -28..-38, z 29..41), facing the shop row, between two
+  trees; 7 models (Train 1, Train 2, Twin-Beam Set, and McLaren, Ferrari, Red Bull, Williams one-team trains) and a
+  1:20 twin-beam display out front.
+- **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
+  reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 
 Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).
