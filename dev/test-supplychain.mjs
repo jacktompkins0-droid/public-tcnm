@@ -5,7 +5,7 @@
 // a minute longer; the Paddock Pass never waits; an online order waits for a late material and no longer; what you buy
 // counts against the shelf until the next night delivery; the first days are calm; the plan is the same every time.
 const S = await import('../src/supplychain.js');
-const { createSupplyChain, recipeOf, shelfCount, MATERIAL_IDS, MATERIALS, WORKS, HOURS, refusalWords, fmtHour, fmtWhen } = S;
+const { createSupplyChain, recipeOf, shelfCount, MATERIAL_IDS, MATERIALS, WORKS, HOURS, SHIPS, refusalWords, fmtHour, fmtWhen } = S;
 
 let failed = 0, passed = 0;
 const ok = (cond, what) => { if (cond) passed++; else { failed++; console.log('FAIL: ' + what); } };
@@ -18,6 +18,10 @@ const lego = { id: 'l', name: 'Brick Set', emoji: '🧱', look: 'legoset', price
 const eggs = { id: 'e', name: 'Eggs', emoji: '🥚', look: 'pack', price: 3, store: 'walmart_houston' };
 const cola = { id: 'c', name: 'Cola', emoji: '🥤', look: 'can', price: 2, store: 'news' };
 const nut = { id: 'n', name: 'Race-Used Wheel Nut', emoji: '🔩', look: 'can', price: 30, store: 'pitwall' };
+const gummy = { id: 'g', name: 'Gummy Bears', emoji: '🍬', look: 'bag', price: 4, store: 'target' };
+const choc = { id: 'ch', name: 'Hershey\'s Milk Chocolate', emoji: '🍫', look: 'pack', price: 3, store: 'walmart_houston' };
+const jar = { id: 'j', name: 'Candy Jar · Mixed', emoji: '🫙', look: 'jar', price: 12, store: 'atx_candy' };
+const cone = { id: 'co', name: 'Gabi Brigadeiro Chocolate Cone', emoji: '🍦', look: 'cone', price: 6, store: 'cota_gelato' };
 const pass = { id: 'fs_paddock_pass', name: 'COTA Paddock Pass', emoji: '🎟️', look: 'card', price: 300, pass: true, store: 'fourseasons' };
 const signed = { id: 's', name: 'Signed Photo', emoji: '🖊️', look: 'photo', price: 0, store: 'cota_autographs' };
 const loungeCard = { id: 'fs_f1_lounge_card', name: 'F1 Lounge Card', emoji: '💳', look: 'card', price: 500, pass: true, store: 'fourseasons' };
@@ -28,11 +32,16 @@ ok(recipeOf(car).works === 'diecast' && recipeOf(car).needs.join() === 'metal,ru
 ok(recipeOf(poster).needs.join() === 'paper' && recipeOf(poster).carrier === 'usps', 'a poster is paper, sent by USPS');
 ok(recipeOf(lego).works === 'toys' && recipeOf(lego).carrier === 'fedex', 'a brick set is plastic, sent by FedEx');
 ok(recipeOf(eggs).works === 'food' && recipeOf(cola).works === 'food', 'eggs and a can of cola are food');
+ok(recipeOf(gummy).works === 'candy' && recipeOf(gummy).needs.join() === 'sugar,syrup,fruit', 'gummy bears are candy: sugar, corn syrup and fruit juice');
+ok(recipeOf(choc).works === 'candy' && recipeOf(choc).needs.join() === 'sugar,cocoa,milk', 'a chocolate bar: sugar, cocoa and milk');
+ok(recipeOf(jar).needs.length === 4 && recipeOf(jar).works === 'candy', 'a mixed candy jar needs four ingredients');
+ok(recipeOf(cone).works === 'food', 'a chocolate ice cream cone is food, not candy');
+ok(WORKS.candy.city === 'Las Vegas' && WORKS.candy.needs.every((m) => MATERIALS[m].to === 'Las Vegas' && MATERIALS[m].haul === 'train'), 'candy is made near Las Vegas and its ingredients go there by train');
 ok(recipeOf(nut).works === 'diecast', 'a wheel nut in a can is metal, not food');
 ok(recipeOf(pass).works === 'passes' && recipeOf(pass).needs.length === 0, 'the Paddock Pass is made in Aspen from nothing');
 ok(recipeOf(loungeCard).needs.join() === 'paper', 'every other card needs paper');
 ok(recipeOf(signed).exempt, 'a signed photo is not sold, so it is never out of stock');
-ok(WORKS.passes.city === 'Aspen' && Object.values(WORKS).filter((w) => w.city === 'Houston').length === 5, 'five works in Houston, one in Aspen');
+ok(WORKS.passes.city === 'Aspen' && Object.values(WORKS).filter((w) => w.city === 'Houston').length === 5, 'five works in Houston, the pass office in Aspen');
 ok(Object.values(WORKS).every((w) => w.needs.every((m) => MATERIALS[m])), 'every works needs real materials');
 ok(shelfCount(pass) === Infinity && shelfCount(eggs) === 9 && shelfCount(lego) === 3, 'shelf counts by price; passes do not run out');
 
@@ -44,17 +53,18 @@ let lateDays = 0, checked = 0;
 for (let d = 0; d < 400; d++) {
   const L = C.lateOn(d);
   const lates = MATERIAL_IDS.map((m) => C.ship(m, d)).filter((s) => s.late);
-  ok(lates.length === (L ? 1 : 0), `day ${d}: at most one late ship`);
+  ok(new Set(lates.map((s) => s.id)).size === (L ? 1 : 0), `day ${d}: at most one late ship`);
   if (!L) { for (const m of MATERIAL_IDS) for (let h = 0; h < 48; h += 0.5) if (C.shortage(m, d * 24 + 24 + h) && !C.lateOn(d + 1) && !C.lateOn(d - 1)) { ok(false, `day ${d}: ${m} short with no late ship`); break; } continue; }
   lateDays++;
-  const s = lates[0], T0 = (d + 1) * 24 + HOURS.nightArrive;
+  for (const s of lates) {
+  const T0 = (d + 1) * 24 + HOURS.nightArrive;
   ok(s.out && near(s.out[0], T0), `day ${d}: the shelves empty at the night delivery that came without it`);
   ok(s.atShops >= (d + 1) * 24 + 6 - 1e-6 && s.atShops <= (d + 1) * 24 + 16 + 1e-6, `day ${d}: the late goods are back between 6 AM and 4 PM next day (${fmtHour(s.atShops)})`);
   ok(near(s.out[1], s.arr + HOURS.unload + MATERIALS[s.m].haulH + HOURS.make + HOURS.van), `day ${d}: back on the shelf exactly when ship + unloading + haul + making + van are done`);
   ok(!C.shortage(s.m, T0 - 0.01) && C.shortage(s.m, T0) && C.shortage(s.m, s.out[1] - 0.01) && !C.shortage(s.m, s.out[1]), `day ${d}: out of stock from the empty van until the goods come in, not a minute longer`);
   ok(C.shortage(s.m, s.atWorks - 0.01, 'works') && !C.shortage(s.m, s.atWorks, 'works'), `day ${d}: the works can make it again the moment the material is at its door`);
-  for (const m of MATERIAL_IDS) if (m !== s.m) ok(!C.shortage(m, T0 + 1), `day ${d}: only ${s.m} is short, not ${m}`);
-  checked++;
+  for (const m of MATERIAL_IDS) if (MATERIALS[m].shipId !== s.id) ok(!C.shortage(m, T0 + 1), `day ${d}: only that ship's goods are short, not ${m}`);
+  checked++; }
 }
 ok(lateDays > 100 && lateDays < 180, `about one day in three has a late ship (${lateDays} of 400)`);
 ok(checked > 0, 'late days were checked');
@@ -62,9 +72,9 @@ ok(checked > 0, 'late days were checked');
 
 // ---- a shop on a late day
 let d = 1; while (!C.lateOn(d)) d += 2;
-const L = C.lateOn(d), s = C.ship(L.m, d);
-const made = { cotton: tee, paper: poster, metal: car, rubber: car, plastic: lego, food: eggs }[L.m];
-const other = { cotton: lego, paper: tee, metal: tee, rubber: tee, plastic: tee, food: tee }[L.m];
+const L0 = C.lateOn(d), L = { ...L0, m: MATERIAL_IDS.find((m) => MATERIALS[m].shipId === L0.id) }, s = C.ship(L.m, d);
+const made = { cotton: tee, paper: poster, metal: car, rubber: car, plastic: lego, food: eggs, sugar: gummy, syrup: gummy, cocoa: choc, milk: choc, fruit: gummy }[L.m];
+const other = L.m === 'cotton' ? lego : tee;
 const mid = (s.out[0] + s.out[1]) / 2;
 { const st = C.itemStatus(made, mid); ok(!st.ok && st.why === 'material' && st.material === L.m && near(st.backAt, s.out[1]), 'a thing made of the late material is out of stock, and the shop knows when it is back');
   const w = refusalWords(made, st, mid); ok(/OUT OF STOCK/.test(w) && w.includes(s.name) && w.includes(L.why), 'the shop says which ship is late and why'); }
@@ -73,7 +83,7 @@ ok(C.itemStatus(pass, mid).ok && C.itemStatus(signed, mid).ok, 'the Paddock Pass
 ok(C.itemStatus(made, s.out[1] + 0.01).ok, 'it is back the moment the goods arrive');
 // the board
 { const b = C.board(mid).find((x) => x.m === L.m); ok(b.short && near(b.backAt, s.out[1]) && b.ship.late, 'the board shows the shortage and the late ship'); }
-{ const b = C.board(10); ok(b.length === 6 && b.find((x) => x.m === 'cotton').state === 'delivered' && b.find((x) => x.m === 'metal').state === 'unloading' && b.find((x) => x.m === 'food').state === 'at sea', 'the board at 10 AM on day 0: cotton delivered, metal unloading, food at sea'); }
+{ const b = C.board(10); ok(b.length === MATERIAL_IDS.length && b.find((x) => x.m === 'cotton').state === 'delivered' && b.find((x) => x.m === 'plastic').state === 'unloading' && b.find((x) => x.m === 'cocoa').state === 'at sea', 'the board at 10 AM on day 0: cotton delivered, plastic unloading, cocoa at sea'); }
 
 // ---- buying the last one
 { const T = 3 * 24 + 12; let n = 0; while (C.itemStatus(lego, T, n).ok) n++; ok(n === 3, 'three brick sets, then sold out');
@@ -96,7 +106,7 @@ ok(C.itemStatus(made, s.out[1] + 0.01).ok, 'it is back the moment the goods arri
   const h = C.hauls(MATERIALS.metal.due + HOURS.unload + 0.5); ok(h.length >= 1 && h.find((x) => x.m === 'metal').mode === 'train', 'the metal goes on by train');
   ok(C.hauls(MATERIALS.cotton.due + HOURS.unload + 0.5).find((x) => x.m === 'cotton').mode === 'tesla' && MATERIALS.rubber.haul === 'diesel', 'cotton on a Tesla Semi, rubber on a diesel truck');
   ok(C.nightRun(24 + 1.5) && near(C.nightRun(24 + 1.5).k, 0.5) && !C.nightRun(24 + 3) && !C.nightRun(24 + 0.5), 'the night vans are out between 1 and 2 AM');
-  const nr = C.nightRun((d + 1) * 24 + 1.5); ok(nr.missing.join() === L.m, 'the night vans after a late ship come without that material'); }
+  const nr = C.nightRun((d + 1) * 24 + 1.5); ok(nr.missing.length >= 1 && nr.missing.every((m) => MATERIALS[m].shipId === L0.id), 'the night vans after a late ship come without that material'); }
 
 ok(fmtHour(15.5) === '3:30 PM' && fmtHour(24) === '12:00 AM' && fmtWhen(24 + 9.25, 20) === 'tomorrow at 9:15 AM' && fmtWhen(21, 20) === '9:00 PM', 'times read as a clock');
 
