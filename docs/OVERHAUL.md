@@ -4626,3 +4626,44 @@ Durango mansion, the Telluride mansion, and any mansions that are large."
   gone, as the night vans do; it does not drive the whole road. At the glass mansions the courier steps up the plinth
   edge (up to about 1.4 m) at a steady climb, with no steps drawn. The run at the two Durango houses is about 4 minutes
   (the stair and the lift). Home Depot houses are not addresses (they are not mansions).
+## New Braunfels and Gruene: no more overlaps (9 Dec 2026, Michael's ask)
+
+Michael: "In and around New Braunfels I would like you to update it to not have any overlapping. Examples include the lazy
+river some hills by New Braunfels, and other things."
+
+- **What was wrong** (pictures before and after in `docs/img/new-braunfels/compare_*.jpg`):
+  - The Daylight Tunnel's track (connector-15, the vault with the streamliner) climbs back up from 10 m below ground
+    under New Braunfels and Gruene, but only its two ends were straight `TUNNELS`. The part between, (804,1142) to
+    (900,1000), was out in the open, so the ground was carved down to its rails: a cutting 17 m deep through the middle
+    of New Braunfels and Gruene. Shops, houses, the Gruene water tower, the hall and the chapel stood at the bottom of it
+    or half way down its sides, the H-E-B car park hung out over it, and the river ran into it.
+  - The first straight tunnel ended right under New Braunfels station, and the tunnel-roof rule heaped its hill on the
+    nearest track, which there was the main line: the station and its platform were under a hill 9 m high. The exit
+    tunnel was a straight line the track did not follow, so it heaped another ridge across open land, with its stone
+    cutting walls and roof standing in the air beside Gruene (the dark floating slabs).
+  - The river at Gruene (the tubing river) was three flat planes laid on the grass: one end lay in the chapel's garden and
+    round the Gruene water tower's legs, its edge crossed the chapel, and its sides stood up off the ground.
+  - The WAY OUT sign at the tunnel exit was buried to its top in the hill over the tunnel.
+- **What changed** (nothing deleted; everything stays where it was, now on level ground):
+  - `connectors.js`: a vault can say `follow: true`; the Daylight Tunnel now does. Instead of the two straight `TUNNELS` it
+    gets one bore that follows its own track, bends and all (`autoBores`, cover 9.5 m: from (365,1291) to (927,903)), so the
+    track under the two towns leaves the ground alone. Its siding runs inside the same wide bore (tunnels flag, no second
+    lining). The two coloured gates and the short open cuttings to them are as before. The WAY OUT sign now stands 14 m past
+    the exit gate, beside the line. The other two vaults (Gold, Big Boy) are unchanged.
+  - `route.js` `GRUENE_RIVER` + `grueneRiverDist`, carved at the end of `world.js heightRaw`: the Guadalupe now has its own
+    channel (a 14 m flat bed 2.2 m down, banks out to 16 m so the 9 m ground triangles always have points on the bed). It
+    runs from a spring pool west of the chapel along Gruene's south edge to past the hall, 22 m from the water tower, 21 m
+    from New Braunfels' shops, 16 m from the Speedway's corner and 55 m or more from the rails.
+  - `hillcountry.js`: the water is one ribbon along that line, its edges running into the banks so the shore follows the
+    cut; the three tubes drift down the whole length; the four cypresses stand on the bank tops 17 m from the middle.
+- **Tested**: headless load, no page errors. A sweep of every mesh in x 700..1110, z 840..1260 against `meshHeightAt`:
+  nothing under the ground or sunk except the exit gate (in its cutting, as meant); what floats is signs, the tubes on
+  the water and the Speedway's roof. `node dev/overlap-check.mjs`: 0 solids inside each other, 0 buildings on track, 0 roads
+  through buildings, no page errors (the 5 ground-over-rails spots it counts are all elsewhere: Summit, Wimberley line at
+  (84,1925), Utah Main under Telluride, Eagle bypass, Aspen branch). `node dev/bugbot.mjs --only "new braunfels"`: code
+  scans and node tests pass, teleport to New Braunfels and a game minute of frames ok. Pictures looked at: the town from
+  above, Main Street, the H-E-B, the station, Gruene, the river from both ends, both tunnel mouths.
+- **Not done / known**: not played by hand, and no train was driven through the new bore. At the San Antonio end the main
+  line runs 15 m beside the short open cutting down to the tunnel mouth (365,1291), so it crosses that cutting's edge on
+  trestle bents; that was so before (the old tunnel started 15 m further on) and is outside New Braunfels. A pale bore
+  floor shows in front of both tunnel portals. New Braunfels' and Gruene's buildings are still the old box models.

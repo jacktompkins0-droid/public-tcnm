@@ -1032,6 +1032,43 @@ export function saRiverDist(x, z) {
   return d;
 }
 
+// The Guadalupe at Gruene (hillcountry.js), the tubing river: a channel cut 2.2 m into the flat valley floor. It runs
+// along the south edge of Gruene from a spring pool west of the chapel to past the old cotton gin, clear of every
+// building (Gruene's water tower 22 m, New Braunfels' shops 21 m, the Speedway's corner 16 m) and 55 m+ from the rails,
+// so the railway's own shelf does not lift its bed. Centre line control points, smoothed into `line` below.
+export const GRUENE_RIVER = { bedHalf: 7, bankOut: 16, depth: 2.2, ctrl: [[905, 1061], [926, 1060], [943, 1054], [953, 1040], [962, 1022], [980, 1005], [1004, 993]] };
+{
+  const c = GRUENE_RIVER.ctrl, line = [];
+  for (let i = 0; i < c.length - 1; i++) {
+    const p0 = c[Math.max(0, i - 1)], p1 = c[i], p2 = c[i + 1], p3 = c[Math.min(c.length - 1, i + 2)];
+    for (let k = 0; k < 6; k++) {
+      const t = k / 6, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, cc, d) => 0.5 * (2 * b + (cc - a) * t + (2 * a - 5 * b + 4 * cc - d) * t2 + (3 * b - a - 3 * cc + d) * t3);
+      line.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  line.push(c[c.length - 1].slice());
+  GRUENE_RIVER.line = line;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of line) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+  const m = GRUENE_RIVER.bankOut + 1;
+  GRUENE_RIVER.box = { x0: x0 - m, x1: x1 + m, z0: z0 - m, z1: z1 + m };
+}
+// distance from (x, z) to the Guadalupe's centre line (Infinity well away from it)
+export function grueneRiverDist(x, z) {
+  const b = GRUENE_RIVER.box;
+  if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return Infinity;
+  const L = GRUENE_RIVER.line;
+  let d2 = Infinity;
+  for (let i = 0; i < L.length - 1; i++) {
+    const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    const ex = ax + dx * t - x, ez = az + dz * t - z, e = ex * ex + ez * ez;
+    if (e < d2) d2 = e;
+  }
+  return Math.sqrt(d2);
+}
+
 // Maroon Creek Club follows Aspen. The aspengolf rect above is authored in Aspen's
 // ORIGINAL frame; here it's lifted by the SAME (DX,DZ) Aspen uses (see aspen.js /
 // golf.js) so the carved-flat parcel always lands just south of the new shelf.
