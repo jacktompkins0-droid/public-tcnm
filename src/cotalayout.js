@@ -76,3 +76,16 @@ export function supportFlatAt(x, z) {
   const w = Math.min(k(q.s, F.s0 - e, F.s1 + e), q.lat < F.lat0 ? k(q.lat, F.lat0 - e, F.lat0 + e) : 1);
   return w > 0 ? [w, q.y - 0.06] : null;
 }
+
+// the AMEX RACING CLUB and VCARB FAN ZONE behind the Turn 15 grandstand (cota-sponsor-zones.js): a level pad. Its frame:
+// (x, z) the middle; across = along the stand (-its al), n = away from the track (the stand's out). The stand is
+// cotacircuit.js grandstand('TURN 15 GRANDSTAND', 7650) whose front-middle is (2624.40, -3230.02); the pad's middle is
+// 61 m out from there. Local Z from z0 to z1 (the stand's back wall is at Z = -47), X from -hx to hx; feathered.
+export const SPONSOR_PAD = { x: 2667.848, z: -3187.203, ax: 0.7018418, az: -0.7123329, nx: 0.7123329, nz: 0.7018418, hx: 80, z0: -41, z1: 33, feather: 8, y: 19.4 };
+export function sponsorPadAt(x, z) {
+  const P = SPONSOR_PAD, dx = x - P.x, dz = z - P.z, X = dx * P.ax + dz * P.az, Z = dx * P.nx + dz * P.nz, e = P.feather;
+  if (Math.abs(X) > P.hx + e || Z < P.z0 - e || Z > P.z1 + e) return null;
+  const k = (v, lo, hi) => { const t = Math.min(v - lo, hi - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+  const w = Math.min(k(X, -P.hx - e, P.hx + e), k(Z, P.z0 - e, P.z1 + e));
+  return w > 0 ? [w, P.y] : null;
+}

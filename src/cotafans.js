@@ -155,7 +155,7 @@ function simTex() {
   });
   return SIM_TEX;
 }
-function simRig(S, x, z, k) {
+export function simRig(S, x, z, k) {
   const P = (geo, col, px, py, pz, rx = 0, ry = 0, rz = 0) => S.parts.push({ geo, color: col, x: x + px, y: FLOOR + py, z: z + pz, rx, ry, rz });
   P(B(2.0, 0.08, 0.9), 0x2b2d31, 0.2, 0.04, 0);                                   // base frame
   P(B(0.62, 0.12, 0.56), 0x17181b, -0.35, 0.28, 0); P(B(0.12, 0.7, 0.56), 0x17181b, -0.7, 0.58, 0, 0, 0, 0.35);   // bucket seat and its back
