@@ -48,6 +48,32 @@ const PN = 58.4;            // the glass wall between the car bays and the engin
 const BAY = 9;              // the two bays: u = -9 and +9 (cota.js / cotarace.js PIT.box)
 const FRONT = 45.1;         // the line of posts and belts at the garage front
 
+// ---- the pit crew (the owner's ask, 9 Dec 2026): "when the cars come in for a pit stop I would like the crew to run out
+// (all 24 of them) and change the tires. The crew can have chairs in the garage where they run out when the driver says
+// on the radio box box." Each team's 24 sit on two blocks of chairs in the middle of the garage. cotarace.js runs the crew
+// (race.crews[t]: seat -> ready on the radio call -> run -> wait -> work -> back); this draws it.
+// A job: f metres forward of the middle of the car in its box, s metres across towards the garage; lf/ls where they look;
+// wait: where they stand until the car has stopped (else the job spot); aside: where they step to before the car leaves.
+//   gun: the wheel gun (kneels at the wheel)   on: brings the new tyre   off: takes the old one away   jack: front and rear
+//   stab: holds the car steady   wing: front wing flap   lolly: the release   spare: spare gun / tyre   fire: extinguisher   chief
+const WF = 1.75, WR = -1.85;
+export const PIT_CREW = [
+  ...[[WF, -1], [WF, 1], [WR, -1], [WR, 1]].flatMap(([f, sd]) => [
+    { kind: 'gun', f, s: sd * 1.45, lf: f, ls: sd * 0.9 },
+    { kind: 'off', f: f + 0.6, s: sd * 1.95, lf: f, ls: sd * 0.9 },
+    { kind: 'on', f: f - 0.6, s: sd * 1.95, lf: f, ls: sd * 0.9 },
+  ]),
+  { kind: 'jack', f: 3.8, s: 0, lf: 0, ls: 0, aside: [3.9, 2.5] },
+  { kind: 'jack', f: -3.5, s: 0, lf: 0, ls: 0, wait: [-3.6, 2.5], aside: [-3.6, 2.5] },
+  { kind: 'stab', f: 0.1, s: -1.6, lf: 0.1, ls: 0 }, { kind: 'stab', f: 0.1, s: 1.6, lf: 0.1, ls: 0 },
+  { kind: 'wing', f: 3.0, s: -0.75, lf: 2.4, ls: -0.6, aside: [3.2, -2.4] }, { kind: 'wing', f: 3.0, s: 0.75, lf: 2.4, ls: 0.6, aside: [3.2, 2.4] },
+  { kind: 'lolly', f: 1.2, s: 3.3, lf: 0.6, ls: 0 },
+  { kind: 'spare', f: 2.4, s: 3.7, lf: 1.75, ls: 0.9 }, { kind: 'spare', f: -0.2, s: 3.6, lf: 0, ls: 0 }, { kind: 'spare', f: -2.4, s: 3.7, lf: -1.85, ls: 0.9 },
+  { kind: 'fire', f: -3.6, s: 4.1, lf: 0, ls: 0 }, { kind: 'chief', f: 0.4, s: 4.5, lf: 0, ls: 0 },
+];
+// the chairs: two blocks of 2 rows x 6 between the bays, facing the pit lane (k -> its chair)
+export const CREW_CHAIRS = PIT_CREW.map((r, k) => { const blk = k < 12 ? -1 : 1, j = k % 12, row = Math.floor(j / 6), col = j % 6; return [blk * (1.15 + col * 0.92), 49.3 + row * 1.35]; });
+
 function canvasTex(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return { c, t, g: c.getContext('2d') }; }
 
 // planes that share one picture, merged into one mesh (keeps their UVs, unlike mergeParts)
@@ -330,15 +356,32 @@ export function buildCotaGarages(root, o) {
     sign(detail, 'PIT LANE · TEAM CREW ONLY', '#17181b', '#f2c12e', 1.6, 0.26, ...((([x, z]) => [x, FY + 0.92, z])(W(0, FRONT - 0.03))), FACE_N, { lit: false, px: 512 });
 
     // ---- the crew: round each car when it is in, waiting at the front of the garage when it is out
-    const crewIn = [[], []], crewOut = [[], []];
+    const crewIn = [[], []];
     const crewLook = () => ({ shirt: rl() < 0.7 ? c1 : c2 === 0xf4f4f4 || c2 === 0xf2f2f2 ? 0xf2f2f2 : 0x1b1d22, pants: dark ? 0x2b2d31 : 0x1b1d22, skin: SKIN[Math.floor(rl() * 4)], hair: HAIR[Math.floor(rl() * 5)], cap: rl() < 0.5 ? (dark ? c2 : c1) : null, headset: rl() < 0.5 ? 0x2b2d31 : null });
     for (const s of [0, 1]) {
       const u = (s ? 1 : -1) * BAY;
       for (const [du, dn, f] of [[-1.85, 51.6, FACE_A], [1.85, 52.4, FACE_MA], [-1.85, 54.6, FACE_A], [0.6, 57.1, FACE_MN]]) { const [x, z] = W(u + du, dn); bake(crewIn[s], crewLook(), 'stand', x, FY, z, f + (rl() - 0.5) * 0.4); }
-      for (let k = 0; k < 4; k++) { const [x, z] = W(u - 2.4 + k * 1.6 + (rl() - 0.5) * 0.3, 46.6 + (rl() - 0.5) * 0.4); bake(crewOut[s], crewLook(), 'stand', x, FY, z, FACE_MN + (rl() - 0.5) * 0.5); }
     }
     const crewMesh = (list) => { const m = new THREE.Mesh(mergeParts(list), PART_MAT); m.castShadow = true; detail.add(m); return m; };
-    const crew = [0, 1].map((s) => ({ inM: crewMesh(crewIn[s]), outM: crewMesh(crewOut[s]) }));
+    const crew = [0, 1].map((s) => ({ inM: crewMesh(crewIn[s]) }));
+    // the pit crew's chairs (steel frame, team-coloured seat and back) and the 24 of them sitting on them in their overalls
+    const pitLook = (k) => ({ shirt: k1, pants: dark ? 0x2b2d31 : k1, skin: SKIN[(k * 7 + t) % 4], hair: HAIR[(k * 3 + t) % 5], headset: k % 3 === 0 ? 0x2b2d31 : null, cap: k % 3 === 1 ? (dark ? c1 : c2) : null });
+    const seated = [];
+    CREW_CHAIRS.forEach(([u, n], k) => {
+      P(B(0.46, 0.06, 0.46), k1, u, n, 0.45); P(B(0.06, 0.5, 0.44), dark ? 0x2b2d31 : k1, u, n + 0.24, 0.74);
+      for (const [du, dn] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) P(B(0.03, 0.44, 0.03), 0x8a8f96, u + du, n + dn, 0.22);
+      const [x, z] = W(u, n + 0.06); bake(seated, pitLook(k), 'sit', x, FY - 0.03, z, FACE_MN);
+    });
+    for (const sg of [-1, 1]) block(sg * 3.45, 49.95, 1.05, 2.55, 1.0);       // (the two blocks of chairs)
+    const seatM = crewMesh(seated);
+    // far away (or when your crew is busy at another box): the crew standing round the car in its box, one mesh per box
+    const standM = [0, 1].map((m) => {
+      const bp = race.boxPose(t, m), list = [];
+      if (!bp) return null;
+      PIT_CREW.forEach((r, k) => { const x = bp.x + bp.fx * r.f + bp.sx * r.s, z = bp.z + bp.fz * r.f + bp.sz * r.s, lx = bp.x + bp.fx * r.lf + bp.sx * r.ls, lz = bp.z + bp.fz * r.lf + bp.sz * r.ls;
+        bake(list, pitLook(k), 'stand', x, bp.y + 0.02, z, Math.atan2(lx - x, lz - z)); });
+      const mm = crewMesh(list); mm.visible = false; return mm;
+    });
     if (people.length) { const m = new THREE.Mesh(mergeParts(people), PART_MAT); detail.add(m); }
     // a car standing in its bay is solid to walk into
     const carBlocks = [-1, 1].map((s) => block(s * BAY, 53.0, 2.9, 1.0, 1.0));
@@ -376,7 +419,7 @@ export function buildCotaGarages(root, o) {
     { const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; detail.add(m); }
     { const gm = new THREE.Mesh(mergeParts(glass), GLASS_MAT); gm.renderOrder = 2; detail.add(gm); }
     detail.add(new THREE.Mesh(mergeParts(lights), LIGHT_MAT)); detail.add(new THREE.Mesh(mergeParts(ceil), CEIL_MAT));
-    garages.push({ t, team, mid, FY, detail, crew, belts: bayBelts, carBlocks, cars, telT, x: W(0, 54)[0], z: W(0, 54)[1], uL, uR });
+    garages.push({ t, team, mid, FY, detail, crew, seatM, standM, pitLook, belts: bayBelts, carBlocks, cars, telT, x: W(0, 54)[0], z: W(0, 54)[1], uL, uR });
   });
 
   // ================================================================ the paddock street and the outside of the garages
@@ -396,7 +439,7 @@ export function buildCotaGarages(root, o) {
   }
   // places they go: the cabinets, the tyre racks, beside each car, the doorways in the glass, the front
   const SPOTS = (g) => [[g.uL + 1.4, 47.5, 1], [g.uL + 1.4, 49.8, 1], [g.uR - 1.4, 47.5, -1], [g.uR - 1.4, 49.8, -1], [g.uL + 1.4, 55.6, 1], [g.uR - 1.4, 55.6, -1],
-    [-BAY - 2.2, 52.0, 2], [-BAY + 2.2, 53.0, -2], [BAY - 2.2, 52.0, 2], [BAY + 2.2, 53.0, -2], [-7, 57.3, 0], [7, 57.3, 0], [0, 47.0, 0], [-3.5, 47.2, 0], [3.5, 47.2, 0]];
+    [-BAY - 2.2, 52.0, 2], [-BAY + 2.2, 53.0, -2], [BAY - 2.2, 52.0, 2], [BAY + 2.2, 53.0, -2], [-7, 57.3, 0], [7, 57.3, 0], [0, 47.0, 0], [-0.3, 48.2, 0], [0.3, 46.4, 0]];
   const CORR = 57.25;          // they cross the garage between the cars' noses and the glass
   const route = (g, from, to) => (Math.abs(from[0] - to[0]) < 3.5 ? [to] : [[from[0], CORR], [to[0], CORR], to]);
   function assign(g) {
@@ -406,6 +449,118 @@ export function buildCotaGarages(root, o) {
       const look = { shirt: k % 3 === 2 ? 0xf2f2f2 : g.team.c[0], pants: 0x1b1d22, skin: SKIN[k % 4], hair: HAIR[k % 5], shoes: 0x111111, shortSleeve: k % 2 === 0, hatStyle: k % 2 ? 'cap' : 'none', hatColor: g.team.c[1] };
       dressRig(c.rig, look); c.h.traverse((m) => { if (m.isMesh) m.castShadow = true; });
     });
+  }
+
+  // ================================================================ the pit crew who run out (in the garage nearest you)
+  const pool = { g: null, rigs: [], out: [false, false], bay: 0 };
+  const TYRE_GEO = (() => { const g = mergeGeometries([CY(0.36, 0.36, 0.36, 22).rotateZ(Math.PI / 2), CY(0.2, 0.2, 0.37, 14).rotateZ(Math.PI / 2)].map((x) => x.toNonIndexed())); return g; })();
+  const tyreMats = { K: new THREE.MeshLambertMaterial({ color: 0x17181b }) };
+  for (const [kk, v] of Object.entries(TYRES)) tyreMats[kk] = new THREE.MeshLambertMaterial({ color: new THREE.Color(v.col).multiplyScalar(0.85) });
+  const rp = mulberry32(777);
+  for (let k = 0; k < PIT_CREW.length; k++) {
+    const rig = makeRig(), h = new THREE.Group(); h.add(rig.root); rig.root.scale.setScalar(0.63 + rp() * 0.03); group.add(h); h.visible = false;
+    // the tyre they carry: black, with the compound's colour on the sidewall (a ring)
+    const tyre = new THREE.Group(); tyre.add(new THREE.Mesh(TYRE_GEO, tyreMats.K)); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.025, 6, 24).rotateY(Math.PI / 2), tyreMats.S); ring.position.x = 0.19; tyre.add(ring);
+    const ring2 = ring.clone(); ring2.position.x = -0.19; tyre.add(ring2); tyre.position.set(0, 1.0, 0.5); tyre.visible = false; h.add(tyre);
+    h.traverse((m) => { if (m.isMesh) m.castShadow = true; });
+    pool.rigs.push({ rig, h, tyre, rings: [ring, ring2], role: PIT_CREW[k], k, x: 0, y: 0, z: 0, yaw: 0, path: [], leg: 'chair', wait: 0, pose: 'sit', carry: null, speed: 0 });
+  }
+  // a garage spot (u along the straight from the garage's middle, n across) in the world
+  const gW = (g, u, n) => A(g.mid + u, n);
+  const slot = (g, bay, r, which) => { const bp = race.boxPose(g.t, bay), [f, s2] = which === 'wait' && r.wait ? r.wait : which === 'aside' && r.aside ? r.aside : [r.f, r.s];
+    return { x: bp.x + bp.fx * f + bp.sx * s2, z: bp.z + bp.fz * f + bp.sz * s2, y: bp.y + 0.02, lx: bp.x + bp.fx * r.lf + bp.sx * r.ls, lz: bp.z + bp.fz * r.lf + bp.sz * r.ls }; };
+  const gates = (g, bay, k) => { const u = (bay ? 1 : -1) * BAY + ((k % 6) - 2.5) * 0.8, [xi, zi] = gW(g, u, 46.3), [xo, zo] = gW(g, u, 43.6); return [{ x: xi, z: zi, y: g.FY }, { x: xo, z: zo, y: race.boxPose(g.t, bay).y + 0.02 }]; };
+  const chair = (g, k) => { const [u, n] = CREW_CHAIRS[k], [x, z] = gW(g, u, n + 0.06), [lx, lz] = gW(g, u, n - 2); return { x, z, y: g.FY - 0.03, lx, lz, chair: true }; };
+  // the poses that animateHuman does not do: sitting on a chair, kneeling at a wheel, holding a tyre in both arms
+  function pose(r, kind) {
+    const R = r.rig, legs = (hp, kn, y) => { for (const l of [R.legL, R.legR]) { l.rotation.set(hp, 0, 0); l.userData.knee.rotation.x = kn; l.userData.ankle.rotation.x = -(hp + kn); } R.root.position.set(0, y, 0); };
+    if (kind === 'sit') { legs(-1.5, 1.5, -0.39); R.chest.rotation.set(0.05, 0, 0); for (const a of [R.armL, R.armR]) { a.rotation.set(-0.55, 0, 0); a.userData.elbow.rotation.x = -0.9; } }
+    else if (kind === 'kneel') { legs(-1.2, 2.0, -0.39); R.chest.rotation.set(0.5, 0, 0); for (const a of [R.armL, R.armR]) { a.rotation.set(-1.25, 0, 0); a.userData.elbow.rotation.x = -0.5; } }
+    else if (kind === 'lean') { legs(-0.45, 0.8, -0.1); R.chest.rotation.set(0.45, 0, 0); for (const a of [R.armL, R.armR]) { a.rotation.set(-1.0, 0, 0); a.userData.elbow.rotation.x = -0.3; } }
+    R.hips.rotation.set(0, 0, 0); R.head.rotation.set(kind === 'kneel' ? -0.3 : 0, 0, 0);
+  }
+  const holdArms = (R) => { for (const a of [R.armL, R.armR]) { a.rotation.x = -0.95; a.userData.elbow.rotation.x = -1.05; } };
+  function assignPool(g) {
+    pool.g = g; pool.out = [false, false];
+    pool.rigs.forEach((r) => {
+      const ch = chair(g, r.k); Object.assign(r, { x: ch.x, y: ch.y, z: ch.z, yaw: Math.atan2(ch.lx - ch.x, ch.lz - ch.z), path: [], leg: 'chair', pose: 'sit', carry: null, wait: 0 });
+      // pit crews wear the team's overalls and a helmet out in the pit lane
+      dressRig(r.rig, { shirt: g.pitLook(r.k).shirt, pants: g.pitLook(r.k).pants, skin: g.pitLook(r.k).skin, hair: g.pitLook(r.k).hair, shoes: 0x111111, shortSleeve: false, hatStyle: 'racing', hatColor: g.team.c[1] === 0xf4f4f4 || g.team.c[1] === 0xf2f2f2 ? g.team.c[0] : g.team.c[1] });
+      r.h.traverse((m) => { if (m.isMesh) m.castShadow = true; }); r.h.visible = true;
+    });
+  }
+  function releasePool() { for (const r of pool.rigs) r.h.visible = false; if (pool.g) pool.g.seatM.visible = true; pool.g = null; pool.out = [false, false]; }
+  function pitCrews(dt, close, px, pz) {
+    if (!race.crews || !race.boxPose(0, 0)) return;
+    // the far crews: sitting, or standing round the car at their box
+    for (const g of garages) {
+      const cr = race.crews[g.t], atBox = cr.phase === 'run' || cr.phase === 'wait' || cr.phase === 'work';
+      const mine = pool.g === g;
+      g.seatM.visible = !mine && !atBox;
+      g.standM.forEach((m, k) => { if (m) m.visible = !mine && atBox && cr.bay === k; });
+    }
+    // which crew gets the real people: a busy one within 160 m of you (the nearest); keep it until they are all sat down again
+    let want = pool.g;
+    if (close && px != null) {
+      let best = null, bd = 160;
+      for (const g of garages) { const cr = race.crews[g.t]; if (cr.phase === 'seat') continue; const d = Math.hypot(px - g.x, pz - g.z); if (d < bd) { bd = d; best = g; } }
+      if (pool.g) { const home = pool.rigs.every((r) => r.leg === 'chair'), cr = race.crews[pool.g.t]; if (home && cr.phase === 'seat') want = best; else if (Math.hypot(px - pool.g.x, pz - pool.g.z) > 220) want = best; }
+      else want = best;
+    } else want = null;
+    if (want !== pool.g) { releasePool(); if (want) assignPool(want); }
+    if (!pool.g) return;
+    const g = pool.g, cr = race.crews[g.t], car = cr.car, bay = cr.bay ?? 0;
+    const atBox = cr.phase === 'run' || cr.phase === 'wait' || cr.phase === 'work', workT = cr.phase === 'work' ? race.clock - cr.t : -1;
+    pool.out = [false, false];
+    for (const r of pool.rigs) {
+      const role = r.role;
+      // where should this one be going?
+      if (atBox && (r.leg === 'chair' || r.leg === 'home' || ((r.leg === 'box' || r.leg === 'there') && r.bay !== bay))) {
+        const [gi, go] = gates(g, bay, r.k), sp = slot(g, bay, role, 'wait');
+        const fromChair = r.leg === 'chair';
+        r.path = r.leg === 'box' || r.leg === 'there' ? [sp] : [gi, go, sp]; r.bay = bay; r.leg = 'box'; r.wait = fromChair ? 0.2 + (r.k % 6) * 0.07 : 0; r.speed = 5.4; r.inJob = false;
+        r.carry = role.kind === 'on' ? (car && car.nextTyre) || 'M' : null;
+      } else if (!atBox && (r.leg === 'box' || r.leg === 'there')) {
+        const [gi, go] = gates(g, r.bay, r.k), ch = chair(g, r.k), aside = role.aside ? [slot(g, r.bay, role, 'aside')] : [];
+        r.path = [...aside, go, gi, ch]; r.leg = 'home'; r.speed = 2.3;
+        r.wait = role.s < -0.5 && !role.aside ? 2.4 : 0;                    // (the fast-lane side waits for the car to go by)
+        if (role.kind === 'off') r.carry = r.oldTyre || 'M';
+        if (role.kind === 'on') r.carry = null;
+      }
+      // standing up when the call comes
+      const standing = cr.phase !== 'seat' || r.leg !== 'chair';
+      // the work at the box: move from the waiting spot to the job, the tyres come off and go on
+      if (r.leg === 'there' && cr.phase === 'work' && role.wait && !r.inJob) { r.path = [slot(g, bay, role, 'job')]; r.leg = 'box'; r.speed = 3; r.inJob = true; }
+      if (cr.phase === 'work') {
+        if (role.kind === 'off' && workT > 0.7 && !r.carry) { r.carry = car ? car.tyre : 'M'; r.oldTyre = r.carry; }
+        if (role.kind === 'on' && workT > 1.3) r.carry = null;
+      }
+      // move along the path
+      let moving = 0;
+      if (r.wait > 0) r.wait -= dt;
+      else if (r.path.length) {
+        const p = r.path[0], dx = p.x - r.x, dz = p.z - r.z, d = Math.hypot(dx, dz);
+        if (d < 0.06) { r.x = p.x; r.z = p.z; r.y = p.y; r.path.shift(); if (!r.path.length) { r.leg = r.leg === 'box' ? 'there' : 'chair'; r.inJob = r.leg === 'there' ? r.inJob : false; if (p.chair) r.carry = null; } }
+        else { const st = Math.min(d, r.speed * dt); r.x += dx / d * st; r.z += dz / d * st; r.y += (p.y - r.y) * Math.min(1, st / Math.max(d, 0.01)); r.yaw = Math.atan2(dx, dz); moving = r.speed; }
+      }
+      if (r.leg === 'box' || r.leg === 'there' || (r.leg === 'home' && r.path.length > 2)) pool.out[r.bay ?? bay] = true;
+      // face the job when there; face the pit lane on the chair
+      if (!moving) {
+        const tgt = r.leg === 'there' ? slot(g, r.bay, role, 'job') : r.leg === 'chair' ? chair(g, r.k) : null;
+        if (tgt) { const want2 = Math.atan2(tgt.lx - r.x, tgt.lz - r.z); let dd = want2 - r.yaw; while (dd > Math.PI) dd -= 2 * Math.PI; while (dd < -Math.PI) dd += 2 * Math.PI; r.yaw += dd * Math.min(1, dt * 8); }
+      }
+      // (standing up off the chair: a step forward of it, not in it)
+      const off = r.leg === 'chair' && standing && !r.path.length ? 0.45 : 0;
+      r.h.position.set(r.x + Math.sin(r.yaw) * off, r.y + (off ? 0.03 : 0), r.z + Math.cos(r.yaw) * off); r.h.rotation.y = r.yaw;
+      // the body
+      const R = r.rig;
+      if (moving) { animateHuman(R, { speed: moving, held: !!r.carry }, dt); if (r.carry) holdArms(R); }
+      else if (r.leg === 'chair' && !standing) pose(r, 'sit');
+      else if (r.leg === 'there' && cr.phase === 'work' && (role.kind === 'gun' || role.kind === 'stab')) pose(r, 'kneel');
+      else if (r.leg === 'there' && cr.phase === 'work' && (role.kind === 'jack' || role.kind === 'wing')) pose(r, 'lean');
+      else { settleHuman(R, dt); if (r.carry) holdArms(R); }
+      r.tyre.visible = !!r.carry; if (r.carry) for (const m of r.rings) m.material = tyreMats[r.carry] || tyreMats.M;
+    }
   }
 
   // ================================================================ the paddock shuttle and the people walking about
@@ -433,9 +588,12 @@ export function buildCotaGarages(root, o) {
       // the belts, the crews and the solid cars follow what each car is doing (cheap: 22 cars)
       for (const g of garages) for (const k of [0, 1]) {
         const c = g.cars[k], parked = !!(c && c.gar && c.gar.mode === 'parked' && !c.gone), moving = !!(c && c.gar && c.gar.mode !== 'parked');
-        g.belts[k].visible = !moving; g.crew[k].inM.visible = parked; g.crew[k].outM.visible = !parked;
+        const cr = race.crews && race.crews[g.t], out = !!(cr && cr.phase !== 'seat' && cr.phase !== 'ready' && cr.bay === k);
+        g.belts[k].visible = !moving && !out && !(pool.g === g && pool.out[k]); g.crew[k].inM.visible = parked;
         g.carBlocks[k].topY = parked ? g.FY + 1.0 : -Infinity;
       }
+      // the pit crews: the one nearest you as 24 real people who run, kneel and carry tyres; the others as a still crowd
+      pitCrews(dt, close, px, pz);
       if (!close || px == null) { for (const g of garages) g.detail.visible = false; for (const c of crewRigs) c.h.visible = false; near = null; return; }
       let best = null, bd = 1e9;
       for (const g of garages) { const d = Math.hypot(px - g.x, pz - g.z); g.detail.visible = d < 110; if (d < bd) { bd = d; best = g; } }
