@@ -23,6 +23,7 @@ import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildMoreCota } from './cota-more.js';
+import { buildCotaMonorail } from './cotamonorail.js';
 import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
@@ -394,6 +395,8 @@ export function buildCota(scene) {
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
   const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
   const more = buildMoreCota(group, { amenities, labels, footprints });
+  // ---- the COTA Express monorail, fan zone to the support paddock (main.js runs it and lets you ride): cotamonorail.js ----
+  const monorail = buildCotaMonorail(group);
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
@@ -621,7 +624,7 @@ export function buildCota(scene) {
     trackAmenities: (px, pz, py) => extras.near(px, pz, py),      // (at: a point given along and across the pit straight, for checks)
     onEvent(f) { listeners.push(f); },
     shop: (() => { const [x, z] = A(shop.a - 4.5, shop.n + 4.6); return { x, z }; })(),       // (where the free Lights Out shirt is handed over: the left end of the hat counter)
-    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside, paddock,
+    amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside, paddock, monorail,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
     unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],

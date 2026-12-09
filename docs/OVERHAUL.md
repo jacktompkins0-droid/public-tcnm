@@ -3321,6 +3321,78 @@ only.
 - **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
 - **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
 
+## COTA Express: a Las Vegas-style monorail from the fan zone to the support paddock
+
+Michael asked for Grok's train from the main fan zone to the support paddock to look like the Las Vegas Monorail, with
+F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam in `src/cota-more.js`) is removed;
+`cota-more.js` keeps a comment pointing here.
+
+- **Cars** (`src/gfx/monorail.js`, shared): `buildMonorailCar(o)` straddles a concrete beam like the Bombardier MVI
+  (four cars: two 9.9 m cabs with a rounded bullet nose and a big windscreen, two 8.6 m middle cars, two door pairs a
+  side). Each car wears a full team wrap (gradient, carbon skirt, swoosh, chequered roof strip, "COTA EXPRESS" or the
+  team name, and a LEGO F1 car painted on the side). Inside: red benches, poles, a dashboard with a small LEGO car in
+  the cab, and a glass case with a LEGO F1 car in each middle car. Train 1 is McLaren, Ferrari, Williams, Aston Martin;
+  train 2 Red Bull, Mercedes, Alpine, Cadillac.
+- **LEGO cars** (`src/gfx/legof1.js`): `legoF1Car(o)` made of bricks from `gfx/brick.js`; the same builder makes the
+  dashboard toy, the case models and the life-size McLaren (fan zone) and Ferrari (paddock) on plinths by the halls.
+- **Line** (`src/cotamonorail.js`): twin beams 9.6 m over the ground on T-topped round piers (piers kept 17 m off the
+  track), 2.49 km at first (now 3.14 km via Turn 15, below): from the fan zone at cotalayout (a 505, n -143) across the main straight, a 320 m bend past Turn 7,
+  across the back straight at lap s ~5390, a 110 m bend, then level with the back straight 175 m out (lat -175) to
+  buffer stops at lap s 4985, right behind the support paddock's Le Mans hospitality. Max grade 5.5%.
+- **Stations** (`buildMonorailStation`): side platforms with screen glass, a vaulted white roof, a concourse with a
+  departure board and clock, two escalators and a stair (walkable: a step every 0.25 m), and a glass entrance hall on
+  the ground with gates, ticket machines and a lit sign. Platforms, concourse, stair and hall floor are walkables with
+  blockers on the glass.
+- **Riding**: two trains on a timetable (40 s at each end, ~122 s run at up to 24 m/s, half a cycle apart). Press E in
+  either hall or anywhere up on the platforms while a train is boarding; you ride in the front window and are let off
+  in the hall at the other end. Labels show "leaves in" or "next train in". Hook: `TCNM.cotaFx.monorail` (`trains`,
+  `stations`, `clock` get/set, `near(x, z)`, `takeArrived(ride)`, `route`, `heights`).
+- **Area taken**: the line's footprint (beams, 83 piers), fan zone station + hall at a ~505, n -180..-91; support
+  station lap s 4925..5090 at lat -168..-182 (hall at the s 4925 end).
+- **Tested (headless, peek.mjs)**: boarded at the fan zone with the amenity, rode the whole run, got off in the
+  paddock hall; walked with `player.updateWalk` from the paddock hall's front door up the stair to the platform
+  (y 10.52 m = platform) and got the boarding prompt there. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+  `node dev/test-cotasupport.mjs`, `test-cotarace.mjs`, `test-cotaweekend.mjs`: all pass. Before/after pictures in
+  the project files (cota-monorail/).
+- **Follow-ups (same PR)**: trains now slow for the curves (`runProfile(dist, capAt)`: no more than 1 m/s² sideways,
+  so ~10 m/s on the 110 m bend and ~18 m/s on the 320 m one; run 143 s). A paved, lit walk with a sign at each end runs
+  from the paddock hall's door along lap s 4943 through the 4.5 m gap between two Le Mans hospitality units to the
+  paddock street (lat -100); walked end to end with `player.updateWalk`.
+- **Die-cast mini monorails (the owner, 9 Dec)**: `miniMonorailParts(trains, o)` in `gfx/monorail.js` makes the COTA
+  Express at 1:100 on a black base (look 'monorail'). COTA EXPRESS DIE-CAST store (`cota-turn15.js`) on the Turn 15
+  Fan Village plaza, at the plaza's track-side edge (frame x -28..-38, z 29..41), facing the shop row, between two
+  trees; 7 models (Train 1, Train 2, Twin-Beam Set, and McLaren, Ferrari, Red Bull, Williams one-team trains) and a
+  1:20 twin-beam display out front.
+- **Turn 15 stop (the owner, 9 Dec: "make the monorail go to T15")**: the line now runs fan zone → Turn 15 Fan Village →
+  support paddock, 3.14 km. From the fan zone it crosses the main straight, then the infield and the track near lap s
+  7870, to a straight 178 m out from the Turn 15 hairpin (TURN15 frame k 178) behind the village's shop row; after it a
+  60° curve (R150) and a 22° one (R300) join the old final straight to the paddock station (unchanged). Curves: R200,
+  R120, R150, R300; old route's 320 m/110 m bends are gone. The **Turn 15 station** is a through stop
+  (`buildMonorailStation({ through: true })`): no end concourse, a platform on each beam, each with its own stair from its
+  own glass hall on the ground (side −1, the village side, and side +1). The village-side hall's door lines up with the
+  3 m gap in the shop row between COTA Official and the Leclerc Café (j −39..−36); a paved walk runs through it onto the
+  plaza, with a sign at each end. Timetable: dwell 40 s at each stop, fan zone ⇄ Turn 15 97 s, Turn 15 ⇄ paddock 97 s,
+  a 547 s cycle; the trains run half a cycle apart, one per beam, so both stand at Turn 15 together. Riding through,
+  the stop says "Turn 15 Fan Village. Press E to get off here, or stay on…" (`takeStop(ride)` in main.js); E gets you
+  off in the hall on your train's side. Turn 15 prompts are per side (hall, and four spots down each platform) and name
+  where that beam's next train goes. Area taken at Turn 15: k 160..196, j −60..10 (station, halls, stairs) and the walk
+  k 115..167 at j −37.5; beams k 175..181 j −234..160, then the curve j 160..300, k 100..185. The Turn 15 fan zone
+  thread (next to Duracell, j 104..215, k 60..135) was told.
+- **Tested (Turn 15 stop)**: boarded at the fan zone, rode to Turn 15 (stop message shown), got off (far-side hall),
+  walked under the station to the village walk, through the shop row onto the plaza (k 112), back into the village-side
+  hall and up its stair to the platform (y 10.52); boarded the train there and rode on to the paddock hall. The paddock
+  walk still walks end to end. A beam clearance scan finds nothing in the way (a track fence 3.9 m under the beam).
+  `node dev/overlap-check.mjs`: same single main-branch overlap, 0 page errors. Pictures: `docs/img/cota-monorail/stop_*`.
+- **Smoother stairs (the owner, 9 Dec)**: the stair and escalators were drawn tilted the wrong way (`rx: slope` tips a
+  box's +z end down, so they stood high by the hall and low by the platform; the walkables were right). All fixed with
+  `rx: -slope`. Turn 15 stairs rebuilt: two 33° flights of real steps (0.175 m risers, yellow nosings) with a half
+  landing on columns, glass balustrades and handrails, arriving on a landing that is the platform floor carried out
+  through the wall, level with it, under a canopy at the eaves; the drop beside the stair head is railed. End stations:
+  the escalators and stair lane got treads and nosings. The Turn 15 stair is 3.5 m longer, so T_J moved to -30.1 to keep
+  the village-side door on the shop-row gap. Walked hall → platform again (y 10.52); overlap check unchanged.
+- **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
+  reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
+
 ### Icon of the Seas: reshaped to look like the real ship, board on deck 5, rides you can play (9 Dec 2026)
 
 Michael said the ship did not feel like the real one (you walked in below the main deck, the front, the dome and the
