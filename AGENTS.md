@@ -160,6 +160,54 @@ person from boxes. Crowds use the merged crowd parts, not one rig each.
   6. Check that nothing overlaps: keep a list of footprints and test new things against it
      (`checkClear()` in `src/cota.js` is the pattern), and keep clear of rails with `railsNear(x, z, R)`.
 
+## Shops and the supply chain: how to put a new store on it
+
+Everything sold in the game is made at a works from materials that ships bring to Galveston, and a shop is out of a
+thing until its material has really come in (`src/supplychain.js`, pure rules, tested by `dev/test-supplychain.mjs`).
+A new store must be on the chain. It takes four small steps:
+
+1. **Sell through the shared cart and you are done with the rule.** Add the store with `extendShop({ looks, stores })`
+   (`shop.js`) and sell with `c.shop.add(item, def, where)` from a shop amenity
+   `{ x, z, y, r, kind: 'shopitem', item, label, use }`. The cart refuses what is out and counts what is bought. Because
+   the amenity says `kind: 'shopitem'` and carries `item`, the red OUT OF STOCK tag and label appear by themselves
+   (`src/stocktags.js`), as long as the store's amenities are in the amenity loop in `main.js` (search `stockTagsFx.see`)
+   and its item label comes from `labels.item` (`setShopLabels`).
+2. **A pay button of your own** (a menu, a restaurant, a ticket desk that charges with Apple Pay) asks the rule itself:
+   ```js
+   import { stockRefusal, stockBought } from './stockrule.js';
+   const thing = { id: 'mystore_cocoa', name: 'Hot cocoa', emoji: '☕', look: 'cup', price: 4 };
+   const no = stockRefusal(thing); if (no) { toast(no, 9000); return; }      // the words say which ship is late and when it is back
+   applePay.charge('My Store', thing.price, () => { stockBought(thing); /* hand it over */ }, thing.name);
+   ```
+   Things that are not made (a hire, a ride, a ticket) do not ask. Free things are never out.
+3. **Check what each thing is made of.** `recipeOf(item)` works it out from the item's `look`, then its emoji and name
+   (candy needs three or four ingredients and comes from the Las Vegas works). Run
+   `node -e "import('./src/supplychain.js').then(m => console.log(m.recipeOf({ name: 'My thing', look: 'mylook', price: 5 })))"`
+   (copy the file to `.mjs` first if node complains). A new `look` falls back to the toy works: add it to the right
+   `put('look look …', T_('works', 'material'))` line in `supplychain.js` and add a line to the test. A new material is
+   a new entry in `MATERIALS` (and a ship in `SHIPS`); a new works is a new entry in `WORKS` plus a building in
+   `supplyworks.js` with a paved road to the nearest station (the owner's rule).
+4. **A big new store gets the night van.** Add one line to `NIGHT_DROPS` in `src/nightvans.js`: the middle of a paved
+   strip clear of everything (26 m for two vans, 13 m for one), the way the vans point, the paving's height and the
+   carriers. Look at a top-down picture of the strip first: a spot with no blockers can still be inside a store, on
+   grass or on a street corner. Give it `door: [x, z]` (just outside the store's door) and the courier wheels the boxes
+   in on a dolly; add `big: { text, color }` for a big store and it gets an 18-wheeler in the store's colours and a
+   fork-lift that carries pallets to the door. The way to the door is planned round whatever is solid (`planWay`).
+5. **Ferrari things go through the Ferrari Warehouse by themselves.** Anything with Ferrari, Scuderia or Maranello in
+   its name or note, or a store id with `ferrari` in it, or `ferrari: true`, gets `recipeOf(item).hub === 'ferrari'`:
+   it is made at its works, goes on the Ferrari 18-wheeler to the Ferrari Warehouse west of San Antonio (`FERRARI_HUB`
+   in `supplyworks.js`), and only then to the shop or the door (half an hour later back in stock; an order takes ten
+   game minutes longer). Fresh food, sweets, cards and passes do not. Another hub is a new entry in `HUBS`.
+
+Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) go through the chain by themselves.
+To test: `TCNM.supplyFx.setDay(d, hour / 24)` sets the chain's clock (`setDay(d)` hands it back), `shortNow()` lists the
+materials that are short, `TCNM.nightVansFx.state()` and `TCNM.stockTagsFx.state()` say what is showing. The trucks'
+home between runs is the Houston Truck Depot (`TRUCK_DEPOT` in `src/cargodock.js`).
+Things that move goods are in `src/gfx/warehousekit.js`: `buildForklift`, `addOperator` (a seated driver),
+`createForkliftRun` (a fork-lift that works a round of steps and blocks the way), `cartonPallet`, `rackGeometry`,
+`buildHandTruck` (the courier's dolly). The Ferrari truck is `buildSemi({ ...FERRARI_RIG })` (`gfx/semitruck.js`);
+`drawF1Side` there draws a Formula 1 car's side on any canvas.
+
 ## Animals and mountain plants
 
 `src/gfx/wildlifekit.js`: `animalGeometry(kind, variant)` gives one smooth merged shape (elk, mule deer, bighorn, goat,

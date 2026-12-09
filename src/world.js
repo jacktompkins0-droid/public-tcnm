@@ -7,6 +7,7 @@ import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supp
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
+import { SA_RIVER, saRiverDist } from './route.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, FIELD_LEVELS, AIR_ISLAND, airIslandDist } from './route.js';
 
 
@@ -662,7 +663,18 @@ export function heightRaw(x, z) {
   { const f = cotaTurn15FlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the Amex and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
   { const f = cotaSponsorPadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
+  // downtown San Antonio (sanantonio.js): dead level, and the River Walk's channel cut down into it
+  { const sa = SITES.sanantonio;
+    if (x > sa.x0 && x < sa.x1 && z > sa.z0 && z < sa.z1) { const w = rectBlend(x, z, sa, sa.feather); if (w > 0) h = lerp(h, sa.ground, w); h = saRiverCarve(h, x, z); } }
   return h;
+}
+// The River Walk's channel: flat at the bed under the walls and walks (out to halfW + 6, so the drawn ground's 9 m
+// triangles stay under the walks), rising to street level 16 m further out. sanantonio.js lays the street-level
+// paving and walkable decks over that slope, and the walls, walks and water inside it.
+function saRiverCarve(h, x, z) {
+  const d = saRiverDist(x, z), R = SA_RIVER.halfW;
+  if (d > R + 16) return h;
+  return Math.min(h, lerp(SA_RIVER.bed, h, smoothstep(R + 6, R + 16, d)));
 }
 // the lodge's peak: top ASPEN_PEAK.top inside the summit ring, smooth down to the plain; the south side (towards the
 // Aspen branch, 95 m away) is short and steep, the north a long slope.
@@ -719,6 +731,14 @@ function heightLand(x, z) {
     }
   }
   if (!tracks.length) return g;
+  // downtown San Antonio stands over the Daylight Tunnel (19 m down): in the city the land is shaped without it, and
+  // over the city's feathered edge the two are blended, so the tunnel's old hollow rises smoothly to the streets
+  const wSA = x > 150 && x < 680 && z > 948 && z < 1262 ? rectBlend(x, z, SITES.sanantonio, SITES.sanantonio.feather) : 0;
+  if (wSA <= 0) return trackShape(g, x, z, false);
+  if (wSA >= 1) return trackShape(g, x, z, true);
+  return lerp(trackShape(g, x, z, false), trackShape(g, x, z, true), wSA);
+}
+function trackShape(g, x, z, underSA0) {
   const cnt = tracksNear(x, z, 72);
   if (!cnt) return g;
   // yard tracks are level. Keep a flat bed under them so the main line's
@@ -733,6 +753,8 @@ function heightLand(x, z) {
       if (kk > 0) g = Math.max(g, lerp(g, e.y + 8.6, kk));
       continue;
     }
+    // under downtown San Antonio the Daylight Tunnel runs 19 m down: the city keeps its level over it
+    if (e.y < SITES.sanantonio.ground - 8 && underSA0) continue;
     if (e.t.__yardFlat && e.d < 12 && (!yardHit || e.d < yardHit.d)) yardHit = e;
     if (!nb || e.d < nb.d) nb = e;
   }
@@ -746,6 +768,7 @@ function heightLand(x, z) {
   for (let k = 0; k < cnt; k++) {
     const e = NEAR[k];
     if (e === nb || e.bore) continue;
+    if (e.y < SITES.sanantonio.ground - 8 && underSA0) continue;   // (the Daylight Tunnel under San Antonio)
     OTHER_D[others] = e.d; OTHER_Y[others] = e.y; others++;
   }
   // trestle gullies: terrain drops away beneath the rails instead of rising
@@ -764,7 +787,8 @@ function heightLand(x, z) {
   // tunnel bores: the mountain stays OVER the track — no carve, and the
   // terrain is forced to roof over the rails (the tube is built separately)
   let tun = 0, tunBeside = false;
-  for (const t of TUNNELS) {
+  const underSA = underSA0;   // (no hill is heaped over the Daylight Tunnel in the city)
+  for (const t of (underSA ? [] : TUNNELS)) {
     // leave the last stretch of each end as an open cut, so you can see
     // into the bore from outside instead of a hill plugged over the mouth
     // the roof stops square at each portal (TUNNEL_INSET in from the ends): no dome of earth spills out over the
@@ -1798,6 +1822,7 @@ function siteClear(x, z) {
   if (rectBlend(x, z, SITES.aspen, 40) > 0.02) return false;
   if (rectBlend(x, z, SITES.aspengolf, 20) > 0.02) return false;
   if (rectBlend(x, z, SITES.arena, 30) > 0.02) return false;
+  if (rectBlend(x, z, SITES.sanantonio, 30) > 0.02 || rectBlend(x, z, SITES.saretail, 20) > 0.02) return false;
   for (const p of FLAT_PADS) {
     if (Math.hypot(x - p.x, z - p.z) < p.r + 15) return false;
   }

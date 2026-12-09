@@ -607,3 +607,21 @@ export function batchCityStatics(scene, cell = 400) {
   }
   return { folded: done.length, into: made };
 }
+
+// (Dec 2026) a round or many-sided tower wall (an octagon, a 24-sided drum) with the facade tiled at the same real
+// window size as facadeBox: r is the corner radius, the prism stands on y = 0, roof and floor use roofMat
+export function facadePrism(r, h, sides, mat, roofMat = ROOF_MAT, rot = Math.PI / sides) {
+  const g = new THREE.CylinderGeometry(r, r, h, sides, 1, false, rot, Math.PI * 2);
+  const side = 2 * r * Math.sin(Math.PI / sides), uv = g.attributes.uv;
+  const ru = Math.max(1, Math.round(side / BAY)) / CELLS, rv = Math.max(1, Math.round(h / FLOOR)) / CELLS;
+  for (let i = 0; i < uv.count; i++) {
+    if (i < (sides + 1) * 2) uv.setXY(   // (the wall's vertices come first; the two caps keep their own)
+      i, uv.getX(i) * sides * ru, uv.getY(i) * rv);
+  }
+  g.translate(0, h / 2, 0);
+  let geo = g;
+  if (sides <= 12) { geo = g.toNonIndexed(); geo.computeVertexNormals(); g.dispose(); }   // (flat faces: an octagon, not a drum)
+  const m = new THREE.Mesh(geo, [mat, roofMat, roofMat]);
+  m.castShadow = true; m.receiveShadow = true; m.userData.cityStatic = true;
+  return m;
+}

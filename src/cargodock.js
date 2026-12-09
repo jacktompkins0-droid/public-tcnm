@@ -28,6 +28,7 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const css = (n) => '#' + n.toString(16).padStart(6, '0');
 const ease = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+const HOME_Y = 5.0 + 0.09;                                   // the Houston depot's paving (supplyworks.js SUPPLY_G) and a tyre's worth
 const SEC_PER_HOUR = 320;                                    // one game hour, in seconds of play (1 game minute = 5.33 s)
 
 // ---- where everything is ----
@@ -49,25 +50,34 @@ const between = (P, zHi, zLo) => P.filter((p) => p[1] <= zHi && p[1] >= zLo);
 const NB = sideLine(FREEWAY, RIGHT_LANE), SB = sideLine(FREEWAY, -RIGHT_LANE).reverse();      // northbound (east side), southbound (west side, north to south)
 const xAt = (P, z) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; if ((a[1] - z) * (b[1] - z) <= 0 && a[1] !== b[1]) return a[0] + (b[0] - a[0]) * (a[1] - z) / (a[1] - b[1]); } return P[P.length - 1][0]; };
 
-// ---- the round trip of one truck: bay -> crane -> the works -> bay. to: 'Houston' | 'Bayport' ----
-function tripPath(slot, to) {
-  const xs = SLOT_X(slot), W = (x, z, r) => ({ x, z, r });
-  const out = [W(xs, SLOT_Z), W(xs, 1596.5, 7), W(CRANE_X, 1596.5, 9), W(CRANE_X, 1784, 9), W(3262, 1784, 9), W(3262, 1632, 12), W(3248, 1612, 12), W(3248, 1600), W(NB[0][0], 1582, 20)];
-  const back = [W(SB[SB.length - 1][0], 1582), W(3240, 1602, 14), W(3240, 1662, 8), W(xs, 1662, 6), W(xs, SLOT_Z)];
+// ---- the trucks' home: the Houston Truck Depot, south of Works Street (the owner, 9 Dec 2026: "the home for unused
+// trucks to be Houston"). Ten drive-through bays, nose to the north; in from Works Street down the east lane, out of the
+// bay's north end straight onto the street. supplyworks.js paves and marks it from these numbers.
+// (it stops short to the south-west: the loop railway passes there, and the ground is only level 44 m from the rails)
+export const TRUCK_DEPOT = { x0: 3033, x1: 3085.5, z0: 1266, z1: 1305.6, bays: 10, bayX: (k) => 3039 + k * 4, kingZ: 1281, laneX: 3083, laneZ: 1303 };
+// ---- the round trip of one truck: Houston depot -> the dock's crane -> the works -> the depot. to: 'Houston' | 'Bayport' ----
+// home: the truck's bay at the depot (0..9); slot: the dock bay it drives through on its way to the crane
+function tripPath(slot, to, home = slot) {
+  const xs = SLOT_X(slot), xh = TRUCK_DEPOT.bayX(home), W = (x, z, r) => ({ x, z, r });
+  const zT = 1257, zB = 1263;                                 // Works Street: its north (westbound) and south (eastbound) lanes
+  // out of the bay onto Works Street, right onto the freeway's southbound lanes, in at the dock's gate, through the dock bay to the crane lane, out of the gate
+  const out = [W(xh, TRUCK_DEPOT.kingZ), W(xh, zB, 7), W(xAt(SB, zB), zB, 7), ...between(SB, 1575, zB + 16).sort((a, b) => a[1] - b[1]).map((p) => W(p[0], p[1], 40)),
+    W(SB[SB.length - 1][0], 1582), W(3241.5, 1602, 14), W(3241.5, 1662, 8), W(xs, 1662, 6), W(xs, 1596.5, 7), W(CRANE_X, 1596.5, 9), W(CRANE_X, 1784, 9), W(3262, 1784, 9), W(3262, 1648, 12), W(3248, 1628, 10), W(3248, 1600), W(NB[0][0], 1582, 20)];      // (the bend clears the ships' board at x 3254.6 by 5 m)
+  // home: off the northbound lanes into Works Street, round the receiving yard, east along the street, right into the depot's lane, round into the bay from the south
+  const north = (zFrom) => [...between(NB.slice(1), zFrom, zT + 16).map((p) => W(p[0], p[1], 40)), W(xAt(NB, zT), zT, 10), W(3062, zT, 6.5), W(3062, 1240, 6.5), W(3049, 1240, 6.5), W(3049, zB, 6.5)];      // (the loop keeps 2.5 m off the trucks that stand in the yard)
+  const back = [W(TRUCK_DEPOT.laneX, zB, 7), W(TRUCK_DEPOT.laneX, TRUCK_DEPOT.laneZ, 7), W(xh, TRUCK_DEPOT.laneZ, 6), W(xh, TRUCK_DEPOT.kingZ)];
   let mid;
   if (to === 'Bayport') {
-    // off the northbound lanes onto the kitchens' own road, round its loop, back to the southbound lanes
-    // (Kitchen Road, route.js SUPPLY_ROADS.bayport: east along its south side, round the end, back along its north side, then left through the gap in the freeway's barrier)
-    mid = [W(xAt(NB, 1556), 1556, 16), W(xAt(NB, 1524), 1524, 9), W(3248, 1512, 9), W(3333, 1512, 4.9), W(3333, 1502, 4.9), W(3240, 1502, 9), W(xAt(SB, 1508), 1506, 9), W(xAt(SB, 1560), 1560, 16)];
+    // off the northbound lanes onto the kitchens' own road (Kitchen Road, route.js SUPPLY_ROADS.bayport: east along its
+    // south side, round the end, back along its north side), then right onto the northbound lanes again and home
+    mid = [W(xAt(NB, 1556), 1556, 16), W(xAt(NB, 1524), 1524, 9), W(3248, 1512, 9), W(3333, 1512, 4.9), W(3333, 1502, 4.9), W(xAt(NB, 1502), 1502, 9), ...north(1492)];
   } else {
-    // up the freeway to Works Street, in along its north lane, round the receiving yard, out along its south lane
-    const zT = 1257, zB = 1263;
-    mid = [...between(NB.slice(1), 1575, zT + 16).map((p) => W(p[0], p[1], 40)), W(xAt(NB, zT), zT, 10), W(3059, zT, 7), W(3059, 1240, 7.5), W(3044, 1240, 7.5), W(3044, zB, 7), W(xAt(SB, zB), zB, 7),
-      ...between(SB, 1575, zB + 16).sort((a, b) => a[1] - b[1]).map((p) => W(p[0], p[1], 40))];
+    // up the freeway to Works Street and round the receiving yard
+    mid = north(1575);
   }
   const path = makePath([...out, ...mid, ...back]);
   // (sNear gives the nearest corner of the path: the crane lane's first is at z 1605.5; the kingpin stops 7 m past the berth's middle, the trailer under the crane)
-  const stop = to === 'Bayport' ? path.sNear(3306, 1502) : path.sNear(3051.5, 1240);
+  const stop = to === 'Bayport' ? path.sNear(3306, 1502) : path.sNear(3055.5, 1240);
   return { path, to, sCrane: (b) => path.sNear(CRANE_X, 1602) + (BERTH_Z[b] - 1605.5) + 7, sStop: stop };
 }
 
@@ -189,7 +199,7 @@ export function createCargoDock(env) {
     ROAD_MATS.forEach((m, i) => { for (let n = 0; n < 2; n++) {
       const [kind, trailer, color, text] = HAUL[m], slot = i * 2 + n + (i * 2 + n > 5 ? 1 : 0);
       const rig = buildSemi({ kind, trailer, lod: true, color: kind === 'diesel' ? color : 0xf1f2f3, accent: 0xf2f2f2, livery: trailer === 'container' ? { color, text, fg: '#ffffff', bg: css(color) } : { color: 0xf4f4f2, text, fg: css(color), stripe: css(color) } });
-      root.add(rig.group); const trip = tripPath(slot, m === 'food' ? 'Bayport' : 'Houston');
+      root.add(rig.group); const trip = tripPath(slot, m === 'food' ? 'Bayport' : 'Houston', i * 2 + n);
       trucks.push({ m, n, rig, trip, slot, s: 0, where: 'bay' });
     } });
     // the cut of cars that stands at the siding while rail freight is loading: a switcher's worth of boxcars, tanks and gondolas
@@ -247,7 +257,7 @@ export function createCargoDock(env) {
 
   // ------------------------------------------------------------------ the trucks: two round trips for every load that goes by road
   const V = 11, LOAD_S = 30, UNLOAD_S = 25, GAP_S = 95;
-  const yAt = (x, z) => (x > DOCK.x0 && x < Wf.x1 && z > DOCK.z0 && z < Wf.z1 ? Y + 0.08 : meshHeightAt(x, z) + 0.1);
+  const HD = TRUCK_DEPOT, yAt = (x, z) => (x > DOCK.x0 && x < Wf.x1 && z > DOCK.z0 && z < Wf.z1 ? Y + 0.08 : x > HD.x0 && x < HD.x1 && z > HD.z0 - 14 && z < HD.z1 ? HOME_Y : meshHeightAt(x, z) + 0.1);
   const _a = { x: 0, z: 0, h: 0 };
   function placeTrucks(T) {
     const tSec = T * SEC_PER_HOUR, D = Math.floor(T / 24);

@@ -4311,6 +4311,131 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
 - Songs (musictracks.js): Lone Star Lap, Hill Country Night, Sixteen in Red, Papaya Sunrise, Turn Fifteen, Under the Lights. New parts (shuffle, slowBeat, popBeat, popHat, strum, strumSlow, walkBass, organ, synthBass, pluckArp, bandEnd, popEnd, gtrMel, gtrOct, steelMel, leadMel, leadOct) and instruments in phonemusic.js (kick, snare, hat, steel, lead, organ). Three new groups in the app.
 - Tested: node dev/test-music.mjs (all 12 songs OK); headless: each act shown at 19.4/20.4/21.4, music.state() showed the right LIVE song playing, walking away stopped it; night pictures docs/img/turn15-fest/17..20; overlap check 0. Not heard by a person (headless audio only checked as scheduled notes), not played by hand.
 
+## Supply chain: the trucks' home is Houston; a guide for new stores (9 Dec 2026)
+
+Asked by Michael: "make it easy for any new threads to know how to get a new store on the supply chain" and "have the
+home for unused trucks to be Houston".
+
+- **Houston Truck Depot** (`TRUCK_DEPOT` in `src/cargodock.js`, paved and marked in `src/supplyworks.js`, levelled by
+  `FIELD_LEVELS` 'truckdepot'): x 3033..3085.5, z 1266..1305.6, south of Works Street. Ten drive-through bays, a way in
+  down the east side, lamps and its name. The ten supply chain 18-wheelers now stand here between runs (they used to
+  stand at the Galveston dock). A run is now: out of the bay onto Works Street, down the Port Freeway, in at the dock
+  gate, through a dock bay to the crane, back up the freeway to the works (or Kitchen Road), unload, round the yard and
+  home. Timing is unchanged: the first box is on as the load "leaves the dock"; a truck sets off about 80 seconds earlier.
+- **Guide**: AGENTS.md has a new section, "Shops and the supply chain: how to put a new store on it" (the cart, a pay
+  button of your own, what a thing is made of, the night van, how to test).
+- Also fixed on the way, found by measuring every route against every blocker: the yard loop at the works clipped the
+  nose of the truck that stands in the yard (loop moved 5 m east); the dock's way out brushed the ships' board and the
+  way in brushed the gate (both moved clear); a street lamp stood in the depot's way in (moved 8 m east).
+
+**Tested** (headless): at 3 AM and 11:30 PM all ten trucks are in their Houston bays; the cotton truck's whole run
+sampled every 10 seconds (depot, freeway, crane, loading, freeway, works yard, unloading, home); over a whole day every
+truck leaves and comes home; pictures looked at (`docs/img/supply-chain/depot-*.jpg`). Route clearance: nothing solid
+within 1 m of any route's centre line before the last small move of the dock's way in (1.5 m east, not re-measured).
+The depot was trimmed to the ground that is really level (the loop railway to the south-west and the freeway's bank to
+the east tilt the land). `dev/test-supplychain.mjs` 3,027 passed.
+
+**Not tested / known:** the dock's twelve bays are now only driven through and stand empty. Trucks still do not give
+way to each other or to traffic.
+
+## Supply chain: dollies, pallets and fork-lifts, the Ferrari 18-wheeler and the Ferrari Warehouse (9 Dec 2026)
+
+Asked by Michael: "When the people deliver they carry all of the stuff on a dolly into the store. It needs to be pallets
+that get moved in the warehouse for the big trucks or big stores. The pallets require forklifts to move them. I would
+also like there to be a special Ferrari 18 wheeler with a picture of the Ferrari F-1 car on the side. There should also
+be a special Ferrari warehouse out near San Antonio. All Ferrari merch moves through here before delivery."
+
+- **`src/gfx/warehousekit.js`** (new, shared): a counterbalance fork-lift truck with a mast that lifts and a seated
+  driver (`buildForklift`, `addOperator`), a wrapped pallet of cartons (`cartonPallet`), pallet racking
+  (`rackGeometry`, `rackPalletGeometry`), a courier's dolly (`buildHandTruck`), and `createForkliftRun`: a fork-lift
+  that works a round written as steps (go, back, turn, lift, load) and carries a blocker with it.
+- **Night deliveries** (`src/nightvans.js`, rewritten): each drop has a `door`. The courier wheels three boxes at a time
+  from the van to the door on a dolly and comes back empty, on a way planned round everything solid (`planWay`). Walmart,
+  Target and The Home Depot are `big`: one 18-wheeler in the store's colours comes in place of the vans and a fork-lift
+  carries pallets to the door. Without a door or a clear way the goods are stacked behind the van as before.
+- **Fork-lifts at the works** (`src/supplyworks.js`): in every big works a fork-lift takes each pallet from the trailer
+  at Receiving, backs out, turns and carries it to the material bays, then goes back for the next. It stops at the door
+  when the works have run dry.
+- **The Ferrari 18-wheeler** (`FERRARI_RIG` in `src/gfx/semitruck.js`): a red long-nose diesel and a red trailer with
+  the Ferrari Formula 1 car drawn on a white panel on both sides (`drawF1Side`, nose to the truck's front), "Scuderia
+  FERRARI". Two run on Ferrari Road, one more is out on the highway that passes the warehouse (`src/roads.js`), and one
+  stands backed up to the warehouse's door.
+- **The Ferrari Warehouse** (`FERRARI_HUB` in `src/supplyworks.js`, `works.ferrari`): west of San Antonio, hall
+  x -190..-150, z 962..988, doors to the north, truck yard to z 928, level 10.8 m (`FIELD_LEVELS` 'ferrarihub'). Ferrari
+  Road (`SUPPLY_ROADS.ferrari`, four lanes) runs 110 m north to the highway. Walk in with the Warehouse Pass (or BONO):
+  three runs of pallet racking, two fork-lifts (one puts pallets from the Ferrari trailer up in the racks, one takes
+  pallets to the carrier's door), the SF-26 on a stand, a live board, a shelf of real Ferrari things, the foreman.
+  It is in the G menu and in the phone's Supply app.
+- **The rule** (`src/supplychain.js`): `recipeOf(item).hub === 'ferrari'` for anything Ferrari that is made at a works
+  of goods (101 things today). In the shops, late Ferrari merch is back half an hour after other things made of the
+  same material; an online order waits ten game minutes more ("on the Ferrari 18-wheeler to the Ferrari Warehouse at
+  San Antonio") and its route reads "Made at ..., Houston · Ferrari Warehouse, San Antonio · carrier". Fresh food at
+  the Ferrari Lounge, cards and passes do not go through it.
+- The site was agreed with the San Antonio thread (outside its downtown and retail park boxes).
+
+**Tested** (headless): `dev/test-supplychain.mjs` 3,034 passed (7 new for the hub). Every night drop finds a way to its
+door (way lengths 10 to 61 m); pictures of the dolly at COTA and the fork-lifts at Walmart, Target and The Home Depot
+looked at. Each fork-lift's whole round was sampled every quarter second against every blocker in its hall: nothing is
+hit but the doorway it reaches into. Pictures of the warehouse outside and inside, the truck's two sides and a works'
+fork-lift looked at (`docs/img/supply-chain/`). A Ferrari order and a late-ship refusal read back with the right words.
+`node dev/overlap-check.mjs`: nothing inside anything else, no road through a building, no page errors (11,520 blockers).
+
+**Not tested / known:** not played by hand. The Ferrari trucks on Ferrari Road are road traffic (they turn round at
+each end of the road); no truck is drawn driving the whole way from Houston to San Antonio. The warehouse has a road
+to the highway but no railway yard (it is a hub, not a works). The Ferrari Lounge in Austin has no night truck of its
+own yet. The courier and the fork-lift at a store go through the doorway by fading out at the door.
+## San Antonio as a big city: downtown, the Alamo, the River Walk, the Hyatt, Walmart, Target, Home Depot (9 Dec 2026, Michael's ask)
+
+Michael: "In San Antonio I would like to make it be more of a big city, just like the real thing. There should be an Alamo,
+a diecast store, Target, Walmart, Home Depot, and the real things in San Antonio. I would like for there to be a Hyatt in
+San Antonio that I can book online."
+
+- **Built**: `src/sanantonio.js` (new) replaces the small skyline and toy Alamo that `hillcountry.js` used to build at
+  (320, 1290). Downtown is north of the station on level ground at 9 m (`route.js` `SITES.sanantonio` x 150..680,
+  z 948..1262, levelled in `world.js`): a grid of seven avenues and four streets (`SA_GRID`, 11 m roadway, 3.5 m
+  sidewalks), traffic going round the blocks, lamps, oaks, parked cars, crossings.
+  - **The River Walk** (`SA_RIVER`, `saRiverDist`; carved in `world.js heightRaw`): a channel 4.4 m below the streets with
+    stone walls, a walk each side of the green water, cypresses, cafe umbrellas, strings of lights, stairs down from
+    the streets, stone bridges with arches where streets cross, and three river barges with riders going round the loop.
+  - **The Alamo**: the church front at its real size (19 m wide, walls 7.6 m, the curved parapet to 10.4 m), pilasters,
+    niches, the arched door, the nave, transept and dome, the Long Barrack, the gardens, Alamo Plaza closed to cars, and the
+    Cenotaph. E tells its story.
+  - **Tower of the Americas** in Hemisfair (229 m to the top of the mast, the top house at 170 m): three glass lifts run up
+    the shaft; E at the gate rides one up (40 s) onto a walkable observation deck with telescopes, and back down.
+  - **Tower Life Building** (eight-sided, green copper roof), **San Fernando Cathedral** and Main Plaza with its fountain,
+    **Market Square** (El Mercado) with stalls, **Frost Tower** (with its glass sail), **Weston Centre**, **Marriott
+    Rivercenter**, cafes on the river island, and 23 more towers and blocks filling the lots.
+  - **Alamo City Die-Cast** on Houston Street: a walk-in die-cast store (15 items, `SA_DIECAST_STORE`, the shared cart),
+    fitted out within 70 m.
+  - **The Hyatt Regency** (`src/sahyatt.js`, new) on Alamo Plaza: 16 storeys of warm concrete in four wings round an
+    open atrium with a glass roof, two glass lifts riding the atrium wall, a glass lobby with doors on the plaza and on the
+    River Walk side, the front desk, the Atrium Cafe, and the Paseo del Alamo stream stepping down through the lobby; a
+    River Walk terrace across the avenue. **Booking**: the 🏨 Hyatt phone app (or the front desk) books a Two Queens
+    (180), King (150) or Riverwalk Suite (400 coins a night) for 1 to 3 nights, paid with Apple Pay. The glass lift then
+    goes to Level 12 (a balcony corridor over the atrium) where your room's door is open: bed (E to sleep to 7 AM), TV,
+    desk, bathroom, a window south to the Tower of the Americas. Check-out is 11 AM after the last night (game clock,
+    `supplyFx.now()`); saved in localStorage `tcnm_hyatt_v1`.
+  - **Walmart, Target and The Home Depot** in a retail park south-east of the station (`bigbox.js` `walmart_sa`,
+    `target_sa`, `homedepot_sa`, on `FIELD_LEVELS` 'saretail' at 11 m, joined by one drive). They are the same stores
+    as Houston's and Austin's. `bigBoxFx.byId` is now keyed by site key (`byId.homedepot` is still Houston's).
+  - **Supply chain**: everything in the new stores sells through the shared cart, so it runs out when its material is
+    short like every other shop; night vans call at the three big stores (`nightvans.js` NIGHT_DROPS `*_sa`).
+- `world.js`: inside the San Antonio rect the ground ignores the deep Daylight Tunnel (connector-15 at y -10) and the
+  tunnel roof rule, so downtown is not cut by a trench over it; trees are kept out of both rects.
+- **Tested**: headless load with no page errors; `TCNM.saFx.checkClear()` and `bigBoxFx.checkClear()` empty;
+  `node dev/overlap-check.mjs` 0 solids, 0 on track, 0 roads through buildings (it found 6 Hyatt lobby walls reaching into
+  the wings' blockers, fixed). `node dev/bugbot.mjs`: code scans and all node tests pass; the full visit ran out of
+  memory at Texas Pantry Kitchens before reaching San Antonio (the known heap problem: it started at 3.37 GB), so
+  `--only "san antonio"` was run: 0 bugs, all five San Antonio places and the Hyatt app open. Hyatt booking tested from
+  code through the real app and Apple Pay sheet (Riverwalk Suite, 2 nights, 800 coins): the suite's door opens, the lift
+  puts you on Level 12 and you stand on the floor, the sleep and lift buttons show. Looked at pictures: skyline, Alamo
+  front, Alamo Plaza, River Walk, the loop, Tower of the Americas, deck, Hyatt outside, lobby, atrium, Level 12, a room,
+  the die-cast store, the retail park (kept in `docs/img/san-antonio/`).
+- **Not done / known**: not played by hand. The retail park's drive is not joined to a road outside it (the railway runs
+  between it and downtown). Downtown buildings are the city builder's towers and blocks, not models of real buildings
+  other than those named. The riders on the Tower lift ride the first cab only. Night vans do not call at the die-cast
+  store downtown.
+
 ## McLaren Papaya Lounge, Houston (9 Dec 2026, Michael's ask)
 
 - **Built**: `src/mclarenlounge.js` (new, `TCNM.mclarenLounge`), on the free land north of downtown Houston between the

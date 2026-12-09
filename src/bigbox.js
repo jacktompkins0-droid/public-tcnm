@@ -54,6 +54,14 @@ export const BIGBOX_SITES = {
   // z 1362..1418, its front to the west over a car park x 2889..2917; east of downtown (whose avenues end at x 2856)
   homedepot: { def: HOMEDEPOT_STORE, depts: HOMEDEPOT_DEPTS, brand: 'homedepot', gx: 2918, gz: 1390, ry: 0, G: 2.6, W: 56, D: 44, H: 8,
     entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Home Depot (Houston)' },
+  // SAN ANTONIO's retail park, south-east of the station on its own level pad at 11 m (route.js FIELD_LEVELS 'saretail',
+  // x 583..807, z 1286..1490), all three fronts to the west over their car parks (9 Dec 2026, the owner asked for all three)
+  walmart_sa: { def: WALMART_STORE, depts: WALMART_DEPTS, brand: 'walmart', gx: 640, gz: 1329, ry: 0, G: 11, W: 58, D: 48, H: 7.5,
+    entrances: [-19, 19], lot: { x0: -52, x1: -1, z0: -28, z1: 28 }, place: 'Walmart Supercenter (San Antonio)' },
+  target_sa: { def: TARGET_STORE, depts: TARGET_DEPTS, brand: 'target', gx: 760, gz: 1336, ry: 0, G: 11, W: 72, D: 42, H: 7.5,
+    entrances: [-22], lot: { x0: -50, x1: -1, z0: -36, z1: 36 }, place: 'Target (San Antonio)' },
+  homedepot_sa: { def: HOMEDEPOT_STORE, depts: HOMEDEPOT_DEPTS, brand: 'homedepot', gx: 720, gz: 1450, ry: 0, G: 11, W: 56, D: 44, H: 8,
+    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Home Depot (San Antonio)' },
 };
 // each store's own colours and words
 const LOOKS = {
@@ -498,11 +506,12 @@ function buildBigBox(scene, sp) {
 
 // ------------------------------------------------------------------ both stores
 export function buildBigBoxStores(scene) {
-  const stores = Object.values(BIGBOX_SITES).map((sp) => buildBigBox(scene, sp));
+  const keys = Object.keys(BIGBOX_SITES);
+  const stores = keys.map((k) => buildBigBox(scene, BIGBOX_SITES[k]));
   const labels = { item: null, till: null };
   for (const s of stores) { s.labels.item = (x, st) => (labels.item ? labels.item(x, st) : null); s.labels.till = (d) => (labels.till ? labels.till(d) : null); }
   return {
-    stores, byId: Object.fromEntries(stores.map((s) => [s.sp.brand, s])),
+    stores, byId: Object.fromEntries(stores.map((s, i) => [keys[i], s])),     // by site: walmart, target, homedepot, walmart_sa, …
     places: stores.map((s) => s.place),
     near: (x, z) => { for (const s of stores) if (Math.hypot(x - s.center.x, z - s.center.z) < 70) return s.amenities; return []; },
     update(dt, x, z) { for (const s of stores) s.update(x, z); },
@@ -514,7 +523,7 @@ export function buildBigBoxStores(scene) {
         const f = s.foot.filter((q) => q[0] !== 'store' && !q[0].endsWith(' area'));
         for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) {
           const a = f[i], b = f[j];
-          if (a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4]) bad.push(`${s.sp.brand}: ${a[0]} / ${b[0]}`);
+          if (a[1] < b[3] && b[1] < a[3] && a[2] < b[4] && b[2] < a[4]) bad.push(`${s.sp.place}: ${a[0]} / ${b[0]}`);
         }
       }
       return bad;
