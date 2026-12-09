@@ -4303,6 +4303,87 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
 
+### Turn 15 Fan Fest: night concerts on the stage + their songs in the Music app (9 Dec 2026)
+- Michael asked for night shows at the Turn 15 Fan Fest stage in the style of a film-score composer, a country singer and the creator who makes songs about the drivers, with the songs in the Music app, family-friendly. Earlier he chose "our own songs in their style" with made-up performers, so nothing here copies a real song, recording or person.
+- Schedule (cota-turn15-fest.js slotAt): 7 PM Wade Callahan & the Hill Country Band (country), 8 PM Benny Box-Box (pop songs about the drivers), 9 PM The Apex Symphony Orchestra (film score), until 10 PM. nextSlot now skips the slot already on; the screen text shrinks to fit.
+- Each act has its own group of players and gear on the deck (detail group, local coords, merged gear mesh with INTERIOR_MAT): mic stands, guitars, drum riser and kit, amps, pedal steel; singer + two dancers + the DJ; a conductor on a podium and 14 seated players with stands, cellos and timpani (seated = legs at -1.45 + settleHuman). They move (sway, dance, conduct, bow) and six additive light cones sweep from the front truss while an act is on.
+- Live music: within 70 m of the stage during an act (leaving past 90 m stops it), `TCNM.music.live(ids, who)` plays that act's two songs in turn as "LIVE" (mini player shows it). It never interrupts a song the player chose; live(null) stops only what it started. cota.js now passes cam to turn15.update and calls turn15.far() beyond 600 m.
+- Songs (musictracks.js): Lone Star Lap, Hill Country Night, Sixteen in Red, Papaya Sunrise, Turn Fifteen, Under the Lights. New parts (shuffle, slowBeat, popBeat, popHat, strum, strumSlow, walkBass, organ, synthBass, pluckArp, bandEnd, popEnd, gtrMel, gtrOct, steelMel, leadMel, leadOct) and instruments in phonemusic.js (kick, snare, hat, steel, lead, organ). Three new groups in the app.
+- Tested: node dev/test-music.mjs (all 12 songs OK); headless: each act shown at 19.4/20.4/21.4, music.state() showed the right LIVE song playing, walking away stopped it; night pictures docs/img/turn15-fest/17..20; overlap check 0. Not heard by a person (headless audio only checked as scheduled notes), not played by hand.
+
+## Supply chain: the trucks' home is Houston; a guide for new stores (9 Dec 2026)
+
+Asked by Michael: "make it easy for any new threads to know how to get a new store on the supply chain" and "have the
+home for unused trucks to be Houston".
+
+- **Houston Truck Depot** (`TRUCK_DEPOT` in `src/cargodock.js`, paved and marked in `src/supplyworks.js`, levelled by
+  `FIELD_LEVELS` 'truckdepot'): x 3033..3085.5, z 1266..1305.6, south of Works Street. Ten drive-through bays, a way in
+  down the east side, lamps and its name. The ten supply chain 18-wheelers now stand here between runs (they used to
+  stand at the Galveston dock). A run is now: out of the bay onto Works Street, down the Port Freeway, in at the dock
+  gate, through a dock bay to the crane, back up the freeway to the works (or Kitchen Road), unload, round the yard and
+  home. Timing is unchanged: the first box is on as the load "leaves the dock"; a truck sets off about 80 seconds earlier.
+- **Guide**: AGENTS.md has a new section, "Shops and the supply chain: how to put a new store on it" (the cart, a pay
+  button of your own, what a thing is made of, the night van, how to test).
+- Also fixed on the way, found by measuring every route against every blocker: the yard loop at the works clipped the
+  nose of the truck that stands in the yard (loop moved 5 m east); the dock's way out brushed the ships' board and the
+  way in brushed the gate (both moved clear); a street lamp stood in the depot's way in (moved 8 m east).
+
+**Tested** (headless): at 3 AM and 11:30 PM all ten trucks are in their Houston bays; the cotton truck's whole run
+sampled every 10 seconds (depot, freeway, crane, loading, freeway, works yard, unloading, home); over a whole day every
+truck leaves and comes home; pictures looked at (`docs/img/supply-chain/depot-*.jpg`). Route clearance: nothing solid
+within 1 m of any route's centre line before the last small move of the dock's way in (1.5 m east, not re-measured).
+The depot was trimmed to the ground that is really level (the loop railway to the south-west and the freeway's bank to
+the east tilt the land). `dev/test-supplychain.mjs` 3,027 passed.
+
+**Not tested / known:** the dock's twelve bays are now only driven through and stand empty. Trucks still do not give
+way to each other or to traffic.
+
+## Supply chain: dollies, pallets and fork-lifts, the Ferrari 18-wheeler and the Ferrari Warehouse (9 Dec 2026)
+
+Asked by Michael: "When the people deliver they carry all of the stuff on a dolly into the store. It needs to be pallets
+that get moved in the warehouse for the big trucks or big stores. The pallets require forklifts to move them. I would
+also like there to be a special Ferrari 18 wheeler with a picture of the Ferrari F-1 car on the side. There should also
+be a special Ferrari warehouse out near San Antonio. All Ferrari merch moves through here before delivery."
+
+- **`src/gfx/warehousekit.js`** (new, shared): a counterbalance fork-lift truck with a mast that lifts and a seated
+  driver (`buildForklift`, `addOperator`), a wrapped pallet of cartons (`cartonPallet`), pallet racking
+  (`rackGeometry`, `rackPalletGeometry`), a courier's dolly (`buildHandTruck`), and `createForkliftRun`: a fork-lift
+  that works a round written as steps (go, back, turn, lift, load) and carries a blocker with it.
+- **Night deliveries** (`src/nightvans.js`, rewritten): each drop has a `door`. The courier wheels three boxes at a time
+  from the van to the door on a dolly and comes back empty, on a way planned round everything solid (`planWay`). Walmart,
+  Target and The Home Depot are `big`: one 18-wheeler in the store's colours comes in place of the vans and a fork-lift
+  carries pallets to the door. Without a door or a clear way the goods are stacked behind the van as before.
+- **Fork-lifts at the works** (`src/supplyworks.js`): in every big works a fork-lift takes each pallet from the trailer
+  at Receiving, backs out, turns and carries it to the material bays, then goes back for the next. It stops at the door
+  when the works have run dry.
+- **The Ferrari 18-wheeler** (`FERRARI_RIG` in `src/gfx/semitruck.js`): a red long-nose diesel and a red trailer with
+  the Ferrari Formula 1 car drawn on a white panel on both sides (`drawF1Side`, nose to the truck's front), "Scuderia
+  FERRARI". Two run on Ferrari Road, one more is out on the highway that passes the warehouse (`src/roads.js`), and one
+  stands backed up to the warehouse's door.
+- **The Ferrari Warehouse** (`FERRARI_HUB` in `src/supplyworks.js`, `works.ferrari`): west of San Antonio, hall
+  x -190..-150, z 962..988, doors to the north, truck yard to z 928, level 10.8 m (`FIELD_LEVELS` 'ferrarihub'). Ferrari
+  Road (`SUPPLY_ROADS.ferrari`, four lanes) runs 110 m north to the highway. Walk in with the Warehouse Pass (or BONO):
+  three runs of pallet racking, two fork-lifts (one puts pallets from the Ferrari trailer up in the racks, one takes
+  pallets to the carrier's door), the SF-26 on a stand, a live board, a shelf of real Ferrari things, the foreman.
+  It is in the G menu and in the phone's Supply app.
+- **The rule** (`src/supplychain.js`): `recipeOf(item).hub === 'ferrari'` for anything Ferrari that is made at a works
+  of goods (101 things today). In the shops, late Ferrari merch is back half an hour after other things made of the
+  same material; an online order waits ten game minutes more ("on the Ferrari 18-wheeler to the Ferrari Warehouse at
+  San Antonio") and its route reads "Made at ..., Houston · Ferrari Warehouse, San Antonio · carrier". Fresh food at
+  the Ferrari Lounge, cards and passes do not go through it.
+- The site was agreed with the San Antonio thread (outside its downtown and retail park boxes).
+
+**Tested** (headless): `dev/test-supplychain.mjs` 3,034 passed (7 new for the hub). Every night drop finds a way to its
+door (way lengths 10 to 61 m); pictures of the dolly at COTA and the fork-lifts at Walmart, Target and The Home Depot
+looked at. Each fork-lift's whole round was sampled every quarter second against every blocker in its hall: nothing is
+hit but the doorway it reaches into. Pictures of the warehouse outside and inside, the truck's two sides and a works'
+fork-lift looked at (`docs/img/supply-chain/`). A Ferrari order and a late-ship refusal read back with the right words.
+`node dev/overlap-check.mjs`: nothing inside anything else, no road through a building, no page errors (11,520 blockers).
+
+**Not tested / known:** not played by hand. The Ferrari trucks on Ferrari Road are road traffic (they turn round at
+each end of the road); no truck is drawn driving the whole way from Houston to San Antonio. The warehouse has a road
+to the highway but no railway yard (it is a hub, not a works). The Ferrari Lounge in Austin has no night truck of its
+own yet. The courier and the fork-lift at a store go through the doorway by fading out at the door.
 ## San Antonio as a big city: downtown, the Alamo, the River Walk, the Hyatt, Walmart, Target, Home Depot (9 Dec 2026, Michael's ask)
 
 Michael: "In San Antonio I would like to make it be more of a big city, just like the real thing. There should be an Alamo,
