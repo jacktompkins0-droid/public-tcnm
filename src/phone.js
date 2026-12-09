@@ -34,6 +34,7 @@ let depFrom = null;              // airport shown on Departures (null = the one 
 let depAirline = '';
 let sFrom = '', sTo = '', sAirline = '';
 let picked = null;
+let sPick = null;                 // Find a flight: the picked flight or trip (its legs' ids joined)
 let desk = null;                  // the airport whose ticket desk this is (null = your own phone)
 
 const TK = () => window.TCNM && window.TCNM.tickets;
@@ -60,6 +61,32 @@ const sel = 'width:100%;padding:9px;border-radius:9px;border:1px solid #444;back
 const big = 'margin:12px;padding:14px;border:none;border-radius:14px;background:#007aff;color:#fff;font:700 16px sans-serif;width:calc(100% - 24px);cursor:pointer;';
 
 function inMin(m) { return TK().mins(m); }
+const gold = 'margin:0 12px 12px;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#f5d77a,#c9971c);color:#2a1d00;font:800 16px sans-serif;width:calc(100% - 24px);cursor:pointer;';
+// ⬆ Upgrade: pay for First Class through Apple Pay (applepay.js), then do `then` (book it, or upgrade a booked trip)
+function payUpgrade(airlineName, what, then) {
+  const tk = TK(), AP = window.TCNM && window.TCNM.applePay;
+  if (!AP) { toast('Apple Pay is still loading…', 3000); return; }
+  AP.charge(`${airlineName || 'TCNM Airways'} First Class`, tk.UPGRADE_PRICE, then, `Upgrade to First Class · ${what}`);
+}
+// the two buttons under a picked flight (or trip): Book (or Buy at a desk), and Upgrade to First Class
+function bookButtons(label) {
+  const tk = TK();
+  return `<button type="button" id="phone-book" style="${big}">${label}</button>
+    <button type="button" id="phone-upgrade" style="${gold}">⬆ Upgrade · First Class +${tk.UPGRADE_PRICE} 🪙</button>
+    <p style="color:#8e8e93;font-size:12px;margin:-4px 14px 10px;">First Class: the wide seats at the front of the aeroplane, for ${tk.UPGRADE_PRICE} coins more.</p>`;
+}
+// wire them up: legs = the flight(s) to book, done() after a booking goes through
+function wireBook(content, legs, done) {
+  const tk = TK();
+  const bb = content.querySelector('#phone-book'), ub = content.querySelector('#phone-upgrade');
+  if (bb) bb.addEventListener('click', () => { if (legs() && tk.book(legs())) done(); });
+  if (ub) ub.addEventListener('click', () => {
+    const L = legs(); if (!L) return;
+    const no = tk.whyNot(L); if (no) { toast(no, 5000); return; }
+    const arr = Array.isArray(L) ? L : [L];
+    payUpgrade(arr[0].airlineName, `${arr.map((r) => r.no).join(' + ')} to ${arr[arr.length - 1].to}`, () => { if (tk.book(L, { first: true })) done(); });
+  });
+}
 function rowHtml(r, on, i) {
   const tk = TK();
   return `<button type="button" class="ph-row${on ? ' on' : ''}" data-i="${i}">
@@ -117,12 +144,11 @@ function paint() {
         <label style="display:block;margin-top:8px;">Airline<select id="d-air" style="${sel}">${airlineOptions(depAirline)}</select></label>
         <p style="color:#8e8e93;font-size:12px;margin:8px 0 0;">${desk ? '"Where would you like to fly today?" ' : ''}Flights in the next game hour. Pick one, then ${desk ? 'Buy' : 'Book'}.${desk ? ' For a trip with a change of aeroplane use Find a flight.' : ''}</p></div>
       <div style="padding:8px 12px 0;">${rows.length ? rows.map((r, i) => rowHtml(r, picked && picked.id === r.id, i)).join('') : '<p class="ph-empty">No flights from here in the next hour on that airline.</p>'}</div>
-      ${rows.length ? `<button type="button" id="phone-book" style="${big}">${picked ? `${desk ? 'Buy' : 'Book'} ${esc(picked.no)} to ${esc(picked.to)}` : 'Pick a flight'}</button>` : ''}`;
+      ${rows.length ? (picked ? bookButtons(`${desk ? 'Buy' : 'Book'} ${esc(picked.no)} to ${esc(picked.to)}`) : `<button type="button" id="phone-book" style="${big}">Pick a flight</button>`) : ''}`;
     content.querySelector('#d-from').addEventListener('change', (e) => { depFrom = e.target.value; picked = null; paint(); });
     content.querySelector('#d-air').addEventListener('change', (e) => { depAirline = e.target.value; picked = null; paint(); });
     content.querySelectorAll('.ph-row').forEach((b) => b.addEventListener('click', () => { picked = rows[+b.dataset.i]; paint(); }));
-    const bb = content.querySelector('#phone-book');
-    if (bb) bb.addEventListener('click', () => { if (picked && tk.book(picked)) { picked = null; tab = 'myflights'; paint(); } });
+    wireBook(content, () => picked, () => { picked = null; tab = 'myflights'; paint(); });
   } else if (tab === 'search') {
     if (desk) sFrom = desk;
     if (!sFrom) sFrom = hereId() || 'hub_austin';
@@ -151,19 +177,23 @@ function paint() {
             walk to gate ${esc(b.gate)}: ${esc(b.no)} leaves ${esc(tk.fmt(b.depAbs))}</span></button>`;
         }).join('') : '<p class="ph-empty">No connections in the next hour either. Try later.</p>';
       }
-      res.innerHTML = html + '<p style="color:#8e8e93;font-size:12px;">Tap a flight to book it.</p>';
-      res.querySelectorAll('.ph-row').forEach((b) => b.addEventListener('click', () => { if (tk.book(items[+b.dataset.i])) { tab = 'myflights'; paint(); } }));
+      const key = (L) => L.map((r) => r.id).join('+');
+      const pk = items.find((L) => key(L) === sPick) || null;
+      res.innerHTML = html + (pk ? bookButtons(`${desk ? 'Buy' : 'Book'} ${esc(pk.map((r) => r.no).join(' + '))} to ${esc(pk[pk.length - 1].to)}`) : '<p style="color:#8e8e93;font-size:12px;">Tap a flight, then Book it (or Upgrade to First Class).</p>');
+      res.querySelectorAll('.ph-row').forEach((b) => { if (pk && items[+b.dataset.i] === pk) b.classList.add('on'); b.addEventListener('click', () => { sPick = key(items[+b.dataset.i]); fill(); }); });
+      wireBook(res, () => pk, () => { sPick = null; tab = 'myflights'; paint(); });
     };
-    content.querySelector('#s-from').addEventListener('change', (e) => { sFrom = e.target.value; fill(); });
-    content.querySelector('#s-to').addEventListener('change', (e) => { sTo = e.target.value; fill(); });
-    content.querySelector('#s-air').addEventListener('change', (e) => { sAirline = e.target.value; fill(); });
+    content.querySelector('#s-from').addEventListener('change', (e) => { sFrom = e.target.value; sPick = null; fill(); });
+    content.querySelector('#s-to').addEventListener('change', (e) => { sTo = e.target.value; sPick = null; fill(); });
+    content.querySelector('#s-air').addEventListener('change', (e) => { sAirline = e.target.value; sPick = null; fill(); });
     fill();
   } else {
     const list = tk.list();
     content.innerHTML = list.length ? list.map((k, i) => `
       <div style="margin:12px;border-radius:16px;overflow:hidden;background:#f4f4f6;color:#1c1c1e;font-family:sans-serif;">
-        <div style="background:#1f4d7a;color:#fff;padding:10px 14px;display:flex;justify-content:space-between;font:700 14px sans-serif;">
+        <div style="background:${k.cls === 'first' ? 'linear-gradient(135deg,#2b2112,#5a4317)' : '#1f4d7a'};color:#fff;padding:10px 14px;display:flex;justify-content:space-between;font:700 14px sans-serif;">
           <span>${esc(k.airlineName)}</span><span>BOARDING PASS${k.legs > 1 ? ` · leg ${k.leg} of ${k.legs}` : ''}</span></div>
+        ${k.cls === 'first' ? `<div style="background:linear-gradient(90deg,#f5d77a,#c9971c);color:#2a1d00;padding:6px 14px;display:flex;justify-content:space-between;font:800 15px sans-serif;letter-spacing:1px;"><span>🥂 FIRST CLASS</span><span>SEAT ${esc(k.seat)}</span></div>` : ''}
         <div style="padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
           <div><div style="font:800 26px sans-serif;">${esc(k.fromCode)} → ${esc(k.toCode)}</div>
             <div style="font-size:13px;color:#555;">${esc(k.from)} to ${esc(k.to)}</div></div>
@@ -173,9 +203,13 @@ function paint() {
           <span>Leaves <b>${esc(tk.fmt(k.depAbs))}</b></span><span>Lands <b>${esc(tk.fmt(k.arrAbs))}</b></span></div>
         <div style="padding:8px 14px;border-top:2px dashed #ccc;display:flex;justify-content:space-between;align-items:center;">
           <span style="font:400 22px monospace;letter-spacing:-2px;color:#333;">▌▍▋▌▎▍▌▋▍▎▌▋▍▌</span>
-          <button type="button" data-i="${i}" class="ph-cancel" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Cancel${k.legs > 1 ? ' trip' : ''}</button></div>
+          <span>${tk.canUpgrade(k.id) && k.leg === 1 ? `<button type="button" data-i="${i}" class="ph-up" style="background:linear-gradient(135deg,#f5d77a,#c9971c);color:#2a1d00;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:800;margin-right:6px;">⬆ Upgrade +${tk.UPGRADE_PRICE} 🪙</button>` : ''}<button type="button" data-i="${i}" class="ph-cancel" style="background:#c0392b;color:#fff;border:none;border-radius:8px;padding:6px 10px;cursor:pointer;">Cancel${k.legs > 1 ? ' trip' : ''}</button></span></div>
       </div>`).join('') + '<p style="color:#8e8e93;font-size:12px;padding:0 14px;">Show this at bag drop, security and the gate. Be at the gate before it leaves: the aeroplane will not wait.</p>'
       : '<p class="ph-empty">No flights booked. Use Departures or Find a flight.</p>';
+    content.querySelectorAll('.ph-up').forEach((b) => b.addEventListener('click', () => {
+      const k = list[+b.dataset.i]; if (!k) return;
+      payUpgrade(k.airlineName, `${k.no} to ${k.to}${k.legs > 1 ? ' (whole trip)' : ''}`, () => { tk.upgrade(k.id); paint(); });
+    }));
     content.querySelectorAll('.ph-cancel').forEach((b) => b.addEventListener('click', () => { const k = list[+b.dataset.i]; if (k) tk.cancel(k.id); paint(); }));
   }
 }
@@ -300,7 +334,7 @@ export function clearTicket() { const tk = TK(); if (tk) for (const k of tk.list
 export function presentTicket() {
   const k = getTicket();
   if (!k) { toast('Book a flight on your phone first.', 4000); return false; }
-  toast(`🎫 ${k.no} to ${k.to}, gate ${k.gate}.`, 5000);
+  toast(`🎫 ${k.no} to ${k.to}, gate ${k.gate}${k.cls === 'first' ? `, First Class seat ${k.seat}` : ''}.`, 5000);
   return true;
 }
 
