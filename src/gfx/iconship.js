@@ -245,6 +245,19 @@ function mats() {
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const box = (parts, x0, x1, y0, y1, z0, z1, color, o = {}) => parts.push({ geo: B(x1 - x0, y1 - y0, z1 - z0), color, x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2, ...o });
+// a wall drawn as boxes with doorways: along x (z fixed, z0..z1 thick) or along z (x fixed); gaps [a0, a1, h] are
+// open from the floor to h (a lintel above, up to the wall's top); each doorway gets a white frame
+function gapWall(parts, along, t0, t1, a0, a1, y0, y1, gaps, color, frame = 0xf4f5f2) {
+  const put = (b0, b1, c0, c1, col) => { if (b1 - b0 < 0.01 || c1 - c0 < 0.01) return; if (along === 'x') box(parts, b0, b1, c0, c1, t0, t1, col); else box(parts, t0, t1, c0, c1, b0, b1, col); };
+  let a = a0;
+  for (const [g0, g1, h] of [...gaps].sort((p, q) => p[0] - q[0])) {
+    put(a, g0, y0, y1, color);
+    put(g0, g1, y0 + h, y1, color);
+    put(g0 - 0.12, g0, y0, y0 + h, frame); put(g1, g1 + 0.12, y0, y0 + h, frame); put(g0 - 0.12, g1 + 0.12, y0 + h, y0 + h + 0.12, frame);
+    a = g1;
+  }
+  put(a, a1, y0, y1, color);
+}
 const meshOf = (parts, mat = PART_MAT, shadow = true) => { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
 
 // ---------------------------------------------------------------------------------------------- the hull
@@ -391,14 +404,32 @@ export function buildIconShip(o = {}) {
     }
     structure.push(roof(outline, y1, cap));
   };
-  addBlock(blockOutline(-146, NOSE, 0, SHIP.TOPW, NOSE), y6, y8, WHITE, FRONT);                   // decks 6–7, to the front (flush with the curve above)
+  {                                                                                   // decks 6–7, to the front (flush with the curve above)
+    const outl = blockOutline(-146, NOSE, 0, SHIP.TOPW, NOSE);
+    faces.push(prism(outl, y6, y8, { vBase: y6, keep: (x, z) => z < FRONT && z > -145.95 }));
+    winFaces.push(prism(outl, y6, y8, { vBase: y6, keep: (x, z) => z >= FRONT }));
+    structure.push(roof(outl, y8, WHITE));
+    // its aft face over Surfside: real doorways into the aft lifts and the arcade (deck 7)
+    const W = outl[0][0];
+    box(structure, -W, W, y6, y7, -146.2, -146, WHITE);
+    gapWall(structure, 'x', -146.2, -146, -W, W, y7, y8, [[-2, 2, 2.6], [9.05, 12.45, 2.6]], WHITE);
+    for (let x = -W + 1.5; x < W - 1.5; x += 4.2) if (Math.abs(x) > 3.4 && !(x > 7.5 && x < 13.6)) box(structure, x, x + 2.6, y7 + 0.8, y7 + 2.2, -146.26, -146.2, WIN);
+  }
   addBlock(blockOutline(SHIP.STERN, -146, 1.6), y6, y7, TEAK);                                    // deck 6 under Surfside
   addBlock(blockOutline(40, NOSE, 0, SHIP.TOPW, NOSE), y8, y15, DECKC, FRONT);                 // forward block, decks 8–14
   addBlock(blockOutline(-146, -86), y8, y15, DECKC);                                  // aft block
   for (const s of [-1, 1]) {                                                          // the two park towers
     const x0 = s * 9, x1 = s * SHIP.TOPW;
     const outl = s > 0 ? [[x0, PARK_TOWER.z0], [x1, PARK_TOWER.z0], [x1, PARK_TOWER.z1], [x0, PARK_TOWER.z1]] : [[x1, PARK_TOWER.z0], [x0, PARK_TOWER.z0], [x0, PARK_TOWER.z1], [x1, PARK_TOWER.z1]];
-    addBlock(outl, y8, y15, DECKC);
+    const inner = (x) => Math.abs(Math.abs(x) - 9) < 0.01;
+    faces.push(prism(outl, y8, y15, { vBase: y6, keep: (x) => !inner(x) }));
+    faces.push(prism(outl, DY(9), y15, { vBase: y6, keep: (x) => inner(x) }));
+    structure.push(roof(outl, y15, DECKC));
+    // deck 8 along the park: shop-front glass and real doorways into the restaurants and the midship lifts
+    const xa = s > 0 ? 9 : -9.25, xb = s > 0 ? 9.25 : -9;
+    const gaps = [[-60.6, -57.4, 2.7], [-10.6, -7.4, 2.7], [4.5, 7.5, 2.7]];
+    gapWall(structure, 'z', xa, xb, PARK_TOWER.z0, PARK_TOWER.z1, y8, DY(9), gaps, WHITE);
+    for (let z = PARK_TOWER.z0 + 2; z < PARK_TOWER.z1 - 3; z += 3.5) if (!gaps.some(([g0, g1]) => z + 2.6 > g0 - 0.3 && z < g1 + 0.3)) box(structure, s > 0 ? 8.94 : -9.31, s > 0 ? 9.31 : -8.94, y8 + 0.4, y8 + 2.5, z, z + 2.6, WIN);
   }
   // the stern towers: port and starboard, |x| 9 out to the hull's side, from the aft block back over Surfside. Each
   // ends in a rounded tier of balconies, the lower decks reaching furthest aft (a wedding cake seen from astern).
@@ -426,7 +457,13 @@ export function buildIconShip(o = {}) {
   }
   // deck 16 over the aft block (Thrill Island) and the side galleries of Chill Island
   structure.push(roof(blockOutline(-146, -86, 1), y16, DECKC));
-  faces.push(prism(blockOutline(-146, -86, 1), y15, y16, { vBase: y6 }));
+  faces.push(prism(blockOutline(-146, -86, 1), y15, y16, { vBase: y6, keep: (x, z) => z > -145.95 && z < -86.05 }));
+  {
+    const Wa = blockOutline(-146, -86, 1)[0][0], Wf = blockOutline(-146, -86, 1).find((q) => Math.abs(q[1] + 86) < 0.01)[0];
+    gapWall(structure, 'x', -86.2, -86, -Wf, Wf, y15, y16, [[-1.5, 1.5, 2.6]], WHITE);
+    gapWall(structure, 'x', -146.2, -146, -Wa, Wa, y15, y16, [[-16.5, -13.5, 2.5], [13.5, 16.5, 2.5]], WHITE);
+    for (const zf of [-86.26, -146.26]) for (let x = -Wa + 1.5; x < Wa - 1.5; x += 4.2) if (Math.abs(x) > 3 && !(Math.abs(x + 1.3) > 12 && Math.abs(x + 1.3) < 18.5)) box(structure, x, x + 2.6, y15 + 0.7, y15 + 2.3, zf, zf + 0.06, WIN);
+  }
   for (const s of [-1, 1]) {
     box(structure, s > 0 ? 16 : -24.5, s > 0 ? 24.5 : -16, y15, y16, 40, 98, WHITE);
     box(structure, s > 0 ? 16 : -24.5, s > 0 ? 24.5 : -16, y16 - 0.05, y16 + 0.05, 40, 98, DECKC);
@@ -1033,11 +1070,6 @@ export function buildIconShip(o = {}) {
       rail(-21.5, H.z0, -8, H.z0, y15); rail(8, H.z0, 21.5, H.z0, y15);
       // the Windjammer's back wall, with two doors out to the Hideaway
       plan.wall(-24, -16.5, -146.3, -146, y15, y16 - 0.1); plan.wall(-13.5, 13.5, -146.3, -146, y15, y16 - 0.1); plan.wall(16.5, 24, -146.3, -146, y15, y16 - 0.1);
-      for (const s of [-1, 1]) {
-        box(midParts, s * 15 - 1.5, s * 15 + 1.5, y15, y15 + 2.5, -146.08, -146.02, 0x2b5d7a);
-        box(midParts, s * 15 - 1.6, s * 15 + 1.6, y15 + 2.5, y15 + 2.65, -146.1, -146.02, WHITE);
-        box(midParts, s * 15 - 0.03, s * 15 + 0.03, y15, y15 + 2.5, -146.1, -146.06, WHITE);
-      }
       sign('The Hideaway · pool for everyone', '#0b8fb3', 7, 0.9, 0, y15 + 2.0, -146.1, Math.PI);
       // the infinity pool: hangs between the towers; the water runs right up to the glass at its far end
       const px0 = -7.5, px1 = 7.5, pz0 = H.z0 + 0.3, pz1 = -149.5;
@@ -1064,8 +1096,7 @@ export function buildIconShip(o = {}) {
         planterPalm(s * 22.4, -147.2);
         umbrella(s * 11.5, -153, s > 0 ? 0x0b8fb3 : 0xffd23b);
       }
-      sign('ARCADE', '#7b2bd6', 3.6, 0.8, 10.75, y7 + 2.35, -146.32, Math.PI);
-      box(midParts, 10.75 - 1.7, 10.75 + 1.7, y7, y7 + 2.1, -146.36, -146.31, 0x241c45);
+      sign('ARCADE', '#7b2bd6', 3.2, 0.5, 10.75, y7 + 2.88, -146.3, Math.PI);
       spots.hideaway = { x: 0, y: y15, z: -148, yaw: Math.PI, deck: 15, name: 'The Hideaway', pool: { x0: px0, x1: px1, z: (pz0 + pz1) / 2 } };
     }
   }
@@ -1263,6 +1294,7 @@ export function buildIconShip(o = {}) {
       const a = { ...w, z1: mid0 - 1.6 }, b = { ...w, z0: mid0 + 1.6 };
       w.z1 = a.z1; plan.wall(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1);
     }
+    plan.cut(s > 0 ? 9 : -9.8, s > 0 ? 9.8 : -9, mid0 - 1.6, mid0 + 1.6, PK.y + 1);                 // (the room's own wall, too)
     for (const w of plan.walls) if (w.y0 === PK.y && w.tag === null && ((s > 0 && Math.abs(w.x0 - x0) < 0.01) || (s < 0 && Math.abs(w.x1 - x1) < 0.01)) && w.z0 <= mid0 && w.z1 >= mid0 && w.x1 - w.x0 < 0.5) {
       const zEnd = w.z1; w.z1 = mid0 - 1.6; plan.wall(w.x0, w.x1, mid0 + 1.6, zEnd, w.y0, w.y1);
     }
@@ -1304,6 +1336,28 @@ export function buildIconShip(o = {}) {
     plan.wall(-23.9, -22.2, myCabin.z0 + 0.2, myCabin.z0 + 2.3, y, y + 0.6, { tag: 'bed' });   // the bed
     spots.mycabin = { x: -21, y, z: doorZ, yaw: -Math.PI / 2, deck: 9, name: 'Your cabin' };
     spots.corridor9 = { x: -16.7, y, z: 4, yaw: Math.PI, deck: 9, name: 'Deck 9 cabins' };
+  }
+  // every other cabin: a door off the corridor, a room 4 m wide, outside cabins with a sea balcony, inside cabins with a
+  // balcony over Central Park (as on the real ship). Inside cabins by the lift lobbies are left out (the lobby is there)
+  const openCabins = [];
+  for (const c of cabins) {
+    if (c.deck === myCabin.deck && c.s === myCabin.s && c.side === 'out' && Math.abs(c.z - (myCabin.z0 + 2)) < 0.01) continue;
+    if (c.side === 'in' && Math.abs(c.z - 6) <= 4) continue;
+    const y = c.y, out = c.side === 'out';
+    const xd = c.s * (out ? 17.9 : 15.5), xw = c.s * (out ? 24.25 : 9.9), xe = c.s * (out ? 26 : 9.4), dir = Math.sign(xw - xd);
+    const [rx0, rx1] = [Math.min(xd, xw), Math.max(xd, xw)], [bx0, bx1] = [Math.min(xw, xe), Math.max(xw, xe)];
+    plan.floor(rx0, rx1, c.z - 2, c.z + 2, y, { ceil: y + 2.6, tag: 'cabin' });
+    plan.floor(bx0, bx1, c.z - 2, c.z + 2, y, { tag: 'balcony' });
+    plan.cut(Math.min(xd, xd - dir * 0.3) - 0.01, Math.max(xd, xd - dir * 0.3) + 0.01, c.z - 0.85, c.z + 0.85, y + 1);
+    const [px0, px1] = [Math.min(xd, xe), Math.max(xd, xe)];
+    plan.wall(px0, px1, c.z - 2.075, c.z - 1.925, y, y + 2.7);                                       // partitions
+    plan.wall(px0, px1, c.z + 1.925, c.z + 2.075, y, y + 2.7);
+    plan.wall(Math.min(xe, xe + dir * 0.3), Math.max(xe, xe + dir * 0.3), c.z - 2, c.z + 2, y, y + 1.1, { cam: false });   // balcony rail
+    plan.wall(Math.min(xw, xw - dir * 0.1), Math.max(xw, xw - dir * 0.1), c.z - 2, c.z - 0.8, y, y + 2.6);                 // the balcony door's fixed pane
+    const bu = 3.6;                                                                                     // the bed, 3.6 m in
+    plan.wall(Math.min(xd + dir * (bu - 1), xd + dir * (bu + 1)), Math.max(xd + dir * (bu - 1), xd + dir * (bu + 1)), c.z + 0.3, c.z + 1.9, y, y + 0.6, { tag: 'bed', cam: false });
+    plan.wall(Math.min(xd + dir * 0.2, xd + dir * 1.6), Math.max(xd + dir * 0.2, xd + dir * 1.6), c.z - 1.9, c.z - 1.0, y, y + 2.4);   // the bathroom
+    openCabins.push({ ...c, xd, xw, xe, dir });
   }
   // the bridge (deck 14), for the tour
   {
@@ -1463,7 +1517,8 @@ export function buildIconShip(o = {}) {
     }
     for (const s of shops) {
       const fx = s.side > 0 ? 10.25 : -10.25;
-      box(p, Math.min(fx, fx + s.side * 0.3), Math.max(fx, fx + s.side * 0.3), y5, y5 + HT + 0.4, s.z0, s.z1, s.color);
+      gapWall(p, 'z', Math.min(fx, fx + s.side * 0.3), Math.max(fx, fx + s.side * 0.3), s.z0, s.z1, y5, y5 + HT + 0.4, [[s.door.z - 1.6, s.door.z + 1.6, 2.5]], s.color);
+      for (const [a, b] of [[s.z0 + 0.6, s.door.z - 2.2], [s.door.z + 2.2, s.z1 - 0.6]]) box(p, s.side > 0 ? 10.06 : -10.12, s.side > 0 ? 10.12 : -10.06, y5 + 0.5, y5 + 2.3, a, b, 0xbfe3f2);   // shop windows
       box(p, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 - 0.06, y5, s.z0, s.z1, 0xd8d2c4);
       box(ceil, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 + HT, y5 + HT + 0.1, s.z0, s.z1, 0xf4f1ea);
       if (s.name === 'Sugar Beach') candyStore(s);
@@ -1530,6 +1585,8 @@ export function buildIconShip(o = {}) {
       for (let z = r.z0 + 3; z < r.z1 - 2; z += 4) for (let x = (r.s > 0 ? 13 : -21); x <= (r.s > 0 ? 21 : -13); x += 4) {
         p.push({ geo: CYL(0.6, 0.6, 0.05, 14), color: 0xffffff, x, y: PK.y + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: PK.y + 0.37, z });
         pw(x - 0.6, x + 0.6, z - 0.6, z + 0.6, PK.y, PK.y + 0.8, { cam: false });
+        for (const dz of [-0.95, 0.95]) { box(p, x - 0.22, x + 0.22, PK.y, PK.y + 0.45, z + dz - 0.22, z + dz + 0.22, r.color); box(p, x - 0.22, x + 0.22, PK.y + 0.45, PK.y + 1.0, z + dz * 1.17 - 0.04, z + dz * 1.17 + 0.04, r.color); }
+        p.push({ geo: CYL(0.05, 0.05, 0.2, 6), color: 0xfff1c9, x, y: PK.y + 0.88, z });
       }
     }
     // the cabin corridors: carpet, ceiling, door after door (instanced), numbers
@@ -1543,11 +1600,57 @@ export function buildIconShip(o = {}) {
       const m4 = new THREE.Matrix4(), col = new THREE.Color();
       doors.forEach(([x, y, z], i) => { m4.makeTranslation(x, y + 1.05, z); dm.setMatrixAt(i, m4); dm.setColorAt(i, col.set(0x1c6fb3)); });
       dm.name = 'cabin-doors'; near.add(dm);
+      // open doors: the leaf swung back against the partition, inside the cabin
+      {
+        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+        let i = 0;
+        for (const c of cabins) {
+          const oc = openCabins.find((o) => o.no === c.no);
+          if (oc) { pos.set(oc.xd + oc.dir * 0.5, c.y + 1.05, c.z + 0.82); m4.compose(pos, q, one); dm.setMatrixAt(i, m4); }
+          i++;
+        }
+        dm.instanceMatrix.needsUpdate = true;
+      }
+      // the cabins' insides: one piece of furniture set per cabin, built facing +x or -x, placed by instancing
+      {
+        const set = (dir, D, E) => {
+          const X = (u) => u * dir, q = [];
+          const bx = (u0, u1, y0, y1, z0, z1, color) => q.push({ geo: B(Math.abs(u1 - u0), y1 - y0, z1 - z0), color, x: X((u0 + u1) / 2), y: (y0 + y1) / 2, z: (z0 + z1) / 2 });
+          bx(0, D, -0.04, 0, -2, 2, 0x8a7560);                      // carpet
+          bx(0, D, 2.6, 2.64, -2, 2, 0xf4f1ea);                     // ceiling
+          bx(0.2, 1.6, 0, 2.4, -1.9, -1.0, 0xe9e2d4);                 // the bathroom
+          bx(2.6, 4.6, 0, 0.45, 0.3, 1.9, 0xffffff); bx(2.6, 4.6, 0.45, 0.6, 0.3, 1.9, 0x1c6fb3);   // the bed (a blue throw)
+          bx(4.3, 4.6, 0.6, 0.85, 0.45, 1.0, 0xffffff); bx(4.3, 4.6, 0.6, 0.85, 1.2, 1.75, 0xffffff);   // pillows
+          bx(4.6, 4.75, 0, 1.3, 0.3, 1.9, 0x6b4a2e);                  // headboard
+          bx(4.8, 5.3, 0, 0.55, 1.4, 1.9, 0x6b4a2e);                  // bedside table + lamp
+          q.push({ geo: CYL(0.12, 0.16, 0.4, 8), color: 0xfff1c9, x: X(5.05), y: 0.75, z: 1.65 });
+          bx(3.0, 5.2, 0, 0.45, -1.9, -1.15, 0x2a6f8f); bx(3.0, 5.2, 0.45, 0.9, -1.95, -1.75, 0x2a6f8f);   // the sofa
+          bx(1.9, 2.6, 0, 0.75, -1.95, -1.3, 0x6b4a2e); bx(1.95, 2.55, 0.95, 1.45, -1.97, -1.93, 0x111111);   // desk and TV
+          bx(D - 0.15, D, 0, 2.6, -2, -0.8, 0xbfe3f2); bx(D - 0.15, D, 2.3, 2.6, -0.8, 2, 0xf4f5f2);             // balcony door glass, frame
+          bx(D, E, 0, 0.05, -2, 2, 0xa8835a);                     // balcony decking
+          if (E - D > 1) { bx(D + 0.4, D + 0.7, 0.45, 0.5, 0.5, 1.5, 0xffffff); bx(D + 0.3, D + 0.8, 0, 0.45, 0.6, 1.4, 0xdddddd); }   // balcony table/chair hint
+          for (const z of [-1.95, 1.95]) bx(0, E, 0, 2.6, z - 0.06, z + 0.06, 0xece6da);           // partitions
+          return mergeParts(q);
+        };
+        for (const [dir, out] of [[1, true], [-1, true], [1, false], [-1, false]]) {
+          const list = openCabins.filter((c) => c.dir === dir && (c.side === 'out') === out);
+          if (!list.length) continue;
+          const im = new THREE.InstancedMesh(out ? set(dir, 6.35, 8.1) : set(dir, 5.6, 6.1), PART_MAT, list.length);
+          list.forEach((c, i) => { m4.makeTranslation(c.xd, c.y, c.z); im.setMatrixAt(i, m4); });
+          im.name = 'cabin-insides'; im.receiveShadow = true; near.add(im);
+        }
+      }
       for (const [d, s] of [[9, -1], [9, 1], [10, -1], [12, 1]]) {
         const y = DY(d), xc0 = s > 0 ? 15.8 : -17.6, xc1 = s > 0 ? 17.6 : -15.8;
         box(p, xc0, xc1, y - 0.06, y, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0x2a4d7a);
         box(ceil, xc0, xc1, y + 2.6, y + 2.65, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xf4f1ea);
-        for (const xw of [s > 0 ? 15.6 : -17.8, s > 0 ? 17.8 : -15.6]) box(p, xw - 0.1, xw + 0.1, y, y + 2.6, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, 0xe9e2d4);
+        for (const xw of [s > 0 ? 15.6 : -17.8, s > 0 ? 17.8 : -15.6]) {
+          const innerW = Math.abs(xw) < 16, gaps = [];
+          if (innerW) gaps.push([4.5, 7.5, 2.4]);                                                   // to the lift lobby
+          if (!innerW && d === myCabin.deck && s === myCabin.s) gaps.push([(myCabin.z0 + myCabin.z1) / 2 - 0.85, (myCabin.z0 + myCabin.z1) / 2 + 0.85, 2.2]);   // your cabin
+          for (const c of openCabins) if (c.deck === d && c.s === s && (c.side === 'in') === innerW) gaps.push([c.z - 0.85, c.z + 0.85, 2.2]);
+          gapWall(p, 'z', xw - 0.1, xw + 0.1, PARK_TOWER.z0 + 2, PARK_TOWER.z1 - 2, y, y + 2.6, gaps, 0xe9e2d4);
+        }
         for (let z = PARK_TOWER.z0 + 6; z < PARK_TOWER.z1 - 2; z += 8) p.push({ geo: B(0.5, 0.06, 0.5), color: 0xfff1c9, x: (xc0 + xc1) / 2, y: y + 2.58, z });
       }
     }
@@ -1660,13 +1763,31 @@ export function buildIconShip(o = {}) {
       if (Math.abs(x) < 3 && z < -132) continue;
       p.push({ geo: CYL(0.7, 0.7, 0.05, 14), color: 0xffffff, x, y: y15 + 0.76, z }, { geo: CYL(0.08, 0.08, 0.74, 6), color: 0x333333, x, y: y15 + 0.37, z });
       pw(x - 0.7, x + 0.7, z - 0.7, z + 0.7, y15, y15 + 0.8, { cam: false });
+      for (const [dx, dz] of [[1.05, 0], [-1.05, 0], [0, 1.05], [0, -1.05]]) { box(p, x + dx - 0.22, x + dx + 0.22, y15, y15 + 0.45, z + dz - 0.22, z + dz + 0.22, 0x2a6f8f); box(p, x + dx * 1.2 - (dz ? 0.22 : 0.04), x + dx * 1.2 + (dz ? 0.22 : 0.04), y15 + 0.45, y15 + 0.95, z + dz * 1.2 - (dx ? 0.22 : 0.04), z + dz * 1.2 + (dx ? 0.22 : 0.04), 0x2a6f8f); }
+      for (let k = 0; k < 3; k++) p.push({ geo: CYL(0.13, 0.13, 0.03, 10), color: 0xf4f5f2, x: x + Math.cos(k * 2.1) * 0.4, y: y15 + 0.8, z: z + Math.sin(k * 2.1) * 0.4 });
     }
+    // the buffet: the long counter with a glass sneeze guard and trays of food, and a drinks station each side
     box(p, -10, 10, y15, y15 + 1.0, -90, -88.5, 0x8a8f96); pw(-10, 10, -90, -88.5, y15, y15 + 1.0);
+    box(p, -10, 10, y15 + 1.0, y15 + 1.04, -90.05, -88.45, 0xf4f5f2);
+    { const FOOD = [0xe8b84a, 0x7cc242, 0xe23b4e, 0xf2e3c0, 0xc0702a, 0xffd23b, 0x8a5a2b, 0xf28c1c];
+      for (let k = 0; k < 16; k++) box(p, -9.6 + k * 1.2, -8.7 + k * 1.2, y15 + 1.04, y15 + 1.12, -89.6, -88.9, FOOD[k % FOOD.length]);
+      box(p, -10, 10, y15 + 1.5, y15 + 1.53, -89.9, -89.3, 0xbfe3f2);
+      for (const x of [-9.8, 0, 9.8]) box(p, x - 0.04, x + 0.04, y15 + 1.04, y15 + 1.5, -89.65, -89.55, STEEL);
+      for (const sx of [-1, 1]) { const x = sx * 21; box(p, x - 1.2, x + 1.2, y15, y15 + 1.0, -90.5, -89, 0x6b4a2e); for (let k = 0; k < 3; k++) p.push({ geo: CYL(0.18, 0.2, 0.5, 10), color: [0xf28c1c, 0x7cc242, 0xe23b4e][k], x: x - 0.7 + k * 0.7, y: y15 + 1.25, z: -89.75 }); pw(x - 1.2, x + 1.2, -90.5, -89, y15, y15 + 1.0, { cam: false }); }
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.8), new THREE.MeshBasicMaterial({ map: signTexture('Windjammer', '#c0702a'), toneMapped: false }));
+      sg.position.set(0, y15 + 2.3, -88.42); near.add(sg); }
     box(p, -24, 24, y16 - 0.4, y16 - 0.3, -146, -86, 0xf4f1ea);
     // lift doors at every stop
     for (const b of banks) for (const d of b.stops) {
       const y = DY(d);
-      box(p, b.x - 2.4, b.x + 2.4, y, y + 2.6, b.z - (b.x === 0 ? -2.4 : 0) - 0.15 + (b.x === 0 ? 0 : 0), b.z - (b.x === 0 ? -2.4 : 0) + 0.0, 0xc9a24a);
+      const back = b.id === 'mid' || b.id === 'mid2' ? -1 : b.id === 'fwd' ? (d >= 14 ? -1 : 1) : 1, zb = b.z + back * 2.45;
+      box(p, b.x - 2.2, b.x + 2.2, y, y + 2.75, zb - 0.06, zb + 0.06, 0xf4f1ea);
+      for (const dx of [-1.15, 1.15]) {
+        box(p, b.x + dx - 0.95, b.x + dx + 0.95, y + 0.05, y + 2.35, zb - back * 0.12, zb - back * 0.07, 0xc9a24a);
+        box(p, b.x + dx - 0.02, b.x + dx + 0.02, y + 0.05, y + 2.35, zb - back * 0.13, zb - back * 0.12, 0x8a6d1f);
+      }
+      box(p, b.x - 0.5, b.x + 0.5, y + 2.45, y + 2.65, zb - back * 0.13, zb - back * 0.07, 0x111111);
+      pw(b.x - 2.2, b.x + 2.2, Math.min(zb, zb - back * 0.15), Math.max(zb, zb - back * 0.15) + 0.01, y, y + 2.6, { cam: false });
     }
     // people: merged low-poly crowds on the promenade, in the park, round the pools, at Surfside and Thrill Island
     {
@@ -1691,6 +1812,10 @@ export function buildIconShip(o = {}) {
       for (let i = 0; i < 12; i++) { const x = -21 + rng() * 42, z = -148 + rng() * 1.5; if (Math.abs(Math.abs(x) - 15) > 2) add(x, y15, z, rng() * 6.28); }
       for (const s2 of [-1, 1]) for (const x of [10.5, 20.5]) if (rng() < 0.8) add(s2 * x, y15 + 0.45, x > 20 ? -150.5 : -155.2, Math.PI, 'sit');
       for (let i = 0; i < 4; i++) add(spots.court.x - 3 + rng() * 6, y16, spots.court.z - 6 + rng() * 12, rng() * 6.28);
+      // diners: in the Windjammer and the park's restaurants, and people in a few cabins
+      for (let z = -140; z <= -92; z += 6) for (let x = -18; x <= 18; x += 6) if (!(Math.abs(x) < 3 && z < -132) && rng() < 0.45) add(x + 1.05, y15 + 0.05, z, -Math.PI / 2, 'sit');
+      for (const r of restaurants) for (let z = r.z0 + 3; z < r.z1 - 2; z += 4) for (let x = (r.s > 0 ? 13 : -21); x <= (r.s > 0 ? 21 : -13); x += 4) if (rng() < 0.5) add(x, PK.y + 0.05, z + 0.95, Math.PI, 'sit');
+      for (const c of openCabins) if (rng() < 0.12) add(c.xd + c.dir * 3.0, c.y, c.z - 0.3, rng() * 6.28);
       for (let i = 0; i < 16; i++) { const x = -20 + rng() * 40, z = -158 + rng() * 10, r = rng() * 6.28; if (Math.hypot(x - CAROUSEL.x, z - CAROUSEL.z) > CAROUSEL.r + 2) add(x, DY(7), z, r); }
       for (let i = 0; i < 16; i++) add(-20 + rng() * 14, y16, -126 + rng() * 22, rng() * 6.28);
       for (let i = 0; i < 26; i++) add(-15 + rng() * 30, y15 + 0.5, 112 + rng() * 6, 0, 'sit');
@@ -1753,7 +1878,7 @@ export function buildIconShip(o = {}) {
 
   group.traverse((q) => { q.__noCull = true; });
   return {
-    group, far, mid, near, plan, spots, banks, slides, shops, restaurants, cabins, myCabin,
+    group, far, mid, near, plan, spots, banks, slides, shops, restaurants, cabins, myCabin, openCabins,
     buildNear, dropNear, setDoors, setDetail, update,
     get nearBuilt() { return nearBuilt; },
   };

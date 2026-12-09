@@ -3398,6 +3398,23 @@ rides playable, add Surfside family rides).
   except at the lift link found no floor). Hooks: `cruiseFx.arcade`, `skee`, `skeeRoll()`, `buyPrize(i)`. Tested:
   walk in through the door, wall holds elsewhere, all 14 prompts, every game paid and paid out, Skee-Ball 5 balls,
   a prize bought, lifts 20/20, overlap check unchanged. (Test note: wait about 1.5 s for each Apple Pay sheet.)
+- **Smooth entrances and full insides** (asked: "smooth entrances and everything inside"; Michael picked "Both"):
+  - Real doorways (helper `gapWall` in iconship.js: a wall of boxes with open gaps and white frames) where you used to
+    walk through a solid face: the decks 6–7 block's aft face (aft lifts, arcade), the Windjammer's front (z -86) and
+    back (Hideaway doors), the park towers' deck 8 face (restaurant doors at z -59 / -9, midship lifts at z 4.5..7.5,
+    shop-front glass between), every promenade shop front (doorway + windows), the cabin corridors' walls (lift lobby,
+    every cabin). Those faces are left out of the prisms with `keep`. Lift doors moved from across the middle of each
+    lobby to a gold pair on its back wall (the side you never leave by).
+  - The park restaurants could not actually be entered (their room wall, tagged 'rest', was never cut): now cut.
+  - Every cabin can be entered (227, `openCabins`; inside cabins next to the lift lobbies left out): door gap, room,
+    partitions, bathroom, bed, sofa, desk/TV, balcony door and a balcony (sea side outside, Central Park inside).
+    Furniture is 4 InstancedMeshes; door leaves swing open against the partition.
+  - Windjammer: chairs at every table, plates, buffet food under a sneeze guard, drinks stations, a sign; park
+    restaurants: chairs and candles; diners seated in both, people in some cabins.
+  - Tested: walked into outside and inside cabins onto the balconies (decks 9, 10, 12, both sides), into the
+    Windjammer, both park restaurants, a shop, the Hideaway and the arcade; lifts 20/20; overlap check unchanged;
+    bug bot 0 bugs. Near-detail triangles about 565k → 785k (only built on board); plan 545 floors, 2,360 walls.
+  - Not done: the stern towers (cabins on the real ship) are still closed; not played by hand.
 
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 
