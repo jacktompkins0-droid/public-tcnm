@@ -4540,3 +4540,40 @@ Michael: "Please move the Theater to the other Fan zone." He chose the Turn 15 F
 - **Tested**: headless pictures from above the village, the village side, the lawn and the side
   (`docs/img/cota-2026-amph/t15_*.jpg`); no page errors; `node dev/overlap-check.mjs`: 0 overlaps.
 - **Not done / known**: no paved path from the village to the lawn yet (you walk over the grass); not played by hand.
+
+
+## The COTA race on the phone, aeroplane seat screens, hotel and restaurant TVs (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/racescreen.js` draws the live race into any 2D canvas from the shared race feed (`racefeed.js`, which now
+  exposes `target` and `frames` so the picture can be read back once per drawn frame and shared). On top: a TV tower (lap,
+  top five with gaps), a flag banner (SAFETY CAR, VSC, RED FLAG) and the caption. The land is only loaded within 2800 m of the
+  player (`world.js` LOAD_R2), so farther than 2000 m from COTA (or in an aeroplane cabin) it shows **LIVE TIMING**: the track
+  map with every car and the Safety Car as dots, from the same race. With nothing on track: the feed's card (the next race).
+  - 📺 **Race TV** phone app (`registerPhoneApp`): the screen, the latest race messages and the whole order.
+  - ✈️ **Seat-back screen**: a new Snack & Show choice, "LIVE: COTA Race TV" (`inflightshows.js` `setLiveShow`), runs until
+    you stop it.
+  - 🏨 **Four Seasons**: the TV in Apartment 44 (level 16) and the F1 Lounge's big screen (level 20) show the race whenever
+    one is on track (else their timing boards as before).
+  - 🍝 **Ferrari Lounge**: the three dining room screens show the race live instead of the replay while one is on track.
+- **Tested**: headless (`docs/img/race-screens/`): TV pictures near COTA with the Safety Car banner; live timing far away;
+  the phone app; the seat-back show; the Apartment 44 TV and the Ferrari dining room screen (both live timing: 4.2 km from
+  COTA). Overlap check: no solids, no page errors. `node dev/perf/import-graph.mjs --preload` re-run.
+- **Not done / known**: not played by hand; the TVs in Austin are too far from COTA for the camera pictures (the land there
+  is not loaded), so they show live timing. Reading the picture back costs a little time while a 2D screen is open.
+
+## COTA: no more stopping at Turn 1 on lap one, real launches (9 Dec 2026, Michael's ask)
+
+- **Found** (`node dev/race-start.mjs`, new): into Turn 1 on lap one about 10 cars dropped under 10 m/s (the corner is
+  taken at 26 m/s), some to a stop. A car close behind another braked to 55% of that car's speed, and the next one to 55% of
+  that, so a queue slowed car by car to a crawl; the side-by-side give-way in tight bends could also brake a car to 0.
+- **Fixed** in `cotarace.js`: following close behind is a gentle lift (never under 85% of the car ahead's speed); giving way
+  in a tight bend never goes under 80% (90% on lap one) of the corner speed. **Launch**: at lights out each car gets a start
+  (`c.launch`, from a seeded random and the driver's STYLE: attackers gamble more, calm drivers are steadier) that counts until
+  Turn 1, with a message for a rocket start or a car that bogs down. On the run to Turn 1 a car goes for any gap even when it
+  is only as quick (`startRun`), dives into Turn 1 more often, and one already alongside on the inside keeps going instead of
+  giving way. Lap one only: a move that has gone nowhere for 14 s is given up (so the pack does not run the whole lap side by
+  side, which made lock-ups and crashes).
+- **Tested**: race-start over 12 races: slowest car in Turn 1 3.8 -> 16.3 m/s, cars under 10 m/s 9.8 -> 0, places changed
+  by Turn 1 exit 13 -> 17.8, lap-one crashes 0.08 -> 0.17. race-stats over 8 races: passes 65 -> 57, crashes 2.25 -> 1.88,
+  side by side 24 -> 38 car-min, winner pace rank 5.8 -> 2.5. test-cotarace, -weekend, -support, -safety pass.
+- **Not done / known**: not watched in the browser.

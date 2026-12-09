@@ -1053,6 +1053,8 @@ export function buildFerrariLounge(scene, env = {}) {
   const trackPt = (a) => [Math.cos(a) + 0.32 * Math.cos(2 * a), 0.56 * Math.sin(a) + 0.14 * Math.sin(3 * a)];
   function drawReplay(t) {
     const { g, tx } = replay, W = 512, H = 288;
+    // a race on track at COTA: the dining room screens show it live (racescreen.js) instead of the replay
+    if (env.raceScreen && env.raceScreen.live()) { env.raceScreen.paint(g, W, H, { title: 'SCUDERIA FERRARI LOUNGE · LIVE' }); tx.needsUpdate = true; return; }
     g.fillStyle = '#0d0f14'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#b8121c'; g.fillRect(0, 0, W, 34); g.fillStyle = '#ffd200'; g.font = 'bold 20px sans-serif'; g.fillText('SCUDERIA FERRARI · RACE REPLAY', 12, 24);
     const lap = 1 + Math.floor(t / 22) % 56; g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.fillText(`LAP ${lap}/56`, W - 112, 24);
