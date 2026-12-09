@@ -798,6 +798,8 @@ export const FIELD_LEVELS = [
   { id: 'cargodock', x: 3311, z: 1691, yaw: 0, y: 10.4, x0: -77, x1: 77, z0: -99, z1: 99, fade: 12 },
   { id: 'candyworks', x: -10084, z: 1985, yaw: 0, y: 25.2, x0: -28, x1: 28, z0: -27, z1: 27, fade: 12 },
   { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
+  // San Antonio's retail park (bigbox.js BIGBOX_SITES walmart_sa, target_sa, homedepot_sa): one level pad for the three
+  { id: 'saretail', x: 695, z: 1390, yaw: 0, y: 11, x0: -112, x1: 112, z0: -104, z1: 100, fade: 18 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [
@@ -995,7 +997,34 @@ export const SITES = {
   // --- the Houston Monster Arena: a flat dirt show-grounds NE of downtown ---
   // the level pad the arena bowl & its ring railway sit on (clear of city/port)
   arena: { x0: 2700, x1: 3100, z0: 890, z1: 1210, ground: 3.0, center: [2900, 1050] },
+  // --- downtown San Antonio (sanantonio.js, Dec 2026): dead level at the station's height, north of the line. The
+  // Daylight Tunnel (connectors.js) runs 19 m under its south-east corner; inside this rect the land is not dug down
+  // toward it (world.js). The River Walk's channel is cut into it (SA_RIVER below).
+  sanantonio: { x0: 150, x1: 680, z0: 948, z1: 1262, ground: 9, feather: 38, center: [420, 1100] },
+  // the retail park between the Spaceport Link and the line to New Braunfels: Walmart, Target, The Home Depot
+  saretail: { x0: 560, x1: 830, z0: 1280, z1: 1500, ground: 11, feather: 22, center: [700, 1390] },
 };
+
+// San Antonio's street grid (sanantonio.js): avenues run north-south at x, streets east-west at z. Not every street
+// runs the whole width: `streets` lists [z, x0, x1] and `avenues` [x, z0, z1].
+export const SA_GRID = {
+  roadHalf: 5.5, walk: 3.5,
+  avenues: [[210, 991, 1222], [280, 991, 1222], [350, 991, 1213], [420, 991, 1213], [490, 991, 1213], [560, 991, 1213], [630, 991, 1145]],
+  streets: [[1000, 201, 639], [1068, 201, 639], [1136, 201, 639], [1204, 201, 569]],
+};
+// The River Walk: a channel cut 6.4 m down into downtown, walls at halfW, water between two stone walks. A stem from
+// the north and a loop round the blocks west of it (the barges go round the loop). Each segment [x0, z0, x1, z1] is
+// straight along x or z. Where a street or avenue crosses it, the street is a bridge.
+export const SA_RIVER = { halfW: 9, walkY: 4.6, waterY: 4.15, bed: 2.6, segs: [[455, 962, 455, 1196], [385, 1090, 455, 1090], [385, 1090, 385, 1160], [385, 1160, 455, 1160]] };
+// distance from (x, z) to the River Walk's centre line
+export function saRiverDist(x, z) {
+  let d = Infinity;
+  for (const [x0, z0, x1, z1] of SA_RIVER.segs) {
+    const dx = Math.max(Math.min(x0, x1) - x, 0, x - Math.max(x0, x1)), dz = Math.max(Math.min(z0, z1) - z, 0, z - Math.max(z0, z1));
+    const e = Math.hypot(dx, dz); if (e < d) d = e;
+  }
+  return d;
+}
 
 // Maroon Creek Club follows Aspen. The aspengolf rect above is authored in Aspen's
 // ORIGINAL frame; here it's lifted by the SAME (DX,DZ) Aspen uses (see aspen.js /

@@ -639,168 +639,7 @@ function buildGruene(scene, rng, riverData) {
 }
 
 // =============================================================================
-// 3. SAN ANTONIO — mini skyline, THE ALAMO, and a riverwalk strip.
-// Pad at [320,1290] (ground = 9); rail passes ~29m south of pad center.
-// =============================================================================
-function buildSanAntonio(scene, rng) {
-  // --- skyline: six mid-rises, all blockered
-  {
-    const GLASS = 0x46586b;
-    // Tower Life-style crown tower
-    const parts = [
-      { geo: new THREE.BoxGeometry(11, 16, 11), color: 0xb9886a, y: 8 },
-      { geo: new THREE.BoxGeometry(8, 8, 8), color: 0xc09275, y: 20 },
-      { geo: new THREE.BoxGeometry(5.5, 5, 5.5), color: 0xb9886a, y: 26.5 },
-      { geo: new THREE.ConeGeometry(4.2, 5, 8), color: 0x3e7a52, y: 31.5 },
-      { geo: new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), color: 0x3e7a52, y: 35 },
-    ];
-    for (const wx of [-3.4, -1.15, 1.15, 3.4]) {
-      parts.push({ geo: new THREE.BoxGeometry(1.2, 14.5, 0.2), color: GLASS, x: wx, y: 8.2, z: 5.55 });
-      parts.push({ geo: new THREE.BoxGeometry(1.2, 14.5, 0.2), color: GLASS, x: wx, y: 8.2, z: -5.55 });
-    }
-    for (const wx of [-2.4, 0, 2.4]) {
-      parts.push({ geo: new THREE.BoxGeometry(1.1, 6.8, 0.2), color: GLASS, x: wx, y: 20, z: 4.05 });
-    }
-    placeBuilding(scene, staticMesh(parts), 262, 1216, 0.25, 5.8, 5.8, 34);
-  }
-  const towers = [
-    { x: 336, z: 1192, w: 11, d: 11, h: 26, c: 0x9fb4c4, yaw: -0.15 },
-    { x: 294, z: 1178, w: 13, d: 10, h: 19, c: 0xd6c8a8, yaw: 0.1 },
-    { x: 368, z: 1226, w: 9, d: 9, h: 15, c: 0xa86a52, yaw: 0 },
-    { x: 252, z: 1252, w: 10, d: 9, h: 13, c: 0xc4b598, yaw: 0.3 },
-    { x: 384, z: 1252, w: 8, d: 8, h: 12, c: 0x8fa6b8, yaw: -0.2 },
-  ];
-  for (const t of towers) {
-    const parts = [
-      { geo: new THREE.BoxGeometry(t.w, t.h, t.d), color: t.c, y: t.h / 2 },
-      { geo: new THREE.BoxGeometry(t.w * 0.5, 1.2, t.d * 0.5), color: 0x6f7278, y: t.h + 0.6 },
-    ];
-    const floors = Math.floor(t.h / 3.4);
-    for (let f = 0; f < floors; f++) {
-      const fy = 2.6 + f * 3.4;
-      parts.push({ geo: new THREE.BoxGeometry(t.w * 0.82, 1.5, 0.18), color: 0x46586b, y: fy, z: t.d / 2 + 0.02 });
-      parts.push({ geo: new THREE.BoxGeometry(0.18, 1.5, t.d * 0.82), color: 0x46586b, x: t.w / 2 + 0.02, y: fy });
-    }
-    placeBuilding(scene, staticMesh(parts), t.x, t.z, t.yaw, t.w / 2 + 0.3, t.d / 2 + 0.3, t.h);
-  }
-
-  // --- THE ALAMO: cream stone mission facade with the famous curved parapet
-  {
-    const STONE = 0xe3d6b4, STONE2 = 0xd6c5a4, DARK = 0x4a3526;
-    const ax = 320, az = 1277;
-    const parts = [
-      // plaza in front
-      { geo: new THREE.CylinderGeometry(11, 11, 0.14, 14), color: 0xd9cba8, y: 0.07, z: 6 },
-      // facade wall
-      { geo: new THREE.BoxGeometry(11, 6.6, 1.1), color: STONE, y: 3.3 },
-      // the curved gable parapet + stepped shoulders
-      { geo: roofGeo(4.8, 1.6, 1.15, 10), color: STONE, y: 6.6 },
-      { geo: new THREE.BoxGeometry(2.0, 0.7, 1.12), color: STONE2, x: -3.2, y: 6.9 },
-      { geo: new THREE.BoxGeometry(2.0, 0.7, 1.12), color: STONE2, x: 3.2, y: 6.9 },
-      { geo: new THREE.BoxGeometry(1.4, 0.5, 1.12), color: STONE2, x: -4.8, y: 6.75 },
-      { geo: new THREE.BoxGeometry(1.4, 0.5, 1.12), color: STONE2, x: 4.8, y: 6.75 },
-      // arched wooden door + stone arch + flanking columns
-      { geo: new THREE.BoxGeometry(1.9, 2.7, 0.2), color: DARK, y: 1.35, z: 0.58 },
-      { geo: roofGeo(1.9, 0.9, 0.2, 9), color: DARK, y: 2.7, z: 0.58 },
-      { geo: roofGeo(2.5, 1.15, 0.16, 9), color: STONE2, y: 2.7, z: 0.56 },
-      { geo: new THREE.CylinderGeometry(0.26, 0.3, 3.4, 8), color: STONE2, x: -1.65, y: 1.7, z: 0.62 },
-      { geo: new THREE.CylinderGeometry(0.26, 0.3, 3.4, 8), color: STONE2, x: 1.65, y: 1.7, z: 0.62 },
-      { geo: new THREE.CylinderGeometry(0.26, 0.3, 3.4, 8), color: STONE2, x: -2.5, y: 1.7, z: 0.62 },
-      { geo: new THREE.CylinderGeometry(0.26, 0.3, 3.4, 8), color: STONE2, x: 2.5, y: 1.7, z: 0.62 },
-      // the two famous upper windows + center window
-      { geo: new THREE.BoxGeometry(0.9, 1.1, 0.14), color: 0x2c2c30, x: -2.9, y: 4.9, z: 0.58 },
-      { geo: new THREE.BoxGeometry(0.9, 1.1, 0.14), color: 0x2c2c30, x: 2.9, y: 4.9, z: 0.58 },
-      { geo: new THREE.BoxGeometry(0.95, 1.15, 0.12), color: 0x2c2c30, y: 5.6, z: 0.58 },
-      { geo: roofGeo(0.95, 0.45, 0.12, 8), color: 0x2c2c30, y: 6.17, z: 0.58 },
-      // lower niches
-      { geo: new THREE.BoxGeometry(0.7, 1.5, 0.14), color: 0x6f6558, x: -3.6, y: 1.6, z: 0.58 },
-      { geo: new THREE.BoxGeometry(0.7, 1.5, 0.14), color: 0x6f6558, x: 3.6, y: 1.6, z: 0.58 },
-      // the long nave hall behind, with a flat roof
-      { geo: new THREE.BoxGeometry(9, 4.6, 12), color: STONE, y: 2.3, z: -6.5 },
-      { geo: new THREE.BoxGeometry(9.4, 0.4, 12.4), color: STONE2, y: 4.7, z: -6.5 },
-    ];
-    const g = heightAt(ax, az);
-    const alamo = staticMesh(parts);
-    alamo.position.set(ax, g, az);
-    scene.add(alamo);
-    addBlocker(ax, az - 5.5, 0, 5.7, 7.2, g + 6.8);
-  }
-
-  // --- the Riverwalk: sunken teal channel between raised stone terraces,
-  // walkable banks, an arched footbridge, and colorful cafe umbrellas.
-  {
-    const G = 9; // pad ground here is exactly flat
-    const STONE = 0xcabb9e, TERR = 0xb8a98c, WALL = 0xa3937a;
-    const cx = 320, cz = 1242;
-    const parts = [
-      // banks (walkable ledges beside the water)
-      { geo: new THREE.BoxGeometry(94, 1.1, 2.5), color: STONE, x: cx, y: 8.87, z: cz + 3.75 },
-      { geo: new THREE.BoxGeometry(94, 1.1, 2.5), color: STONE, x: cx, y: 8.87, z: cz - 3.75 },
-      // terrace walls + raised plaza strips (street level, 1.5m above the banks)
-      { geo: new THREE.BoxGeometry(94, 2.6, 4.5), color: TERR, x: cx, y: 9.62, z: cz + 7.25 },
-      { geo: new THREE.BoxGeometry(94, 2.6, 4.5), color: TERR, x: cx, y: 9.62, z: cz - 7.25 },
-      { geo: new THREE.BoxGeometry(94, 0.25, 0.4), color: WALL, x: cx, y: 10.98, z: cz + 5.2 },
-      { geo: new THREE.BoxGeometry(94, 0.25, 0.4), color: WALL, x: cx, y: 10.98, z: cz - 5.2 },
-      // channel end weirs
-      { geo: new THREE.BoxGeometry(2.2, 1.1, 5.2), color: STONE, x: cx - 46, y: 8.87, z: cz },
-      { geo: new THREE.BoxGeometry(2.2, 1.1, 5.2), color: STONE, x: cx + 46, y: 8.87, z: cz },
-    ];
-    addWalkable(cx, cz + 3.75, 0, 47, 1.25, 9.42);
-    addWalkable(cx, cz - 3.75, 0, 47, 1.25, 9.42);
-    addWalkable(cx, cz + 7.25, 0, 47, 2.25, 10.92);
-    addWalkable(cx, cz - 7.25, 0, 47, 2.25, 10.92);
-    // stairs from the plaza ground up onto each terrace (outer faces)
-    for (const side of [-1, 1]) {
-      const sx = side < 0 ? 340 : 300;
-      const z0 = cz + side * 9.5;
-      parts.push({ geo: new THREE.BoxGeometry(3.2, 1.3, 1.4), color: STONE, x: sx, y: 9.64 - 0.65, z: z0 + side * 0.7 });
-      parts.push({ geo: new THREE.BoxGeometry(3.2, 1.95, 1.4), color: STONE, x: sx, y: 10.28 - 0.97, z: z0 - side * 0.7 });
-      addWalkable(sx, z0 + side * 0.7, 0, 1.6, 0.7, 9.64);
-      addWalkable(sx, z0 - side * 0.7, 0, 1.6, 0.7, 10.28);
-      // steps from the bank down... and from terrace ends to the banks
-      const ex = side < 0 ? cx - 43 : cx + 43;
-      parts.push({ geo: new THREE.BoxGeometry(1.5, 1.6, 2.0), color: STONE, x: ex, y: 9.2, z: cz + 6.0 });
-      addWalkable(ex, cz + 6.0, 0, 0.75, 1.0, 10.0);
-      parts.push({ geo: new THREE.BoxGeometry(1.5, 1.6, 2.0), color: STONE, x: ex, y: 9.2, z: cz - 6.0 });
-      addWalkable(ex, cz - 6.0, 0, 0.75, 1.0, 10.0);
-    }
-    // arched stone footbridge at x = 332
-    {
-      const bx = 332;
-      const deck = [
-        [cz - 4.1, 9.46, 0.4], [cz - 2.1, 9.92, 0.28], [cz, 10.18, 0], [cz + 2.1, 9.92, -0.28], [cz + 4.1, 9.46, -0.4],
-      ];
-      for (const [dz, dy, rx] of deck) {
-        parts.push({ geo: new THREE.BoxGeometry(2.6, 0.22, 2.3), color: STONE, x: bx, y: dy, z: dz, rx });
-        parts.push({ geo: new THREE.BoxGeometry(0.14, 0.75, 2.2), color: WALL, x: bx - 1.25, y: dy + 0.42, z: dz, rx });
-        parts.push({ geo: new THREE.BoxGeometry(0.14, 0.75, 2.2), color: WALL, x: bx + 1.25, y: dy + 0.42, z: dz, rx });
-      }
-      addWalkable(bx, cz - 2.6, 0, 1.3, 1.1, 9.88);
-      addWalkable(bx, cz, 0, 1.3, 1.3, 10.28);
-      addWalkable(bx, cz + 2.6, 0, 1.3, 1.1, 9.88);
-    }
-    // cafe umbrellas + little tables along both terraces
-    const umbC = [0xd9402e, 0xe8b832, 0x2e9aa8, 0xd9536a, 0xe07a2e, 0x7a5fa8];
-    const umbSpots = [
-      [292, cz + 8.2], [318, cz + 8.2], [346, cz + 8.2],
-      [284, cz - 8.2], [312, cz - 8.2], [352, cz - 8.2],
-    ];
-    for (let i = 0; i < umbSpots.length; i++) {
-      const [ux, uz] = umbSpots[i];
-      parts.push({ geo: new THREE.CylinderGeometry(0.06, 0.06, 1.9, 6), color: 0xf0ece0, x: ux, y: 11.85, z: uz });
-      parts.push({ geo: new THREE.ConeGeometry(1.5, 0.75, 8), color: umbC[i], x: ux, y: 12.95, z: uz });
-      parts.push({ geo: new THREE.CylinderGeometry(0.55, 0.45, 0.78, 9), color: 0xf0ece0, x: ux, y: 11.3, z: uz });
-    }
-    scene.add(staticMesh(parts));
-    // the teal channel water (shares the one WATER_MAT)
-    const geo = new THREE.PlaneGeometry(90, 5);
-    geo.rotateX(-Math.PI / 2);
-    const water = new THREE.Mesh(geo, WATER_MAT);
-    water.position.set(cx, 9.06, cz);
-    water.receiveShadow = true;
-    scene.add(water);
-  }
-}
+// 3. SAN ANTONIO is its own big city now: src/sanantonio.js (9 Dec 2026).
 
 // =============================================================================
 export function buildHillCountry(scene) {
@@ -809,7 +648,6 @@ export function buildHillCountry(scene) {
 
   buildNewBraunfels(scene, rng);
   buildGruene(scene, rng, riverData);
-  buildSanAntonio(scene, rng);
 
   let time = 0;
   function update(dt) {
@@ -834,7 +672,6 @@ export function buildHillCountry(scene) {
     places: [
       { name: 'New Braunfels', x: 850, z: 1080, kind: 'town' },
       { name: 'Gruene', x: 890, z: 1015, kind: 'town' },
-      { name: 'The Alamo', x: 320, z: 1290, kind: 'secret' },
       { name: 'H-E-B', x: 858, z: 1116, kind: 'secret' },
     ],
     update,
