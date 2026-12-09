@@ -360,10 +360,10 @@ if (m === 'exc') {
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
 }
 if (m === 'icon') {
-  // Icon of the Seas (src/gfx/iconship.js). v=q|side|top|stern|bow|park|pool|thrill|prom|dome|cabin|ice|theater  near=1 builds the interiors
+  // Icon of the Seas (src/gfx/iconship.js). v=q|side|top|stern|bow|front|park|pool|thrill|prom|dome|cabin|ice|theater|surfside|bridge  near=1 builds the interiors
   const { buildIconShip, DY } = await import('../src/gfx/iconship.js');
   const S = buildIconShip(); scene.add(S.group);
-  if (Q.get('near') === '1' || ['park', 'prom', 'cabin', 'ice', 'theater', 'dome'].includes(Q.get('v'))) S.buildNear();
+  if (Q.get('near') === '1' || ['park', 'prom', 'cabin', 'ice', 'theater', 'dome', 'bridge', 'candy', 'towers', 'hideaway', 'court', 'lime', 'parrot', 'arcade', 'arcade2', 'arcdoor', 'wjfront', 'hidedoor', 'parkdoor', 'liftdoor', 'corr9', 'cabinin', 'cabinout', 'wj', 'rest'].includes(Q.get('v'))) S.buildNear();
   let tris = 0, meshes = 0; S.group.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
   window.LABSTATS = { tris: Math.round(tris), meshes, floors: S.plan.floors.length, walls: S.plan.walls.length };
   ground.visible = false;
@@ -373,7 +373,15 @@ if (m === 'icon') {
   ({ q: () => at(330, 160, 330, 0, 25, 0), side: () => at(520, 30, 0, 0, 30, 0), top: () => at(0, 620, 1, 0, 0, 0), stern: () => at(120, 70, -330, 0, 30, -100), bow: () => at(140, 60, 330, 0, 30, 100),
      park: () => at(0, DY(8) + 1.7, 30, 0, DY(8) + 3, -40), pool: () => at(-20, DY(15) + 8, 98, 0, DY(15), 50), thrill: () => at(30, DY(16) + 20, -60, -5, DY(16) + 6, -125),
      prom: () => at(0, DY(5) + 1.7, -60, 0, DY(5) + 3, 40), dome: () => at(0, DY(15) + 4, 102, 0, DY(15) + 5, 135), cabin: () => at(-18.4, DY(9) + 1.6, -7, -26, DY(9) + 1.2, -8),
-     ice: () => at(14, DY(4) + 3, -80, 0, DY(4), -105), theater: () => at(0, DY(4) + 4.5, 126, 0, DY(4) + 3, 96) }[v] || (() => at(330, 160, 330, 0, 25, 0)))();
+     ice: () => at(14, DY(4) + 3, -80, 0, DY(4), -105), theater: () => at(0, DY(4) + 4.5, 126, 0, DY(4) + 3, 96),
+     surfside: () => at(6, DY(7) + 9, -198, 2, DY(7) + 2, -160), front: () => at(0, 45, 260, 0, 40, 130), bridge: () => at(-12, DY(14) + 1.7, 133, 20, DY(14) + 1.2, 138),
+     candy: () => at(-11, DY(5) + 1.9, -14.6, -19, DY(5) + 0.9, -22), towers: () => at(0, DY(15) + 28, 75, 0, DY(15), -10), aerial: () => at(90, 150, 40, 0, DY(15), -40),
+     hideaway: () => at(28, DY(15) + 12, -138, 0, DY(15), -152), sternq: () => at(70, 60, -260, 0, 32, -150), court: () => at(4, DY(16) + 9, -100, 17.8, DY(16), -122), mast: () => at(40, DY(15) + 14, 60, 0, DY(15) + 14, 97),
+     lime: () => at(2, DY(15) + 6, 4, 15, DY(15) + 2, 20), parrot: () => at(-2, DY(15) + 6, -30, -15, DY(15) + 3, -45),
+     arcade: () => at(19.5, DY(7) + 2.3, -129, 8, DY(7) + 0.8, -143), arcade2: () => at(9.5, DY(7) + 2.2, -144.5, 18, DY(7) + 0.9, -134), arcdoor: () => at(10.75, DY(7) + 3, -160, 10.75, DY(7) + 1.5, -146),
+     wjfront: () => at(3, DY(15) + 1.8, -76, 0, DY(15) + 1.2, -90), hidedoor: () => at(12, DY(15) + 1.8, -154, 15, DY(15) + 1.2, -140), parkdoor: () => at(-3, DY(8) + 1.7, -2, 9.5, DY(8) + 1.3, -9),
+     liftdoor: () => at(-13.5, DY(8) + 1.6, 7.6, -13.5, DY(8) + 1.3, 2), corr9: () => at(-16.7, DY(9) + 1.6, 12, -16.7, DY(9) + 1.2, -20),
+     cabinout: () => at(18.3, DY(9) + 1.7, -37.5, 25, DY(9) + 0.8, -40), cabinin: () => at(15.2, DY(9) + 1.7, -37.5, 9, DY(9) + 0.8, -40), wj: () => at(12, DY(15) + 2.2, -94, -4, DY(15) + 0.8, -112), rest: () => at(10, DY(8) + 2.0, -57, 20, DY(8) + 0.8, -65) }[v] || (() => at(330, 160, 330, 0, 25, 0)))();
   sun.position.set(200, 300, 150); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, far: 900 }); sun.shadow.camera.updateProjectionMatrix();
   scene.fog = null;
   let last = performance.now();

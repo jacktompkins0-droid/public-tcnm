@@ -3392,6 +3392,102 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
   the village-side door on the shop-row gap. Walked hall → platform again (y 10.52); overlap check unchanged.
 - **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
   reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
+
+### Icon of the Seas: reshaped to look like the real ship, board on deck 5, rides you can play (9 Dec 2026)
+
+Michael said the ship did not feel like the real one (you walked in below the main deck, the front, the dome and the
+back were wrong). Compared with photos of the real ship (sea trials, Miami, the AquaDome close up); boarding on the real
+ship is on deck 5, the Royal Promenade. Then he asked for working elevators and "both" ride options (make the existing
+rides playable, add Surfside family rides).
+- **Hull** (`src/gfx/iconship.js`): the sheer sweeps up from deck 6 to deck 8 at a slightly raked stem (`bowAt`, `sheerY`)
+  with more flare, so there is a wide foredeck at deck 7 (winches, bitts, windlass, helipad ring). The stern is rounded
+  in plan (`hullHW`), with a narrow stern face carrying "ICON of the SEAS / NASSAU" (`transomTexture`). Paint: white hull,
+  the name in navy script (drawn mirrored on the starboard row so it reads right on both sides; the old one was
+  backwards on starboard), a navy swoosh with an aqua line at the stern waterline. The big blue bow wave is gone.
+- **Front**: the superstructure (decks 6–14) ends in one rounded front (`supHW`, `LAYOUT.nose` 150) with square
+  windows (`windowTexture`, `M.win`) instead of balconies; the bridge is a dark window band round the curve on deck 14
+  with its wings (65 m across) at the foot of the dome, as on the real ship. Bridge plan, consoles and horn moved with it.
+- **AquaDome**: an egg-shaped glass drum that bulges a little, a shallower faceted roof and a small crown, 26 m tall,
+  sitting right on the bridge (`LAYOUT.dome` zc 126, z 99..149). Glass is green-blue on the drum, paler on the roof,
+  with a triangular lattice of thin ribbons (~2k triangles). Rim walls follow the new foot.
+- **Stern**: Surfside (deck 7) is open to the sky now (the old block put a roof 3 m over it). Two stern towers wrap round
+  it in four rounded tiers, lower decks reaching further aft; the white Surfside arch with the crown and anchor spans
+  them (`LAYOUT.archZ`). Surfside's floor and railings follow the rounded stern.
+- **Boarding on deck 5**: gangway doors (drawn in the hull, with a gap in the lifeboat row) on deck 5 at z 10, a short
+  embarkation hall each side straight onto the promenade (`embark` floors, a gap in the promenade wall). Deck 4 is shut.
+  Galveston's covered gangway now climbs from the hall (6.5) to 9.5; Seward's ramp is longer (2.5 → 10.5, z -12445..-12380).
+- **Elevators**: every stop of all four banks walked out of headless. Fixed three that boxed you in: the forward lifts on
+  deck 5 (the promenade's end wall had no gap), the midship lifts on deck 8 (Central Park's flower beds ran the whole
+  length with no gaps; now paths cross them at the lifts and the restaurant doors), the aft lifts on deck 16 (FlowRiders
+  were 1 m from the slide tower; now 2 m).
+- **Rides** (`src/iconcruise.js`, E to start): FlowRider surfing (20 s on a board, carving across the wave), Adrenaline
+  Peak climbing wall (climb, ring the bell, lower down), mini golf (4 holes, `GOLF`, a power meter: E / Space / tap to
+  putt, Esc to stop, score card at the end), the Surfside carousel (`CAROUSEL`, 12 horses from wildlifekit rising and
+  falling, ride three turns), Splashaway Bay (jets that leap, the big bucket tips every 20 s or when you press E).
+  Test hooks: `cruiseFx.ride`, `cruiseFx.golf`, `cruiseFx.golfHit()`. Lab views added: `front`, `surfside`, `bridge`.
+- **Tested (headless)**: lab renders looked at (q, side, bow, stern, front, surfside, dome inside); walked the Galveston
+  terminal → gate → gangway (rising 6.5 → 9.5) → deck 5 door → embarkation hall → promenade; at Seward from the promenade
+  out of the starboard door, down the ramp, along the pier to the shore (the closed starboard door held you at
+  Galveston); all 20 elevator stops; every ride started from its E prompt and ended back on its deck, all 4 golf holes
+  holed with the right power. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors. `node dev/bugbot.mjs --quick`:
+  0 bugs. Triangles 75k → 97k (mid detail with the carousel); dome view with interiors 467k → 481k.
+- **Not done / known**: played only by script, not by hand; the stern towers have no inside (not walkable); mini golf
+  aims straight at the cup (power only); the bow interior (theatre on deck 4) still reaches a little outside the hull's
+  flare near z 138 (hidden inside the white front).
+
+### Icon of the Seas: more on the top decks, the Hideaway, a candy store (9 Dec 2026)
+- **Asked** (Michael): "more on top of the ship … most things on the real ship there", then "I would also like a candy
+  store". He picked "Both of those" (busier pool decks with the missing real-ship things, and a family Hideaway).
+- **Built** (`src/gfx/iconship.js`, section "the top decks: more of the real ship"; `src/iconcruise.js`):
+  - Deck 15 tower tops: **Lime & Coconut** (two-level open bar, starboard z 12..28), the **Pesky Parrot** (tiki bar with
+    a giant parrot, port z -52..-38), four **cabanas** (port z 12.5..32.5), palms in planters, umbrellas, and a
+    340 m **jogging track** round the park (|x| 21..23.4, crossing at z 41..43.4 and z -84.6..-82.2). `TOP_KEEP` lists
+    the zones loungers and the crowd keep out of; the outer lounger column (|x| 22.5) gave way to the track.
+  - Deck 16 Thrill Island: a fenced basketball **sports court** x 12.2..23.4, z -130..-111 (gate on the inboard side);
+    no slide struts land on it.
+  - The **radar mast** behind the AquaDome (legs x ±6, z 97, two radomes, two spinning radars).
+  - **The Hideaway** (on the real ship adults only; here a pool for everyone): floors on the stern towers' tops
+    (z -157.5..-146, deck 15) and a slab between them holding an **infinity pool** over Surfside, glass far edge and a
+    water sheet. Reached by two doors in the Windjammer's back wall (x ±13.5..16.5).
+  - **Sugar Beach** (Royal Promenade, port z -25..-14) is now a real candy store inside: bin wall, pick-and-mix island,
+    gumball machines, giant lollipops, counter with jars, hanging wrapped sweets, striped floor. E opens a treat menu
+    (7 treats, paid with the phone). The promenade's other "Lime & Coconut" shop became "Promenade Juice Bar".
+  - Playable with E: smoothie / frozen lemonade / cabana rental (Apple Pay), run a lap (`jog`), swim the infinity pool
+    (`swim`), shoot 5 hoops with a timing meter (`hoops`; green is 0.6..0.8). Hooks: `cruiseFx.hoops`, `hoopsShoot()`,
+    `openCandy()`; spots `track`, `court`, `hideaway`, `limecoconut`, `peskyparrot`, `cabanas`, `mast`.
+  - Lab views (`dev/lab.html?m=icon&v=`): `aerial`, `towers`, `hideaway`, `sternq`, `court`, `mast`, `lime`, `parrot`, `candy`.
+- **Tested**: every new E prompt found headless; jog, swim and hoops start and end (3 of 5 made with the meter set);
+  walked Windjammer → Hideaway through the door and promenade → into Sugar Beach; lift test 20/20 stops; overlap check
+  shows the same single solid overlap as main (not from this work), 0 page errors; bug bot 0 bugs. Mid-detail
+  triangles 97k → 107k.
+- **Not done / known**: the Hideaway slab is in the mid detail only (from very far the gap between the towers shows).
+  Not played by hand.
+- **Arcade** (asked next: "Please add an arcade."): deck 7, room x 3.5..20.5, z -146..-128 (`spots.arcade`), door from
+  Surfside at x 10.75 with an ARCADE sign. Inside: 3 Skee-Ball lanes (meter game, 5 balls, green = 0.7), 2 claw
+  machines, 4 Grand Prix sit-in racers, 6 video cabinets, air hockey, a prize counter. Plays cost 1–2 coins (Apple Pay),
+  win tickets (localStorage `tcnm_arcade_v1`), swap at the counter for 5 prizes (10–200 tickets). Results from a
+  seeded generator stepped per play. Surfside's forward edge at deck 7 is now a wall (before, walking forward off it
+  except at the lift link found no floor). Hooks: `cruiseFx.arcade`, `skee`, `skeeRoll()`, `buyPrize(i)`. Tested:
+  walk in through the door, wall holds elsewhere, all 14 prompts, every game paid and paid out, Skee-Ball 5 balls,
+  a prize bought, lifts 20/20, overlap check unchanged. (Test note: wait about 1.5 s for each Apple Pay sheet.)
+- **Smooth entrances and full insides** (asked: "smooth entrances and everything inside"; Michael picked "Both"):
+  - Real doorways (helper `gapWall` in iconship.js: a wall of boxes with open gaps and white frames) where you used to
+    walk through a solid face: the decks 6–7 block's aft face (aft lifts, arcade), the Windjammer's front (z -86) and
+    back (Hideaway doors), the park towers' deck 8 face (restaurant doors at z -59 / -9, midship lifts at z 4.5..7.5,
+    shop-front glass between), every promenade shop front (doorway + windows), the cabin corridors' walls (lift lobby,
+    every cabin). Those faces are left out of the prisms with `keep`. Lift doors moved from across the middle of each
+    lobby to a gold pair on its back wall (the side you never leave by).
+  - The park restaurants could not actually be entered (their room wall, tagged 'rest', was never cut): now cut.
+  - Every cabin can be entered (227, `openCabins`; inside cabins next to the lift lobbies left out): door gap, room,
+    partitions, bathroom, bed, sofa, desk/TV, balcony door and a balcony (sea side outside, Central Park inside).
+    Furniture is 4 InstancedMeshes; door leaves swing open against the partition.
+  - Windjammer: chairs at every table, plates, buffet food under a sneeze guard, drinks stations, a sign; park
+    restaurants: chairs and candles; diners seated in both, people in some cabins.
+  - Tested: walked into outside and inside cabins onto the balconies (decks 9, 10, 12, both sides), into the
+    Windjammer, both park restaurants, a shop, the Hideaway and the arcade; lifts 20/20; overlap check unchanged;
+    bug bot 0 bugs. Near-detail triangles about 565k → 785k (only built on board); plan 545 floors, 2,360 walls.
+  - Not done: the stern towers (cabins on the real ship) are still closed; not played by hand.
+
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 
 Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).
@@ -3675,3 +3771,41 @@ sermon you can actually listen to; people can "tune in" on their phones and hear
   when the game loads (a lamp cannot be taken back), so a game left running from February into March keeps the glow until
   reloaded. Tested headless: pictures day and night, shown/hidden toggle, overlap check unchanged (only the old
   cota-sponsor-zones.js overlap), no page errors.
+
+### COTA pit walk: Friday midday, pit stop practice, ropes, sent back to the fan zone (9 Dec 2026)
+
+Asked 9 Dec (Michael): "At COTA I would like to have a time where teams do pit stop practice and are getting ready.
+During this time anyone can go and walk the main straight and the pitlane. Ropes can be put up to keep people from
+getting to the paddock and people still on track after when they were supposed to leave get respawned at the main fan
+zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
+
+- **Timetable** (`src/cotaweekend.js`): `PIT_WALK` (Friday 12:30 to 1:45 PM, last call 1:30), `pitWalkAt`, `nextPitWalk`,
+  and `W.pitWalk` = `{ e, open, lastCall }` while its time is on. `open` only once every F1 and support car is parked.
+  The timetable had no free gap, so F3 Practice is now Friday 6:30 to 7:57 AM (was to 9:36) and F2 Practice moved from
+  Friday midday to 8:03 to 9:36 AM. Nothing else moved.
+- **Gate** (`src/cotapitwalk.js`, gap made by `fenceGaps` in `src/cotacircuit.js`, which also returns the gap's two fence
+  ends as `fences.gaps`): a 16 m double gate in the grandstand-side catch fence just past the east end of the main
+  grandstand (a 26..38), with a PIT WALK arch, an OPEN / LAST CALL / CLOSED board, and a marshal. The leaves swing out
+  and the blocker lifts only while the pit walk is open.
+- **Pit wall** (`src/cota.js`): three 3 m openings (a -395, -235, -75, red posts each side) and the wall is now solid to
+  walk into elsewhere (it had no blocker; nobody could reach it before).
+- **Ropes**: chrome stanchions every ~2.5 m with sagging red rope, up only during the pit walk: along the pit lane at
+  n 28.5 (fans keep to the fast lane; the boxes, garages and paddock stay the teams'), and across the track and pit lane
+  at a -450 and a 70 ("PIT WALK ENDS HERE"). Their blockers are lifted when the ropes are down.
+- **Pit stop practice**: every team's first car is drawn pushed out of its garage (8 s) into its box and back (`pose(c)`,
+  drawing only: the race's own car position is not touched). A 20 s loop per team (seeded offsets): pushed in, crew run
+  to the wheels, jacks lift it 7 cm, wheels done, dropped, pushed back 12 m. The four crews nearest the camera are
+  people (28 rigs in team colours: four wheel men, two jacks, the lollipop man); after 1:45 the cars are pushed back in.
+- **Sent back**: `guard()` (main.js, walk mode near COTA): a welcome toast near the open gate, a last-call toast on the
+  straight, and once it shuts anyone on the straight or in the pit lane (a -452..72, n -22..44, within 3.5 m of track
+  height, so not the footbridge) is moved to the fan zone (a 300, n -160, the COTA spawn) with a toast.
+- **Big screen**: shows "COTA · PIT WALK / OPEN UNTIL 1:45 PM" while it is open.
+- **Tested**: `node dev/test-cotasupport.mjs` (new checks: nothing timetabled during the pit walk; it opened Friday 12:30
+  to 1:45 PM; no car of any series out of its garage while open; every support session still runs) and
+  `node dev/test-cotaweekend.mjs` all pass. Headless game (`dev/peek.mjs`): at Friday 12:36 the pit walk is open, the gate
+  open, 11 cars posed, no page errors; standing on the straight with the clock moved to 1:48 PM the player was moved to
+  the fan zone, the gate shut and the cars went back in. `node dev/overlap-check.mjs`: 0 solids, 0 rails, 0 roads, no page
+  errors. Pictures in `docs/img/pitwalk/`.
+- **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
+  "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
+  the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.

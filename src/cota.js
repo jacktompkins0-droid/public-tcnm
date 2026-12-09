@@ -29,6 +29,7 @@ import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sp
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
+import { buildCotaPitWalk, PIT_WALK_GATE, PIT_WALL_GAPS } from './cotapitwalk.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -115,8 +116,12 @@ export function buildCota(scene) {
     const boxes = (s) => { const a = ((s - S(-480)) % L + L) % L; return a < 480 ? 17.3 : 4; };     // (in front of the garages the asphalt runs right up to the garage floor)
     { const m = new THREE.Mesh(ribbon(track, PIT.in0, PIT.out1, (s) => [14, Math.max(16.5, lat(s) + boxes(s))], 4, 0.14), new THREE.MeshLambertMaterial({ color: 0x34343b })); m.receiveShadow = true; group.add(m); }
     const wall = [];
-    for (let a = -560; a < 160; a += 10) { const [x, z] = A(a + 5, 19.4); wall.push({ geo: B(0.55, 1.05, 10), color: 0xd9dadc, x, y: trackY(a) + 0.525, z, ry: YAW }); }
-    for (let a = -560; a <= 160; a += 5) { const [x, z] = A(a, 19.4); wall.push({ geo: B(0.08, 0.5, 0.08), color: 0x777a80, x, y: trackY(a) + 1.3, z, ry: YAW }); }
+    // (three 3 m openings for the pit walk, cotapitwalk.js; the wall is solid to walk into everywhere else)
+    const pieces = [];
+    for (let a = -560; a < 160; a += 10) { const g = PIT_WALL_GAPS.find((q) => q > a && q < a + 10); if (g == null) pieces.push([a, a + 10]); else pieces.push([a, g - 1.5], [g + 1.5, a + 10]); }
+    for (const [p0, p1] of pieces) { const [x, z] = A((p0 + p1) / 2, 19.4); wall.push({ geo: B(0.55, 1.05, p1 - p0), color: 0xd9dadc, x, y: trackY(p0) + 0.525, z, ry: YAW }); }
+    { let p0 = -560; for (const g of [...PIT_WALL_GAPS, 161.5]) { const p1 = g - 1.5, [x, z] = A((p0 + p1) / 2, 19.4); addBlocker(x, z, YAW, 0.3, (p1 - p0) / 2, trackY((p0 + p1) / 2) + 1.05); p0 = g + 1.5; } }
+    for (let a = -560; a <= 160; a += 5) { if (PIT_WALL_GAPS.some((g) => Math.abs(a - g) < 1.7)) continue; const [x, z] = A(a, 19.4); wall.push({ geo: B(0.08, 0.5, 0.08), color: 0x777a80, x, y: trackY(a) + 1.3, z, ry: YAW }); }
     for (let a = -560; a < 160; a += 6) { const [x, z] = A(a + 3, PIT.lane + 3.6); wall.push({ geo: B(0.25, 0.03, 4), color: 0xffffff, x, y: trackY(a) + 0.16, z, ry: YAW }); }
     for (let t = 0; t < NT; t++) for (const m of [0, 1]) { const a = -480 + GPITCH / 2 + t * GPITCH + (m ? 9 : -9), col = TEAMS[t].c[0] === 0x161616 ? 0xffd400 : TEAMS[t].c[0]; for (const [da, dn, w, d] of [[0, 36.2, 6, 0.3], [-2.9, 33, 0.3, 6.4], [2.9, 33, 0.3, 6.4]]) { const [x, z] = A(a + da, dn); wall.push({ geo: B(d, 0.03, w), color: col, x, y: trackY(a) + 0.165, z, ry: YAW }); } }
     group.add(mesh(wall));
@@ -227,7 +232,8 @@ export function buildCota(scene) {
   // ---- round the lap (cotacircuit.js): fences, footbridges, more grandstands, the Observation Tower ----
   const extras = buildCircuitExtras(group, { track, pit: PIT, A, trackY, YAW, crowdParts, mainStand, garage: { a0: G0, a1: G1 },
     pit2: SUPPORT_PIT_BASE, garage2: { s0: SUPPORT_PIT_BASE.g0, s1: SUPPORT_BAYS.g1 },        // the support pit lane and garages on the back straight (cotasupport.js)
-    tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) } });
+    tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) },
+    fenceGaps: [{ side: -1, a0: PIT_WALK_GATE.a0, a1: PIT_WALK_GATE.a1, id: 'pitwalk' }] });   // the pit walk gate by the start line
   extras.footbridge(96, 38, 46, 'PADDOCK  ·  CIRCUIT OF THE AMERICAS');      // the main one: grandstand side to the paddock
   for (const s of [1320, 3660, 5750, 8240]) extras.footbridge(s, 37, 37);
   extras.footbridge(5050, 48, 37, 'SUPPORT PADDOCK  ·  GT3  ·  LE MANS');       // (over the support pit lane too: its outside stairs land past the pit fence)
@@ -443,6 +449,7 @@ export function buildCota(scene) {
   // the words on top of the big screen and the board: what session, and what is going on in it
   function headline() {
     const st = race.state, W = weekend, day = W ? W.dayName.toUpperCase() : '';
+    if (st === 'idle' && W && W.pitWalk && W.pitWalk.open) return { title: 'COTA · PIT WALK', status: 'OPEN UNTIL ' + fmtHour(W.pitWalk.e.to) };
     if (st === 'idle') {
       const nx = W && W.next;
       return { title: 'COTA · ' + (day || 'RACE WEEKEND'), status: nx ? `NEXT: ${nx.name.toUpperCase()} ${nx.inDays ? DAYNAME(nx.day) : fmtHour(nx.from)}` : '' };
@@ -550,6 +557,8 @@ export function buildCota(scene) {
       if (speed > 0.4) animateHuman(p.rig, { speed }, dt); else settleHuman(p.rig, dt);
     }
   }
+  // ---- the pit walk (cotapitwalk.js): Friday midday, the gate by the start line, ropes, pit stop practice ----
+  const pitWalk = buildCotaPitWalk(group, { A, trackY, YAW, GPITCH, race, gap: extras.fences.gaps.find((g) => g.id === 'pitwalk'), fanZone: (() => { const [x, z] = A(300, -160); return { x, z }; })() });
   const LINES = (w) => [
     `I'm ${w.name}, car ${w.car.num} for ${w.team}. Turn 1 is the big one: brake too late and you lock up.`,
     `Our plan today: ${w.car.plan ? w.car.plan.tyres.map((t) => TYRES[t].name).join(' tyres, then ') + ' tyres' : 'a secret'}. They wear out fast here.`,
@@ -623,7 +632,7 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans,
+    support, turn15, extraFans, pitWalk,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
     farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz)],
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
@@ -639,6 +648,12 @@ export function buildCota(scene) {
         if (gb) (b === gb ? bodies[k] : gb).visible = false;
         b.visible = vis;
         if (!vis) { _m.makeScale(0, 0, 0); for (let w = 0; w < 4; w++) { wheelMesh.setMatrixAt(k * 4 + w, _m); stripeMesh.setMatrixAt(k * 4 + w, _m); } return; }
+        const pw = pitWalk.pose(c);                                  // (pushed out of the garage for pit stop practice)
+        if (pw) {
+          b.position.set(pw.x, pw.y + 0.28 + pw.lift, pw.z); b.rotation.set(0, pw.yaw, 0); b.updateMatrix();
+          placeWheels(k, pw.x, pw.y + 0.28 + pw.lift, pw.z, pw.yaw, 0, 0, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
+          return;
+        }
         b.position.set(c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z); b.rotation.set(0, c.yaw, c.out ? 0.06 : 0); b.updateMatrix();
         if (gb) { const o = b === gb ? bodies[k] : gb; o.position.copy(b.position); o.rotation.copy(b.rotation); o.updateMatrix(); }   // (a camera following bodies[k] keeps up on a gold weekend)
         placeWheels(k, c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z, c.yaw, c.wheel, c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
@@ -649,6 +664,7 @@ export function buildCota(scene) {
       wheelMesh.instanceMatrix.needsUpdate = true; stripeMesh.instanceMatrix.needsUpdate = true; if (stripeMesh.instanceColor) stripeMesh.instanceColor.needsUpdate = true;
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       park.update(dt, near);
+      pitWalk.update(dt, near, weekend, cam);
       if (more && more.update) more.update(dt);
       if (sponsor) sponsor.update(dt);
       if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
