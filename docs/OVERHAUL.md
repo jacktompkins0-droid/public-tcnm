@@ -3321,6 +3321,173 @@ only.
 - **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
 - **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
 
+## COTA Express: a Las Vegas-style monorail from the fan zone to the support paddock
+
+Michael asked for Grok's train from the main fan zone to the support paddock to look like the Las Vegas Monorail, with
+F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam in `src/cota-more.js`) is removed;
+`cota-more.js` keeps a comment pointing here.
+
+- **Cars** (`src/gfx/monorail.js`, shared): `buildMonorailCar(o)` straddles a concrete beam like the Bombardier MVI
+  (four cars: two 9.9 m cabs with a rounded bullet nose and a big windscreen, two 8.6 m middle cars, two door pairs a
+  side). Each car wears a full team wrap (gradient, carbon skirt, swoosh, chequered roof strip, "COTA EXPRESS" or the
+  team name, and a LEGO F1 car painted on the side). Inside: red benches, poles, a dashboard with a small LEGO car in
+  the cab, and a glass case with a LEGO F1 car in each middle car. Train 1 is McLaren, Ferrari, Williams, Aston Martin;
+  train 2 Red Bull, Mercedes, Alpine, Cadillac.
+- **LEGO cars** (`src/gfx/legof1.js`): `legoF1Car(o)` made of bricks from `gfx/brick.js`; the same builder makes the
+  dashboard toy, the case models and the life-size McLaren (fan zone) and Ferrari (paddock) on plinths by the halls.
+- **Line** (`src/cotamonorail.js`): twin beams 9.6 m over the ground on T-topped round piers (piers kept 17 m off the
+  track), 2.49 km at first (now 3.14 km via Turn 15, below): from the fan zone at cotalayout (a 505, n -143) across the main straight, a 320 m bend past Turn 7,
+  across the back straight at lap s ~5390, a 110 m bend, then level with the back straight 175 m out (lat -175) to
+  buffer stops at lap s 4985, right behind the support paddock's Le Mans hospitality. Max grade 5.5%.
+- **Stations** (`buildMonorailStation`): side platforms with screen glass, a vaulted white roof, a concourse with a
+  departure board and clock, two escalators and a stair (walkable: a step every 0.25 m), and a glass entrance hall on
+  the ground with gates, ticket machines and a lit sign. Platforms, concourse, stair and hall floor are walkables with
+  blockers on the glass.
+- **Riding**: two trains on a timetable (40 s at each end, ~122 s run at up to 24 m/s, half a cycle apart). Press E in
+  either hall or anywhere up on the platforms while a train is boarding; you ride in the front window and are let off
+  in the hall at the other end. Labels show "leaves in" or "next train in". Hook: `TCNM.cotaFx.monorail` (`trains`,
+  `stations`, `clock` get/set, `near(x, z)`, `takeArrived(ride)`, `route`, `heights`).
+- **Area taken**: the line's footprint (beams, 83 piers), fan zone station + hall at a ~505, n -180..-91; support
+  station lap s 4925..5090 at lat -168..-182 (hall at the s 4925 end).
+- **Tested (headless, peek.mjs)**: boarded at the fan zone with the amenity, rode the whole run, got off in the
+  paddock hall; walked with `player.updateWalk` from the paddock hall's front door up the stair to the platform
+  (y 10.52 m = platform) and got the boarding prompt there. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+  `node dev/test-cotasupport.mjs`, `test-cotarace.mjs`, `test-cotaweekend.mjs`: all pass. Before/after pictures in
+  the project files (cota-monorail/).
+- **Follow-ups (same PR)**: trains now slow for the curves (`runProfile(dist, capAt)`: no more than 1 m/s² sideways,
+  so ~10 m/s on the 110 m bend and ~18 m/s on the 320 m one; run 143 s). A paved, lit walk with a sign at each end runs
+  from the paddock hall's door along lap s 4943 through the 4.5 m gap between two Le Mans hospitality units to the
+  paddock street (lat -100); walked end to end with `player.updateWalk`.
+- **Die-cast mini monorails (the owner, 9 Dec)**: `miniMonorailParts(trains, o)` in `gfx/monorail.js` makes the COTA
+  Express at 1:100 on a black base (look 'monorail'). COTA EXPRESS DIE-CAST store (`cota-turn15.js`) on the Turn 15
+  Fan Village plaza, at the plaza's track-side edge (frame x -28..-38, z 29..41), facing the shop row, between two
+  trees; 7 models (Train 1, Train 2, Twin-Beam Set, and McLaren, Ferrari, Red Bull, Williams one-team trains) and a
+  1:20 twin-beam display out front.
+- **Turn 15 stop (the owner, 9 Dec: "make the monorail go to T15")**: the line now runs fan zone → Turn 15 Fan Village →
+  support paddock, 3.14 km. From the fan zone it crosses the main straight, then the infield and the track near lap s
+  7870, to a straight 178 m out from the Turn 15 hairpin (TURN15 frame k 178) behind the village's shop row; after it a
+  60° curve (R150) and a 22° one (R300) join the old final straight to the paddock station (unchanged). Curves: R200,
+  R120, R150, R300; old route's 320 m/110 m bends are gone. The **Turn 15 station** is a through stop
+  (`buildMonorailStation({ through: true })`): no end concourse, a platform on each beam, each with its own stair from its
+  own glass hall on the ground (side −1, the village side, and side +1). The village-side hall's door lines up with the
+  3 m gap in the shop row between COTA Official and the Leclerc Café (j −39..−36); a paved walk runs through it onto the
+  plaza, with a sign at each end. Timetable: dwell 40 s at each stop, fan zone ⇄ Turn 15 97 s, Turn 15 ⇄ paddock 97 s,
+  a 547 s cycle; the trains run half a cycle apart, one per beam, so both stand at Turn 15 together. Riding through,
+  the stop says "Turn 15 Fan Village. Press E to get off here, or stay on…" (`takeStop(ride)` in main.js); E gets you
+  off in the hall on your train's side. Turn 15 prompts are per side (hall, and four spots down each platform) and name
+  where that beam's next train goes. Area taken at Turn 15: k 160..196, j −60..10 (station, halls, stairs) and the walk
+  k 115..167 at j −37.5; beams k 175..181 j −234..160, then the curve j 160..300, k 100..185. The Turn 15 fan zone
+  thread (next to Duracell, j 104..215, k 60..135) was told.
+- **Tested (Turn 15 stop)**: boarded at the fan zone, rode to Turn 15 (stop message shown), got off (far-side hall),
+  walked under the station to the village walk, through the shop row onto the plaza (k 112), back into the village-side
+  hall and up its stair to the platform (y 10.52); boarded the train there and rode on to the paddock hall. The paddock
+  walk still walks end to end. A beam clearance scan finds nothing in the way (a track fence 3.9 m under the beam).
+  `node dev/overlap-check.mjs`: same single main-branch overlap, 0 page errors. Pictures: `docs/img/cota-monorail/stop_*`.
+- **Smoother stairs (the owner, 9 Dec)**: the stair and escalators were drawn tilted the wrong way (`rx: slope` tips a
+  box's +z end down, so they stood high by the hall and low by the platform; the walkables were right). All fixed with
+  `rx: -slope`. Turn 15 stairs rebuilt: two 33° flights of real steps (0.175 m risers, yellow nosings) with a half
+  landing on columns, glass balustrades and handrails, arriving on a landing that is the platform floor carried out
+  through the wall, level with it, under a canopy at the eaves; the drop beside the stair head is railed. End stations:
+  the escalators and stair lane got treads and nosings. The Turn 15 stair is 3.5 m longer, so T_J moved to -30.1 to keep
+  the village-side door on the shop-row gap. Walked hall → platform again (y 10.52); overlap check unchanged.
+- **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
+  reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
+
+### Icon of the Seas: reshaped to look like the real ship, board on deck 5, rides you can play (9 Dec 2026)
+
+Michael said the ship did not feel like the real one (you walked in below the main deck, the front, the dome and the
+back were wrong). Compared with photos of the real ship (sea trials, Miami, the AquaDome close up); boarding on the real
+ship is on deck 5, the Royal Promenade. Then he asked for working elevators and "both" ride options (make the existing
+rides playable, add Surfside family rides).
+- **Hull** (`src/gfx/iconship.js`): the sheer sweeps up from deck 6 to deck 8 at a slightly raked stem (`bowAt`, `sheerY`)
+  with more flare, so there is a wide foredeck at deck 7 (winches, bitts, windlass, helipad ring). The stern is rounded
+  in plan (`hullHW`), with a narrow stern face carrying "ICON of the SEAS / NASSAU" (`transomTexture`). Paint: white hull,
+  the name in navy script (drawn mirrored on the starboard row so it reads right on both sides; the old one was
+  backwards on starboard), a navy swoosh with an aqua line at the stern waterline. The big blue bow wave is gone.
+- **Front**: the superstructure (decks 6–14) ends in one rounded front (`supHW`, `LAYOUT.nose` 150) with square
+  windows (`windowTexture`, `M.win`) instead of balconies; the bridge is a dark window band round the curve on deck 14
+  with its wings (65 m across) at the foot of the dome, as on the real ship. Bridge plan, consoles and horn moved with it.
+- **AquaDome**: an egg-shaped glass drum that bulges a little, a shallower faceted roof and a small crown, 26 m tall,
+  sitting right on the bridge (`LAYOUT.dome` zc 126, z 99..149). Glass is green-blue on the drum, paler on the roof,
+  with a triangular lattice of thin ribbons (~2k triangles). Rim walls follow the new foot.
+- **Stern**: Surfside (deck 7) is open to the sky now (the old block put a roof 3 m over it). Two stern towers wrap round
+  it in four rounded tiers, lower decks reaching further aft; the white Surfside arch with the crown and anchor spans
+  them (`LAYOUT.archZ`). Surfside's floor and railings follow the rounded stern.
+- **Boarding on deck 5**: gangway doors (drawn in the hull, with a gap in the lifeboat row) on deck 5 at z 10, a short
+  embarkation hall each side straight onto the promenade (`embark` floors, a gap in the promenade wall). Deck 4 is shut.
+  Galveston's covered gangway now climbs from the hall (6.5) to 9.5; Seward's ramp is longer (2.5 → 10.5, z -12445..-12380).
+- **Elevators**: every stop of all four banks walked out of headless. Fixed three that boxed you in: the forward lifts on
+  deck 5 (the promenade's end wall had no gap), the midship lifts on deck 8 (Central Park's flower beds ran the whole
+  length with no gaps; now paths cross them at the lifts and the restaurant doors), the aft lifts on deck 16 (FlowRiders
+  were 1 m from the slide tower; now 2 m).
+- **Rides** (`src/iconcruise.js`, E to start): FlowRider surfing (20 s on a board, carving across the wave), Adrenaline
+  Peak climbing wall (climb, ring the bell, lower down), mini golf (4 holes, `GOLF`, a power meter: E / Space / tap to
+  putt, Esc to stop, score card at the end), the Surfside carousel (`CAROUSEL`, 12 horses from wildlifekit rising and
+  falling, ride three turns), Splashaway Bay (jets that leap, the big bucket tips every 20 s or when you press E).
+  Test hooks: `cruiseFx.ride`, `cruiseFx.golf`, `cruiseFx.golfHit()`. Lab views added: `front`, `surfside`, `bridge`.
+- **Tested (headless)**: lab renders looked at (q, side, bow, stern, front, surfside, dome inside); walked the Galveston
+  terminal → gate → gangway (rising 6.5 → 9.5) → deck 5 door → embarkation hall → promenade; at Seward from the promenade
+  out of the starboard door, down the ramp, along the pier to the shore (the closed starboard door held you at
+  Galveston); all 20 elevator stops; every ride started from its E prompt and ended back on its deck, all 4 golf holes
+  holed with the right power. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors. `node dev/bugbot.mjs --quick`:
+  0 bugs. Triangles 75k → 97k (mid detail with the carousel); dome view with interiors 467k → 481k.
+- **Not done / known**: played only by script, not by hand; the stern towers have no inside (not walkable); mini golf
+  aims straight at the cup (power only); the bow interior (theatre on deck 4) still reaches a little outside the hull's
+  flare near z 138 (hidden inside the white front).
+
+### Icon of the Seas: more on the top decks, the Hideaway, a candy store (9 Dec 2026)
+- **Asked** (Michael): "more on top of the ship … most things on the real ship there", then "I would also like a candy
+  store". He picked "Both of those" (busier pool decks with the missing real-ship things, and a family Hideaway).
+- **Built** (`src/gfx/iconship.js`, section "the top decks: more of the real ship"; `src/iconcruise.js`):
+  - Deck 15 tower tops: **Lime & Coconut** (two-level open bar, starboard z 12..28), the **Pesky Parrot** (tiki bar with
+    a giant parrot, port z -52..-38), four **cabanas** (port z 12.5..32.5), palms in planters, umbrellas, and a
+    340 m **jogging track** round the park (|x| 21..23.4, crossing at z 41..43.4 and z -84.6..-82.2). `TOP_KEEP` lists
+    the zones loungers and the crowd keep out of; the outer lounger column (|x| 22.5) gave way to the track.
+  - Deck 16 Thrill Island: a fenced basketball **sports court** x 12.2..23.4, z -130..-111 (gate on the inboard side);
+    no slide struts land on it.
+  - The **radar mast** behind the AquaDome (legs x ±6, z 97, two radomes, two spinning radars).
+  - **The Hideaway** (on the real ship adults only; here a pool for everyone): floors on the stern towers' tops
+    (z -157.5..-146, deck 15) and a slab between them holding an **infinity pool** over Surfside, glass far edge and a
+    water sheet. Reached by two doors in the Windjammer's back wall (x ±13.5..16.5).
+  - **Sugar Beach** (Royal Promenade, port z -25..-14) is now a real candy store inside: bin wall, pick-and-mix island,
+    gumball machines, giant lollipops, counter with jars, hanging wrapped sweets, striped floor. E opens a treat menu
+    (7 treats, paid with the phone). The promenade's other "Lime & Coconut" shop became "Promenade Juice Bar".
+  - Playable with E: smoothie / frozen lemonade / cabana rental (Apple Pay), run a lap (`jog`), swim the infinity pool
+    (`swim`), shoot 5 hoops with a timing meter (`hoops`; green is 0.6..0.8). Hooks: `cruiseFx.hoops`, `hoopsShoot()`,
+    `openCandy()`; spots `track`, `court`, `hideaway`, `limecoconut`, `peskyparrot`, `cabanas`, `mast`.
+  - Lab views (`dev/lab.html?m=icon&v=`): `aerial`, `towers`, `hideaway`, `sternq`, `court`, `mast`, `lime`, `parrot`, `candy`.
+- **Tested**: every new E prompt found headless; jog, swim and hoops start and end (3 of 5 made with the meter set);
+  walked Windjammer → Hideaway through the door and promenade → into Sugar Beach; lift test 20/20 stops; overlap check
+  shows the same single solid overlap as main (not from this work), 0 page errors; bug bot 0 bugs. Mid-detail
+  triangles 97k → 107k.
+- **Not done / known**: the Hideaway slab is in the mid detail only (from very far the gap between the towers shows).
+  Not played by hand.
+- **Arcade** (asked next: "Please add an arcade."): deck 7, room x 3.5..20.5, z -146..-128 (`spots.arcade`), door from
+  Surfside at x 10.75 with an ARCADE sign. Inside: 3 Skee-Ball lanes (meter game, 5 balls, green = 0.7), 2 claw
+  machines, 4 Grand Prix sit-in racers, 6 video cabinets, air hockey, a prize counter. Plays cost 1–2 coins (Apple Pay),
+  win tickets (localStorage `tcnm_arcade_v1`), swap at the counter for 5 prizes (10–200 tickets). Results from a
+  seeded generator stepped per play. Surfside's forward edge at deck 7 is now a wall (before, walking forward off it
+  except at the lift link found no floor). Hooks: `cruiseFx.arcade`, `skee`, `skeeRoll()`, `buyPrize(i)`. Tested:
+  walk in through the door, wall holds elsewhere, all 14 prompts, every game paid and paid out, Skee-Ball 5 balls,
+  a prize bought, lifts 20/20, overlap check unchanged. (Test note: wait about 1.5 s for each Apple Pay sheet.)
+- **Smooth entrances and full insides** (asked: "smooth entrances and everything inside"; Michael picked "Both"):
+  - Real doorways (helper `gapWall` in iconship.js: a wall of boxes with open gaps and white frames) where you used to
+    walk through a solid face: the decks 6–7 block's aft face (aft lifts, arcade), the Windjammer's front (z -86) and
+    back (Hideaway doors), the park towers' deck 8 face (restaurant doors at z -59 / -9, midship lifts at z 4.5..7.5,
+    shop-front glass between), every promenade shop front (doorway + windows), the cabin corridors' walls (lift lobby,
+    every cabin). Those faces are left out of the prisms with `keep`. Lift doors moved from across the middle of each
+    lobby to a gold pair on its back wall (the side you never leave by).
+  - The park restaurants could not actually be entered (their room wall, tagged 'rest', was never cut): now cut.
+  - Every cabin can be entered (227, `openCabins`; inside cabins next to the lift lobbies left out): door gap, room,
+    partitions, bathroom, bed, sofa, desk/TV, balcony door and a balcony (sea side outside, Central Park inside).
+    Furniture is 4 InstancedMeshes; door leaves swing open against the partition.
+  - Windjammer: chairs at every table, plates, buffet food under a sneeze guard, drinks stations, a sign; park
+    restaurants: chairs and candles; diners seated in both, people in some cabins.
+  - Tested: walked into outside and inside cabins onto the balconies (decks 9, 10, 12, both sides), into the
+    Windjammer, both park restaurants, a shop, the Hideaway and the arcade; lifts 20/20; overlap check unchanged;
+    bug bot 0 bugs. Near-detail triangles about 565k → 785k (only built on board); plan 545 floors, 2,360 walls.
+  - Not done: the stern towers (cabins on the real ship) are still closed; not played by hand.
+
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 
 Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).
@@ -3390,6 +3557,44 @@ on top; Jack's statue had a box fin at the back).
 - **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
   builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
   overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+
+## Ferrari Lounge, downtown Austin (9 Dec 2026, branch `claude/project-thread-8rkdy4`)
+
+Michael asked for a Ferrari Lounge in downtown Austin: exclusive Ferrari die-casts, special three-course meals, sitting by
+Charles Leclerc, and Leclerc and/or Lewis Hamilton driving over for dinner every night. Then: a white and red Ferrari
+hoodie for 50, and to get in you need the Ferrari app on your phone and a 2,000 reservation. He chose that a reservation
+lasts one race weekend (like the Paddock Pass). This is not the airport Ferrari Lounges (`terminalextras.js`).
+
+- **Where**: `src/ferrarilounge.js`, TCNM.ferrariLounge. The block x 1740..1836, z 612..664 (Lavaca to Congress,
+  between the 612 and 664 streets), building x 1749..1827, z 621..655, front door on the west side (x 1749) with a red
+  carpet to the kerb at x 1744. The block had no walk-in shop lots (AUSTIN_SHOP_LOTS stays 209).
+- **austin.js `OWN_BLOCKS`**: a block another file builds. Its lots are still carved and their buildings still made (into
+  a thrown-away group, `ghost` so no blockers), so the seeded random stays in step and the rest of Austin is unchanged.
+  `LAMP_CLEAR` moves a street lamp 6 m along the kerb when it would stand in a listed box (the red carpet).
+- **Inside**: marble foyer with reception and a turning SF-26 show car; a walnut screen with a brass gate is where the door
+  check happens (`guard`). Boutique (shop.js `buildStore`, store `ferrari_lounge`): 11 F1 die-casts (312T to SF-26 #16
+  and #44), 5 road car models, hoodie, cap, espresso cup; the die-casts go on home display shelves like other models.
+  Bar with free lemonade. Kitchen behind glass. 21 four-seat tables (seeded guests) and the Drivers' Table on a dais.
+- **Getting in**: BONO / All-Lounge Pass (`allLoungeAccess`) always; otherwise the Ferrari app (installed from a new App
+  Store app on the phone) and a reservation for this race weekend (`tcnm_ferrari_app`, `tcnm_ferrari_resv` = weekendNo).
+  Reserving charges 2,000 through Apple Pay. Without it the host turns you back with a friendly line saying what to do.
+- **Dinner**: E at a free chair sits you down (held in the chair); E opens the table menu: pick a starter, main and
+  dessert (60 through Apple Pay), the plates come one by one (wait, eat, clear), talk to the drivers, stand up.
+- **The drivers**: each night is seeded (both, Leclerc only, or Hamilton only). At 8:54 PM their cars wait in the Four
+  Seasons westbound lane (z 661.9, x 1952.5 / 1962), 9 PM they walk out, drive to the lounge (cars park on the kerb by the
+  carpet), walk in and sit at the Drivers' Table about 9:18 PM, leave about 10:36 PM and are home by about 10:56 PM.
+  The Four Seasons crew hides them on their floor while they are out (`env.away`). The player's chair is next to Leclerc's.
+- **Hoodie**: `ferrari_lounge_hoodie`, worn as a jacket layer. teamwear.js gained `registerLayerPrint` (own front/back
+  print) and human.js hoodies can have their own sleeve, hood lining and rib colours. Styled after the white Scuderia
+  Ferrari team hoodie (white body, red sleeves and cuffs, yellow SF shield, Italian band); the product pictures could not
+  be loaded, so it is from the description. No prancing horse.
+- **Tested**: headless `dev/peek.mjs`: no page errors; `checkClear()` empty; reserving charged 2,000 and opened the door;
+  sat in the chair next to Leclerc at 9:24 PM with him at the table; ordered dinner (60 charged, starter coming); his car
+  pictured parked by the carpet at night. `node dev/overlap-check.mjs`: nothing new (the one left is COTA sponsor zones,
+  there before). Bug bot node tests pass.
+- **Not done / known**: not played by hand; the meal was not watched through all three courses in pictures; in
+  multiplayer friends may see the hoodie without its own sleeve colours (the packed sync only carries the main colours).
+
 ### First Class upgrade when you book a flight (9 Dec 2026)
 
 Asked 9 Dec (Michael): when booking a flight, a button that says Upgrade pays 30 more and gives a First Class seat, the
@@ -3415,6 +3620,195 @@ seats at the front of the aeroplane.
   (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
   cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
 - **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+
+### Ferrari Lounge: more Ferrari life inside, and "Scuderia" music (9 Dec 2026, same branch)
+
+Michael: "more Ferrari themed things happening here as well as some nice Italian music playing, call it Scuderia and put
+it in the phone too". He chose "inside only" (no parade outside).
+
+- **Music**: two new songs of our own in `musictracks.js`, style `italian`, artist "Orchestra Rossa (TCNM Railway)":
+  "Scuderia" (132 bpm, happy, mandolin, accordion, guitar oom-pah) and "Sera a Maranello" (84 bpm, slow). New WebAudio
+  instruments in `phonemusic.js`: `mando` (picks that tremble on long notes), `accordion`, `gtr`. They are in the phone's
+  🎵 Music app under "🇮🇹 Scuderia", and the Ferrari app has a "Play Scuderia" button. Walking into the lounge starts
+  "Scuderia" when no other music is playing, and leaving stops it if the lounge started it. `node dev/test-music.mjs` passes.
+- **Pit stop practice**: every minute the show car stops nose to +z, six crew in red overalls and helmets run from their
+  line by the screen (x 1761.9), change the four tyres, and run back; a lit timer over the car counts 2.00 to 2.69 s.
+- **Simulator corner**: the second lounge sofa and low table went; two Ferrari simulator rigs (three screens each) face
+  the east wall at z 637.0 and 641.4. E drives a 14 s lap (held in the seat), with a seeded lap time and your best kept in
+  `tcnm_ferrari_sim_best`. A guest drives the north rig.
+- **Race replays**: one canvas (a made-up track, LEC and HAM leading) on the east wall and two double-sided screens hanging
+  over the dining room aisles (x 1779.5 z 641.25, x 1797.5 z 648.65). Redrawn about 8 times a second, only while you are
+  inside.
+- **Tested** headless: pictures of each; a simulator lap ran and saved a best; Scuderia rendered offline (peak 0.20, no
+  silence). The music could not be heard headless (no user click to start audio). Overlap check: nothing new.
+
+### Ferrari app: a shop that delivers to the Four Seasons (9 Dec 2026, same branch)
+
+Michael: buy things in the Ferrari app, delivered to the Four Seasons: all non-exclusive items, plus a special Ferrari
+cup, a 16 cup, a 44 cup, a Charles Leclerc hoodie and a shirt based on Hamilton's helmet.
+
+- The Ferrari app has two tabs, 🏎️ Lounge and 🛍️ Shop. Orders go through `fourSeasons.order(id, { merchant, price })`
+  (fourseasons.js `order` gained that optional second argument) and are picked up at the Mail Room as usual.
+- **Exclusive** (lounge only, `exclusive: true`): the two SF-26 Lounge Edition die-casts, the 499P Gold Edition and the white
+  and red lounge hoodie. Everything else in the boutique is in the app too.
+- **App only** (store `ferrari_online`): Scuderia Ferrari Special Cup (18), Number 16 Cup (16), Number 44 Cup (16) on a new
+  `ferraricup` look with a printed wrap; Charles Leclerc #16 Hoodie (55, red, print `ferrari_lec`); Hamilton 44 Helmet
+  Shirt (30, yellow with red and black stripes, our own design, `printCanvas`).
+- **Discount hook**: `TCNM.ferrariLounge.env.discount = () => 0.1` takes 10% off the app's prices (shown struck through),
+  for the Ferrari card another thread is adding. Not applied to the lounge's own till, dinner or reservation.
+- Tested headless: with discount 0.1 the hoodie cost 50 instead of 55, Apple Pay took it, and the order showed in the Four
+  Seasons orders; the shop tab listed 20 items; cups, hoodie and shirt pictured.
+
+
+### Drivers walk to their team cars, ride to COTA, and the Driver Ride Pass (9 Dec 2026)
+
+Asked 9 Dec (Michael): the drivers should walk to a black car (or their team's car in its colours) from the paddock or
+the Four Seasons, whichever the schedule says they leave from, and be driven to COTA; a special ride pass lets you ride in
+any team bus or car with the drivers and ask about ten preset questions, each answered in that driver's real personality.
+Michael chose how the pass is got: ordered in the Four Seasons Orders app like the Paddock Pass, the same price (300), good
+for one race weekend.
+
+- **New** `src/driverrides.js` (replaces `src/cotaescort.js`, PR #63's three black SUVs): a convoy of two police cars, a
+  car or bus for each of the 11 teams (`TEAM_RIDES`: McLaren and Red Bull team buses, Ferrari, Aston Martin, Williams,
+  Alpine, Racing Bulls and Audi in their colours with a stripe, Mercedes, Haas and Cadillac black) and a police car behind.
+  Its day is worked out from the clock (`rideDay`, `convoyAt`), never stepped, so a nap or reload finds it in place:
+  cars line up in the westbound lane in front of the Four Seasons (x 1926..2058, z 662) at D - 0.42 h; the drivers walk
+  out of the lobby door to their own car from D - 0.38 h (staggered) and sit in the back seats (bus: across the aisle);
+  D to D + T the convoy drives the Cybercab street graph to the COTA drop-off, into the **drivers' tunnel** (portal just
+  north of the drop-off, a 550, n -124..-100), comes up in the infield (portal a 420, n 60..82) and stops in line in the new
+  **drivers' car park** outside the paddock gate (a 104..432, n 84..110, lanes n 104 west / n 90 east, turning loop at a 118);
+  the drivers walk through the paddock gate (a 86, n 77) along the paddock street to their team motorhome. In the evening
+  they leave the motorhome early enough to reach the car by Lv, ride back the same way, walk into the lobby, and the cars
+  drive off up x 1918 at Lv + T + 0.3 h. In the tunnel the cars are hidden (and below ground); riding, the screen goes dark
+  with "Through the drivers' tunnel, under the track…".
+- **Schedule** (`cotaweekend.js DRIVE`): the trip is now 0.75 game hours (door to door with the tunnel and car park), and
+  the drivers leave the paddock at 6 PM Friday, 6:30 PM Saturday, 7:30 PM Sunday (was 5, 5:30, 7:30) so the walk out never
+  starts during a session. `dev/test-cotaweekend.mjs` updated (Friday 'toHotel' checked at 18.2).
+- **Nobody in two places**: `RIDE_BUSY` (a Set in `cotaweekend.js`) lists the drivers walking or riding; `cota.js` keeps
+  its own paddock walker of each of them hidden meanwhile. The Four Seasons breakfast table empties 0.4 h before the cars
+  leave.
+- **Driver Ride Pass** (`fourseasons.js RIDE_PASS = 'fs_driver_ride_pass'`, 300 🪙, in the Orders app after the Paddock
+  Pass, collected at the mail room): stamped with the race weekend like the Paddock Pass (the stamping is now
+  `weekendPassValid/Expired(owns, id)` for both; `paddockPassValid` etc. still work). `paddockpass.js hasRidePass` (BONO
+  opens it) and `ridePassRefusal`. Kept with you (NOT_ON_SHOW in main.js).
+- **Riding**: walk up to any team car or bus while it waits (from half an hour before it leaves) and press E: you sit in
+  the front passenger seat (on a bus across the aisle from the drivers), first person, mouse to look round. A panel lists
+  the ten questions; keys 1 to 0 (or a click) ask one and both drivers answer (`src/driverchat.js`: our own words in each
+  driver's public style, around well-known parts of their story; not real quotes, all friendly). E only lets you out
+  while the car stands still; at the end of the trip you are let out beside the car. Without the pass, E says how to get
+  one; outside the boarding time E says when the car leaves. Keys added to the loading screen.
+- **Tested (headless, `dev/peek.mjs`)**: the day's states hour by hour on a Friday (cars arrive 7:00, wait, leave 7:30,
+  parked at COTA all day, leave 6 PM, back at the hotel, gone by 7:10 PM); pictures of the drivers walking to the cars at
+  the hotel, the convoy lined up, both tunnel portals, the car park full, McLaren's drivers walking out to their bus in the
+  evening, the evening arrival at the hotel. With BONO: boarded the Ferrari car at 7:18, asked question 1 (Leclerc's and
+  Hamilton's answers shown), rode through Austin, up the COTA road and the tunnel, and was let out at the car park at
+  8:15 with no page errors. Pictures in `docs/img/driver-rides/`.
+- **Fixed before review**: every convoy car now has a moving blocker (solid when parked or driving near you, off in the
+  tunnel and for the car you ride in), so you can no longer walk through one; the hotel queue leaves a gap at the crossing
+  (x 1987..2006), Mercedes stops at x 1984 and Aston Martin starts at x 2006.
+- **Michael's review, 9 Dec (evening)**: (1) nobody walks through cars: a headless sweep of Friday and Sunday found no
+  walker inside a convoy car, and the 10 Cybercabs (`taxi.js`) now carry moving blockers too (solid within 300 m, not the
+  one you ride in). (2) The drivers' tunnel entrance by the Turn 1 grandstand is smoother and closed to people on foot: both
+  portals sit in a grass bank with wing walls that slope down to the road, grass on the roof, lamps under the headwall,
+  paving right into the mouth, and a red-and-white barrier with a guard's hut that lifts only when a team car is within
+  24 m. Blockers across the mouth and over the bank: walking in from the front stops at the barrier, from the side or
+  behind at the bank. Cars now go dark 7 m deeper, inside the black, so they no longer vanish at the edge. Footprints grew
+  to a ±14, n -131..-94 (fan) and n 54..89 (infield). Pictures `docs/img/driver-rides/tunnel-*.png`.
+- **Not done / known**: cars turn
+  tight corners in the city; the drivers walk through the turnstiles rather than tapping in; not played by hand. The
+  answers are written for a 12-year-old player and kept light: real facts used are broad, well-known ones.
+### Hill Country Fellowship: a walk-in church in Austin with a morning sermon you can hear (9 Dec 2026)
+
+Asked 9 Dec (Michael): a church in Austin based on Freedom Fellowship, New Braunfels, that you can go in; every morning a
+sermon you can actually listen to; people can "tune in" on their phones and hear a voice talking. Michael chose the name
+**Hill Country Fellowship** (a decision card) so the game's own sermons are never taken for the real church's words.
+
+- **Where**: Austin's lakeside block east of Congress Avenue, x 1843..1909, z 671..713, front to the west. Taken with the
+  new `OWN_BLOCKS` list in austin.js (the Ferrari lounge thread's idea), not KEEP: the lots are still worked out so the
+  seeded random numbers stay in step, but drawn into NULL_B with no blocker. The block had 3 walk-in shop lots: they stay
+  in `AUSTIN_SHOP_LOTS` marked `gone` (so every other shop keeps the store it had) and austinshops.js skips them
+  (206 shops are built now instead of 209).
+- **The look** (src/church.js), from photos of the real building: a two-storey Texas metal building, 46 x 32 m, 8 m eave,
+  sage ribbed steel walls (a drawn rib texture tiled in metres) over a limestone base, a green standing-seam gable roof
+  with its ridge along the front, cream trim, a row of upper windows, a long green-roofed porch on steel posts with stone
+  footings over two pairs of glass doors, the name in script on the wall, a monument sign and a white cross by Congress
+  Avenue, flower beds, lamps, trees, air-con units at the back.
+- **Inside**: a lobby (welcome desk, coffee bar, couches, a wood-slat wall, Hill Country paintings, planters, a greeter),
+  then the worship hall: dark walls, an exposed black roof frame, two lighting trusses, a stage with steps, an LED screen
+  and two side screens (today's title, verse, and the words while he speaks), a clear lectern, drums behind a shield,
+  keys, amps, monitors, hanging speakers, 798 chairs (one instanced mesh) with a middle aisle, and a sound desk.
+- **The service** (src/sermons.js): seven short, kind, family-friendly messages written for the game (the Good
+  Samaritan, the mustard seed, the five loaves, David and Goliath, the ten lepers, "run your race", the lost son), one
+  each morning in turn (the day turns at 3 AM, also across a sleep). Every game morning at 9:00 AM a welcome, the
+  message and a prayer, about 3 real minutes (about 30 game minutes). The pastor is a made-up "Pastor Sam"; no real
+  pastor is named or quoted; verses are KJV or our own words. From 8:30 about 180 people sit in the chairs (merged crowd);
+  the pastor stands at the lectern and talks with his hands.
+- **The voice**: the browser's own speech (`speechSynthesis`), one line at a time (each under about 30 words so Chrome
+  never cuts out), an English voice picked if there is one, volume kept in localStorage `tcnm_church_vol`. Captions show
+  at the bottom of the screen while you listen. You hear it inside the building, or anywhere once tuned in. Both follow the
+  same live clock: tune in at 9:15 and you join part way through; fall more than three lines behind and it jumps to where
+  the service is.
+- **Phone app ⛪ Church** (registerPhoneApp): live status, Tune in / Stop listening (tuning in before 9 plays it when it
+  starts), the words as they are said, a voice volume slider, "Listen again" for all seven messages, and Go to the church.
+- E prompts: welcome desk (times and today's title), free coffee or hot chocolate, the sign, the hall. G menu:
+  "Hill Country Fellowship (Austin church)". Test hook `TCNM.church` (state(), tuneIn(on), playMessage(i), forceLive(on),
+  spoken, checkClear()).
+- **Tested** (headless, dev/peek.mjs): no page errors; service live on the real clock (advanced to 9:00) and forced;
+  lines handed to the voice in order with captions shown; tuning in from 200 m away; a replay; walking in during a replay
+  (live wins); after the service everything stops and the crowd leaves; the phone app's text. `node dev/overlap-check.mjs`:
+  0 roads/rails/airports, 1 solid overlap that is not this work (cota-sponsor-zones.js:315/317, already on main).
+  `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/church/`.
+- **Not tested / known**: the voice itself was not heard (headless Chrome has no voices; the timing fallback ran
+  instead), so how it sounds depends on the player's browser and computer. iPhone/iPad Safari may only speak after a
+  tap. Not walked through by hand. The upper floor (offices) has no inside.
+- **Nativity** (Michael, 9 Dec: "Around Christmas time please put a nativity out front. It appears during human earth
+  winter."): on the church's north front lawn (x 1843.4..1849.1, z 672.4..685.8), shown in real-world northern winter
+  (the player's own calendar: December, January, February; `?winter=1` / `?winter=0` or `TCNM.church.setWinter(on)` to
+  test). A timber stable open to Congress Avenue, the manger with the baby, Mary on a hay bale, Joseph with his staff, the
+  donkey and two sheep (wildlifekit), two shepherds with crooks, the three wise men with crowns and gifts, a lit gold star
+  over the roof, warm ground lamps and a "Merry Christmas" sign with Luke 2:11 (KJV). Its blockers lift when it is hidden.
+  The white cross moved to the south lawn to make room, and one tree came out. Its lamps are only added if it is winter
+  when the game loads (a lamp cannot be taken back), so a game left running from February into March keeps the glow until
+  reloaded. Tested headless: pictures day and night, shown/hidden toggle, overlap check unchanged (only the old
+  cota-sponsor-zones.js overlap), no page errors.
+
+### COTA pit walk: Friday midday, pit stop practice, ropes, sent back to the fan zone (9 Dec 2026)
+
+Asked 9 Dec (Michael): "At COTA I would like to have a time where teams do pit stop practice and are getting ready.
+During this time anyone can go and walk the main straight and the pitlane. Ropes can be put up to keep people from
+getting to the paddock and people still on track after when they were supposed to leave get respawned at the main fan
+zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
+
+- **Timetable** (`src/cotaweekend.js`): `PIT_WALK` (Friday 12:30 to 1:45 PM, last call 1:30), `pitWalkAt`, `nextPitWalk`,
+  and `W.pitWalk` = `{ e, open, lastCall }` while its time is on. `open` only once every F1 and support car is parked.
+  The timetable had no free gap, so F3 Practice is now Friday 6:30 to 7:57 AM (was to 9:36) and F2 Practice moved from
+  Friday midday to 8:03 to 9:36 AM. Nothing else moved.
+- **Gate** (`src/cotapitwalk.js`, gap made by `fenceGaps` in `src/cotacircuit.js`, which also returns the gap's two fence
+  ends as `fences.gaps`): a 16 m double gate in the grandstand-side catch fence just past the east end of the main
+  grandstand (a 26..38), with a PIT WALK arch, an OPEN / LAST CALL / CLOSED board, and a marshal. The leaves swing out
+  and the blocker lifts only while the pit walk is open.
+- **Pit wall** (`src/cota.js`): three 3 m openings (a -395, -235, -75, red posts each side) and the wall is now solid to
+  walk into elsewhere (it had no blocker; nobody could reach it before).
+- **Ropes**: chrome stanchions every ~2.5 m with sagging red rope, up only during the pit walk: along the pit lane at
+  n 28.5 (fans keep to the fast lane; the boxes, garages and paddock stay the teams'), and across the track and pit lane
+  at a -450 and a 70 ("PIT WALK ENDS HERE"). Their blockers are lifted when the ropes are down.
+- **Pit stop practice**: every team's first car is drawn pushed out of its garage (8 s) into its box and back (`pose(c)`,
+  drawing only: the race's own car position is not touched). A 20 s loop per team (seeded offsets): pushed in, crew run
+  to the wheels, jacks lift it 7 cm, wheels done, dropped, pushed back 12 m. The four crews nearest the camera are
+  people (28 rigs in team colours: four wheel men, two jacks, the lollipop man); after 1:45 the cars are pushed back in.
+- **Sent back**: `guard()` (main.js, walk mode near COTA): a welcome toast near the open gate, a last-call toast on the
+  straight, and once it shuts anyone on the straight or in the pit lane (a -452..72, n -22..44, within 3.5 m of track
+  height, so not the footbridge) is moved to the fan zone (a 300, n -160, the COTA spawn) with a toast.
+- **Big screen**: shows "COTA · PIT WALK / OPEN UNTIL 1:45 PM" while it is open.
+- **Tested**: `node dev/test-cotasupport.mjs` (new checks: nothing timetabled during the pit walk; it opened Friday 12:30
+  to 1:45 PM; no car of any series out of its garage while open; every support session still runs) and
+  `node dev/test-cotaweekend.mjs` all pass. Headless game (`dev/peek.mjs`): at Friday 12:36 the pit walk is open, the gate
+  open, 11 cars posed, no page errors; standing on the straight with the clock moved to 1:48 PM the player was moved to
+  the fan zone, the gate shut and the cars went back in. `node dev/overlap-check.mjs`: 0 solids, 0 rails, 0 roads, no page
+  errors. Pictures in `docs/img/pitwalk/`.
+- **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
+  "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
+  the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.
 ### Turn 15 Fan Fest: Hot Wheels × F1, food trucks, Pirelli tyres, trophy, stage (9 Dec 2026)
 
 Asked 9 Dec (Michael): a fan zone by the Duracell hat area with the things the real COTA fan zone has, a Hot Wheels and

@@ -159,6 +159,31 @@ const INST = {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.12, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.05);
     noise(t, t + d + 0.1).connect(bp); bp.connect(g); g.connect(out);
   },
+  // the Italian band (the Scuderia songs): a mandolin that trembles on long notes, an accordion, a plucked guitar
+  mando(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f * 2.5); bp.Q.value = 0.8;
+    const stop = t + d + 0.4, picks = d > 0.32 ? Math.min(48, Math.floor(d / 0.07)) : 1, peak = v * 0.16;
+    g.gain.setValueAtTime(0, t);
+    for (let i = 0; i < picks; i++) { const at = t + i * 0.07; g.gain.setValueAtTime(peak * (i ? 0.75 : 1), at); g.gain.setTargetAtTime(peak * 0.15, at + 0.004, 0.045); }
+    g.gain.setTargetAtTime(0, t + Math.max(d, picks * 0.07), 0.08);
+    osc('triangle', f, t, stop, -4).connect(bp); osc('sawtooth', f, t, stop, 4).connect(bp); osc('triangle', f * 2, t, stop).connect(bp);
+    bp.connect(g); g.connect(out);
+  },
+  accordion(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), fl = lp(2400, 0.7);
+    env(g, t, v * 0.06, 0.04, d * 0.95, 0.12);
+    const stop = t + d + 0.4, lfo = osc('sine', 5.8, t, stop), lg = ctx.createGain(); lg.gain.value = v * 0.012;
+    lfo.connect(lg); lg.connect(g.gain);
+    osc('sawtooth', f, t, stop, -7).connect(fl); osc('square', f, t, stop, 7).connect(fl); osc('square', f / 2, t, stop).connect(fl);
+    fl.connect(g); g.connect(out);
+  },
+  gtr(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), fl = lp(f * 6, 1);
+    fl.frequency.setTargetAtTime(f * 2, t, 0.15);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.2, t + 0.004); g.gain.setTargetAtTime(0, t + 0.005, 0.28);
+    const stop = t + d + 0.6; osc('triangle', f, t, stop).connect(fl); osc('sawtooth', f, t, stop, 3).connect(fl);
+    fl.connect(g); g.connect(out);
+  },
 };
 
 // ---------- the player ----------
@@ -254,8 +279,8 @@ const API = {
 
 // ---------- what you see ----------
 let shell = null, mini = null;
-const ART = { racing: 'linear-gradient(150deg,#e10600 0%,#7a0000 55%,#111 100%)', piano: 'linear-gradient(150deg,#5e8bd6 0%,#22336b 60%,#0c1020 100%)' };
-const ICON = { racing: '🏁', piano: '🎹' };
+const ART = { racing: 'linear-gradient(150deg,#e10600 0%,#7a0000 55%,#111 100%)', piano: 'linear-gradient(150deg,#5e8bd6 0%,#22336b 60%,#0c1020 100%)', italian: 'linear-gradient(120deg,#009246 0%,#009246 33%,#f4f5f0 33%,#f4f5f0 66%,#ce2b37 66%)' };
+const ICON = { racing: '🏁', piano: '🎹', italian: '🏎️' };
 
 function makeShell() {
   shell = document.createElement('div');
@@ -290,7 +315,7 @@ function makeShell() {
     .mu-song.on{border-color:#fa2d48;background:#3a1418;}
     .mu-song .mu-ic{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;}`;
   shell.appendChild(st);
-  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano']];
+  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano'], ['italian', '🇮🇹 Scuderia: Italian music from the Ferrari Lounge']];
   shell.querySelector('#mu-list').innerHTML = groups.map(([k, h]) => `<div style="margin:14px 14px 8px;font:700 15px -apple-system,'Segoe UI',sans-serif;">${h}</div>` +
     SONGS.map((s, i) => s.style !== k ? '' : `<button type="button" class="mu-song" data-i="${i}">
       <span class="mu-ic" style="background:${ART[s.style]};">${ICON[s.style]}</span>

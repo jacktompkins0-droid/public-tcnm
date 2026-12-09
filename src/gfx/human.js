@@ -286,20 +286,21 @@ function shellStrip(L, th0, thLen, ya, yb, lift = 0.004) {
   g.scale(1, 1, L.sz); g.translate(0, (ya + yb) / 2, 0);
   return g;
 }
-function layerChestParts({ kind, body, panel, trim }) {
-  const C = LAYER_CHEST, Wt = LAYER_WAIST, hood = kind === 'hoodie', rib = shade(body, 0.8);
+// (a hoodie may also say sleeve: the sleeves' and shoulders' colour, hoodIn: inside the hood, rib: cuffs, hem and neckline)
+function layerChestParts({ kind, body, panel, trim, sleeve, hoodIn, rib: ribC }) {
+  const C = LAYER_CHEST, Wt = LAYER_WAIST, hood = kind === 'hoodie', rib = ribC ?? shade(body, 0.8), sl = sleeve ?? body;
   const p = [
     { geo: cyl(C.rt, C.rb, C.y1 - C.y0, 28), color: body, y: (C.y0 + C.y1) / 2, sz: C.sz },
     { geo: cyl(Wt.rt, Wt.rb, Wt.y1 - Wt.y0, 28), color: body, y: (Wt.y0 + Wt.y1) / 2, sz: Wt.sz },
     { geo: cyl(Wt.rb + 0.004, Wt.rb + 0.004, 0.06, 28), color: hood ? rib : trim, y: Wt.y0 + 0.03, sz: Wt.sz },        // hem band
     { geo: sph(0.322), color: hood ? body : panel, y: 1.905, sx: 1.34, sy: 0.52, sz: 0.68 },                             // across the shoulders
   ];
-  for (const s of [-1, 1]) p.push({ geo: sph(0.142), color: body, x: s * 0.4, y: 1.975, sy: 0.82, sz: 0.98 });
+  for (const s of [-1, 1]) p.push({ geo: sph(0.142), color: hood ? sl : body, x: s * 0.4, y: 1.975, sy: 0.82, sz: 0.98 });
   p.push({ geo: cyl(0.215, 0.322, 0.11, 28), color: hood ? body : panel, y: 2.055, sz: 0.7 });                          // up to the neck, over the shirt's
   if (hood) {
     p.push({ geo: cyl(0.16, 0.2, 0.08, 22), color: rib, y: 2.07, sz: 0.85 });                                           // neckline
     p.push({ geo: sph(0.23), color: body, y: 2.04, z: -0.19, sx: 1.15, sy: 0.62, sz: 0.62, rx: 0.3 });                  // the hood, lying on the back
-    p.push({ geo: sph(0.17), color: shade(body, 0.62), y: 2.08, z: -0.15, sx: 1.05, sy: 0.4, sz: 0.5, rx: 0.3 });       // its opening
+    p.push({ geo: sph(0.17), color: hoodIn ?? shade(body, 0.62), y: 2.08, z: -0.15, sx: 1.05, sy: 0.4, sz: 0.5, rx: 0.3 });   // its opening
     for (const s of [-1, 1]) {                                                                                           // drawstrings
       p.push({ geo: cap(0.009, 0.2), color: trim, x: s * 0.06, y: 1.92, z: 0.234, rx: -0.06 });
       p.push({ geo: sph(0.016), color: trim, x: s * 0.06, y: 1.8, z: 0.228 });
@@ -319,14 +320,15 @@ function layerChestParts({ kind, body, panel, trim }) {
   }
   return p;
 }
-function layerSleeve(kind, body, panel, trim) {
+function layerSleeve(kind, body, panel, trim, L = {}) {
   const hood = kind === 'hoodie';
+  if (hood && L.sleeve != null) body = L.sleeve;
   const upper = [{ geo: cap(0.118, 0.42), color: body, y: -0.27 }];
   if (!hood) upper.push({ geo: cyl(0.121, 0.121, 0.05, 18), color: trim, y: -0.08 }, { geo: cyl(0.121, 0.121, 0.12, 18), color: panel, y: -0.17 });
   const fore = [
     { geo: sph(0.108), color: body },                                                                                   // elbow
     { geo: cap(0.1, 0.2), color: body, y: -0.17 },
-    { geo: cyl(0.094, 0.094, hood ? 0.08 : 0.05, 18), color: hood ? shade(body, 0.8) : trim, y: hood ? -0.34 : -0.33 },  // cuff
+    { geo: cyl(0.094, 0.094, hood ? 0.08 : 0.05, 18), color: hood ? (L.rib ?? shade(body, 0.8)) : trim, y: hood ? -0.34 : -0.33 },  // cuff
   ];
   return { upper, fore };
 }
@@ -406,7 +408,7 @@ export function dressRig(rig, spec) {
       { geo: sph(0.085), color: skin, y: -0.45, sx: 0.8, sy: 1.15, sz: 1.0 },                 // hand
       { geo: cap(0.022, 0.05), color: skin, x: side * -0.07, y: -0.43, z: 0.03, rz: side * 0.5 }, // thumb
     ]));
-    if (L) { const sl = layerSleeve(L.kind, L.body, L.panel, L.trim); arm.add(mesh(sl.upper)); elbow.add(mesh(sl.fore)); }
+    if (L) { const sl = layerSleeve(L.kind, L.body, L.panel, L.trim, L); arm.add(mesh(sl.upper)); elbow.add(mesh(sl.fore)); }
   }
   // legs: thigh on the hip, shin on the knee, shoe on the ankle
   const legCol = dress ? skin : pants;

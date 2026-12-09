@@ -16,8 +16,11 @@ import { heightAt } from './world.js';
 import { sign } from './terminal.js';
 import { extendShop, shopMesh, COTA_FAN_STORES, TEAM_COWBOY_HATS } from './shop.js';
 import { siteXY, shell, storeAtBack, person, SKIN, FLOOR, poleSign, tent, chair } from './cotafans.js';
+import { mergeParts, PART_MAT } from './util.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
+import { miniMonorailParts } from './gfx/monorail.js';
+import { TRAIN_TEAMS } from './cotamonorail.js';
 import { buildTurn15Fest } from './cota-turn15-fest.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -58,7 +61,22 @@ const DURACELL = {
     it('Duracell Battery Pack', '🔋', 6, 'can', 0x17181b, COPPER, { sub: 'Eight AA, black and copper' }),
   ],
 };
-extendShop({ looks: { batterycowboy: batteryHatLook }, stores: [MERC, CAD, HAAS, CAFE, TEAM_COWBOY_HATS, DURACELL] });
+// COTA EXPRESS DIE-CAST (the owner, 9 Dec 2026: "mini monorails I can buy as die-casts at Turn 15"): the COTA Express
+// monorail (cotamonorail.js) at 1:100 on a black base, each car in its team's colours. o.trains: lists of team names.
+const carsOf = (names) => names.map((n) => { const t = team(n); return { c: t.c[0], a: t.c[1] }; });
+const miniLook = (c, a, o = {}) => () => shopMesh(miniMonorailParts((o.trains || [TRAIN_TEAMS[0]]).map(carsOf), { lego: true }));
+const oneTeam = (n, price) => { const t = team(n); return it(`${t.name} COTA Express 1:100`, '🚝', price, 'monorail', t.c[0], t.c[1], { o: { trains: [[n, n, n, n]] }, sub: `Die-cast monorail · all four cars in ${t.name} colours` }); };
+const DIECAST = {
+  id: 't15_cota_express_diecast', name: 'COTA EXPRESS DIE-CAST', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e,
+  blurb: 'The COTA Express monorail in your hand: die-cast trains at 1:100 in F1 team colours, on their own beam.',
+  items: [
+    it('COTA Express Train 1 · 1:100', '🚝', 35, 'monorail', 0xff8000, 0xdc0000, { o: { trains: [TRAIN_TEAMS[0]] }, sub: 'Die-cast monorail · McLaren, Ferrari, Williams, Aston Martin' }),
+    it('COTA Express Train 2 · 1:100', '🚝', 35, 'monorail', 0x1e2d5a, 0x00a19c, { o: { trains: [TRAIN_TEAMS[1]] }, sub: 'Die-cast monorail · Red Bull, Mercedes, Alpine, Cadillac' }),
+    it('COTA Express Twin-Beam Set', '🚝', 60, 'monorail', 0xc8102e, 0xffffff, { o: { trains: TRAIN_TEAMS }, sub: 'Both trains side by side on the twin beams' }),
+    oneTeam('McLaren', 25), oneTeam('Ferrari', 25), oneTeam('Red Bull', 25), oneTeam('Williams', 25),
+  ],
+};
+extendShop({ looks: { batterycowboy: batteryHatLook, monorail: miniLook }, stores: [MERC, CAD, HAAS, CAFE, TEAM_COWBOY_HATS, DURACELL, DIECAST] });
 
 export function buildTurn15Village(root) {
   const group = new THREE.Group(); root.add(group);
@@ -209,6 +227,18 @@ export function buildTurn15Village(root) {
     person(S, { shirt: WIL.c[0], pants: 0x232a3a, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x1c1c20, hatStyle: 'batterycowboy', hatColor: WIL.c[0] }, -9.4, 3.2, Math.PI * 0.75, 0.6);
     const [ex, ez] = S.W(-8.4, 4.5);
     amen.push({ x: ex, z: ez, r: 2.0, kind: 't15battery', label: '📸 Press E — photo with the giant battery', use: (c) => c.toast('📸 Fully charged! A photo with the giant Duracell battery. Pick up the Battery Cowboy Hat inside.', 4500) });
+  }
+  // COTA EXPRESS DIE-CAST: a small store at the track side of the plaza, facing the shop row (between two of the plaza's trees),
+  // with the twin-beam display out front: both trains at 1:20 on a plinth
+  {
+    const [sx, sz] = pt(-28, 35), S = siteXY(group, sx, gy, sz, ry + Math.PI); sites.push(S);
+    shell(S, { w: 12, d: 9, h: 4.2, wall: 0xf4f4f2, trim: 0xc8102e, name: DIECAST.name, bg: '#c8102e', fg: '#ffffff', door: 6 });
+    storeAtBack(S, DIECAST, 11.5, 9, ctx);
+    S.box(1.6, 0.8, 5.2, 0x17181b, -2.6, 0.4, 0); S.box(1.7, 0.04, 5.3, 0xc8102e, -2.6, 0.82, 0); S.block(-2.6, 0, 0.8, 2.6, 1.6);
+    const show = new THREE.Mesh(mergeParts(miniMonorailParts(TRAIN_TEAMS.map(carsOf), { lego: true })), PART_MAT);
+    show.scale.setScalar(5);                                  // (1:20: the 1:100 model five times over)
+    const [mx, mz] = S.W(-2.6, 0); show.position.set(mx, gy + 0.84, mz); show.rotation.y = S.ry; show.castShadow = true; group.add(show);
+    poleSign(S, '🚝 MINI MONORAILS · DIE-CAST', '#17181b', '#ffd500', 3.6, 0.45, -3.4, -4.6, 2.2);   // (beside the display, not in front of it)
   }
   // the TURN 15 FAN FEST past Duracell x Williams: Hot Wheels x F1, food trucks, the trophy, the cool zone, the stage
   const fest = buildTurn15Fest({ group, pt, gy, ry, sites, amen, ctx });
