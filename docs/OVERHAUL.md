@@ -3395,7 +3395,9 @@ for one race weekend.
   evening, the evening arrival at the hotel. With BONO: boarded the Ferrari car at 7:18, asked question 1 (Leclerc's and
   Hamilton's answers shown), rode through Austin, up the COTA road and the tunnel, and was let out at the car park at
   8:15 with no page errors. Pictures in `docs/img/driver-rides/`.
-- **Not done / known**: the parked convoy has no blockers (you can walk through a car, as with the old escort); the hotel
-  queue stands across the x 1996 crossing (the Cybercabs wait behind it, the police are holding the traffic); cars turn
+- **Fixed before review**: every convoy car now has a moving blocker (solid when parked or driving near you, off in the
+  tunnel and for the car you ride in), so you can no longer walk through one; the hotel queue leaves a gap at the crossing
+  (x 1987..2006), Mercedes stops at x 1984 and Aston Martin starts at x 2006.
+- **Not done / known**: cars turn
   tight corners in the city; the drivers walk through the turnstiles rather than tapping in; not played by hand. The
   answers are written for a 12-year-old player and kept light: real facts used are broad, well-known ones.

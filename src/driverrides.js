@@ -47,6 +47,7 @@ export const TEAM_RIDES = {
   Audi: { type: 'sedan', color: 0xb9bfc7, stripe: 0xf50537, what: 'team car' },
   Cadillac: { type: 'suv', color: 0x111214, what: 'black car' },
 };
+const HOTEL_LANE = 662, HOTEL_STOP = 1926, HOTEL_DOOR = { x: 1955, z: 671.6 }, HOTEL_KEEP_CLEAR = [1987, 2006];   // (x: the crossing at x 1996)
 const GAP = 3.4;                                                 // metres between the cars, nose to tail
 const WALK_V = 1.55;                                             // m/s, the drivers' walk
 
@@ -55,8 +56,16 @@ function convoyList() {
   const L = [{ kind: 'police' }, { kind: 'police' }];
   TEAMS.forEach((t, ti) => L.push({ kind: 'team', team: t, ti, ...TEAM_RIDES[t.name] }));
   L.push({ kind: 'police' });
+  // the line in front of the hotel starts at x HOTEL_STOP and runs east; the crossing with the x 1996 street (kerb to kerb
+  // and both crosswalks) is kept clear, so the car that would stand in it waits behind it instead, and the convoy keeps
+  // that space between those two cars all the way (the police hold the traffic)
   let off = 0;
-  for (const v of L) { v.type = v.type || 'police'; v.L = ROADCAR_TYPES[v.type].L; v.W = ROADCAR_TYPES[v.type].W; v.off = off; off += v.L + GAP; }
+  for (const v of L) {
+    v.type = v.type || 'police'; v.L = ROADCAR_TYPES[v.type].L; v.W = ROADCAR_TYPES[v.type].W;
+    const x0 = HOTEL_STOP + off, x1 = x0 + v.L;
+    if (x1 > HOTEL_KEEP_CLEAR[0] && x0 < HOTEL_KEEP_CLEAR[1]) off = HOTEL_KEEP_CLEAR[1] - HOTEL_STOP;
+    v.off = off; off += v.L + GAP;
+  }
   return { list: L, span: off - GAP };
 }
 
@@ -133,7 +142,7 @@ function sAtTime(p, tv) {
 // the tunnel, a turning loop at a 118, the eastbound lane at n 90 where the cars wait, and back to the tunnel at a 420.
 export const CARPARK = { a0: 104, a1: 432, n0: 84, n1: 110, laneIn: 104, laneOut: 90, stopA: 0 };   // (stopA set below)
 export const TUNNEL = { fan: { a: 550, n0: -124, n1: -100 }, infield: { a: 420, n0: 60, n1: 82 } };  // portals: mouth .. back
-const HOTEL_LANE = 662, HOTEL_STOP = 1926, HOTEL_DOOR = { x: 1955, z: 671.6 };
+
 
 export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dropEnd, env = {} }) {
   const group = new THREE.Group(); group.name = 'driver-rides'; scene.add(group);
@@ -170,7 +179,10 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
     const S = ROADCAR_TYPES[v.type], lamps = [];
     if (v.kind === 'police') for (const sd of [-1, 1]) { const m = new THREE.Mesh(lampGeo, lampOff); m.position.set(sd * 0.32, 1.585, -0.12); g.add(m); lamps.push({ m, side: sd }); }
     g.visible = false; group.add(g);
-    const c = { ...v, g, S, lamps, x: 0, z: 0, yaw: 0, dark: false };
+    // a blocker that goes with the car, so you walk round it, not through it (lifted while it is out of sight, in the
+    // tunnel, or the car you are riding in)
+    const blk = env.addBlocker ? env.addBlocker(0, 0, 0, v.W / 2, v.L / 2, -1e9) : null;
+    const c = { ...v, g, S, lamps, blk, H: S.H, x: 0, z: 0, yaw: 0, dark: false };
     if (v.kind === 'team') {
       // seats: chauffeur, you (front passenger / across the aisle on a bus) and the two drivers (back row / bus seats)
       const bus = v.type === 'bus';
@@ -364,7 +376,7 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
       if (st && st.leg) { p = paths[st.leg]; const k = st.k; sLead = sAtTime(p, p.t0 + k * (p.T - p.t0)) + 0; if (k > 0.999) sLead = p.L; sLead = Math.max(sLead, span); }
       else if (st && st.park === 'hotel') { p = st.next === 'B' ? paths.B : paths.C; sLead = st.next === 'B' ? span : p.L; }
       else if (st && st.park === 'cota') { p = paths.B; sLead = p.L; }
-      if (!p) { c.g.visible = false; c.pose = null; return; }
+      if (!p) { c.g.visible = false; c.pose = null; if (c.blk) c.blk.topY = -1e9; return; }
       placeOn(p, sLead, c, pose);
       c.x = pose.x; c.z = pose.z; c.yaw = pose.yaw; c.dark = !!(pose.f & 1);
       const under = !!(pose.f & 2);
@@ -375,6 +387,11 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
       if (close) near = true;
       c.g.visible = close && (!c.dark || riding === c);
       if (riding === c && c.dark) playerDark = true;
+      if (c.blk) {
+        const solid = !c.dark && !under && riding !== c && Math.hypot(pose.x - camX, pose.z - camZ) < 400;
+        c.blk.cx = pose.x; c.blk.cz = pose.z; c.blk.cos = Math.cos(pose.yaw); c.blk.sin = Math.sin(pose.yaw);
+        c.blk.topY = solid ? c.g.position.y + c.H : -1e9; c.blk.botY = c.g.position.y - 0.5;
+      }
       for (const l of c.lamps) l.m.material = moving && (on ^ (l.side > 0 ? 1 : 0)) ? (l.side > 0 ? lampBlue : lampRed) : lampOff;
       if (c.ride) { const [bx, bz] = doorOf(c, c.pose, 1.2); c.ride.board.x = bx; c.ride.board.z = bz - 2; }
     });
