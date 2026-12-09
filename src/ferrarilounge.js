@@ -37,6 +37,7 @@
 //
 // Test hook: TCNM.ferrariLounge.
 import * as THREE from 'three';
+import { stockRefusal, stockBought } from './stockrule.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addWalkable, addInterior } from './world.js';
 import { SITES } from './route.js';
@@ -873,7 +874,9 @@ export function buildFerrariLounge(scene, env = {}) {
   function order(ids) {
     const s = seated; if (!s) return;
     if (meal && meal.phase !== 'done') return say('🍽️ Your dinner is already coming!', 3000);
-    const go = () => { meal = { seat: s, dishes: ids, k: 0, phase: 'wait', t: 0 }; say(`🍽️ "Perfetto!" ${ids.map((i) => dishOf(i).name).join(', then ')}. The starter is on its way.`, 6000); if (env.note) env.note('ferrari_dinner'); };
+    const thing = { id: 'ferrari_dinner', name: 'Ferrari Lounge three-course dinner', emoji: '🍽️', look: 'plate', price: MEAL_PRICE }, no = stockRefusal(thing);
+    if (no) return say(no, 9000);
+    const go = () => { stockBought(thing); meal = { seat: s, dishes: ids, k: 0, phase: 'wait', t: 0 }; say(`🍽️ "Perfetto!" ${ids.map((i) => dishOf(i).name).join(', then ')}. The starter is on its way.`, 6000); if (env.note) env.note('ferrari_dinner'); };
     if (env.charge) env.charge('Ferrari Lounge Austin', MEAL_PRICE, go, '🍽️ Ferrari Lounge three-course dinner'); else go();
   }
   const WAIT_S = 6, EAT_S = 26, CLEAR_S = 4;
