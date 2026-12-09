@@ -47,6 +47,7 @@ import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { layerOf, layerDecals, clearLayerDecals } from './teamwear.js';
 import { createApplePay } from './applepay.js';
+import { ferrariPrice, hasFerrariCard, FERRARI_OFF } from './ferraricard.js';
 import { createInflight } from './inflight.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack, takeFromBackpack } from './backpack.js';
 import { createDisplayRooms } from './displayroom.js';
@@ -106,6 +107,7 @@ import { buildFUnitIn, buildCoachIn } from './superchief.js';
 import { buildRoads } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
+import { createRaceTv } from './cotatv.js';
 import { createBadges } from './badges.js';
 import { planMtnRoad, buildMtnRoad } from './mtnroad.js';
 import { buildHadleyPark } from './hadleypark.js';
@@ -1028,6 +1030,9 @@ status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
 status('Paving Circuit of the Americas…'); await breathe();
 const cotaFx = buildCota(scene);
+// 📺 Race TV: from a grandstand seat during the Grand Prix, C follows the battles (cotatv.js)
+const raceTv = createRaceTv(() => cotaFx.race);
+const inGrandstand = () => mode === 'fairride' && fairRide && fairRide.ride.emoji === '🏟';
 buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -1074,7 +1079,13 @@ cotaFx.onEvent((text, kind) => {
   if (kind === 'start') toast("🚦 IT'S LIGHTS OUT AND AWAY WE GO!", 5000);
   else if (kind === 'quali' || kind === 'pole' || kind === 'togrid') toast((kind === 'pole' ? '🏁 ' : '⏱ ') + text, 5000);
   else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
+  // the overtakes and battles worth knowing about (near the front, or a big move), one at a time; the radio when you watch
+  else if ((kind === 'pass' && !/lap down/.test(text) && (/lead|Up to P[1-6]\b|dives|switches back|round the outside|dummy/.test(text))) || kind === 'battle' || (kind === 'boxbox' && raceTv.on)) {
+    const now = performance.now();
+    if (now - cotaNewsAt > 3500) { cotaNewsAt = now; toast((kind === 'battle' ? '⚔️ ' : kind === 'boxbox' ? '' : '🏎 ') + text, 4000); }
+  }
 });
+let cotaNewsAt = 0;
 let cotaRail = null;
 const COTA_JUNCTION = [3147, -1529];      // on the westbound Utah main, north of Austin
 {
@@ -4053,6 +4064,7 @@ const shopping = createShopping({
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
 applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
+cotaFx.ferrariRoom.env.charge = (...a) => applePayFx.charge(...a);   // the Ferrari Cool-Down Room's 30-coin pass (cota-ferrari-cooldown.js)
 setStoreHooks({ owns: ownsItem, toast, trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); return d ? d.make() : null; } });   // (trainMake: the model layouts run the real trains, modelhall.js)
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
@@ -4131,7 +4143,9 @@ Object.assign(fourSeasonsFx.env, {
 // the Ferrari Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
 Object.assign(ferrariFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
-  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  // (the Ferrari UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
+  charge: (m, n, onPaid, label) => { const d = ferrariPrice(n); applePayFx.charge(m, shopPrice(d), onPaid, d < n ? `${label || m} · 10% off, Ferrari UniCredit Card` : label); },
+  discount: () => (hasFerrariCard() ? FERRARI_OFF : 0),   // the Ferrari app's shop
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
   hold: (x, y, z, face) => {
@@ -9552,7 +9566,8 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' && amtrakLoungeFx.getPhase() === 'choose') cancelAmtrakExpress();
   } else if (mode === 'fairride') {
     if (fairRide && fairRide.ride.onKey && fairRide.ride.onKey(e.code)) return;            // (the drivers' cars: 1 to 0 ask a question)
-    if (e.code === 'KeyE') { if (fairRide && fairRide.ride.canExit && !fairRide.ride.canExit()) toast('🚗 We are on the move! You can get out when the car stops.', 3000); else exitRide(); }
+    if (e.code === 'KeyE') { if (fairRide && fairRide.ride.canExit && !fairRide.ride.canExit()) toast('🚗 We are on the move! You can get out when the car stops.', 3000); else { raceTv.off(); exitRide(); } }
+    else if (e.code === 'KeyC' && inGrandstand()) { if (raceTv.on || raceTv.live()) raceTv.next(); else toast('📺 Race TV is on when the Grand Prix is: race day, Sunday from about 9 AM.', 4000); }
   } else if (mode === 'heli') {
     if (e.code === 'KeyE') tryExitHeli();
   } else if (mode === 'boat') {
@@ -9702,6 +9717,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     // used to sit past the world edge and were impossible to find)
     { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
     { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
+    { name: '🐎 COTA Ferrari Cool-Down Room', state: 'Turn 15 Fan Village · the Prancing Horse' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
     { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -10023,6 +10039,12 @@ const teleportPick = (name) => {
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
     return;
   }
+  if (name === '🐎 COTA Ferrari Cool-Down Room' && cotaFx.ferrariRoom) {
+    const sp = cotaFx.ferrariRoom.spot;
+    hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
+    toast('🐎 The Prancing Horse and the Ferrari Cool-Down Room. Entry: your Ferrari Lounge dinner reservation, or 30 coins at the door.', 8000);
+    return;
+  }
   if (name === '💳 COTA Amex Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
     hideTeleportMenu();
     warmTerrain(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
@@ -10144,6 +10166,7 @@ function teleportCoords() {
   tryPut('Circuit of the Americas', () => cotaFx.spawn);
   tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
+  tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
   tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
   tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
@@ -12294,6 +12317,7 @@ function frame() {
     const stop = fairRide ? cotaFx.monorail.takeStop(fairRide.ride) : null;   // the Turn 15 stop: E gets off, or stay on
     if (stop) toast(`🚝 Turn 15 Fan Village. Press E to get off here, or stay on for ${stop.to} (leaves in ${Math.round(stop.wait)} s).`, 7000);
   }
+  if (fairRide && cotaFx.y26 && cotaFx.y26.takeArrived(fairRide.ride)) exitRide();   // (The Circuit gondola, the COTALAND rides: cota2026.js)
   jackRailFx.update(dt, fairRide ? fairRide.ride : null, keys);
   if (jackWorkFx) jackWorkFx.update(dt, camera.position.x, camera.position.z);
   {
@@ -12453,6 +12477,8 @@ function frame() {
   } else if (mode === 'amtrak') {
     amtrakLoungeFx.cabInfo().group.getWorldPosition(focus);
     rig.update(dt, focus, amtrakLoungeFx.cabInfo());
+  } else if (mode === 'fairride' && raceTv.on && inGrandstand() && raceTv.live()) {
+    raceTv.update(dt, camera, focus);                          // 📺 the TV cameras follow the battle
   } else if (mode === 'fairride' && fairRide && fairRide.ride.eye) {
     // a ride you look out of from your seat (the mine train): first person, and the view turns with the car
     const g = fairRide.mount, base = g.rotation.y;
@@ -12594,7 +12620,8 @@ function frame() {
         : '🚂 Arriving…');
   } else if (mode === 'fairride') {
     setTrainPanel(null);
-    setPrompt(fairRide ? (fairRide.ride.little ? jackRailFx.promptFor(fairRide.ride.little) : fairRide.ride.jackVan ? "🚐 red minivan — it drives itself.  A to Durango · D to Jack's Station · E hop off" : `${fairRide.ride.emoji} ${fairRide.ride.name} — enjoy the ride!  ·  E hop off · Mouse look around`) : '');
+    if (inGrandstand() && raceTv.on && raceTv.live()) setPrompt(`${raceTv.caption()}  ·  C next camera · E leave`);
+    else setPrompt(fairRide ? (fairRide.ride.little ? jackRailFx.promptFor(fairRide.ride.little) : fairRide.ride.jackVan ? "🚐 red minivan — it drives itself.  A to Durango · D to Jack's Station · E hop off" : `${fairRide.ride.emoji} ${fairRide.ride.name} — enjoy the ride!  ·  E hop off · Mouse look around${inGrandstand() && raceTv.live() ? ' · C 📺 Race TV' : ''}`) : '');
   } else if (mode === 'golf') {
     setTrainPanel(null);
     setPrompt('');   // the golf scoreboard is the HUD now
@@ -12861,7 +12888,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  cruiseFx,
+  cruiseFx, raceTv,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, church: churchFx,

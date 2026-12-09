@@ -18,6 +18,7 @@ import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildTurn15Village } from './cota-turn15.js';
+import { buildFerrariCooldown } from './cota-ferrari-cooldown.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -28,6 +29,7 @@ import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
+import { buildCota2026 } from './cota2026.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
 import { buildCotaPitWalk, PIT_WALK_GATE, PIT_WALL_GAPS } from './cotapitwalk.js';
 
@@ -390,6 +392,8 @@ export function buildCota(scene) {
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
   const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, LEGO, KitKat, Duracell x Williams (cota-turn15.js)
+  // the Prancing Horse statue and the Ferrari Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
+  const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -400,6 +404,8 @@ export function buildCota(scene) {
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
+  // ---- from the 2026 race map: The Circuit at Turn 1 + gondola, cabanas, hat bar, support plaza, COTALAND, amphitheater: cota2026.js ----
+  const y26 = buildCota2026(group, { labels });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -484,79 +490,7 @@ export function buildCota(scene) {
     [w.x, w.z] = A(...route[w.k]);
     walkers.push(w);
   });
-  // the pit crew: four mechanics run out of the garage to a car that has stopped, work the wheels, then run back
-  const CREW_N = 16, CREW_SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
-  const crew = [];
-  for (let i = 0; i < CREW_N; i++) {
-    const rig = makeRig();
-    const g = new THREE.Group(); g.add(rig.root); rig.root.scale.setScalar(0.64);
-    g.visible = false; g.frustumCulled = false;
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.userData.noCull = true; o.__noCull = true; } });
-    group.add(g);
-    crew.push({ rig, g, job: -1, slot: 0, x: 0, z: 0, yaw: 0, team: -1, phase: 'idle', hx: 0, hz: 0 });
-  }
-  const boxAof = (c) => -480 + GPITCH / 2 + c.teamIndex * GPITCH + (c.mate ? 9 : -9);
-  const carStopping = (c) => {
-    if (c.gone || c.gar || c.toGarage || !c.inPit) return false;
-    if (c.boxT > 0) return true;
-    if (c.boxT !== 0 || c.v > 26) return false;
-    const [bx, bz] = A(boxAof(c), 33);
-    return Math.hypot(c.x - bx, c.z - bz) < 70;
-  };
-  const wheelAt = (x, z, yaw, slot) => {
-    const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    const front = slot < 2, left = slot % 2 === 0;
-    return [x + fx * (front ? 1.55 : -1.65) + rx * (left ? 1.05 : -1.05), z + fz * (front ? 1.55 : -1.65) + rz * (left ? 1.05 : -1.05)];
-  };
-  function updateCrew(dt) {
-    const jobs = [];
-    race.cars.forEach((c, i) => { if (carStopping(c)) jobs.push(i); });
-    const want = new Set(jobs.slice(0, 4));
-    for (const p of crew) if (p.job >= 0 && p.phase !== 'back' && !want.has(p.job)) p.phase = 'back';
-    for (const ji of want) {
-      const have = crew.filter((p) => p.job === ji && p.phase !== 'back');
-      for (const p of crew) {
-        if (have.length >= 4) break;
-        if (p.job >= 0) continue;
-        const c = race.cars[ji];
-        p.job = ji; p.phase = 'out'; p.slot = have.length; have.push(p);
-        if (p.team !== c.teamIndex) {
-          const shirt = c.colors[0] === 0xf4f4f4 || c.colors[0] === 0xffffff ? 0x1b1d22 : c.colors[0];
-          const cap = c.colors[1] === 0xf4f4f4 || c.colors[1] === 0xf2f2f2 ? shirt : c.colors[1];
-          dressRig(p.rig, { shirt, pants: 0x1a1c20, skin: CREW_SKIN[p.slot % 4], hatStyle: 'cap', hatColor: cap, hair: 0x2a1a10, shoes: 0x111111, shortSleeve: true });
-          p.team = c.teamIndex;
-        }
-        const along = (p.slot - 1.5) * 1.15, fx = Math.sin(YAW), fz = Math.cos(YAW);
-        const [gx, gz] = A(boxAof(c), 46.2);
-        p.hx = gx + fx * along; p.hz = gz + fz * along;
-        if (!p.g.visible) { p.x = p.hx; p.z = p.hz; }
-        p.g.visible = true;
-      }
-    }
-    for (const p of crew) {
-      if (p.job < 0) { p.g.visible = false; continue; }
-      const c = race.cars[p.job], back = p.phase === 'back';
-      let tx, tz;
-      if (back) { tx = p.hx; tz = p.hz; }
-      else {
-        const [bx, bz] = A(boxAof(c), 33), useCar = Math.hypot(c.x - bx, c.z - bz) < 12;
-        [tx, tz] = wheelAt(useCar ? c.x : bx, useCar ? c.z : bz, useCar ? c.yaw : YAW, p.slot);
-      }
-      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-      let speed = 0;
-      if (d > 0.4) {
-        speed = back ? 4.4 : 6.4;
-        const step = Math.min(d, speed * dt);
-        p.x += (dx / d) * step; p.z += (dz / d) * step;
-        p.yaw = Math.atan2(dx, dz);
-      } else if (back) { p.job = -1; p.phase = 'idle'; p.g.visible = false; continue; }
-      else p.yaw = Math.atan2((c.x || tx) - p.x, (c.z || tz) - p.z);
-      let y = heightAt(p.x, p.z);
-      if (y < c.y - 0.15) y = c.y;
-      p.g.position.set(p.x, y, p.z); p.g.rotation.y = p.yaw;
-      if (speed > 0.4) animateHuman(p.rig, { speed }, dt); else settleHuman(p.rig, dt);
-    }
-  }
+  // the pit crew: 24 of them per team, on chairs in their garage, run out when the car is called in (cotagarages.js)
   // ---- the pit walk (cotapitwalk.js): Friday midday, the gate by the start line, ropes, pit stop practice ----
   const pitWalk = buildCotaPitWalk(group, { A, trackY, YAW, GPITCH, race, gap: extras.fences.gaps.find((g) => g.id === 'pitwalk'), fanZone: (() => { const [x, z] = A(300, -160); return { x, z }; })() });
   const LINES = (w) => [
@@ -632,14 +566,17 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans, pitWalk,
+    support, turn15, extraFans, pitWalk, ferrariRoom,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz)],
+    y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
     live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
     update(dt, near = true, cam = null) {
       if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
       support.update(dt, cam || support.center, weekend);
+      y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
+      ferrariRoom.update(dt);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
       if (sponsor) sponsor.setWeekend(wkNo);
@@ -667,8 +604,7 @@ export function buildCota(scene) {
       pitWalk.update(dt, near, weekend, cam);
       if (more && more.update) more.update(dt);
       if (sponsor) sponsor.update(dt);
-      if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
-      updateCrew(dt);
+      if (!near) return;
       // the people in the paddock; after a race the top three stand on the podium
       const pod = race.state === 'done' && race.podium ? race.podium : null;
       for (const w of walkers) {

@@ -10,6 +10,7 @@
 //   installShopItems(CATALOG)   adds every item to items.js's ITEM_CATALOG, so it can be held and stored
 //   buildStore(def, bay, host)  the shop front in a bay { x0 (front), x1 (back wall), z0, z1 } in the building's frame
 //   createShopping(api)         the cart, the checkout panel, rewards points. api: see the bottom of this file
+import { isFerrariThing, ferrariPrice } from './ferraricard.js';
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { helmetParts } from './gfx/helmet.js';
@@ -594,7 +595,7 @@ export function buildStore(def, bay, host) {
 export function createShopping(api) {
   let cart = [], store = null, panel = null, hud = null;
   let points = 0; try { points = +(localStorage.getItem('tcnm_points') || 0); } catch (e) { /* none */ }
-  const price = (x) => (api.promoOn() ? 0 : x.price);
+  const price = (x) => (api.promoOn() ? 0 : isFerrariThing(x) ? ferrariPrice(x.price) : x.price);   // (10% off Ferrari things with the Ferrari UniCredit Card, ferraricard.js)
   const total = () => cart.reduce((s, x) => s + price(x), 0);
   const tag = (x) => (price(x) ? price(x) + '🪙' : 'FREE');
   function rewardLine(n = 0) {
@@ -624,7 +625,8 @@ export function createShopping(api) {
     }
     if (api.stock) { const no = api.stock(item, cart); if (no) { api.toast(no, 6500); return; } }      // out of stock: the material's ship is late (supplyworks.js)
     store = def; cart.push(item); showHud();
-    api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
+    const off = !api.promoOn() && isFerrariThing(item) && price(item) < item.price ? ' · 10% off with your Ferrari UniCredit Card' : '';
+    api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}${off}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
   }
   function showPosterSizes(item, def) {
     if (panel) panel.remove();
