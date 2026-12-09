@@ -3842,8 +3842,9 @@ at the Austin Ferrari Lounge, or costs 30.
 - **Ferrari UniCredit Card** (`src/ferraricard.js`): a wallet card (`card: true`, so Apple Pay's Wallet lists it) and a
   localStorage flag. `isFerrariThing(item)` (Ferrari / Scuderia / Maranello / Prancing Horse in the name, note or store
   id); the shared cart's `price()` in `shop.js` takes 10% off those (the toast says so), and the Grand Prix Collection
-  (`f1showroom.js`) takes 10% off the life-size Ferraris. Once PR 105 is in, its boutique till goes through the same
-  cart, so it is covered; its app shop, dinner and reservation charges should ask `ferrariPrice()` too.
+  (`f1showroom.js`) takes 10% off the life-size Ferraris. The Ferrari Lounge Austin (PR 105): its boutique till is the
+  same cart; main.js gives it `env.discount` (the Ferrari app's shop) and wraps its `env.charge` with `ferrariPrice()`
+  (dinner 60 → 54, reservation 2,000 → 1,800). Tested headless: card off 0 / on 0.1, SF-26 Lounge Edition 180 → 162.
 - **Tested**: headless game (`dev/peek.mjs`): no page errors; pictures of the statue, front, car, helmet, Vasseur and the
   lounge (`docs/img/ferrari-cooldown/`). With a stub context: no pass → the 30-coin charge, then access 'pass', doors
   open and shut again after 6 s; a reservation for this weekend opens it, last weekend's does not; BONO opens it with no
@@ -3852,4 +3853,4 @@ at the Austin Ferrari Lounge, or costs 30.
   open it lets you stand there; back and side walls hold. `node dev/overlap-check.mjs`: 1 overlap, the old one in
   `cota-sponsor-zones.js` from main, nothing new.
 - **Not done / known**: not played by hand. Fred Vasseur is the game's ordinary person rig in team red with grey hair,
-  not a likeness. The Ferrari Lounge's own app prices (PR 105, not merged) do not yet ask for the card's discount.
+  not a likeness. The lounge's menus still print the full price; the Apple Pay sheet shows the discounted one.

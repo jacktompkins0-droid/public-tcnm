@@ -47,6 +47,7 @@ import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { layerOf, layerDecals, clearLayerDecals } from './teamwear.js';
 import { createApplePay } from './applepay.js';
+import { ferrariPrice, hasFerrariCard, FERRARI_OFF } from './ferraricard.js';
 import { createInflight } from './inflight.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack, takeFromBackpack } from './backpack.js';
 import { createDisplayRooms } from './displayroom.js';
@@ -4121,7 +4122,9 @@ Object.assign(fourSeasonsFx.env, {
 // the Ferrari Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
 Object.assign(ferrariFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
-  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  // (the Ferrari UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
+  charge: (m, n, onPaid, label) => { const d = ferrariPrice(n); applePayFx.charge(m, shopPrice(d), onPaid, d < n ? `${label || m} · 10% off, Ferrari UniCredit Card` : label); },
+  discount: () => (hasFerrariCard() ? FERRARI_OFF : 0),   // the Ferrari app's shop
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
   hold: (x, y, z, face) => {
