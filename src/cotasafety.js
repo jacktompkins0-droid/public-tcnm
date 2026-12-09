@@ -25,6 +25,14 @@ export const MARSHAL_EXITS = [
   { id: 'mx-t15', name: 'Turn 15', s: 7820, side: 1 },
   { id: 'mx-back', name: 'the back straight', s: 5420, side: 1 },
 ];
+// the Paddock Shuttle's own two gates (paddockbus.js, 9 Dec 2026): the bus from the main paddock comes out of the drivers'
+// tunnel on the fan zone side, goes in by the Turn 1 braking zone and runs round the marshals' walkway on the outside of
+// the lap to the Turn 15 Paddock (cota-paddock3.js). No compound, no crane truck: just the gate.
+export const BUS_GATES = [
+  { id: 'bx-fan', name: 'Paddock Shuttle', s: 470, side: -1, bus: true, half: 7.5 },
+  { id: 'bx-t15', name: 'Paddock Shuttle', s: 7160, side: -1, bus: true, half: 7.5 },
+];
+const ALL_GATES = [...MARSHAL_EXITS, ...BUS_GATES];
 export const EXIT_HALF = 5;                  // the gate is 10 m wide (a crane truck and a marshals' car side by side)
 export const SC_RIDE_PRICE = 10000;
 const WALK_W = 4.2, WALK_IN = 0.6;           // the walkway: 4.2 m of concrete, 0.6 m in from the fence
@@ -49,7 +57,7 @@ export function buildCotaSafety(group, o) {
   {
     const pos = [], col = [], idx = [];
     const cConc = new THREE.Color(0x9b9a94), cLine = new THREE.Color(ORANGE);
-    const isGate = (side, s) => MARSHAL_EXITS.some((e) => e.side === side && Math.abs(((s - e.s + L * 1.5) % L) - L / 2) <= EXIT_HALF + 1);
+    const isGate = (side, s) => ALL_GATES.some((e) => e.side === side && Math.abs(((s - e.s + L * 1.5) % L) - L / 2) <= (e.half || EXIT_HALF) + 1);
     for (const side of [-1, 1]) {
       let prev = false;
       for (let s = 0; s <= L + 0.1; s += 5) {
@@ -80,7 +88,7 @@ export function buildCotaSafety(group, o) {
   {
     for (const side of [-1, 1]) for (let s = side > 0 ? 120 : 320; s < L; s += POST_EVERY) {
       if (!fences.keptAt(side, s) || !fences.keptAt(side, s - 6) || !fences.keptAt(side, s + 6)) continue;
-      if (MARSHAL_EXITS.some((e) => Math.abs(((s - e.s + L * 1.5) % L) - L / 2) < 30)) continue;
+      if (ALL_GATES.some((e) => Math.abs(((s - e.s + L * 1.5) % L) - L / 2) < 30)) continue;
       const off = fences.offAt(side, s), lat = side * (off - WALK_IN - 0.55), p = P(s, lat), y = p.gy + 0.05;
       const ry = p.yaw;
       const put = (geo, color, dx, dy, dl) => { const x = p.x + p.tx * dl + p.tz * side * dx, z = p.z + p.tz * dl - p.tx * side * dx; postParts.push({ geo, color, x, y: y + dy, z, ry }); };
@@ -98,20 +106,20 @@ export function buildCotaSafety(group, o) {
   const trucks = [];
   {
     const parts = [];
-    for (const e of MARSHAL_EXITS) {
+    for (const e of ALL_GATES) {
       const off = fences.offAt(e.side, e.s), f = P(e.s, e.side * off), ry = f.yaw;
       const outward = [f.tz * e.side, -f.tx * e.side];
       const at = (dl, dv) => ({ x: f.x + f.tx * dl + outward[0] * dv, z: f.z + f.tz * dl + outward[1] * dv });
       // the pad: 26 m along, 16 m out
-      { const c = at(0, 9); const y = ground(c.x, c.z); parts.push({ geo: B(16, 0.2, 26), color: 0x8e8d88, x: c.x, y: y + 0.0, z: c.z, ry: ry + Math.PI / 2 * 0 }); e.padY = y + 0.1; }
+      if (!e.bus) { const c = at(0, 9); const y = ground(c.x, c.z); parts.push({ geo: B(16, 0.2, 26), color: 0x8e8d88, x: c.x, y: y + 0.0, z: c.z, ry: ry + Math.PI / 2 * 0 }); e.padY = y + 0.1; }
       // the hut (a portable cabin): 6 x 2.5 m, 2.6 m high, at the back of the pad
-      { const c = at(-8, 13.5), y = ground(c.x, c.z) + 0.1;
+      if (!e.bus) { const c = at(-8, 13.5), y = ground(c.x, c.z) + 0.1;
         parts.push({ geo: B(2.5, 2.6, 6), color: 0xeeeeea, x: c.x, y: y + 1.3, z: c.z, ry }, { geo: B(2.7, 0.12, 6.2), color: 0x55585e, x: c.x, y: y + 2.66, z: c.z, ry },
           { geo: B(2.52, 0.35, 6.02), color: ORANGE, x: c.x, y: y + 2.2, z: c.z, ry });
         addBlocker(c.x, c.z, ry, 1.3, 3.1, y + 2.7);
         sign(detail, 'MARSHALS · ' + e.name.toUpperCase(), '#ff6a13', '#ffffff', 4.2, 0.5, c.x - outward[0] * 1.27, y + 1.9, c.z - outward[1] * 1.27, Math.atan2(-outward[0], -outward[1]), { px: 1024 }); }
       // the gate: two steel mesh leaves, closed to everyone but the marshals' vehicles (a blocker that never lifts for the player)
-      const g0 = P(e.s - EXIT_HALF, e.side * fences.offAt(e.side, e.s - EXIT_HALF)), g1 = P(e.s + EXIT_HALF, e.side * fences.offAt(e.side, e.s + EXIT_HALF));
+      const H = e.half || EXIT_HALF, g0 = P(e.s - H, e.side * fences.offAt(e.side, e.s - H)), g1 = P(e.s + H, e.side * fences.offAt(e.side, e.s + H));
       const len = Math.hypot(g1.x - g0.x, g1.z - g0.z), gy = Math.max(g0.gy, g1.gy), yawG = Math.atan2(g1.x - g0.x, g1.z - g0.z);
       const leaves = [];
       for (const [h, sgn] of [[g0, 1], [g1, -1]]) {
@@ -124,10 +132,11 @@ export function buildCotaSafety(group, o) {
         ]), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.92 }));
         hinge.add(leaf); leaves.push({ hinge, base: hinge.rotation.y, sgn });
       }
-      sign(detail, 'MARSHALS ONLY', '#ff6a13', '#ffffff', 2.2, 0.36, (g0.x + g1.x) / 2 + outward[0] * 0.1, gy + 2.75, (g0.z + g1.z) / 2 + outward[1] * 0.1, Math.atan2(outward[0], outward[1]), { px: 512 });
+      sign(detail, e.bus ? 'SHUTTLE BUS ONLY' : 'MARSHALS ONLY', '#ff6a13', '#ffffff', 2.2, 0.36, (g0.x + g1.x) / 2 + outward[0] * 0.1, gy + 2.75, (g0.z + g1.z) / 2 + outward[1] * 0.1, Math.atan2(outward[0], outward[1]), { px: 512 });
       const blk = addBlocker((g0.x + g1.x) / 2, (g0.z + g1.z) / 2, yawG, 0.35, len / 2 + 0.3, gy + 3.2);
-      const gate = { ...e, leaves, open: 0, blk, home: at(4, 9), homeYaw: Math.atan2(-outward[0], -outward[1]), off };
+      const gate = { ...e, leaves, open: 0, holdT: 0, blk, home: at(4, 9), homeYaw: Math.atan2(-outward[0], -outward[1]), off };
       out.gates.push(gate);
+      if (e.bus) continue;
       // the crane truck, parked on the pad facing the gate
       const ct = buildCraneTruck({});
       ct.group.position.set(gate.home.x, e.padY, gate.home.z); ct.group.rotation.order = 'YXZ'; ct.group.rotation.y = gate.homeYaw;
@@ -342,7 +351,8 @@ export function buildCotaSafety(group, o) {
     for (const w of race.wrecks || []) if (w.crane && !w.cleared && !w.job) { const j = planJob(w); if (j) w.job = j; }
     for (const t of trucks) stepTruck(t);
     for (const g of out.gates) {
-      g.open += ((g.want ? 1 : 0) - g.open) * Math.min(1, dt * 1.5);
+      g.holdT = Math.max(0, g.holdT - dt);                                  // (the shuttle bus asks for its gates: openGate)
+      g.open += ((g.want || g.holdT > 0 ? 1 : 0) - g.open) * Math.min(1, dt * 1.5);
       for (const l of g.leaves) l.hinge.rotation.y = l.base + l.sgn * g.open * 1.45 * (g.side > 0 ? -1 : 1);
       g.want = false;
     }
@@ -412,6 +422,9 @@ export function buildCotaSafety(group, o) {
   }
   // where a car the crane has is drawn (cota.js asks, after the race has placed it)
   out.carPose = (c) => carPoses.get(c) || null;
+  // the shuttle bus (paddockbus.js): hold a gate open for secs; the middle of the walkway at (side, s)
+  out.openGate = (id, secs = 1) => { const g = out.gates.find((q) => q.id === id); if (g) g.holdT = Math.max(g.holdT, secs); };
+  out.walkLat = walkLat;
   Object.assign(out, { update, amenities, sc: scG, trucks, marshals });
   return out;
 }

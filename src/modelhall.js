@@ -826,3 +826,12 @@ export function buildModelHall(hubId, room, host) {
     },
   };
 }
+
+// one working model airport on its own, for a room that is not an airport's model shop (the Turn 15 Paddock at COTA,
+// cota-paddock3.js). rect { x0, x1, z0, z1 } in the host's frame (about 5.6 m across x and up to 15.3 m along z);
+// face -1: you stand on the x0 side, +1: on the x1 side. host: { detail, block(x, z, hx, hz, top), FLOOR }.
+// -> { spot, group, update(dt, near) }
+export function buildModelAirport(hubId, rect, host, face = -1) {
+  const H = HALLS[hubId]; if (!H) return null;
+  return airLayout(host, rect, face, H.air);
+}

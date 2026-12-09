@@ -4302,3 +4302,39 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
 - **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
+
+## COTA Turn 15 Paddock (paddock 3) and the Paddock Shuttle bus (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/cota-paddock3.js` (new, `cotaFx.paddock3`): a third paddock building on open ground just past the Ferrari
+  Cool-Down Room at Turn 15 (TURN15 k 56..112, j -152..-202; ground levelled by `PADDOCK3` in `cotalayout.js`). 50 x 56 m,
+  one storey, glass on the fan zone and track sides. Its own entrance on the fan zone side (sliding glass doors under a
+  red canopy, "TURN 15 PADDOCK" signs) and a back door to the bus stop; both check the pass (`hasPaddockPass`, BONO, or
+  the All-Lounge Pass), the inside buttons just open them. Inside: welcome desk, race weekend board, a Mercedes W17 on a
+  turning stand (`buildF1Car`) with a photo spot, the winner's trophy in a glass case (`gfx/trophy.js`, new shared lathe
+  trophy builder), the Pit Lane Play Zone (sit-in mini F1 car, podium, wheel-change game, ball pit, foam tyres, kerbs),
+  the Hairpin Cinema (screen, curtains, 4 risers of red seats, free popcorn, a looping cartoon race film drawn on a
+  canvas), a couch lounge with a TV that shows the live race (`raceFeed`), a model of Austin's airport
+  (`buildModelAirport('hub_austin')`, new export from `modelhall.js`), a stage for the **Valtteri Bottas Q&A**
+  (`BOTTAS_QA` in `cotaweekend.js`: Saturday 1:15-1:50 PM, between Practice 3 and Qualifying; he hides from the paddock
+  walkers then via `MEET_BUSY`; E asks a question and gives a signed photo), the Turn 15 Paddock Shop (Mercedes model, caps,
+  tee) with the **gold and red Ferrari jacket** (120 coins, `t15p3_ferrari_gold_jacket`, a team-jacket layer with its own
+  print) on a mannequin, and stairs to the **rooftop deck** (glass balustrade, three rows of bleachers over Turn 15,
+  umbrellas, lemonade bar).
+- **The Paddock Shuttle** (`src/paddockbus.js`, new, `paddockBusFx` in main.js): two white and red buses (`buildRoadCar`
+  bus with a new `dest` option for the destination board) half a cycle apart. Stop A just outside the main paddock's gate
+  (a 117, n 116), then the drivers' car park road, the drivers' tunnel under the main straight (in the dark, screen goes
+  black), round the fan zone side, through a new bus gate in the catch fence at s 470 (`BUS_GATES` in `cotasafety.js`, 15 m
+  wide, opened only for the bus), backwards round the **marshals' walkway** to a second bus gate at s 7160, then its own
+  road to the stop behind the building, and the same way back (about 5 minutes each way, 40 s at each stop). The lane moves
+  in from the fence where the fence's straight blockers cut a corner (`fences.blk`, new); a passing bay on the track side is
+  placed where the two buses meet. Departures boards and shelters at both stops; the race on a screen in the bus. The
+  tunnel barrier lifts for the bus (`TUNNEL_TRAFFIC` in `driverrides.js`). G menu: "🏁 COTA Turn 15 Paddock".
+- **Tested** (headless): page loads with no errors; overlap check 0 in every list; bus route sampled every 0.5 s over a
+  whole cycle against every blocker (only the tunnel portal/barrier and the bus gates, which the bus is meant to pass, are
+  touched; monorail piers and the fence are clear); the two buses never come closer than 4.2 m; doors: no pass refused,
+  BONO and the All-Lounge Pass let you in; boarded the bus at the main paddock stop and rode it (game frames) to the
+  Turn 15 stop, 327 s, got off 6 m from the stop. test-cotasafety and test-cotaweekend pass. Pictures in
+  `docs/img/turn15-paddock/`.
+- **Not done / known**: not played by hand; the Bottas Q&A, the shop till and the play zone buttons were checked by reading,
+  not pressed in a test; the main-paddock stop is outside the paddock fence by its gate (about 30 m walk), not inside it;
+  the bus shares the drivers' tunnel with the convoy (they do not wait for each other); the cinema seats are simple boxes.
