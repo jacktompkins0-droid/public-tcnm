@@ -27,7 +27,8 @@ import { buildMoreCota } from './cota-more.js';
 import { buildCotaMonorail } from './cotamonorail.js';
 import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
-import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
+import { buildF1Car, breakF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
+import { buildCotaSafety, MARSHAL_EXITS, EXIT_HALF } from './cotasafety.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
 import { buildCota2026 } from './cota2026.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
@@ -235,7 +236,8 @@ export function buildCota(scene) {
   const extras = buildCircuitExtras(group, { track, pit: PIT, A, trackY, YAW, crowdParts, mainStand, garage: { a0: G0, a1: G1 },
     pit2: SUPPORT_PIT_BASE, garage2: { s0: SUPPORT_PIT_BASE.g0, s1: SUPPORT_BAYS.g1 },        // the support pit lane and garages on the back straight (cotasupport.js)
     tower: { a: 80, n: -175, face: Math.atan2(YAW_N[0], YAW_N[1]) },
-    fenceGaps: [{ side: -1, a0: PIT_WALK_GATE.a0, a1: PIT_WALK_GATE.a1, id: 'pitwalk' }] });   // the pit walk gate by the start line
+    fenceGaps: [{ side: -1, a0: PIT_WALK_GATE.a0, a1: PIT_WALK_GATE.a1, id: 'pitwalk' },       // the pit walk gate by the start line
+      ...MARSHAL_EXITS.map((e) => ({ side: e.side, a0: e.s - EXIT_HALF, a1: e.s + EXIT_HALF, id: e.id }))] });   // the marshals' gates (cotasafety.js)
   extras.footbridge(96, 38, 46, 'PADDOCK  ·  CIRCUIT OF THE AMERICAS');      // the main one: grandstand side to the paddock
   for (const s of [1320, 3660, 5750, 8240]) extras.footbridge(s, 37, 37);
   extras.footbridge(5050, 48, 37, 'SUPPORT PADDOCK  ·  GT3  ·  LE MANS');       // (over the support pit lane too: its outside stairs land past the pit fence)
@@ -491,6 +493,8 @@ export function buildCota(scene) {
     walkers.push(w);
   });
   // the pit crew: 24 of them per team, on chairs in their garage, run out when the car is called in (cotagarages.js)
+  // ---- the Safety Car and its bay, the marshals' walkway and gates, the crane trucks, debris (cotasafety.js) ----
+  const safety = buildCotaSafety(group, { race, extras, A, YAW, trackY, weekendNo: () => (weekend ? weekend.weekendNo : 0) });
   // ---- the pit walk (cotapitwalk.js): Friday midday, the gate by the start line, ropes, pit stop practice ----
   const pitWalk = buildCotaPitWalk(group, { A, trackY, YAW, GPITCH, race, gap: extras.fences.gaps.find((g) => g.id === 'pitwalk'), fanZone: (() => { const [x, z] = A(300, -160); return { x, z }; })() });
   const LINES = (w) => [
@@ -568,7 +572,8 @@ export function buildCota(scene) {
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
     support, turn15, extraFans, pitWalk, ferrariRoom,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
+    safety,                                                         // the Safety Car, marshals, crane trucks (cotasafety.js)
     y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
     live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
@@ -591,9 +596,16 @@ export function buildCota(scene) {
           placeWheels(k, pw.x, pw.y + 0.28 + pw.lift, pw.z, pw.yaw, 0, 0, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
           return;
         }
-        b.position.set(c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z); b.rotation.set(0, c.yaw, c.out ? 0.06 : 0); b.updateMatrix();
+        // (bits come off in a tap or a crash; a car can end up on its back; the crane lifts a wreck onto its truck)
+        breakF1Car(b, c.lost);
+        const cp = safety.carPose(c), flip = cp ? cp.roll : c.flip ? Math.PI : 0;
+        const bx = cp ? cp.x : c.x, by = cp ? cp.y : c.y + (c.inPit || c.gar ? 0.28 : 0.15) + (flip ? 0.95 : 0), bz = cp ? cp.z : c.z, byaw = cp ? cp.yaw : c.yaw;
+        b.rotation.order = 'YXZ';
+        b.position.set(bx, by + (cp && flip ? 0.95 * flip / Math.PI : 0), bz); b.rotation.set(0, byaw, flip || (c.out ? 0.06 : 0)); b.updateMatrix();
         if (gb) { const o = b === gb ? bodies[k] : gb; o.position.copy(b.position); o.rotation.copy(b.rotation); o.updateMatrix(); }   // (a camera following bodies[k] keeps up on a gold weekend)
-        placeWheels(k, c.x, c.y + (c.inPit || c.gar ? 0.28 : 0.15), c.z, c.yaw, c.wheel, c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
+        if (flip > Math.PI / 2) placeWheels(k, bx, b.position.y - 0.72, bz, byaw, 0, 0, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
+        else placeWheels(k, bx, cp ? by : c.y + (c.inPit || c.gar ? 0.28 : 0.15), bz, byaw, cp ? 0 : c.wheel, cp ? 0 : c.steer * 3, c.tyre === 'S' ? 0xe8322b : c.tyre === 'M' ? 0xf2c12e : 0xffffff);
+        if (c.lost && c.lost.wheel >= 0) { _m.makeScale(0, 0, 0); wheelMesh.setMatrixAt(k * 4 + c.lost.wheel, _m); stripeMesh.setMatrixAt(k * 4 + c.lost.wheel, _m); }
         if (near && c.smoke > 0 && Math.random() < dt * (c.out ? 8 : 18)) puff(c.x + (Math.random() - 0.5) * 2, c.y, c.z + (Math.random() - 0.5) * 2, c.out);
       });
       show.rotation.y += dt * 0.25; show.position.set(showAt[0], showY, showAt[1]);
@@ -602,6 +614,7 @@ export function buildCota(scene) {
       for (const p of puffs) if (p.t > 0) { p.t -= dt; const life = p.dark ? 2.6 : 1.4, k = 1 - p.t / life; p.sp.scale.setScalar(1.5 + k * (p.dark ? 7 : 4)); p.sp.material.opacity = Math.max(0, 0.6 * (1 - k)); p.sp.position.y += dt * 0.8; if (p.t <= 0) p.sp.visible = false; }
       park.update(dt, near);
       pitWalk.update(dt, near, weekend, cam);
+      safety.update(dt, near, cam);
       if (more && more.update) more.update(dt);
       if (sponsor) sponsor.update(dt);
       if (!near) return;

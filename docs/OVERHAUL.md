@@ -3917,3 +3917,31 @@ hears "box box" on the radio and change the tyres; more strategy, such as some t
   winner usually a top-3 car (7/8). test-cotarace, test-cotaweekend (Leclerc top ten 30/40), test-cotasupport pass.
   Overlap check: only the known cota-sponsor-zones pair. Pit crew pictured headless (chairs, run, work, back).
 - **Not done / known**: not played by hand; Race TV cuts rather than flies when the fight jumps far away.
+
+## COTA Safety Car, marshals, crane truck, debris and red flag (9 Dec 2026, Michael's ask)
+
+- **Built**: a real Safety Car for the Grand Prix (`cotarace.js` `deploySC` / `stepSC`): it waits in its own bay at the end
+  of the pit lane (painted box, sign), pulls out ahead of the leader, leads the field for 2 to 4 laps (stays out while the
+  wreck is not cleared), says "in this lap", goes in, and the green comes at the leader's next line. A crash now calls the
+  crane truck (a flip, two or more cars, or about half the time) and the Safety Car; a small one is a VSC with marshals.
+  A flip or 3+ cars is a **red flag** (`redFlag` / `stepRed`): everyone drives slowly to the grid, fresh tyres, damage fixed,
+  then a standing restart on the same lap. Cars break when hit (`breakCar`): the front wing, rear wing or a wheel come off
+  (`breakF1Car` in `gfx/f1car.js` folds those parts away on that car only) and carbon bits, wings and wheels lie on the track
+  (`R.debris`) until the marshals sweep them up.
+- `src/cotasafety.js` (new): the marshals' walkway (4.2 m concrete, orange line) inside the catch fence on both sides, a
+  post every 400 m with marshals waving yellow / red / green flags, three gates (Turn 1, Turn 15, the back straight, cut in
+  the fence by `cota.js`) that only the marshals' vehicles use (the player is always blocked), a compound with hut and crane
+  truck outside each gate. The crane truck (`gfx/cranetruck.js`, the tow truck builder with a turret, boom, cable and hook)
+  drives out along the walkway, lifts the car (flipped ones roll upright), sets it on its deck and drives it back.
+  **Safety Car ride**: the desk in the paddock beside the bay, 10,000 coins by Apple Pay, once per race weekend, only while
+  the Safety Car is still in its bay (you can only get out when it is parked again).
+- Race TV (`cotatv.js`) follows the Safety Car while it is out.
+- **Tested**: `node dev/test-cotasafety.mjs` (new): crane crash -> SC 2-4 laps, debris, drove out, green; flip -> red,
+  restart on the same lap, wreck cleared first; 3-car pile-up -> red. test-cotarace, test-cotaweekend, test-cotasupport
+  pass. `node dev/race-stats.mjs 16`: 13 Safety Cars and 2 red flags in 16 races. Overlap check: only the known
+  cota-sponsor-zones pair. Pictures headless (`docs/img/cota-safety/`): SC in its bay, SC on track with the light bar,
+  gate and compound, crane truck carrying a car on the walkway, flipped car with debris, red-flag grid, crashed car by the
+  walkway, Race TV on the Safety Car.
+- **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
+  desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
+  (`src/racefeed.js`, PR 114) to reach main.
