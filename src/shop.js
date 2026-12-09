@@ -622,6 +622,7 @@ export function createShopping(api) {
       showPosterSizes(item, def);
       return;
     }
+    if (api.stock) { const no = api.stock(item, cart); if (no) { api.toast(no, 6500); return; } }      // out of stock: the material's ship is late (supplyworks.js)
     store = def; cart.push(item); showHud();
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
   }
@@ -658,6 +659,7 @@ export function createShopping(api) {
     });
     panel.querySelector('[data-cancel]').onclick = closePanel;
   }
+  function setSupply(h) { api.stock = h.stock; api.onBought = h.onBought; }
   function clear(why) { if (cart.length && why) api.toast(why, 4000); cart = []; store = null; showHud(); closePanel(); }
   function closePanel() { if (panel) { panel.remove(); panel = null; } }
   function pay(method) {
@@ -673,6 +675,7 @@ export function createShopping(api) {
     const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
     const won = REWARDS.filter((r) => before < r.at && points >= r.at);
     api.toast(`✅ Paid${t ? ' ' + t + '🪙' : ''} with ${method}. ${cart.length} thing${cart.length > 1 ? 's are' : ' is'} in your backpack (press 1).${trains ? ` 🚂 ${trains} new train${trains > 1 ? 's' : ''}: spawn from any yellow circle.` : ''}`, 7000);
+    if (api.onBought) api.onBought(cart);
     if (api.onPaid) api.onPaid(t, cart.length);
     won.forEach((r, k) => setTimeout(() => {
       api.give(r.item.id); if (r.coins) api.addCoins(r.coins);
@@ -713,7 +716,7 @@ export function createShopping(api) {
     document.body.appendChild(panel);
   }
   return {
-    add, clear, openCheckout, pay, price, tag,
+    add, clear, setSupply, openCheckout, pay, price, tag,
     get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },
