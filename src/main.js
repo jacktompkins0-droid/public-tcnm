@@ -4133,7 +4133,8 @@ Object.assign(ferrariFx.env, {
     player.legL.rotation.x = player.legR.rotation.x = -1.5; player.armL.rotation.x = player.armR.rotation.x = -0.35;
   },
 });
-fourSeasonsFx.env.away = (name) => ferrariFx.away(name);     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
+fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
+ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Ferrari app's shop delivers to the Four Seasons Mail Room     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
 // the train shop shows the very train you are looking at on its stand, built from the real train at small scale
 let shopTrain = null;

@@ -823,12 +823,12 @@ export function buildFourSeasons(scene) {
     const shop = Object.values(COTA_STORES).flatMap((s) => s.items).filter((x) => x && x.id && SHOP_ITEMS[x.id]);
     return [FS_STORE.items[0], FS_STORE.items[1], ...shop, ...online.flatMap((o) => o.list)];
   }
-  function order(id) {
+  function order(id, opt = {}) {                          // opt: { merchant, price } when another app sells it (the Ferrari app)
     const item = SHOP_ITEMS[id]; if (!item) return false;
     const have = id === PADDOCK_PASS ? paddockPassValid(env.owns) : !!(env.owns && env.owns(id));
     if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${id === PADDOCK_PASS && have ? `your pass for Race Weekend ${passWeekend() ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
     const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S }); saveOrders(); say(`📦 Ordered: ${item.emoji} ${item.name}. It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, 7000); };
-    if (env.charge) env.charge(item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge', item.price, go, `${item.emoji} ${item.name}`); else go();
+    if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
   function collect(ctx) {

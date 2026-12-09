@@ -103,16 +103,17 @@ export const HOODIE = {
   id: 'ferrari_lounge_hoodie', name: 'Scuderia Ferrari Hoodie · White & Red', emoji: '👕', price: HOODIE_PRICE, look: 'teamhoodie', c: WHT, a: RED,
   o: { team: 'Ferrari', print: 'ferrari_white', sleeve: RED, hoodIn: RED, rib: RED }, team: 'Ferrari', print: 'ferrari_white',
   layer: { kind: 'hoodie', body: WHT, panel: RED, trim: RED, sleeve: RED, hoodIn: RED, rib: RED },
-  sub: 'Ferrari Lounge, Austin · white body, red sleeves, hood and cuffs, the shield on the chest · wear it over any shirt',
+  sub: 'Ferrari Lounge exclusive · white body, red sleeves, hood and cuffs, the shield on the chest · wear it over any shirt', exclusive: true,
 };
-const f1 = (name, model, number, c, a, price, sub, helmet = 0xffd200) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 0 }, sub: `Ferrari Lounge exclusive · ${sub}` });
-const road = (name, type, c, a, price, sub, extra = {}) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type, k: 1 / 18, base: 0x17181b, ...extra }, sub: `Ferrari Lounge exclusive · 1:18 · ${sub}`, stockLook: 'box' });
+// (exclusive: true = sold only in the lounge; the rest can also be ordered in the Ferrari app's shop, delivered to the Four Seasons)
+const f1 = (name, model, number, c, a, price, sub, helmet = 0xffd200, ex = false) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 0 }, sub: `${ex ? 'Ferrari Lounge exclusive' : 'Ferrari Lounge · Ferrari app'} · ${sub}`, exclusive: ex });
+const road = (name, type, c, a, price, sub, extra = {}, ex = false) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type, k: 1 / 18, base: 0x17181b, ...extra }, sub: `${ex ? 'Ferrari Lounge exclusive' : 'Ferrari Lounge · Ferrari app'} · 1:18 · ${sub}`, stockLook: 'box', exclusive: ex });
 export const FERRARI_STORE = {
   id: 'ferrari_lounge', name: 'FERRARI LOUNGE BOUTIQUE', col: ROSSO, fg: '#ffd200', clerk: BLK,
   blurb: 'Lounge exclusives: grand prix die-casts, road car models, the white and red hoodie.',
   items: [
-    f1('SF-26 Charles Leclerc #16 · Lounge Edition', null, 16, RED, WHT, 180, '2026 · Charles Leclerc', 0xd40000),
-    f1('SF-26 Lewis Hamilton #44 · Lounge Edition', null, 44, RED, WHT, 180, '2026 · Lewis Hamilton', 0xf2d000),
+    f1('SF-26 Charles Leclerc #16 · Lounge Edition', null, 16, RED, WHT, 180, '2026 · Charles Leclerc', 0xd40000, true),
+    f1('SF-26 Lewis Hamilton #44 · Lounge Edition', null, 44, RED, WHT, 180, '2026 · Lewis Hamilton', 0xf2d000, true),
     f1('312T · Niki Lauda #12', '312t', 12, RED, WHT, 140, '1975 world champion car'),
     f1('641 · Alain Prost #1', '641', 1, RED, BLK, 140, '1990'),
     f1('F2002 · Michael Schumacher #1', 'f2002', 1, RED, WHT, 150, '2002 world champion car', 0xd40000),
@@ -122,7 +123,7 @@ export const FERRARI_STORE = {
     f1('SF70H · Sebastian Vettel #5', 'sf70h', 5, RED, WHT, 130, '2017', 0xf4f4f4),
     f1('SF90 · Charles Leclerc #16', 'sf90', 16, RED, BLK, 140, '2019 · his first wins', 0xd40000),
     f1('SF-25 · Charles Leclerc #16', 'sf25', 16, RED, WHT, 150, '2025', 0xd40000),
-    road('499P #51 · Le Mans Gold Edition', 'hypercar', 0xd40000, null, 160, 'Le Mans 24 Hours winner', { stripe: 0xf2d000, number: 51, base: 0xc9a23a }),
+    road('499P #51 · Le Mans Gold Edition', 'hypercar', 0xd40000, null, 160, 'Le Mans 24 Hours winner', { stripe: 0xf2d000, number: 51, base: 0xc9a23a }, true),
     road('Ferrari F40', 'super', 0xc8102e, null, 120, 'the 1987 legend'),
     road('Ferrari SF90 Stradale', 'super', 0xd40000, 0x17181b, 120, 'Rosso Corsa'),
     road('Ferrari 296 GTB · Blu Pozzi', 'super', 0x1c3d82, null, 110, 'blue, with a yellow shield'),
@@ -133,6 +134,78 @@ export const FERRARI_STORE = {
   ],
 };
 extendShop({ stores: [FERRARI_STORE] });
+
+// ---------------------------------------------------------------- the Ferrari app's online shop (Michael, 9 Dec)
+// Everything from the boutique that is not a lounge exclusive, plus five things sold only online: the Ferrari cup, the
+// #16 and #44 cups, a Charles Leclerc hoodie, and a shirt in the colours of a Lewis Hamilton style helmet (our own design).
+// Orders come to the Four Seasons Mail Room (fourseasons.js order()). env.discount() (0..1) takes a share off, for
+// a card another file may add (a Ferrari credit card: 10% off Ferrari things).
+const cupTex = {};
+function cupCanvas(kind) {
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const g = cv.getContext('2d');
+  const bg = kind === '44' ? '#f2d000' : kind === '16' ? '#dc0000' : '#b8121c';
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 192);
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const cx of [128, 384]) {                                  // the same on both sides of the cup
+    if (kind === 'shield') { drawShield(g, cx, 96, 92, 120); }
+    else { g.fillStyle = kind === '44' ? '#dc0000' : '#ffffff'; g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText(kind, cx, 92); g.font = 'bold 20px "Segoe UI", Verdana, sans-serif'; g.fillStyle = kind === '44' ? '#17181b' : '#ffd200'; g.fillText(kind === '44' ? 'HAMILTON' : 'LECLERC', cx, 166); }
+  }
+  ['#009246', '#ffffff', '#ce2b37'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 512 / 3, 0, 512 / 3 + 1, 12); });
+  return cv;
+}
+const ferrariCup = (c, a, o = {}) => () => {
+  const kind = o.cup || 'shield';
+  if (!cupTex[kind]) { const t = new THREE.CanvasTexture(cupCanvas(kind)); t.colorSpace = THREE.SRGBColorSpace; cupTex[kind] = new THREE.MeshLambertMaterial({ map: t }); }
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.04, 0.1, 24, 1, true), cupTex[kind]); body.position.y = 0.06; body.rotation.y = Math.PI / 2; g.add(body);   // (the prints face front and back, the handle to the side)
+  const parts = [{ geo: new THREE.CylinderGeometry(0.04, 0.04, 0.006, 20), color: c, y: 0.013 }, { geo: new THREE.TorusGeometry(0.03, 0.008, 8, 14), color: a, x: 0.055, y: 0.06 }, { geo: new THREE.CylinderGeometry(0.044, 0.044, 0.004, 20), color: 0x2a1a12, y: 0.104 }];
+  const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; g.add(m);
+  return g;
+};
+registerLayerPrint('ferrari_lec', {
+  front(g, W, H) {
+    drawShield(g, W * 0.73, H * 0.4, 80, 104);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'italic 900 120px "Segoe UI", Verdana, sans-serif'; g.fillText('16', W * 0.32, H * 0.42);
+    g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText('CHARLES LECLERC', W * 0.32, H * 0.72);
+  },
+  back(g, W, H) {
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'italic 900 90px "Segoe UI", Verdana, sans-serif'; g.fillText('LECLERC', W / 2, H * 0.3);
+    g.font = 'italic 900 150px "Segoe UI", Verdana, sans-serif'; g.fillText('16', W / 2, H * 0.62);
+    ['#009246', '#ffffff', '#ce2b37'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.3 + i * W * 0.134, H * 0.86, W * 0.134, 10); });
+  },
+});
+function hamShirtCanvas() {                                          // yellow like a helmet, red and black stripes, a big 44
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 320; const g = cv.getContext('2d');
+  g.fillStyle = '#f2d000'; g.fillRect(0, 0, 512, 320);
+  g.save(); g.translate(256, 160); g.rotate(-0.32);
+  for (const [y, h, c] of [[-150, 26, '#dc0000'], [-122, 10, '#17181b'], [96, 10, '#17181b'], [108, 26, '#dc0000']]) { g.fillStyle = c; g.fillRect(-400, y, 800, h); }
+  g.restore();
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#17181b'; g.font = 'italic 900 170px "Segoe UI", Verdana, sans-serif'; g.fillText('44', 256, 150);
+  g.fillStyle = '#dc0000'; g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText('HAMILTON · HELMET COLOURS', 256, 268);
+  drawShield(g, 448, 58, 44, 58);
+  return cv;
+}
+export const LEC_HOODIE = {
+  id: 'ferrari_lec_hoodie', name: 'Charles Leclerc #16 Hoodie', emoji: '👕', price: 55, look: 'teamhoodie', c: RED, a: WHT,
+  o: { team: 'Ferrari', print: 'ferrari_lec', sleeve: RED, hoodIn: WHT, rib: BLK }, team: 'Ferrari', print: 'ferrari_lec',
+  layer: { kind: 'hoodie', body: RED, panel: RED, trim: BLK, sleeve: RED, hoodIn: WHT, rib: BLK },
+  sub: 'Ferrari app · Ferrari red, 16 and his name on the front, LECLERC 16 on the back',
+};
+export const FERRARI_ONLINE = {
+  id: 'ferrari_online', name: 'FERRARI APP SHOP', col: ROSSO, fg: '#ffd200', clerk: BLK,
+  blurb: 'Ordered in the Ferrari app, delivered to the Four Seasons Mail Room.',
+  items: [
+    { id: 'ferrari_cup_special', name: 'Scuderia Ferrari Special Cup', emoji: '☕', price: 18, look: 'ferraricup', c: ROSSO, a: GIALLO, o: { cup: 'shield' }, sub: 'Ferrari app only · Rosso with the yellow shield' },
+    { id: 'ferrari_cup_16', name: 'Number 16 Cup · Charles Leclerc', emoji: '☕', price: 16, look: 'ferraricup', c: RED, a: WHT, o: { cup: '16' }, sub: 'Ferrari app only · red with a big 16' },
+    { id: 'ferrari_cup_44', name: 'Number 44 Cup · Lewis Hamilton', emoji: '☕', price: 16, look: 'ferraricup', c: 0xf2d000, a: RED, o: { cup: '44' }, sub: 'Ferrari app only · yellow with a red 44' },
+    LEC_HOODIE,
+    { id: 'ferrari_ham_helmet_tee', name: 'Hamilton 44 Helmet Shirt', emoji: '👕', price: 30, look: 'shirt', c: 0xf2d000, a: RED, printCanvas: hamShirtCanvas, sub: 'Ferrari app only · in the colours of a Hamilton style helmet: yellow, red and black stripes, 44' },
+  ],
+};
+extendShop({ looks: { ferraricup: ferrariCup }, stores: [FERRARI_ONLINE] });
+export const FERRARI_APP_ITEMS = () => [...FERRARI_ONLINE.items, ...FERRARI_STORE.items.filter((x) => !x.exclusive)];
 
 // ---------------------------------------------------------------- the menu
 // Each dish: what it is called, a line about it, and how it looks on the plate (dishParts)
@@ -882,6 +955,27 @@ export function buildFerrariLounge(scene, env = {}) {
     },
   });
   let ferrariAppOn = false;
+  // the app's shop: order for delivery to the Four Seasons Mail Room
+  let appTab = 'lounge';
+  const off = () => { const d = env.discount ? +env.discount() : 0; return d > 0 && d < 1 ? d : 0; };
+  const priceOf = (item) => Math.round(item.price * (1 - off()));
+  function shopPage() {
+    const d = off(), list = FERRARI_APP_ITEMS(), own = (id) => !!(env.owns && env.owns(id));
+    const row = (x) => `<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border-radius:14px;background:#1c1c1e;">
+        <div style="font-size:26px;width:34px;text-align:center;">${x.emoji}</div>
+        <div style="flex:1;min-width:0;"><div style="font:700 14px sans-serif;">${esc(x.name)}</div><div style="color:#8e8e93;font-size:12px;">${esc(String(x.sub || '').replace(/^Ferrari (app only|Lounge · Ferrari app) · /, ''))}</div></div>
+        <button type="button" data-buy="${x.id}" style="flex:none;padding:8px 10px;border-radius:10px;border:none;background:#dc0000;color:#fff;font:800 13px sans-serif;cursor:pointer;">${d ? `<s style="opacity:.6;">${x.price}</s> ` : ''}${priceOf(x)} 🪙</button></div>${own(x.id) ? '' : ''}`;
+    const only = list.filter((x) => x.store === 'ferrari_online'), rest = list.filter((x) => x.store !== 'ferrari_online');
+    return `<div style="padding:12px 16px 16px;">
+      <div style="padding:12px;border-radius:14px;background:#1c1c1e;color:#c7c7cc;font-size:13px;">📦 Delivered to the <b style="color:#fff;">Four Seasons Mail Room</b> in about 20 minutes. Pick it up at the counter in the lobby.${d ? `<br><b style="color:#30d158;">${Math.round(d * 100)}% off with your Ferrari card.</b>` : ''} Lounge exclusives are only sold in the lounge.</div>
+      <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">ONLY IN THE APP</div>${only.map(row).join('')}
+      <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">FROM THE BOUTIQUE</div>${rest.map(row).join('')}</div>`;
+  }
+  function shipOrder(id) {
+    const x = FERRARI_APP_ITEMS().find((i) => i.id === id); if (!x) return false;
+    if (!env.order) { say('📦 The Four Seasons cannot take deliveries right now.', 3000); return false; }
+    return env.order(id, { merchant: 'Ferrari Store (app)', price: priceOf(x) });
+  }
   function registerFerrariApp() {
     if (ferrariAppOn) return; ferrariAppOn = true;
     registerPhoneApp({
@@ -889,7 +983,10 @@ export function buildFerrariLounge(scene, env = {}) {
       paint(content, repaint) {
         const ok = reservationValid(), why = allLoungeAccess(owns), wk = weekendNow();
         content.style.background = '#111';
-        content.innerHTML = `<div style="padding:14px 16px;">
+        const tabs = `<div style="display:flex;gap:8px;padding:12px 16px 0;">${[['lounge', '🏎️ Lounge'], ['shop', '🛍️ Shop']].map(([k, l]) => `<button type="button" data-tab="${k}" style="flex:1;padding:10px;border-radius:12px;border:none;font:800 14px sans-serif;cursor:pointer;background:${appTab === k ? '#dc0000' : '#2c2c2e'};color:#fff;">${l}</button>`).join('')}</div>`;
+        const wire = () => content.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { appTab = b.dataset.tab; repaint(); }));
+        if (appTab === 'shop') { content.innerHTML = tabs + shopPage(); wire(); content.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { shipOrder(b.dataset.buy); setTimeout(repaint, 60); })); return; }
+        content.innerHTML = tabs + `<div style="padding:14px 16px;">
           <div style="background:#b8121c;border-radius:14px;padding:14px;"><div style="font:italic 900 22px 'Segoe UI',sans-serif;">FERRARI LOUNGE</div><div style="color:#ffd200;font:700 13px sans-serif;">AUSTIN · across from Republic Square</div></div>
           <div style="margin:12px 0;padding:12px;border-radius:14px;background:#1c1c1e;border:2px solid ${ok || why ? '#30d158' : '#3a3a3c'};">
             ${why ? `<b>✅ You may go straight in</b><br><span style="color:#c7c7cc;font-size:13px;">${esc(accessWords(why))} opens every lounge.</span>` : ok ? `<b>✅ Reservation confirmed</b><br><span style="color:#c7c7cc;font-size:13px;">${wk != null ? `Race Weekend ${resvWeekend()}, Friday to Sunday.` : 'This race weekend.'} Show this at the door.</span>` : `<b>Reserve a table</b><br><span style="color:#c7c7cc;font-size:13px;">${RESERVATION_PRICE.toLocaleString()} coins · good Friday to Sunday of ${wk != null ? 'Race Weekend ' + wk : 'this race weekend'}.</span>
@@ -903,6 +1000,7 @@ export function buildFerrariLounge(scene, env = {}) {
         </div>`;
         const r = content.querySelector('[data-resv]'); if (r) r.addEventListener('click', () => { reserve(); setTimeout(repaint, 50); });
         content.querySelector('[data-go]').addEventListener('click', () => { if (env.goTo) env.goTo(PLACE.name); });
+        wire();
         content.querySelector('[data-scu]').addEventListener('click', () => { const mu = window.__tcnm_music; if (mu) { mu.play('scuderia'); say('🎵 Playing "Scuderia" by Orchestra Rossa. Find it any time in 🎵 Music.', 4000); } });
       },
     });
@@ -1076,7 +1174,7 @@ export function buildFerrariLounge(scene, env = {}) {
     group: root, inside, update, near, guard, env, amenities, seats, driverSeat, foot, checkClear,
     get seated() { return seated ? seatPos(seated) : null; },
     get meal() { return meal ? { ...meal, seat: meal.seat.id } : null; },
-    sitDown: (i) => sitDown(seats[i]), life, simDrive: (i) => simDrive(life.sims[i]), get simRun() { return simRun; }, setLifeT: (t) => { lifeT = t; }, standUp, order, openPanel, closePanel, reserve, installApp, access, hostTalk, talk,
+    sitDown: (i) => sitDown(seats[i]), life, simDrive: (i) => simDrive(life.sims[i]), get simRun() { return simRun; }, shipOrder, priceOf, appItems: FERRARI_APP_ITEMS, setLifeT: (t) => { lifeT = t; }, standUp, order, openPanel, closePanel, reserve, installApp, access, hostTalk, talk,
     tonight, driverState, state, hourNow, away, legsFor, T, PLACE, places: [PLACE],
     setShopLabels(item, till) { labels.item = item; labels.till = till; },
     shop,

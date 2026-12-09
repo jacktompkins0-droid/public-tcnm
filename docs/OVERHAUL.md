@@ -3474,3 +3474,20 @@ it in the phone too". He chose "inside only" (no parade outside).
   inside.
 - **Tested** headless: pictures of each; a simulator lap ran and saved a best; Scuderia rendered offline (peak 0.20, no
   silence). The music could not be heard headless (no user click to start audio). Overlap check: nothing new.
+
+### Ferrari app: a shop that delivers to the Four Seasons (9 Dec 2026, same branch)
+
+Michael: buy things in the Ferrari app, delivered to the Four Seasons: all non-exclusive items, plus a special Ferrari
+cup, a 16 cup, a 44 cup, a Charles Leclerc hoodie and a shirt based on Hamilton's helmet.
+
+- The Ferrari app has two tabs, 🏎️ Lounge and 🛍️ Shop. Orders go through `fourSeasons.order(id, { merchant, price })`
+  (fourseasons.js `order` gained that optional second argument) and are picked up at the Mail Room as usual.
+- **Exclusive** (lounge only, `exclusive: true`): the two SF-26 Lounge Edition die-casts, the 499P Gold Edition and the white
+  and red lounge hoodie. Everything else in the boutique is in the app too.
+- **App only** (store `ferrari_online`): Scuderia Ferrari Special Cup (18), Number 16 Cup (16), Number 44 Cup (16) on a new
+  `ferraricup` look with a printed wrap; Charles Leclerc #16 Hoodie (55, red, print `ferrari_lec`); Hamilton 44 Helmet
+  Shirt (30, yellow with red and black stripes, our own design, `printCanvas`).
+- **Discount hook**: `TCNM.ferrariLounge.env.discount = () => 0.1` takes 10% off the app's prices (shown struck through),
+  for the Ferrari card another thread is adding. Not applied to the lounge's own till, dinner or reservation.
+- Tested headless: with discount 0.1 the hoodie cost 50 instead of 55, Apple Pay took it, and the order showed in the Four
+  Seasons orders; the shop tab listed 20 items; cups, hoodie and shirt pictured.
