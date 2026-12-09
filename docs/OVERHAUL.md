@@ -3363,6 +3363,34 @@ rides playable, add Surfside family rides).
   aims straight at the cup (power only); the bow interior (theatre on deck 4) still reaches a little outside the hull's
   flare near z 138 (hidden inside the white front).
 
+### Icon of the Seas: more on the top decks, the Hideaway, a candy store (9 Dec 2026)
+- **Asked** (Michael): "more on top of the ship … most things on the real ship there", then "I would also like a candy
+  store". He picked "Both of those" (busier pool decks with the missing real-ship things, and a family Hideaway).
+- **Built** (`src/gfx/iconship.js`, section "the top decks: more of the real ship"; `src/iconcruise.js`):
+  - Deck 15 tower tops: **Lime & Coconut** (two-level open bar, starboard z 12..28), the **Pesky Parrot** (tiki bar with
+    a giant parrot, port z -52..-38), four **cabanas** (port z 12.5..32.5), palms in planters, umbrellas, and a
+    340 m **jogging track** round the park (|x| 21..23.4, crossing at z 41..43.4 and z -84.6..-82.2). `TOP_KEEP` lists
+    the zones loungers and the crowd keep out of; the outer lounger column (|x| 22.5) gave way to the track.
+  - Deck 16 Thrill Island: a fenced basketball **sports court** x 12.2..23.4, z -130..-111 (gate on the inboard side);
+    no slide struts land on it.
+  - The **radar mast** behind the AquaDome (legs x ±6, z 97, two radomes, two spinning radars).
+  - **The Hideaway** (on the real ship adults only; here a pool for everyone): floors on the stern towers' tops
+    (z -157.5..-146, deck 15) and a slab between them holding an **infinity pool** over Surfside, glass far edge and a
+    water sheet. Reached by two doors in the Windjammer's back wall (x ±13.5..16.5).
+  - **Sugar Beach** (Royal Promenade, port z -25..-14) is now a real candy store inside: bin wall, pick-and-mix island,
+    gumball machines, giant lollipops, counter with jars, hanging wrapped sweets, striped floor. E opens a treat menu
+    (7 treats, paid with the phone). The promenade's other "Lime & Coconut" shop became "Promenade Juice Bar".
+  - Playable with E: smoothie / frozen lemonade / cabana rental (Apple Pay), run a lap (`jog`), swim the infinity pool
+    (`swim`), shoot 5 hoops with a timing meter (`hoops`; green is 0.6..0.8). Hooks: `cruiseFx.hoops`, `hoopsShoot()`,
+    `openCandy()`; spots `track`, `court`, `hideaway`, `limecoconut`, `peskyparrot`, `cabanas`, `mast`.
+  - Lab views (`dev/lab.html?m=icon&v=`): `aerial`, `towers`, `hideaway`, `sternq`, `court`, `mast`, `lime`, `parrot`, `candy`.
+- **Tested**: every new E prompt found headless; jog, swim and hoops start and end (3 of 5 made with the meter set);
+  walked Windjammer → Hideaway through the door and promenade → into Sugar Beach; lift test 20/20 stops; overlap check
+  shows the same single solid overlap as main (not from this work), 0 page errors; bug bot 0 bugs. Mid-detail
+  triangles 97k → 107k.
+- **Not done / known**: the Hideaway slab is in the mid detail only (from very far the gap between the towers shows).
+  Not played by hand.
+
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
 
 Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).

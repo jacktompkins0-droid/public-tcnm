@@ -602,6 +602,8 @@ export function buildIconShip(o = {}) {
     im.name = 'icon-balcony-fins';
     mid.add(im);
   }
+  // the tower tops' new places (bars, cabanas, the lift lobbies): loungers and the crowd keep out of these
+  const TOP_KEEP = [[9.5, 21, 10, 30], [-21, -9.5, 10, 33], [-21, -9.5, -54, -36], [10.5, 16.5, 2, 10], [-16.5, -10.5, 2, 10]];
   // railings: posts and glass all round the open decks
   const railRuns = [];                 // [x0, z0, x1, z1, y]
   const rail = (x0, z0, x1, z1, y) => railRuns.push([x0, z0, x1, z1, y]);
@@ -637,7 +639,8 @@ export function buildIconShip(o = {}) {
     const lounger = mergeParts([{ geo: B(0.7, 0.12, 1.9), color: 0xffffff, y: 0.38 }, { geo: B(0.7, 0.1, 0.7), color: 0xffffff, y: 0.65, z: -0.75, rx: -0.6 }, { geo: B(0.66, 0.38, 0.06), color: 0x9aa3ab, y: 0.19, z: 0.85 }, { geo: B(0.66, 0.38, 0.06), color: 0x9aa3ab, y: 0.19, z: -0.6 }]);
     const ls = [];
     for (let z = 48; z <= 92; z += 2.4) for (const x of [-20, -16.5, 15.5]) if (!(x > 13 && z < 63)) ls.push([x, z]);
-    for (let z = -80; z <= 34; z += 3) for (const x of [-22.5, -19.5, -16, 12.5, 16, 19.5, 22.5]) ls.push([x, z]);
+    // (the tower tops: the outer column gave way to the jogging track; the bars, cabanas and lift lobbies keep clear)
+    for (let z = -80; z <= 34; z += 3) for (const x of [-19.5, -16, 12.5, 16, 19.5]) if (!TOP_KEEP.some((k) => x > k[0] - 0.4 && x < k[1] + 0.4 && z > k[2] - 1 && z < k[3] + 1)) ls.push([x, z]);
     const im = new THREE.InstancedMesh(lounger, PART_MAT, ls.length);
     const mtx = new THREE.Matrix4();
     ls.forEach(([x, z], i) => { mtx.makeTranslation(x, y15, z); im.setMatrixAt(i, mtx); });
@@ -787,10 +790,10 @@ export function buildIconShip(o = {}) {
       geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       sp2.push(geo);
       slides.push({ name: d.name, curve, length: curve.getLength(), open: !!d.open });
-      // the struts holding it up, every few metres where it is high
+      // the struts holding it up, every few metres where it is high (none on the sports court)
       for (let k = 2; k < 20; k += 3) {
         const p = curve.getPointAt(k / 20);
-        if (p.y - y16 > 2.5 && Math.abs(p.x) < 23 && p.z > -145) box(midParts, p.x - 0.12, p.x + 0.12, y16, p.y - rad, p.z - 0.12, p.z + 0.12, STEEL);
+        if (p.y - y16 > 2.5 && Math.abs(p.x) < 23 && p.z > -145 && !(p.x > 10.5 && p.z > -131 && p.z < -110)) box(midParts, p.x - 0.12, p.x + 0.12, y16, p.y - rad, p.z - 0.12, p.z + 0.12, STEEL);
       }
     }
     const sm = new THREE.Mesh(mergeGeos(sp2), M.slide); sm.castShadow = true; sm.name = 'icon-slides';
@@ -817,6 +820,252 @@ export function buildIconShip(o = {}) {
     plan.wall(CE.x1, CE.x1 + 0.5, -101.5, -98.5, CE.y, CE.y + 1.2, { cam: false });
     spots.crownsedge = { x: 31, y: CE.y, z: -100, yaw: Math.PI / 2, deck: 16, name: "Crown's Edge" };
     spots.crownsedgeEnd = { x: CE.x1 - 1, y: CE.y, z: -100 };
+  }
+
+  // ---------------------------------------------------------------------------------------- the top decks: more of the real ship
+  // (9 Dec 2026, Michael: "more on top of the ship, most things on the real ship"): on the tower tops (deck 15) the
+  // Lime & Coconut bar, the Pesky Parrot, cabanas, palms, umbrellas and a jogging track round the park; on Thrill
+  // Island (deck 16) a sports court; behind the AquaDome the radar mast; aft, over Surfside, the Hideaway (on the
+  // real ship an adults' pool with a suspended infinity pool; here it is for everyone)
+  {
+    const sign = (text, bg, w, h, x, y, z, ry) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: signTexture(text, bg), toneMapped: false }));
+      m.position.set(x, y, z); m.rotation.y = ry; mid.add(m); return m;
+    };
+    const ringWalls = (x0, x1, z0, z1, y, h, th, color, top = 0xf4f1ea) => {           // a counter all round (you stand outside it)
+      for (const [a0, a1, b0, b1] of [[x0, x1, z0, z0 + th], [x0, x1, z1 - th, z1], [x0, x0 + th, z0, z1], [x1 - th, x1, z0, z1]]) {
+        box(midParts, a0, a1, y, y + h, b0, b1, color); box(midParts, a0 - 0.05, a1 + 0.05, y + h, y + h + 0.08, b0 - 0.05, b1 + 0.05, top);
+      }
+      plan.wall(x0, x1, z0, z1, y, y + h, { cam: false });
+    };
+    const post = (x, z, y0, y1, color = 0x6b4a2e, w = 0.25) => { box(midParts, x - w / 2, x + w / 2, y0, y1, z - w / 2, z + w / 2, color); plan.wall(x - w / 2, x + w / 2, z - w / 2, z + w / 2, y0, y1, { cam: false }); };
+    const prng = mulberry32(0x70D5);
+    // a palm: a leaning trunk in five pieces and a crown of drooping fronds
+    const palm = (x, y, z, h = 5.5) => {
+      const lean = (prng() - 0.5) * 0.9, dir = prng() * Math.PI * 2;
+      let tx = x, tz = z;
+      for (let i = 0; i < 5; i++) {
+        const k = (i + 1) / 5, ox = x + Math.sin(dir) * lean * k * k, oz = z + Math.cos(dir) * lean * k * k;
+        midParts.push({ geo: CYL(0.17 - 0.015 * i, 0.21 - 0.015 * i, h / 5 + 0.08, 6), color: i % 2 ? 0x8a6a45 : 0x7a5c3a, x: (tx + ox) / 2, y: y + h / 5 * (i + 0.5), z: (tz + oz) / 2 });
+        tx = ox; tz = oz;
+      }
+      for (let k = 0; k < 8; k++) {
+        const g = B(0.5, 0.04, 2.7); g.translate(0, 0, 1.35); g.rotateX(0.35 + prng() * 0.3); g.rotateY((k / 8) * Math.PI * 2 + prng() * 0.4);
+        midParts.push({ geo: g, color: k % 2 ? 0x3f8f3a : 0x2f7a2e, x: tx, y: y + h, z: tz });
+      }
+      midParts.push({ geo: new THREE.SphereGeometry(0.3, 6, 5), color: 0x6b4a2e, x: tx, y: y + h - 0.2, z: tz });
+    };
+    const planterPalm = (x, z, y = y15) => {
+      box(midParts, x - 0.8, x + 0.8, y, y + 0.6, z - 0.8, z + 0.8, 0xf4f1ea); box(midParts, x - 0.7, x + 0.7, y + 0.6, y + 0.62, z - 0.7, z + 0.7, 0x5b4630);
+      plan.wall(x - 0.8, x + 0.8, z - 0.8, z + 0.8, y, y + 0.6, { cam: false });
+      palm(x, y + 0.6, z, 4.6 + prng() * 1.6);
+    };
+    const umbrella = (x, z, c, y = y15) => {
+      midParts.push({ geo: CYL(0.06, 0.06, 2.6, 6), color: 0xdddddd, x, y: y + 1.3, z });
+      midParts.push({ geo: new THREE.ConeGeometry(1.7, 0.6, 10), color: c, x, y: y + 2.8, z });
+    };
+    const UMB = [0x0b2f6b, 0x29b6e8, 0xf28c1c, 0xffd23b, 0xe23b4e, 0xffffff];
+    const inKeep = (x, z, pad = 1) => TOP_KEEP.some((k) => x > k[0] - pad && x < k[1] + pad && z > k[2] - pad && z < k[3] + pad);
+
+    // ---- palms in planters along the park's edge, umbrellas between the loungers
+    for (const s of [-1, 1]) for (const z of [-74, -62, -50, -26, -14, 36]) if (!inKeep(s * 10.7, z)) planterPalm(s * 10.7, z);
+    { let i = 0; for (const s of [-1, 1]) for (let z = -77; z <= 34; z += 9) if (!inKeep(s * 17.8, z, 1.8)) umbrella(s * 17.8, z, UMB[i++ % UMB.length]); }
+
+    // ---- the jogging track: a red running lane all round the park, past the pools at the front and the Windjammer aft
+    {
+      const lane = (x0, x1, z0, z1) => { box(midParts, x0, x1, y15, y15 + 0.02, z0, z1, 0xb5523b); };
+      const line = (x0, x1, z0, z1) => box(midParts, x0, x1, y15 + 0.02, y15 + 0.03, z0, z1, 0xffffff);
+      for (const s of [-1, 1]) { lane(s > 0 ? 21 : -23.4, s > 0 ? 23.4 : -21, -84.6, 43.4); line(s > 0 ? 22.17 : -22.23, s > 0 ? 22.23 : -22.17, -82.2, 41); }
+      lane(-21, 21, 41, 43.4); lane(-21, 21, -84.6, -82.2);
+      line(-22.2, 22.2, 42.17, 42.23); line(-22.2, 22.2, -83.43, -83.37);
+      for (const s of [-1, 1]) for (let z = -70; z < 40; z += 25) line(s > 0 ? 21 : -23.4, s > 0 ? 23.4 : -21, z - 0.08, z + 0.08);   // marks every 25 m
+      // the start: a post with the sign
+      box(midParts, 24.4, 24.6, y15, y15 + 2.6, -60.1, -59.9, STEEL);
+      sign('Jogging track · 340 m', '#b5523b', 3.2, 0.6, 24.35, y15 + 2.2, -60, -Math.PI / 2);
+      const pts = [[22.2, -60], [22.2, 42.2], [-22.2, 42.2], [-22.2, -83.4], [22.2, -83.4], [22.2, -60]];
+      let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      spots.track = { x: 22.2, y: y15, z: -60, pts, len, deck: 15, name: 'Jogging track' };
+    }
+
+    // ---- Lime & Coconut: the big open-air bar on the starboard tower top (two levels, a green canopy, palms)
+    {
+      const cx = 15.2, cz = 20;
+      box(midParts, 10, 20.6, y15, y15 + 0.06, 11.6, 28.4, 0xe8dcc0);
+      ringWalls(cx - 3.5, cx + 3.5, cz - 3.5, cz + 3.5, y15, 1.1, 0.7, 0x6dbb3c);
+      box(midParts, cx - 0.9, cx + 0.9, y15, y15 + 2.4, cz - 0.9, cz + 0.9, 0xf4f1ea);              // the back bar in the middle
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; midParts.push({ geo: CYL(0.07, 0.07, 0.34, 6), color: [0x7cc242, 0xffd23b, 0xf28c1c, 0x2fc3df][k % 4], x: cx + Math.cos(a) * 1.0, y: y15 + 1.6 + (k % 2) * 0.45, z: cz + Math.sin(a) * 1.0 }); }
+      for (let i = 0; i < 6; i++) for (const [dx, dz] of [[-4.2, -2.5 + i], [4.2, -2.5 + i], [-2.5 + i, -4.2], [-2.5 + i, 4.2]]) midParts.push({ geo: CYL(0.24, 0.2, 0.75, 8), color: i % 2 ? 0x2fc3df : 0x7cc242, x: cx + dx, y: y15 + 0.37, z: cz + dz });   // stools
+      for (const [x, z] of [[10.5, 12.1], [19.9, 12.1], [10.5, 27.9], [19.9, 27.9]]) post(x, z, y15, y15 + 3.4, 0xf4f1ea, 0.3);
+      box(midParts, 10.1, 20.3, y15 + 3.4, y15 + 3.62, 11.7, 28.3, 0x7cc242);                           // the canopy (the upper level's floor)
+      for (let z = 12; z < 28.3; z += 1.6) box(midParts, 10.05, 20.35, y15 + 3.62, y15 + 3.66, z, z + 0.8, 0xf4f5f2);
+      box(midParts, cx - 3.2, cx + 3.2, y15 + 3.66, y15 + 4.9, cz - 3.2, cz + 3.2, 0xf4f1ea);              // the upper bar
+      box(midParts, cx - 3.4, cx + 3.4, y15 + 4.9, y15 + 5.1, cz - 3.4, cz + 3.4, 0x5fae3b);
+      midParts.push({ geo: new THREE.ConeGeometry(4.6, 1.4, 12), color: 0xc9a25a, x: cx, y: y15 + 5.8, z: cz });   // a thatched top
+      for (const [x, z] of [[10.6, 12.2], [19.8, 12.2], [10.6, 27.8], [19.8, 27.8]]) { box(midParts, x - 0.04, x + 0.04, y15 + 3.66, y15 + 4.7, z - 0.04, z + 0.04, STEEL); }
+      rail(10.3, 11.9, 20.1, 11.9, y15 + 3.62); rail(10.3, 28.1, 20.1, 28.1, y15 + 3.62); rail(10.3, 11.9, 10.3, 28.1, y15 + 3.62); rail(20.1, 11.9, 20.1, 28.1, y15 + 3.62);
+      sign('Lime & Coconut', '#5fae3b', 6, 1.1, 10.0, y15 + 2.75, cz, -Math.PI / 2);
+      sign('Lime & Coconut', '#5fae3b', 6, 1.1, cx, y15 + 2.75, 11.55, Math.PI);
+      sign('Lime & Coconut', '#5fae3b', 6, 1.1, cx, y15 + 2.75, 28.45, 0);
+      palm(20.4, y15, 11.2, 6.4); palm(20.4, y15, 28.8, 5.6);
+      spots.limecoconut = { x: cx, y: y15, z: cz, r: 6.5, deck: 15, name: 'Lime & Coconut' };
+    }
+
+    // ---- the Pesky Parrot: a tiki bar with a thatched roof and a giant parrot on top (port tower top)
+    {
+      const cx = -15.2, cz = -45;
+      box(midParts, -20.6, -9.8, y15, y15 + 0.06, -52.5, -37.5, 0xd9c49a);
+      ringWalls(cx - 3, cx + 3, cz - 3, cz + 3, y15, 1.1, 0.7, 0xe23b4e);
+      box(midParts, cx - 0.8, cx + 0.8, y15, y15 + 2.2, cz - 0.8, cz + 0.8, 0x6b4a2e);
+      for (let i = 0; i < 5; i++) for (const [dx, dz] of [[-3.7, -2 + i], [3.7, -2 + i], [-2 + i, -3.7], [-2 + i, 3.7]]) midParts.push({ geo: CYL(0.24, 0.2, 0.75, 8), color: i % 2 ? 0xffd23b : 0x1c6fb3, x: cx + dx, y: y15 + 0.37, z: cz + dz });
+      for (const [x, z] of [[-20, -51.6], [-10.4, -51.6], [-20, -38.4], [-10.4, -38.4]]) post(x, z, y15, y15 + 3.4, 0x6b4a2e, 0.35);
+      midParts.push({ geo: new THREE.ConeGeometry(8, 2.6, 10), color: 0xc9a25a, x: cx, y: y15 + 4.7, z: cz });
+      midParts.push({ geo: CYL(7.6, 7.6, 0.35, 10), color: 0xa8823f, x: cx, y: y15 + 3.45, z: cz });
+      // the parrot (red, blue and yellow), perched on the roof's peak
+      const py = y15 + 6.0, red = 0xe23b4e;
+      midParts.push({ geo: new THREE.SphereGeometry(0.9, 12, 9), color: red, x: cx, y: py + 1.2, z: cz, sy: 1.5 });
+      midParts.push({ geo: new THREE.SphereGeometry(0.62, 12, 9), color: red, x: cx, y: py + 2.75, z: cz + 0.35 });
+      midParts.push({ geo: new THREE.ConeGeometry(0.22, 0.6, 8), color: 0xffd23b, x: cx, y: py + 2.6, z: cz + 1.0, rx: Math.PI / 2 + 0.5 });
+      for (const sx of [-1, 1]) {
+        midParts.push({ geo: new THREE.SphereGeometry(0.12, 8, 6), color: 0x111111, x: cx + sx * 0.42, y: py + 2.95, z: cz + 0.7 });
+        midParts.push({ geo: B(0.25, 1.6, 0.9), color: 0x1c6fb3, x: cx + sx * 0.95, y: py + 1.3, z: cz - 0.1, rz: sx * 0.25 });
+        midParts.push({ geo: B(0.22, 0.5, 0.8), color: 0xffd23b, x: cx + sx * 1.0, y: py + 0.45, z: cz - 0.15, rz: sx * 0.25 });
+      }
+      midParts.push({ geo: B(0.5, 1.8, 0.18), color: 0x1c6fb3, x: cx, y: py - 0.2, z: cz - 0.9, rx: -0.35 });
+      midParts.push({ geo: B(0.4, 1.5, 0.16), color: 0xffd23b, x: cx, y: py - 0.1, z: cz - 1.05, rx: -0.5 });
+      sign('Pesky Parrot', '#e23b4e', 5, 1, -9.9, y15 + 2.8, cz, Math.PI / 2);
+      sign('Pesky Parrot', '#e23b4e', 5, 1, cx, y15 + 2.8, -37.2, 0);
+      palm(-20.2, y15, -36.4, 6.0);
+      spots.peskyparrot = { x: cx, y: y15, z: cz, r: 6.0, deck: 15, name: 'Pesky Parrot' };
+    }
+
+    // ---- cabanas: four white cabanas with curtains and day beds (port tower top, opening onto the deck)
+    {
+      spots.cabanas = [];
+      for (let i = 0; i < 4; i++) {
+        const z0 = 12.5 + i * 5, z1 = z0 + 4.6, c = i % 2 ? 0x29b6e8 : 0x0b2f6b;
+        box(midParts, -20.8, -20.5, y15, y15 + 2.6, z0, z1, 0xf4f5f2);
+        for (const zz of [z0, z1 - 0.15]) box(midParts, -20.8, -16, y15, y15 + 2.6, zz, zz + 0.15, 0xf4f5f2);
+        box(midParts, -21, -15.6, y15 + 2.6, y15 + 2.78, z0 - 0.1, z1 + 0.1, c);
+        box(midParts, -15.7, -15.55, y15 + 2.25, y15 + 2.6, z0, z1, c);
+        for (const [a, b] of [[z0 + 0.15, z0 + 0.9], [z1 - 0.9, z1 - 0.15]]) box(midParts, -16.2, -15.95, y15 + 0.05, y15 + 2.5, a, b, 0xe9f4fb);
+        box(midParts, -20.3, -17.3, y15, y15 + 0.45, z0 + 0.8, z1 - 0.8, 0xf4f5f2);
+        box(midParts, -20.3, -17.3, y15 + 0.45, y15 + 0.6, z0 + 0.8, z1 - 0.8, c === 0x0b2f6b ? 0x29b6e8 : 0xffd23b);
+        for (const zz of [z0 + 1.4, z1 - 1.4]) box(midParts, -20.2, -19.6, y15 + 0.6, y15 + 0.85, zz - 0.35, zz + 0.35, 0xffffff);
+        plan.wall(-20.8, -20.5, z0, z1, y15, y15 + 2.6);
+        for (const zz of [z0, z1 - 0.15]) plan.wall(-20.8, -16, zz, zz + 0.15, y15, y15 + 2.6);
+        plan.wall(-20.3, -17.3, z0 + 0.8, z1 - 0.8, y15, y15 + 0.6, { cam: false });
+        spots.cabanas.push({ x: -16.6, y: y15, z: (z0 + z1) / 2, no: i + 1 });
+      }
+      sign('Cabanas', '#0b2f6b', 3, 0.6, -15.5, y15 + 3.2, 22.5, Math.PI / 2);
+    }
+
+    // ---- the sports court on Thrill Island (starboard, between the FlowRider and Crown's Edge): basketball, fenced
+    {
+      const X0 = 12.2, X1 = 23.4, Z0 = -130, Z1 = -111, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2, yc = y16;
+      box(midParts, X0, X1, yc, yc + 0.04, Z0, Z1, 0x2a6fb5);
+      box(midParts, cx - 2.4, cx + 2.4, yc + 0.04, yc + 0.05, Z0 + 0.6, Z0 + 5.2, 0xe8742c); box(midParts, cx - 2.4, cx + 2.4, yc + 0.04, yc + 0.05, Z1 - 5.2, Z1 - 0.6, 0xe8742c);
+      const ln = (x0, x1, z0, z1) => box(midParts, x0, x1, yc + 0.05, yc + 0.06, z0, z1, 0xffffff);
+      ln(X0 + 0.5, X1 - 0.5, Z0 + 0.5, Z0 + 0.6); ln(X0 + 0.5, X1 - 0.5, Z1 - 0.6, Z1 - 0.5); ln(X0 + 0.5, X0 + 0.6, Z0 + 0.5, Z1 - 0.5); ln(X1 - 0.6, X1 - 0.5, Z0 + 0.5, Z1 - 0.5); ln(X0 + 0.5, X1 - 0.5, cz - 0.05, cz + 0.05);
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; midParts.push({ geo: B(0.1, 0.01, 0.75), color: 0xffffff, x: cx + Math.cos(a) * 1.8, y: yc + 0.055, z: cz + Math.sin(a) * 1.8, ry: -a }); }
+      for (const [pz, dir] of [[Z0 + 0.3, 1], [Z1 - 0.3, -1]]) {               // the hoops
+        box(midParts, cx - 0.12, cx + 0.12, yc, yc + 3.55, pz - 0.12, pz + 0.12, 0x333a44);
+        box(midParts, cx - 0.06, cx + 0.06, yc + 3.4, yc + 3.5, pz, pz + dir * 0.55, 0x333a44);
+        box(midParts, cx - 0.9, cx + 0.9, yc + 2.85, yc + 3.9, pz + dir * 0.55, pz + dir * 0.6, 0xffffff);
+        box(midParts, cx - 0.3, cx + 0.3, yc + 3.05, yc + 3.45, pz + dir * 0.61, pz + dir * 0.62, 0xe23b4e);
+        midParts.push({ geo: new THREE.TorusGeometry(0.23, 0.025, 6, 16), color: 0xf28c1c, x: cx, y: yc + 3.05, z: pz + dir * 0.85, rx: Math.PI / 2 });
+        plan.wall(cx - 0.15, cx + 0.15, pz - 0.15, pz + 0.15, yc, yc + 3.5, { cam: false });
+      }
+      // the fence: posts, rails and a net, a gate on the inboard side
+      const fence = (x0, z0, x1, z1) => {
+        const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 2.2)), ang = Math.atan2(x1 - x0, z1 - z0);
+        for (let i = 0; i <= n; i++) midParts.push({ geo: B(0.08, 3.5, 0.08), color: 0x2e4a3a, x: x0 + (x1 - x0) * i / n, y: yc + 1.75, z: z0 + (z1 - z0) * i / n });
+        for (const h of [0.05, 1.2, 2.35, 3.5]) midParts.push({ geo: B(0.05, 0.05, len), color: 0x2e4a3a, x: (x0 + x1) / 2, y: yc + h, z: (z0 + z1) / 2, ry: ang });
+        for (let k = 0; k < 7; k++) midParts.push({ geo: B(0.015, 0.015, len), color: 0x4c6b58, x: (x0 + x1) / 2, y: yc + 0.4 + k * 0.45, z: (z0 + z1) / 2, ry: ang });
+        plan.wall(Math.min(x0, x1) - 0.1, Math.max(x0, x1) + 0.1, Math.min(z0, z1) - 0.1, Math.max(z0, z1) + 0.1, yc, yc + 3.5, { cam: false });
+      };
+      fence(X0, Z0, X1, Z0); fence(X0, Z1, X1, Z1); fence(X1, Z0, X1, Z1);
+      fence(X0, Z0, X0, cz - 2); fence(X0, cz + 2, X0, Z1);
+      sign('Sports court', '#2a6fb5', 3.2, 0.6, X0 - 0.06, yc + 3.0, cz, -Math.PI / 2);
+      spots.court = { x: cx, y: yc, z: cz, hoopX: cx, hoopY: yc + 3.05, hoopZ: Z0 + 0.3 + 0.85, line: Z0 + 5.2, gate: { x: X0 - 1.2, z: cz }, deck: 16, name: 'Sports court' };
+    }
+
+    // ---- the radar mast behind the AquaDome: two white legs, a crossbeam, spinning radars and two radomes
+    {
+      const zc = 97, top = y15 + 18;
+      for (const s of [-1, 1]) {
+        box(midParts, s * 6 - 0.45, s * 6 + 0.45, y15, top, zc - 0.45, zc + 0.45, WHITE);
+        plan.wall(s * 6 - 0.45, s * 6 + 0.45, zc - 0.45, zc + 0.45, y15, top);
+        midParts.push({ geo: CYL(0.5, 0.6, 0.9, 12), color: WHITE, x: s * 6, y: top + 0.45, z: zc });
+        midParts.push({ geo: new THREE.SphereGeometry(1.25, 14, 10), color: 0xf6f7f4, x: s * 6, y: top + 1.9, z: zc });
+      }
+      box(midParts, -6.5, 6.5, top - 1.1, top, zc - 0.6, zc + 0.6, WHITE);
+      midParts.push({ geo: CYL(0.22, 0.3, 6.5, 8), color: WHITE, x: 0, y: top + 3.25, z: zc });
+      midParts.push({ geo: B(2.4, 0.12, 0.12), color: WHITE, x: 0, y: top + 4.8, z: zc });
+      for (const x of [-1.1, 1.1, 0]) midParts.push({ geo: new THREE.SphereGeometry(0.14, 8, 6), color: 0xffd23b, x, y: x === 0 ? top + 6.55 : top + 4.95, z: zc });
+      const radars = [];
+      for (const x of [-2.8, 2.8]) {
+        midParts.push({ geo: CYL(0.3, 0.35, 0.6, 10), color: WHITE, x, y: top + 0.3, z: zc });
+        const r = new THREE.Mesh(mergeParts([{ geo: B(4.6, 0.28, 0.4), color: 0xf4f5f2 }, { geo: B(4.6, 0.06, 0.42), color: 0x333a44, y: -0.1 }]), PART_MAT);
+        r.position.set(x, top + 0.75, zc); r.name = 'icon-radar'; mid.add(r); radars.push(r);
+      }
+      anim.push((dt) => { radars[0].rotation.y += dt * 2.2; radars[1].rotation.y -= dt * 1.7; });
+      spots.mast = { x: 0, y: top, z: zc };
+    }
+
+    // ---- the Hideaway: a sun deck on the stern towers' tops and a pool that hangs out over Surfside between them,
+    // its far edge glass (the infinity edge), reached through doors at the back of the Windjammer
+    {
+      const H = { z0: -157.5, z1: -146, step: -154 };
+      plan.floor(-23.5, 23.5, H.step, H.z1, y15, { tag: 'hideaway' });
+      plan.floor(-21.5, 21.5, H.z0, H.step, y15, { tag: 'hideaway' });
+      // the slab between the towers, under the pool (its white underside seen from Surfside)
+      box(midParts, -11, 11, y15 - 1.5, y15 - 0.02, H.z0, H.z1, WHITE);
+      box(midParts, -11, 11, y15 - 0.04, y15, H.z0, H.z1, TEAK);
+      box(midParts, -11, 11, y15 - 1.6, y15 - 1.5, H.z0 + 0.3, H.z1, 0x0b2f6b);
+      // edges: rails and walls
+      for (const s of [-1, 1]) {
+        plan.wall(s > 0 ? 23.5 : -23.9, s > 0 ? 23.9 : -23.5, H.step, H.z1, y15, y15 + 1.15, { cam: false });
+        plan.wall(s > 0 ? 21.5 : -23.9, s > 0 ? 23.9 : -21.5, H.step - 0.4, H.step, y15, y15 + 1.15, { cam: false });
+        plan.wall(s > 0 ? 21.5 : -21.9, s > 0 ? 21.9 : -21.5, H.z0 - 0.4, H.step, y15, y15 + 1.15, { cam: false });
+        rail(s * 23.5, H.z1, s * 23.5, H.step, y15); rail(s * 23.5, H.step, s * 21.5, H.step, y15); rail(s * 21.5, H.step, s * 21.5, H.z0, y15);
+      }
+      plan.wall(-21.9, 21.9, H.z0 - 0.4, H.z0, y15, y15 + 1.15, { cam: false });
+      rail(-21.5, H.z0, -8, H.z0, y15); rail(8, H.z0, 21.5, H.z0, y15);
+      // the Windjammer's back wall, with two doors out to the Hideaway
+      plan.wall(-24, -16.5, -146.3, -146, y15, y16 - 0.1); plan.wall(-13.5, 13.5, -146.3, -146, y15, y16 - 0.1); plan.wall(16.5, 24, -146.3, -146, y15, y16 - 0.1);
+      for (const s of [-1, 1]) {
+        box(midParts, s * 15 - 1.5, s * 15 + 1.5, y15, y15 + 2.5, -146.08, -146.02, 0x2b5d7a);
+        box(midParts, s * 15 - 1.6, s * 15 + 1.6, y15 + 2.5, y15 + 2.65, -146.1, -146.02, WHITE);
+        box(midParts, s * 15 - 0.03, s * 15 + 0.03, y15, y15 + 2.5, -146.1, -146.06, WHITE);
+      }
+      sign('The Hideaway · pool for everyone', '#0b8fb3', 7, 0.9, 0, y15 + 2.0, -146.1, Math.PI);
+      // the infinity pool: hangs between the towers; the water runs right up to the glass at its far end
+      const px0 = -7.5, px1 = 7.5, pz0 = H.z0 + 0.3, pz1 = -149.5;
+      box(midParts, px0 - 0.6, px1 + 0.6, y15, y15 + 0.12, pz0, pz1 + 0.6, 0x1d7fa0);
+      for (const [a0, a1, b0, b1] of [[px0 - 0.6, px1 + 0.6, pz1, pz1 + 0.6], [px0 - 0.6, px0, pz0, pz1], [px1, px1 + 0.6, pz0, pz1]]) box(midParts, a0, a1, y15, y15 + 0.35, b0, b1, 0xe9e5dc);
+      const w = new THREE.Mesh(B(px1 - px0, 0.06, pz1 - pz0), M.pool); w.position.set(0, y15 + 0.3, (pz0 + pz1) / 2); w.name = 'hideaway-infinity-pool'; mid.add(w);
+      const sheet = new THREE.Mesh(B(px1 - px0, 1.5, 0.05), M.pool); sheet.position.set(0, y15 - 0.45, H.z0 - 0.05); sheet.name = 'hideaway-infinity-edge'; mid.add(sheet);
+      anim.push((dt, t) => { sheet.material.opacity = 0.75 + 0.1 * Math.sin(t * 6); });
+      box(midParts, px0 - 0.6, px1 + 0.6, y15 + 0.3, y15 + 1.25, H.z0 - 0.02, H.z0 + 0.04, 0xbfe3f2);
+      plan.wall(px0, px1, pz0, pz1, y15 - 2, y15 + 0.3, { tag: 'pool', cam: false });
+      // hot tubs, loungers, palms, umbrellas on the tower tops
+      for (const s of [-1, 1]) {
+        const hx = s * 16.5, hz = -151;
+        const hot = new THREE.Mesh(CYL(1.9, 1.9, 0.3, 24), M.pool); hot.position.set(hx, y15 + 0.6, hz); mid.add(hot);
+        midParts.push({ geo: CYL(2.3, 2.3, 0.5, 24), color: 0xe9e5dc, x: hx, y: y15 + 0.25, z: hz });
+        plan.wall(hx - 2.3, hx + 2.3, hz - 2.3, hz + 2.3, y15 - 1, y15 + 0.5, { cam: false });
+        for (const x of [10.5, 12.5, 20.5]) {
+          const lx = s * x, lz = x > 20 ? -150.5 : -155.2;
+          box(midParts, lx - 0.35, lx + 0.35, y15 + 0.3, y15 + 0.44, lz - 0.95, lz + 0.95, 0xffffff);
+          midParts.push({ geo: B(0.7, 0.1, 0.7), color: 0xffffff, x: lx, y: y15 + 0.65, z: lz + 0.75, rx: 0.6 });
+          box(midParts, lx - 0.33, lx + 0.33, y15, y15 + 0.3, lz - 0.85, lz + 0.85, 0x9aa3ab);
+          plan.wall(lx - 0.35, lx + 0.35, lz - 0.95, lz + 0.95, y15, y15 + 0.7, { cam: false });
+        }
+        planterPalm(s * 22.4, -147.2);
+        umbrella(s * 11.5, -153, s > 0 ? 0x0b8fb3 : 0xffd23b);
+      }
+      spots.hideaway = { x: 0, y: y15, z: -148, yaw: Math.PI, deck: 15, name: 'The Hideaway', pool: { x0: px0, x1: px1, z: (pz0 + pz1) / 2 } };
+    }
   }
 
   // ---------------------------------------------------------------------------------------- Surfside (deck 7 aft)
@@ -975,7 +1224,7 @@ export function buildIconShip(o = {}) {
   const SHOP_NAMES = [
     ['Royal Caribbean Store', 0x0b2f6b], ['Sorrento\'s Pizza', 0xc0392b], ['Pearl Café', 0x2c6e63], ['Sugar Beach', 0xff6fa8],
     ['Icon Photo Gallery', 0x333a44], ['Guest Services', 0x1c6fb3], ['Watch & Jewel Shop', 0x8a6d1f], ['Toys & Treats', 0xf28c1c],
-    ['Sweets Parlour', 0xa0428a], ['Lime & Coconut Juice Bar', 0x5fae3b],
+    ['Sweets Parlour', 0xa0428a], ['Promenade Juice Bar', 0x5fae3b],
   ];
   {
     let i = 0;
@@ -1150,17 +1399,65 @@ export function buildIconShip(o = {}) {
     box(p, PR.x0, PR.x1, y5 - 0.08, y5, PR.z0, PR.z1, 0xe8e3d8);
     for (let z = PR.z0 + 3; z < PR.z1; z += 6) box(p, -0.3, 0.3, y5, y5 + 0.01, z - 1.5, z + 1.5, 0xc9a24a);
     box(ceil, PR.x0, PR.x1, PR.ceil - 0.1, PR.ceil, PR.z0, PR.z1, 0xf8f6f0);
+    // Sugar Beach: the candy store (on the real ship too). A wall of candy bins, a pick-and-mix island, gumball machines,
+    // giant lollipops at the door, a counter with jars, and a candy-striped floor and ceiling
+    function candyStore(s) {
+      const sd = s.side, X = (a) => sd * a, xs = (a, b) => [Math.min(X(a), X(b)), Math.max(X(a), X(b))];
+      const bx = (a, b, y0, y1, z0, z1, c, o) => { const [x0, x1] = xs(a, b); box(p, x0, x1, y0, y1, z0, z1, c, o); };
+      const solid = (a, b, z0, z1, h) => { const [x0, x1] = xs(a, b); pw(x0, x1, z0, z1, y5, y5 + h, { cam: false }); };
+      const CANDY = [0xff6fa8, 0xe23b4e, 0xffd23b, 0x7cc242, 0x2fc3df, 0x7b4bd6, 0xf28c1c, 0xffffff, 0x8b4a2b];
+      for (let k = 0; k < 11; k++) bx(10.4, 22, y5 + 0.001, y5 + 0.004, s.z0 + k, s.z0 + k + 0.5, k % 2 ? 0xffffff : 0xffc2dc);      // stripes
+      bx(10.4, 22, y5 + HT - 0.02, y5 + HT, s.z0, s.z1, 0xffc2dc);
+      // the bin wall at the back: 4 rows of clear bins full of colour
+      bx(21.4, 22, y5, y5 + 2.5, s.z0 + 0.4, s.z1 - 0.4, 0xffffff);
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 14; k++) bx(21.0, 21.4, y5 + 0.35 + r * 0.55, y5 + 0.75 + r * 0.55, s.z0 + 0.7 + k * 0.7, s.z0 + 1.25 + k * 0.7, CANDY[(r * 5 + k) % CANDY.length]);
+      solid(21.0, 22, s.z0 + 0.4, s.z1 - 0.4, 2.5);
+      // pick-and-mix island with scoops
+      bx(15.6, 18.4, y5, y5 + 0.9, s.z0 + 3.2, s.z1 - 3.2, 0xffffff);
+      for (let k = 0; k < 8; k++) bx(15.8 + (k % 2) * 1.4, 17 + (k % 2) * 1.4, y5 + 0.9, y5 + 1.05, s.z0 + 3.4 + Math.floor(k / 2) * 1.1, s.z0 + 4.3 + Math.floor(k / 2) * 1.1, CANDY[k]);
+      solid(15.6, 18.4, s.z0 + 3.2, s.z1 - 3.2, 0.9);
+      // gumball machines along the side wall
+      for (let k = 0; k < 3; k++) {
+        const x = X(13 + k * 2.2), z = s.z1 - 0.9;
+        p.push({ geo: CYL(0.25, 0.32, 1.0, 10), color: 0xe23b4e, x, y: y5 + 0.5, z }, { geo: new THREE.SphereGeometry(0.42, 12, 9), color: CANDY[(k * 3 + 1) % CANDY.length], x, y: y5 + 1.35, z }, { geo: CYL(0.12, 0.12, 0.12, 8), color: 0xe23b4e, x, y: y5 + 1.82, z });
+        pw(x - 0.4, x + 0.4, z - 0.4, z + 0.4, y5, y5 + 1.8, { cam: false });
+      }
+      // the counter with sweet jars and a till
+      bx(17.5, 21, y5, y5 + 1.0, s.z0 + 0.4, s.z0 + 1.2, 0xff6fa8);
+      bx(17.4, 21.1, y5 + 1.0, y5 + 1.06, s.z0 + 0.35, s.z0 + 1.25, 0xffffff);
+      for (let k = 0; k < 4; k++) p.push({ geo: CYL(0.16, 0.16, 0.36, 10), color: CANDY[k + 2], x: X(17.9 + k * 0.6), y: y5 + 1.24, z: s.z0 + 0.8 });
+      bx(20.2, 20.7, y5 + 1.06, y5 + 1.36, s.z0 + 0.55, s.z0 + 1.0, 0x333a44);
+      solid(17.5, 21, s.z0 + 0.4, s.z0 + 1.2, 1.0);
+      // giant swirl lollipops either side of the door, and candy canes
+      for (const dz of [-2.4, 2.4]) {
+        const x = X(11.2), z = (s.z0 + s.z1) / 2 + dz;
+        p.push({ geo: CYL(0.06, 0.06, 1.9, 6), color: 0xffffff, x, y: y5 + 0.95, z });
+        for (let r = 0; r < 4; r++) p.push({ geo: CYL(0.75 - r * 0.18, 0.75 - r * 0.18, 0.1 + r * 0.005, 18), color: [0xff6fa8, 0xffffff, 0x2fc3df, 0xffd23b][r], x, y: y5 + 2.5, z, rz: Math.PI / 2 });
+        pw(x - 0.2, x + 0.2, z - 0.2, z + 0.2, y5, y5 + 1.9, { cam: false });
+      }
+      for (const z of [s.z0 + 1.8, s.z1 - 2.4]) for (let k = 0; k < 6; k++) p.push({ geo: B(0.16, 0.25, 0.16), color: k % 2 ? 0xe23b4e : 0xffffff, x: X(21.2), y: y5 + 2.65 + k * 0.03, z: z + k * 0.001 });
+      // a big candy sculpture hanging from the ceiling: wrapped sweets
+      for (let k = 0; k < 6; k++) {
+        const x = X(13.5 + (k % 3) * 2.5), z = s.z0 + 3 + Math.floor(k / 3) * 5, c = CANDY[k % CANDY.length];
+        p.push({ geo: new THREE.SphereGeometry(0.28, 10, 8), color: c, x, y: y5 + 2.2, z, sx: 1.6 });
+        for (const e of [-1, 1]) p.push({ geo: new THREE.ConeGeometry(0.2, 0.3, 8), color: c, x: x + e * 0.55, y: y5 + 2.2, z, rz: e * Math.PI / 2 });
+        p.push({ geo: B(0.02, HT - 2.4, 0.02), color: 0xffffff, x, y: y5 + 2.35 + (HT - 2.4) / 2, z });
+      }
+    }
     for (const s of shops) {
       const fx = s.side > 0 ? 10.25 : -10.25;
       box(p, Math.min(fx, fx + s.side * 0.3), Math.max(fx, fx + s.side * 0.3), y5, y5 + HT + 0.4, s.z0, s.z1, s.color);
       box(p, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 - 0.06, y5, s.z0, s.z1, 0xd8d2c4);
       box(ceil, s.side > 0 ? 10.4 : -22, s.side > 0 ? 22 : -10.4, y5 + HT, y5 + HT + 0.1, s.z0, s.z1, 0xf4f1ea);
+      if (s.name === 'Sugar Beach') candyStore(s);
+      else {
       // counter and shelves inside
       const cx = s.side > 0 ? 19 : -19;
       box(p, cx - 0.5, cx + 0.5, y5, y5 + 1.0, s.z0 + 2, s.z1 - 2, 0x6b4a2e);
       pw(cx - 0.5, cx + 0.5, s.z0 + 2, s.z1 - 2, y5, y5 + 1.0);
       box(p, s.side > 0 ? 21.6 : -22, s.side > 0 ? 22 : -21.6, y5, y5 + 2.2, s.z0 + 0.5, s.z1 - 0.5, 0xb89a6a);
       for (let k = 0; k < 10; k++) box(p, s.side > 0 ? 21.3 : -21.6, s.side > 0 ? 21.6 : -21.3, y5 + 0.4 + (k % 3) * 0.65, y5 + 0.65 + (k % 3) * 0.65, s.z0 + 1 + k * 0.9, s.z0 + 1.6 + k * 0.9, [0xe23b4e, 0x2fc3df, 0xffd23b, 0x7b4bd6][k % 4]);
+      }
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.1), new THREE.MeshBasicMaterial({ map: signTexture(s.name, '#' + s.color.toString(16).padStart(6, '0')), toneMapped: false }));
       sg.position.set(s.side > 0 ? 10.0 : -10.0, y5 + HT + 0.9, (s.z0 + s.z1) / 2); sg.rotation.y = s.side > 0 ? -Math.PI / 2 : Math.PI / 2;
       near.add(sg);
@@ -1303,7 +1600,15 @@ export function buildIconShip(o = {}) {
       };
       for (let i = 0; i < 50; i++) add(-8 + rng() * 16, y5, PR.z0 + 2 + rng() * (PR.z1 - PR.z0 - 14), rng() * 6.28);
       for (let i = 0; i < 28; i++) add((rng() < 0.5 ? -1 : 1) * (0.6 + rng() * 2), PK.y, PK.z0 + 2 + rng() * (PK.z1 - PK.z0 - 4), rng() * 6.28);
-      for (let i = 0; i < 40; i++) { const a = rng(); add(a < 0.5 ? -22 + rng() * 9 : 13 + rng() * 9, y15, a < 0.7 ? 44 + rng() * 52 : -80 + rng() * 110, rng() * 6.28); }
+      for (let i = 0; i < 40; i++) { const a = rng(), x = a < 0.5 ? -22 + rng() * 9 : 13 + rng() * 9, z = a < 0.7 ? 44 + rng() * 52 : -80 + rng() * 110, r = rng() * 6.28; if (!TOP_KEEP.some((k) => x > k[0] - 0.5 && x < k[1] + 0.5 && z > k[2] - 0.5 && z < k[3] + 0.5)) add(x, y15, z, r); }
+      // the new top-deck places: at the bars, in the cabanas, on the track, at the Hideaway and on the court
+      const ring = (cx, cz, r, n) => { for (let i = 0; i < n; i++) { const a = rng() * 6.28; add(cx + Math.cos(a) * r, y15, cz + Math.sin(a) * r, -a - Math.PI / 2); } };
+      ring(15.2, 20, 4.6, 9); ring(-15.2, -45, 4.1, 7);
+      for (const c of spots.cabanas) if (rng() < 0.75) add(-18.8, y15 + 0.4, c.z + (rng() - 0.5), Math.PI / 2, 'sit');
+      for (let i = 0; i < 10; i++) { const k = rng(), side = rng() < 0.5 ? -1 : 1; if (k < 0.7) add(side * (21.6 + rng() * 1.2), y15, -80 + rng() * 120, side > 0 ? 0 : Math.PI); else add(-18 + rng() * 36, y15, side > 0 ? 42.2 : -83.4, side > 0 ? -Math.PI / 2 : Math.PI / 2); }
+      for (let i = 0; i < 12; i++) { const x = -21 + rng() * 42, z = -148 + rng() * 1.5; if (Math.abs(Math.abs(x) - 15) > 2) add(x, y15, z, rng() * 6.28); }
+      for (const s2 of [-1, 1]) for (const x of [10.5, 20.5]) if (rng() < 0.8) add(s2 * x, y15 + 0.45, x > 20 ? -150.5 : -155.2, Math.PI, 'sit');
+      for (let i = 0; i < 4; i++) add(spots.court.x - 3 + rng() * 6, y16, spots.court.z - 6 + rng() * 12, rng() * 6.28);
       for (let i = 0; i < 16; i++) { const x = -20 + rng() * 40, z = -158 + rng() * 10, r = rng() * 6.28; if (Math.hypot(x - CAROUSEL.x, z - CAROUSEL.z) > CAROUSEL.r + 2) add(x, DY(7), z, r); }
       for (let i = 0; i < 16; i++) add(-20 + rng() * 14, y16, -126 + rng() * 22, rng() * 6.28);
       for (let i = 0; i < 26; i++) add(-15 + rng() * 30, y15 + 0.5, 112 + rng() * 6, 0, 'sit');

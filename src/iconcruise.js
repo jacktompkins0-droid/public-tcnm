@@ -448,6 +448,82 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     ride = { kind: 'carousel', i: best, t: 0, T: (Math.PI * 2 * 3) / K.spin / 1 };
     toast('🎠 Surfside Carousel: hold on to your horse!', 2500);
   }
+  // the jogging track: one lap round the park (about a minute)
+  function startJog() { const tr = S.spots.track; ride = { kind: 'jog', t: 0, T: tr.len / 5.8 }; toast('🏃 Jogging track: one lap. Go!', 2200); }
+  function jogAt(tr, s) {
+    for (let i = 1; i < tr.pts.length; i++) {
+      const [x0, z0] = tr.pts[i - 1], [x1, z1] = tr.pts[i], L = Math.hypot(x1 - x0, z1 - z0);
+      if (s <= L || i === tr.pts.length - 1) { const k = Math.min(1, s / L); return { x: x0 + (x1 - x0) * k, z: z0 + (z1 - z0) * k, yaw: Math.atan2(x1 - x0, z1 - z0) }; }
+      s -= L;
+    }
+    return { x: tr.pts[0][0], z: tr.pts[0][1], yaw: 0 };
+  }
+  // the Hideaway: swim two lengths of the infinity pool
+  function startSwim() { ride = { kind: 'swim', t: 0, T: 16 }; toast('🏊 The Hideaway: what a view off the back of the ship!', 3000); }
+  // the sports court: shoot five baskets; a meter swings, press E (or Space, or tap) when it is in the green
+  let hoops = null, hball = null;
+  function hoopsKey(e) { if (!hoops) return; if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); hoopsShoot(); } else if (e.code === 'Escape') { endHoops(true); } }
+  function startHoops() {
+    if (!hball) { hball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshLambertMaterial({ color: 0xe8742c })); hball.name = 'basketball'; ship.add(hball); }
+    hoops = { shot: 0, made: 0, power: 0, dir: 1, fly: null };
+    hball.visible = true;
+    if (typeof window !== 'undefined') window.addEventListener('keydown', hoopsKey, true);
+    ride = { kind: 'hoops', t: 0, T: Infinity };
+    toast('🏀 Sports court: 5 shots. Press E when the meter is in the green!', 3500);
+  }
+  function hoopsShoot() {
+    if (!hoops || hoops.fly) return;
+    const p = hoops.power, made = p >= 0.6 && p <= 0.8;
+    hoops.shot++;
+    hoops.fly = { t: 0, T: 1.1, made, over: (p - 0.7) * 3.2 };
+  }
+  function hoopsTick(dt) {
+    const h = hoops, c = S.spots.court, sx = c.hoopX, sz = c.line, sy = c.y + 1.9;
+    if (h.fly) {
+      const f = h.fly; f.t += dt;
+      const k = Math.min(1, f.t / f.T), tz = c.hoopZ - (f.made ? 0 : f.over), ty = c.hoopY + (f.made ? 0 : 0.15);
+      if (k < 1) hball.position.set(sx, sy + (ty - sy) * k + 3.2 * Math.sin(k * Math.PI) * (1 - 0.2 * k), sz + (tz - sz) * k);
+      else { const d = f.t - f.T; hball.position.set(sx + (f.made ? 0 : f.over * 0.4 * d), Math.max(c.y + 0.12, ty - 4 * d * d - (f.made ? 0 : 1.5 * d)), tz + (f.made ? 0 : 1.2 * d)); }
+      if (f.t >= f.T + 0.9) {
+        if (f.made) h.made++;
+        toast(f.made ? '🏀 SWISH! Nothing but net!' : f.over > 0 ? '🏀 Too long, off the back of the rim' : '🏀 Too short, off the front of the rim', 1500);
+        h.fly = null;
+        if (h.shot >= 5) { toast(`🏆 You made ${h.made} of 5${h.made === 5 ? ' — perfect! 🎉' : h.made >= 3 ? ' — great shooting!' : ''}`, 5000); endHoops(false); return; }
+      }
+    } else {
+      h.power += h.dir * dt * 1.1;
+      if (h.power > 1) { h.power = 1; h.dir = -1; } if (h.power < 0) { h.power = 0; h.dir = 1; }
+      hball.position.set(sx, sy, sz - 0.5);
+    }
+    toWorld(sx, c.y + 0.05, sz + 0.6); player.group.position.copy(_w);
+    if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + Math.PI;
+    const bar = Math.round(h.power * 20);
+    golfUi(`🏀 Shot ${Math.min(5, h.shot + 1)} of 5 · made ${h.made}<br><span style="font-family:monospace;letter-spacing:1px">${Array.from({ length: 20 }, (_, i) => `<span style="color:${i >= 12 && i < 16 ? '#3fd16b' : '#9fb3cc'}">${i < bar ? '█' : '░'}</span>`).join('')}</span><br><span style="color:#9fb3cc;font-size:12px">E / Space / tap to shoot when it reaches the green · Esc to stop</span>`);
+  }
+  function endHoops(quit) {
+    if (quit && hoops) toast('🏀 Maybe next time!', 2000);
+    hoops = null; ride = null;
+    if (hball) hball.visible = false;
+    if (golfEl) { golfEl.remove(); golfEl = null; }
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', hoopsKey, true);
+    const g = S.spots.court.gate; toWorld(g.x, S.spots.court.y + 0.05, g.z); player.group.position.copy(_w);
+    player._carRef = null;
+  }
+  // Sugar Beach: the candy store's menu
+  const CANDY = [['🍭 Giant swirl lollipop', 5], ['🐻 Gummy bears', 4], ['🍫 Chocolate bar', 4], ['☁️ Cotton candy', 5], ['💎 Rock candy', 3], ['🍬 Pick-and-mix bag', 8], ['🍡 Saltwater taffy', 3]];
+  let candyEl = null;
+  function closeCandy() { if (candyEl) { candyEl.remove(); candyEl = null; } }
+  function openCandy() {
+    closeCandy();
+    if (typeof document === 'undefined') return;
+    candyEl = document.createElement('div');
+    candyEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10002;background:#3a1030;border:3px solid #ff6fa8;border-radius:16px;padding:14px 16px;color:#fff;font:600 15px sans-serif;min-width:320px;box-shadow:0 10px 40px #000a;';
+    candyEl.innerHTML = '<div style="margin-bottom:8px;color:#ff9cc6;">🍭 Sugar Beach · pick a treat</div>' + CANDY.map(([n, pr], i) => `<button type="button" data-i="${i}" style="display:block;width:100%;margin:5px 0;padding:10px;border-radius:10px;border:none;text-align:left;font:600 14px sans-serif;cursor:pointer;background:#6b2257;color:#fff;">${n} · ${pr} 🪙</button>`).join('') + '<div style="margin-top:6px;color:#e7b6cf;font-size:12px;">Esc to leave</div>';
+    candyEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [n, pr] = CANDY[+b.dataset.i]; closeCandy(); shopAt(n.replace(/^\S+\s/, ''), pr); });
+    const esc = (e) => { if (e.code === 'Escape') { closeCandy(); window.removeEventListener('keydown', esc, true); } };
+    window.addEventListener('keydown', esc, true);
+    document.body.appendChild(candyEl);
+  }
   // mini golf: a power meter swings; press E (or Space, or tap) to putt. Four holes; strokes kept for the round
   let golf = null, golfEl = null, ball = null;
   function golfUi(text) {
@@ -455,7 +531,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     if (!golfEl) {
       golfEl = document.createElement('div');
       golfEl.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:10002;background:#10203acc;border:2px solid #3f9b3a;border-radius:14px;padding:10px 16px;color:#fff;font:600 15px sans-serif;min-width:300px;text-align:center;';
-      golfEl.addEventListener('pointerdown', (e) => { e.preventDefault(); golfHit(); });
+      golfEl.addEventListener('pointerdown', (e) => { e.preventDefault(); if (hoops) hoopsShoot(); else golfHit(); });
       document.body.appendChild(golfEl);
     }
     golfEl.innerHTML = text;
@@ -528,6 +604,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     const f = Math.min(1, ride.t / ride.T);
     const pos = player.group.position;
     if (ride.kind === 'golf') { golfTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
+    if (ride.kind === 'hoops') { hoopsTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
     if (ride.kind === 'slide') {
       const p = ride.sl.curve.getPointAt(Math.min(1, f * f * 0.4 + f * 0.6));
       toWorld(p.x, p.y + 0.4, p.z); pos.copy(_w);
@@ -542,6 +619,15 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
       if (ride.t >= up && !ride.rang) { ride.rang = true; toast('🔔 DING! You reached the top of Adrenaline Peak!', 3000); }
       toWorld(c.x + Math.sin(ride.t * 1.7) * 0.8, yy, c.wallZ + 0.45); pos.copy(_w);
       if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + Math.PI;
+    } else if (ride.kind === 'jog') {
+      const tr = S.spots.track, q = jogAt(tr, f * tr.len);
+      toWorld(q.x, tr.y + 0.05 + Math.abs(Math.sin(ride.t * 9)) * 0.08, q.z); pos.copy(_w);
+      if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + q.yaw;
+    } else if (ride.kind === 'swim') {
+      const h = S.spots.hideaway, pl = h.pool, a = ride.t * (Math.PI * 2 / 8);
+      const x = (pl.x0 + 1) + ((pl.x1 - 1) - (pl.x0 + 1)) * (0.5 - 0.5 * Math.cos(a));
+      toWorld(x, h.y - 0.75, pl.z + Math.sin(ride.t * 2) * 0.15); pos.copy(_w);
+      if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + (Math.sin(a) >= 0 ? Math.PI / 2 : -Math.PI / 2);
     } else if (ride.kind === 'carousel') {
       const h = CAROUSEL.horseAt(ride.i);
       toWorld(h.x, h.y - 0.25, h.z); pos.copy(_w);
@@ -552,7 +638,10 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     }
     if (player.vel) player.vel.set(0, 0, 0);
     if (f >= 1) {
-      const sp = ride.kind === 'slide' ? { x: -15, y: DY(16), z: -94 } : ride.kind === 'surf' ? { x: ride.fr.x, y: ride.fr.y, z: -130.5 } : ride.kind === 'climb' ? S.spots.climb : ride.kind === 'carousel' ? S.spots.carousel : S.spots.crownsedge;
+      const sp = ride.kind === 'slide' ? { x: -15, y: DY(16), z: -94 } : ride.kind === 'surf' ? { x: ride.fr.x, y: ride.fr.y, z: -130.5 } : ride.kind === 'climb' ? S.spots.climb : ride.kind === 'carousel' ? S.spots.carousel
+        : ride.kind === 'jog' ? S.spots.track : ride.kind === 'swim' ? { x: 0, y: S.spots.hideaway.y, z: -148 } : S.spots.crownsedge;
+      if (ride.kind === 'jog') toast(`🏃 One lap: ${Math.round(S.spots.track.len)} m in ${Math.round(ride.T)} s. Great run!`, 3000);
+      if (ride.kind === 'swim') toast('🏊 Lovely swim!', 2000);
       if (ride.kind === 'surf') { if (board) board.visible = false; toast('🏄 Nice surfing!', 2000); }
       if (ride.kind === 'carousel') toast('🎠 What a ride!', 2000);
       toWorld(sp.x, sp.y + 0.05, sp.z); pos.copy(_w);
@@ -562,7 +651,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
   }
 
   // ---- the lifts: a little menu of decks
-  const DECK_NAMES = { 4: 'Deck 4 · ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade, gangway', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer', 16: 'Deck 16 · Thrill Island' };
+  const DECK_NAMES = { 4: 'Deck 4 · ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade, gangway', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer, Hideaway', 16: 'Deck 16 · Thrill Island, sports court' };
   let liftEl = null;
   function closeLift() { if (liftEl) { liftEl.remove(); liftEl = null; } }
   function openLift(bank, deckNow) {
@@ -628,8 +717,18 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
       if (sp.splash) { const d = Math.hypot(l.x - sp.splash.x, l.z - sp.splash.z); if (d < 9 && Math.abs(l.y - sp.splash.y) < 1.5) take(d + 1, '🪣 Press E — tip the big bucket (Splashaway Bay)', () => { sp.splash.splash.fire(); toast('💦 SPLASH! Everybody is soaked!', 2500); }); }
       for (const s of S.shops) {
         const d = Math.hypot(l.x - s.door.x, l.z - (s.z0 + s.z1) / 2);
+        const inside = l.z > s.z0 && l.z < s.z1 && (s.side > 0 ? l.x > 10.4 : l.x < -10.4);
+        if (s.name === 'Sugar Beach') { if ((d < 4 || inside) && Math.abs(l.y - DY(5)) < 1.5) take(inside ? 0.5 : d, '🍭 Press E — Sugar Beach candy store', openCandy); continue; }
         if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15));
       }
+      // the top decks
+      const near15 = (q, r) => { if (!q || Math.abs(l.y - q.y) > 1.5) return Infinity; const d = Math.hypot(l.x - q.x, l.z - q.z); return d < r ? d : Infinity; };
+      { const d = near15(sp.limecoconut, 6.5); if (d < Infinity) take(d, '🥥 Press E — a smoothie at Lime & Coconut (8 🪙)', () => shopAt('Lime & Coconut smoothie', 8)); }
+      { const d = near15(sp.peskyparrot, 6.0); if (d < Infinity) take(d, '🦜 Press E — a frozen lemonade at the Pesky Parrot (8 🪙)', () => shopAt('Pesky Parrot frozen lemonade', 8)); }
+      for (const c of sp.cabanas || []) { const d = near15(c, 3); if (d < Infinity) take(d, `🏖 Press E — rent cabana ${c.no} for the day (20 🪙)`, () => shopAt(`Cabana ${c.no}`, 20)); }
+      { const d = near15(sp.track, 4); if (d < Infinity) take(d, '🏃 Press E — run a lap of the jogging track', startJog); }
+      if (sp.court && Math.abs(l.y - sp.court.y) < 1.5 && Math.abs(l.x - sp.court.x) < 5.6 && Math.abs(l.z - sp.court.z) < 11) take(1, '🏀 Press E — shoot hoops (5 shots)', startHoops);
+      if (sp.hideaway && Math.abs(l.y - sp.hideaway.y) < 1.5 && Math.abs(l.x) < 10 && l.z < -146 && l.z > -158) take(1, '🏊 Press E — swim in the Hideaway\'s infinity pool', startSwim);
       for (const r of S.restaurants) {
         const d = Math.hypot(l.x - r.door.x, l.z - r.door.z);
         if (d < 4 && Math.abs(l.y - DY(8)) < 1.5) take(d, `🍽 Press E — eat at ${r.name} (30 🪙)`, () => shopAt(r.name, 30));
@@ -792,7 +891,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     ticket: tk, buy: (n) => buy(n), statusLine, timetable, closeLift,
     get aboard() { return aboardNow(); },
     get riding() { return !!ride; },
-    get ride() { return ride && { kind: ride.kind, t: ride.t, T: ride.T }; }, get golf() { return golf; }, golfHit: () => golfHit(),   // (test hooks)
+    get ride() { return ride && { kind: ride.kind, t: ride.t, T: ride.T }; }, get golf() { return golf; }, golfHit: () => golfHit(), get hoops() { return hoops; }, hoopsShoot: () => hoopsShoot(), openCandy: () => openCandy(),   // (test hooks)
     goDeck: (bankId, d) => { const b = S.banks.find((q) => q.id === bankId); if (b) goDeck(b, d); },
     toWorld: (lx, ly, lz) => toWorld(lx, ly, lz, new THREE.Vector3()),
   };
