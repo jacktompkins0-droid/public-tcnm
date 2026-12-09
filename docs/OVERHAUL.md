@@ -3461,10 +3461,15 @@ in the game, so they were not built again.
   E at the barrier says what is on now and next. `turn15.update(dt, weekend)` is called from `cota.js` within 600 m.
 - **Hooks**: `TCNM.cotaFx.turn15.fest` (`loop.start(c)`, `loop.update(dt)`, `loop.racing`, `slotAt(wk, day, hour)`,
   `spot`, `hotwheels`). G teleport: "🏎️ COTA Hot Wheels × F1 Fan Fest".
-- **Tested**: headless game load (`dev/peek.mjs`), no page errors; pictures from above, of each part, inside the store,
-  a Mega Loop race mid-run and the stage during a driver Q&A (`docs/img/turn15-fest/`); the ground reads 18.6 m all
-  over the new plaza. `node dev/overlap-check.mjs`: no overlaps of ours (the one it lists is in `cota-sponsor-zones.js`,
-  already on main). `node dev/bugbot.mjs --quick`.
-- **Not done / known**: not played by hand (walking in, buying from a truck and pressing E were not done with keys).
-  The food truck cook is drawn on the window, not a person. The giant card's "Hot Wheels" badge is our own drawing, not
-  the real logo.
+- **Also fixed** (asked by the coordinator): the overlap check on main listed six solids inside each other in
+  `cota-sponsor-zones.js`: the Amex and VCARB turnstile lines had one long blocker across all three lanes as well as one
+  per lane. The long one is now four short pieces between and beyond the lanes (same wall, nothing removed).
+- **Tested**: headless game loads (`dev/peek.mjs`), no page errors; pictures from above, of each part, inside the store,
+  the Pirelli display, the sit-in from outside and from both drivers' seats, the C O _ A photo with the player in the T
+  pose, and the stage during a driver Q&A (`docs/img/turn15-fest/`); the ground reads 18.6 m all over the new plaza. E
+  was run from scripts: both sit-ins (mode `fairride`, then back to `walk`), the letters (photo taken, back to `walk`),
+  a Mega Loop race to its finish (both cars stopped, winner given). `node dev/overlap-check.mjs`: 0 overlaps.
+  `node dev/bugbot.mjs --quick`: every node test passes.
+- **Not done / known**: not played by hand with keys. A Mega Loop race was not caught on camera mid-run (it was run and
+  finished in the script). The food truck cook is drawn on the window, not a person. The giant card's badge is our own
+  drawing, not the real Hot Wheels logo. The photo from the letters uses a plain render (no ambient occlusion pass).

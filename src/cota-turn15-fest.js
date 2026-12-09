@@ -146,6 +146,7 @@ export function buildTurn15Fest(F) {
   for (let z = -54; z <= 54; z += 6) P.box(40, 0.012, 0.08, 0xa9a49a, -20, PLAZA_TOP + 0.005, z);
   for (let x = -38; x <= -2; x += 6) P.box(0.08, 0.012, 110, 0xa9a49a, x, PLAZA_TOP + 0.005, 0);
   P.walk(-20, 0, 20, 55, PLAZA_TOP);
+  P.floor.push({ geo: B(7.5, PLAZA_TOP, 48.5), color: 0xc9c4b8, x: 3.75, y: PLAZA_TOP / 2, z: 2.25 }); P.walk(3.75, 2.25, 3.75, 24.25, PLAZA_TOP);   // (paved on under the food trucks and the sit-in)
   for (const z of [112, 126, 140, 154, 168]) {                                                    // trees in planters, the village's line at x -24
     const lz = z - 159;
     P.box(1.6, 0.5, 1.6, 0x6a6e74, -24, 0.43, lz);
@@ -459,12 +460,11 @@ export function buildTurn15Fest(F) {
       S.block(3.6, c.z, 2.6, 0.9, 1.0);
       sign(S.group, c.plate, '#17181b', '#ffffff', 1.8, 0.28, 0.4, Y + 0.55, c.z, -Math.PI / 2, { lit: true, px: 512 });
       S.box(0.1, 0.5, 1.9, 0x2b2d31, 0.46, Y + 0.35, c.z);
-      // the seat: a mount at the car turned round (a ride's first-person view looks along its mount's -z), at the
-      // driver's head from the car's own shape (as the Grand Prix Collection garages' cockpitRide does)
+      // the seat and the eye at the driver's head from the car's own shape (as the Grand Prix Collection garages'
+      // cockpitRide does); the eye a little lower than there, so you look out under the halo's top bar
       const E = car.userData.era || {}, head = E.head || [0.84, -0.06], [bx, bz] = S.W(-1.6, c.z - 2);
-      const seatAt = new THREE.Object3D(); seatAt.position.copy(car.position); seatAt.rotation.y = car.rotation.y + Math.PI; group.add(seatAt);
-      const ride = { name: c.name, emoji: '🏎', quiet: true, board: { x: bx, z: bz, y: gy + Y }, mounts: [seatAt], camDist: 5,
-        seat: { x: 0, y: Math.max(0.1, head[0] - 0.75), z: -(head[1] - 0.05) }, eye: new THREE.Vector3(0, head[0] + 0.06, -(head[1] + 0.02)) };
+      const ride = { name: c.name, emoji: '🏎', quiet: true, board: { x: bx, z: bz, y: gy + Y }, mounts: [car], camDist: 5,
+        seat: { x: 0, y: Math.max(0.1, head[0] - 0.75), z: head[1] - 0.05 }, eye: new THREE.Vector3(0, head[0] - 0.04, head[1] + 0.02) };
       const side = c.z < 0 ? -1 : 1, [ex, ez] = S.W(3.9, c.z + side * 1.5);
       amen.push({ x: ex, z: ez, r: 1.6, kind: 't15sitin', label: `🏎️ Press E — climb into the ${c.name}`, use: (ctx) => {
         if (!ctx.boardRide) { ctx.toast(`🏎️ ${c.blurb}`, 4000); return; }
