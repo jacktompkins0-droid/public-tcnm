@@ -385,7 +385,7 @@ function buildBeach(scene) {
   const palmSpots = [
     [2560, 1968], [2615, 1966], [2690, 1969], [2745, 1967], [2820, 1968],
     [2900, 1966], [2960, 1968], [3030, 1966], [3095, 1969],
-    [2585, 1958], [2710, 1957], [2870, 1958], [3010, 1957],
+    [2585, 1958], [2710, 1957], [2860, 1967.5], [2995, 1967.5],      // (Dec 2026: the last two moved 10 m south, out of the freight yard and Dock Road)
   ];
   for (const [px, pz] of palmSpots) palm(parts, px, pz, rng);
 

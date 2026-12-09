@@ -15,6 +15,7 @@
 // suit and helmet (the gfx/human.js rig), each car with gfx/f1car.js buildF1Car. Pictures are made the first time a
 // card is shown and kept (about 45 of them for the whole set), so a 1000-card case only ever draws ten at a time.
 import * as THREE from 'three';
+import { stockRefusal, stockBought } from './stockrule.js';
 import { CARDS, CARD, TIERS, PACKS, packOf, rankOf, RARE_RANK, rareSummary, createCollection, SECTION, tierLabel, chaseCards } from './turboattacks.js';
 import { snapshot } from './storeplay.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -226,7 +227,9 @@ export function getTurboCards() {
   function buy(size) {
     const p = packOf(size); if (!p) return;
     const pay = window.TCNM && window.TCNM.applePay, c = ui && ui.ctx;
-    const paid = () => { col.buy(size); toast(`🃏 ${p.name}: bought. Open it on the Open tab.`); if (ui) { ui.view = 'shop'; paint(); } };
+    const thing = { id: 'turbo_pack_' + size, name: `Turbo Attacks ${p.name}`, emoji: '🃏', look: 'card', price: p.price }, no = stockRefusal(thing);
+    if (no) { toast(no, 9000); return; }
+    const paid = () => { stockBought(thing); col.buy(size); toast(`🃏 ${p.name}: bought. Open it on the Open tab.`); if (ui) { ui.view = 'shop'; paint(); } };
     if (pay && pay.charge) pay.charge(ui.storeName || 'Turbo Attacks', p.price, paid, `Turbo Attacks ${p.name}`);
     else if (c && c.addCoins && c.coins) { if (c.coins() < p.price) { toast(`🪙 A ${p.size}-card pack is ${p.price} coins. You have ${c.coins()}.`); return; } c.addCoins(-p.price); paid(); }
     else paid();

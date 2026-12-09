@@ -18,6 +18,8 @@ const out = { summary: {}, solids: [], rails: [], roads: [], airports: [] };
 // ---- build everything that is built lazily (the five terminals and their concourses) ----
 for (const id in T.bigAirportsFx.byId) { try { T.bigAirportsFx.byId[id].terminal; T.bigAirportsFx.byId[id].concourse; } catch (e) { out.airports.push('could not build ' + id + ': ' + e.message); } }
 if (T.lowerFx) for (const L of [].concat(T.lowerFx)) { try { L && L.ensure && L.ensure(); } catch (e) {} }
+// (the supply chain's cargo dock and the four station freight yards are built when you come near)
+try { T.cargoDockFx && T.cargoDockFx.build(); T.freightYardsFx && T.freightYardsFx.buildAll(); } catch (e) { out.solids.push('could not build the cargo dock / freight yards: ' + e.message); }
 
 // who made a blocker: "file:line" of the call that described it (helpers inside the same file are looked through)
 const owner = (src) => {

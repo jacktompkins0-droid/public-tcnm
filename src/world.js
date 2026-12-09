@@ -804,6 +804,11 @@ function heightLand(x, z) {
   if (tunBeside && (nD > 18.5 || tun > 0.9)) {
     for (const f of FIELD_LEVELS) { if (!f.tunnelUnder) continue; const wf = fieldLevelBlend(x, z, f); if (wf > 0 && out < f.y) out = lerp(out, f.y, wf); }
   }
+  // a levelled yard beside an open line (route.js FIELD_LEVELS, nearRail): the line's own wide verge would tilt the
+  // yard's edge, so beyond 30 m from the rails the yard keeps its level and a bank falls to the roadbed in between
+  if (nD > 30 && tun < 0.5) {
+    for (const f of FIELD_LEVELS) { if (!f.nearRail) continue; const wf = fieldLevelBlend(x, z, f) * smoothstep(30, 44, nD); if (wf > 0) out = lerp(out, f.y, wf); }
+  }
   // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
   if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
   // Open water stays open: a track that crosses Lady Bird Lake gets a bridge,
