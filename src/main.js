@@ -146,6 +146,8 @@ import { createCargoDock } from './cargodock.js';
 import { stockRule } from './stockrule.js';
 import { createStockTags } from './stocktags.js';
 import { createNightVans } from './nightvans.js';
+import { createHomeDelivery, deliveryHomes } from './homedelivery.js';
+import { LIFT as F1_LIFT } from './f1lift.js';
 import { createFreightYards } from './freightyards.js';
 import { createSupplyWorks } from './supplyworks.js';
 import { WAREHOUSE_PASS } from './supplychain.js';
@@ -12458,7 +12460,7 @@ function frame() {
   }
   f1Fx.update(dt, camera.position.x, camera.position.z);
   homeDepotFx.update(dt, camera.position.x, camera.position.z);
-  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); }
+  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); }
   f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
@@ -13021,7 +13023,7 @@ window.TCNM = {
   cruiseFx, raceTv, raceFeed, raceScreens,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, nightVansFx, stockTagsFx, church: churchFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   roadsFx,                            // the roads and their traffic (roads.js): .roads[i] = { id, table, vehicles, crossings, divided }

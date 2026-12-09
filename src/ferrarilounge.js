@@ -958,7 +958,7 @@ export function buildFerrariLounge(scene, env = {}) {
     },
   });
   let ferrariAppOn = false;
-  // the app's shop: order for delivery to the Four Seasons Mail Room
+  // the app's shop: order for delivery to the Four Seasons Mail Room or a mansion (the Orders app's address, homedelivery.js)
   let appTab = 'lounge';
   const off = () => { const d = env.discount ? +env.discount() : 0; return d > 0 && d < 1 ? d : 0; };
   const priceOf = (item) => Math.round(item.price * (1 - off()));
@@ -970,7 +970,7 @@ export function buildFerrariLounge(scene, env = {}) {
         <button type="button" data-buy="${x.id}" style="flex:none;padding:8px 10px;border-radius:10px;border:none;background:#dc0000;color:#fff;font:800 13px sans-serif;cursor:pointer;">${d ? `<s style="opacity:.6;">${x.price}</s> ` : ''}${priceOf(x)} 🪙</button></div>${own(x.id) ? '' : ''}`;
     const only = list.filter((x) => x.store === 'ferrari_online'), rest = list.filter((x) => x.store !== 'ferrari_online');
     return `<div style="padding:12px 16px 16px;">
-      <div style="padding:12px;border-radius:14px;background:#1c1c1e;color:#c7c7cc;font-size:13px;">📦 Delivered to the <b style="color:#fff;">Four Seasons Mail Room</b> in about 20 minutes. Pick it up at the counter in the lobby.${d ? `<br><b style="color:#30d158;">${Math.round(d * 100)}% off with your Ferrari card.</b>` : ''} Lounge exclusives are only sold in the lounge.</div>
+      ${env.homes ? `<div style="margin:0 -12px 8px;">${env.homes.pickerHTML()}</div>` : ''}<div style="padding:12px;border-radius:14px;background:#1c1c1e;color:#c7c7cc;font-size:13px;">📦 ${env.homes && !env.homes.home(env.homes.address()).mailRoom ? `Delivered to <b style="color:#fff;">${esc(env.homes.home(env.homes.address()).name)}</b> in about 20 minutes. It waits by the front door.` : 'Delivered to the <b style="color:#fff;">Four Seasons Mail Room</b> in about 20 minutes. Pick it up at the counter in the lobby.'}${d ? `<br><b style="color:#30d158;">${Math.round(d * 100)}% off with your Ferrari card.</b>` : ''} Lounge exclusives are only sold in the lounge.</div>
       <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">ONLY IN THE APP</div>${only.map(row).join('')}
       <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">FROM THE BOUTIQUE</div>${rest.map(row).join('')}</div>`;
   }
@@ -988,7 +988,7 @@ export function buildFerrariLounge(scene, env = {}) {
         content.style.background = '#111';
         const tabs = `<div style="display:flex;gap:8px;padding:12px 16px 0;">${[['lounge', '🏎️ Lounge'], ['shop', '🛍️ Shop']].map(([k, l]) => `<button type="button" data-tab="${k}" style="flex:1;padding:10px;border-radius:12px;border:none;font:800 14px sans-serif;cursor:pointer;background:${appTab === k ? '#dc0000' : '#2c2c2e'};color:#fff;">${l}</button>`).join('')}</div>`;
         const wire = () => content.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { appTab = b.dataset.tab; repaint(); }));
-        if (appTab === 'shop') { content.innerHTML = tabs + shopPage(); wire(); content.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { shipOrder(b.dataset.buy); setTimeout(repaint, 60); })); return; }
+        if (appTab === 'shop') { content.innerHTML = tabs + shopPage(); wire(); content.querySelectorAll('[data-buy]').forEach((b) => b.addEventListener('click', () => { shipOrder(b.dataset.buy); setTimeout(repaint, 60); })); if (env.homes) env.homes.bindPicker(content, repaint); return; }
         content.innerHTML = tabs + `<div style="padding:14px 16px;">
           <div style="background:#b8121c;border-radius:14px;padding:14px;"><div style="font:italic 900 22px 'Segoe UI',sans-serif;">FERRARI LOUNGE</div><div style="color:#ffd200;font:700 13px sans-serif;">AUSTIN · across from Republic Square</div></div>
           <div style="margin:12px 0;padding:12px;border-radius:14px;background:#1c1c1e;border:2px solid ${ok || why ? '#30d158' : '#3a3a3c'};">

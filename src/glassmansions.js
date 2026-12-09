@@ -233,7 +233,9 @@ function buildOne(scene, site, anim) {
 
   // walkables & blockers in world space (yaw-aligned rectangles)
   addWalkable(CX, CZ, yaw, 17, 14, FY);
-  addBlocker(CX, CZ, yaw, 12, 7, FY + WH);          // house shell
+  // house shell: the glass box is x -11..11, z -9..3 (HX0..HZ1). (It used to be a 24 x 14 m block centred on the
+  // plinth, which stood 4 m out past the glass front into the terrace and stopped 2 m short of the back wall.)
+  { const [hx, hz] = lw(CX, CZ, yaw, 0, (HZ0 + HZ1) / 2); addBlocker(hx, hz, yaw, (HX1 - HX0) / 2 + 0.1, (HZ1 - HZ0) / 2 + 0.1, FY + WH); }
   const [px, pz] = lw(CX, CZ, yaw, 0, 8.2);
   addBlocker(px, pz, yaw, 5.5, 2.8, FY + 0.6);      // pool rim
 
@@ -259,5 +261,5 @@ export function buildGlassMansions(scene) {
     }
   }
 
-  return { update, places };
+  return { update, places, sites: SITES.map((s) => ({ ...s })) };   // (sites: homedelivery.js brings parcels to each one's door)
 }

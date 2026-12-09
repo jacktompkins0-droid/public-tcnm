@@ -7,7 +7,7 @@ import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supp
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
-import { SA_RIVER, saRiverDist } from './route.js';
+import { SA_RIVER, saRiverDist, GRUENE_RIVER, grueneRiverDist } from './route.js';
 import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, FIELD_LEVELS, AIR_ISLAND, airIslandDist } from './route.js';
 
 
@@ -666,6 +666,10 @@ export function heightRaw(x, z) {
   // downtown San Antonio (sanantonio.js): dead level, and the River Walk's channel cut down into it
   { const sa = SITES.sanantonio;
     if (x > sa.x0 && x < sa.x1 && z > sa.z0 && z < sa.z1) { const w = rectBlend(x, z, sa, sa.feather); if (w > 0) h = lerp(h, sa.ground, w); h = saRiverCarve(h, x, z); } }
+  // the Guadalupe at Gruene (hillcountry.js): a flat bed 14 m across, the banks rising to the valley floor 9 m further
+  // out, so the drawn ground's 9 m triangles always have a row of points on the bed and the water never sits on grass
+  { const d = grueneRiverDist(x, z), R = GRUENE_RIVER;
+    if (d < R.bankOut) h = Math.min(h, lerp(h - R.depth, h, smoothstep(R.bedHalf, R.bankOut, d))); }
   return h;
 }
 // The River Walk's channel: flat at the bed under the walls and walks (out to halfW + 6, so the drawn ground's 9 m

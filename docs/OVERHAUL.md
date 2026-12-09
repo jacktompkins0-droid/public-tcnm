@@ -4578,6 +4578,96 @@ Michael: "Please move the Theater to the other Fan zone." He chose the Turn 15 F
   side by side 24 -> 38 car-min, winner pace rank 5.8 -> 2.5. test-cotarace, -weekend, -support, -safety pass.
 - **Not done / known**: not watched in the browser.
 
+
+## Deliveries to the mansions (9 Dec 2026, Michael's ask)
+
+Michael: "when I order something there is delivery to most of my mansions. The mansions include the Aspen mansion, the
+Durango mansion, the Telluride mansion, and any mansions that are large."
+
+- **Built**: `src/homedelivery.js` (new, `TCNM.homeDeliveryFx`). The 📦 Orders app (and the Ferrari app's shop) has a
+  **Deliver to** chooser: the Four Seasons Mail Room (as before, the default), Jack's Mansion (Durango), Jack's
+  Collection Mansion (Durango), Jack's Aspen Lodge, the Sky Mansion above Telluride, and the twelve glass mansions by the
+  little airfields. The choice is kept (localStorage `tcnm_ship_to_v1`) and every shop that orders through
+  `fourSeasons.order()` uses it: the Orders app's COTA things, Walmart.com and Target.com die-casts, the Ferrari app.
+  Passes (Paddock Pass, Driver Ride Pass, lounge card) still come to the Mail Room, because the pass is stamped for the
+  race weekend when it is collected there. The McLaren app's shop is still picked up at the lounge's member desk.
+- **The last mile**: when the order is ready (the same 20 minutes and supply-chain waits as before), the carrier the
+  supply chain named (GoFo, FedEx or USPS, `gfx/carriervan.js`) pulls up where a van can stop for that house and the
+  courier wheels the box to the front door on a dolly, by the way a person really gets there:
+  Jack's Mansion: the van stops in the lane by Jack's road's turning circle, the courier walks behind Jack's Station
+  platform and climbs the long stair, then the front walk. Collection Mansion: the van stops on Jack's road at the car
+  lift (`f1lift.js` LIFT.road), the courier rides the lift up, crosses the bridge and walks past the F1 Hall to the
+  forecourt. Aspen Lodge: the van stops below the gondola's valley station (its platform is 3 m up on the old shelf,
+  with no steps, so the courier is out of sight from the van to the gondola) and rides up; the box goes by the front
+  glass. Sky Mansion: the van meets the helicopter at the valley pad, the courier flies up and walks from the helipad.
+  Glass mansions: the van stops beside the terrace on the side (east, west, or past the pool) where the ground is level
+  and nearest the terrace height; the courier walks round the pool. A ride (lift, gondola, helicopter) hides the courier.
+  If you are farther than ~380 m the box is simply waiting when you come.
+- **At the door**: the boxes stack by the door (`carton`, up to 9 shown; saved in `tcnm_porch_v1`), and E there
+  ("take in your parcel") puts everything in your backpack. At the Collection Mansion the toast points to the lobby
+  sorting stand.
+- **For other apps** (the Amazon thread): `homeDeliveryFx.send(homeId, [{ id, name, emoji }], { carrier, van, look,
+  words })` brings parcels to a home; `van` (a function returning a van group, front +z) and `look` (courier clothes)
+  are used for a carrier that is not GoFo/FedEx/USPS. `pickerHTML()` / `bindPicker(el, repaint)` drop the same chooser
+  into any phone app; `address()` / `setAddress(id)`; `homes`, `home(id)`, `porch(id)`, `collect(id)`, `state()`.
+- **Fixed on the way**: `glassmansions.js` gave each glass house a blocker 24 x 14 m centred on the plinth, which stood
+  4 m out past the glass front over the terrace (and stopped 2 m short of the back). It now matches the glass box
+  (x -11..11, z -9..3), so the front terrace between the house and the pool is walkable. `buildGlassMansions` also
+  returns `sites`.
+- **Tested** (headless, `dev/peek.mjs` and the new `dev/test-homedelivery.mjs`): an order through `fourSeasons.order()`
+  is addressed to the chosen home, arrives after 20 game minutes, and the van run plays out at Jack's Mansion,
+  the Collection Mansion, the Aspen Lodge, the Sky Mansion and two glass mansions (San Antonio, Spaceport): van in,
+  courier out and back, parcel by the door, E takes it in, the item is owned. Every courier path was checked against
+  the blockers and the ground (`groundHeightAt`) every 0.4 m; the only hits left are walking into the car-lift tower
+  (that is the lift door). Pictures of each van stop, the courier on the way, and each porch were looked at. The Orders
+  app chooser was tested by selecting a home; a Paddock Pass still goes to the Mail Room.
+- **Not done / known**: not played by hand. The courier is hidden while riding (no rider drawn in the gondola cabin or
+  the helicopter, and the helicopter does not fly). The van appears 14 m back and pulls in, and backs out 14 m and is
+  gone, as the night vans do; it does not drive the whole road. At the glass mansions the courier steps up the plinth
+  edge (up to about 1.4 m) at a steady climb, with no steps drawn. The run at the two Durango houses is about 4 minutes
+  (the stair and the lift). Home Depot houses are not addresses (they are not mansions).
+## New Braunfels and Gruene: no more overlaps (9 Dec 2026, Michael's ask)
+
+Michael: "In and around New Braunfels I would like you to update it to not have any overlapping. Examples include the lazy
+river some hills by New Braunfels, and other things."
+
+- **What was wrong** (pictures before and after in `docs/img/new-braunfels/compare_*.jpg`):
+  - The Daylight Tunnel's track (connector-15, the vault with the streamliner) climbs back up from 10 m below ground
+    under New Braunfels and Gruene, but only its two ends were straight `TUNNELS`. The part between, (804,1142) to
+    (900,1000), was out in the open, so the ground was carved down to its rails: a cutting 17 m deep through the middle
+    of New Braunfels and Gruene. Shops, houses, the Gruene water tower, the hall and the chapel stood at the bottom of it
+    or half way down its sides, the H-E-B car park hung out over it, and the river ran into it.
+  - The first straight tunnel ended right under New Braunfels station, and the tunnel-roof rule heaped its hill on the
+    nearest track, which there was the main line: the station and its platform were under a hill 9 m high. The exit
+    tunnel was a straight line the track did not follow, so it heaped another ridge across open land, with its stone
+    cutting walls and roof standing in the air beside Gruene (the dark floating slabs).
+  - The river at Gruene (the tubing river) was three flat planes laid on the grass: one end lay in the chapel's garden and
+    round the Gruene water tower's legs, its edge crossed the chapel, and its sides stood up off the ground.
+  - The WAY OUT sign at the tunnel exit was buried to its top in the hill over the tunnel.
+- **What changed** (nothing deleted; everything stays where it was, now on level ground):
+  - `connectors.js`: a vault can say `follow: true`; the Daylight Tunnel now does. Instead of the two straight `TUNNELS` it
+    gets one bore that follows its own track, bends and all (`autoBores`, cover 9.5 m: from (365,1291) to (927,903)), so the
+    track under the two towns leaves the ground alone. Its siding runs inside the same wide bore (tunnels flag, no second
+    lining). The two coloured gates and the short open cuttings to them are as before. The WAY OUT sign now stands 14 m past
+    the exit gate, beside the line. The other two vaults (Gold, Big Boy) are unchanged.
+  - `route.js` `GRUENE_RIVER` + `grueneRiverDist`, carved at the end of `world.js heightRaw`: the Guadalupe now has its own
+    channel (a 14 m flat bed 2.2 m down, banks out to 16 m so the 9 m ground triangles always have points on the bed). It
+    runs from a spring pool west of the chapel along Gruene's south edge to past the hall, 22 m from the water tower, 21 m
+    from New Braunfels' shops, 16 m from the Speedway's corner and 55 m or more from the rails.
+  - `hillcountry.js`: the water is one ribbon along that line, its edges running into the banks so the shore follows the
+    cut; the three tubes drift down the whole length; the four cypresses stand on the bank tops 17 m from the middle.
+- **Tested**: headless load, no page errors. A sweep of every mesh in x 700..1110, z 840..1260 against `meshHeightAt`:
+  nothing under the ground or sunk except the exit gate (in its cutting, as meant); what floats is signs, the tubes on
+  the water and the Speedway's roof. `node dev/overlap-check.mjs`: 0 solids inside each other, 0 buildings on track, 0 roads
+  through buildings, no page errors (the 5 ground-over-rails spots it counts are all elsewhere: Summit, Wimberley line at
+  (84,1925), Utah Main under Telluride, Eagle bypass, Aspen branch). `node dev/bugbot.mjs --only "new braunfels"`: code
+  scans and node tests pass, teleport to New Braunfels and a game minute of frames ok. Pictures looked at: the town from
+  above, Main Street, the H-E-B, the station, Gruene, the river from both ends, both tunnel mouths.
+- **Not done / known**: not played by hand, and no train was driven through the new bore. At the San Antonio end the main
+  line runs 15 m beside the short open cutting down to the tunnel mouth (365,1291), so it crosses that cutting's edge on
+  trestle bents; that was so before (the old tunnel started 15 m further on) and is outside New Braunfels. A pale bore
+  floor shows in front of both tunnel portals. New Braunfels' and Gruene's buildings are still the old box models.
+
 ## Apartments in Austin, Houston and San Antonio; neighbourhoods in New Braunfels, Aspen and Las Vegas (9 Dec 2026, Michael's ask)
 
 - **Shared builders**: `src/gfx/apartment.js` `buildApartment({ w, d, floors, style, tint, accent, balconies, roof, hollow })`
