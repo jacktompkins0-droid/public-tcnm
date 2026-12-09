@@ -6348,7 +6348,10 @@ function tripSecOf(f) {
 let cabinArrived = false;                    // landed, parked, waiting for you to walk off
 const _cabV = new THREE.Vector3();
 function flightsFlown() { return +(localStorage.getItem('tcnm_flightsFlown') || 0); }
-function businessEarned() { return flightsFlown() >= 3; }
+// The free front seats after three flights (a reward from before the paid Upgrade). Michael chose (9 Dec 2026) to keep it
+// beside the Upgrade button: before that you pay 30 coins for First Class, after it the front seats are free.
+const FREQUENT_FLYER_FRONT = true;
+function businessEarned() { return FREQUENT_FLYER_FRONT && flightsFlown() >= 3; }
 // the sill of f's front left door, in the world (where the jet bridge's floor has to be)
 function doorSillWorld(f) {
   const d = f.plane.userData.door; if (!d) return null;
@@ -6358,9 +6361,11 @@ function doorSillWorld(f) {
 // step aboard f at its front door (or, landing straight in, at your seat)
 function enterCabin(f, how = 'door') {
   if (!f.plane.userData.cabin) { boardAirliner(f); return; }          // (an aeroplane with no walk-in cabin: the old way)
-  const r = ticketsFx.forPlane(f), biz = businessEarned() && !!f.plane.userData.cabin && f.plane.userData.cabin.R > 1.6;
+  const r = ticketsFx.forPlane(f), first = !!(r.ticket && r.ticket.cls === 'first');
+  const biz = (first || businessEarned()) && !!f.plane.userData.cabin && f.plane.userData.cabin.R > 1.6;
   const seed = (r.ticket && r.ticket.no ? [...r.ticket.no].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) : 11) >>> 0;
-  if (!planeCabin.enter(f, { business: biz, seed })) { boardAirliner(f); return; }
+  // First Class: your seat is the one on your boarding pass, at the front (a small aeroplane with no front cabin: row 1)
+  if (!planeCabin.enter(f, { business: biz, first, mySeat: first ? r.ticket.seat : undefined, seed })) { boardAirliner(f); return; }
   if (player.group.parent) player.group.parent.remove(player.group);
   f.plane.add(player.group);
   player.group.position.set(0, 0, 0);
@@ -6370,8 +6375,9 @@ function enterCabin(f, how = 'door') {
   f.cabinGo = false; cabinArrived = false;
   setMode('cabin');
   const s = planeCabin.mySeat, dest = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '?';
-  toast(s ? `🧑‍✈️ "Welcome aboard ${f.plane.userData.planeName} to ${dest}! You are in ${s.label}${planeCabin.cls === 'business' ? ', Business Class' : ''}: ${s.z0 > planeCabin.plan.door0 - 6 ? 'just down here' : 'down the aisle'}, on the ${s.x > 0 ? 'left' : 'right'}. Take your seat (C) and we will close the doors."` : `🧑‍✈️ "Welcome aboard! Take any seat (C)."`, 8000);
-  if (planeCabin.cls === 'business' && flightsFlown() >= 3 && !localStorage.getItem('tcnm_bizToldDone')) { localStorage.setItem('tcnm_bizToldDone', '1'); setTimeout(() => toast('🥂 You have flown three times with us, so from now on you fly Business Class: the wide seats at the front.', 7000), 8500); }
+  toast(s ? `🧑‍✈️ "Welcome aboard ${f.plane.userData.planeName} to ${dest}! You are in ${s.label}${planeCabin.first ? ', First Class' : planeCabin.cls === 'business' ? ', Business Class' : ''}: ${s.z0 > planeCabin.plan.door0 - 6 ? 'just down here' : 'down the aisle'}, on the ${s.x > 0 ? 'left' : 'right'}. Take your seat (C) and we will close the doors."` : `🧑‍✈️ "Welcome aboard! Take any seat (C)."`, 8000);
+  if (first) setTimeout(() => toast(planeCabin.cls === 'business' ? '🥂 First Class: a wide seat at the front, a warm towel and a cold lemonade before take-off. Enjoy!' : '🥂 This little aeroplane has no First Class cabin, so you sit in the front rows, right behind the pilots.', 7000), 8500);
+  else if (planeCabin.cls === 'business' && businessEarned() && !localStorage.getItem('tcnm_bizToldDone')) { localStorage.setItem('tcnm_bizToldDone', '1'); setTimeout(() => toast('🥂 You have flown three times with us, so from now on you fly Business Class: the wide seats at the front.', 7000), 8500); }
 }
 // you sat down in a parked aeroplane you have not flown yet: doors closing, off we go
 function departCabin(f) {
@@ -6398,7 +6404,7 @@ function exitCabin(f) {
   player.vel.set(0, 0, 0);
   if (riddenAirliner === f) riddenAirliner = null;
   f.pax = false; f.cabinGo = false;
-  if (cabinArrived) { cabinArrived = false; f.waitT = Math.min(f.waitT, 4); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); if (flightsFlown() === 3) setTimeout(() => toast('🥂 That was your third flight! From your next one, you fly Business Class.', 7000), 2500); }
+  if (cabinArrived) { cabinArrived = false; f.waitT = Math.min(f.waitT, 4); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); if (FREQUENT_FLYER_FRONT && flightsFlown() === 3) setTimeout(() => toast('🥂 That was your third flight! From your next one, you fly Business Class.', 7000), 2500); }
   setMode('walk');
 }
 // walking down a jet bridge into the aeroplane's open door is how you board
