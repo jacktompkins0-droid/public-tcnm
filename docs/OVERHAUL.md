@@ -3336,7 +3336,7 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
 - **LEGO cars** (`src/gfx/legof1.js`): `legoF1Car(o)` made of bricks from `gfx/brick.js`; the same builder makes the
   dashboard toy, the case models and the life-size McLaren (fan zone) and Ferrari (paddock) on plinths by the halls.
 - **Line** (`src/cotamonorail.js`): twin beams 9.6 m over the ground on T-topped round piers (piers kept 17 m off the
-  track), 2.49 km: from the fan zone at cotalayout (a 505, n -143) across the main straight, a 320 m bend past Turn 7,
+  track), 2.49 km at first (now 3.14 km via Turn 15, below): from the fan zone at cotalayout (a 505, n -143) across the main straight, a 320 m bend past Turn 7,
   across the back straight at lap s ~5390, a 110 m bend, then level with the back straight 175 m out (lat -175) to
   buffer stops at lap s 4985, right behind the support paddock's Le Mans hospitality. Max grade 5.5%.
 - **Stations** (`buildMonorailStation`): side platforms with screen glass, a vaulted white roof, a concourse with a
@@ -3363,6 +3363,26 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
   Fan Village plaza, at the plaza's track-side edge (frame x -28..-38, z 29..41), facing the shop row, between two
   trees; 7 models (Train 1, Train 2, Twin-Beam Set, and McLaren, Ferrari, Red Bull, Williams one-team trains) and a
   1:20 twin-beam display out front.
+- **Turn 15 stop (the owner, 9 Dec: "make the monorail go to T15")**: the line now runs fan zone → Turn 15 Fan Village →
+  support paddock, 3.14 km. From the fan zone it crosses the main straight, then the infield and the track near lap s
+  7870, to a straight 178 m out from the Turn 15 hairpin (TURN15 frame k 178) behind the village's shop row; after it a
+  60° curve (R150) and a 22° one (R300) join the old final straight to the paddock station (unchanged). Curves: R200,
+  R120, R150, R300; old route's 320 m/110 m bends are gone. The **Turn 15 station** is a through stop
+  (`buildMonorailStation({ through: true })`): no end concourse, a platform on each beam, each with its own stair from its
+  own glass hall on the ground (side −1, the village side, and side +1). The village-side hall's door lines up with the
+  3 m gap in the shop row between COTA Official and the Leclerc Café (j −39..−36); a paved walk runs through it onto the
+  plaza, with a sign at each end. Timetable: dwell 40 s at each stop, fan zone ⇄ Turn 15 97 s, Turn 15 ⇄ paddock 97 s,
+  a 547 s cycle; the trains run half a cycle apart, one per beam, so both stand at Turn 15 together. Riding through,
+  the stop says "Turn 15 Fan Village. Press E to get off here, or stay on…" (`takeStop(ride)` in main.js); E gets you
+  off in the hall on your train's side. Turn 15 prompts are per side (hall, and four spots down each platform) and name
+  where that beam's next train goes. Area taken at Turn 15: k 160..196, j −60..10 (station, halls, stairs) and the walk
+  k 115..167 at j −37.5; beams k 175..181 j −234..160, then the curve j 160..300, k 100..185. The Turn 15 fan zone
+  thread (next to Duracell, j 104..215, k 60..135) was told.
+- **Tested (Turn 15 stop)**: boarded at the fan zone, rode to Turn 15 (stop message shown), got off (far-side hall),
+  walked under the station to the village walk, through the shop row onto the plaza (k 112), back into the village-side
+  hall and up its stair to the platform (y 10.52); boarded the train there and rode on to the paddock hall. The paddock
+  walk still walks end to end. A beam clearance scan finds nothing in the way (a track fence 3.9 m under the beam).
+  `node dev/overlap-check.mjs`: same single main-branch overlap, 0 page errors. Pictures: `docs/img/cota-monorail/stop_*`.
 - **Not done / known**: no ride-back seat choice (always the front window). Not played by hand. The overlap check
   reports one overlap in `cota-sponsor-zones.js` (lines 315/317), which comes from main, not from this work.
 ## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)

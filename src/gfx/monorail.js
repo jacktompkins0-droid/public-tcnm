@@ -438,6 +438,9 @@ export function buildMonorailStation(o) {
   const E0 = spread + HW + 0.08, E1 = E0 + 4.2;                    // a platform from its edge out
   const Z0 = -len / 2, Z1 = len / 2;
   const WHITE = 0xf2f3f1, STEEL = 0xbfc4c9, DARK = 0x2a2d31, CONC = 0xcfcac1;
+  // o.through: a stop in the middle of the line. No buffer stops or end concourse (the beams run on through it); each
+  // platform has its own stair from its own hall on the ground, up the outside to a landing at the +z end.
+  const TH = !!o.through, GAP0 = Z1 - 4;                           // (the outer wall's opening onto that landing)
   // the platforms and the concourse across the end
   for (const s of [-1, 1]) {
     const xc = s * (E0 + E1) / 2;
@@ -454,9 +457,11 @@ export function buildMonorailStation(o) {
     parts.push({ geo: B(0.1, 0.12, len - 1), color: STEEL, x: s * (E0 + 0.18), y: PY + 2.08, z: 0 });
     walks.push([xc, 0, (E1 - E0) / 2, len / 2, PY, PY - 1.2]);                         // you can walk the platform
     blockers.push([s * (E0 + 0.18), 0, 0.12, len / 2, PY + 2.1, PY - 0.6]);              // the screen keeps you off the beam
-    blockers.push([s * (E1 - 0.05), 0, 0.12, len / 2, PY + 4.2, PY - 0.6]);              // the outer glass wall
+    if (!TH) blockers.push([s * (E1 - 0.05), 0, 0.12, len / 2, PY + 4.2, PY - 0.6]);    // the outer glass wall
+    else blockers.push([s * (E1 - 0.05), (Z0 + GAP0) / 2, 0.12, (GAP0 - Z0) / 2, PY + 4.2, PY - 0.6]);
     // the outer wall: glass from the floor to the roof, mullions
     for (let z = Z0; z < Z1; z += 3) {
+      if (TH && z + 3 > GAP0) { parts.push({ geo: B(0.12, 4.2, 0.12), color: WHITE, x: s * (E1 - 0.05), y: PY + 2.1, z: GAP0 }); break; }
       glass.push({ geo: B(0.04, 4.0, 2.9), color: 0xffffff, x: s * (E1 - 0.05), y: PY + 2.1, z: z + 1.5 });
       parts.push({ geo: B(0.12, 4.2, 0.12), color: WHITE, x: s * (E1 - 0.05), y: PY + 2.1, z });
     }
@@ -465,7 +470,8 @@ export function buildMonorailStation(o) {
     (o.ads || ['cota', 'gabico']).forEach((kind, i) => lightbox(group, kind, 1.2, 1.8, s * (E1 - 0.12), PY + 1.4, (i ? 1 : -1) * len * 0.22, s > 0 ? -Math.PI / 2 : Math.PI / 2));
   }
   // the concourse deck across the end of the beams, where the escalators arrive
-  const CZ0 = Z0 - 8;
+  const CZ0 = TH ? Z0 : Z0 - 8;
+  if (!TH) {
   parts.push({ geo: B(E1 * 2, 0.5, 8), color: CONC, x: 0, y: PY - 0.25, z: Z0 - 4 });
   parts.push({ geo: B(E1 * 2, 0.02, 8), color: 0x8e9196, x: 0, y: PY + 0.01, z: Z0 - 4 });
   parts.push({ geo: B(2 * E0 - 0.2, 1.2, 0.3), color: 0xf2cd37, x: 0, y: PY + 0.6, z: Z0 - 0.15 });          // the buffer stop wall at the beam ends
@@ -482,8 +488,9 @@ export function buildMonorailStation(o) {
     glass.push({ geo: B(xb - xa - 0.1, 4.0, 0.04), color: 0xffffff, x: (xa + xb) / 2, y: PY + 2.1, z: CZ0 + 0.05 });
     blockers.push([(xa + xb) / 2, CZ0 + 0.05, (xb - xa) / 2, 0.12, PY + 4.2, PY - 0.6]);
   }
-  departureBoard(group, [['NOW', o.dest || 'SUPPORT PADDOCK', 'BOARDING'], ['+3 MIN', o.dest || 'SUPPORT PADDOCK', 'ON TIME']], 4.2, 0, PY + 3.2, Z0 - 0.6, 0, 'COTA EXPRESS');
-  clock(group, 0.45, E0 + 1.6, PY + 3.4, Z0 - 0.5, 0);
+  }
+  departureBoard(group, [['NOW', o.dest || 'SUPPORT PADDOCK', 'BOARDING'], ['+3 MIN', o.dest || 'SUPPORT PADDOCK', 'ON TIME']], 4.2, 0, PY + 3.2, TH ? Z0 + 0.6 : Z0 - 0.6, 0, 'COTA EXPRESS');
+  clock(group, 0.45, E0 + 1.6, PY + 3.4, TH ? Z0 + 0.7 : Z0 - 0.5, 0);
   // the roof: a shallow white vault over everything, on arched ribs, with a lit strip along the middle
   const RW = E1 + 0.6, RISE = 2.4, RY = PY + 4.2;
   const arc = []; for (let i = 0; i <= 16; i++) { const t = -1 + 2 * i / 16; arc.push([t * RW, RY + RISE * (1 - t * t)]); }
@@ -503,6 +510,49 @@ export function buildMonorailStation(o) {
   }
   // under the platforms: a soffit so the deck reads as one slab from below
   for (const s of [-1, 1]) parts.push({ geo: B(E1 - E0 + 0.2, 0.3, len), color: 0xb9b4ab, x: s * (E0 + E1) / 2, y: PY - 0.65, z: 0 });
+  const halls = [];
+  if (TH) {
+    // ---- a stair up the outside of each platform, from a small glass hall on the ground ----
+    const RUN = (PY - 0.1) / Math.tan(35 * Math.PI / 180), SZ1 = GAP0, SZ0 = SZ1 - RUN, slope = Math.atan2(PY, RUN), Ls = Math.hypot(RUN, PY);
+    const HW2 = 3.4, HD = 5.5, HH = 4.2, HZ = SZ0 - HD + 1.5;
+    for (const s of [-1, 1]) {
+      const XA = E1 + 1.4, XB = E1 + 3.6, W = XB - XA, XC = s * (XA + XB) / 2, zm = (SZ0 + SZ1) / 2;
+      parts.push({ geo: B(W, 0.08, Ls), color: 0x9aa0a6, x: XC, y: PY / 2 + 0.05, z: zm, rx: slope });
+      for (const e of [-1, 1]) parts.push({ geo: B(0.12, 1.0, Ls), color: 0xd9dde1, x: XC + e * (W / 2 + 0.06), y: PY / 2 + 0.55, z: zm, rx: slope });
+      for (const e of [-1, 1]) parts.push({ geo: B(0.09, 0.09, Ls), color: 0x111214, x: XC + e * (W / 2 + 0.06), y: PY / 2 + 1.07, z: zm, rx: slope });
+      parts.push({ geo: B(W + 0.3, 0.6, Ls), color: STEEL, x: XC, y: PY / 2 - 0.4, z: zm, rx: slope });              // the stringer
+      glass.push({ geo: B(W + 0.5, 0.04, Ls), color: 0xffffff, x: XC, y: PY / 2 + 2.6, z: zm, rx: slope });          // a glass canopy
+      for (let k = 0; k <= 4; k++) { const t = k / 4, z = SZ0 + RUN * t, y = PY * t; for (const e of [-1, 1]) parts.push({ geo: B(0.1, 2.6, 0.1), color: STEEL, x: XC + e * (W / 2 + 0.2), y: y + 1.3, z }); }
+      for (const t of [0.4, 0.75]) { const z = SZ0 + RUN * t, h = PY * t - 0.8; parts.push({ geo: B(0.4, h, 0.4), color: CONC, x: XC, y: h / 2, z }); blockers.push([XC, z, 0.3, 0.3, h]); }
+      // the landing at the top, through the opening in the platform's outer wall
+      const LX = s * (E1 - 0.1 + XB + 0.2) / 2, LW = XB + 0.3 - E1;
+      parts.push({ geo: B(LW, 0.5, Z1 - SZ1 + 0.4), color: CONC, x: LX, y: PY - 0.25, z: (SZ1 + Z1) / 2 + 0.1 });
+      parts.push({ geo: B(0.4, PY - 0.5, 0.4), color: CONC, x: s * (XB - 0.1), y: (PY - 0.5) / 2, z: Z1 - 0.3 }); blockers.push([s * (XB - 0.1), Z1 - 0.3, 0.3, 0.3, PY - 0.5]);
+      walks.push([LX, (SZ1 + Z1) / 2 + 0.1, LW / 2, (Z1 - SZ1) / 2 + 0.3, PY, PY - 1.2]);
+      for (const [x, z, hw, hl] of [[s * (XB + 0.2), (SZ1 + Z1) / 2, 0.08, (Z1 - SZ1) / 2 + 0.3], [LX, Z1 + 0.3, LW / 2, 0.08]]) {
+        parts.push({ geo: B(hw * 2, 1.1, hl * 2), color: 0xd9dde1, x, y: PY + 0.55, z }); blockers.push([x, z, hw + 0.04, hl, PY + 1.1, PY - 0.6]);
+      }
+      // walk up (or down): a step every 0.25 m, rails each side
+      const n = Math.ceil(PY / 0.25);
+      for (let i = 0; i < n; i++) { const top = PY * (i + 1) / n, z = SZ0 + RUN * (i + 0.5) / n; walks.push([XC, z, W / 2, RUN / n / 2 + 0.02, top, top - 0.75]); }
+      for (let i = 0; i < 10; i++) { const z = SZ0 + RUN * (i + 0.5) / 10, y = PY * (i + 0.5) / 10; for (const x of [s * (XA - 0.1), s * (XB + 0.1)]) blockers.push([x, z, 0.12, RUN / 20 + 0.05, y + 1.4, y - 0.4]); }
+      // the hall round the foot of the stair, its door on the -z side
+      parts.push({ geo: B(HW2 * 2 + 0.6, 0.25, HD * 2 + 0.6), color: WHITE, x: XC, y: HH + 0.12, z: HZ });
+      parts.push({ geo: B(HW2 * 2, 0.12, HD * 2), color: 0x8e9196, x: XC, y: 0.06, z: HZ });
+      for (const [x, z] of [[-HW2, -HD], [HW2, -HD], [-HW2, HD], [HW2, HD]]) parts.push({ geo: B(0.3, HH, 0.3), color: WHITE, x: XC + x, y: HH / 2, z: HZ + z });
+      for (const e of [-1, 1]) { glass.push({ geo: B(0.05, HH - 0.2, HD * 2), color: 0xffffff, x: XC + e * HW2, y: HH / 2, z: HZ }); blockers.push([XC + e * HW2, HZ, 0.15, HD, HH]); }
+      for (const e of [-1, 1]) {
+        glass.push({ geo: B(HW2 - 1.3, HH - 0.2, 0.05), color: 0xffffff, x: XC + e * (HW2 + 1.3) / 2, y: HH / 2, z: HZ - HD });
+        blockers.push([XC + e * (HW2 + 1.3) / 2, HZ - HD, (HW2 - 1.3) / 2, 0.15, HH]);
+        parts.push({ geo: B(0.2, HH, 0.2), color: WHITE, x: XC + e * 1.3, y: HH / 2, z: HZ - HD });
+      }
+      walks.push([XC, HZ, HW2, HD, 0.12, null]);
+      parts.push({ geo: B(0.8, 1.8, 0.6), color: 0x17181b, x: XC - s * (HW2 - 0.8), y: 0.9, z: HZ - 2.5 }); glow.push({ geo: B(0.6, 0.5, 0.02), color: 0x6fc3ff, x: XC - s * (HW2 - 0.8), y: 1.35, z: HZ - 2.19 });
+      glow.push({ geo: B(HW2 * 2 - 1, 0.04, 0.3), color: 0xfff6e2, x: XC, y: HH - 0.05, z: HZ });
+      sign(group, o.hallName || name, '#c8102e', '#ffffff', 6.2, 0.8, XC, HH + 0.7, HZ - HD - 0.35, Math.PI, { lit: true, sub: 'MONORAIL · PRESS E INSIDE TO RIDE' });
+      halls.push({ side: s, entrance: { x: XC, z: HZ + 1 }, door: { x: XC, z: HZ - HD - 1.5 } });
+    }
+  } else {
   // ---- the escalators: two side by side and a stair, from the ground beyond the end up to the concourse ----
   const RUN = (PY - 0.1) / Math.tan(30 * Math.PI / 180), EZ1 = CZ0, EZ0 = CZ0 - RUN;   // 30° escalators
   const slope = Math.atan2(PY, RUN), L = Math.hypot(RUN, PY);
@@ -547,17 +597,19 @@ export function buildMonorailStation(o) {
   glow.push({ geo: B(HW2 * 2 - 1, 0.04, 0.3), color: 0xfff6e2, x: 0, y: HH - 0.05, z: HZ });
   for (const s of [-1, 1]) blockers.push([s * HW2, HZ, 0.15, HD, HH]);
   sign(group, name, color === 0xc8102e ? '#c8102e' : css(color), '#ffffff', 9, 0.9, 0, HH + 0.75, HZ - HD - 0.35, Math.PI, { lit: true, sub: 'MONORAIL · PRESS E INSIDE TO RIDE' });
+  halls.push({ side: 0, entrance: { x: 0, z: HZ + 3.5 }, door: { x: 0, z: HZ - HD - 1.5 } });
+  }
   // the merged meshes
   const pm = new THREE.Mesh(mergeParts(parts), PART_MAT); pm.castShadow = true; pm.receiveShadow = true; group.add(pm);
   const gm = new THREE.Mesh(mergeParts(glass), COACH_GLASS); gm.renderOrder = 2; group.add(gm);
   group.add(new THREE.Mesh(mergeParts(glow), GLOW_MAT));
   return {
     group, blockers, walks, platformY: PY,
-    platforms: [{ x: 0, z: Z0 - 4 }, { x: -(E0 + E1) / 2, z: 0 }, { x: (E0 + E1) / 2, z: 0 }],   // where to press E up top
-    entrance: { x: 0, z: HZ + 3.5 },                          // inside the hall, past the gates
-    door: { x: 0, z: HZ - HD - 1.5 },                         // outside its front
-    legoAt: { x: -HW2 - 6, z: HZ },                           // where the life-size LEGO car stands, beside the hall
-    footprint: { x0: -E1 - 0.6, x1: E1 + 0.6, z0: HZ - HD - 0.5, z1: Z1 + 1 },
+    // where to press E up top (side: which platform, -1 / +1; 0 the concourse)
+    platforms: TH ? [{ side: -1, x: -(E0 + E1) / 2, z: 0 }, { side: 1, x: (E0 + E1) / 2, z: 0 }] : [{ side: 0, x: 0, z: Z0 - 4 }, { side: -1, x: -(E0 + E1) / 2, z: 0 }, { side: 1, x: (E0 + E1) / 2, z: 0 }],
+    halls,                                                    // [{ side, entrance (inside, past the gates), door (outside its front) }]
+    entrance: halls[halls.length - 1].entrance, door: halls[halls.length - 1].door,
+    legoAt: TH ? null : { x: -6 - 6, z: halls[0].entrance.z - 3.5 },   // where the life-size LEGO car stands, beside the hall
   };
 }
 
