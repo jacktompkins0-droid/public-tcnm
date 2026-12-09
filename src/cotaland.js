@@ -4,13 +4,14 @@
 //     how far below the top of the lift it is) and the LONE STAR FLYER swing tower (16 swings on a crown that climbs a
 //     36 m tower and spins them out). E on the station platform rides the coaster when the train is in; E at the
 //     tower's gate rides the swings while they load. Food stands, an entrance arch, paths.
-//   - the GERMANIA AMPHITHEATER: a stage under a big white sail canopy, a fan of seating rows and a lawn behind them,
+//   - the GERMANIA AMPHITHEATER (moved 9 Dec to behind the Turn 15 Fan Village, see AMPHI): a stage under a big white sail canopy, a fan of seating rows and a lawn behind them,
 //     screens either side. A concert in the evening (7 PM to 11 PM game time: a band, lights, a crowd); E takes a seat.
 //   - FERRARI HERITAGE ROW: eight Ferraris from 1961 to 2007 on plinths under a long canopy, a board in front of each.
-// Areas taken (world x, z): COTALAND x ~1900..2160, z ~-2260..-2135; the amphitheater (stage centre (1990, -2470),
-// facing south-west, radius 56); the Ferrari row x ~1988..2072, z ~-2334..-2312.
+// Areas taken (world x, z): COTALAND x ~1900..2160, z ~-2260..-2135; the amphitheater (Turn 15 frame k ~186..290,
+// j ~-4..124: centre k 260 j 60, berm radius 64, stage and masts out to k 280); the Ferrari row x ~1988..2072, z ~-2334..-2312.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { TURN15 } from './cotalayout.js';
 import { stadiumSeatGeometry, stadiumSeatGeometryLow, lawnChairGeometry, blanketGeometry, seatInstances } from './gfx/seats.js';
 import { addBlocker, addWalkable, heightAt } from './world.js';
 import { sign } from './terminal.js';
@@ -26,7 +27,10 @@ const BEAM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, o
 
 // COTALAND's frame (ry 0: local x = world +x, local z = world +z), origin at the coaster station's stop
 export const PARK = { x: 1960, z: -2205 };
-export const AMPHI = { x: 1990, z: -2470, ry: -3 * Math.PI / 4 };     // circle centre, x runs toward the seats (south-west)
+// Michael (9 Dec 2026): "Please move the Theater to the other Fan zone." It stands behind the Turn 15 Fan Village, past the
+// monorail beam: circle centre at Turn 15 frame k 260, j 60 (k out from the track), stage on the far side, seats and lawn
+// rising toward the village so you walk from the village under the monorail onto the top of the lawn.
+export const AMPHI = (() => { const F = TURN15, k = 260, j = 60; return { x: F.x + k * F.ox - j * F.oz, z: F.z + k * F.oz + j * F.ox, ry: Math.atan2(F.oz, -F.ox) }; })();
 export const HERITAGE = { x: 2030, z: -2316, ry: Math.PI / 2 };       // front middle, x runs north (in), z runs east
 
 const texOf = (w, h, draw) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -383,6 +387,15 @@ export function buildCotaland(root) {
   for (const S of sites) S.finish();
   if (pavers.length) { const m = new THREE.Mesh(mergeParts(pavers), PART_MAT); m.receiveShadow = true; group.add(m); }
   placeTrain(); poseSwings();
+  // the amphitheater stands away from COTALAND (behind the Turn 15 Fan Village), so it runs whatever the distance to the park
+  const stepAmph = (dt, cam, hour) => {
+    const d = cam ? Math.hypot(cam.x - AMPHI.x, cam.z - AMPHI.z) : 0;
+    if (d > 1100) return;
+      const live = hour >= 19 && hour < 23;
+      if (live !== amph.isLive) { amph.isLive = live; amph.night.visible = live; amph.day.visible = !live; if (amph.screen && amph.liveTex) { amph.screen.map = live ? amph.liveTex : amph.dayTex; amph.screen.needsUpdate = true; } }
+      if (amph.seatsG) { amph.seatsG.visible = d < 600; amph.seatHi.visible = d < 170; amph.seatLo.visible = d >= 170; }
+      if (live) { amph.tt = (amph.tt || 0) + dt; for (const s of amph.spots) { s.piv.rotation.x = Math.sin(amph.tt * 0.9 + s.ph) * 0.55; s.piv.rotation.z = Math.cos(amph.tt * 0.7 + s.ph * 1.3) * 0.45; } }
+  };
   const centre = { x: 2030, z: -2280 };
   let lastNear = true;
   return {
@@ -390,15 +403,12 @@ export function buildCotaland(root) {
     near: (px, pz) => (centres.some((c) => Math.hypot(px - c.x, pz - c.z) < c.r + 40) ? amen : []),
     update(dt, cam, hour = 12) {
       dt = Math.min(dt, 0.1);
+      stepAmph(dt, cam, hour);
       stepCoaster(dt); stepSwings(dt);
       const near = !cam || Math.hypot(cam.x - centre.x, cam.z - centre.z) < 1100;
       if (!near) { if (lastNear) group.visible = true; lastNear = false; return; }
       lastNear = true;
       placeTrain(); poseSwings();
-      const live = hour >= 19 && hour < 23;
-      if (live !== amph.isLive) { amph.isLive = live; amph.night.visible = live; amph.day.visible = !live; if (amph.screen && amph.liveTex) { amph.screen.map = live ? amph.liveTex : amph.dayTex; amph.screen.needsUpdate = true; } }
-      if (amph.seatsG) { const d = cam ? Math.hypot(cam.x - AMPHI.x, cam.z - AMPHI.z) : 0; amph.seatsG.visible = d < 600; amph.seatHi.visible = d < 170; amph.seatLo.visible = d >= 170; }
-      if (live) { amph.tt = (amph.tt || 0) + dt; for (const s of amph.spots) { s.piv.rotation.x = Math.sin(amph.tt * 0.9 + s.ph) * 0.55; s.piv.rotation.z = Math.cos(amph.tt * 0.7 + s.ph * 1.3) * 0.45; } }
     },
     takeArrived(ride) {
       if (ride === coaster.ride && coaster.arrived) { coaster.arrived = false; return true; }
