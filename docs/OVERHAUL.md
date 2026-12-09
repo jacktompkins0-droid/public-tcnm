@@ -3321,6 +3321,45 @@ only.
 - **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
 - **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
 
+## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
+
+Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).
+Grok's 21 commits since 6 Dec were looked at in the game. The buildings were the problem; the rest (promo codes, poster
+sizes, drivable Ferrari, music, train cap, Bonneville spawn, overtakes and pit crew in d67da53) read as fine and were left.
+
+- **Support paddock (cotasupport.js)**: Grok's autograph table, pit stop stand, tech inspection and lounge stood among the
+  team transporters at lat -95, with their signs on nothing, facing away from the road and cut through the trucks. The
+  "Support Merch" tent was pushed into the parts list after the mesh was merged, so only its sign hung in the air, and
+  its 1:18 models used a look that does not exist (drawn as boxes). Rebuilt as the **Le Mans Fan Village** past the big
+  screen (s 5076..5178, fronts at lat -86, paved to the road): a lounge deck facing the screen, the Support Paddock Store
+  (cotafans.js shell + storeAtBack, a hypercar and a GT3 in the window, `roadmodel` look added), the autograph tent, a pit
+  stop practice garage (E: the pit stop game, `pitStopSim`) and a tech inspection canopy with a GT3 car under the gantry.
+  Prompts reach main.js through `cotaFx.farAmenities` (the fan zone's list only works within 1 km of the main straight).
+- **PR #84's paddock signs faced away from the road** (team names on the Hypercar units, the GT3 tents, the LMP2 marquee)
+  and the big screen faced away from the paddock: all turned round (`f.yaw + PI/2`).
+- **Grok's team fan zones** (cota-team-fanzones.js, cota-lego-fanzone.js, cota-fanzone-extra.js) were laid out with the
+  main straight's `at(a, n)` far past where the straight ends (a 800..7200), so they stood in fields 1 to 6 km from the
+  track and up to 29 m in the air; the signs were turned 90 degrees and buried inside the boxes; nothing could be bought.
+  Michael chose Turn 15. **cota-turn15.js**: the Turn 15 Fan Village, a paved plaza 80..118 m outside the hairpin
+  (lap s 7095) with trees, lamps and benches, and a row of walk-in shops facing the track: COTA merch pop-up, LEGO badge
+  tent (E), LEGO store, COTA Official, Leclerc Café (its own menu), Mercedes, Cadillac, Haas (each a small team store, cars
+  on plinths), Team Cowboy Hats (now sellable), KitKat stand (E), fan info with free postcards (E), Duracell x Williams.
+  The ground is levelled by `turn15FlatAt` (cotalayout.js, applied at the end of world.js heightRaw; the hills under the
+  lap had left the plaza a metre proud at its back). Two old files removed; preload.js updated.
+- **Duracell x Williams** (Michael, 9 Dec): a store in Williams blue with a copper fascia, the FW48 on a plinth, a 4.2 m
+  battery to stand by (E: photo), and the **Battery Cowboy Hat**: a blue cowboy hat with a brown battery on top. It wears
+  as hat style `batterycowboy` (gfx/human.js HATS, storeplay.js WEAR) and has its own shelf look.
+- **Corner pop-ups** (Turn 1 with a Turbo Attacks stall, Esses, back straight) are tents 75 m outside their corners,
+  placed by `lapPoint(s, lat)` (new in cotalayout.js), with sticker and postcard prompts. Jack's Airlines' COTA jet and
+  booth stand on the lawn in front of the Turn 15 plaza. Grok's duplicate LEGO/COTA/Sim boxes became the real LEGO and
+  COTA stores at Turn 15; the sim centre was not duplicated.
+- Shared pieces moved to cotafans.js: `siteXY` (the building frame anywhere), `tent`, `poleSign`, `chair`, `tyres`.
+- **Tested**: headless pictures of every place above (before and after), the hat bought and worn on the player
+  (`hatStyle` 'batterycowboy'), `node dev/overlap-check.mjs` 0 overlaps and 0 page errors (it first found the store side
+  shelves touching the walls; the shelf bay is now 0.5 m narrower), `node dev/bugbot.mjs --quick`.
+- **Not done / known**: not played by hand. The LEGO badge, KitKat, sticker and postcard prompts only show a message.
+  The F1 Sim Centre duplicate was not rebuilt. Grass may poke through the support village paving until the ground
+  cover mask redraws (it did in a headless shot taken straight after a teleport). G teleports: "COTA Turn 15 Fan Village" and "COTA Le Mans Fan Village".
 ### Helmets: one smooth shared helmet everywhere (9 Dec 2026)
 
 Asked 8 Dec (Michael): make the in-game helmets more realistic; there was no smooth transition between the ball of the

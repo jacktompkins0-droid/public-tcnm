@@ -37,7 +37,7 @@ export const COLLECTION_MANSION = { x: -6300, z: -2025, floor: 93.85, pad: 93.5,
 // what goes where (by the shop item's look; a train you bought is a train)
 const VEH = new Set(['car', 'loco', 'plane', 'f1', 'roadmodel', 'dsmodel', 'shuttle', 'legoset']);
 const TROPHY = new Set(['helmet', 'drhelmet', 'trophy', 'f1wheel', 'pitboard', 'fwing', 'tyre', 'photo', 'flag']);
-const WEAR = new Set(['shirt', 'tee', 'cap', 'f1cap', 'beanie', 'bucket', 'cowboy', 'shades', 'socks', 'shorts', 'sneakers', 'jacket', 'hoodie']);
+const WEAR = new Set(['shirt', 'tee', 'cap', 'f1cap', 'beanie', 'bucket', 'cowboy', 'batterycowboy', 'shades', 'socks', 'shorts', 'sneakers', 'jacket', 'hoodie']);
 const PANTRY = new Set(['bag', 'can', 'bottle', 'produce', 'mug', 'cup', 'cone']);
 const lookOf = (id) => { const x = SHOP_ITEMS[id]; return x ? x.look || '' : ''; };
 export const SORT = {
