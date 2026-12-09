@@ -20,12 +20,14 @@ import { createRace } from './cotarace.js';
 import { SERIES, SERIES_ORDER, CLASS, SUPPORT_BAYS, SUPPORT_PIT_BASE as SP, supportPit, BAY } from './cotaseries.js';
 import { sign } from './terminal.js';
 import { buildF1Car } from './gfx/f1car.js';
-import { buildStore, extendShop } from './shop.js';
+import { extendShop } from './shop.js';
+import { siteXY, shell, storeAtBack, person, SKIN, FLOOR, poleSign, tent, chair, tyres } from './cotafans.js';
+import { pitStopSim } from './cotagames.js';
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 
 // register support merch so it can be bought anywhere the shop system is used
 const SUPPORT_MERCH_DEF = {
-  id: 'support-merch', name: 'SUPPORT PADDOCK MERCH', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
+  id: 'support-merch', name: 'SUPPORT PADDOCK STORE', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
   blurb: 'Tees, caps and models for F3, F2, GT3 and Le Mans.',
   items: [
     { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Ferrari 499P / Toyota / Porsche' },
@@ -38,8 +40,10 @@ const SUPPORT_MERCH_DEF = {
     { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Ferrari 296 GT3' },
   ],
 };
-try { extendShop({ stores: [SUPPORT_MERCH_DEF] }); } catch (e) {}
 import { buildRoadCar, roadCarFleet } from './gfx/roadcar.js';
+// a 1:18 model of a road-car type (gfx/roadcar.js), for the shelf: o = { type, k (scale), number }
+const roadModel = (c, a, o = {}) => () => { const g = new THREE.Group(), car = buildRoadCar({ type: o.type || 'hypercar', color: c, accent: a, static: true, number: o.number }); car.scale.setScalar(o.k || 1 / 18); g.add(car); return g; };
+extendShop({ looks: { roadmodel: roadModel }, stores: [SUPPORT_MERCH_DEF] });
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -172,7 +176,7 @@ export function buildCotaSupport(root, o) {
       for (const [dl, ds] of [[-5.8, -6.8], [-5.8, 6.8], [5.8, -6.8], [5.8, 6.8]]) put(s + ds, lat + dl, 0.14, 3.2, 0.14, 0xe8e8e8, y);   // poles
       for (const k of [-1, 1]) { const [x, z] = P(s, lat + k * 3.1); parts.push({ geo: B(6.6, 0.08, 14.4), color: m.col, x, y: y + 4.0, z, ry: f.yaw, rz: -k * 0.42 }); }   // the roof, two slopes
       put(s, lat - 5.9, 0.06, 1.0, 14, m.acc, y + 2.4);                                 // valance in the second colour
-      const [x, z] = P(s, lat + 6.05); sign(detail, m.car.toUpperCase(), hex(m.col), m.col === 0xf2e600 || m.col === 0xf2c300 || m.col === 0xc8ccd0 || m.col === 0x6fbf2c ? '#111111' : '#ffffff', 11, 0.9, x, y + 2.9, z, f.yaw - Math.PI / 2, { lit: true });
+      const [x, z] = P(s, lat + 6.05); sign(detail, m.car.toUpperCase(), hex(m.col), m.col === 0xf2e600 || m.col === 0xf2c300 || m.col === 0xc8ccd0 || m.col === 0x6fbf2c ? '#111111' : '#ffffff', 11, 0.9, x, y + 2.9, z, f.yaw + Math.PI / 2, { lit: true });
       for (let k = 0; k < 3; k++) { put(s - 4 + k * 4, lat + 1.5, 1.6, 0.05, 1.6, 0xf2f2f2, y + 0.75); put(s - 4 + k * 4, lat + 1.5, 0.08, 0.75, 0.08, 0x777a80, y); }   // tables
       const [bx, bz] = P(s, lat); addBlocker(bx, bz, f.yaw, 0.3, 0.3, y + 4);
     }
@@ -198,7 +202,7 @@ export function buildCotaSupport(root, o) {
       put(s, lat + w / 2 + 0.02, 0.06, 2.8, d - 1, 0xbcd8e6, y + 4.4, glass);
       put(s, lat, w + 2, 0.35, d + 2, 0xeef0f2, y + 7.4);                                  // roof
       put(s, lat + w / 2 + 0.05, 0.04, 0.12, d - 1, 0xfff4dc, y + 3.7, lights);            // a light strip under the band
-      const [x, z] = P(s, lat + w / 2 + 0.5); sign(group, t.team.toUpperCase(), hex(t.col === 0xf2f2f2 ? 0x15171a : t.col), hex(t.acc === t.col ? 0xffffff : t.acc), 12, 1.0, x, y + 6.3, z, f.yaw - Math.PI / 2, { lit: true });
+      const [x, z] = P(s, lat + w / 2 + 0.5); sign(group, t.team.toUpperCase(), hex(t.col === 0xf2f2f2 ? 0x15171a : t.col), hex(t.acc === t.col ? 0xffffff : t.acc), 12, 1.0, x, y + 6.3, z, f.yaw + Math.PI / 2, { lit: true });
       const [bx, bz] = P(s, lat); addBlocker(bx, bz, f.yaw, w / 2 + 0.3, d / 2 + 0.3, y + 7.6);
     });
     // the LMP2 marquee: one long white tent for the six LMP2 teams
@@ -207,40 +211,8 @@ export function buildCotaSupport(root, o) {
       put(s, lat, 16, 0.12, 36, 0xd8d8d2, y);
       for (let k = -3; k <= 3; k++) for (const dl of [-7.8, 7.8]) put(s + k * 6, lat + dl, 0.16, 3.4, 0.16, 0xe8e8e8, y);
       for (const k of [-1, 1]) { const [x, z] = P(s, lat + k * 4.2); parts.push({ geo: B(8.8, 0.1, 37), color: 0xf6f6f2, x, y: y + 4.4, z, ry: f.yaw, rz: -k * 0.4 }); }
-      const [x, z] = P(s, lat + 8.1); sign(detail, 'LMP2  ·  HOSPITALITY', '#00305f', '#ffffff', 14, 1.0, x, y + 3.0, z, f.yaw - Math.PI / 2, { lit: true });
+      const [x, z] = P(s, lat + 8.1); sign(detail, 'LMP2  ·  HOSPITALITY', '#00305f', '#ffffff', 14, 1.0, x, y + 3.0, z, f.yaw + Math.PI / 2, { lit: true });
       const [bx, bz] = P(s, lat); addBlocker(bx, bz, f.yaw, 0.3, 0.3, y + 4);
-    }
-
-    // ---- LE MANS STYLE ACTIVITIES (free, open to everyone) ----
-    // Driver autograph table, pit stop practice, car inspection zone, hospitality lounge
-    {
-      // Driver autograph area
-      const sA = SUPPORT_BAYS.lemans.s0 + 80, latA = -95, yA = ground(sA, latA), fA = fr(sA);
-      put(sA, latA, 6, 0.08, 4, 0xe8e0c8, yA);  // table
-      put(sA, latA - 1.5, 0.4, 0.9, 0.4, 0x3a2a1a, yA + 0.45);  // chair
-      const [ax, az] = P(sA, latA + 2.2);
-      sign(detail, 'DRIVER AUTOGRAPHS', '#00305f', '#ffffff', 8, 0.7, ax, yA + 1.8, az, fA.yaw - Math.PI / 2, { lit: true });
-      // Pit stop practice stand
-      const sP = sA + 22, latP = -95, yP = ground(sP, latP), fP = fr(sP);
-      put(sP, latP, 5, 0.15, 3, 0x1a1a1a, yP);  // platform
-      put(sP, latP, 0.3, 1.2, 0.3, 0xf2c300, yP + 0.8);  // wheel gun stand
-      const [px, pz] = P(sP, latP + 2);
-      sign(detail, 'PIT STOP PRACTICE', '#d4141e', '#ffffff', 8, 0.6, px, yP + 2.2, pz, fP.yaw - Math.PI / 2, { lit: true });
-      // Car inspection zone
-      const sI = sA + 44, latI = -95, yI = ground(sI, latI), fI = fr(sI);
-      put(sI, latI, 8, 0.06, 6, 0xd0d0d0, yI);
-      for (const k of [-3, 3]) put(sI + k, latI, 0.12, 1.6, 0.12, 0x5a5f66, yI);
-      const [ix, iz] = P(sI, latI + 3.2);
-      sign(detail, 'TECH INSPECTION', '#00305f', '#ffffff', 9, 0.6, ix, yI + 2.0, iz, fI.yaw - Math.PI / 2, { lit: true });
-      // Hospitality lounge seating
-      const sH = sA + 66, latH = -100, yH = ground(sH, latH), fH = fr(sH);
-      put(sH, latH, 12, 0.08, 8, 0x2a3a4a, yH);
-      for (let k = -2; k <= 2; k++) {
-        put(sH + k * 2.2, latH - 2, 1.6, 0.45, 0.8, 0x4a5a6a, yH + 0.25);  // benches
-        put(sH + k * 2.2, latH + 1.5, 0.9, 0.35, 0.9, 0x3a4a5a, yH + 0.2);  // tables
-      }
-      const [hx, hz] = P(sH, latH + 4.5);
-      sign(detail, 'HOSPITALITY LOUNGE', '#00305f', '#f2c300', 10, 0.7, hx, yH + 2.4, hz, fH.yaw - Math.PI / 2, { lit: true });
     }
 
     // the arch over the paddock road at the Le Mans end, and the big screen facing the paddock
@@ -256,47 +228,133 @@ export function buildCotaSupport(root, o) {
       const c = document.createElement('canvas'); c.width = 1024; c.height = 576;
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-      const [x, z] = P(s, lat); m.position.set(x, y + 9, z); m.rotation.y = f.yaw - Math.PI / 2; group.add(m);
+      const [x, z] = P(s, lat); m.position.set(x, y + 9, z); m.rotation.y = f.yaw + Math.PI / 2; group.add(m);
       put(s, lat - 0.4, 0.6, 13.6, 17, 0x1b1d22, y);                                       // the screen's frame and legs
       const [bx, bz] = P(s, lat - 0.4); addBlocker(bx, bz, f.yaw, 0.4, 8.5, y + 13.6);
       screen = { c, tex, x, z };
     }
   }
+  const village = buildFanVillage();                                // (its paving goes into parts: before they are merged)
   { const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   { const gm = new THREE.Mesh(mergeParts(glass), new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.3, roughness: 0.06, side: THREE.DoubleSide, depthWrite: false })); gm.renderOrder = 2; group.add(gm); }
   group.add(new THREE.Mesh(mergeParts(lights), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
 
 
-  // ---- SUPPORT MERCH STORES (free access, open to everyone) ----
-  // Tees, caps, posters and models for F3, F2, GT3 and Le Mans cars
-  {
-    const SUPPORT_MERCH = {
-      id: 'support-merch', name: 'SUPPORT PADDOCK MERCH', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
-      blurb: 'Tees, caps and models for the support series: F3, F2, GT3 and Le Mans.',
-      items: [
-        { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Ferrari 499P / Toyota / Porsche' },
-        { name: 'GT3 Challenge Tee', emoji: '👕', price: 30, look: 'tee', c: 0xd4141e, a: 0xf2f2f2, sub: 'GT3 series' },
-        { name: 'F2 / F3 Cap', emoji: '🧢', price: 25, look: 'cap', c: 0x0b2a6b, a: 0x1b9be0, sub: 'Formula 2 & 3' },
-        { name: 'Ferrari 499P Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xd40000, a: 0xf2c300, sub: 'Le Mans Hypercar' },
-        { name: 'Porsche 963 Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xf2f2f2, a: 0xd4141e, sub: 'Le Mans' },
-        { name: 'GT3 Ferrari 296 Poster', emoji: '🖼️', price: 35, look: 'poster', c: 0xd40000, a: 0xf2f2f2, sub: 'GT3' },
-        { name: 'Le Mans 1:18 Model', emoji: '🏎️', price: 55, look: 'roadmodel', c: 0xd40000, a: 0xf2c300, o: { type: 'hypercar', k: 1/18, number: 50 }, sub: 'Ferrari 499P' },
-        { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Ferrari 296 GT3' },
-      ],
+  // ---- the LE MANS FAN VILLAGE (rebuilt 9 Dec 2026 from Grok's 6 Dec activities, which stood among the transporters,
+  // with signs floating on nothing and a merch tent that was never drawn). Past the big screen, on the far side of
+  // the paddock road from nothing at all: s 5078..5176, fronts at lat -86 facing the road, all open to everyone.
+  //   lounge (s 5088, in front of the big screen) · store (5108) · autographs (5128) · pit stop practice (5149) ·
+  //   tech inspection (5167). Each is cotafans.js's building frame (x in from the open front, z across it).
+  function buildFanVillage() {
+    const amen = [], ctx = { amenities: amen, labels: o.labels || { item: null, till: null } };
+    const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
+    const at = (s, lat) => { const f = fr(s), [x, z] = P(s, lat); return siteXY(group, x, ground(s, lat) - 0.06, z, Math.atan2(f.nz, -f.nx)); };
+    const OUT = -Math.PI / 2, IN = Math.PI / 2;                       // a person facing the road / facing into the building
+    const LM_BLUE = 0x00305f, LM_GOLD = 0xf2c300;
+    // paving under the whole village and a kerb along the road, so nothing stands in the grass
+    {
+      const s0 = 5076, s1 = 5178;
+      for (let s = s0; s < s1; s += 6) { const sc = s + 3; put(sc, -94, 27.8, 0.1, 6.05, 0xb9b6ae, ground(sc, -94)); }
+      for (let s = s0; s < s1; s += 6) put(s + 3, -80.25, 0.25, 0.16, 6.05, 0xd8d6d0, ground(s + 3, -80.25));
+    }
+    const showCar = (S, type, color, accent, number, x, z, ry, y = 0.12) => {
+      const car = buildRoadCar({ type, color, accent, static: true, number });
+      const [wx, wz] = S.W(x, z); car.position.set(wx, S.gy + y, wz); car.rotation.y = S.ry + ry; group.add(car);
+      S.block(x, z, 1.0, 2.4, 1.3);
+      return car;
     };
-    // place a simple merch tent near the Le Mans end of the paddock
-    const sMerch = SUPPORT_BAYS.lemans.s0 + 40, latMerch = -110;
-    const f = fr(sMerch), [mx, mz] = P(sMerch, latMerch), my = ground(sMerch, latMerch);
-    // floor + simple tent frame
-    put(sMerch, latMerch, 10, 0.1, 8, 0xe8e8e0, my);
-    for (const [dl, ds] of [[-4.5, -3.5], [-4.5, 3.5], [4.5, -3.5], [4.5, 3.5]]) put(sMerch + ds, latMerch + dl, 0.12, 2.8, 0.12, 0x5a5f66, my);
-    put(sMerch, latMerch, 10.2, 0.06, 8.2, 0x00305f, my + 2.7);
-    // sign
-    sign(group, 'SUPPORT MERCH', '#00305f', '#ffffff', 6, 0.8, mx, my + 3.2, mz, f.yaw - Math.PI / 2, { lit: true });
-    // merch is free to browse; items are available via the support paddock shops (no pass required)
-    // visual tent is already placed above; full shop integration uses existing COTA store patterns
+    const sites = [];
+    // LOUNGE: a deck in front of the big screen, parasols, tables, planters
+    {
+      const S = at(5088, -86); sites.push(S);
+      const w = 16, d = 16;
+      S.floor.push({ geo: B(d, 0.2, w), color: 0x8a6a4a, x: d / 2, y: 0.1, z: 0 });
+      for (let x = 0.6; x < d; x += 0.6) S.box(0.03, 0.01, w - 0.2, 0x6f553b, x, 0.205, 0);   // the deck boards' joints
+      for (const sd of [-1, 1]) for (let x = 1; x < d; x += 2.5) { S.box(0.9, 0.55, 0.9, 0x4a4d52, x, 0.47, sd * (w / 2 - 0.5)); S.parts.push({ geo: new THREE.SphereGeometry(0.5, 14, 10), color: 0x3f7a3a, x, y: 0.95, z: sd * (w / 2 - 0.5) }); }
+      [[3.5, -4], [3.5, 3], [9, -4.5], [9, 2.5], [13.5, -1]].forEach(([x, z], k) => {
+        S.parts.push({ geo: CY(0.04, 0.04, 2.5, 10), color: 0xd8d8d8, x, y: 1.35, z });
+        S.parts.push({ geo: CY(0.06, 1.5, 0.5, 20), color: k % 2 ? LM_BLUE : 0xf4f4f0, x, y: 2.7, z });
+        S.parts.push({ geo: CY(0.45, 0.45, 0.04, 20), color: 0xf4f4f0, x, y: 0.94, z }); S.parts.push({ geo: CY(0.05, 0.12, 0.72, 10), color: 0x5a5f66, x, y: 0.56, z });
+        for (let c = 0; c < 4; c++) { const a = c * Math.PI / 2 + 0.4; chair(S, x + Math.sin(a) * 0.85, z + Math.cos(a) * 0.85, a + Math.PI); }
+        S.block(x, z, 0.5, 0.5, 1.0);
+      });
+      poleSign(S, 'HOSPITALITY LOUNGE  ·  WATCH LIVE', '#00305f', '#f2c300', 6.5, 0.6, -0.6, -4.5, 2.6);
+      person(S, { shirt: 0xf4f4f0, pants: 0x232a3a, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x1c1c20 }, 4.4, -3.2, IN, 0.64);
+      person(S, { shirt: LM_BLUE, pants: 0x35415c, skin: SKIN[0], hair: 0x6b3a1e, shoes: 0x2b2b30 }, 9.8, 3.3, IN, 0.62);
+      person(S, { shirt: 0xd40000, pants: 0x2b2f38, skin: SKIN[3], hair: 0x1a1a1e, shoes: 0x2b2b30 }, 12.6, -0.2, IN, 0.52);
+      S.walk(d / 2, 0, d / 2, w / 2, 0.2);
+    }
+    // STORE: a walk-in shop (the same shell, shelf, till and clerk as the fan-zone stores), a Le Mans car in the window
+    {
+      const S = at(5108, -86); sites.push(S);
+      shell(S, { w: 16, d: 12, h: 4.2, wall: 0xe9ebee, trim: LM_BLUE, name: 'SUPPORT PADDOCK STORE', bg: '#00305f', fg: '#ffffff', door: 6 });
+      storeAtBack(S, SUPPORT_MERCH_DEF, 15.5, 12, ctx);
+      showCar(S, 'hypercar', 0xd40000, 0xf2c300, 50, 2.6, 4.6, Math.PI, FLOOR);
+      showCar(S, 'gt3', 0x0b2a6b, 0x1b9be0, 21, 2.6, -4.6, 0, FLOOR);
+    }
+    // AUTOGRAPHS: a tent, a long signing table, three drivers in race suits behind it and a roped queue in front
+    {
+      const S = at(5128, -86); sites.push(S);
+      const w = 12, d = 8;
+      tent(S, w, d, 0xf4f4f0, LM_BLUE);
+      sign(S.group, 'DRIVER AUTOGRAPHS', '#00305f', '#ffffff', 7, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+      S.box(1.0, 0.06, 7.2, 0xf4f4f0, 4.6, 0.78, 0); S.box(0.04, 0.7, 7.2, LM_BLUE, 4.1, 0.4, 0);
+      for (const z of [-3.2, 3.2]) S.box(0.9, 0.74, 0.06, 0x8a8f96, 4.6, 0.38, z);
+      S.block(4.6, 0, 0.55, 3.7, 0.9);
+      for (let k = 0; k < 9; k++) S.box(0.2, 0.012, 0.28, 0xffffff, 4.4, 0.82, -3 + k * 0.75);   // driver cards on the table
+      const suits = [[0xd40000, 0xf2c300], [0xeb0a1e, 0xffffff], [0xf2f2f2, 0xd4141e]];
+      suits.forEach(([c, a], k) => { const z = -2.4 + k * 2.4; chair(S, 5.6, z, -Math.PI / 2); person(S, { shirt: c, pants: c, skin: SKIN[k], hair: [0x3a2a1c, 0x1a1a1e, 0x6b3a1e][k], shoes: a }, 5.4, z, OUT, 0.64); });
+      S.box(1.2, 1.8, 6, LM_BLUE, 7.6, 1.2, 0);                                                    // a backdrop with the series' name
+      sign(S.group, '24 HOURS  ·  LE MANS  ·  AT COTA', '#00305f', '#f2c300', 5.6, 0.7, 6.98, 1.6, 0, -Math.PI / 2, { lit: true });
+      for (let k = 0; k < 5; k++) { S.parts.push({ geo: CY(0.05, 0.05, 1.0, 10), color: 0xc9a227, x: 1.2 + k * 0.6, y: 0.5, z: -3.2 }); S.parts.push({ geo: CY(0.14, 0.16, 0.04, 14), color: 0x3a3d42, x: 1.2 + k * 0.6, y: 0.02, z: -3.2 }); }
+      S.box(2.4, 0.05, 0.05, 0xb01e2a, 2.4, 0.92, -3.2);
+      [[2.2, -2.4, 0], [1.4, -2.3, 1], [0.6, -2.5, 2]].forEach(([x, z, k]) => person(S, { shirt: [0x1b9be0, 0xf2c300, 0x2e7d46][k], pants: 0x35415c, skin: SKIN[(k + 1) % 4], hair: 0x3a2a1c, shoes: 0x2b2b30 }, x, z, IN, [0.6, 0.52, 0.48][k]));
+    }
+    // PIT STOP PRACTICE: a garage bay with a Hypercar on its marks, the crew at the wheels, tyres stacked by the wall
+    {
+      const S = at(5149, -86); sites.push(S);
+      const w = 14, d = 12;
+      shell(S, { w, d, h: 4.6, wall: 0x22252b, trim: 0xd4141e, name: 'PIT STOP PRACTICE', bg: '#d4141e', fg: '#ffffff', door: 11, floor: 0x3a3d42 });
+      for (const sd of [-1, 1]) S.box(5.6, 0.012, 0.12, LM_GOLD, 6, FLOOR + 0.01, sd * 1.15);
+      for (const x of [3.2, 8.8]) S.box(0.12, 0.012, 2.4, LM_GOLD, x, FLOOR + 0.01, 0);
+      S.box(0.3, 2.4, w - 1.2, LM_BLUE, d - 0.3, FLOOR + 1.6, 0);                                  // the back wall in Le Mans blue
+      sign(S.group, 'BEAT 6 SECONDS  ·  PRESS E', '#00305f', '#ffffff', 6, 0.55, d - 0.47, FLOOR + 2.4, 0, -Math.PI / 2, { lit: true });
+      showCar(S, 'hypercar', 0xeb0a1e, 0xffffff, 7, 6, 0, Math.PI / 2, FLOOR);
+      for (const [x, z] of [[4.4, -1.3], [7.6, -1.3], [4.4, 1.3], [7.6, 1.3]]) {
+        const face = z < 0 ? 0 : Math.PI;
+        person(S, { shirt: 0xeb0a1e, pants: 0xeb0a1e, skin: SKIN[(x + z > 6) ? 1 : 2], hair: 0x17181b, shoes: 0x17181b, hatStyle: 'cap', hatColor: 0x17181b }, x, z + (z < 0 ? -0.75 : 0.75), face, 0.64);
+        S.box(0.08, 0.08, 0.38, 0x8a8f96, x, FLOOR + 0.62, z + (z < 0 ? -0.35 : 0.35));            // the wheel gun
+      }
+      for (const z of [-5.8, -5, 5, 5.8]) tyres(S, d - 1.2, z, 4, 0x17181b);
+      const [ex, ez] = S.W(2.4, 0);
+      amen.push({ x: ex, z: ez, r: 3.2, kind: 'pitstop', label: '🔧 Press E — practise a Le Mans pit stop', use: (c) => pitStopSim(c) });
+    }
+    // TECH INSPECTION: a canopy over the scales, a GT3 car on the plates, the measuring gantry and the scrutineer's desk
+    {
+      const S = at(5167, -86); sites.push(S);
+      const w = 12, d = 10;
+      S.floor.push({ geo: B(d, 0.12, w), color: 0xc8ccd0, x: d / 2, y: 0.06, z: 0 });
+      for (const [x, z] of [[1.4, -1.1], [1.4, 1.1], [6.6, -1.1], [6.6, 1.1]]) S.box(0.9, 0.06, 0.6, 0x5a5f66, x + 1, 0.15, z);   // the four scale plates
+      for (const sd of [-1, 1]) S.box(8, 0.012, 0.1, LM_GOLD, 5, 0.125, sd * 2.6);
+      for (const x of [0, d]) for (const sd of [-1, 1]) S.box(0.2, 3.6, 0.2, 0x8a8f96, x + (x ? -0.1 : 0.1), 1.8, sd * (w / 2 - 0.1));
+      S.box(d + 1.4, 0.35, w + 0.6, 0x2b2d31, d / 2 - 0.5, 3.75, 0);
+      S.box(0.4, 1.0, w + 0.6, LM_BLUE, -0.2, 3.5, 0);
+      sign(S.group, 'TECH INSPECTION  ·  SCRUTINEERING', '#00305f', '#ffffff', 9, 0.6, -0.42, 3.5, 0, -Math.PI / 2, { lit: true });
+      for (const sd of [-1, 1]) S.box(0.16, 2.4, 0.16, 0xf2c300, 5, 1.2, sd * 2.9);                  // the gantry the car rolls under
+      S.box(0.2, 0.16, 6, 0xf2c300, 5, 2.4, 0);
+      S.lights.push({ geo: B(0.04, 0.03, 5.6), color: 0xff3030, x: 5, y: 2.29, z: 0 });
+      showCar(S, 'gt3', 0xf2f2f2, 0xd4141e, 92, 5, 0, Math.PI / 2, 0.21);
+      S.box(1.6, 0.06, 0.8, 0xf4f4f0, 8.6, 0.8, -4.8); S.box(1.5, 0.76, 0.7, 0x5a5f66, 8.6, 0.38, -4.8);   // the desk
+      S.parts.push({ geo: B(0.4, 0.02, 0.3), color: 0x17181b, x: 8.5, y: 0.84, z: -4.8 }); S.parts.push({ geo: B(0.02, 0.28, 0.4), color: 0x17181b, x: 8.68, y: 0.97, z: -4.8 });
+      S.block(8.6, -4.8, 0.85, 0.45, 0.9);
+      person(S, { shirt: 0xf2c300, pants: 0x232a3a, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x1c1c20 }, 9.4, -4.8, OUT, 0.64);
+      person(S, { shirt: 0xf4f4f0, pants: 0x232a3a, skin: SKIN[3], hair: 0x1a1a1e, shoes: 0x1c1c20 }, 3.2, 3.3, -Math.PI * 0.75, 0.64);
+    }
+    for (const S of sites) S.finish();
+    const c = (() => { const [x, z] = P(5127, -95); return { x, z }; })();
+    const spot = (() => { const [x, z] = P(5118, -83); return { x, z }; })();
+    return { amenities: amen, center: c, spot, near: (px, pz) => (Math.hypot(px - c.x, pz - c.z) < 120 ? amen : []) };
   }
-
   // ---- the cars: a full model near, a light one further off (and none in a garage when nobody is near) ----
   const cars = [];
   for (const id of SERIES_ORDER) {
@@ -432,7 +490,8 @@ export function buildCotaSupport(root, o) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
   let screenT = 0;
   return {
-    races, center, detail, cars,
+    races, center, detail, cars, village,
+    near: (px, pz) => village.near(px, pz),                         // the fan village's E prompts (the store, the pit stop game)
     // where to stand to look at it (the teleport menu): the paddock road at the Le Mans end
     spot: (() => { const s = SUPPORT_BAYS.lemans.s0 + 20, [x, z] = P(s, -73); return { x, z }; })(),
     update(dt, cam, W) {

@@ -17,8 +17,7 @@ const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of t
 import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildExtraFanZones } from './cota-fanzone-extra.js';
-import { buildLegoFanZone } from './cota-lego-fanzone.js';
-import { buildTeamFanZones } from './cota-team-fanzones.js';
+import { buildTurn15Village } from './cota-turn15.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -383,8 +382,7 @@ export function buildCota(scene) {
   // ---- the fan zone's row of buildings (LEGO, COTA store, sims) and the paddock's helmet and ice cream shops: cotafans.js ----
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
-  const legoFan = buildLegoFanZone(group, { amenities, labels, footprints });
-  const teamFans = buildTeamFanZones(group, { amenities, labels, footprints });
+  const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, LEGO, KitKat, Duracell x Williams (cota-turn15.js)
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -434,7 +432,7 @@ export function buildCota(scene) {
   // the support series (F3, F2, GT3, Le Mans): their own races, pit lane, garages and paddocks on the back straight
   const supportRaces = makeSupportRaces({ L, at: (s) => { track.posAt(s, _a); track.tanAt(s, _t); return { x: _a.x, y: _a.y, z: _a.z, tx: _t.x, tz: _t.z }; } },
     (text, kind, id) => { for (const f of listeners) f(text, kind, id); });
-  const support = buildCotaSupport(group, { track, races: supportRaces });
+  const support = buildCotaSupport(group, { track, races: supportRaces, labels });
   // the weekend runs on the game's clock (cotaweekend.js): Friday practice, Saturday qualifying, Sunday the race.
   // Until main.js hands over the clock (setClock) the race runs on by itself, a weekend a day of nothing but racing.
   const dayStore = { get() { try { return parseInt(localStorage.getItem('tcnm_cota_day'), 10); } catch (e) { return null; } }, set(n) { try { localStorage.setItem('tcnm_cota_day', String(n)); } catch (e) { /* no storage */ } } };
@@ -622,7 +620,9 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support,
+    support, turn15, extraFans,
+    // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz)],
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
     live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
     update(dt, near = true, cam = null) {
