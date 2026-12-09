@@ -128,6 +128,7 @@ import { buildWildlife } from './wildlife.js';
 import { buildSkiResort } from './skiresort.js';
 import { buildBeachTown } from './beachtown.js';
 import { buildHillCountry } from './hillcountry.js';
+import { buildSanAntonio } from './sanantonio.js';
 import { buildHouston } from './houston.js';
 import { buildLegoland } from './legoland.js';
 import { buildFourSeasons } from './fourseasons.js';
@@ -1212,6 +1213,7 @@ status('Raking the beach…'); await breathe();
 const beachFx = buildBeachTown(scene);
 status('Stringing lights at Gruene Hall…'); await breathe();
 const hillFx = buildHillCountry(scene);
+const saFx = buildSanAntonio(scene);        // downtown San Antonio: the Alamo, the River Walk, Tower of the Americas (sanantonio.js)
 status('Raising the Chapel at Wimberley…'); await breathe();
 const wimberleyFx = buildWimberley(scene);
 status('Building Houston and Galveston…'); await breathe();
@@ -1620,7 +1622,7 @@ gfx.attachWeather(weatherFx);
 const discovered = new Set(JSON.parse(localStorage.getItem('tcnm_discovered') || '[]'));
 const discoverSpots = [
   ...townsFx.places, ...northwoodsFx.places, ...skiFx.places,
-  ...beachFx.places, ...hillFx.places, ...arizonaFx.places, ...wyomingFx.places, ...montanaFx.places, ...candyFx.places, ...cookieFx.places, ...crayolaFx.places, ...legoFx.places,
+  ...beachFx.places, ...hillFx.places, ...saFx.places, ...arizonaFx.places, ...wyomingFx.places, ...montanaFx.places, ...candyFx.places, ...cookieFx.places, ...crayolaFx.places, ...legoFx.places,
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
@@ -4144,6 +4146,7 @@ monsterStandFx.setShopLabels(shopItemLabel, shopTillLabel);
 if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Walmart.com & Target.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
 austinShopsFx.setShopLabels(shopItemLabel, shopTillLabel);
 ferrariFx.setShopLabels(shopItemLabel, shopTillLabel);
+saFx.setShopLabels(shopItemLabel, shopTillLabel);          // Alamo City Die-Cast (sanantonio.js)
 // the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
 // the church: the clock, the toast, the G menu (church.js)
 // THE SUPPLY CHAIN (supplyworks.js, supplychain.js): the works where everything in the shops is made, the Warehouse Pass,
@@ -4182,6 +4185,15 @@ Object.assign(ferrariFx.env, {
     player.facing = face; player.body.rotation.y = face;
     player.legL.rotation.x = player.legR.rotation.x = -1.5; player.armL.rotation.x = player.armR.rotation.x = -0.35;
   },
+});
+Object.assign(saFx.env, {
+  toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  clockHour: () => weatherFx.state.timeOfDay,
+  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  sleep: (hours) => weatherFx.advance(hours * DAY_CYCLE / 24),
+  moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
+  gameHours: () => supplyFx.now(),                 // the Hyatt's check-out clock (hours since day 0)
+  openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id),
 });
 fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
 ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Ferrari app's shop delivers to the Four Seasons Mail Room     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
@@ -10796,7 +10808,7 @@ function scanInteractions() {
   }
   stockTagsFx.begin();
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : [])]) {
+  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : [])]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (a.kind === 'shopitem' && d < 15) stockTagsFx.see(a, _pw.y, d);      // a red tag over what is out of stock
@@ -12294,7 +12306,7 @@ function frame() {
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
   bigBoxFx.update(dt, camera.position.x, camera.position.z); monsterStandFx.update(camera.position.x, camera.position.z);
-  { const pp = player.group.position; garageFx.update(dt, pp.x, pp.y, pp.z); fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
+  { const pp = player.group.position; garageFx.update(dt, pp.x, pp.y, pp.z); fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); saFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
   { const pg = player.group, onFoot = pg.parent === scene && mode === 'walk'; const pp = onFoot ? pg.position : camera.position;
     if (!onFoot && ferrariFx.seated) ferrariFx.standUp();
     ferrariFx.update(dt, pp.x, onFoot ? pp.y : -1e4, pp.z);
@@ -12971,7 +12983,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, saFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
