@@ -4526,6 +4526,21 @@ San Antonio that I can book online."
   not pressed in a test; the main-paddock stop is outside the paddock fence by its gate (about 30 m walk), not inside it;
   the bus shares the drivers' tunnel with the convoy (they do not wait for each other); the cinema seats are simple boxes.
 
+## Germania Amphitheater moved to the Turn 15 fan zone (9 Dec 2026)
+
+Michael: "Please move the Theater to the other Fan zone." He chose the Turn 15 Fan Zone on a card.
+
+- `AMPHI` in `src/cotaland.js` is now placed in the Turn 15 frame (`cotalayout` TURN15): circle centre k 260, j 60,
+  behind the Turn 15 Fan Village and past the monorail beam (k 175..181). The stage is on the far side and the lawn
+  faces the village, so you walk from the village under the monorail to the top of the lawn. Footprint k ~186..290,
+  j ~-4..124. The ground there is flat (checked: no height change over the bowl, no blockers within 72 m, 167 m+ from
+  the track).
+- The amphitheater's update (`stepAmph`) now runs by its own distance, not COTALAND's, so the night show, the seat
+  detail switch and the screens work at the new spot.
+- **Tested**: headless pictures from above the village, the village side, the lawn and the side
+  (`docs/img/cota-2026-amph/t15_*.jpg`); no page errors; `node dev/overlap-check.mjs`: 0 overlaps.
+- **Not done / known**: no paved path from the village to the lawn yet (you walk over the grass); not played by hand.
+
 
 ## The COTA race on the phone, aeroplane seat screens, hotel and restaurant TVs (9 Dec 2026, Michael's ask)
 
