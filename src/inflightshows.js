@@ -5,6 +5,7 @@
 //   SHOWS               [{ id, name, icon, blurb }]
 //   playShow(show)      put it on the screen (stops any other)
 //   stopShow()
+//   setLiveShow(fn)     the painter for the live race show (main.js: racescreen.js)
 //
 // All family-friendly. Facts checked Dec 2026.
 
@@ -13,7 +14,12 @@ export const SHOWS = [
   { id: 'fly', name: 'How Planes Fly', icon: '✈️', blurb: 'Lift, engines and life at 35,000 ft' },
   { id: 'pit', name: 'Pit Stop!', icon: '🏎️', blurb: 'Four new tyres in two seconds' },
   { id: 'sky', name: 'Night Sky', icon: '🌙', blurb: 'The Moon, the stars and the planets' },
+  // the race at COTA, live (racescreen.js draws it: the timing map up here, or the next race when nothing is on track)
+  { id: 'f1live', name: 'LIVE: COTA Race TV', icon: '🏁', blurb: 'The race at the Circuit of the Americas, live', live: true },
 ];
+// main.js gives the live show its painter: (g, W, H) => draws one frame of the race screen
+let liveDraw = null;
+export function setLiveShow(fn) { liveDraw = fn; }
 
 const FACTS = {
   trains: [
@@ -73,6 +79,18 @@ export function playShow(show) {
   window.addEventListener('keydown', keys, true);
   const cv = el.querySelector('canvas'), g = cv.getContext('2d'), bar = el.querySelector('[data-bar] div');
   const t0 = performance.now();
+  if (show.live) {                                   // the live race: no end, no captions of facts; drawn about 12 times a second
+    el.querySelector('[data-bar]').style.display = 'none'; cv.width = 512; cv.height = 288;   // (16:9, the TV picture's shape)
+    let last = -1;
+    const live = () => {
+      if (!el) return;
+      const t = performance.now();
+      if (t - last > 80) { last = t; if (liveDraw) liveDraw(g, cv.width, cv.height); else { g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); } }
+      raf = requestAnimationFrame(live);
+    };
+    live();
+    return;
+  }
   const draw = DRAW[show.id] || DRAW.trains;
   const facts = FACTS[show.id] || FACTS.trains;
   const frame = () => {

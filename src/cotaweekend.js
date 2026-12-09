@@ -56,6 +56,10 @@ export const SUPPORT_SCHEDULE = [
 export const PIT_WALK = [
   { day: 1, name: 'Pit Walk', from: 12.5, to: 13.75, warn: 13.5 },
 ];
+// Valtteri Bottas's Q&A in the Turn 15 Paddock (cota-paddock3.js; asked for by the owner, 9 Dec 2026: "a special Q and A
+// between one of the sessions"): Saturday 1:15 to 1:50 PM, between Practice 3 and Qualifying, after the Fan Fest stage's
+// own driver Q&A (12:30 to 1:15) and before he gets ready for Qualifying. While it is on his paddock walker is hidden (MEET_BUSY).
+export const BOTTAS_QA = { day: 2, from: 13.25, to: 13.833, code: 'BOT', name: 'Valtteri Bottas Q&A', where: 'Turn 15 Paddock' };
 export function pitWalkAt(day, hour) { return PIT_WALK.find((e) => e.day === day && hour >= e.from && hour < e.to) || null; }
 export function nextPitWalk(day, hour) {
   for (let k = 0; k < 4; k++) {
