@@ -128,6 +128,7 @@ import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildLegoland } from './legoland.js';
 import { buildFourSeasons } from './fourseasons.js';
+import { buildChurch } from './church.js';
 import { buildBigBoxStores } from './bigbox.js';
 import { createHomeDepot } from './homedepot.js';
 import { buildMonsterStand } from './monsterstand.js';
@@ -178,7 +179,8 @@ import { buildSleeperBerth } from './sleeperberth.js';
 import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildTaxi, inTaxiArea } from './taxi.js';
 import { createTaxiMap } from './taximap.js';
-import { buildCotaEscort } from './cotaescort.js';
+import { buildDriverRides } from './driverrides.js';
+import { hasRidePass, ridePassRefusal } from './paddockpass.js';
 import { buildCotaDropoff } from './cotadropoff.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
@@ -1182,6 +1184,7 @@ const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park,
 const bigBoxFx = buildBigBoxStores(scene);       // the Walmart Supercenter in Houston and the Target in Austin (bigbox.js)
 const monsterStandFx = buildMonsterStand(scene);  // the monster truck merch stand at the Houston Monster Arena (monsterstand.js)
 const fourSeasonsFx = buildFourSeasons(scene);
+const churchFx = buildChurch(scene);             // Hill Country Fellowship, Austin: walk in, the 9:00 AM sermon you can hear, the ⛪ Church phone app (church.js, sermons.js)
 const austinShopsFx = buildAustinShops(scene);      // downtown Austin's walk-in shops: glass fronts, shelves, tills, Apple Pay (austinshops.js, austinstores.js)    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
 houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
@@ -1203,26 +1206,17 @@ const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
-const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []),
+const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker,
   pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
-// 🚓 the F1 drivers' police escort between the Four Seasons and COTA on race weekend mornings and evenings (cotaescort.js)
-escortFx = buildCotaEscort(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, end: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] } });
-// is the convoy on the road, which way, and how far through its trip window (0..1)? The race weekend's clock says
-// (cotaweekend.js driversAt); without it, every day 7:30 to 8:00 AM up to COTA and 5:00 to 5:30 PM back
-function escortWhen() {
-  const W = cotaFx.weekend;
-  if (W && W.driversAt) {
-    const st = W.drivers; if (st !== 'toCircuit' && st !== 'toHotel') return null;
-    const h = W.hour, d = W.day, m = 1 / 60; let a = h, b = h;
-    while (a > h - 3 && W.driversAt(d, a - m) === st) a -= m;
-    while (b < h + 3 && W.driversAt(d, b + m) === st) b += m;
-    return { which: st, k: (h - a) / Math.max(1e-3, b + m - a) };
-  }
-  const h = 6 + ((((weatherFx.state.clockT ?? weatherFx.state.timeOfDay) % 1) + 1) % 1) * 24;
-  if (h >= 7.5 && h < 8) return { which: 'toCircuit', k: (h - 7.5) / 0.5 };
-  if (h >= 17 && h < 17.5) return { which: 'toHotel', k: (h - 17) / 0.5 };
-  return null;
-}
+// 🚓 the F1 drivers' rides between the Four Seasons and COTA (driverrides.js): the police escort and a car or bus for each
+// team, the drivers walking out to them from the hotel or the paddock, and the 🎫 Driver Ride Pass to ride along
+const driverRidesFx = buildDriverRides(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, dropEnd: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] },
+  env: { addBlocker, dayCycle: DAY_CYCLE, weekend: () => cotaFx.weekend, clockT: () => weatherFx.state.clockT ?? weatherFx.state.timeOfDay,
+    toast: (m, t) => toast(m, t), hasPass: () => hasRidePass(ownsItem), passRefusal: () => ridePassRefusal(ownsItem),
+    boardRide: (r) => boardRide(r), isRiding: (r) => !!(fairRide && fairRide.ride === r), note: (k) => { if (missionBoard) missionBoard.note(k, 1); } } });
+escortFx = driverRidesFx;                      // (the Cybercabs keep back from the convoy: escortFx.obstacles)
+// (kept for the test hooks: which trip the convoy is on and how far through it)
+function escortWhen() { const st = driverRidesFx.state; return st && (st.leg === 'B' || st.leg === 'C') ? { which: st.leg === 'B' ? 'toCircuit' : 'toHotel', k: st.k } : null; }
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
 const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
@@ -4076,7 +4070,7 @@ const inspector = createInspector({
   onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
 });
 // 🗄️ display rooms at the player's homes (displayroom.js): E at the stand puts everything bought on the shelves
-const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge', 'fs_paddock_pass', 'fs_f1_lounge_card']);   // (passes stay with you: the gates ask for them)
+const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge', 'fs_paddock_pass', 'fs_f1_lounge_card', 'fs_driver_ride_pass']);   // (passes stay with you: the gates ask for them)
 const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
 const displayFx = createDisplayRooms({
   scene, camera, toast,
@@ -4109,6 +4103,8 @@ monsterStandFx.setShopLabels(shopItemLabel, shopTillLabel);
 if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Walmart.com & Target.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
 austinShopsFx.setShopLabels(shopItemLabel, shopTillLabel);
 // the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
+// the church: the clock, the toast, the G menu (church.js)
+Object.assign(churchFx.env, { toast: (m, t) => toast(m, t), clockT: () => weatherFx.state.clockT, dayCycle: DAY_CYCLE, goTo: (name) => teleportPick(name) });
 Object.assign(fourSeasonsFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null, race: () => cotaFx.race,
@@ -6344,7 +6340,10 @@ function tripSecOf(f) {
 let cabinArrived = false;                    // landed, parked, waiting for you to walk off
 const _cabV = new THREE.Vector3();
 function flightsFlown() { return +(localStorage.getItem('tcnm_flightsFlown') || 0); }
-function businessEarned() { return flightsFlown() >= 3; }
+// The free front seats after three flights (a reward from before the paid Upgrade). Michael chose (9 Dec 2026) to keep it
+// beside the Upgrade button: before that you pay 30 coins for First Class, after it the front seats are free.
+const FREQUENT_FLYER_FRONT = true;
+function businessEarned() { return FREQUENT_FLYER_FRONT && flightsFlown() >= 3; }
 // the sill of f's front left door, in the world (where the jet bridge's floor has to be)
 function doorSillWorld(f) {
   const d = f.plane.userData.door; if (!d) return null;
@@ -6354,9 +6353,11 @@ function doorSillWorld(f) {
 // step aboard f at its front door (or, landing straight in, at your seat)
 function enterCabin(f, how = 'door') {
   if (!f.plane.userData.cabin) { boardAirliner(f); return; }          // (an aeroplane with no walk-in cabin: the old way)
-  const r = ticketsFx.forPlane(f), biz = businessEarned() && !!f.plane.userData.cabin && f.plane.userData.cabin.R > 1.6;
+  const r = ticketsFx.forPlane(f), first = !!(r.ticket && r.ticket.cls === 'first');
+  const biz = (first || businessEarned()) && !!f.plane.userData.cabin && f.plane.userData.cabin.R > 1.6;
   const seed = (r.ticket && r.ticket.no ? [...r.ticket.no].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) : 11) >>> 0;
-  if (!planeCabin.enter(f, { business: biz, seed })) { boardAirliner(f); return; }
+  // First Class: your seat is the one on your boarding pass, at the front (a small aeroplane with no front cabin: row 1)
+  if (!planeCabin.enter(f, { business: biz, first, mySeat: first ? r.ticket.seat : undefined, seed })) { boardAirliner(f); return; }
   if (player.group.parent) player.group.parent.remove(player.group);
   f.plane.add(player.group);
   player.group.position.set(0, 0, 0);
@@ -6366,8 +6367,9 @@ function enterCabin(f, how = 'door') {
   f.cabinGo = false; cabinArrived = false;
   setMode('cabin');
   const s = planeCabin.mySeat, dest = f.toId === 'ny' ? 'NEW YORK' : (bigAirportsFx.byId[f.toId] && bigAirportsFx.byId[f.toId].city) || '?';
-  toast(s ? `🧑‍✈️ "Welcome aboard ${f.plane.userData.planeName} to ${dest}! You are in ${s.label}${planeCabin.cls === 'business' ? ', Business Class' : ''}: ${s.z0 > planeCabin.plan.door0 - 6 ? 'just down here' : 'down the aisle'}, on the ${s.x > 0 ? 'left' : 'right'}. Take your seat (C) and we will close the doors."` : `🧑‍✈️ "Welcome aboard! Take any seat (C)."`, 8000);
-  if (planeCabin.cls === 'business' && flightsFlown() >= 3 && !localStorage.getItem('tcnm_bizToldDone')) { localStorage.setItem('tcnm_bizToldDone', '1'); setTimeout(() => toast('🥂 You have flown three times with us, so from now on you fly Business Class: the wide seats at the front.', 7000), 8500); }
+  toast(s ? `🧑‍✈️ "Welcome aboard ${f.plane.userData.planeName} to ${dest}! You are in ${s.label}${planeCabin.first ? ', First Class' : planeCabin.cls === 'business' ? ', Business Class' : ''}: ${s.z0 > planeCabin.plan.door0 - 6 ? 'just down here' : 'down the aisle'}, on the ${s.x > 0 ? 'left' : 'right'}. Take your seat (C) and we will close the doors."` : `🧑‍✈️ "Welcome aboard! Take any seat (C)."`, 8000);
+  if (first) setTimeout(() => toast(planeCabin.cls === 'business' ? '🥂 First Class: a wide seat at the front, a warm towel and a cold lemonade before take-off. Enjoy!' : '🥂 This little aeroplane has no First Class cabin, so you sit in the front rows, right behind the pilots.', 7000), 8500);
+  else if (planeCabin.cls === 'business' && businessEarned() && !localStorage.getItem('tcnm_bizToldDone')) { localStorage.setItem('tcnm_bizToldDone', '1'); setTimeout(() => toast('🥂 You have flown three times with us, so from now on you fly Business Class: the wide seats at the front.', 7000), 8500); }
 }
 // you sat down in a parked aeroplane you have not flown yet: doors closing, off we go
 function departCabin(f) {
@@ -6394,7 +6396,7 @@ function exitCabin(f) {
   player.vel.set(0, 0, 0);
   if (riddenAirliner === f) riddenAirliner = null;
   f.pax = false; f.cabinGo = false;
-  if (cabinArrived) { cabinArrived = false; f.waitT = Math.min(f.waitT, 4); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); if (flightsFlown() === 3) setTimeout(() => toast('🥂 That was your third flight! From your next one, you fly Business Class.', 7000), 2500); }
+  if (cabinArrived) { cabinArrived = false; f.waitT = Math.min(f.waitT, 4); localStorage.setItem('tcnm_flightsFlown', String(flightsFlown() + 1)); if (FREQUENT_FLYER_FRONT && flightsFlown() === 3) setTimeout(() => toast('🥂 That was your third flight! From your next one, you fly Business Class.', 7000), 2500); }
   setMode('walk');
 }
 // walking down a jet bridge into the aeroplane's open door is how you board
@@ -9520,7 +9522,8 @@ window.addEventListener('keydown', (e) => {
   } else if (mode === 'amtrak') {
     if (e.code === 'KeyE' && amtrakLoungeFx.getPhase() === 'choose') cancelAmtrakExpress();
   } else if (mode === 'fairride') {
-    if (e.code === 'KeyE') exitRide();
+    if (fairRide && fairRide.ride.onKey && fairRide.ride.onKey(e.code)) return;            // (the drivers' cars: 1 to 0 ask a question)
+    if (e.code === 'KeyE') { if (fairRide && fairRide.ride.canExit && !fairRide.ride.canExit()) toast('🚗 We are on the move! You can get out when the car stops.', 3000); else exitRide(); }
   } else if (mode === 'heli') {
     if (e.code === 'KeyE') tryExitHeli();
   } else if (mode === 'boat') {
@@ -9685,6 +9688,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...alaskaTeleportItems(),
     ...cruiseFx.teleports,
     ...homeDepotFx.teleports(),
+    ...churchFx.teleports(),
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
     { name: 'Las Vegas', state: 'NV · Neon Limited' },
     { name: 'San Francisco', state: 'CA' },
@@ -9979,7 +9983,8 @@ const teleportPick = (name) => {
   }
   if (alaskaTeleport(name)) { hideTeleportMenu(); return; }
   if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
-  if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
+  if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (churchFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
     hideTeleportMenu();
     warmTerrain(7608, 4124);
@@ -10211,6 +10216,7 @@ function scanInteractions() {
   }
   { const dd = Math.hypot(lamyFx.door.x - _pw.x, lamyFx.door.z - _pw.z); if (dd < 7 && dd < bestD) { bestD = dd; nearestAction = { label: '🛏 Press E — sleep in the Lamy rail car', go: () => { boardRide(lamyFx.ride); toast('🛏 Good night from Lamy, New Mexico. Press E to get up.', 5000); } }; } }
   { const w = houstonFx.city.standing; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 10 && d < bestD) { bestD = d; nearestAction = { label: `🚋 Press E — ride the red tram (next stop: ${w.next})`, go: () => { boardRide(houstonFx.city.ride); toast('🚋 The tram goes round downtown Houston. Press E to get off.', 5000); } }; } } }
+  { const r = driverRidesFx.nearAction(_pw.x, _pw.z); if (r && r.d < bestD) { bestD = r.d; nearestAction = { label: r.label, go: r.go }; } }
   { const w = taxiFx.waitingAt; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 7 && d < bestD) { bestD = d; nearestAction = { label: '🚕 Press E — get in the Cybercab', go: () => { boardRide(taxiFx.ride); taxiDropoff(); } }; } } }
   for (const d of cotaFx.drivers) {
     const dist = Math.hypot(d.x - _pw.x, d.z - _pw.z);
@@ -10688,7 +10694,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -11813,7 +11819,8 @@ function frame() {
   if (dsFx && !timeWarp.active) dsFx.update(dt);
   mtnRoadFx.update(dt);
   taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride), camera.position.x, camera.position.z);
-  { const e = escortWhen(); escortFx.update(dt, e && e.which, e ? e.k : 0, camera.position.x, camera.position.z); }
+  driverRidesFx.update(dt, camera.position.x, camera.position.z);
+  if (fairRide && fairRide.ride.driverRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }
   // badges: tell them what is going on
   {
     if (!badgesFx) {
@@ -12177,7 +12184,7 @@ function frame() {
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
   bigBoxFx.update(dt, camera.position.x, camera.position.z); monsterStandFx.update(camera.position.x, camera.position.z);
-  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); }
+  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
   if (nearPlaces(galvestonFx)) galvestonFx.update(dt);
   if (nearPlaces(aspenFx)) aspenFx.update(dt);
   if (mode === 'golf' || nearPlaces(golfFx)) golfFx.update(dt);
@@ -12808,7 +12815,7 @@ window.TCNM = {
   cruiseFx,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx, homeDepotFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
@@ -12831,7 +12838,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

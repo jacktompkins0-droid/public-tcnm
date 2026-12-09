@@ -3485,3 +3485,141 @@ on top; Jack's statue had a box fin at the back).
 - **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
   builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
   overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+### First Class upgrade when you book a flight (9 Dec 2026)
+
+Asked 9 Dec (Michael): when booking a flight, a button that says Upgrade pays 30 more and gives a First Class seat, the
+seats at the front of the aeroplane.
+
+- **Booking** (`src/phone.js`): after you pick a flight on Departures (or a flight or trip on Find a flight, which now
+  picks first and books with a button, like Departures), there are two buttons: Book (Buy at a ticket desk) and a gold
+  **⬆ Upgrade · First Class +30 🪙**. Upgrade takes the 30 coins through the Apple Pay sheet (`applePay.charge`, so the
+  BONO promo makes it free and a player short of coins sees how many more they need), then books the trip in First
+  Class. A booked economy ticket also has an **⬆ Upgrade** button on its boarding pass in My Flights. One payment covers
+  a whole connecting trip (both legs).
+- **Tickets** (`src/tickets.js`): `UPGRADE_PRICE = 30`; `book(legs, { first: true })`, `upgrade(id)`, `canUpgrade(id)`,
+  `whyNot(legs)` (checked before the payment so nobody pays for a booking that then fails). A First Class ticket has
+  `cls: 'first'` and `seat` ('1A'..'2D', from its flight number, so it is the same every time).
+- **Boarding pass**: a dark gold header and a gold **🥂 FIRST CLASS · SEAT 2A** band; showing your phone names the seat.
+- **Aboard** (`src/main.js` `enterCabin`, `src/planecabin.js`): a First Class ticket puts you in the front cabin in the
+  seat on your pass (the cabin keeps it empty for you); a small aeroplane with no front cabin (turboprops) seats you in
+  row 1 or 2 and the crew say so. The welcome and seat prompt say First Class; trying to sit in a front seat on an
+  economy ticket tells you to upgrade when you book.
+- **Frequent flyer**: Michael chose to keep the free front seats after three flights (`FREQUENT_FLYER_FRONT = true`).
+- **Tested**: headless Playwright run of the real game: picked a flight at Austin, Upgrade, paid on the Apple Pay sheet
+  (500 → 470 coins), pass shows First Class seat 2A; booked another flight in economy and upgraded it from My Flights
+  (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
+  cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
+- **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+
+
+### Drivers walk to their team cars, ride to COTA, and the Driver Ride Pass (9 Dec 2026)
+
+Asked 9 Dec (Michael): the drivers should walk to a black car (or their team's car in its colours) from the paddock or
+the Four Seasons, whichever the schedule says they leave from, and be driven to COTA; a special ride pass lets you ride in
+any team bus or car with the drivers and ask about ten preset questions, each answered in that driver's real personality.
+Michael chose how the pass is got: ordered in the Four Seasons Orders app like the Paddock Pass, the same price (300), good
+for one race weekend.
+
+- **New** `src/driverrides.js` (replaces `src/cotaescort.js`, PR #63's three black SUVs): a convoy of two police cars, a
+  car or bus for each of the 11 teams (`TEAM_RIDES`: McLaren and Red Bull team buses, Ferrari, Aston Martin, Williams,
+  Alpine, Racing Bulls and Audi in their colours with a stripe, Mercedes, Haas and Cadillac black) and a police car behind.
+  Its day is worked out from the clock (`rideDay`, `convoyAt`), never stepped, so a nap or reload finds it in place:
+  cars line up in the westbound lane in front of the Four Seasons (x 1926..2058, z 662) at D - 0.42 h; the drivers walk
+  out of the lobby door to their own car from D - 0.38 h (staggered) and sit in the back seats (bus: across the aisle);
+  D to D + T the convoy drives the Cybercab street graph to the COTA drop-off, into the **drivers' tunnel** (portal just
+  north of the drop-off, a 550, n -124..-100), comes up in the infield (portal a 420, n 60..82) and stops in line in the new
+  **drivers' car park** outside the paddock gate (a 104..432, n 84..110, lanes n 104 west / n 90 east, turning loop at a 118);
+  the drivers walk through the paddock gate (a 86, n 77) along the paddock street to their team motorhome. In the evening
+  they leave the motorhome early enough to reach the car by Lv, ride back the same way, walk into the lobby, and the cars
+  drive off up x 1918 at Lv + T + 0.3 h. In the tunnel the cars are hidden (and below ground); riding, the screen goes dark
+  with "Through the drivers' tunnel, under the track…".
+- **Schedule** (`cotaweekend.js DRIVE`): the trip is now 0.75 game hours (door to door with the tunnel and car park), and
+  the drivers leave the paddock at 6 PM Friday, 6:30 PM Saturday, 7:30 PM Sunday (was 5, 5:30, 7:30) so the walk out never
+  starts during a session. `dev/test-cotaweekend.mjs` updated (Friday 'toHotel' checked at 18.2).
+- **Nobody in two places**: `RIDE_BUSY` (a Set in `cotaweekend.js`) lists the drivers walking or riding; `cota.js` keeps
+  its own paddock walker of each of them hidden meanwhile. The Four Seasons breakfast table empties 0.4 h before the cars
+  leave.
+- **Driver Ride Pass** (`fourseasons.js RIDE_PASS = 'fs_driver_ride_pass'`, 300 🪙, in the Orders app after the Paddock
+  Pass, collected at the mail room): stamped with the race weekend like the Paddock Pass (the stamping is now
+  `weekendPassValid/Expired(owns, id)` for both; `paddockPassValid` etc. still work). `paddockpass.js hasRidePass` (BONO
+  opens it) and `ridePassRefusal`. Kept with you (NOT_ON_SHOW in main.js).
+- **Riding**: walk up to any team car or bus while it waits (from half an hour before it leaves) and press E: you sit in
+  the front passenger seat (on a bus across the aisle from the drivers), first person, mouse to look round. A panel lists
+  the ten questions; keys 1 to 0 (or a click) ask one and both drivers answer (`src/driverchat.js`: our own words in each
+  driver's public style, around well-known parts of their story; not real quotes, all friendly). E only lets you out
+  while the car stands still; at the end of the trip you are let out beside the car. Without the pass, E says how to get
+  one; outside the boarding time E says when the car leaves. Keys added to the loading screen.
+- **Tested (headless, `dev/peek.mjs`)**: the day's states hour by hour on a Friday (cars arrive 7:00, wait, leave 7:30,
+  parked at COTA all day, leave 6 PM, back at the hotel, gone by 7:10 PM); pictures of the drivers walking to the cars at
+  the hotel, the convoy lined up, both tunnel portals, the car park full, McLaren's drivers walking out to their bus in the
+  evening, the evening arrival at the hotel. With BONO: boarded the Ferrari car at 7:18, asked question 1 (Leclerc's and
+  Hamilton's answers shown), rode through Austin, up the COTA road and the tunnel, and was let out at the car park at
+  8:15 with no page errors. Pictures in `docs/img/driver-rides/`.
+- **Fixed before review**: every convoy car now has a moving blocker (solid when parked or driving near you, off in the
+  tunnel and for the car you ride in), so you can no longer walk through one; the hotel queue leaves a gap at the crossing
+  (x 1987..2006), Mercedes stops at x 1984 and Aston Martin starts at x 2006.
+- **Michael's review, 9 Dec (evening)**: (1) nobody walks through cars: a headless sweep of Friday and Sunday found no
+  walker inside a convoy car, and the 10 Cybercabs (`taxi.js`) now carry moving blockers too (solid within 300 m, not the
+  one you ride in). (2) The drivers' tunnel entrance by the Turn 1 grandstand is smoother and closed to people on foot: both
+  portals sit in a grass bank with wing walls that slope down to the road, grass on the roof, lamps under the headwall,
+  paving right into the mouth, and a red-and-white barrier with a guard's hut that lifts only when a team car is within
+  24 m. Blockers across the mouth and over the bank: walking in from the front stops at the barrier, from the side or
+  behind at the bank. Cars now go dark 7 m deeper, inside the black, so they no longer vanish at the edge. Footprints grew
+  to a ±14, n -131..-94 (fan) and n 54..89 (infield). Pictures `docs/img/driver-rides/tunnel-*.png`.
+- **Not done / known**: cars turn
+  tight corners in the city; the drivers walk through the turnstiles rather than tapping in; not played by hand. The
+  answers are written for a 12-year-old player and kept light: real facts used are broad, well-known ones.
+### Hill Country Fellowship: a walk-in church in Austin with a morning sermon you can hear (9 Dec 2026)
+
+Asked 9 Dec (Michael): a church in Austin based on Freedom Fellowship, New Braunfels, that you can go in; every morning a
+sermon you can actually listen to; people can "tune in" on their phones and hear a voice talking. Michael chose the name
+**Hill Country Fellowship** (a decision card) so the game's own sermons are never taken for the real church's words.
+
+- **Where**: Austin's lakeside block east of Congress Avenue, x 1843..1909, z 671..713, front to the west. Taken with the
+  new `OWN_BLOCKS` list in austin.js (the Ferrari lounge thread's idea), not KEEP: the lots are still worked out so the
+  seeded random numbers stay in step, but drawn into NULL_B with no blocker. The block had 3 walk-in shop lots: they stay
+  in `AUSTIN_SHOP_LOTS` marked `gone` (so every other shop keeps the store it had) and austinshops.js skips them
+  (206 shops are built now instead of 209).
+- **The look** (src/church.js), from photos of the real building: a two-storey Texas metal building, 46 x 32 m, 8 m eave,
+  sage ribbed steel walls (a drawn rib texture tiled in metres) over a limestone base, a green standing-seam gable roof
+  with its ridge along the front, cream trim, a row of upper windows, a long green-roofed porch on steel posts with stone
+  footings over two pairs of glass doors, the name in script on the wall, a monument sign and a white cross by Congress
+  Avenue, flower beds, lamps, trees, air-con units at the back.
+- **Inside**: a lobby (welcome desk, coffee bar, couches, a wood-slat wall, Hill Country paintings, planters, a greeter),
+  then the worship hall: dark walls, an exposed black roof frame, two lighting trusses, a stage with steps, an LED screen
+  and two side screens (today's title, verse, and the words while he speaks), a clear lectern, drums behind a shield,
+  keys, amps, monitors, hanging speakers, 798 chairs (one instanced mesh) with a middle aisle, and a sound desk.
+- **The service** (src/sermons.js): seven short, kind, family-friendly messages written for the game (the Good
+  Samaritan, the mustard seed, the five loaves, David and Goliath, the ten lepers, "run your race", the lost son), one
+  each morning in turn (the day turns at 3 AM, also across a sleep). Every game morning at 9:00 AM a welcome, the
+  message and a prayer, about 3 real minutes (about 30 game minutes). The pastor is a made-up "Pastor Sam"; no real
+  pastor is named or quoted; verses are KJV or our own words. From 8:30 about 180 people sit in the chairs (merged crowd);
+  the pastor stands at the lectern and talks with his hands.
+- **The voice**: the browser's own speech (`speechSynthesis`), one line at a time (each under about 30 words so Chrome
+  never cuts out), an English voice picked if there is one, volume kept in localStorage `tcnm_church_vol`. Captions show
+  at the bottom of the screen while you listen. You hear it inside the building, or anywhere once tuned in. Both follow the
+  same live clock: tune in at 9:15 and you join part way through; fall more than three lines behind and it jumps to where
+  the service is.
+- **Phone app ⛪ Church** (registerPhoneApp): live status, Tune in / Stop listening (tuning in before 9 plays it when it
+  starts), the words as they are said, a voice volume slider, "Listen again" for all seven messages, and Go to the church.
+- E prompts: welcome desk (times and today's title), free coffee or hot chocolate, the sign, the hall. G menu:
+  "Hill Country Fellowship (Austin church)". Test hook `TCNM.church` (state(), tuneIn(on), playMessage(i), forceLive(on),
+  spoken, checkClear()).
+- **Tested** (headless, dev/peek.mjs): no page errors; service live on the real clock (advanced to 9:00) and forced;
+  lines handed to the voice in order with captions shown; tuning in from 200 m away; a replay; walking in during a replay
+  (live wins); after the service everything stops and the crowd leaves; the phone app's text. `node dev/overlap-check.mjs`:
+  0 roads/rails/airports, 1 solid overlap that is not this work (cota-sponsor-zones.js:315/317, already on main).
+  `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/church/`.
+- **Not tested / known**: the voice itself was not heard (headless Chrome has no voices; the timing fallback ran
+  instead), so how it sounds depends on the player's browser and computer. iPhone/iPad Safari may only speak after a
+  tap. Not walked through by hand. The upper floor (offices) has no inside.
+- **Nativity** (Michael, 9 Dec: "Around Christmas time please put a nativity out front. It appears during human earth
+  winter."): on the church's north front lawn (x 1843.4..1849.1, z 672.4..685.8), shown in real-world northern winter
+  (the player's own calendar: December, January, February; `?winter=1` / `?winter=0` or `TCNM.church.setWinter(on)` to
+  test). A timber stable open to Congress Avenue, the manger with the baby, Mary on a hay bale, Joseph with his staff, the
+  donkey and two sheep (wildlifekit), two shepherds with crooks, the three wise men with crowns and gifts, a lit gold star
+  over the roof, warm ground lamps and a "Merry Christmas" sign with Luke 2:11 (KJV). Its blockers lift when it is hidden.
+  The white cross moved to the south lawn to make room, and one tree came out. Its lamps are only added if it is winter
+  when the game loads (a lamp cannot be taken back), so a game left running from February into March keeps the glow until
+  reloaded. Tested headless: pictures day and night, shown/hidden toggle, overlap check unchanged (only the old
+  cota-sponsor-zones.js overlap), no page errors.
