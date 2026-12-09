@@ -247,6 +247,14 @@ ERAS.f3 = { ...ERAS.e22, wheels: W4(0.79, 0.3, 1.45, 0.27, 0.755, 0.31, -1.45, 0
   fw: { z: 2.12, y: 0.1, span: 1.7, chord: 0.44, flaps: 2, ep: [0.22, 0.46] }, rw: { z: -2.08, top: 0.9, span: 0.9, chord: 0.46, n: 2, ep: [0.92, 0.36, 0.52], post: 2 },
   fin: null, cam: [1.05, -0.35], num: { nose: [0.55, 1.3, 0.1, 0.26], side: [0.455, 0.66, -2.08, 0.36] } };
 
+// FIA Formula 4 (the 2022-on Tatuus T-421, the first step up from karting): 4.54 m long, 1.75 m wide, a 2.75 m wheelbase,
+// 13-inch wheels on narrow tyres, a halo, a small single-pillar wing and a plain front wing. The F3 car's shape, smaller.
+ERAS.f4 = { ...ERAS.f3, wheels: W4(0.74, 0.29, 1.32, 0.2, 0.72, 0.295, -1.43, 0.25), body: modernBody(2.15, 0.27, -1.8, 0.86),
+  airbox: [[-0.22, 0.11, 0.15, 0.86, 2.3], [-0.6, 0.11, 0.15, 0.8, 2.4], [-1.05, 0.07, 0.12, 0.67, 2.4], [-1.5, 0.035, 0.07, 0.54, 2.2], [-1.75, 0.012, 0.035, 0.48, 2]],
+  pods: modernPods(-1.55, 0.8), floor: [[1.2, 0.03, 2.8, 0, 0.075, -0.3], [0.38, 0.03, 0.9, 0, 0.075, 1.2], [0.28, 0.02, 2.1, 0, 0.05, -0.2, 0x3a2f24]], diffuser: [0.86, 0.17, -1.88, 4],
+  fw: { z: 1.92, y: 0.1, span: 1.55, chord: 0.36, flaps: 1, ep: [0.2, 0.4] }, rw: { z: -1.9, top: 0.86, span: 0.82, chord: 0.38, n: 2, ep: [0.88, 0.3, 0.42], post: 1 },
+  cam: [0.98, -0.32], num: { nose: [0.5, 1.15, 0.1, 0.24], side: [0.42, 0.62, -1.9, 0.32] } };
+
 // ---- wheels of each time: a unit wheel (radius 1, width 1), the same on both faces ----
 const RIMS = {
   cover: { R: 0.64 }, m13: { R: 0.5, n: 10 }, bbs: { R: 0.5, n: 14 }, mag: { R: 0.52, n: 4 }, wire: { R: 0.62, n: 16 },
@@ -498,7 +506,7 @@ const _bodyCache = new Map();
 export function buildF1Car({ base = 0xc8102e, accent = 0xf4f4f4, style = 0, number = null, wheels = false, helmet = null, model = null, team = null, code = null, era = null, lod = false } = {}) {
   const group = new THREE.Group();
   let E, Lv, key;
-  if (era && ERAS[era]) { E = ERAS[era]; Lv = styleLivery(style, base, accent); key = ['e', era, base, accent, style].join('|'); }      // (the junior cars: era 'f2' or 'f3')
+  if (era && ERAS[era]) { E = ERAS[era]; Lv = styleLivery(style, base, accent); key = ['e', era, base, accent, style].join('|'); }      // (the junior cars: era 'f2', 'f3' or 'f4')
   else if (model && F1_MODELS[model]) { E = shapeOf(model); Lv = F1_MODELS[model].lv; key = 'm:' + model; }
   else {
     team = team ?? TEAM_OF.get(base + '|' + accent);
