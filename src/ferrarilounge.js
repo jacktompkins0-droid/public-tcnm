@@ -523,9 +523,8 @@ export function buildFerrariLounge(scene, env = {}) {
       const s = driverSeat[k]; sign(inside, txt, '#ffffff', '#b8121c', 0.34, 0.07, s.x, FY + dy + 0.84, DT.z - 0.12, Math.PI, { px: 512 });
     }
     // the lounge corner north of the dais: sofas round a low table, a screen with COTA on it
-    sofa(1817.5, 639.2, Math.PI / 2); sofa(1823.5, 639.2, -Math.PI / 2);
-    P(parts, B(1.2, 0.4, 2.0), C.black, 1820.5, FY + 0.2, 639.2); solid('lounge table', 1820.5, 639.2, 0.6, 1.0, FY + 0.45);
-    P(glow, B(0.05, 1.6, 2.8), 0x1b2433, ROOM.x1 - 0.06, FY + 2.0, 639.2);
+    // (Michael, 9 Dec: more Ferrari things inside) the sofa now watches the simulator corner (built below)
+    sofa(1817.5, 639.2, Math.PI / 2);
     plant(1812.2, 636.2); plant(1825.6, 643.8);
   }
   function chair(x, z, face, y = FY, red = false) {
@@ -534,6 +533,60 @@ export function buildFerrariLounge(scene, env = {}) {
     P(parts, B(0.46, 0.08, 0.46), red ? C.red : C.leather, x, y + 0.45, z, face);
     const [bx, bz] = back(0.21); P(parts, B(0.46, 0.55, 0.06), red ? C.red : C.leatherBk, bx, y + 0.76, bz, face);
     for (const [lx, lz] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) P(parts, B(0.04, 0.45, 0.04), C.black, x + lx * c + lz * s, y + 0.22, z - lx * s + lz * c, face);
+  }
+
+
+  // ---- FERRARI LIFE (Michael, 9 Dec: "more Ferrari themed things happening", inside only): race replays on three
+  // screens, a simulator corner with two rigs, and pit stop practice on the show car every minute
+  const life = { screens: [], sims: [], crew: [], pit: null };
+  const liveTex = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return { cv, g: cv.getContext('2d'), tx }; };
+  const screenAt = (tex, w, h, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex.tx, toneMapped: false })); m.position.set(x, y, z); m.rotation.y = ry; inside.add(m); return m; };
+  const replay = liveTex(512, 288), simTex = liveTex(384, 216), pitTex = liveTex(512, 128);
+  {
+    // the replay screens: one on the east wall over the simulator corner, two hanging over the dining room aisles
+    P(parts, B(0.08, 1.6, 2.8), C.black, ROOM.x1 - 0.05, FY + 2.75, 639.2);
+    life.screens.push(screenAt(replay, 2.6, 1.46, ROOM.x1 - 0.1, FY + 2.75, 639.2, -Math.PI / 2));
+    for (const [x, z] of [[1779.5, 641.25], [1797.5, 648.65]]) {
+      P(parts, B(2.62, 1.52, 0.12), C.black, x, FY + 3.3, z);
+      for (const dx of [-0.9, 0.9]) P(parts, CY(0.015, 0.015, HIN - 3.3 - 0.76, 6), C.chrome, x + dx, FY + 3.3 + 0.76 + (HIN - 3.3 - 0.76) / 2, z);
+      life.screens.push(screenAt(replay, 2.5, 1.4, x, FY + 3.3, z + 0.065, 0), screenAt(replay, 2.5, 1.4, x, FY + 3.3, z - 0.065, Math.PI));
+    }
+    // the simulator corner: two rigs facing the east wall, three screens each; a guest drives the north one
+    for (const [i, z] of [[0, 637.0], [1, 641.4]]) {
+      const x = 1823.4;
+      P(parts, B(2.1, 0.08, 1.0), C.black, x, FY + 0.04, z);
+      P(parts, B(0.6, 0.12, 0.55), C.red, x - 0.65, FY + 0.32, z); P(parts, B(0.14, 0.75, 0.55), C.red, x - 0.98, FY + 0.7, z);
+      P(parts, B(0.15, 0.32, 0.5), C.black, x - 0.65, FY + 0.16, z);
+      P(parts, B(0.1, 0.6, 0.1), C.black, x + 0.35, FY + 0.38, z); P(parts, B(0.06, 0.28, 0.36), C.red, x + 0.25, FY + 0.72, z);
+      P(parts, B(0.25, 0.06, 0.4), C.chrome, x + 0.62, FY + 0.12, z);
+      P(parts, B(0.08, 1.0, 0.08), C.black, x + 1.0, FY + 0.5, z);
+      for (const [a, dz] of [[0, 0], [0.55, -0.6], [-0.55, 0.6]]) {
+        P(parts, B(0.05, 0.56, 0.62), C.black, x + 1.0 - Math.abs(dz) * 0.28, FY + 1.18, z + dz, a);
+        const m = screenAt(simTex, 0.58, 0.33, x + 0.97 - Math.abs(dz) * 0.28, FY + 1.18, z + dz, -Math.PI / 2 + a); m.scale.set(1, 1.55, 1);
+      }
+      sign(inside, `FERRARI SIMULATOR ${i + 1}`, '#b8121c', '#ffd200', 1.2, 0.18, x + 1.05, FY + 1.62, z, -Math.PI / 2, { lit: true, px: 512 });
+      solid('simulator ' + (i + 1), x + 0.1, z, 1.1, 0.55, FY + 1.5);
+      const seat = { x: x - 0.62, z, face: Math.PI / 2, y: FY - 0.12, sim: i, id: -1 - i };
+      const sim = { i, seat, guest: null, best: null };
+      if (i === 0) { const g = rigPerson(inside, { shirt: RED, pants: 0x23262a, skin: SKIN[1], hair: HAIR[1], shoes: 0x111111, shortSleeve: true, hatStyle: 'cap', hatColor: RED }, seat.x - 0.06, FY, z, Math.PI / 2, null, 0.64); seatPose(g.rig, 0.35, 0.64); g.rig.armL.rotation.x = g.rig.armR.rotation.x = -1.1; sim.guest = g; }
+      life.sims.push(sim);
+      amenities.push({ x: x - 1.35, z, y: FY, r: 1.5, get label() { return seated === seat ? '🎮 Driving a lap…' : '🎮 Press E — drive a lap in the Ferrari simulator'; }, use: () => simDrive(sim) });
+    }
+    // the pit stop practice: a lit timer over the show car and six crew in red overalls and helmets
+    const plx = 1755.2, plz = 648.2;
+    for (const [dz, ry] of [[0.04, 0], [-0.04, Math.PI]]) { const m = screenAt(pitTex, 2.4, 0.6, plx, FY + 3.7, plz + dz, ry); m.rotation.y = ry + Math.PI / 2; m.position.set(plx + (ry ? -0.065 : 0.065), FY + 3.7, plz); }
+    P(parts, B(0.1, 0.66, 2.46), C.black, plx, FY + 3.7, plz);
+    // stations: [x, z, face] round the car when it stops nose to +z (wheels at x ±0.81, z ±1.7), and where each waits
+    const ST = [[plx - 1.5, plz + 1.7, Math.PI / 2], [plx + 1.5, plz + 1.7, -Math.PI / 2], [plx - 1.5, plz - 1.7, Math.PI / 2], [plx + 1.5, plz - 1.7, -Math.PI / 2], [plx, plz + 3.25, Math.PI], [plx, plz - 3.0, 0]];
+    ST.forEach((st, i) => {
+      const home = [1761.9, 644.9 + i * 1.1, -Math.PI / 2];
+      const p = rigPerson(inside, { shirt: RED, pants: RED, skin: SKIN[i % 4], hair: HAIR[i % 5], shoes: 0x111111, shortSleeve: false, hatStyle: 'racing', hatColor: RED }, home[0], FY, home[1], home[2], null, 0.64);
+      const tyre = i < 4 ? new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.3, 18), new THREE.MeshLambertMaterial({ color: 0x1b1c1f })) : null;
+      if (tyre) { tyre.rotation.z = Math.PI / 2; tyre.visible = false; inside.add(tyre); }
+      life.crew.push({ ...p, st, home, tyre });
+    });
+    life.pit = { plx, plz, t: 0, last: '', stopTime: 0 };
+    amenities.push({ x: 1761.0, z: 643.6, y: FY, r: 1.6, label: '🔧 Press E — the pit crew', use: () => say(`🔧 "Ciao! We are the Scuderia's practice crew. Every minute we stop the SF-26 and change all four tyres as fast as we can.${life.pit.best ? ` Our best tonight is ${life.pit.best.toFixed(2)} seconds!` : ''}"`, 6000) });
   }
 
   // ---- merge it all
@@ -846,9 +899,11 @@ export function buildFerrariLounge(scene, env = {}) {
           <div style="margin-top:12px;padding:12px;border-radius:14px;background:#1c1c1e;"><b>🍝 The three-course menu · ${MEAL_PRICE} coins</b>
             ${COURSES.map((c) => `<div style="color:#ffd200;font:700 12px sans-serif;margin-top:8px;">${c.toUpperCase()}</div>` + MENU[c].map((d) => `<div style="font-size:13px;color:#e5e5ea;">${esc(d.name)} <span style="color:#8e8e93;">· ${esc(d.desc)}</span></div>`).join('')).join('')}</div>
           <button type="button" data-go style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:none;background:#2c2c2e;color:#fff;font:700 15px sans-serif;cursor:pointer;">Go to the Ferrari Lounge</button>
+          <button type="button" data-scu style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,#009246,#f4f5f0 50%,#ce2b37);color:#17181b;font:800 15px sans-serif;cursor:pointer;">🎵 Play "Scuderia", the lounge's music</button>
         </div>`;
         const r = content.querySelector('[data-resv]'); if (r) r.addEventListener('click', () => { reserve(); setTimeout(repaint, 50); });
         content.querySelector('[data-go]').addEventListener('click', () => { if (env.goTo) env.goTo(PLACE.name); });
+        content.querySelector('[data-scu]').addEventListener('click', () => { const mu = window.__tcnm_music; if (mu) { mu.play('scuderia'); say('🎵 Playing "Scuderia" by Orchestra Rossa. Find it any time in 🎵 Music.', 4000); } });
       },
     });
   }
@@ -861,10 +916,11 @@ export function buildFerrariLounge(scene, env = {}) {
     const near = Math.hypot(px - 1788, pz - 638) < NEAR_R;
     const insideNow = px > BLD.x0 - 3 && px < BLD.x1 + 3 && pz > BLD.z0 - 3 && pz < BLD.z1 + 3;
     inside.visible = near;
-    if (near && env.showCar) env.showCar.rotation.y += dt * 0.2;
+    if (near && env.showCar && env.showCar.userData.spin !== false) env.showCar.rotation.y += dt * 0.2;
     // shop amenities are only offered close by
     lastNear = near;
     updateMeal(dt);
+    updateLife(dt, px, py, pz, near);
     if (seated && env.hold) { const sp = seatPos(seated); env.hold(sp.x, sp.y, sp.z, sp.face); }
     // the drivers: placed from the clock (every frame near the route, a few times a second otherwise)
     if (!near && (tick = (tick + 1) % 6)) return;
@@ -889,6 +945,116 @@ export function buildFerrariLounge(scene, env = {}) {
     }
     void insideNow; void lastNear;
   }
+
+  // ================================================================ Ferrari life: replays, simulators, pit stops, music
+  let lifeT = 0, drawT = 0, simRun = null, ourMusic = false, wasIn = false, simCount = 0;
+  const RCARS = [[RED, '16'], [RED, '44'], [0xff8000, ''], [0x1e41ff, ''], [0x00a19c, ''], [0xf4f4f2, ''], [0x2b2d31, ''], [0x37bedd, '']];
+  const trackPt = (a) => [Math.cos(a) + 0.32 * Math.cos(2 * a), 0.56 * Math.sin(a) + 0.14 * Math.sin(3 * a)];
+  function drawReplay(t) {
+    const { g, tx } = replay, W = 512, H = 288;
+    g.fillStyle = '#0d0f14'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#b8121c'; g.fillRect(0, 0, W, 34); g.fillStyle = '#ffd200'; g.font = 'bold 20px sans-serif'; g.fillText('SCUDERIA FERRARI · RACE REPLAY', 12, 24);
+    const lap = 1 + Math.floor(t / 22) % 56; g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.fillText(`LAP ${lap}/56`, W - 112, 24);
+    const cx = 182, cy = 160, sx = 118, sy = 165;
+    g.strokeStyle = '#4b4f58'; g.lineWidth = 14; g.beginPath();
+    for (let i = 0; i <= 120; i++) { const [x, y] = trackPt(i / 120 * Math.PI * 2); i ? g.lineTo(cx + x * sx, cy + y * sy) : g.moveTo(cx + x * sx, cy + y * sy); }
+    g.closePath(); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    RCARS.forEach(([col, n], i) => {
+      const a = t * 0.28 - i * 0.16 - (i > 1 ? 0.25 : 0) + (i === 1 ? 0.05 * Math.sin(t * 0.3) : 0), [x, y] = trackPt(a);
+      g.fillStyle = '#' + col.toString(16).padStart(6, '0'); g.beginPath(); g.arc(cx + x * sx, cy + y * sy, n ? 8 : 6, 0, 7); g.fill();
+      if (n) { g.fillStyle = '#ffd200'; g.font = 'bold 11px sans-serif'; g.fillText(n, cx + x * sx - 7, cy + y * sy - 11); }
+    });
+    g.fillStyle = '#1b1e26'; g.fillRect(370, 46, 132, 140);
+    const rows = [['1', 'LEC', '#dc0000', 'LEADER'], ['2', 'HAM', '#dc0000', '+' + (1.2 + Math.sin(t * 0.3)).toFixed(1)], ['3', '···', '#ff8000', '+6.4'], ['4', '···', '#1e41ff', '+9.8']];
+    rows.forEach(([p, nm, c, gap], i) => { const y = 70 + i * 30; g.fillStyle = '#fff'; g.font = 'bold 15px sans-serif'; g.fillText(p, 378, y); g.fillStyle = c; g.fillRect(394, y - 13, 4, 16); g.fillStyle = '#fff'; g.fillText(nm, 404, y); g.fillStyle = '#9aa0aa'; g.font = '12px sans-serif'; g.fillText(gap, 448, y); });
+    const msg = ['FERRARI 1-2!', 'FASTEST LAP: LEC', 'PIT STOP 2.1 s', 'FORZA FERRARI!'][Math.floor(t / 6) % 4];
+    g.fillStyle = '#ffd200'; g.fillRect(370, 200, 132, 30); g.fillStyle = '#17181b'; g.font = 'bold 15px sans-serif'; g.fillText(msg, 376, 221);
+    tx.needsUpdate = true;
+  }
+  function drawSim(t, fast) {
+    const { g, tx } = simTex, W = 384, H = 216, bend = Math.sin(t * 0.7) * 60 + Math.sin(t * 1.9) * 20, sp = fast ? 3 : 1;
+    const sky = g.createLinearGradient(0, 0, 0, 90); sky.addColorStop(0, '#6fa6e0'); sky.addColorStop(1, '#cfe3f5'); g.fillStyle = sky; g.fillRect(0, 0, W, 90);
+    g.fillStyle = '#4f8a3a'; g.fillRect(0, 90, W, H - 90);
+    for (let k = 0; k < 14; k++) {                  // the road in strips, nearer is wider; red and white kerbs
+      const y0 = 90 + k * k * 0.66, y1 = 90 + (k + 1) * (k + 1) * 0.66, w0 = 12 + k * k * 1.6, w1 = 12 + (k + 1) * (k + 1) * 1.6;
+      const c0 = W / 2 + bend * (1 - k / 14) ** 2, c1 = W / 2 + bend * (1 - (k + 1) / 14) ** 2;
+      g.fillStyle = '#55585e'; g.beginPath(); g.moveTo(c0 - w0, y0); g.lineTo(c0 + w0, y0); g.lineTo(c1 + w1, y1); g.lineTo(c1 - w1, y1); g.fill();
+      g.fillStyle = (Math.floor(k - t * 6 * sp) % 2 + 2) % 2 ? '#dc0000' : '#fff';
+      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(c0 + s * w0, y0); g.lineTo(c0 + s * w0 * 1.12, y0); g.lineTo(c1 + s * w1 * 1.12, y1); g.lineTo(c1 + s * w1, y1); g.fill(); }
+    }
+    g.fillStyle = '#17181b'; g.beginPath(); g.ellipse(W / 2, H + 30, 120, 75, 0, Math.PI, 0); g.fill();   // the steering wheel
+    g.fillStyle = '#dc0000'; g.fillRect(W / 2 - 40, H - 40, 80, 18); g.fillStyle = '#ffd200'; g.font = 'bold 13px sans-serif';
+    g.fillText(simRun ? `LAP ${(simRun.t).toFixed(1)}s` : 'SF-26 · PRACTICE', W / 2 - 38, H - 26);
+    tx.needsUpdate = true;
+  }
+  function drawPit(txt, sub) {
+    const { g, tx } = pitTex; g.fillStyle = '#17181b'; g.fillRect(0, 0, 512, 128); g.fillStyle = '#b8121c'; g.fillRect(0, 0, 512, 34);
+    g.fillStyle = '#ffd200'; g.font = 'bold 22px sans-serif'; g.fillText('PIT STOP PRACTICE', 12, 25); g.fillStyle = '#fff'; g.font = 'bold 54px sans-serif'; g.fillText(txt, 14, 96);
+    g.fillStyle = '#9aa0aa'; g.font = '18px sans-serif'; g.fillText(sub || '', 300, 96); tx.needsUpdate = true;
+  }
+  function simDrive(sim) {
+    if (!access()) return refuse();
+    if (seated === sim.seat) return;
+    if (seated || simRun) return say('🎮 One lap at a time!', 2500);
+    if (sim.guest) sim.guest.g.visible = false;
+    seated = sim.seat; simRun = { sim, t: 0 };
+    say('🎮 You climb into the Ferrari simulator. Lights out… go! (One flying lap of our own test track.)', 5000);
+  }
+  function simFinish() {
+    const { sim } = simRun; simRun = null; simCount++;
+    const r = mulberry32(((weekendNow() ?? 0) * 977 + Math.floor(hourNow() * 60) * 31 + simCount * 7919) >>> 0);
+    const lap = 78 + r() * 4.5, key = 'tcnm_ferrari_sim_best';
+    let best = null; try { best = parseFloat(localStorage.getItem(key)); } catch (e) { /* none */ }
+    const pb = !(best > 0) || lap < best; if (pb) try { localStorage.setItem(key, lap.toFixed(3)); } catch (e) { /* this visit only */ }
+    const f = (x) => `${Math.floor(x / 60)}:${(x % 60).toFixed(3).padStart(6, '0')}`;
+    standUp(); if (sim.guest) sim.guest.g.visible = true;
+    say(`🏁 Lap time ${f(lap)}!${pb ? ' That is your best ever on the Ferrari simulator! 🎉' : ` Your best is ${f(best)}.`} ${lap < 80 ? '"Fantastico," says the engineer.' : 'Press E to try again.'}`, 7000);
+  }
+  function updateLife(dt, px, py, pz, near) {
+    const inNow = py > FY - 1 && py < TOP && px > BLD.x0 && px < BLD.x1 && pz > BLD.z0 && pz < BLD.z1;
+    // the Scuderia music: starts when you walk in (unless you are playing your own), stops when you leave
+    const mu = typeof window !== 'undefined' && window.__tcnm_music;
+    if (mu && inNow !== wasIn) {
+      if (inNow) { const st = mu.state(); if (!st.playing) { mu.play('scuderia'); ourMusic = true; say('🎵 Now playing in the lounge: "Scuderia" by Orchestra Rossa. It is in 🎵 Music on your phone too.', 5000); } }
+      else if (ourMusic) { const st = mu.state(); if (st.playing && /scuderia|maranello/.test(st.id)) mu.pause(); ourMusic = false; }
+    }
+    if (mu && ourMusic && inNow) { const st = mu.state(); if (!st.playing) ourMusic = false; else if (!/scuderia|maranello/.test(st.id)) mu.play('scuderia'); }
+    wasIn = inNow;
+    if (simRun) { simRun.t += dt; if (simRun.t > 14) simFinish(); }
+    if (!near) return;
+    lifeT += dt;
+    // the pit stop practice: 60 s round; car turns, stops nose to +z, crew run in, change tyres, run back
+    const P0 = life.pit, ct = lifeT % 60, car = env.showCar;
+    if (car) {
+      if (ct < 38 || ct > 55) car.userData.spin = true;
+      else { car.userData.spin = false; const tw = Math.PI * 2, r = car.rotation.y, goal = Math.ceil(r / tw) * tw; car.rotation.y = r + Math.min(goal - r, dt * 0.9); }
+    }
+    const stopT = 2.0 + ((Math.floor(lifeT / 60) * 2654435761) >>> 0) % 70 / 100;          // this round's time, 2.00..2.69 s
+    for (const [i, c] of life.crew.entries()) {
+      let ax = c.home[0], az = c.home[1], face = c.home[2], speed = 0, crouch = false;
+      const go = (u) => { ax = c.home[0] + (c.st[0] - c.home[0]) * u; az = c.home[1] + (c.st[1] - c.home[1]) * u; };
+      if (ct >= 41 && ct < 44) { const u = (ct - 41) / 3; go(u); face = Math.atan2(c.st[0] - c.home[0], c.st[1] - c.home[1]); speed = 3; }
+      else if (ct >= 44 && ct < 48) { go(1); face = c.st[2]; crouch = i < 4; }
+      else if (ct >= 48 && ct < 51.5) { const u = 1 - (ct - 48) / 3.5; go(u); face = Math.atan2(c.home[0] - c.st[0], c.home[1] - c.st[1]); speed = 2.4; }
+      const onPlinth = Math.hypot(ax - P0.plx, az - P0.plz) < 3.0;
+      c.g.position.set(ax, FY + (onPlinth ? 0.35 : 0), az); c.g.rotation.y = face;
+      if (crouch) { for (const l of [c.rig.legL, c.rig.legR]) { l.rotation.x = -0.9; l.userData.knee.rotation.x = 1.6; } c.rig.root.position.y = -0.28; c.rig.armL.rotation.x = c.rig.armR.rotation.x = -1.2; }
+      else { standPose(c.rig); animateHuman(c.rig, { speed }, dt); }
+      if (c.tyre) {
+        const on = ct >= 44.3 && ct < 47.6; c.tyre.visible = on;
+        if (on) { const out = Math.sin(Math.min(1, (ct - 44.3) / 3.3) * Math.PI) * 0.55, sd = c.st[0] < P0.plx ? -1 : 1; c.tyre.position.set(P0.plx + sd * (0.81 + 0.15 + out), FY + 0.35 + 0.36, c.st[1]); }
+      }
+    }
+    let txt, sub;
+    if (ct < 41) { txt = P0.lastTxt || 'READY'; sub = P0.best ? `best ${P0.best.toFixed(2)} s` : 'every minute'; }
+    else if (ct < 44) { txt = 'BOX BOX!'; sub = ''; }
+    else if (ct < 44 + stopT) { txt = (ct - 44).toFixed(2) + ' s'; sub = 'go go go'; }
+    else { txt = stopT.toFixed(2) + ' s'; sub = 'BRAVI!'; if (P0.lastRound !== Math.floor(lifeT / 60)) { P0.lastRound = Math.floor(lifeT / 60); P0.lastTxt = txt; P0.best = Math.min(P0.best || 99, stopT); if (Math.hypot(px - P0.plx, pz - P0.plz) < 14) say(`🔧 Pit stop practice: all four tyres in ${stopT.toFixed(2)} seconds! Bravi!`, 4000); } }
+    if (ct >= 40.5 && ct < 41 && P0.called !== Math.floor(lifeT / 60) && Math.hypot(px - P0.plx, pz - P0.plz) < 14) { P0.called = Math.floor(lifeT / 60); say('🔧 "Box, box!" The pit crew runs out to practise a stop on the SF-26. Watch!', 4000); }
+    // the screens, a few times a second, only while you are inside
+    drawT -= dt;
+    if (inNow && drawT <= 0) { drawT = 0.12; drawReplay(lifeT); drawSim(lifeT, !!simRun); if (txt !== P0.shown || ct >= 44 && ct < 44 + stopT) { drawPit(txt, sub); P0.shown = txt; } }
+  }
   function seatPose(rig, sit, scale) { for (const l of [rig.legL, rig.legR]) { l.rotation.x = -1.45; l.userData.knee.rotation.x = 1.45; } rig.armL.rotation.x = -0.35; rig.root.position.y = sit - 1.385 * scale; }
   function standPose(rig) { if (rig.root.position.y !== 0) { for (const l of [rig.legL, rig.legR]) { l.rotation.x = 0; l.userData.knee.rotation.x = 0; } rig.armL.rotation.x = rig.armR.rotation.x = 0; rig.root.position.y = 0; } }
 
@@ -910,7 +1076,7 @@ export function buildFerrariLounge(scene, env = {}) {
     group: root, inside, update, near, guard, env, amenities, seats, driverSeat, foot, checkClear,
     get seated() { return seated ? seatPos(seated) : null; },
     get meal() { return meal ? { ...meal, seat: meal.seat.id } : null; },
-    sitDown: (i) => sitDown(seats[i]), standUp, order, openPanel, closePanel, reserve, installApp, access, hostTalk, talk,
+    sitDown: (i) => sitDown(seats[i]), life, simDrive: (i) => simDrive(life.sims[i]), get simRun() { return simRun; }, setLifeT: (t) => { lifeT = t; }, standUp, order, openPanel, closePanel, reserve, installApp, access, hostTalk, talk,
     tonight, driverState, state, hourNow, away, legsFor, T, PLACE, places: [PLACE],
     setShopLabels(item, till) { labels.item = item; labels.till = till; },
     shop,

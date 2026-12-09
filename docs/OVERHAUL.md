@@ -3453,3 +3453,24 @@ seats at the front of the aeroplane.
   (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
   cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
 - **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+
+### Ferrari Lounge: more Ferrari life inside, and "Scuderia" music (9 Dec 2026, same branch)
+
+Michael: "more Ferrari themed things happening here as well as some nice Italian music playing, call it Scuderia and put
+it in the phone too". He chose "inside only" (no parade outside).
+
+- **Music**: two new songs of our own in `musictracks.js`, style `italian`, artist "Orchestra Rossa (TCNM Railway)":
+  "Scuderia" (132 bpm, happy, mandolin, accordion, guitar oom-pah) and "Sera a Maranello" (84 bpm, slow). New WebAudio
+  instruments in `phonemusic.js`: `mando` (picks that tremble on long notes), `accordion`, `gtr`. They are in the phone's
+  🎵 Music app under "🇮🇹 Scuderia", and the Ferrari app has a "Play Scuderia" button. Walking into the lounge starts
+  "Scuderia" when no other music is playing, and leaving stops it if the lounge started it. `node dev/test-music.mjs` passes.
+- **Pit stop practice**: every minute the show car stops nose to +z, six crew in red overalls and helmets run from their
+  line by the screen (x 1761.9), change the four tyres, and run back; a lit timer over the car counts 2.00 to 2.69 s.
+- **Simulator corner**: the second lounge sofa and low table went; two Ferrari simulator rigs (three screens each) face
+  the east wall at z 637.0 and 641.4. E drives a 14 s lap (held in the seat), with a seeded lap time and your best kept in
+  `tcnm_ferrari_sim_best`. A guest drives the north rig.
+- **Race replays**: one canvas (a made-up track, LEC and HAM leading) on the east wall and two double-sided screens hanging
+  over the dining room aisles (x 1779.5 z 641.25, x 1797.5 z 648.65). Redrawn about 8 times a second, only while you are
+  inside.
+- **Tested** headless: pictures of each; a simulator lap ran and saved a best; Scuderia rendered offline (peak 0.20, no
+  silence). The music could not be heard headless (no user click to start audio). Overlap check: nothing new.
