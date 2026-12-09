@@ -99,7 +99,10 @@ const downtown = (x, z) => x > AUSTIN_GRID.west - 30 && x < AUSTIN_GRID.east + 3
 export function inTaxiArea(x, z) { return downtown(x, z) || nearAirportRoad(x, z) || nearCotaRoad(x, z); }
 
 export function buildTaxi(scene, env) {
-  const { heightAt, roadY = () => null, crossingSpots = [], toast = () => {}, pay = null, others = () => [], addBlocker = null } = env;   // others: other moving cars to keep back from (the police escort)
+  const { heightAt, roadY = () => null, crossingSpots = [], toast = () => {}, pay = null, others = () => [], addBlocker = null, garage = null } = env;
+  // (9 Dec 2026) garage: the Robotaxi Garage (robotaxigarage.js), the fleet's home. A cab with no fare now and then
+  // drives home, rides a car lift down to B5 and charges; when it is wanted (or charged) it comes back out to work.
+  // Three of the ten start the day there.   // others: other moving cars to keep back from (the police escort)
   const rng = mulberry32(20261205);
   const S = ROADCAR_TYPES.cybercab;
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -126,6 +129,7 @@ export function buildTaxi(scene, env) {
     c.x = n.x; c.z = n.z;
     c.blk = addBlocker ? addBlocker(0, 0, 0, S.W / 2, S.L / 2, -1e9) : null;   // (9 Dec 2026: solid, so people can't walk through a cab; moved in update)
     cabs.push(c);
+    if (garage && i >= FLEET - 3) { c.st = 'garage'; garage.park(c, outOfGarage); continue; }
     newFare(c, true);
   }
 
@@ -205,6 +209,20 @@ export function buildTaxi(scene, env) {
     }
     c.k = 1;
   }
+  // the garage hands a cab back at its door on the street
+  function outOfGarage(c) {
+    c.v = 0; c.wait = 0; c.charged = (c.charged || 0) + 1;
+    if (c.next) { const n = c.next; mine = c; ride.mounts[0] = c.car; comeFor(c, n.x, n.z); }
+    else newFare(c);
+  }
+  const homeCount = () => cabs.filter((c) => c.st === 'home' || c.st === 'garage').length;
+  // after a drop-off: go home to charge now and then (never more than four at once)
+  function maybeHome(c) {
+    if (!garage || c.next || c.mode !== 'npc' || homeCount() >= 4 || rng() > 0.28) return false;
+    c.st = 'home'; c.destName = 'Robotaxi Garage'; c.rider.visible = false;
+    driveTo(c, garage.gate.x, garage.gate.z);
+    return true;
+  }
   // a working cab's next job: go to a street and pick somebody up
   function newFare(c, first = false) {
     c.mode = 'npc'; c.st = 'roam'; c.rider.visible = false; c.destName = '';
@@ -215,6 +233,7 @@ export function buildTaxi(scene, env) {
     if (first && c.pts.length > 1) c.yaw = Math.atan2(c.pts[1][0] - c.x, c.pts[1][1] - c.z);
   }
   function place(c) {
+    if (c.st === 'garage') return;                                                     // (inside: the garage puts it)
     c.car.position.set(c.x, (roadY(c.x, c.z) ?? heightAt(c.x, c.z)) + 0.02, c.z);   // (on the bridge, the deck)
     c.car.rotation.y = c.yaw;
   }
@@ -223,9 +242,11 @@ export function buildTaxi(scene, env) {
   // a cab with nobody in it, nearest to (px, pz); or, when every cab has a fare, the one that will be free first
   function pick(px, pz) {
     let best = null, bd = Infinity;
-    for (const c of cabs) if (c.mode === 'npc' && (c.st === 'roam' || c.st === 'drop')) { const d = Math.hypot(c.x - px, c.z - pz); if (d < bd) { bd = d; best = c; } }
+    for (const c of cabs) if (c.mode === 'npc' && (c.st === 'roam' || c.st === 'drop' || c.st === 'home')) { const d = Math.hypot(c.x - px, c.z - pz); if (d < bd) { bd = d; best = c; } }
     if (best) return { c: best, busy: false };
-    for (const c of cabs) if (c.mode === 'npc' && !c.next) { let left = 0; for (let k = c.k; k < c.pts.length; k++) left += Math.hypot(c.pts[k][0] - c.pts[k - 1][0], c.pts[k][1] - c.pts[k - 1][1]); if (left < bd) { bd = left; best = c; } }
+    // none free on the streets: one charging in the garage comes out (the most charged)
+    if (garage) { const p = garage.parkedCabs().sort((a, b) => b.charge - a.charge)[0]; if (p) return { c: p.c, busy: true, garage: true }; }
+    for (const c of cabs) if (c.mode === 'npc' && !c.next && c.st !== 'garage') { let left = 0; for (let k = c.k; k < c.pts.length; k++) left += Math.hypot(c.pts[k][0] - c.pts[k - 1][0], c.pts[k][1] - c.pts[k - 1][1]); if (left < bd) { bd = left; best = c; } }
     return best ? { c: best, busy: true } : null;
   }
   function call(px, pz) {
@@ -235,6 +256,7 @@ export function buildTaxi(scene, env) {
     const p = pick(px, pz);
     if (!p) return 'none';
     mine = p.c; ride.mounts[0] = mine.car;
+    if (p.garage) { mine.next = { x: px, z: pz }; garage.release(mine); return 'garage'; }
     if (p.busy) { mine.next = { x: px, z: pz }; return 'busy'; }
     comeFor(mine, px, pz);
     return 'ok';
@@ -278,6 +300,7 @@ export function buildTaxi(scene, env) {
   function arrive(c) {
     c.v = 0;
     if (c.mode === 'npc') {
+      if (c.st === 'home') { if (garage && garage.admit(c, outOfGarage)) { c.st = 'garage'; c.destName = ''; } else newFare(c); return; }
       if (c.st === 'roam') { c.st = 'load'; c.wait = 5 + rng() * 4; }
       else if (c.st === 'carry') { c.st = 'drop'; c.wait = 4 + rng() * 3; }
       return;
@@ -327,7 +350,8 @@ export function buildTaxi(scene, env) {
       const far = px != null && Math.hypot(c.x - px, c.z - pz) > 900;
       c.car.visible = !far;
       if (c.mode === 'npc') {
-        if (c.st === 'roam' || c.st === 'carry') drive(c, dt);
+        if (c.st === 'roam' || c.st === 'carry' || c.st === 'home') drive(c, dt);
+        else if (c.st === 'garage') { /* the garage moves it (robotaxigarage.js) */ }
         else if (c.st === 'load') {                                  // someone gets in
           c.wait -= dt; if (c.wait < 2.5) c.rider.visible = true;
           if (c.wait <= 0) {
@@ -337,7 +361,7 @@ export function buildTaxi(scene, env) {
           }
         } else if (c.st === 'drop') {                                // and out again
           c.wait -= dt; if (c.wait < 2) c.rider.visible = false;
-          if (c.wait <= 0) { c.fares++; if (c.next) comeFor(c, c.next.x, c.next.z); else newFare(c); }
+          if (c.wait <= 0) { c.fares++; if (c.next) comeFor(c, c.next.x, c.next.z); else if (!maybeHome(c)) newFare(c); }
         }
         continue;
       }
@@ -378,6 +402,8 @@ export function buildTaxi(scene, env) {
     get all() { return cabs.map((c) => ({ x: c.x, z: c.z, red: c.red, mine: c === mine, busy: c.mode === 'npc' && (c.st === 'load' || c.st === 'carry') })); },
     get state() { return mine ? (mine.next ? 'coming' : mine.st) : 'idle'; },
     get waitingAt() { return mine && mine.st === 'waiting' ? { x: mine.x, z: mine.z } : null; },
+    sendHome: (i) => { const c = cabs[i]; if (!garage || !c || c.mode !== 'npc' || c.st === 'garage') return false; c.st = 'home'; c.rider.visible = false; driveTo(c, garage.gate.x, garage.gate.z); return true; },   // (tests)
+    get fleet() { return { road: cabs.filter((c) => c.st !== 'garage').length, home: cabs.filter((c) => c.st === 'home').length, garage: cabs.filter((c) => c.st === 'garage').length }; },
     get info() { return { mine: mine ? mine.i : -1, cabs: cabs.map((c) => ({ i: c.i, mode: c.mode, st: c.st, x: +c.x.toFixed(1), z: +c.z.toFixed(1), v: +c.v.toFixed(1), k: c.k, n: c.pts.length, fares: c.fares })) }; },
     nodes, route, nearestOnStreet, path: (x0, z0, x1, z1) => { const c = { x: x0, z: z0 }; driveTo(c, x1, z1); return { pts: c.pts, hw: c.hw }; },
   };
