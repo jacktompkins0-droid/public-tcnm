@@ -786,18 +786,26 @@ export const FIELD_LEVELS = [
   { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
   // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
   { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
+  // the McLaren Papaya Lounge, Houston (mclarenlounge.js): the lounge x 2736..2826 and its delivery yard to x 2866, z 1288..1346
+  { id: 'mclaren', x: 2800, z: 1316, yaw: 0, y: 2.7, x0: -70, x1: 70, z0: -28, z1: 30, fade: 10 },
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
   { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
   // HOUSTON WORKS (supplyworks.js): four works round two truck courts, x 2942..3097, z 1194..1270; the land ran from 2 m up to 8 m
   // (nearRail: the loop railway bends round its west end; the yard stays level to 44 m from the rails, world.js)
   { id: 'supplyworks', x: 3027, z: 1232, yaw: 0, y: 5.0, x0: -87, x1: 70, z0: -38, z1: 38, fade: 16, nearRail: true },
+  // the Houston Truck Depot south of Works Street (cargodock.js TRUCK_DEPOT): x 3033..3088, z 1266..1310, the trucks' home
+  { id: 'truckdepot', x: 3060.5, z: 1288, yaw: 0, y: 5.0, x0: -27.5, x1: 27.5, z0: -22, z1: 22, fade: 8, nearRail: true },
   // Texas Pantry Kitchens at Bayport and the Sweetwater Candy Works by Las Vegas (supplyworks.js): each a hall and its truck yard
   { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
+  // the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB): the hall x -190..-150, z 962..988 and its truck yard north of it to z 928
+  { id: 'ferrarihub', x: -170, z: 957, yaw: 0, y: 10.8, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
   // the Galveston cargo dock (cargodock.js): the yard behind the wharf, x 3234..3388, z 1592..1790
   { id: 'cargodock', x: 3311, z: 1691, yaw: 0, y: 10.4, x0: -77, x1: 77, z0: -99, z1: 99, fade: 12 },
   { id: 'candyworks', x: -10084, z: 1985, yaw: 0, y: 25.2, x0: -28, x1: 28, z0: -27, z1: 27, fade: 12 },
   { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
+  // San Antonio's retail park (bigbox.js BIGBOX_SITES walmart_sa, target_sa, homedepot_sa): one level pad for the three
+  { id: 'saretail', x: 695, z: 1390, yaw: 0, y: 11, x0: -112, x1: 112, z0: -104, z1: 100, fade: 18 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
 export const PUBLIC_AIRPORTS = [
@@ -995,7 +1003,34 @@ export const SITES = {
   // --- the Houston Monster Arena: a flat dirt show-grounds NE of downtown ---
   // the level pad the arena bowl & its ring railway sit on (clear of city/port)
   arena: { x0: 2700, x1: 3100, z0: 890, z1: 1210, ground: 3.0, center: [2900, 1050] },
+  // --- downtown San Antonio (sanantonio.js, Dec 2026): dead level at the station's height, north of the line. The
+  // Daylight Tunnel (connectors.js) runs 19 m under its south-east corner; inside this rect the land is not dug down
+  // toward it (world.js). The River Walk's channel is cut into it (SA_RIVER below).
+  sanantonio: { x0: 150, x1: 680, z0: 948, z1: 1262, ground: 9, feather: 38, center: [420, 1100] },
+  // the retail park between the Spaceport Link and the line to New Braunfels: Walmart, Target, The Home Depot
+  saretail: { x0: 560, x1: 830, z0: 1280, z1: 1500, ground: 11, feather: 22, center: [700, 1390] },
 };
+
+// San Antonio's street grid (sanantonio.js): avenues run north-south at x, streets east-west at z. Not every street
+// runs the whole width: `streets` lists [z, x0, x1] and `avenues` [x, z0, z1].
+export const SA_GRID = {
+  roadHalf: 5.5, walk: 3.5,
+  avenues: [[210, 991, 1222], [280, 991, 1222], [350, 991, 1213], [420, 991, 1213], [490, 991, 1213], [560, 991, 1213], [630, 991, 1145]],
+  streets: [[1000, 201, 639], [1068, 201, 639], [1136, 201, 639], [1204, 201, 569]],
+};
+// The River Walk: a channel cut 6.4 m down into downtown, walls at halfW, water between two stone walks. A stem from
+// the north and a loop round the blocks west of it (the barges go round the loop). Each segment [x0, z0, x1, z1] is
+// straight along x or z. Where a street or avenue crosses it, the street is a bridge.
+export const SA_RIVER = { halfW: 9, walkY: 4.6, waterY: 4.15, bed: 2.6, segs: [[455, 962, 455, 1196], [385, 1090, 455, 1090], [385, 1090, 385, 1160], [385, 1160, 455, 1160]] };
+// distance from (x, z) to the River Walk's centre line
+export function saRiverDist(x, z) {
+  let d = Infinity;
+  for (const [x0, z0, x1, z1] of SA_RIVER.segs) {
+    const dx = Math.max(Math.min(x0, x1) - x, 0, x - Math.max(x0, x1)), dz = Math.max(Math.min(z0, z1) - z, 0, z - Math.max(z0, z1));
+    const e = Math.hypot(dx, dz); if (e < d) d = e;
+  }
+  return d;
+}
 
 // Maroon Creek Club follows Aspen. The aspengolf rect above is authored in Aspen's
 // ORIGINAL frame; here it's lifted by the SAME (DX,DZ) Aspen uses (see aspen.js /
@@ -1423,12 +1458,14 @@ ROADS.push({
 //   houston    Station Road: from the south end of the Gulf Freeway west to the yard beside Houston Union Station
 //              (the Houston works reach it by Works Street, the Port Freeway, the Airport Boulevard and the Gulf Freeway)
 //   bayport    Kitchen Road: from the Port Freeway to the truck yard of Texas Pantry Kitchens
+//   ferrari    Ferrari Road: from the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB) north to the highway
 //   vegas      Sweetwater Road: from the candy works north along the hill, then down the Sweetwater Viaduct into the
 //              railway's cutting and along its floor to the yard beside Las Vegas station
 export const SUPPLY_ROADS = {
   galveston: [[3243, 1796], [3246, 1840], [3236, 1900], [3190, 1944], [3100, 1953], [3000, 1953], [2904, 1953]],   // (north of the seawall, z 1970..1974)
   houston: [[2536, 1322], [2450, 1322], [2374, 1322]],
   bayport: [[3232, 1507], [3338, 1507]],
+  ferrari: [[-170, 925], [-170, 870], [-170, 815]],
   vegas: [[-10125, 2002], [-10125, 1900], [-10112, 1750], [-10080, 1640], [-10068, 1585], [-10067.7, 1547.2], [-10071.7, 1531.7], [-10082.7, 1520.1],
     [-10098, 1515.2], [-10113.8, 1518.5], [-10190, 1555.9], [-10280, 1600.1], [-10474.8, 1695.7]],   // (a 32 m bend at the top of the viaduct)
 };
