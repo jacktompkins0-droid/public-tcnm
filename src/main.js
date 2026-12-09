@@ -4221,6 +4221,27 @@ Object.assign(saFx.env, {
   gameHours: () => supplyFx.now(),                 // the Hyatt's check-out clock (hours since day 0)
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id),
 });
+// deliveries to the mansions (homedelivery.js): the Orders app's "Deliver to" picks the address for every online shop
+const homeDeliveryFx = (() => {
+  // Jack's Mansion: the van parks beside the end of Jack's road; the courier walks behind the platform to the long stair
+  // (straight up from the station, 56 m of it) and along the front walk to the door
+  const st = jackMansionFx.station, dr = jackMansionFx.door, zs = Math.sign(dr.z - st.z) || 1;
+  const topZ = st.z + zs * Math.sqrt(Math.max(1, 56 * 56 - (dr.x - st.x) ** 2)), nL = Math.hypot(dr.x - st.x, topZ - st.z), nx = (dr.x - st.x) / nL, nz = (topZ - st.z) / nL;
+  const end = jackRoadFx.frameAt(jackRoadFx.length - 14), side = -1.6;              // (in the lane by the turning circle, across from the minivan's shelter)
+  const vx = end.x + end.rx * side, vz = end.z + end.rz * side, vyaw = Math.atan2(end.tx, end.tz);
+  const us = Math.sign((vx - st.x) * nz - (vz - st.z) * nx) || 1, ux = nz * us, uz = -nx * us;     // along the line, toward the van
+  const S = (u, v) => [st.x + ux * u + nx * (v - 4.75), st.z + uz * u + nz * (v - 4.75)];        // (the station point is 4.75 m out from the track)
+  const jack = { ...jackMansionFx, van: { x: vx, z: vz, yaw: vyaw },
+    way: [[vx - end.tx * 3.6 + end.rx * 1.6, vz - end.tz * 3.6 + end.rz * 1.6], S(31, 12.6), S(4.6, 12.6), S(4.6, 9.9), S(0, 9.9), S(0, 60.9), [dr.x, dr.z - zs * 1.2], [dr.x + 2.2, dr.z + zs * 0.2]] };
+  // Jack's Collection Mansion: the van stops on Jack's road at the car lift, the lift takes the courier up to the bridge
+  const L = F1_LIFT, c = Math.cos(L.yaw), sn = Math.sin(L.yaw), T = (t) => [L.x + t * sn, L.z + t * c];
+  const lyaw = Math.atan2(c, -sn), lift = { van: { x: L.road.x - Math.sin(lyaw) * 2.5, z: L.road.z - Math.cos(lyaw) * 2.5, yaw: lyaw },
+    way: [[L.road.x - Math.sin(lyaw) * 6.1 - sn * 1.3, L.road.z - Math.cos(lyaw) * 6.1 - c * 1.3], T(3.2), [...T(-1.5), 'ride'], [...T(-13.5), 'ride'], T(-50.5), [-6318, -2098], [-6346, -2066], [-6346, -2031]] };
+  const homes = deliveryHomes({ jack, collection: collectionMansionFx, lift, glass: glassMansionsFx.sites || [] });
+  return createHomeDelivery({ scene, homes, toast: (m, t) => toast(m, t), give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); } });
+})();
+fourSeasonsFx.env.homes = homeDeliveryFx;
+ferrariFx.env.homes = homeDeliveryFx;
 Object.assign(apartmentsFx.env, {                 // the apartments' lifts, front desks and the show apartments' beds
   toast: (m, t) => toast(m, t), clockHour: () => weatherFx.state.timeOfDay,
   sleep: (hours) => weatherFx.advance(hours * DAY_CYCLE / 24),
@@ -10859,7 +10880,7 @@ function scanInteractions() {
   }
   stockTagsFx.begin();
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...apartmentsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...mclarenFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : []), ...paddockBusFx.near(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...homeDeliveryFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...apartmentsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...mclarenFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : []), ...paddockBusFx.near(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (a.kind === 'shopitem' && d < 15) stockTagsFx.see(a, _pw.y, d);      // a red tag over what is out of stock
