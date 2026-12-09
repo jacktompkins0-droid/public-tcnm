@@ -108,6 +108,7 @@ import { buildRoads, planRoadClear } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
 import { createRaceTv } from './cotatv.js';
+import { createRaceFeed } from './racefeed.js';
 import { createBadges } from './badges.js';
 import { planMtnRoad, buildMtnRoad } from './mtnroad.js';
 import { buildHadleyPark } from './hadleypark.js';
@@ -1040,6 +1041,13 @@ const cotaFx = buildCota(scene);
 // 📺 Race TV: from a grandstand seat during the Grand Prix, C follows the battles (cotatv.js)
 const raceTv = createRaceTv(() => cotaFx.race);
 const inGrandstand = () => mode === 'fairride' && fairRide && fairRide.ride.emoji === '🏟';
+// 📺 the live race picture for screens anywhere (the COTA Express monorail's cars; racefeed.js): the F1 race, or a support
+// race (F2, F3, GT3, Le Mans) when that is the one on track
+const raceFeed = createRaceFeed({ renderer, scene,
+  getRace: () => { const l = cotaFx.live ? cotaFx.live() : null; return l && l.race && l.race.state !== 'idle' ? l.race : cotaFx.race; },
+  offAir: () => 'Le Mans Sat 7:15 PM · Grand Prix Sun 9 AM · GT3 Sun night',
+  before: (cam) => { if (cotaFx.support) cotaFx.support.update(0, cam.position, cotaFx.weekend); },
+  after: () => { if (cotaFx.support) cotaFx.support.update(0, camera.position, cotaFx.weekend); } });
 buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -12352,11 +12360,16 @@ function frame() {
     jackSubwayFx.update(dt);
     if (jackSubwayFx.arrived) { jackSubwayFx.arrived = false; if (fairRide && fairRide.ride === jackSubwayFx.ride) { exitRide(); toast(jackSubwayFx.at === 1 ? "🚇 Jack's airfield. Mind the gold." : "🚇 Jack's Mansion. Welcome home.", 4000); } }
   }
+  raceFeed.update(dt);                                             // 📺 the live race picture (only drawn while a screen wants it)
   if (cotaFx.monorail) {                                           // 🚝 the COTA Express monorail (cotamonorail.js): runs on its timetable
     cotaFx.monorail.update(dt);
     const tr = fairRide ? cotaFx.monorail.takeArrived(fairRide.ride) : null;
     if (tr) { exitRide(); toast(tr.at === 1 ? '🚝 Support Paddock. F3, F2, GT3 and Le Mans are this way. No pass needed.' : '🚝 Fan Zone. The shops, the LEGO Store and the grandstand are this way.', 5000); }
     const stop = fairRide ? cotaFx.monorail.takeStop(fairRide.ride) : null;   // the Turn 15 stop: E gets off, or stay on
+    // 📺 the race TVs in the cars: the live race while you ride (drawn only then), else the still card
+    const onMono = !!(fairRide && cotaFx.monorail.trains.some((t) => t.ride === fairRide.ride));
+    if (onMono) raceFeed.want();
+    cotaFx.monorail.tv(raceFeed.texture, raceFeed.caption(), dt);
     if (stop) toast(`🚝 Turn 15 Fan Village. Press E to get off here, or stay on for ${stop.to} (leaves in ${Math.round(stop.wait)} s).`, 7000);
   }
   if (fairRide && cotaFx.y26 && cotaFx.y26.takeArrived(fairRide.ride)) exitRide();   // (The Circuit gondola, the COTALAND rides: cota2026.js)
@@ -12931,7 +12944,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  cruiseFx, raceTv,
+  cruiseFx, raceTv, raceFeed,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, nightVansFx, stockTagsFx, church: churchFx,
