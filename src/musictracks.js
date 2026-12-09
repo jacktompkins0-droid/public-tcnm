@@ -1,7 +1,7 @@
 // musictracks.js — the songs in the phone's 🎵 Music app (phonemusic.js). All of them are TCNM Railway's own
 // music, written for the game: two racing themes in the style of a big film score (driving strings, low brass,
 // big drums, a ticking clock) and two solo piano pieces in the style of a racing driver's piano music. None of
-// them copies a real recording or melody.
+// them copies a real recording or melody. Two Italian songs ("Scuderia") were added for the Ferrari Lounge.
 //
 // Pure data and maths, no browser: `node dev/test-music.mjs` checks every track.
 // trackEvents(track) -> { beats, seconds, events: [{ t (beats), inst, m (midi note), d (beats), v (0..1) }] }
@@ -72,6 +72,23 @@ const RAIN_B_MEL = [
   'D6:1 C6:1 Bb5:1 G5:1', 'E5:1 G5:1 C6:2', 'A5:1.5 G5:.5 F5:1 C5:1', 'E5:2 C#5:2'
 ];
 
+// Scuderia: our own Italian songs for the Ferrari Lounge (mandolin, accordion, guitar), not copies of any real tune
+const SCU_A = ['Am', 'Dm', 'G', 'C', 'F', 'Dm', 'E', 'Am'];
+const SCU_A_MEL = [
+  'E5:.5 A5:.5 A5:.5 B5:.5 C6:1 B5:.5 A5:.5', 'F5:.5 A5:.5 D6:1 C6:.5 B5:.5 A5:1', 'G5:.5 B5:.5 D6:.5 B5:.5 G5:1 F5:.5 G5:.5', 'E5:1.5 D5:.5 C5:1 r:1',
+  'A5:.5 C6:.5 F6:1 E6:.5 D6:.5 C6:1', 'D6:.5 C6:.5 B5:.5 A5:.5 F5:1 A5:1', 'G#5:.5 A5:.5 B5:.5 D6:.5 C6:1 B5:1', 'A5:3 r:1'
+];
+const SCU_B = ['C', 'G', 'Am', 'Em', 'F', 'C', 'Dm', 'E'];
+const SCU_B_MEL = [
+  'G5:1 E5:.5 G5:.5 C6:2', 'B5:1 G5:.5 B5:.5 D6:2', 'C6:.5 B5:.5 A5:.5 G5:.5 A5:1 E5:1', 'G5:1.5 F5:.5 E5:2',
+  'F5:.5 G5:.5 A5:.5 C6:.5 F6:1 E6:1', 'E6:.5 D6:.5 C6:.5 G5:.5 E5:1 G5:1', 'F5:.5 A5:.5 D6:.5 C6:.5 B5:.5 A5:.5 F5:1', 'E5:.5 G#5:.5 B5:.5 E6:.5 D6:1 B5:1'
+];
+const SERA = ['D', 'Bm', 'G', 'A', 'D', 'Bm', 'Em', 'A'];
+const SERA_MEL = [
+  'F#5:2 A5:1 F#5:1', 'D5:3 F#5:1', 'G5:1 B5:1 D6:1 B5:1', 'A5:3 r:1',
+  'F#5:1.5 G5:.5 A5:1 D6:1', 'B5:2 A5:1 F#5:1', 'G5:1 F#5:1 E5:1 C#5:1', 'D5:3 r:1'
+];
+
 export const TRACKS = [
   {
     id: 'lights-out', title: 'Lights Out', artist: 'TCNM Railway Orchestra', style: 'racing', bpm: 112,
@@ -121,6 +138,30 @@ export const TRACKS = [
       { bars: RAIN_A, mel: RAIN_A_MEL, parts: ['pianoArp', 'pianoMel'] },
       { bars: ['Dm'], parts: ['pianoEnd'] },
     ],
+  },
+  {
+    id: 'scuderia', title: 'Scuderia', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 132,
+    note: 'Our own happy Italian song for the Ferrari Lounge: mandolin, accordion and guitar.',
+    sections: [
+      { bars: ['Am', 'Dm', 'E', 'Am'], parts: ['oompah'] },
+      { bars: SCU_A, mel: SCU_A_MEL, parts: ['oompah', 'accMel'] },
+      { bars: SCU_B, mel: SCU_B_MEL, parts: ['oompah', 'mandoMel'] },
+      { bars: SCU_A, mel: SCU_A_MEL, parts: ['oompah', 'mandoMel', 'accPad'] },
+      { bars: SCU_B, mel: SCU_B_MEL, parts: ['oompah', 'accMel', 'mandoArp'] },
+      { bars: SCU_A, mel: SCU_A_MEL, parts: ['oompah', 'mandoMel', 'accMel', 'strings'] },
+      { bars: ['Am'], parts: ['italEnd'] },
+    ],
+  },
+  {
+    id: 'sera-a-maranello', title: 'Sera a Maranello', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 84,
+    note: 'Our own slow Italian evening song: a mandolin over soft accordion.',
+    sections: [
+      { bars: ['D', 'A'], parts: ['mandoArp'] },
+      { bars: SERA, mel: SERA_MEL, parts: ['mandoArp', 'mandoMel', 'accPad'] },
+      { bars: SERA, mel: SERA_MEL, parts: ['mandoArp', 'accMel', 'gtrBass'] },
+      { bars: SERA, mel: SERA_MEL, parts: ['mandoArp', 'mandoMel', 'mandoOct', 'accPad', 'gtrBass'] },
+      { bars: ['D'], parts: ['italEnd'] },
+    ],
   }
 ];
 
@@ -163,12 +204,23 @@ export function trackEvents(track) {
       if (P.has('endHit')) {
         if (bi === 0) { add(t0, 'boom', 0, 3, 1); add(t0, 'hit', 0, 0.6, 0.8); for (const m of chordNotes(c, 38, 6)) { add(t0, 'brass', m, 6, 0.5); add(t0, 'pad', m + 12, 7, 0.4); } }
       }
+      if (P.has('oompah')) {                  // guitar bass on 1 and 3, accordion chord on 2 and 4
+        const r = rootAt(c, 40); add(t0, 'gtr', r, 1, 0.7); add(t0 + 2, 'gtr', r + 7 > 52 ? r - 5 : r + 7, 1, 0.6);
+        for (const b of [1, 3]) for (const m of chordNotes(c, 57, 3)) add(t0 + b, 'accordion', m, 0.55, 0.3);
+      }
+      if (P.has('gtrBass')) { const r = rootAt(c, 40); add(t0, 'gtr', r, 2, 0.6); add(t0 + 2, 'gtr', r + 7 > 52 ? r - 5 : r + 7, 2, 0.5); }
+      if (P.has('accPad')) for (const m of chordNotes(c, 52, 3)) add(t0, 'accordion', m, 4, 0.18);
+      if (P.has('mandoArp')) { const ns = chordNotes(c, 55, 4), pat = [0, 1, 2, 3, 2, 1, 2, 1]; for (let k = 0; k < 8; k++) add(t0 + k * 0.5, 'mando', ns[pat[k]], 0.3, k === 0 ? 0.42 : 0.28); }
+      if (P.has('italEnd') && bi === 0) { chordNotes(c, 50, 4).forEach((m) => add(t0, 'accordion', m, 3, 0.35)); add(t0, 'gtr', rootAt(c, 40), 3, 0.7); add(t0, 'mando', rootAt(c, 69), 3, 0.5); }
       const mel = sec.mel && sec.mel[bi] ? line(sec.mel[bi]) : null;
       if (mel) for (const [bt, m, d] of mel) {
         if (m == null) continue;
         if (P.has('brass')) add(t0 + bt, 'brass', m - 12, d, 0.7);
         if (P.has('strings')) add(t0 + bt, 'strings', m, d, 0.45);
         if (P.has('pianoMel')) add(t0 + bt, 'piano', m, Math.max(d, 1), 0.62);
+        if (P.has('accMel')) add(t0 + bt, 'accordion', m, d, 0.5);
+        if (P.has('mandoMel')) add(t0 + bt, 'mando', m, d, 0.6);
+        if (P.has('mandoOct')) add(t0 + bt, 'mando', m + 12, d, 0.25);
         if (P.has('pianoOct')) add(t0 + bt, 'piano', m + 12, Math.max(d, 1), 0.3);
       }
     });

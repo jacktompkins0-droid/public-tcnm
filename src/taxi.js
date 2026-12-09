@@ -99,7 +99,7 @@ const downtown = (x, z) => x > AUSTIN_GRID.west - 30 && x < AUSTIN_GRID.east + 3
 export function inTaxiArea(x, z) { return downtown(x, z) || nearAirportRoad(x, z) || nearCotaRoad(x, z); }
 
 export function buildTaxi(scene, env) {
-  const { heightAt, roadY = () => null, crossingSpots = [], toast = () => {}, pay = null, others = () => [] } = env;   // others: other moving cars to keep back from (the police escort)
+  const { heightAt, roadY = () => null, crossingSpots = [], toast = () => {}, pay = null, others = () => [], addBlocker = null } = env;   // others: other moving cars to keep back from (the police escort)
   const rng = mulberry32(20261205);
   const S = ROADCAR_TYPES.cybercab;
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -124,6 +124,7 @@ export function buildTaxi(scene, env) {
     // start spread round the grid and out on both roads
     const n = i < 7 ? nodes[Math.floor(rng() * AV.length * ST.length)] : nodes[AV.length * ST.length + Math.floor(rng() * (nodes.length - AV.length * ST.length))];
     c.x = n.x; c.z = n.z;
+    c.blk = addBlocker ? addBlocker(0, 0, 0, S.W / 2, S.L / 2, -1e9) : null;   // (9 Dec 2026: solid, so people can't walk through a cab; moved in update)
     cabs.push(c);
     newFare(c, true);
   }
@@ -353,6 +354,14 @@ export function buildTaxi(scene, env) {
         if (c.wait <= 0) { if (mine === c) mine = null; c.car.remove(screen); newFare(c); }
       }
       if (!aboard && c.st === 'driving') { c.st = 'aboard'; c.v = 0; c.idle = 0; }   // you got out on the way
+    }
+    // a cab near you is solid (not the one you're riding in)
+    for (const c of cabs) {
+      if (!c.blk) continue;
+      const solid = c.car.visible && px != null && Math.hypot(c.x - px, c.z - pz) < 300 && !(aboard && c === mine);
+      const y = c.car.position.y;
+      c.blk.cx = c.x; c.blk.cz = c.z; c.blk.cos = Math.cos(c.yaw); c.blk.sin = Math.sin(c.yaw);
+      c.blk.topY = solid ? y + S.H : -1e9; c.blk.botY = y - 0.5;
     }
     if (mine) { ride.board.x = mine.x - Math.cos(mine.yaw) * 2.6; ride.board.z = mine.z + Math.sin(mine.yaw) * 2.6 - 2; }   // step out on the kerb side (exitRide adds 2 to z)
   }
