@@ -2,7 +2,7 @@
 // toilet at the front while the aeroplane is parked, and out of the front door onto the jet bridge when you land.
 //
 //   const cabin = createPlaneCabin({ toast })
-//   cabin.enter(f, { mySeat, business, seed })   build the cabin (gfx/cabin.js) inside f.plane and stand you at the door
+//   cabin.enter(f, { mySeat, business, first, seed })  first: an upgraded ticket, seated at the front (its mySeat)   build the cabin (gfx/cabin.js) inside f.plane and stand you at the door
 //   cabin.update(dt, wx, wz, { parked, doorOpen })  walk (world-space input); returns 'exit' when you step out of the door
 //   cabin.sit() / cabin.stand()                 the nearest empty seat of your class, or get up
 //   cabin.eye(out)                              where your eyes are, in the aeroplane's frame (first-person camera)
@@ -16,17 +16,24 @@ import { buildCabin } from './gfx/cabin.js';
 const WALK = 1.5, RADIUS = 0.16;
 
 export function createPlaneCabin({ toast }) {
-  const S = { f: null, cab: null, P: null, x: 0, z: 0, seated: null, mySeat: null, cls: 'economy', lavK: 0, lavWarned: 0, bob: 0, flushT: 0 };
+  const S = { f: null, cab: null, P: null, x: 0, z: 0, seated: null, mySeat: null, cls: 'economy', first: false, lavK: 0, lavWarned: 0, bob: 0, flushT: 0 };
 
   function enter(f, o = {}) {
     if (S.f) leave();
     const c = f.plane.userData.cabin;
     if (!c) return false;
     S.cls = o.business ? 'business' : 'economy';
+    S.first = !!o.first;
     const cab = buildCabin(c, { business: true, seed: o.seed || 1, mySeat: o.mySeat });
     // your seat: the one you were given if it is in this cabin, else a free one of your class near the middle
     const P = cab.plan;
     let mine = P.seats.find((s) => s.label === o.mySeat && s.cls === S.cls && !s.taken);
+    if (!mine && S.first) {
+      // First Class (a ticket upgraded on the phone): the front cabin, or the front row of a small aeroplane that has none
+      if (!P.seats.some((s) => s.cls === 'business')) S.cls = 'economy';
+      const front = P.seats.filter((s) => s.cls === S.cls && !s.taken).sort((p, q) => p.row - q.row);
+      mine = P.seats.find((s) => s.label === o.mySeat && s.cls === S.cls && !s.taken) || front[0] || null;
+    }
     if (!mine) {
       const free = P.seats.filter((s) => s.cls === S.cls && !s.taken);
       if (!free.length && S.cls === 'business') S.cls = 'economy';
@@ -106,7 +113,7 @@ export function createPlaneCabin({ toast }) {
       if (d < bd) { bd = d; best = s; }
     }
     if (!best) return { ok: false, msg: S.mySeat ? `💺 Your seat is ${S.mySeat.label}: ${wayTo(S.mySeat)}.` : '💺 Find an empty seat.' };
-    if (best.cls !== S.cls && best.cls === 'business') return { ok: false, msg: `💺 ${best.label} is Business Class. Your seat is ${S.mySeat ? S.mySeat.label : 'further back'}.` };
+    if (best.cls !== S.cls && best.cls === 'business') return { ok: false, msg: `💺 ${best.label} is First Class: upgrade when you book (⬆ Upgrade on your phone) to sit at the front. Your seat is ${S.mySeat ? S.mySeat.label : 'further back'}.` };
     if (best.taken) {
       const free = P.seats.find((s) => s.z0 === best.z0 && !s.taken && s.cls === S.cls && Math.abs(s.x - S.x) < 1.8);
       if (!free) return { ok: false, msg: `💺 Someone is sitting in ${best.label}. ${S.mySeat ? 'Yours is ' + S.mySeat.label + ': ' + wayTo(S.mySeat) + '.' : ''}` };
@@ -166,7 +173,7 @@ export function createPlaneCabin({ toast }) {
   }
   function prompt(st = {}) {
     if (!S.f) return '';
-    const mine = S.mySeat ? `Your seat: ${S.mySeat.label}${S.cls === 'business' ? ' (Business)' : ''}` : '';
+    const mine = S.mySeat ? `Your seat: ${S.mySeat.label}${S.first ? ' (First Class)' : S.cls === 'business' ? ' (Business)' : ''}` : '';
     if (S.seated) return st.parked && st.arrived ? `${mine} · C — stand up, then walk out of the front door` : st.parked ? `💺 ${S.seated.label} · the crew are closing the doors… · C — stand up` : `✈ ${st.status || ''} · C — stand up and walk about · mouse — look out of the window`;
     if (inLav()) return '🚻 F — flush · wash your hands · walk out when you are done';
     const L = S.P.lav;
@@ -176,7 +183,7 @@ export function createPlaneCabin({ toast }) {
 
   return {
     enter, leave, update, sit, sitMine, stand, eye, flush, prompt,
-    get plane() { return S.f; }, get seated() { return S.seated; }, get mySeat() { return S.mySeat; }, get cls() { return S.cls; },
+    get plane() { return S.f; }, get seated() { return S.seated; }, get mySeat() { return S.mySeat; }, get cls() { return S.cls; }, get first() { return S.first; },
     get plan() { return S.P; }, get group() { return S.cab ? S.cab.group : null; }, get inLav() { return !!S.f && inLav(); }, get pos() { return { x: S.x, z: S.z }; },
     set pos(p) { S.x = p.x; S.z = p.z; },
   };
