@@ -841,13 +841,20 @@ export function buildFourSeasons(scene) {
     if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${wkPass && have ? `your ${PASS_NAMES[id]} for Race Weekend ${passWeekend(id) ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
     // where it is made and who brings it (supplyworks.js). A works that is out of a material makes it when the ship's load comes in.
     const plan = env.supply ? env.supply.orderPlan(item) : null;
-    const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S, ...(plan ? { via: plan.via, until: plan.until || undefined, why: plan.why || undefined } : {}) }); saveOrders(); say(plan && plan.until ? `📦 Ordered: ${item.emoji} ${item.name}. ${plan.words}` : `📦 Ordered: ${item.emoji} ${item.name}. ${plan ? plan.words + ' ' : ''}It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, plan && plan.until ? 10000 : 7000); };
+    // where it goes: the address picked in the Orders app (homedelivery.js), or the Mail Room. Passes are signed for at the
+    // hotel desk, so they always come to the Mail Room (the pass is stamped for the race weekend when you collect it).
+    const home = !item.pass && env.homes ? env.homes.home(opt.to || env.homes.address()) : null, to = home && !home.mailRoom ? home : null;
+    const carrier = plan && plan.recipe ? plan.recipe.carrier : undefined;
+    const dest = to ? `${to.name}: the courier brings it ${to.how} and leaves it by the front door` : 'the Four Seasons Mail Room';
+    const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S, ...(to ? { to: to.id, toName: to.short } : {}), ...(carrier ? { carrier } : {}), ...(plan ? { via: plan.via, until: plan.until || undefined, why: plan.why || undefined } : {}) }); saveOrders();
+      const words = plan ? (to ? plan.words.replace(/the (Four Seasons )?Mail Room/g, to.short) : plan.words) : '';
+      say(plan && plan.until ? `📦 Ordered: ${item.emoji} ${item.name}. ${words}` : `📦 Ordered: ${item.emoji} ${item.name}. ${words ? words + ' ' : ''}It comes to ${dest} in about 20 minutes.${to ? '' : ' Pick it up at the counter in the lobby.'}`, plan && plan.until ? 10000 : 7000); };
     if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
   function collect(ctx) {
     const got = arrived();
-    if (!got.length) { const w = waiting(); say(w.length ? `📦 "Nothing yet for Apartment ${HOME.apt}. ${w.map((o) => o.emoji + ' ' + o.name).join(', ')} ${w.length > 1 ? 'are' : 'is'} on the way: about ${Math.max(1, Math.round(Math.max(...w.map((o) => o.left)) / 5.33))} minutes."` : `📦 "No parcels for Apartment ${HOME.apt} today. Order on your phone (📦 Orders) and it comes here."`, 6000); return; }
+    if (!got.length) { const w = waiting().filter((o) => !o.to); say(w.length ? `📦 "Nothing yet for Apartment ${HOME.apt}. ${w.map((o) => o.emoji + ' ' + o.name).join(', ')} ${w.length > 1 ? 'are' : 'is'} on the way: about ${Math.max(1, Math.round(Math.max(...w.map((o) => o.left)) / 5.33))} minutes."` : `📦 "No parcels for Apartment ${HOME.apt} today. Order on your phone (📦 Orders) and it comes here."`, 6000); return; }
     const pass = got.some((o) => o.id === PADDOCK_PASS), ride = got.some((o) => o.id === RIDE_PASS);
     if (pass && env.take) env.take(PADDOCK_PASS);             // last weekend's pass is handed back for the new one
     if (ride && env.take) env.take(RIDE_PASS);
@@ -862,8 +869,9 @@ export function buildFourSeasons(scene) {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const owns = (id) => !!(env.owns && env.owns(id));
     const list = catalog(), wkNow = weekendNow();
-    const mine = orders.map((o) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;font:600 14px sans-serif">${o.emoji} ${esc(o.name)}<br><span style="color:${o.left > 0 ? '#ffd60a' : '#30d158'};font-weight:500;font-size:13px">${o.left > 0 ? (o.until && env.supply && env.supply.now() < o.until ? `Waiting · ${esc(o.why || 'the works is out of material')}` : `On the way · about ${Math.max(1, Math.round(o.left / 5.33))} min`) : 'Arrived · collect it at the Mail Room'}</span>${o.via ? `<br><span style="color:#8e8e93;font-weight:500;font-size:12px">${esc(o.via)}</span>` : ''}</div>`).join('');
-    el.innerHTML = `<div style="padding:14px 14px 6px"><div style="font:600 20px Georgia,serif;color:#e6c66a">FOUR SEASONS · AUSTIN</div><div style="color:#8e8e93;font-size:13px;margin-top:4px">Order here; it is delivered to the Mail Room in the hotel lobby (about 20 minutes). You live in Apartment ${HOME.apt}, Level ${HOME.level}.</div></div>
+    const mine = orders.map((o) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;font:600 14px sans-serif">${o.emoji} ${esc(o.name)}<br><span style="color:${o.left > 0 ? '#ffd60a' : '#30d158'};font-weight:500;font-size:13px">${o.left > 0 ? (o.until && env.supply && env.supply.now() < o.until ? `Waiting · ${esc(o.why || 'the works is out of material')}` : `On the way · about ${Math.max(1, Math.round(o.left / 5.33))} min`) : 'Arrived · collect it at the Mail Room'}</span>${o.to ? `<br><span style="color:#30d158;font-weight:500;font-size:12px">🚚 To ${esc(o.toName || o.to)}</span>` : ''}${o.via ? `<br><span style="color:#8e8e93;font-weight:500;font-size:12px">${esc(o.via)}</span>` : ''}</div>`).join('');
+    el.innerHTML = `<div style="padding:14px 14px 6px"><div style="font:600 20px Georgia,serif;color:#e6c66a">FOUR SEASONS · AUSTIN</div><div style="color:#8e8e93;font-size:13px;margin-top:4px">Order here; it is delivered in about 20 minutes to the Mail Room in the hotel lobby (you live in Apartment ${HOME.apt}, Level ${HOME.level}) or to one of your mansions. Passes always come to the Mail Room.</div></div>
+      ${env.homes ? env.homes.pickerHTML() : ''}
       ${mine ? `<h4 style="margin:10px 14px 4px;color:#c7c7cc">Your deliveries</h4>${mine}` : ''}
       <h4 style="margin:12px 14px 4px;color:#c7c7cc">Order</h4>
       ${list.map((x, i) => {
@@ -874,6 +882,7 @@ export function buildFourSeasons(scene) {
           : isPass ? `Good for one race weekend, Friday to Sunday${wkNow != null ? `: this is Race Weekend ${wkNow}` : ''}.${weekendPassExpired(owns, x.id) ? ` Your pass for Race Weekend ${passWeekend(x.id)} has expired.` : ''}` : '';
         return `${head ? `<h4 style="margin:14px 14px 4px;color:#c7c7cc">${esc(head.title)}</h4>` : ''}<button type="button" class="ph-row" data-i="${i}" ${has ? 'disabled style="opacity:.5"' : ''}><b>${x.emoji} ${esc(x.name)}</b> · ${x.price}🪙${x.sub ? `<br><span>${esc(x.sub)}</span>` : ''}${note ? `<br><span>${esc(note)}</span>` : ''}</button>`; }).join('').replace(/class="ph-row"/g, 'class="ph-row" style="margin:0 12px 8px;width:calc(100% - 24px)"')}`;
     el.querySelectorAll('.ph-row[data-i]').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; order(list[+b.dataset.i].id); setTimeout(repaint, 50); }));
+    if (env.homes) env.homes.bindPicker(el, repaint);
   }
 
   // ---- breakfast
@@ -986,7 +995,10 @@ export function buildFourSeasons(scene) {
     // parcels on their way (wherever you are)
     let changed = false;
     for (const o of orders) if (o.left > 0) { if (o.until && env.supply && env.supply.now() < o.until) continue;      // still waiting for the material
-      o.left -= dt; changed = true; if (o.left <= 0) say(`📦 Your ${o.emoji} ${o.name} has arrived at the Four Seasons Mail Room. Pick it up at the counter in the lobby.`, 7000); }
+      o.left -= dt; changed = true;
+      if (o.left <= 0 && o.to && env.homes && env.homes.home(o.to)) { o.gone = true; env.homes.send(o.to, [o], { carrier: o.carrier }); }    // the van takes it on to the mansion
+      else if (o.left <= 0) say(`📦 Your ${o.emoji} ${o.name} has arrived at the Four Seasons Mail Room. Pick it up at the counter in the lobby.`, 7000); }
+    if (orders.some((o) => o.gone)) { orders = orders.filter((o) => !o.gone); saveOrders(); }
     if (changed && (saveT -= dt) < 0) { saveT = 3; saveOrders(); }
     if ((passT -= dt) < 0) {                                   // a new race weekend: last weekend's pass has run out
       passT = 2; labelPass(); labelPass(RIDE_PASS);
