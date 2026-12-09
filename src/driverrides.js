@@ -155,8 +155,8 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
   // the shared stretches where the cars stand in line (exactly `span` long, so one leg ends where the next begins)
   const QH = [W(HOTEL_STOP + span, HOTEL_LANE), W(HOTEL_STOP, HOTEL_LANE)];
   const QP = [AN(CARPARK.stopA - span, CARPARK.laneOut, 8), AN(CARPARK.stopA, CARPARK.laneOut, 8)];
-  const fanIn = [AN(548, -160, 8), AN(553, -146, 8), AN(552.5, -132, 8), AN(552.5, -124, 7), AN(552.5, -116, 7, 1), AN(552.5, -102, 12, 3), AN(422.5, 62, 12, 3), AN(422.5, 74, 7, 1), AN(422.5, 82, 7)];
-  const fanOut = [AN(417.5, 82, 7), AN(417.5, 74, 7, 1), AN(417.5, 62, 12, 3), AN(547.5, -102, 12, 3), AN(547.5, -116, 7, 1), AN(547.5, -124, 7), AN(547.5, -138, 8), AN(549, -156, 8)];
+  const fanIn = [AN(548, -160, 8), AN(553, -146, 8), AN(552.5, -132, 8), AN(552.5, -124, 7), AN(552.5, -109, 7, 1), AN(552.5, -102, 12, 3), AN(422.5, 62, 12, 3), AN(422.5, 67, 7, 1), AN(422.5, 82, 7)];
+  const fanOut = [AN(417.5, 82, 7), AN(417.5, 67, 7, 1), AN(417.5, 62, 12, 3), AN(547.5, -102, 12, 3), AN(547.5, -109, 7, 1), AN(547.5, -124, 7), AN(547.5, -138, 8), AN(549, -156, 8)];
   const infieldIn = [AN(422.5, 90, 8), AN(416, 100, 8), AN(404, CARPARK.laneIn, 8), AN(124, CARPARK.laneIn, 8), AN(114, CARPARK.laneIn - 2.5, 6), AN(110.5, 97, 6), AN(114, CARPARK.laneOut + 2.5, 6), AN(122, CARPARK.laneOut, 7)];
   const infieldOut = [AN(398, CARPARK.laneOut, 8), AN(411, 87, 7), AN(417.5, 82, 7)];
   const drop = [dropEnd.x, dropEnd.z];
@@ -277,6 +277,7 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
     return { st: 'hotel' };
   }
 
+  const gates = [];                         // the tunnel barriers: { lift, x, z, up, blk }
   // ---- the drivers' car park and the two tunnel portals (static)
   {
     // the paving: the car park and its lanes, laid on the ground in the straight's frame
@@ -290,8 +291,8 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
       const m = new THREE.Mesh(g, groundMaterial('asphalt')); m.receiveShadow = true; group.add(m);
     };
     pave(CARPARK.a0, CARPARK.a1, CARPARK.n0, CARPARK.n1, 0x6d6f73);
-    pave(412, 428, 80, CARPARK.n0, 0x6d6f73);                                   // up to the infield portal
-    pave(543, 557, -138, -124, 0x6d6f73);                                       // from the drop-off to the fan portal
+    pave(412, 428, 60, CARPARK.n0, 0x6d6f73);                                   // up to the infield portal
+    pave(542, 558, -138, -100, 0x6d6f73);                                       // from the drop-off to the fan portal
     const parts = [], YAW = Math.atan2(A(1, 0)[0] - A(0, 0)[0], A(1, 0)[1] - A(0, 0)[1]);
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
     const P = (geo, color, a, n, y, ry = 0) => { const [x, z] = A(a, n); parts.push({ geo, color, x, y: heightAt(x, z) + y, z, ry: YAW + ry }); };
@@ -301,21 +302,80 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
     // lamps along the north edge
     const lamp = (a, n) => { P(new THREE.CylinderGeometry(0.09, 0.13, 7, 16), 0x3a3d42, a, n, 3.6); P(B(0.9, 0.12, 0.3), 0x3a3d42, a, n - 0.3, 7.1); P(B(0.6, 0.05, 0.24), 0xfff4d6, a, n - 0.3, 7.03); const [x, z] = A(a, n); env.addBlocker && env.addBlocker(x, z, YAW, 0.15, 0.15, heightAt(x, z) + 7.2); };
     for (let a = 140; a <= 400; a += 65) lamp(a, CARPARK.n1 + 0.6);
-    // a portal: two side walls, a roof over the back two-thirds, a headwall over the mouth, black inside
+    // a closed six-sided block from 8 corners [a, n, height above the ground] (0-3 the bottom ring, 4-7 the top ring in the
+    // same order), faces wound outward: for the grass banks and the sloping wing walls
+    const hexa = (pts) => {
+      const V = pts.map(([a, n, dy]) => { const [x, z] = A(a, n); return new THREE.Vector3(x, heightAt(x, z) + dy, z); });
+      const cen = V.reduce((m, v) => m.add(v), new THREE.Vector3()).multiplyScalar(1 / 8);
+      const pos = [], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3(), fc = new THREE.Vector3();
+      for (const f of [[0, 1, 2, 3], [4, 5, 6, 7], [0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]]) {
+        const q = f.map((k) => V[k]);
+        fc.set(0, 0, 0); for (const v of q) fc.add(v); fc.multiplyScalar(0.25);
+        e1.subVectors(q[2], q[0]); e2.subVectors(q[3], q[1]); nn.crossVectors(e1, e2);
+        if (nn.lengthSq() < 1e-8) continue;
+        const ord = nn.dot(fc.clone().sub(cen)) >= 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+        for (const k of ord) pos.push(q[k].x, q[k].y, q[k].z);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+      return g;
+    };
+    const lawnGeos = [];
+    const mergeGeos = (gs) => { let n = 0; for (const g of gs) n += g.attributes.position.count; const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); let o = 0;
+      for (const g of gs) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); o += g.attributes.position.count; }
+      const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); return out; };
+    // a portal, set into a grass bank so the road runs smoothly in: wing walls that rise from knee height at the mouth to
+    // the roof, a roof over the back two-thirds with grass on it, black inside, lamps under the headwall, and a barrier
+    // with a guard's hut that only lifts for the team cars (nobody walks in: blockers across the mouth and over the bank)
     const portal = (a, nMouth, nBack, dir, title) => {
-      const len = Math.abs(nBack - nMouth), nc = (nMouth + nBack) / 2, w = 11;
-      for (const s of [-1, 1]) { P(B(len, 4.6, 0.6), 0xb9b6ae, a + s * (w / 2 + 0.3), nc, 2.3); const [x, z] = A(a + s * (w / 2 + 0.3), nc); env.addBlocker && env.addBlocker(x, z, YAW, len / 2, 0.3, heightAt(x, z) + 4.6); }
+      const len = Math.abs(nBack - nMouth), nc = (nMouth + nBack) / 2, w = 11, hw = w / 2, nHead = nMouth + dir * len * 0.32, nEnd = nBack + dir * 6;
+      const wallX = (s) => a + s * (hw + 0.3);
+      for (const s of [-1, 1]) {
+        const i0 = a + s * hw, o0 = a + s * (hw + 0.6);
+        parts.push({ geo: hexa([[i0, nMouth, -0.2], [o0, nMouth, -0.2], [o0, nHead, -0.2], [i0, nHead, -0.2], [i0, nMouth, 0.9], [o0, nMouth, 0.9], [o0, nHead, 5.2], [i0, nHead, 5.2]]), color: 0xb9b6ae });
+        parts.push({ geo: hexa([[i0, nHead, -0.2], [o0, nHead, -0.2], [o0, nBack, -0.2], [i0, nBack, -0.2], [i0, nHead, 5.2], [o0, nHead, 5.2], [o0, nBack, 5.2], [i0, nBack, 5.2]]), color: 0xb9b6ae });
+        const [x, z] = A(wallX(s), nc); env.addBlocker && env.addBlocker(x, z, YAW, len / 2, 0.3, heightAt(x, z) + 5.2);
+        // the bank beside the walls: sloping down to the ground in front, to the sides and behind
+        const bi = a + s * (hw + 0.6), bo = a + s * (hw + 8), bt = a + s * (hw + 1.8);
+        lawnGeos.push(hexa([[bi, nMouth, -0.3], [bo, nMouth + dir * 2, -0.3], [bo, nEnd, -0.3], [bi, nEnd, -0.3], [bi, nHead, 5.15], [bt, nHead, 5.15], [bt, nBack, 5.15], [bi, nBack, 5.15]]));
+        const [fx, fz] = A(a + s * (hw + 4), (nMouth + nHead) / 2); env.addBlocker && env.addBlocker(fx, fz, YAW, len * 0.16, 3.4, heightAt(fx, fz) + 3);
+      }
+      // grass on the roof, and the bank behind it
+      lawnGeos.push(hexa([[a - hw - 0.6, nHead, 5.0], [a + hw + 0.6, nHead, 5.0], [a + hw + 0.6, nBack, 5.0], [a - hw - 0.6, nBack, 5.0], [a - hw - 0.6, nHead + dir * 0.6, 5.3], [a + hw + 0.6, nHead + dir * 0.6, 5.3], [a + hw + 0.6, nBack, 5.3], [a - hw - 0.6, nBack, 5.3]]));
+      lawnGeos.push(hexa([[a - hw - 0.6, nBack, -0.3], [a + hw + 0.6, nBack, -0.3], [a + hw + 0.6, nEnd, -0.3], [a - hw - 0.6, nEnd, -0.3], [a - hw - 0.6, nBack, 5.3], [a + hw + 0.6, nBack, 5.3], [a + hw + 0.6, nBack + dir * 0.4, 5.3], [a - hw - 0.6, nBack + dir * 0.4, 5.3]]));
+      { const nb = (nHead + nEnd) / 2, [x, z] = A(a, nb); env.addBlocker && env.addBlocker(x, z, YAW, Math.abs(nEnd - nHead) / 2, hw + 8, heightAt(x, z) + 5.6); }
       P(B(len * 0.68, 0.6, w + 1.2), 0xa9a69e, a, nBack - dir * len * 0.34, 4.9);                       // roof
-      P(B(0.6, 1.4, w + 1.2), 0xb9b6ae, a, nMouth + dir * len * 0.32, 4.5);                             // headwall at the roof's edge
+      P(B(0.6, 1.4, w + 1.2), 0xb9b6ae, a, nHead, 4.5);                                                   // headwall at the roof's edge
+      for (let k = -2; k <= 2; k++) P(B(0.3, 0.08, 1.2), 0xfff1c8, a + k * 2.1, nHead + dir * 0.5, 3.78); // lamps under it
       P(B(0.3, 4.6, w), 0x050506, a, nBack, 2.3);                                                         // the dark back
       P(B(len * 0.66, 4.5, w), 0x0a0a0c, a, nBack - dir * len * 0.33, 2.25);                             // the darkness under the roof (cars disappear into it)
-      const [bx, bz] = A(a, nBack - dir * len * 0.33); env.addBlocker && env.addBlocker(bx, bz, YAW, len * 0.33, w / 2, heightAt(bx, bz) + 5.2);
       P(B(len * 0.32, 0.02, 0.25), 0xf2f2ec, a, nMouth + dir * len * 0.16, 0.1);     // centre line at the mouth
-      const [sx, sz] = A(a, nMouth + dir * len * 0.32 - dir * 0.32);
+      const [sx, sz] = A(a, nHead - dir * 0.32);
       sign(group, title, '#17181b', '#ffffff', w - 0.6, 0.9, sx, heightAt(sx, sz) + 4.5, sz, YAW + (dir > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI, { sub: null, font: 'bold 60px "Segoe UI", Verdana, sans-serif' });
+      // the barrier, 2 m out from the mouth: a post on one side, a red and white arm across both lanes
+      const nG = nMouth - dir * 2, postA = a + hw - 0.4;
+      P(B(0.36, 1.15, 0.36), 0xd8d8d2, postA, nG, 0.575);
+      P(B(0.5, 0.5, 0.7), 0xc8102e, postA, nG, 1.2);
+      const pivot = new THREE.Group(); { const [x, z] = A(postA, nG); pivot.position.set(x, heightAt(x, z) + 1.2, z); } pivot.rotation.y = YAW; group.add(pivot);
+      const lift = new THREE.Group(); pivot.add(lift);
+      const armLen = w - 1.2, white = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 }), red = new THREE.MeshStandardMaterial({ color: 0xc8102e, roughness: 0.5 });
+      { const m = new THREE.Mesh(B(0.14, 0.14, armLen), white); m.position.z = -armLen / 2 - 0.3; lift.add(m); }
+      for (let k = 0; k < 5; k++) { const m = new THREE.Mesh(B(0.16, 0.16, armLen / 10), red); m.position.z = -0.3 - armLen / 10 * (2 * k + 1.5); lift.add(m); }
+      { const [x, z] = A(a, nG); const blk = env.addBlocker ? env.addBlocker(x, z, YAW, 0.25, hw, heightAt(x, z) + 2.4) : null; gates.push({ lift, x, z, up: 0, blk }); }
+      // a sign on the arm's post, and the guard's hut beside the road
+      { const [x, z] = A(postA + 0.1, nG - dir * 0.3); sign(group, 'NO ENTRY · TEAM CARS ONLY', '#c8102e', '#ffffff', 2.2, 0.36, x, heightAt(x, z) + 1.75, z, YAW + (dir > 0 ? -Math.PI / 2 : Math.PI / 2), { sub: null, font: 'bold 44px "Segoe UI", Verdana, sans-serif' }); }
+      { const ha = a + hw + 2.8, hn = nMouth - dir * 4.5;
+        P(B(2.4, 2.6, 2.4), 0xe8e4da, ha, hn, 1.3); P(B(2.8, 0.2, 2.8), 0x3a3d42, ha, hn, 2.7);
+        P(B(0.05, 0.9, 1.6), 0x9fc4dc, ha - 1.22, hn, 1.6, Math.PI / 2); P(B(1.6, 0.9, 0.05), 0x9fc4dc, ha, hn, 1.6, Math.PI / 2);
+        const [x, z] = A(ha, hn); env.addBlocker && env.addBlocker(x, z, YAW, 1.2, 1.2, heightAt(x, z) + 2.8);
+        const g = makeRig(); dressRig(g, { shirt: 0x1b2a6b, pants: 0x2b2f38, skin: 0xd9a066, hair: 0x2a1a10, shoes: 0x1d1d1d, hatStyle: 'cap', hatColor: 0x1b2a6b }); settleHuman(g, 1);
+        const [gx, gz] = A(ha - 1.6, hn); g.root.position.set(gx, heightAt(gx, gz), gz); g.root.rotation.y = YAW + (dir > 0 ? Math.PI / 2 : -Math.PI / 2) + Math.PI; group.add(g.root); }
     };
     portal(TUNNEL.fan.a, TUNNEL.fan.n0, TUNNEL.fan.n1, 1, "DRIVERS' TUNNEL · TEAM VEHICLES ONLY");
     portal(TUNNEL.infield.a, TUNNEL.infield.n1, TUNNEL.infield.n0, -1, "DRIVERS' TUNNEL · TO AUSTIN");
+    { const g = mergeGeos(lawnGeos), n = g.attributes.position.count, cl = new Float32Array(n * 3), uv = new Float32Array(n * 2), c = new THREE.Color(0x62843f), tile = GROUND_TILE.lawn || 7;
+      for (let k = 0; k < n; k++) { cl[k * 3] = c.r; cl[k * 3 + 1] = c.g; cl[k * 3 + 2] = c.b; uv[k * 2] = g.attributes.position.getX(k) / tile; uv[k * 2 + 1] = (g.attributes.position.getZ(k) + g.attributes.position.getY(k)) / tile; }
+      g.setAttribute('color', new THREE.BufferAttribute(cl, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      const m = new THREE.Mesh(g, groundMaterial('lawn')); m.receiveShadow = true; m.castShadow = true; group.add(m); }
     // the car park's sign by the paddock gate
     { const a = 104, n = 100; for (const dn of [-2.4, 2.4]) P(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 16), 0x3a3d42, a, n + dn, 1.8); P(B(5.2, 1.5, 0.14), 0x16181c, a, n, 2.9);
       const [x, z] = A(a - 0.09, n); sign(group, "DRIVERS' CARS", '#c8102e', '#ffffff', 4.9, 0.6, x, heightAt(x, z) + 3.3, z, YAW + Math.PI, { sub: null });
@@ -326,8 +386,8 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
   // footprints, for the overlap check
   const footprints = [
     { name: "drivers' car park", a0: CARPARK.a0, a1: CARPARK.a1, n0: CARPARK.n0, n1: CARPARK.n1 },
-    { name: "drivers' tunnel (infield portal)", a0: TUNNEL.infield.a - 6, a1: TUNNEL.infield.a + 6, n0: TUNNEL.infield.n0, n1: TUNNEL.infield.n1 },
-    { name: "drivers' tunnel (fan portal)", a0: TUNNEL.fan.a - 6, a1: TUNNEL.fan.a + 6, n0: TUNNEL.fan.n0, n1: TUNNEL.fan.n1 },
+    { name: "drivers' tunnel (infield portal)", a0: TUNNEL.infield.a - 14, a1: TUNNEL.infield.a + 14, n0: TUNNEL.infield.n0 - 6, n1: TUNNEL.infield.n1 + 7 },
+    { name: "drivers' tunnel (fan portal)", a0: TUNNEL.fan.a - 14, a1: TUNNEL.fan.a + 14, n0: TUNNEL.fan.n0 - 7, n1: TUNNEL.fan.n1 + 6 },
   ];
 
   // ---------------------------------------------------------------- riding along: the questions panel
@@ -395,6 +455,12 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
       for (const l of c.lamps) l.m.material = moving && (on ^ (l.side > 0 ? 1 : 0)) ? (l.side > 0 ? lampBlue : lampRed) : lampOff;
       if (c.ride) { const [bx, bz] = doorOf(c, c.pose, 1.2); c.ride.board.x = bx; c.ride.board.z = bz - 2; }
     });
+    // the barriers lift for a team car coming (and stay solid for anyone on foot)
+    for (const gt of gates) {
+      const want = cars.some((c) => c.pose && Math.hypot(c.x - gt.x, c.z - gt.z) < 24) ? 1 : 0;
+      gt.up += (want - gt.up) * Math.min(1, dt * 2.5);
+      gt.lift.rotation.x = gt.up * 1.45;
+    }
     // the tunnel, from inside the car
     darkK += ((playerDark ? 1 : 0) - darkK) * Math.min(1, dt * 3);
     dark.style.opacity = darkK.toFixed(2); dark.style.display = darkK > 0.01 ? 'flex' : 'none';

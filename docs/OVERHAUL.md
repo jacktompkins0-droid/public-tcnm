@@ -3463,6 +3463,14 @@ for one race weekend.
 - **Fixed before review**: every convoy car now has a moving blocker (solid when parked or driving near you, off in the
   tunnel and for the car you ride in), so you can no longer walk through one; the hotel queue leaves a gap at the crossing
   (x 1987..2006), Mercedes stops at x 1984 and Aston Martin starts at x 2006.
+- **Michael's review, 9 Dec (evening)**: (1) nobody walks through cars: a headless sweep of Friday and Sunday found no
+  walker inside a convoy car, and the 10 Cybercabs (`taxi.js`) now carry moving blockers too (solid within 300 m, not the
+  one you ride in). (2) The drivers' tunnel entrance by the Turn 1 grandstand is smoother and closed to people on foot: both
+  portals sit in a grass bank with wing walls that slope down to the road, grass on the roof, lamps under the headwall,
+  paving right into the mouth, and a red-and-white barrier with a guard's hut that lifts only when a team car is within
+  24 m. Blockers across the mouth and over the bank: walking in from the front stops at the barrier, from the side or
+  behind at the bank. Cars now go dark 7 m deeper, inside the black, so they no longer vanish at the edge. Footprints grew
+  to a ±14, n -131..-94 (fan) and n 54..89 (infield). Pictures `docs/img/driver-rides/tunnel-*.png`.
 - **Not done / known**: cars turn
   tight corners in the city; the drivers walk through the turnstiles rather than tapping in; not played by hand. The
   answers are written for a 12-year-old player and kept light: real facts used are broad, well-known ones.
