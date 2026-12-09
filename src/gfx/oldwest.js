@@ -9,6 +9,9 @@
 import * as THREE from 'three';
 import { mulberry32 } from '../util.js';
 import { addLamp, addWindowSpill } from './nightlights.js';
+import { addAddress } from '../addresses.js';
+// a front door a parcel can come to (addresses.js): the frame's +z is the front
+function addrAt(F, d, kind, name) { const p = Site.at(F, 0, 0, d / 2 + 1.2); addAddress({ id: `ow_${kind}_${Math.round(F.x)}_${Math.round(F.z)}`, kind, name, x: F.x, z: F.z, door: [p[0], p[2]], out: [F.s, F.c] }); }
 
 const PXM = 64;                        // pictures of fronts: pixels to the metre
 const TILE = 4;                        // a repeating picture covers 4 m x 4 m
@@ -555,6 +558,7 @@ export function store(S, F, o = {}) {
   const w = o.w ?? 7.5, d = o.d ?? 12, floors = o.floors ?? 1, p = o.pal || PALETTES[0], rng = mulberry32(o.seed ?? 1);
   const H = floors * 3.25 + 0.35, rise = w * 0.28, Hf = H + rise + 0.75;      // wall height; gable rise; height of the false front
   const z = d / 2;
+  addrAt(F, d, 'shop', o.sign || o.shop || 'Shop');
   shell(S, F, w, d, H, 'clap', p.body, { noFront: true, rise });
   gableRoof(S, F, w, d, H, rise, { surf: rng() < 0.5 ? 'shingle' : 'tin', col: rng() < 0.5 ? 0x6e5c4c : 0x8c7a6a, over: 0.3, overFront: -0.1 });
   // the back of the false front, where it stands above the roof
@@ -626,6 +630,7 @@ export function brickBlock(S, F, o = {}) {
   const w = o.w ?? 11, d = o.d ?? 14, floors = o.floors ?? 2, rng = mulberry32(o.seed ?? 2);
   const p = o.pal || { body: 0xa4543e, trim: 0xd9cfbd, accent: 0x2f3a33 };
   const H = floors * 3.6 + 0.9, z = d / 2;
+  addrAt(F, d, 'shop', o.sign || o.shop || 'Shop');
   shell(S, F, w, d, H, 'brick', hexMix(p.body, 0xffffff, 0.25), { noFront: true });
   S.slab('tin', F, [-w / 2, H - 0.7, z], [w / 2, H - 0.7, z], [w / 2, H - 0.5, -z], [-w / 2, H - 0.5, -z], 0x56524d);      // a flat tarred roof behind the parapet
   const scale = Math.min(FRONT_SCALE, 1900 / (Math.max(w, H) * PXM));
@@ -674,6 +679,7 @@ export function brickBlock(S, F, o = {}) {
 export function cabin(S, F, o = {}) {
   const w = o.w ?? 5, d = o.d ?? 6.5, kind = o.kind || 'batten', p = o.pal || PALETTES[6], rng = mulberry32(o.seed ?? 3);
   const H = o.h ?? 2.5, rise = d * 0.3, z = d / 2;
+  addrAt(F, d, 'house', 'House');
   shell(S, F, w, d, H, kind, p.body, { rise, ridge: 'x', noFront: true });
   gableRoof(S, F, w, d, H, rise, { ridge: 'x', surf: rng() < 0.6 ? 'tin' : 'shingle', col: rng() < 0.5 ? 0x8a7a6c : 0x6a5a4c, trim: p.trim });
   S.front(F, -w / 2, 0, w / 2, H, z, (g, W, Hp) => {
@@ -1011,6 +1017,7 @@ export function ground(S, F, x0, z0, x1, z1, surf = 'dirt', col = 0xb8a88a, y = 
 export function walkInStore(S, F, o = {}) {
   const w = o.w ?? 10, d = o.d ?? 14, h = o.h ?? 4.0, floors = o.floors ?? 1, p = o.pal || PALETTES[0], rng = mulberry32(o.seed ?? 7);
   const x = w / 2, z = d / 2, T = 0.15, FL = 0.3, H = FL + h, rise = w * 0.22, door = o.door ?? 2.4, doorH = 2.75;
+  addrAt(F, d, 'shop', o.sign || 'Shop');
   const Hf = Math.max(H + rise + 0.7, floors > 1 ? FL + 6.9 : 0), fw = w + 0.24, WOOD = 0xc9ae86, DARK = 0x6e4f34;
   // the floor and the stone under the porch
   S.box(F, 0, FL / 2, 0, w, FL, d, 0x8a7a62);

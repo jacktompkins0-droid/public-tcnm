@@ -20,6 +20,7 @@
 //   hitch: kingpin to the steer axle (m); axle: kingpin back to the middle of the trailer's axles (m).
 // Look at them in dev/lab.html?m=semi&v=q|side|front|rear|top (&k=tesla,diesel &t=van|reefer|container).
 import * as THREE from 'three';
+import { drawAmazonMark, AMZ } from './amazonmark.js';
 import { Bake } from './f1car.js';
 import { ROADCAR_PAINT, ROADCAR_TRIM } from './roadcar.js';
 
@@ -281,11 +282,17 @@ function ferrariSide(g, L) {
   g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', X(1725), 240);
   g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'RACE TEAM LOGISTICS', X(1725), 370);
 }
+export const AMAZON_RIG = { kind: 'tesla', color: 0xf1f2f3, trailer: 'van', livery: { color: 0xf4f5f6, bg: '#f4f5f6', text: 'amazon', art: 'amazon' } };
 export const FERRARI_RIG = { kind: 'diesel', color: 0xdc0000, accent: 0x1a1b1e, trailer: 'van', livery: { color: 0xdc0000, bg: '#dc0000', text: 'FERRARI', fg: '#ffffff', art: 'ferrari', sub: 'SAN ANTONIO WAREHOUSE' } };
 function liveryTex(L) {
   const key = [L.text, L.fg, L.bg, L.stripe, L.sub, L.art, L.flip ? 1 : 0].join('|');
   if (_tex.has(key)) return _tex.get(key);
   const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
+  if (L.art === 'amazon') {                                  // an Amazon trailer: white, the smile and "prime", a blue band (amazonmark.js)
+    g.fillStyle = '#f4f5f6'; g.fillRect(0, 0, 2048, 512); g.fillStyle = AMZ.prime; g.fillRect(0, 440, 2048, 40);
+    drawAmazonMark(g, 740, 250, 1100, { color: AMZ.ink, prime: true });
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t;
+  }
   if (L.art === 'ferrari') { ferrariSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
   g.fillStyle = L.bg || '#ffffff'; g.fillRect(0, 0, 2048, 512);
   if (L.stripe) { g.fillStyle = L.stripe; g.fillRect(0, 430, 2048, 46); }

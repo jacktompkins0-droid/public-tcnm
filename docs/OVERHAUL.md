@@ -4667,3 +4667,58 @@ river some hills by New Braunfels, and other things."
   line runs 15 m beside the short open cutting down to the tunnel mouth (365,1291), so it crosses that cutting's edge on
   trestle bents; that was so before (the old tunnel started 15 m further on) and is outside New Braunfels. A pale bore
   floor shows in front of both tunnel portals. New Braunfels' and Gruene's buildings are still the old box models.
+
+## Amazon app, fulfillment centers and Amazon vans (9 Dec 2026, Michael's ask)
+
+- **Built**: a phone **Amazon** app (`src/amazon.js`, `TCNM.amazonFx`): search, Deliver-to line, category chips (Trains,
+  LEGO, Helmets, Tesla, Hats, Posters, F2, F3, GT3, Office, Hot Wheels mystery), Add to Cart, a real cart with
+  quantities (saved in `tcnm_amazon_cart_v1`), Proceed to checkout through Apple Pay (`applePay.chargeLines`, new), and
+  Your Orders with a progress bar per parcel. 81 listings plus 12 hidden Hot Wheels F1 mystery cars (one gold chase);
+  helmets and hats are the shop's wearable looks, F2/F3 die-casts use `buildF1Car` with `era`, office supplies are new
+  looks (notebook, sticky notes, paper ream, stapler, tape, pens, calculator, scissors, organizer, clips).
+  Rules are pure (`src/amazonrules.js`, `dev/test-amazon.mjs`, 41 tests): nine seller companies send trucks to the
+  fulfillment centers (a listing shows only once at least one has arrived), each truck is skipped while its works is
+  short of material (supply chain), an order is picked at the nearest FC that has it, packed, trucked to the delivery
+  station nearest the address, loaded on the next van wave and delivered. Amazon never uses GoFo/FedEx/USPS.
+- **Places** (`src/amazonsites.js`, `TCNM.amazonSitesFx`): **SAT1** fulfillment center south-east of New Braunfels (hall
+  150 x 66 m at 979,1300, level 7.5, Amazon trailers on the north docks, sellers' rigs in their own colours on the south,
+  truck road `supply-amazon_sat1` to New Braunfels station); **LAS1** near Las Vegas (140 x 54 m at -10252,1932, level 29,
+  road east to Sweetwater Road); delivery stations **DAU1 Austin** (1812,107) and **DSA1 San Antonio** (630,1478), each
+  with 48 van bays and chargers, staff cars, lamps. Vans (`gfx/amazonvan.js`, the roadcar van in Amazon white and blue)
+  are parked by the hour: most are out by day, home at night. Amazon trucks: `AMAZON_RIG` in `gfx/semitruck.js`.
+  FIELD_LEVELS amazon_sat1, amazon_las1, amazon_dau1; DSA1 sits on the San Antonio retail park's level.
+- **Delivery**: at the Four Seasons the parcel goes into the mail room (`fourSeasons.receive`, new) and, if you are within
+  500 m, an Amazon van pulls in on the night-van strip and the courier carries the box to the door. Other homes go to
+  `TCNM.homeDeliveryFx.send(home, items, { carrier: 'amazon', van, look })` from the mansions-delivery thread when it is
+  on main (this code checks it is there).
+- **Tested (headless)**: node tests 41/41; Playwright through the real app: shop, helmets tab, cart (4 items, 129 coins),
+  Apple Pay sheet, coins 5000 -> 4871, order A0001 split into a SAT1 parcel (2:15 AM) and an LAS1 parcel (5:15 AM), clock
+  run forward: both delivered, 4 items in the Four Seasons mail room, mystery cars revealed (McLaren MCL40, Ferrari
+  SF-26). Pictures of SAT1, LAS1, DAU1, DSA1 and the vans (`docs/img/amazon/`). `amazonSitesFx.checkClear()` empty,
+  `node dev/overlap-check.mjs`: 0 in every list, no page errors.
+- **Not done / known**: not played by hand; wearing a bought helmet/hat uses the shop's existing wear path and was not
+  re-tested; no delivery station for Durango, Aspen or Alaska homes (they are served from the nearest Texas station, and
+  take longer); the Four Seasons Amazon van has no blocker and appears at the strip end; the fulfillment centers are not
+  walk-in; the LAS1 road ends in a turnaround loop; the vans parked at the stations do not drive the streets.
+
+### Townspeople order on Amazon too (9 Dec 2026, Michael: "all npcs can order amazon to their house or shop")
+
+- **Built**: `src/addresses.js`, a list of every front door a parcel can come to (`globalThis.__tcnmAddresses`, so any file
+  can add to it without an import; `addAddress`, `addressFacing`). Filled at load by the old-west builders (`store`,
+  `brickBlock`, `cabin`, `walkInStore` in `gfx/oldwest.js`: Durango, Silverton, Alaska towns), Austin's shops
+  (`austinshops.js`), and the `placeBuilding` houses and shops of Canyon Gate, Gruene, Wimberley and Telluride: 338 doors.
+  `amazonrules.js npcPlan`: each house orders on about one day in four, each shop on about one in three (an apartment
+  block with `apts: N` for each flat), 7 AM to 9 PM, seeded; shops buy mostly office supplies. The things come off the
+  same fulfillment-center shelves as the player's (in time order, so a townsperson can buy the last one), ride the same
+  trucks to the nearest delivery station and the next van wave. `src/amazonnpc.js`: when one is delivered within 320 m of
+  you, an Amazon van stops on the street in front of the door (`planStop`: the first spot 4..16 m out where the van clears
+  every blocker, the rails and steep ground, the walk to the door is clear; drives in and on only if that way is clear),
+  the courier carries the box to the door; a house keeps it on the step for 4 game hours, a shop has it carried in. Up to
+  3 vans at once. The app shows "Today N homes and shops around town have ordered from Amazon."
+- **Tested**: node tests 52/52 (11 new: rates, hours, same every time, apartments, stock taken, steps in order, nearest
+  station, due once, shops buy office supplies). Headless: 338 addresses, 299 with a van spot; a game day gave 47 orders;
+  vans and couriers looked at in Austin (Congress Toy Co.), a Durango cabin and a Durango store
+  (`docs/img/amazon/npc_*.png`). Overlap check 0, no page errors.
+- **Known**: 39 doors have no clear van spot (Canyon Gate's hillside houses, Gruene's main street): the box still appears
+  on the step. Alaska towns are served from DSA1 (no station up there). Houston and San Antonio have no house or shop
+  doors on the list yet; the apartments and neighbourhoods thread will add its doors to the same list.
