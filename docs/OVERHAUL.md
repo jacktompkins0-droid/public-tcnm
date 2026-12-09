@@ -3427,3 +3427,29 @@ lasts one race weekend (like the Paddock Pass). This is not the airport Ferrari 
   there before). Bug bot node tests pass.
 - **Not done / known**: not played by hand; the meal was not watched through all three courses in pictures; in
   multiplayer friends may see the hoodie without its own sleeve colours (the packed sync only carries the main colours).
+
+### First Class upgrade when you book a flight (9 Dec 2026)
+
+Asked 9 Dec (Michael): when booking a flight, a button that says Upgrade pays 30 more and gives a First Class seat, the
+seats at the front of the aeroplane.
+
+- **Booking** (`src/phone.js`): after you pick a flight on Departures (or a flight or trip on Find a flight, which now
+  picks first and books with a button, like Departures), there are two buttons: Book (Buy at a ticket desk) and a gold
+  **⬆ Upgrade · First Class +30 🪙**. Upgrade takes the 30 coins through the Apple Pay sheet (`applePay.charge`, so the
+  BONO promo makes it free and a player short of coins sees how many more they need), then books the trip in First
+  Class. A booked economy ticket also has an **⬆ Upgrade** button on its boarding pass in My Flights. One payment covers
+  a whole connecting trip (both legs).
+- **Tickets** (`src/tickets.js`): `UPGRADE_PRICE = 30`; `book(legs, { first: true })`, `upgrade(id)`, `canUpgrade(id)`,
+  `whyNot(legs)` (checked before the payment so nobody pays for a booking that then fails). A First Class ticket has
+  `cls: 'first'` and `seat` ('1A'..'2D', from its flight number, so it is the same every time).
+- **Boarding pass**: a dark gold header and a gold **🥂 FIRST CLASS · SEAT 2A** band; showing your phone names the seat.
+- **Aboard** (`src/main.js` `enterCabin`, `src/planecabin.js`): a First Class ticket puts you in the front cabin in the
+  seat on your pass (the cabin keeps it empty for you); a small aeroplane with no front cabin (turboprops) seats you in
+  row 1 or 2 and the crew say so. The welcome and seat prompt say First Class; trying to sit in a front seat on an
+  economy ticket tells you to upgrade when you book.
+- **Frequent flyer**: Michael chose to keep the free front seats after three flights (`FREQUENT_FLYER_FRONT = true`).
+- **Tested**: headless Playwright run of the real game: picked a flight at Austin, Upgrade, paid on the Apple Pay sheet
+  (500 → 470 coins), pass shows First Class seat 2A; booked another flight in economy and upgraded it from My Flights
+  (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
+  cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
+- **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
