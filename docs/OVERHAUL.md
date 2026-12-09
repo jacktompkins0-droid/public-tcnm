@@ -3854,6 +3854,40 @@ at the Austin Ferrari Lounge, or costs 30.
   `cota-sponsor-zones.js` from main, nothing new.
 - **Not done / known**: not played by hand. Fred Vasseur is the game's ordinary person rig in team red with grey hair,
   not a likeness. The lounge's menus still print the full price; the Apple Pay sheet shows the discounted one.
+### More around COTA from the 2026 race map (9 Dec 2026)
+
+Asked 9 Dec (Michael), with the 2026 USGP race preview's map: more support series meet and greets, the new members'
+tower at Turn 1, support series displays; then "ALL!!!!" for COTALAND, the Germania Amphitheater, the hat bar and
+cabanas, and a historic F1 car display. All built from `src/cota2026.js` (one place: `cotaFx.y26`, its `near`, `update`,
+`takeArrived`); cota.js and main.js have one hook line each.
+
+- **THE CIRCUIT** (`src/cota-circuitclub.js`): the members' clubhouse outside Turn 1 (real one: four storeys, 55,000 sq ft,
+  sky deck with two pools). 60 x 26 m, four 4.5 m floors (lobby + show car, dining and grill, race sims + golf sim + gym,
+  lounge + boardroom + trophies), sky deck with two pools, loungers, bar. Lift in the core (E goes up a floor). Doors open
+  for the Paddock Pass / BONO (`hasPaddockPass`).
+- **THE CIRCUIT GONDOLA**: from just outside the paddock's east fence (`at(112, 145)`) to the club; 16 cabins on a loop,
+  6 m/s, slow through the stations; E in a station boards, you step out at the other end. Shared builder
+  `src/gfx/gondola.js` (`buildGondolaCabin`, `gondolaTowerParts`, `ropeGeometry`). Five towers, 24 to 30 m tall (18 m clear
+  of the ground, 23 m over the monorail); the tower solver raises only a tower, never a station end.
+- **TURN 1 CABANAS** (six, on the club's lawn) and the **COWBOY HAT BAR** (a 14 m-wide hat on four posts over a round
+  bar; it gives one free wearable cowboy hat, `cota26_hatbar_hat`).
+- **SUPPORT SERIES PLAZA** (`src/cota-supportplaza.js`, support paddock lap s 5440..5640, lat -84..-112): five meet and
+  greet stages (F1 Academy, F3, F2, GT3, Le Mans), each E gives the next signed photo of that series (collectable shop
+  items `cota26_sig_*`), and the **SHOWCASE** pavilion with six turning cars (F1 Academy, F3, F2, GT3 Corvette, Oreca
+  LMP2, Cadillac Hypercar) and boards.
+- **COTALAND** (`src/cotaland.js`, x ~1900..2160, z ~-2260..-2135): the Hill Country Hurricane coaster (shared builder
+  `src/gfx/coaster.js`: `coasterTrack`, `buildCoasterCar`; 454 m lap, 28 m lift, speed from height, 30 s at the
+  station) and the Lone Star Flyer swing tower (75 s cycle; board while loading), an entrance arch, three food stands.
+- **GERMANIA AMPHITHEATER** (stage centre (1990, -2470), facing south-west): 14 rows dug into a lawn berm, white sail
+  canopy on masts, two screens; 7 to 11 PM a band, lights and a crowd; E takes a seat.
+- **FERRARI HERITAGE ROW** (x ~1988..2072, z ~-2334..-2312): 156, 312T, 126C2, 641, 412T2, F1-2000, F2004, F2007, each with
+  a board (E reads it).
+- **Tested**: headless (`dev/peek.mjs`), no page errors; pictures of every area looked at and fixed (tower heights, the
+  amphitheater's berm, the sail's colour). A scripted coaster ride: boarded from the platform, lap 87 s, top speed
+  21 m/s, stepped off back at the station (`takeArrived`). `node dev/overlap-check.mjs`: only the old
+  cota-sponsor-zones.js overlap (not ours). `node dev/bugbot.mjs --quick`: 0 bugs. Pictures in `docs/img/cota-2026/`.
+- **Not done / known**: not played by hand. The gondola ride and the swing ride were not ridden end to end in a script
+  (the coaster was). Meet and greet stands use the game's made-up support drivers; F1 Academy names are invented.
 ### More overtakes, driver racecraft, a 24-person pit crew and tyre strategy at COTA (9 Dec 2026)
 
 Asked 9 Dec (Michael): more overtakes and "crazy battles that you can watch happen", each driver's own overtaking style
