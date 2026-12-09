@@ -667,6 +667,7 @@ export function createShopping(api) {
     if (t) api.addCoins(-t);
     // track card spending for cooldown rooms
     if (method && method.includes("Visa")) { try { const s = +(localStorage.getItem("tcnm_visa_spent") || 0) + t; localStorage.setItem("tcnm_visa_spent", s); } catch(e){} }
+    if (store && store.sponsor) { try { const k = 'tcnm_sponsor_spent_' + store.sponsor; localStorage.setItem(k, String(+(localStorage.getItem(k) || 0) + t)); } catch (e) { /* this visit only */ } }   // (the gold lanes: cota-sponsor-zones.js)
     if (method && method.includes("American Express")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
     let trains = 0;
     for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
