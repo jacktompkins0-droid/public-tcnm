@@ -12,6 +12,7 @@
 // Everything lives in the aeroplane's own frame (+z nose), added to the cabin's group, so it is dropped with the
 // cabin. The trolley and attendant are one solid block in the cabin plan while out, so you cannot walk through them.
 import * as THREE from 'three';
+import { stockRefusal, stockBought } from './stockrule.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { buildGalleyCart, CART } from './gfx/trolley.js';
 import { cabinMat } from './gfx/cabin.js';
@@ -191,7 +192,9 @@ export function createInflight({ toast, applePay, cabin }) {
       const x = SNACKS[+b.dataset.snack];
       const done = () => { S.wait = Math.max(S.wait, 18); toast(`${x.emoji} ${x.say}`, 5000); };      // (the trolley stays a little longer, in case you want a show too)
       closePanel();
-      if (x.price && applePay) applePay.charge('Snack & Show trolley', x.price, done, `${x.emoji} ${x.name}`);
+      const thing = { id: 'inflight_' + x.id, name: x.name, emoji: x.emoji, look: 'pack', price: x.price }, no = stockRefusal(thing);
+      if (no) { toast(no, 9000); return; }                                           // (the trolley was loaded from the same kitchens as the shops)
+      if (x.price && applePay) applePay.charge('Snack & Show trolley', x.price, () => { stockBought(thing); done(); }, `${x.emoji} ${x.name}`);
       else done();
     });
     el.querySelectorAll('[data-show]').forEach((b) => b.onclick = () => {
