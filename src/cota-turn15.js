@@ -21,6 +21,7 @@ import { buildF1Car } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
 import { miniMonorailParts } from './gfx/monorail.js';
 import { TRAIN_TEAMS } from './cotamonorail.js';
+import { buildTurn15Fest } from './cota-turn15-fest.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -239,8 +240,10 @@ export function buildTurn15Village(root) {
     const [mx, mz] = S.W(-2.6, 0); show.position.set(mx, gy + 0.84, mz); show.rotation.y = S.ry; show.castShadow = true; group.add(show);
     poleSign(S, '🚝 MINI MONORAILS · DIE-CAST', '#17181b', '#ffd500', 3.6, 0.45, -3.4, -4.6, 2.2);   // (beside the display, not in front of it)
   }
+  // the TURN 15 FAN FEST past Duracell x Williams: Hot Wheels x F1, food trucks, the trophy, the cool zone, the stage
+  const fest = buildTurn15Fest({ group, pt, gy, ry, sites, amen, ctx });
   for (const S of sites) S.finish();
-  const [cx, cz] = pt(0, 0);
-  const near = (px, pz) => (Math.hypot(px - cx, pz - cz) < 160 ? amen : []);
-  return { group, center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
+  const [cx, cz] = pt(-20, 55);
+  const near = (px, pz) => (Math.hypot(px - cx, pz - cz) < 230 ? amen : []);
+  return { group, fest, update: (dt, wk) => fest.update(dt, wk), center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
 }

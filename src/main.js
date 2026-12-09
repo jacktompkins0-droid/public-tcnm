@@ -104,7 +104,7 @@ import { buildPassengerShips } from './ships.js';
 import { buildSpyHq } from './spyhq.js';
 import { buildAgentJob } from './agentjob.js';
 import { buildFUnitIn, buildCoachIn } from './superchief.js';
-import { buildRoads } from './roads.js';
+import { buildRoads, planRoadClear } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
 import { createRaceTv } from './cotatv.js';
@@ -916,6 +916,7 @@ scene.add(await buildTerrain(async (f) => {
   await breathe();
 }));
 status('Planting forests along the river…'); await breathe();
+planRoadClear();                                  // no trees or rocks on the roads (roads.js)
 scene.add(await buildScenery(breathe));
 const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
@@ -1757,6 +1758,8 @@ const photoMode = initPhotoMode(() => {
   gfx.render(0);
   return renderer.domElement.toDataURL('image/png');
 });
+// an automatic photo from a camera of its own (the COTA letters at Turn 15): drawn plainly, then made a postcard
+photoMode.shootFrom = (cam, caption) => photoMode.snap(() => { renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png'); }, caption);
 // Clean walk: strip the sidebar + HUD chrome so you can just wander the world
 const hideUi = initHideUi();
 
@@ -7696,7 +7699,11 @@ function boardRide(ride) {
   player.group.position.set(ride.seat.x, ride.seat.y, ride.seat.z);
   player.group.rotation.set(0, 0, 0);
   player.group.visible = !ride.eye;                                 // (a ride you look out of from your seat: you are the camera)
-  if (ride.pose === 'lie') {
+  if (ride.pose === 'tpose') {
+    // standing tall with both arms straight out (the COTA letters at Turn 15: you are the T)
+    player.legL.rotation.x = 0; player.legR.rotation.x = 0;
+    player.armL.rotation.set(0, 0, -1.5); player.armR.rotation.set(0, 0, 1.5); player.rig.tpose = true;   // (settleHuman holds it)
+  } else if (ride.pose === 'lie') {
     player.group.rotation.x = -Math.PI / 2;                        // lying down (in bed)
     player.legL.rotation.x = 0; player.legR.rotation.x = 0;
     player.armL.rotation.x = 0; player.armR.rotation.x = 0;
@@ -7708,7 +7715,7 @@ function boardRide(ride) {
   ride.justArrived = false;
   fairRide = { ride, mount };
   setMode('fairride');
-  toast(`${ride.emoji} Riding the ${ride.name}! Hold on tight — press E to hop off.`, 6000);
+  if (!ride.quiet) toast(`${ride.emoji} Riding the ${ride.name}! Hold on tight — press E to hop off.`, 6000);
 }
 
 function exitRide() {
@@ -7719,13 +7726,13 @@ function exitRide() {
   player.group.visible = true;
   player.group.rotation.set(0, 0, 0);
   player.legL.rotation.x = 0; player.legR.rotation.x = 0;
-  player.armL.rotation.x = 0; player.armR.rotation.x = 0;
+  player.armL.rotation.set(0, 0, 0); player.armR.rotation.set(0, 0, 0); player.rig.tpose = false;
   player.spawn(ride.board.x, ride.board.z + 2);
   if (ride.board.y != null) player.group.position.y = ride.board.y;      // (a platform that is not on the ground: the Skyway's)
   player.vel.set(0, 0, 0);
   fairRide = null;
   setMode('walk');
-  toast(`${ride.emoji} Hope you had fun on the ${ride.name}!`, 3500);
+  if (!ride.quiet) toast(`${ride.emoji} Hope you had fun on the ${ride.name}!`, 3500);
 }
 
 // 🚕 Z: the taxi's pin map. On foot downtown: drop the pin where it should pick you up. In the taxi:
@@ -10161,6 +10168,7 @@ function teleportCoords() {
   tryPut('Circuit of the Americas', () => cotaFx.spawn);
   tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
+  tryPut('🏎️ COTA Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
   tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
   tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
   tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
@@ -12893,6 +12901,7 @@ window.TCNM = {
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
+  roadsFx,                            // the roads and their traffic (roads.js): .roads[i] = { id, table, vehicles, crossings, divided }
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames

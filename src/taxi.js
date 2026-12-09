@@ -8,7 +8,7 @@
 // They keep to the right-hand lane, slow for corners, keep their distance from the cab ahead, and wait at a level
 // crossing while the gates are down.
 import * as THREE from 'three';
-import { AUSTIN_GRID, AIRPORT_ROAD, COTA_ROAD } from './route.js';
+import { AUSTIN_GRID, AIRPORT_ROAD, COTA_ROAD, RIGHT_LANE } from './route.js';
 import { clamp, mulberry32 } from './util.js';
 import { buildRoadCar, ROADCAR_TYPES } from './gfx/roadcar.js';
 import { makeRig, dressRig, settleHuman } from './gfx/human.js';
@@ -39,8 +39,9 @@ function addLoop(P) {
   const city = at.get(P[0][0] + ',' + P[0][1]);
   const add = (x, z) => { const n = { i: nodes.length, x, z, out: [], oneWay: true, hw: true }; nodes.push(n); return n; };
   let prev = city;
-  for (const [x, z] of side(2).slice(1)) { const n = add(x, z); prev.out.push(n.i); prev = n; }          // out
-  for (const [x, z] of side(-2).slice(1).reverse()) { const n = add(x, z); prev.out.push(n.i); prev = n; } // U-turn, then back
+  // (the right-hand lane of each carriageway: the roads are divided highways, two lanes each way)
+  for (const [x, z] of side(RIGHT_LANE).slice(1)) { const n = add(x, z); prev.out.push(n.i); prev = n; }          // out
+  for (const [x, z] of side(-RIGHT_LANE).slice(1).reverse()) { const n = add(x, z); prev.out.push(n.i); prev = n; } // U-turn, then back
   prev.out.push(city.i);
 }
 addLoop(AIRPORT_ROAD);
