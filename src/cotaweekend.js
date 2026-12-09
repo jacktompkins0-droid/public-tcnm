@@ -62,8 +62,14 @@ export function nextSupport(day, hour) {
   }
   return null;
 }
-// the drivers: at the hotel (breakfast 6:30 to 7:30), driven to the circuit, there all day, driven back
-export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.5, leave: { 1: 17, 2: 17.5, 3: 19.5 } };
+// the drivers: at the hotel (breakfast 6:30 to 7:30), driven to the circuit, there all day, driven back.
+// (9 Dec 2026, driverrides.js: the trip is 45 game minutes door to door now, with the walk through the drivers' tunnel
+// and car park, and the drivers leave the paddock an hour after the last session so they can walk out to the cars)
+export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.75, leave: { 1: 18, 2: 18.5, 3: 19.5 } };
+
+// drivers (by code) walking to or from their team car, or riding in it (driverrides.js fills it each frame); cota.js keeps
+// its own paddock walker of each of them out of sight meanwhile, so nobody is in two places
+export const RIDE_BUSY = new Set();
 
 export function driversAt(day, hour) {
   const dep = DRIVE.depart[day] ?? 7.5;
