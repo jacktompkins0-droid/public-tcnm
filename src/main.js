@@ -12245,6 +12245,7 @@ function frame() {
     jackSubwayFx.update(dt);
     if (jackSubwayFx.arrived) { jackSubwayFx.arrived = false; if (fairRide && fairRide.ride === jackSubwayFx.ride) { exitRide(); toast(jackSubwayFx.at === 1 ? "🚇 Jack's airfield. Mind the gold." : "🚇 Jack's Mansion. Welcome home.", 4000); } }
   }
+  if (fairRide && cotaFx.y26 && cotaFx.y26.takeArrived(fairRide.ride)) exitRide();   // (The Circuit gondola, the COTALAND rides: cota2026.js)
   jackRailFx.update(dt, fairRide ? fairRide.ride : null, keys);
   if (jackWorkFx) jackWorkFx.update(dt, camera.position.x, camera.position.z);
   {

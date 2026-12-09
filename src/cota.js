@@ -27,6 +27,7 @@ import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
+import { buildCota2026 } from './cota2026.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -391,6 +392,8 @@ export function buildCota(scene) {
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
+  // ---- from the 2026 race map: The Circuit at Turn 1 + gondola, cabanas, hat bar, support plaza, COTALAND, amphitheater: cota2026.js ----
+  const y26 = buildCota2026(group, { labels });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -622,12 +625,14 @@ export function buildCota(scene) {
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
     support, turn15, extraFans,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz)],
+    y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
     live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
     update(dt, near = true, cam = null) {
       if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
       support.update(dt, cam || support.center, weekend);
+      y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
       if (sponsor) sponsor.setWeekend(wkNo);
