@@ -4111,12 +4111,13 @@ the nearest train station they can build a yard for delivering stuff and sending
   masts, a truck being loaded and a board (Press E: what the yard serves and where today's train is). The cut of cars
   on the siding grows while a load for the yard's works is on the rails. **Pass Lane**, a 5 m paved lane, joins the
   Aspen Pass Office to its yard.
-- Moved, not deleted: two palms on Galveston's shore (10 m south, out of the yard and the road).
+- Moved, not deleted: two palms on Galveston's shore (10 m south, out of the yard and the road). The Bluebonnet Print House (0.6 m west) and the HOUSTON WORKS sign
+  (1.1 m west), which `overlap-check` found less than 1.5 m from the Port Freeway's shoulder once both were on main.
 - **Tested** headless: the game starts with no page errors; ships berth and sail at the hours the chain gives (5:12 AM
   to 2:40 PM checked); a cotton truck was followed from its bay to the crane, up the freeway, into the Houston works'
   yard and back, and a food truck to the kitchens; all four yards and roads were looked at in pictures
-  (`docs/img/supply-chain/stage2-*.jpg`); `cargoDockFx.checkClear()` is empty; `node dev/bugbot.mjs --quick` and
-  `node dev/overlap-check.mjs` results are in the pull request.
+  (`docs/img/supply-chain/stage2-*.jpg`); `cargoDockFx.checkClear()` is empty; `node dev/bugbot.mjs --quick`: 0 bugs;
+  `node dev/overlap-check.mjs` (it now builds the dock and the yards first): 0 in every list, nothing added to allow.json.
 - **Not done / known**: the freight trains themselves are not drawn running between the dock and the yards (the cars
   appear on the sidings by the clock). Road traffic turns round at the ends of the four truck roads. The sidings are
   not joined to the main line with switches. A small pine stands at the edge of Pass Lane. Stage 3 (night vans at the

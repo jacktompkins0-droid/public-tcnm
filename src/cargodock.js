@@ -66,8 +66,9 @@ function tripPath(slot, to) {
       ...between(SB, 1575, zB + 16).sort((a, b) => a[1] - b[1]).map((p) => W(p[0], p[1], 40))];
   }
   const path = makePath([...out, ...mid, ...back]);
+  // (sNear gives the nearest corner of the path: the crane lane's first is at z 1605.5; the kingpin stops 7 m past the berth's middle, the trailer under the crane)
   const stop = to === 'Bayport' ? path.sNear(3306, 1502) : path.sNear(3051.5, 1240);
-  return { path, to, sCrane: (b) => path.sNear(CRANE_X, BERTH_Z[b]), sStop: stop };
+  return { path, to, sCrane: (b) => path.sNear(CRANE_X, 1602) + (BERTH_Z[b] - 1605.5) + 7, sStop: stop };
 }
 
 export function createCargoDock(env) {
