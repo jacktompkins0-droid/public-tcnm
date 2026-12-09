@@ -451,3 +451,21 @@ if (m === 'vans') {
   renderer.render(scene, cam);
   window.__labReady = true;
 }
+
+if (m === 'ship') {
+  // cargo ships (src/gfx/cargoship.js). k=container,bulk  v=q|side|bow|stern|top
+  const { buildCargoShip } = await import('../src/gfx/cargoship.js');
+  const kinds = (Q.get('k') || 'container,bulk').split(','), HULLS = [0x1f4e79, 0x8c2f24, 0x2e7d5b, 0x23262b], NAMES = ['MV Gulf Weaver', 'MV Iron Star', 'MV Paper Crane', 'MV Black Pearl'];
+  const ships = kinds.map((k, i) => buildCargoShip({ kind: k, hull: HULLS[i % 4], name: NAMES[i % 4], seed: i + 1 }));
+  ships.forEach((s, i) => { s.group.position.set((i - (ships.length - 1) / 2) * 22, 1.6, 0); scene.add(s.group); });
+  let tris = 0; for (const s of ships) s.group.traverse((q) => { if (q.isMesh) { const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris) };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 0.5, 900);
+  const at = (x, y, z, lx, ly, lz) => { cam.position.set(x, y, z); cam.lookAt(lx, ly, lz); };
+  ({ q: () => at(95, 40, 120, 0, 8, 0), side: () => at(170, 12, 0, 0, 10, 0), bow: () => at(40, 14, 95, 0, 9, 10), stern: () => at(-45, 22, -100, 0, 10, -10), top: () => at(0.01, 190, 0, 0, 0, 0) }[v] || (() => {}))();
+  sun.position.set(40, 60, 50); Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, far: 220 }); sun.shadow.camera.updateProjectionMatrix();
+  ground.scale.set(4, 6, 1); scene.fog = null;
+  renderer.render(scene, cam);
+  window.__labReady = true;
+}
