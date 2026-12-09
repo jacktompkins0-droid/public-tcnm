@@ -108,6 +108,20 @@ ok(C.itemStatus(made, s.out[1] + 0.01).ok, 'it is back the moment the goods arri
   ok(C.nightRun(24 + 1.5) && near(C.nightRun(24 + 1.5).k, 0.5) && !C.nightRun(24 + 3) && !C.nightRun(24 + 0.5), 'the night vans are out between 1 and 2 AM');
   const nr = C.nightRun((d + 1) * 24 + 1.5); ok(nr.missing.length >= 1 && nr.missing.every((m) => MATERIALS[m].shipId === L0.id), 'the night vans after a late ship come without that material'); }
 
+// ---- the Ferrari Warehouse near San Antonio: all Ferrari merch goes through it (the owner, 9 Dec 2026)
+{ const fcap = { id: 'fc', name: 'Ferrari Cap', emoji: '🧢', look: 'cap', price: 30, store: 'paddock' }, fcar = { id: 'fm', name: 'SF-26 Model', sub: 'Scuderia Ferrari', emoji: '🏎️', look: 'f1', price: 60, store: 'x' };
+  const fmeal = { id: 'fd', name: 'Ferrari Lounge dinner', emoji: '🍝', look: 'plate', price: 60, store: 'ferrari_lounge' }, fcard = { id: 'fk', name: 'Ferrari UniCredit Card', look: 'card', price: 5, card: true };
+  ok(recipeOf(fcap).hub === 'ferrari' && recipeOf(fcap).works === 'threads' && recipeOf(fcar).hub === 'ferrari' && recipeOf({ ...tee, store: 'ferrari_online' }).hub === 'ferrari', 'Ferrari merch (by name, note or store) goes through the Ferrari Warehouse');
+  ok(recipeOf(tee).hub === null && recipeOf(car).hub === null && recipeOf(fmeal).hub === null && recipeOf(fcard).hub === null && recipeOf({ ...fcap, price: 0 }).hub === null, 'other things, fresh food, cards and free things do not');
+  ok(S.HUBS.ferrari.city === 'San Antonio', 'the Ferrari Warehouse is at San Antonio');
+  const p = C.orderPlan(fcap, 5), q = C.orderPlan(tee, 5); ok(near(p.arrive - q.arrive, HOURS.orderHub) && near(p.hubAt, 5 + HOURS.orderMake + HOURS.orderHub) && q.hubAt === null, 'a Ferrari order takes the hub\'s leg longer');
+  // a late cotton ship: the Ferrari cap is out as long as the plain shirt, and half an hour more
+  let dd = 1; while (!C.ship('cotton', dd).late) dd += 2;
+  const sc = C.ship('cotton', dd), end = sc.out[1];
+  ok(!C.itemStatus(fcap, end - 0.01).ok && !C.itemStatus(tee, end - 0.01).ok && C.itemStatus(tee, end + 0.01).ok && !C.itemStatus(fcap, end + HOURS.hub - 0.01).ok && C.itemStatus(fcap, end + HOURS.hub + 0.01).ok, 'late Ferrari merch is back half an hour after the rest');
+  ok(C.itemStatus(fcap, sc.out[0] - 0.01).ok && near(C.itemStatus(fcap, end).backAt, end + HOURS.hub), 'and not out a minute early');
+  ok(/Ferrari Warehouse at San Antonio/.test(refusalWords(fcap, C.itemStatus(fcap, end - 0.01), end - 0.01)) && !/Ferrari Warehouse/.test(refusalWords(tee, C.itemStatus(tee, end - 0.01), end - 0.01)), 'the shop says it comes through the Ferrari Warehouse'); }
+
 ok(fmtHour(15.5) === '3:30 PM' && fmtHour(24) === '12:00 AM' && fmtWhen(24 + 9.25, 20) === 'tomorrow at 9:15 AM' && fmtWhen(21, 20) === '9:00 PM', 'times read as a clock');
 
 console.log(`${passed} passed, ${failed} failed`);
