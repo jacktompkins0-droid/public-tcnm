@@ -278,7 +278,7 @@ function buildMarkings(table, divided, halfAt) {
 // 0.15 m at the top), swept along the highway's centre line. It stops short of level crossings (each carriageway has its
 // own gates there), at the ends, in town, and on bridges (the deck has its own).
 const JERSEY = [[-0.3, 0], [-0.28, 0.08], [-0.17, 0.33], [-0.075, 0.81], [0.075, 0.81], [0.17, 0.33], [0.28, 0.08], [0.3, 0]];
-function buildMedian(points, spots) {
+function buildMedian(points, spots, gaps = []) {
   const line = densifyXZ(points, 4);
   const lastSeg = Math.max(1, Math.ceil(Math.hypot(points[0][0] - points[points.length - 1][0], points[0][1] - points[points.length - 1][1]) / 4));
   line.length = Math.max(0, line.length - lastSeg);    // (densifyXZ closes the loop; this line is open: drop the way back)
@@ -292,7 +292,8 @@ function buildMedian(points, spots) {
     const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
     const ux = b[0] - a[0], uz = b[1] - a[1], l = Math.hypot(ux, uz) || 1, rx = uz / l, rz = -ux / l;
     const ok = at > 14 && at < L - 14 && !inCity(x, z) && cityOut(x, z) > 30 && overY(x, z) == null &&
-      !spots.some((c) => Math.hypot(c.x - x, c.z - z) < (c.halfSpan || 0) + 26);
+      !spots.some((c) => Math.hypot(c.x - x, c.z - z) < (c.halfSpan || 0) + 26) &&
+      !gaps.some((g) => Math.hypot(g[0] - x, g[1] - z) < g[2]);          // a gap where trucks turn left across it (the supply chain's side roads)
     if (!ok) { run = null; continue; }
     const y = heightAt(x, z) + 0.1, base = pos.length / 3;
     for (const [px, py] of JERSEY) { pos.push(x + rx * px, y + py, z + rz * px); col.push(cc.r, cc.g, cc.b); }
@@ -514,7 +515,7 @@ export function buildRoads(scene) {
       group.add(buildRoadSurface(table, halfAt));
       group.add(buildMarkings(table, divided, halfAt));
     }
-    if (road.median) group.add(buildMedian(road.median, spots));
+    if (road.median) group.add(buildMedian(road.median, spots, road.gaps));
 
     const entry = { id: road.id, table, vehicles: [], crossings: [], lane, divided, halfRoad, city, speed: road.speed };
     roads.push(entry);
