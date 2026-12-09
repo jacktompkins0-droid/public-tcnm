@@ -4302,3 +4302,20 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
 - **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
+
+## Germania Amphitheater: lots more seating (9 Dec 2026)
+
+Asked by Michael: "please add lots of seating at the amphitheater."
+
+- **New shared builder** `src/gfx/seats.js`: `stadiumSeatGeometry` (moulded seat pan and back on a riser bracket, real
+  size 0.46 m wide, seat 0.43 m up) with a low version for far away, `lawnChairGeometry`, `blanketGeometry`, and
+  `seatInstances(geo, list)` (one InstancedMesh, colour per seat). Use it for any stand, bowl or lawn.
+- **The bowl** (`src/cotaland.js`): 22 rows (was 14), 1 m apart and 40 cm up each, wider (±1.15 rad), with **1,988
+  fold-down seats**: the front five rows blue (VIP), the rest red. Five aisles with yellow step marks, handrails with
+  posts up the three inner aisles. The old painted red strips are gone.
+- **The lawn** above the top row is bigger (out to 50 m, berm down to 64 m): 262 folding lawn chairs in little groups
+  and 80 picnic blankets with cool boxes, seeded (mulberry32), a path kept up the middle and a walkway along the top.
+  The name sign moved out to the foot of the new berm.
+- Seats are hidden past 600 m and switch to the low seat past 170 m.
+- **Tested**: headless pictures from above, the aisle, the lawn and the front row (`docs/img/cota-2026-amph/`); no page
+  errors; `node dev/overlap-check.mjs`: 0 overlaps. Not played by hand (walking up the aisles not tried).
