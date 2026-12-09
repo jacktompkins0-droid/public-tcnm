@@ -18,6 +18,7 @@ import { extendShop, shopMesh, COTA_FAN_STORES, TEAM_COWBOY_HATS } from './shop.
 import { siteXY, shell, storeAtBack, person, SKIN, FLOOR, poleSign, tent, chair } from './cotafans.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { TEAMS } from './cotarace.js';
+import { buildTurn15Fest } from './cota-turn15-fest.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -209,8 +210,10 @@ export function buildTurn15Village(root) {
     const [ex, ez] = S.W(-8.4, 4.5);
     amen.push({ x: ex, z: ez, r: 2.0, kind: 't15battery', label: '📸 Press E — photo with the giant battery', use: (c) => c.toast('📸 Fully charged! A photo with the giant Duracell battery. Pick up the Battery Cowboy Hat inside.', 4500) });
   }
+  // the TURN 15 FAN FEST past Duracell x Williams: Hot Wheels x F1, food trucks, the trophy, the cool zone, the stage
+  const fest = buildTurn15Fest({ group, pt, gy, ry, sites, amen, ctx });
   for (const S of sites) S.finish();
-  const [cx, cz] = pt(0, 0);
-  const near = (px, pz) => (Math.hypot(px - cx, pz - cz) < 160 ? amen : []);
-  return { group, center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
+  const [cx, cz] = pt(-20, 55);
+  const near = (px, pz) => (Math.hypot(px - cx, pz - cz) < 230 ? amen : []);
+  return { group, fest, update: (dt, wk) => fest.update(dt, wk), center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
 }

@@ -60,7 +60,7 @@ not add more of it.
 `src/gfx/f1car.js`: `buildF1Car({ base, accent, style, number, wheels, helmet })`. One model for COTA,
 Vegas, show cars and the carrier train. `loft()` in that file makes a smooth body through
 cross-sections and paints each small panel one flat colour, so two colours meet on a clean line.
-Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
+The junior cars are the same builder with `era: 'f2' | 'f3' | 'f4'`. Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
 lock-ups, crashes) is a pure module tested with node.
 
 ## Road vehicles

@@ -77,7 +77,7 @@ export function lapPoint(s, lat = 0) {
 // the plaza stood a metre proud of the ground at its back.
 export const TURN15 = (() => {
   const a = lapPoint(7095, 0), o = lapPoint(7095, -60), l = Math.hypot(o.x - a.x, o.z - a.z);
-  return { x: a.x, z: a.z, ox: (o.x - a.x) / l, oz: (o.z - a.z) / l, k0: 50, k1: 158, j0: -112, j1: 112, y: 18.6, feather: 24 };
+  return { x: a.x, z: a.z, ox: (o.x - a.x) / l, oz: (o.z - a.z) / l, k0: 50, k1: 158, j0: -112, j1: 222, y: 18.6, feather: 24 };
 })();
 export function turn15Local(x, z) { const F = TURN15, dx = x - F.x, dz = z - F.z; return { k: dx * F.ox + dz * F.oz, j: -dx * F.oz + dz * F.ox }; }
 export function turn15FlatAt(x, z) {                                // -> [weight 0..1, height] or null

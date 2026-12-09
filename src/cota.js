@@ -648,6 +648,7 @@ export function buildCota(scene) {
       park.update(dt, near);
       if (more && more.update) more.update(dt);
       if (sponsor) sponsor.update(dt);
+      if (turn15.update && (!cam || Math.hypot(cam.x - turn15.center.x, cam.z - turn15.center.z) < 600)) turn15.update(dt, weekend);
       if (!near) { for (const p of crew) { p.g.visible = false; p.job = -1; p.phase = 'idle'; } return; }
       updateCrew(dt);
       // the people in the paddock; after a race the top three stand on the podium
