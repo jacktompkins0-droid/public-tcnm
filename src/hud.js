@@ -1481,9 +1481,9 @@ export function initPhotoMode(capture) {
   }
 
   // compose the raw 3D shot into a cream postcard with a caption, then show it
-  function snap() {
+  function snap(captureOverride, caption) {
     let raw;
-    try { raw = capture(); } catch (e) { return; }
+    try { raw = (typeof captureOverride === 'function' ? captureOverride : capture)(); } catch (e) { return; }
     if (!raw) return;
     doFlash();
     const img = new Image();
@@ -1507,7 +1507,7 @@ export function initPhotoMode(capture) {
       c.fillStyle = '#c0822a';
       c.font = `600 ${Math.round(capH * 0.26)}px "Segoe UI", Verdana, sans-serif`;
       c.textAlign = 'right';
-      c.fillText('Texas · Colorado · New Mexico', cv.width - pad, midY);
+      c.fillText(typeof caption === 'string' ? caption : 'Texas · Colorado · New Mexico', cv.width - pad, midY);
       lastUrl = cv.toDataURL('image/png');
       postImg.src = lastUrl;
       post.style.display = 'flex';
@@ -1515,7 +1515,7 @@ export function initPhotoMode(capture) {
     img.src = raw;
   }
 
-  tap(snapBtn, snap);
+  tap(snapBtn, () => snap());
   tap(exitBtn, () => toggle(false));
   tap(closeBtn, () => { post.style.display = 'none'; });
   tap(saveBtn, () => {
@@ -1532,7 +1532,7 @@ export function initPhotoMode(capture) {
   tap(btn, () => toggle());
   mountTool(btn);
 
-  return { toggle, get open() { return open; } };
+  return { toggle, snap, get open() { return open; } };
 }
 
 // --- Clean Walk / Hide UI: strip the sidebar, maps, help, coins, and other

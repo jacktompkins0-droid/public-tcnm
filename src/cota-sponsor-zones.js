@@ -314,7 +314,9 @@ function gate(S, o) {
     for (const dx of [-0.75, 0.75]) S.glass.push({ geo: B(1.1, 0.9, 0.03), color: 0xffffff, x: x + dx, y: 0.9, z: FZ });
     S.box(LANE_W * 2 - 0.2, 0.08, 0.1, 0x3a3d42, x, 2.25, FZ); S.block(x, FZ, LANE_W, 0.35, 30);
   }
-  S.block(xc, FZ, 13.2, 0.35, 30);
+  // the wall between and beyond the three lanes (each lane's own block above covers the lane itself: one long block over
+  // all of them stood every lane's block inside it)
+  for (const [a, b] of [[-13.2, LANES.gold - LANE_W], [LANES.gold + LANE_W, LANES.blue - LANE_W], [LANES.blue + LANE_W, LANES.exit - LANE_W], [LANES.exit + LANE_W, 13.2]]) S.block(xc + (a + b) / 2, FZ, (b - a) / 2, 0.35, 30);
   // queue: a zig-zag of posts and belts in the blue lane out front; gold posts and a rope along the gold lane
   for (let r = 0; r < 3; r++) for (let x = -3; x <= 3; x += 1.5) { S.P(CY(0.04, 0.04, 1.0, 10), 0xc0c4c8, xc + LANES.blue + x, 0.5, FZ - 2.4 - r * 1.6); S.P(CY(0.18, 0.18, 0.04, 14), 0x3a3d42, xc + LANES.blue + x, 0.02, FZ - 2.4 - r * 1.6); }
   for (let r = 0; r < 3; r++) S.box(5.6, 0.06, 0.03, sp === 'amex' ? AMEX : VBLUE, xc + LANES.blue + (r % 2 ? 0.6 : -0.6), 0.92, FZ - 2.4 - r * 1.6);

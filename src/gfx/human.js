@@ -631,11 +631,11 @@ export function settleHuman(rig, dt) {
     ankle.rotation.x = -(h + knee.rotation.x);
   }
   for (const arm of [rig.armL, rig.armR]) {
-    const want = -0.15 - 0.45 * c01(-arm.rotation.x / 1.2);
+    const want = rig.tpose ? 0 : -0.15 - 0.45 * c01(-arm.rotation.x / 1.2);   // (rig.tpose: arms held straight out to the sides, a T)
     const e = arm.userData.elbow;
     e.rotation.x += (want - e.rotation.x) * k;
     arm.rotation.y += (0 - arm.rotation.y) * k;
-    arm.rotation.z += ((arm === rig.armL ? -0.075 : 0.075) - arm.rotation.z) * k;
+    arm.rotation.z += ((arm === rig.armL ? -1 : 1) * (rig.tpose ? 1.5 : 0.075) - arm.rotation.z) * k;
   }
   const breath = Math.sin(A.t * 1.7);
   rig.root.position.x += (0 - rig.root.position.x) * k;

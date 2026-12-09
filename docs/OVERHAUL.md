@@ -3955,6 +3955,71 @@ hears "box box" on the radio and change the tyres; more strategy, such as some t
 - **Not done / known**: not played by hand; Race TV cuts rather than flies when the fight jumps far away.
 
 
+### Turn 15 Fan Fest: Hot Wheels × F1, food trucks, Pirelli tyres, trophy, stage (9 Dec 2026)
+
+Asked 9 Dec (Michael): a fan zone by the Duracell hat area with the things the real COTA fan zone has, a Hot Wheels and
+F1 pop-up as one of them, inspired by the real fan zone; then a Pirelli tyre display there too. Real fan zone checked
+from formula1.com's 2025 US GP "what's on" guide and Event Marketer's 2025 activation list: brand pop-ups to play in,
+team merch, a fan stage with driver Q&As and DJs, Texas BBQ and taco trucks, photo spots with full-size cars and the
+trophy, hydration and cooling stations. Sims, the pit stop challenge, LEGO, team stores, posters and cards were already
+in the game, so they were not built again.
+
+- **Where**: `src/cota-turn15-fest.js`, called from `cota-turn15.js` (same frame: x out from the track, shop fronts at
+  x 0, plaza x -40..0, z along the row). It carries the village on past Duracell x Williams: z 104..214. `cotalayout.js`
+  TURN15 now levels the ground to j 222 (was 112). The monorail thread (PR #101) keeps its beam at k 175+ there; nothing
+  of this is under it.
+- **Hot Wheels × F1 pop-up** (z 106..126): a walk-in store (store id `t15_hotwheels_f1`): all 11 teams' cars at 1:64
+  (5 coins), a premium 5-pack, the Mega Loop track set, a pit stop playset and a carry case; tables with little orange
+  tracks and carded cars in the windows. Out front, the **Mega Loop**: a giant orange two-lane track (5.2 m launcher
+  tower, ramp, 2.6 m loop that steps sideways, run-out, chequered finish, stop pads) with two 1:5 F1 cars. Press E at the
+  red button: your car (a different team each time) races another team's round the loop; a scoreboard and a toast give
+  the winner. Speeds come from a seeded random per race (`mulberry32`), the cars follow the track's own frame through
+  the loop. Beside the store: a life-size McLaren "in its box" (a giant card with a clear bubble) for a photo (E).
+- **Food truck park** (z 138..178): four box trucks (`buildRoadCar` type `truck`, painted): Lone Star BBQ, Tacos y Más,
+  Kolache Korner, Sno-Cone Shack. Serving hatch, drawn kitchen, menu easel; buy each thing at the window (E) and pay at
+  the end of the shelf, through the shared cart. Picnic tables under shade sails, people in line.
+- **Trophy photo spot** (track side, z 152..164): a 2.4 m gold trophy before a "United States Grand Prix" backdrop (E).
+- **Cool Zone** (track side, z 167..177): free water refills (E), misting fans, benches in the shade.
+- **Pirelli tyre display** (track side, z 185..199): the five compounds (soft red, medium yellow, hard white, inter
+  green, wet blue) on stands, real size (0.72 m, lathe-turned tread and shoulders, drawn sidewalls with the colour band
+  and name), a 3 m giant soft to stand next to, tyre stacks in blankets; E gives tyre facts.
+- **F2 and F4 sit-in** (Michael asked for it the same evening: "an area where you can get in a F2 and F4 car and get a
+  drivers pov. The car does not move around with you in it."), row line z 177.8..184.6, between the last food truck and
+  the stage: an F2 car and an F4 car parked noses to the plaza on a kerbed pad, a board behind them. E by a cockpit
+  climbs in (`boardRide` with an `eye` at the car's own head position, as the Grand Prix Collection garages do): you
+  look out from the driver's seat; the car stays put; E climbs out. New shared car shape: `ERAS.f4` in `gfx/f1car.js`
+  (Tatuus T-421 sizes: 4.54 m, 1.75 m wide, 2.75 m wheelbase, 13-inch wheels), `buildF1Car({ era: 'f4', ... })`.
+- **C O _ A letters** (Michael, same evening: human-size letters with the T left out; stand in the gap, press E, do
+  the T move and it takes an automatic photo): track side, z 142..150, 2 m red extruded letters on white plinths with a
+  T painted on the ground in the gap. E puts you in the gap facing the plaza with both arms straight out (a `boardRide`
+  with the new `pose: 'tpose'` in `main.js`; `quiet` rides skip the ride toasts), and 1.6 s later a camera of its own
+  9 m out takes the picture through Photo Mode's postcard (`photoMode.shootFrom(camera, caption)`, `hud.js` `snap` now
+  takes a capture and a caption): it shows with 💾 Save. You step back out a second later.
+- **Fan Fest Stage** (z 186..208): truss towers, roof, speakers, a 13 m screen, barrier, sound desk, a crowd. What is on
+  follows the game clock (`cotaweekend.js`): DJ sets, a pit crew Q&A, driver Q&As at 12:30 and 5:30 PM only while the
+  drivers are at the circuit (two drivers on stools in team colours), a kids' Hot Wheels race-off, a band 7 to 10 PM.
+  E at the barrier says what is on now and next. `turn15.update(dt, weekend)` is called from `cota.js` within 600 m.
+- **Hooks**: `TCNM.cotaFx.turn15.fest` (`loop.start(c)`, `loop.update(dt)`, `loop.racing`, `slotAt(wk, day, hour)`,
+  `spot`, `hotwheels`). G teleport: "🏎️ COTA Hot Wheels × F1 Fan Fest".
+- **Also fixed** (asked by the coordinator): the overlap check on main listed six solids inside each other in
+  `cota-sponsor-zones.js`: the Amex and VCARB turnstile lines had one long blocker across all three lanes as well as one
+  per lane. The long one is now four short pieces between and beyond the lanes (same wall, nothing removed).
+- **Tested**: headless game loads (`dev/peek.mjs`), no page errors; pictures from above, of each part, inside the store,
+  the Pirelli display, the sit-in from outside and from both drivers' seats, the C O _ A photo with the player in the T
+  pose, and the stage during a driver Q&A (`docs/img/turn15-fest/`); the ground reads 18.6 m all over the new plaza. E
+  was run from scripts: both sit-ins (mode `fairride`, then back to `walk`), the letters (photo taken, back to `walk`),
+  a Mega Loop race to its finish (both cars stopped, winner given). `node dev/overlap-check.mjs`: 0 overlaps.
+  `node dev/bugbot.mjs --quick`: every node test passes.
+- **Not done / known**: not played by hand with keys. A Mega Loop race was not caught on camera mid-run (it was run and
+  finished in the script). The food truck cook is drawn on the window, not a person. The giant card's badge is our own
+  drawing, not the real Hot Wheels logo. The photo from the letters uses a plain render (no ambient occlusion pass).
+
+### Turn 15 Fan Fest follow-up: Mega Loop looks + the real Hot Wheels F1 range (9 Dec 2026)
+- Michael asked for the Hot Wheels ramp to look better and for mainline singles (1), an 11-pack of the 2026 mainline grid (15), Premium singles (10), Premium team 2-packs with both drivers (25) and a 22-car Premium pack (300), like the real Hot Wheels F1 range.
+- Mega Loop (src/cota-turn15-fest.js): the track ribbon has a textured running surface (lanes, middle ridge, joins with blue connector tabs every 1.2 m) and darker outer walls; blue trestles with yellow clamps under the ramp; a two-tower frame over the loop with a clamp to its top and a MEGA LOOP flame banner (on the beam and on the plaza side); a low blue display deck edged in yellow; pennants; a LAUNCH badge on the launcher. Scoreboard moved to local z 24.5 to clear the tower.
+- Store: back shelf = 11 team 2-packs, the two grid packs, 3 sets. A double-sided peg wall in the middle: mainline blister cards (door side) and a lit Premium case, one column per driver (22), each with a press-E spot. Item names of the team cars are unchanged (same ids), now 1 coin.
+- shop.js: an item may carry `gives: [items]`; paying puts each of them in the backpack too (packs give their cars).
+
 
 ### Bigger roads for 18-wheelers: 4-lane highways, Port and Gulf freeways, semis in traffic (9 Dec 2026)
 
