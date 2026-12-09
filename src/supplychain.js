@@ -11,11 +11,11 @@
 // This file is pure: no three.js, no DOM, no clock of its own. Times are game hours since day 0, 0:00 (T = day * 24 +
 // hour). supplyworks.js draws it and keeps the clock; dev/test-supplychain.mjs tests it with node.
 //
-//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt }
+//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub }   hub: 'ferrari' or null (HUBS)
 //   createSupplyChain({ seed }) -> { ship(m, d), ships(T), shortage(m, T), itemStatus(item, T, bought), orderPlan(item, T),
 //                                    hauls(T), nightRun(T), board(T) }
 
-export const HOURS = { unload: 1.5, make: 0.5, van: 1, nightLeave: 1, nightArrive: 2, berth: 2.5, approach: 0.75, orderMake: 1 / 6, orderTrip: 1 / 6 };
+export const HOURS = { unload: 1.5, make: 0.5, van: 1, nightLeave: 1, nightArrive: 2, berth: 2.5, approach: 0.75, orderMake: 1 / 6, orderTrip: 1 / 6, hub: 0.5, orderHub: 1 / 6 };
 
 // the ships: what each brings and when it is due at the Galveston cargo dock. One ship can be late; all it carries is late.
 export const SHIPS = {
@@ -58,6 +58,17 @@ export const WORKS = {
   passes:  { name: 'Aspen Pass Office',   blurb: 'COTA Paddock Passes',                                 emoji: '🎟️', needs: [],                  carrier: 'usps',  city: 'Aspen',   color: 0x7b2d8e },
 };
 export const WORK_IDS = Object.keys(WORKS);
+// the hubs: a warehouse that one family of goods goes through after it is made and before it is delivered. All Ferrari
+// merch goes by Ferrari's own 18-wheeler to the Ferrari Warehouse near San Antonio (the owner, 9 Dec 2026). Only things
+// that are made in a works of goods go there: not fresh food, sweets or passes.
+export const HUBS = {
+  ferrari: { name: 'Ferrari Warehouse', city: 'San Antonio', emoji: '🏎️', color: 0xdc0000, truck: 'the Ferrari 18-wheeler', blurb: 'every Ferrari shirt, cap, model, poster and helmet, on its way to the shops' },
+};
+const FERRARI_WORDS = /ferrari|scuderia|maranello|prancing horse/i, HUB_WORKS = /^(threads|diecast|toys|print)$/;
+export function hubOf(item, works) {
+  if (!item || item.card || item.pass || !HUB_WORKS.test(works || '')) return null;
+  return FERRARI_WORDS.test(item.name || '') || FERRARI_WORDS.test(item.sub || '') || /ferrari/i.test(item.store || '') || item.ferrari ? 'ferrari' : null;
+}
 export const CARRIERS = {
   gofo:  { name: 'GoFo',  emoji: '🚐', body: 0xffffff, accent: 0x00b140, css: '#00b140' },
   fedex: { name: 'FedEx', emoji: '🚚', body: 0xffffff, accent: 0x4d148c, accent2: 0xff6600, css: '#4d148c' },
@@ -93,7 +104,8 @@ const FOOD_WORD = /candy|jelly|juice|water|milk|cola|coffee|soda|snack|gum|mix\b
 // things nobody sells: prizes, autographs, sponsor gifts, what you baked yourself
 const NOT_SOLD = /^(cota_autographs|cota_prize|cota_sponsor_free|gingerbread_made)$/;
 
-export function recipeOf(item) {
+export function recipeOf(item) { const r = recipe0(item); r.hub = r.exempt && !(item && item.price > 0) ? null : hubOf(item, r.works); return r; }
+function recipe0(item) {
   if (!item) return { works: 'toys', needs: ['plastic'], carrier: 'fedex', exempt: true };
   if (item.id === PADDOCK_PASS_ID) return { works: 'passes', needs: [], carrier: 'usps', exempt: false };
   const exempt = !(item.price > 0) || NOT_SOLD.test(item.store || '');
@@ -184,8 +196,9 @@ export function createSupplyChain({ seed = 20261209, lateChance = 0.7, calmDays 
     const r = recipeOf(item);
     if (r.exempt) return { ok: true, recipe: r };
     for (const m of r.needs) {
-      const s = shortage(m, T, 'shops');
-      if (s) return { ok: false, why: 'material', material: m, ship: s, backAt: s.out[1], recipe: r };
+      // (what goes through a hub is back on the shelf half an hour after the rest: the hub's truck has to bring it)
+      const s = shortage(m, T, 'shops') || (r.hub ? shortage(m, T - HOURS.hub, 'shops') : null);
+      if (s) return { ok: false, why: 'material', material: m, ship: s, backAt: s.out[1] + (r.hub ? HOURS.hub : 0), recipe: r };
     }
     if (bought >= shelfCount(item)) return { ok: false, why: 'soldout', backAt: (nightOf(T) + 1) * 24 + HOURS.nightArrive, recipe: r };
     return { ok: true, recipe: r };
@@ -195,7 +208,8 @@ export function createSupplyChain({ seed = 20261209, lateChance = 0.7, calmDays 
     const r = recipeOf(item);
     let start = T, waitFor = null;
     for (const m of r.needs) { const s = shortage(m, T, 'works'); if (s && s.atWorks > start) { start = s.atWorks; waitFor = { material: m, ship: s }; } }
-    return { recipe: r, start, leave: start + HOURS.orderMake, arrive: start + HOURS.orderMake + HOURS.orderTrip, wait: start - T, waitFor };
+    const hub = r.hub ? HOURS.orderHub : 0;                       // (the hub's leg: works -> hub's truck -> hub -> carrier)
+    return { recipe: r, start, leave: start + HOURS.orderMake, hubAt: hub ? start + HOURS.orderMake + hub : null, arrive: start + HOURS.orderMake + hub + HOURS.orderTrip, wait: start - T, waitFor };
   }
   // one line per material for the boards at the dock, in the works and on the phone
   function board(T) {
@@ -220,5 +234,5 @@ export function createSupplyChain({ seed = 20261209, lateChance = 0.7, calmDays 
 export function refusalWords(item, st, T) {
   if (st.why === 'soldout') return `🚫 ${item.emoji || ''} ${item.name} is SOLD OUT here: you took the last one. More come on tonight's van, about ${fmtWhen(st.backAt, T)}.`;
   const M = MATERIALS[st.material], W = WORKS[st.recipe.works];
-  return `🚫 OUT OF STOCK: ${item.emoji || ''} ${item.name}. ${W.name} has no ${M.name.toLowerCase()} ${M.emoji}: the ${st.ship.name} is late (${st.ship.why}). Back on the shelf when it comes in, about ${fmtWhen(st.backAt, T)}.`;
+  return `🚫 OUT OF STOCK: ${item.emoji || ''} ${item.name}. ${W.name} has no ${M.name.toLowerCase()} ${M.emoji}: the ${st.ship.name} is late (${st.ship.why}). Back on the shelf when it comes in${st.recipe.hub ? ` and ${HUBS[st.recipe.hub].truck} has brought it through the ${HUBS[st.recipe.hub].name} at ${HUBS[st.recipe.hub].city}` : ''}, about ${fmtWhen(st.backAt, T)}.`;
 }
