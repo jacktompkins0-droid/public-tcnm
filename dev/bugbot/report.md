@@ -1,6 +1,6 @@
-# Bug bot report (2026-12-09 01:27 UTC)
+# Bug bot report (2026-12-09 04:58 UTC)
 
-0 bugs, 142 warnings, 14 checks passed.
+0 bugs, 143 warnings, 14 checks passed.
 
 ## Bugs
 None.
@@ -27,9 +27,9 @@ None.
 - **random** `src/cota-cooldowns.js:97` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cota-cooldowns.js:206` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cota-cooldowns.js:207` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:244` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:255` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:642` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:253` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:264` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:669` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:72` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:89` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:197` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -41,25 +41,25 @@ None.
 - **random** `src/gamehideout.js:104` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gamehideout.js:436` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gamehideout.js:631` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/gfx/human.js:369` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/gfx/human.js:371` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/smoke.js:129` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/smoke.js:397` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/trees.js:299` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/jobs.js:74` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/jobs.js:75` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/legofactory.js:330` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5046` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5056` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5094` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6038` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6040` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6067` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6604` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6721` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10731` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10737` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10767` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10790` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5066` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5076` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5114` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6058` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6060` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6087` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6624` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6741` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10768` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10774` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10804` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10827` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:151` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:152` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:153` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -136,9 +136,10 @@ None.
 - **random** `src/wildlife.js:505` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/wildlife.js:506` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/wildlife.js:507` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **saves** `src/cota-ferrari-cooldown.js` localStorage 'tcnm_t15_ferrari_pass' is written but never read back
 - **keys** `src/aspenmansion.js, src/gamehideout.js` key A is read in 2 files
 - **keys** `src/aspenmansion.js, src/gamehideout.js, src/main.js` key D is read in 3 files
-- **keys** `src/applepay.js, src/aspenmansion.js, src/backpack.js, src/gamehideout.js, src/gingerbread.js, src/inflight.js, src/legoland.js, src/main.js, src/storeextras.js, src/storeplay.js, src/workmode.js` key E is read in 11 files
+- **keys** `src/applepay.js, src/aspenmansion.js, src/backpack.js, src/gamehideout.js, src/gingerbread.js, src/iconcruise.js, src/inflight.js, src/legoland.js, src/main.js, src/storeextras.js, src/storeplay.js, src/workmode.js` key E is read in 12 files
 - **keys** `src/luggage.js, src/main.js` key G is read in 2 files
 - **keys** `src/main.js, src/spawner.js` key N is read in 2 files
 - **keys** `src/legoland.js, src/main.js` key Q is read in 2 files
@@ -153,11 +154,11 @@ None.
 - **node-test** `dev/test-agentjob.mjs` passed in 0s
 - **node-test** `dev/test-alaska-port-board.mjs` passed in 0s
 - **node-test** `dev/test-alaska.mjs` passed in 0s
-- **node-test** `dev/test-cotarace.mjs` passed in 9s
-- **node-test** `dev/test-cotasupport.mjs` passed in 17s
-- **node-test** `dev/test-cotaweekend.mjs` passed in 24s
+- **node-test** `dev/test-cotarace.mjs` passed in 8s
+- **node-test** `dev/test-cotasupport.mjs` passed in 15s
+- **node-test** `dev/test-cotaweekend.mjs` passed in 19s
 - **node-test** `dev/test-f1collection.mjs` passed in 0s
-- **node-test** `dev/test-missions.mjs` passed in 137s
+- **node-test** `dev/test-missions.mjs` passed in 136s
 - **node-test** `dev/test-mpsync.mjs` passed in 0s
 - **node-test** `dev/test-music.mjs` passed in 0s
 - **node-test** `dev/test-tickets.mjs` passed in 0s
