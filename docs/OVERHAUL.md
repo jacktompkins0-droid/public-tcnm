@@ -3867,3 +3867,9 @@ in the game, so they were not built again.
 - **Not done / known**: not played by hand with keys. A Mega Loop race was not caught on camera mid-run (it was run and
   finished in the script). The food truck cook is drawn on the window, not a person. The giant card's badge is our own
   drawing, not the real Hot Wheels logo. The photo from the letters uses a plain render (no ambient occlusion pass).
+
+### Turn 15 Fan Fest follow-up: Mega Loop looks + the real Hot Wheels F1 range (9 Dec 2026)
+- Michael asked for the Hot Wheels ramp to look better and for mainline singles (1), an 11-pack of the 2026 mainline grid (15), Premium singles (10), Premium team 2-packs with both drivers (25) and a 22-car Premium pack (300), like the real Hot Wheels F1 range.
+- Mega Loop (src/cota-turn15-fest.js): the track ribbon has a textured running surface (lanes, middle ridge, joins with blue connector tabs every 1.2 m) and darker outer walls; blue trestles with yellow clamps under the ramp; a two-tower frame over the loop with a clamp to its top and a MEGA LOOP flame banner (on the beam and on the plaza side); a low blue display deck edged in yellow; pennants; a LAUNCH badge on the launcher. Scoreboard moved to local z 24.5 to clear the tower.
+- Store: back shelf = 11 team 2-packs, the two grid packs, 3 sets. A double-sided peg wall in the middle: mainline blister cards (door side) and a lit Premium case, one column per driver (22), each with a press-E spot. Item names of the team cars are unchanged (same ids), now 1 coin.
+- shop.js: an item may carry `gives: [items]`; paying puts each of them in the backpack too (packs give their cars).

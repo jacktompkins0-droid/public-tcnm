@@ -669,7 +669,7 @@ export function createShopping(api) {
     if (store && store.sponsor) { try { const k = 'tcnm_sponsor_spent_' + store.sponsor; localStorage.setItem(k, String(+(localStorage.getItem(k) || 0) + t)); } catch (e) { /* this visit only */ } }   // (the gold lanes: cota-sponsor-zones.js)
     if (method && method.includes("American Express")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
     let trains = 0;
-    for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
+    for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); for (const g of x.gives || []) api.give(g.id || g); }   // (gives: a pack's cars, each one in the backpack too)
     const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
     const won = REWARDS.filter((r) => before < r.at && points >= r.at);
     api.toast(`✅ Paid${t ? ' ' + t + '🪙' : ''} with ${method}. ${cart.length} thing${cart.length > 1 ? 's are' : ' is'} in your backpack (press 1).${trains ? ` 🚂 ${trains} new train${trains > 1 ? 's' : ''}: spawn from any yellow circle.` : ''}`, 7000);

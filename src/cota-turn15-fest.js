@@ -42,17 +42,26 @@ const HW_ORANGE = 0xff6a13, HW_BLUE = 0x1747c4, HW_RED = 0xe2231a, HW_YELLOW = 0
 const PLAZA_TOP = 0.18;
 
 // ---------------------------------------------------------------- the stores
+// Like the real Hot Wheels F1 range (2025-26): mainline singles on blister cards (1), the whole 11-car mainline grid in a
+// pack (15), Premium cars with rubber tyres and metal bases in window boxes, one per driver (10), Premium team 2-packs
+// with both drivers' cars (25), and the 22-car Premium grid box (300). Packs put every car in them in the backpack.
+const MAINLINE = TEAMS.map((t) => it(`Hot Wheels F1 · ${t.name} ${t.car}`, '🏎️', 1, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet }, sub: 'Mainline 1:64 die-cast on its blister card' }));
+const PREMIUM = TEAMS.flatMap((t) => t.drivers.map((d) => it(`Hot Wheels Premium · ${d[0]} ${t.car}`, '🏁', 10, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: d[2], helmet: t.helmet }, sub: `Premium 1:64: metal base, rubber tyres, #${d[2]} in a window box`, team: t.name })));
+const TWO_PACKS = TEAMS.map((t) => it(`Hot Wheels Premium 2-Pack · ${t.name}`, '🎁', 25, 'box', t.c[0], t.c[1], { sub: `Both drivers' cars: ${t.drivers.map((d) => `${d[0]} #${d[2]}`).join(' and ')}`, gives: PREMIUM.filter((x) => x.team === t.name) }));
 export const HOTWHEELS = {
   id: 't15_hotwheels_f1', name: 'HOT WHEELS × F1', col: HW_ORANGE, fg: '#ffffff', clerk: HW_BLUE,
-  blurb: 'Hot Wheels and Formula 1: every team\'s car at 1:64 on its card, track sets with loops, and the Mega Loop out front.',
+  blurb: 'Hot Wheels and Formula 1: the 2026 grid at 1:64. Mainline cars on the peg wall, Premium cars in the glass case, packs, track sets and the Mega Loop out front.',
   items: [
-    ...TEAMS.map((t) => it(`Hot Wheels F1 · ${t.name} ${t.car}`, '🏎️', 5, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet }, sub: '1:64 die-cast on its Hot Wheels card' })),
-    it('Hot Wheels F1 Premium 5-Pack', '🎁', 25, 'box', HW_BLUE, HW_ORANGE, { sub: 'Five cars with rubber tyres, in a collector box' }),
+    ...TWO_PACKS,
+    it('Hot Wheels F1 Mainline 11-Pack · 2026 Grid', '📦', 15, 'box', HW_ORANGE, HW_BLUE, { sub: 'One mainline car of every 2026 team, 11 in all', gives: MAINLINE }),
+    it('Hot Wheels Premium 22-Pack · 2026 Grid', '🏆', 300, 'box', 0x17181b, 0xd4af37, { sub: 'All 22 drivers\' Premium cars in a collector box', gives: PREMIUM }),
     it('F1 Mega Loop Track Set', '🌀', 30, 'box', HW_ORANGE, HW_BLUE, { sub: 'Orange track, a launcher and a loop: race two cars at home' }),
     it('F1 Pit Stop Playset', '🔧', 20, 'box', HW_RED, HW_YELLOW, { sub: 'A pit garage with a car lift and a tyre change' }),
     it('Hot Wheels F1 Carry Case', '🧳', 15, 'box', HW_BLUE, 0xffffff, { sub: 'Holds 24 cars' }),
+    ...MAINLINE, ...PREMIUM,                                     // (on the peg wall and in the glass case, not on the back shelf)
   ],
 };
+const SHELF_COUNT = TWO_PACKS.length + 5;
 // the four food trucks: a store each, sold through the window
 const truckStore = (id, name, col, fg, clerk, blurb, items) => ({ id, name, col, fg, clerk, blurb, items });
 const TRUCKS = [
@@ -113,21 +122,46 @@ function loopPath() {
   const finishS = S[pts.findIndex((p, i) => i > 0 && p.z >= 31 && Math.abs(p.y - Y0) < 0.01 && p.x > X0 + SHIFT - 0.01)];
   return { pts, S, L, frame, finishS, X0, SHIFT, Y0, TOP, R };
 }
+// the track's cross-section, swept along the path. Groups: 0 the running surface (UVs: u across, v along in 1.2 m
+// track pieces), 1 the inside of the side walls and their lips, 2 the outside and the underside (a darker orange).
 function ribbonGeometry(path, half = 1.3, wall = 0.22, thick = 0.07) {
   const sec = [[-half, wall], [-half, 0], [half, 0], [half, wall], [half + 0.05, wall], [half + 0.05, -thick], [-half - 0.05, -thick], [-half - 0.05, wall]];
-  const pos = [];
-  let prev = null;
+  const faceGroup = [1, 0, 1, 1, 2, 2, 2, 1];                     // which group each edge k -> k+1 of the section is in
+  const buf = [[], [], []], uvb = [[], [], []];
+  let prev = null, prevS = 0;
   for (let s = 0; s <= path.L + 1e-6; s += 0.12) {
     const { p, R, U } = path.frame(s);
     const ring = sec.map(([a, b]) => p.clone().addScaledVector(R, a).addScaledVector(U, b));
     if (prev) for (let k = 0; k < sec.length; k++) {
-      const a0 = prev[k], a1 = prev[(k + 1) % sec.length], b0 = ring[k], b1 = ring[(k + 1) % sec.length];
+      const a0 = prev[k], a1 = prev[(k + 1) % sec.length], b0 = ring[k], b1 = ring[(k + 1) % sec.length], gi = faceGroup[k], pos = buf[gi], uv = uvb[gi];
       pos.push(a0.x, a0.y, a0.z, b0.x, b0.y, b0.z, b1.x, b1.y, b1.z, a0.x, a0.y, a0.z, b1.x, b1.y, b1.z, a1.x, a1.y, a1.z);
+      const u0 = (sec[k][0] + half) / (2 * half), u1 = (sec[(k + 1) % sec.length][0] + half) / (2 * half), v0 = prevS / 1.2, v1 = s / 1.2;
+      uv.push(u0, v0, u0, v1, u1, v1, u0, v0, u1, v1, u1, v0);
     }
-    prev = ring;
+    prev = ring; prevS = s;
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+  const g = new THREE.BufferGeometry(), pos = [].concat(...buf), uv = [].concat(...uvb);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  let start = 0; buf.forEach((b, i) => { g.addGroup(start, b.length / 3, i); start += b.length / 3; });
+  g.computeVertexNormals();
   return g;
+}
+// one 1.2 m piece of orange track: two lanes with a raised middle ridge, the join at the end with its blue connector tab
+function trackTexture() {
+  const { tex } = canvasMat(256, 256, (g, w, h) => {
+    g.fillStyle = '#ff6a13'; g.fillRect(0, 0, w, h);
+    const lane = g.createLinearGradient(0, 0, w, 0);
+    lane.addColorStop(0, 'rgba(160,40,0,0.35)'); lane.addColorStop(0.08, 'rgba(0,0,0,0)'); lane.addColorStop(0.42, 'rgba(255,180,120,0.18)'); lane.addColorStop(0.47, 'rgba(160,40,0,0.25)');
+    lane.addColorStop(0.5, 'rgba(255,220,180,0.55)'); lane.addColorStop(0.53, 'rgba(160,40,0,0.25)'); lane.addColorStop(0.58, 'rgba(255,180,120,0.18)'); lane.addColorStop(0.92, 'rgba(0,0,0,0)'); lane.addColorStop(1, 'rgba(160,40,0,0.35)');
+    g.fillStyle = lane; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(120,30,0,0.55)'; g.fillRect(0, 0, w, 3);                        // the join between two pieces
+    g.fillStyle = '#1747c4'; g.fillRect(w * 0.44, 0, w * 0.12, 14);                       // the blue connector tab
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = 'italic 900 22px "Arial Black", sans-serif'; g.textAlign = 'center';
+    g.save(); g.translate(w * 0.25, h * 0.55); g.rotate(-Math.PI / 2); g.globalAlpha = 0.22; g.fillText('HOT WHEELS', 0, 8); g.restore();
+    g.save(); g.translate(w * 0.75, h * 0.55); g.rotate(-Math.PI / 2); g.globalAlpha = 0.22; g.fillText('HOT WHEELS', 0, 8); g.restore();
+  });
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
 }
 
 // ---------------------------------------------------------------- the fest
@@ -158,10 +192,49 @@ export function buildTurn15Fest(F) {
   poleSign(P, 'TURN 15 FAN FEST  ·  HOT WHEELS × F1  ·  FOOD  ·  STAGE', '#ff6a13', '#ffffff', 11, 0.9, -39.6, -55 + 1.2 + 6, 4.0);
 
   // ---- HOT WHEELS × F1: the store (z 106..126)
+  // the peg wall in the middle of the store (store x 6.2, z -8..4.4): mainline cars on blister cards facing the door, and on
+  // its back a lit glass case of Premium window boxes, one column per driver. Each column has a press-E spot.
+  const hwWall = (S, st) => {
+    const X = 6.2, Z0 = -8, Z1 = 4.4, L = Z1 - Z0, zc = (Z0 + Z1) / 2, where = (() => { const [x, z] = S.W(st.center.x, st.center.z); return { def: HOTWHEELS, x, z, r: 18 }; })();
+    S.box(0.9, 0.22, L + 0.2, 0x2b2f36, X, FLOOR + 0.11, zc);                                     // base
+    S.box(0.14, 2.0, L, 0xf4f4f4, X, FLOOR + 1.22, zc);                                           // the peg board
+    for (const sd of [-1, 1]) { S.box(0.012, 1.9, L - 0.1, sd < 0 ? 0xe9e5dc : 0x17181b, X + sd * 0.076, FLOOR + 1.22, zc); S.box(0.16, 2.0, 0.08, HW_ORANGE, X, FLOOR + 1.22, sd < 0 ? Z0 : Z1); }
+    S.box(0.5, 0.5, L, HW_ORANGE, X, FLOOR + 2.47, zc); S.block(X, zc, 0.45, L / 2, FLOOR + 2.7);
+    sign(S.group, 'MAINLINE  ·  1 🪙 EACH  ·  11-PACK 15 🪙', '#ff6a13', '#ffffff', L * 0.92, 0.42, X - 0.26, FLOOR + 2.47, zc, -Math.PI / 2, { lit: true, px: 2048 });
+    sign(S.group, 'PREMIUM  ·  10 🪙  ·  2-PACKS 25 🪙  ·  22-PACK 300 🪙', '#17181b', '#d4af37', L * 0.92, 0.42, X + 0.26, FLOOR + 2.47, zc, Math.PI / 2, { lit: true, px: 2048 });
+    const spot = (item, x, z) => { const [wx, wz] = S.W(x, z); amen.push({ x: wx, z: wz, r: 0.7, kind: 'shopitem', item, store: st, get label() { return ctx.labels.item ? ctx.labels.item(item, st) : `🛒 Press E — ${item.name} · ${item.price} 🪙`; }, use: (c) => c.shop.add(item, HOTWHEELS, where) }); };
+    // the door side: a column of three blister cards per team, on pegs
+    MAINLINE.forEach((item, i) => {
+      const z = Z0 + (i + 0.5) * (L / MAINLINE.length);
+      for (let r = 0; r < 3; r++) {
+        const y = FLOOR + 0.75 + r * 0.46;
+        S.box(0.06, 0.02, 0.02, 0x9aa0a8, X - 0.11, y + 0.2, z);                                     // the peg
+        S.box(0.02, 0.38, 0.27, HW_BLUE, X - 0.15, y, z); S.box(0.022, 0.1, 0.27, HW_ORANGE, X - 0.152, y + 0.13, z); S.box(0.024, 0.04, 0.12, HW_RED, X - 0.154, y + 0.13, z - 0.05);
+        S.box(0.05, 0.05, 0.2, item.c, X - 0.18, y - 0.06, z); S.box(0.052, 0.02, 0.22, item.a, X - 0.18, y - 0.03, z);   // the car in its bubble
+        S.glass.push({ geo: B(0.07, 0.12, 0.24), color: 0xffffff, x: X - 0.19, y: y - 0.05, z });
+      }
+      spot(item, X - 0.95, z);
+    });
+    // the back: the Premium case, glass shelves lit from above, a black window box per driver, three deep
+    S.glass.push({ geo: B(0.42, 1.9, L), color: 0xffffff, x: X + 0.3, y: FLOOR + 1.22, z: zc });
+    for (const y of [0.62, 1.1, 1.58]) S.box(0.36, 0.02, L - 0.1, 0xdfe6ea, X + 0.28, FLOOR + y, zc);
+    S.lights.push({ geo: B(0.3, 0.03, L - 0.3), color: 0xffffff, x: X + 0.28, y: FLOOR + 2.15, z: zc });
+    PREMIUM.forEach((item, i) => {
+      const z = Z0 + (i + 0.5) * (L / PREMIUM.length);
+      for (const y of [0.62, 1.1, 1.58]) {
+        const yb = FLOOR + y + 0.13;
+        S.box(0.12, 0.24, 0.42 * 0.95 * (L / PREMIUM.length) / 0.42, 0x17181b, X + 0.27, yb, z);
+        S.box(0.122, 0.04, 0.5, 0xd4af37, X + 0.27, yb + 0.1, z);
+        S.box(0.1, 0.045, 0.3, item.c, X + 0.34, yb - 0.06, z); S.box(0.102, 0.02, 0.32, item.a, X + 0.34, yb - 0.03, z);   // the car through the window
+      }
+      spot(item, X + 0.95, z);
+    });
+  };
   {
     const S = at(116);
     shell(S, { w: 20, d: 12, h: 4.4, wall: HW_BLUE, trim: HW_ORANGE, name: HOTWHEELS.name, bg: '#ff6a13', fg: '#ffffff', door: 8 });
-    storeAtBack(S, HOTWHEELS, 19.5, 12, ctx);
+    const st = storeAtBack(S, { ...HOTWHEELS, items: HOTWHEELS.items.slice(0, SHELF_COUNT) }, 19.5, 12, ctx);
+    hwWall(S, st);
     // inside, by the windows: a table with a little orange track on it each side of the door
     for (const sd of [-1, 1]) {
       const z = sd * 6.6;
@@ -204,7 +277,8 @@ export function buildTurn15Fest(F) {
   const loop = (() => {
     const [ox, oz] = pt(-34, 106), S = siteXY(group, ox, gy, oz, ry); sites.push(S);
     const path = loopPath();
-    const rib = new THREE.Mesh(ribbonGeometry(path), new THREE.MeshLambertMaterial({ color: HW_ORANGE, side: THREE.DoubleSide }));
+    const rib = new THREE.Mesh(ribbonGeometry(path), [new THREE.MeshLambertMaterial({ map: trackTexture(), side: THREE.DoubleSide }),
+      new THREE.MeshLambertMaterial({ color: 0xff7a2a, side: THREE.DoubleSide }), new THREE.MeshLambertMaterial({ color: 0xd9530c, side: THREE.DoubleSide })]);
     rib.position.y = PLAZA_TOP; rib.castShadow = true; rib.receiveShadow = true; S.group.add(rib);
     const Y = PLAZA_TOP;
     // the launcher tower under the start: a blue frame, a deck, the launcher and a START banner
@@ -214,20 +288,66 @@ export function buildTurn15Fest(F) {
     S.box(2.7, 0.7, 0.5, HW_RED, path.X0, Y + path.TOP + 0.35, -0.2); S.box(2.72, 0.12, 0.52, HW_YELLOW, path.X0, Y + path.TOP + 0.74, -0.2);   // the launcher
     for (const sd of [-1, 1]) S.box(0.12, 2.4, 0.12, 0xf4f4f4, path.X0 + sd * 1.45, Y + path.TOP + 1.2, 1.6);
     sign(S.group, 'START', '#17181b', '#ffffff', 2.9, 0.5, path.X0, Y + path.TOP + 2.2, 1.6, Math.PI, { lit: true });
-    // posts under the ramp and clamps under the loop and the run-out
-    for (let u = 3; u <= 11; u += 2) { const { p } = path.frame(u); if (p.y > 0.5) for (const sd of [-1, 1]) S.box(0.1, p.y - 0.07, 0.1, 0x3a3d42, p.x + sd * 1.1, Y + (p.y - 0.07) / 2, p.z); }
-    for (const [x, z] of [[path.X0, 13], [path.X0 + path.SHIFT * 0.5, 15], [path.X0 + path.SHIFT, 17], [path.X0 + path.SHIFT, 22], [path.X0 + path.SHIFT, 27], [path.X0 + path.SHIFT, 32]]) S.box(2.9, Y + 0.28, 0.4, 0x2b2d31, x, (Y + 0.28) / 2, z);
+    { const lb = canvasMat(512, 160, (g, w, h) => { g.fillStyle = '#e2231a'; g.fillRect(0, 0, w, h); flameBadge(g, w / 2, h / 2, 440, 130, 'LAUNCH', 'HOT WHEELS × F1'); }, true);
+      for (const side of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.66, 0.66), lb.mat); const [wx, wz] = S.W(path.X0, -0.2 + side * 0.255); m.position.set(wx, gy + Y + path.TOP + 0.35, wz); m.rotation.y = ry + (side > 0 ? 0 : Math.PI); group.add(m); } }
+    // a low blue display deck under it all, edged in yellow, with a chequered strip at the start and the finish
+    S.floor.push({ geo: B(7.6, 0.12, 36.6), color: HW_BLUE, x: 2.7, y: Y + 0.06, z: 16.5 });
+    for (const sd of [-1, 1]) S.box(0.14, 0.14, 36.6, HW_YELLOW, 2.7 + sd * 3.8, Y + 0.07, 16.5);
+    for (const sd of [-1, 1]) S.box(7.6, 0.14, 0.14, HW_YELLOW, 2.7, Y + 0.07, 16.5 + sd * 18.3);
+    // the ramp's legs: blue trestles (two legs, a cross-bar and a diagonal) every 1.6 m, each with a yellow clamp under the track
+    for (let u = 2.6; u <= 11; u += 1.6) {
+      const { p } = path.frame(u); const top = p.y - 0.08; if (top < 0.5) continue;
+      for (const sd of [-1, 1]) S.box(0.14, top - 0.12, 0.14, HW_BLUE, p.x + sd * 1.15, Y + 0.12 + (top - 0.12) / 2, p.z);
+      S.box(2.44, 0.1, 0.16, HW_YELLOW, p.x, Y + top, p.z);
+      for (let yy = 0.9; yy < top - 0.4; yy += 1.3) S.box(2.3, 0.07, 0.07, 0x0d2f8a, p.x, Y + yy, p.z);
+      if (top > 1.4) S.parts.push({ geo: B(0.06, Math.hypot(2.3, top - 0.4), 0.06), color: 0x0d2f8a, x: p.x, y: Y + 0.2 + (top - 0.4) / 2, z: p.z, rz: Math.atan2(2.3, top - 0.4) });
+    }
+    // the loop's frame: two blue towers either side, a beam across the top with a clamp down to the top of the loop,
+    // diagonal braces, and the big MEGA LOOP flame banner on the beam
+    const LZ = 15, LT = path.Y0 + 2 * path.R + 0.12, beamY = LT + 0.75;
+    for (const x of [-0.7, path.X0 + path.SHIFT + 2.0]) {
+      for (const dz of [-0.9, 0.9]) S.box(0.2, beamY, 0.2, HW_BLUE, x, Y + beamY / 2, LZ + dz);
+      for (let yy = 0.8; yy < beamY - 0.3; yy += 1.1) S.box(0.12, 0.1, 1.8, 0x0d2f8a, x, Y + yy, LZ);
+      S.box(0.9, 0.12, 2.4, HW_YELLOW, x, Y + 0.18, LZ);                                           // a foot
+    }
+    const bx0 = -0.7, bx1 = path.X0 + path.SHIFT + 2.0, bxc = (bx0 + bx1) / 2;
+    S.box(bx1 - bx0 + 0.3, 0.32, 0.36, HW_BLUE, bxc, Y + beamY, LZ);
+    S.box(0.5, beamY - LT, 0.36, HW_YELLOW, path.X0 + path.SHIFT * 0.5, Y + (beamY + LT) / 2, LZ);      // the clamp to the top of the loop
+    for (const sd of [-1, 1]) S.parts.push({ geo: B(0.1, 2.2, 0.1), color: 0x0d2f8a, x: sd < 0 ? bx0 + 0.75 : bx1 - 0.75, y: Y + beamY - 0.75, z: LZ, rz: sd * 0.78 });
+    const banner = canvasMat(1024, 256, (g, w, h) => {
+      g.fillStyle = '#1747c4'; g.fillRect(0, 0, w, h); g.fillStyle = '#ff6a13'; g.fillRect(0, h - 26, w, 26); g.fillRect(0, 0, w, 12);
+      flameBadge(g, w * 0.27, h * 0.5, 470, 170, 'HOT WHEELS', '× FORMULA 1');
+      g.fillStyle = '#ffc52e'; g.font = 'italic 900 92px "Arial Black", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('MEGA LOOP', w * 0.74, h * 0.46);
+    }, true);
+    for (const side of [-1, 1]) {                                                                   // both faces of the banner, above the beam
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(bx1 - bx0 + 0.3, 1.7), banner.mat);
+      const [wx, wz] = S.W(bxc, LZ + side * 0.2); m.position.set(wx, gy + Y + beamY + 1.0, wz); m.rotation.y = ry + (side > 0 ? 0 : Math.PI); group.add(m);
+    }
+    S.box(bx1 - bx0 + 0.42, 1.82, 0.32, 0x0d2f8a, bxc, Y + beamY + 1.0, LZ);
+    { const m = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.6), banner.mat), [wx, wz] = S.W(bx1 + 0.2, LZ);         // and the same banner on the plaza side of the tower
+      m.position.set(wx, gy + Y + beamY - 1.4, wz); m.rotation.y = ry + Math.PI / 2; group.add(m); S.box(0.06, 1.72, 3.52, 0x0d2f8a, bx1 + 0.15, Y + beamY - 1.4, LZ); }
+    // under the loop and the run-out: blue pedestals with yellow clamps
+    for (const [x, z] of [[path.X0, 12.6], [path.X0 + path.SHIFT * 0.5, 15], [path.X0 + path.SHIFT, 17.6], [path.X0 + path.SHIFT, 21], [path.X0 + path.SHIFT, 25], [path.X0 + path.SHIFT, 29], [path.X0 + path.SHIFT, 33]]) {
+      S.box(0.5, path.Y0 - 0.12 - 0.1, 0.5, HW_BLUE, x, Y + 0.12 + (path.Y0 - 0.22) / 2, z); S.box(2.44, 0.06, 0.3, HW_YELLOW, x, Y + path.Y0 - 0.1, z);
+    }
+    // pennants on poles along the deck's plaza edge, and two Hot Wheels flags by the start
+    [2.5, 8, 20, 28.5, 32.5].forEach((z, k) => {
+      const x = 6.45;
+      S.box(0.08, 3.4, 0.08, 0xd9dde2, x, Y + 1.82, z);
+      S.parts.push({ geo: B(0.03, 0.75, 1.0), color: k % 2 ? HW_ORANGE : HW_BLUE, x, y: Y + 3.1, z: z + 0.52 });
+      S.parts.push({ geo: B(0.032, 0.18, 1.0), color: HW_YELLOW, x, y: Y + 2.64, z: z + 0.52 });
+    });
     // the finish gate, chequered, and the stop pads at the end
     const fz = path.pts.find((p) => p.z >= 31 && p.x > path.X0 + path.SHIFT - 0.01).z;
     for (const sd of [-1, 1]) S.box(0.14, 2.6, 0.14, 0xf4f4f4, path.X0 + path.SHIFT + sd * 1.5, Y + 1.3, fz);
     for (let k = 0; k < 12; k++) for (let r = 0; r < 2; r++) S.box(0.25, 0.25, 0.04, (k + r) % 2 ? 0x17181b : 0xf4f4f4, path.X0 + path.SHIFT - 1.375 + k * 0.25, Y + 2.35 + r * 0.25, fz);
     S.box(2.8, 0.5, 0.6, HW_YELLOW, path.X0 + path.SHIFT, Y + path.Y0 + 0.25, 34.1);
-    S.block(2.85, 17, 3.1, 17.4, path.TOP + 3);                                       // (the whole track: look, but no climbing on it)
+    S.block(2.75, 17, 3.65, 17.4, path.TOP + 3);                                       // (the whole track: look, but no climbing on it)
     // the launch button on a post by the start, and a scoreboard for the last race
     S.box(0.5, 1.0, 0.5, HW_RED, 5.8, Y + 0.5, 1.2); S.box(0.3, 0.1, 0.3, HW_YELLOW, 5.8, Y + 1.05, 1.2); S.block(5.8, 1.2, 0.25, 0.25, 1.1);
     const board = canvasMat(512, 256, () => {}, true);
-    const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), board.mat); const [bx, bz] = S.W(6.69, 17); bm.position.set(bx, gy + 3.2, bz); bm.rotation.y = ry + Math.PI / 2; group.add(bm);
-    S.box(0.12, 3.9, 0.12, 0x3a3d42, 6.6, 1.95, 15.3); S.box(0.12, 3.9, 0.12, 0x3a3d42, 6.6, 1.95, 18.7); S.box(0.1, 1.75, 3.35, 0x17181b, 6.58, 3.2, 17);
+    const bm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), board.mat); const [bx, bz] = S.W(6.69, 24.5); bm.position.set(bx, gy + 3.2, bz); bm.rotation.y = ry + Math.PI / 2; group.add(bm);
+    S.box(0.12, 3.9, 0.12, 0x3a3d42, 6.6, 1.95, 22.8); S.box(0.12, 3.9, 0.12, 0x3a3d42, 6.6, 1.95, 26.2); S.box(0.1, 1.75, 3.35, 0x17181b, 6.58, 3.2, 24.5);
     const drawBoard = (title, l1, l2) => {
       const g = board.canvas.getContext('2d'); g.fillStyle = '#0d2f8a'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#ff6a13'; g.fillRect(0, 0, 512, 56);
       g.fillStyle = '#ffffff'; g.font = 'italic 900 36px "Arial Black", sans-serif'; g.textAlign = 'center'; g.fillText(title, 256, 40);
