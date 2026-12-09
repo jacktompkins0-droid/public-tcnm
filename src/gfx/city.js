@@ -123,6 +123,34 @@ function facade(style, seed) {
       }
       e.fillStyle = rgb(band[0] * 0.5 + 60, band[1] * 0.5 + 50, band[2] * 0.5 + 40); e.fillRect(x + 8, y + 7, PX - 16, 4);
     }
+  } else if (style === 'flats') {
+    // (Dec 2026) apartment walls (gfx/apartment.js): smooth light render, and in every bay a tall window with a pale
+    // frame, curtains drawn back to the sides in a different colour per home, and a sill. Tinted per building.
+    c.fillStyle = rgb(232, 226, 214); c.fillRect(0, 0, cc.width, cc.height);
+    for (let k = 0; k < 700; k++) {                                                      // a little weathering in the render
+      c.fillStyle = `rgba(${rng() < 0.5 ? 0 : 255},${rng() < 0.5 ? 0 : 255},${rng() < 0.5 ? 0 : 255},0.02)`;
+      c.fillRect(rng() * cc.width, rng() * cc.height, 2 + rng() * 20, 1 + rng() * 4);
+    }
+    o.fillStyle = orm(0.88, 0.0); o.fillRect(0, 0, oc.width, oc.height);
+    const CURT = [[196, 84, 64], [74, 110, 150], [210, 180, 120], [120, 150, 104], [236, 232, 220], [150, 96, 140], [90, 90, 96]];
+    for (let j = 0; j < CELLS; j++) for (let i = 0; i < CELLS; i++) {
+      const x = i * PX, y = j * PX;
+      c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x, y + PX - 3, PX, 2);               // the floor slab's line
+      c.fillStyle = rgb(206, 200, 190); c.fillRect(x + 9, y + 9, PX - 18, PX - 17);      // the frame
+      c.fillStyle = rgb(52, 66, 78); c.fillRect(x + 12, y + 12, PX - 24, PX - 23);       // the glass
+      c.fillStyle = 'rgba(190,215,230,0.18)'; c.fillRect(x + 12, y + 12, 10, PX - 23);   // a streak of sky
+      const cu = CURT[Math.floor(rng() * CURT.length)];
+      c.fillStyle = rgb(cu[0], cu[1], cu[2]); c.fillRect(x + 12, y + 12, 6, PX - 23); c.fillRect(x + PX - 18, y + 12, 6, PX - 23);
+      c.fillStyle = rgb(200, 196, 186); c.fillRect(x + PX / 2 - 1, y + 12, 2, PX - 23);   // the middle mullion
+      c.fillStyle = rgb(180, 176, 166); c.fillRect(x + 7, y + PX - 9, PX - 14, 3);        // sill
+      o.fillStyle = orm(0.08, 0.7); o.fillRect(x + 12, y + 12, PX - 24, PX - 23);
+      if (rng() < 0.42) {                                                                 // homes are lit in the evening
+        const warm = rng(), v = 0.5 + rng() * 0.5;
+        const col = warm < 0.8 ? [255, 206, 140] : warm < 0.93 ? [255, 236, 210] : [180, 210, 255];
+        e.fillStyle = rgb(col[0] * v, col[1] * v, col[2] * v); e.fillRect(x + 18, y + 12, PX - 36, PX - 23);
+        e.fillStyle = rgb(cu[0] * v * 0.7, cu[1] * v * 0.7, cu[2] * v * 0.7); e.fillRect(x + 12, y + 12, 6, PX - 23); e.fillRect(x + PX - 18, y + 12, 6, PX - 23);
+      }
+    }
   } else {                                                // brick
     c.fillStyle = rgb(128, 70, 54); c.fillRect(0, 0, cc.width, cc.height);
     for (let y = 0; y < cc.height; y += 4) {
