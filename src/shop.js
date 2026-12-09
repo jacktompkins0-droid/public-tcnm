@@ -90,7 +90,7 @@ const LOOK = {
     { geo: B(0.09, 0.008, 0.016), color: 0x17181b, y: 0.045, z: 0.021, rx: -0.2, rz: 0.12 }]),
   plane: (c, a) => toyJet(c, a ?? 0x1f4d7a),
   f1: (c, a, o = {}) => () => {                                  // the real grand prix car model at 1:14
-    const car = buildF1Car({ base: c, accent: a ?? 0xffffff, style: o.style ?? 0, number: o.number ?? 1, helmet: o.helmet ?? 0xffd400, model: o.model, wheels: 'fixed' });   // model: a classic in the shape of its own time
+    const car = buildF1Car({ base: c, accent: a ?? 0xffffff, style: o.style ?? 0, number: o.number ?? 1, helmet: o.helmet ?? 0xffd400, model: o.model, era: o.era || null, wheels: 'fixed' });   // era: 'f2' | 'f3' for the junior cars (amazon.js)   // model: a classic in the shape of its own time
     const k = o.size ?? 1;                                       // 1 = the 1:14 model; a die-cast is smaller, on a wooden base
     const g = new THREE.Group(); car.scale.setScalar(0.072 * k); car.position.y = 0.03 * k + (k < 1 ? 0.012 : 0); g.add(car);
     g.add(mesh([{ geo: B(0.2 * k, k < 1 ? 0.03 : 0.02, 0.46 * k), color: k < 1 ? 0x6e4a2f : 0x1d2024, y: k < 1 ? 0.015 : 0.01 }]));

@@ -4466,3 +4466,36 @@ San Antonio that I can book online."
 - **Not done / known**: not played by hand with keys; the live race on the cinema screen was not seen (no race running in
   the test); the truck drives over the 6 m sidewalk where the x 2550 road meets the downtown street; the cinema screen is
   6.4 m wide because the hall is 4.6 m high; the meal is cleared if you walk away for 90 s while eating.
+
+## Amazon app, fulfillment centers and Amazon vans (9 Dec 2026, Michael's ask)
+
+- **Built**: a phone **Amazon** app (`src/amazon.js`, `TCNM.amazonFx`): search, Deliver-to line, category chips (Trains,
+  LEGO, Helmets, Tesla, Hats, Posters, F2, F3, GT3, Office, Hot Wheels mystery), Add to Cart, a real cart with
+  quantities (saved in `tcnm_amazon_cart_v1`), Proceed to checkout through Apple Pay (`applePay.chargeLines`, new), and
+  Your Orders with a progress bar per parcel. 81 listings plus 12 hidden Hot Wheels F1 mystery cars (one gold chase);
+  helmets and hats are the shop's wearable looks, F2/F3 die-casts use `buildF1Car` with `era`, office supplies are new
+  looks (notebook, sticky notes, paper ream, stapler, tape, pens, calculator, scissors, organizer, clips).
+  Rules are pure (`src/amazonrules.js`, `dev/test-amazon.mjs`, 41 tests): nine seller companies send trucks to the
+  fulfillment centers (a listing shows only once at least one has arrived), each truck is skipped while its works is
+  short of material (supply chain), an order is picked at the nearest FC that has it, packed, trucked to the delivery
+  station nearest the address, loaded on the next van wave and delivered. Amazon never uses GoFo/FedEx/USPS.
+- **Places** (`src/amazonsites.js`, `TCNM.amazonSitesFx`): **SAT1** fulfillment center south-east of New Braunfels (hall
+  150 x 66 m at 979,1300, level 7.5, Amazon trailers on the north docks, sellers' rigs in their own colours on the south,
+  truck road `supply-amazon_sat1` to New Braunfels station); **LAS1** near Las Vegas (140 x 54 m at -10252,1932, level 29,
+  road east to Sweetwater Road); delivery stations **DAU1 Austin** (1812,107) and **DSA1 San Antonio** (630,1478), each
+  with 48 van bays and chargers, staff cars, lamps. Vans (`gfx/amazonvan.js`, the roadcar van in Amazon white and blue)
+  are parked by the hour: most are out by day, home at night. Amazon trucks: `AMAZON_RIG` in `gfx/semitruck.js`.
+  FIELD_LEVELS amazon_sat1, amazon_las1, amazon_dau1; DSA1 sits on the San Antonio retail park's level.
+- **Delivery**: at the Four Seasons the parcel goes into the mail room (`fourSeasons.receive`, new) and, if you are within
+  500 m, an Amazon van pulls in on the night-van strip and the courier carries the box to the door. Other homes go to
+  `TCNM.homeDeliveryFx.send(home, items, { carrier: 'amazon', van, look })` from the mansions-delivery thread when it is
+  on main (this code checks it is there).
+- **Tested (headless)**: node tests 41/41; Playwright through the real app: shop, helmets tab, cart (4 items, 129 coins),
+  Apple Pay sheet, coins 5000 -> 4871, order A0001 split into a SAT1 parcel (2:15 AM) and an LAS1 parcel (5:15 AM), clock
+  run forward: both delivered, 4 items in the Four Seasons mail room, mystery cars revealed (McLaren MCL40, Ferrari
+  SF-26). Pictures of SAT1, LAS1, DAU1, DSA1 and the vans (`docs/img/amazon/`). `amazonSitesFx.checkClear()` empty,
+  `node dev/overlap-check.mjs`: 0 in every list, no page errors.
+- **Not done / known**: not played by hand; wearing a bought helmet/hat uses the shop's existing wear path and was not
+  re-tested; no delivery station for Durango, Aspen or Alaska homes (they are served from the nearest Texas station, and
+  take longer); the Four Seasons Amazon van has no blocker and appears at the strip end; the fulfillment centers are not
+  walk-in; the LAS1 road ends in a turnaround loop; the vans parked at the stations do not drive the streets.

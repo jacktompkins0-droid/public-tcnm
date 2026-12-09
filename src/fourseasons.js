@@ -845,6 +845,11 @@ export function buildFourSeasons(scene) {
     if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
+  // a parcel another company has already brought to the Mail Room (amazon.js: an Amazon van at the kerb): ready to collect
+  function receive(list, from = 'a courier') {
+    for (const x of list) if (SHOP_ITEMS[x.id]) orders.push({ id: x.id, name: x.name, emoji: x.emoji, left: 0, via: `Delivered by ${from}` });
+    saveOrders();
+  }
   function collect(ctx) {
     const got = arrived();
     if (!got.length) { const w = waiting(); say(w.length ? `📦 "Nothing yet for Apartment ${HOME.apt}. ${w.map((o) => o.emoji + ' ' + o.name).join(', ')} ${w.length > 1 ? 'are' : 'is'} on the way: about ${Math.max(1, Math.round(Math.max(...w.map((o) => o.left)) / 5.33))} minutes."` : `📦 "No parcels for Apartment ${HOME.apt} today. Order on your phone (📦 Orders) and it comes here."`, 6000); return; }
@@ -1026,7 +1031,7 @@ export function buildFourSeasons(scene) {
   return {
     group: root, update, amenities, env, foot, checkClear, levelY, HOME, FLOORS,
     near: (x, z) => (Math.abs(x - CX) < 60 && Math.abs(z - CZ) < 50 ? amenities : []),
-    orders: () => orders.map((o) => ({ ...o })), order, collect, catalog, addOnlineItems, paintPhone, openLift, closeLift, goFloor, drivers, hourNow, breakfastOpen,
+    orders: () => orders.map((o) => ({ ...o })), order, receive, collect, catalog, addOnlineItems, paintPhone, openLift, closeLift, goFloor, drivers, hourNow, breakfastOpen,
     crew, levels: { lobby: lob.g, 16: L16.g, 18: L18.g, 20: L20.g }, suiteDoors,
     places: [{ name: 'Four Seasons Hotel, Austin', x: CX, z: 668, kind: 'stop' }],
   };

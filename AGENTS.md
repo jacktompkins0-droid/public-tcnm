@@ -200,6 +200,10 @@ A new store must be on the chain. It takes four small steps:
    game minutes longer). Fresh food, sweets, cards and passes do not. Another hub is a new entry in `HUBS`.
 
 Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) go through the chain by themselves.
+**Amazon** is its own chain on top (`src/amazonrules.js`, pure, `dev/test-amazon.mjs`): sellers truck stock to the
+SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers, Amazon trucks take parcels to a delivery station (`STATIONS`)
+and Amazon vans do the last mile. A new Amazon listing is one line in `CATALOG` (with a `seller` from `SELLERS`); a new
+seller says which FCs it ships to; a new station is a `STATIONS` entry plus a site in `src/amazonsites.js`.
 To test: `TCNM.supplyFx.setDay(d, hour / 24)` sets the chain's clock (`setDay(d)` hands it back), `shortNow()` lists the
 materials that are short, `TCNM.nightVansFx.state()` and `TCNM.stockTagsFx.state()` say what is showing. The trucks'
 home between runs is the Houston Truck Depot (`TRUCK_DEPOT` in `src/cargodock.js`).
