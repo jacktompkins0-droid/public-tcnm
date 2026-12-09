@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CUT_HIDE } from './gfx/settings.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { OffsetTrack, buildTrackMeshes } from './track.js';
-import { heightAt, meshHeightAt, addTerrainHole, TUNNEL_INSET, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES, railsNear } from './world.js';
+import { heightAt, meshHeightAt, addTerrainHole, TUNNEL_INSET, addWalkable, addBlocker, addInterior, addRoomWalls, addTunnelWalk, pushOffRails, carvingTracks, lowerTrackAt, BORES, railsNear, onRoadStrip } from './world.js';
 import { TRESTLES, TUNNELS } from './route.js';
 import { buildBoxcar, buildGondola, buildTankCar } from './stock.js';
 import { addNightLamp, addBuildingLights } from './nightlife.js';
@@ -340,7 +340,15 @@ export function buildYardAndIndustries(scene, table, stations) {
       const h = house(rng);
       const side = 18 + rng() * 36;
       const along = (rng() - 0.5) * 160;
-      const placed = trackSide(st.table, st.s + along, side, h);
+      // (Dec 2026) and off the roads: a house that would stand on a road or its verge moves along the line
+      const fpR = Math.hypot(h.userData.footprint.halfW, h.userData.footprint.halfL);
+      const onRoad = (x, z) => onRoadStrip(x, z) || [0, 1, 2, 3, 4, 5, 6, 7].some((k) => onRoadStrip(x + Math.cos(k * Math.PI / 4) * fpR, z + Math.sin(k * Math.PI / 4) * fpR));
+      let placed = null;
+      for (let t = 0; t < 7; t++) {
+        placed = trackSide(st.table, st.s + along + (t ? (t % 2 ? 1 : -1) * Math.ceil(t / 2) * 24 : 0), side, h);
+        const c = pushOffRails(placed.x, placed.z, 9);
+        if (!onRoad(c.x, c.z)) break;
+      }
       const clear = pushOffRails(placed.x, placed.z, 9);
       if (clear.x !== placed.x || clear.z !== placed.z) {
         h.position.set(clear.x, heightAt(clear.x, clear.z), clear.z);

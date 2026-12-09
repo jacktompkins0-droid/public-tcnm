@@ -3809,6 +3809,42 @@ zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
 - **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
   "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
   the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.
+
+## The supply chain, stage 1: the works, the Warehouse Pass, the trucks (9 Dec 2026)
+
+Asked by the owner: everything bought must be made at a real walk-in works from materials the Galveston ships bring;
+Paddock Passes are made in Aspen and need no material; carriers GoFo, FedEx, USPS; a Warehouse Pass for 1,000 coins, for
+ever; a shop is out of a thing until the late material has really come in; Tesla and diesel trucks; candy near Las Vegas.
+
+- **Rules** (`src/supplychain.js`, pure, `node dev/test-supplychain.mjs`, 3,027 checks): 8 ships on a daily timetable,
+  11 materials, 7 works, which works makes each of the 1,651 shop items (`recipeOf`), seeded late ships (never day 1),
+  shortage windows (no timer: out from the missed night van until ship + truck + works + van have really happened),
+  shelf counts, online order plan, the board.
+- **Trucks** (`src/gfx/semitruck.js` `buildSemi`): Tesla Semi and long-nose diesel, box / reefer / container trailers.
+  `src/gfx/carriervan.js`: GoFo, FedEx, USPS vans and couriers. Lab: `dev/lab.html?m=semi`, `?m=vans`.
+- **Works** (`src/supplyworks.js`, `TCNM.supplyFx`): Houston Works (x 2942..3097, z 1196..1270, level 5 m): Lone Star
+  Threads, Gulf Die-Cast, Bayou Toy & Brick, Bluebonnet Print House, as two truck courts with Works Street (z 1260) meeting
+  the Port Freeway's shoulder at x 3097. Texas Pantry Kitchens at Bayport (3306, 1452). Sweetwater Candy Works south-east
+  of Las Vegas (-10084, 1973). Aspen Pass Office east of the ice rink (-1123, 1372). Each: visitors' door with a pass
+  reader, shipping door with the carrier's van, receiving door with a trailer, material bays, the line, a moving belt,
+  finished goods, workers, a live board. Without the pass (or the promo code) the door turns you back.
+- **Ground**: `FIELD_LEVELS` 'supplyworks' (new flag `nearRail`: world.js keeps a yard level to 44 m from an open line,
+  the bank falls to the roadbed in between), 'bayportworks', 'candyworks'.
+- **Hooks**: `shop.js` `setSupply({ stock, onBought })` (the cart refuses a thing that is out, with the reason);
+  `fourseasons.js` orders carry where they are made and who brings them, and wait (`until`) while the works is out of a
+  material; phone app 🚢 Supply; teleports; localStorage `tcnm_supply_v1`.
+- **Tested** (headless, `dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
+  buying the pass (Apple Pay sheet) they stay inside; `checkClear()` empty; on the day after a late plastic ship the toy
+  works is empty, 182 items are refused in the cart until 1:15 PM and none after; an order for one of them did not count
+  down until the ship's load reached the works. `node dev/overlap-check.mjs`: nothing of this file inside anything else
+  (the only solids finding is cota-sponsor-zones.js, not from this work), 0 rails, 0 roads. `node dev/bugbot.mjs --quick`
+  passes. Pictures in `docs/img/supply-chain/`.
+- **Not done / known**: stage 2 (the Galveston cargo dock, ships you can see, trucks and the freight train driving) and
+  stage 3 (night vans seen at the shops, empty shelves drawn) are not built: until then the ships and hauls exist only in
+  the rules and on the boards. Trucks and vans stand still. Not walked by hand with the keyboard. Shops that sell without
+  the shared cart (their own Apple Pay buttons) do not ask the stock rule yet. In narrow courts the trailers stand
+  dropped on their legs; whole rigs are in the yard and at the Bayport and Las Vegas works. The Port Freeway itself is
+  the roads thread's PR #111.
 ### Ferrari Cool-Down Room and Prancing Horse statue at the Turn 15 Fan Village (9 Dec 2026)
 
 Asked 9 Dec (Michael): at the Turn 15 fan zone a Ferrari horse statue and a special Ferrari cool-down room: Schumacher's
@@ -3918,6 +3954,129 @@ hears "box box" on the radio and change the tyres; more strategy, such as some t
   Overlap check: only the known cota-sponsor-zones pair. Pit crew pictured headless (chairs, run, work, back).
 - **Not done / known**: not played by hand; Race TV cuts rather than flies when the fight jumps far away.
 
+
+### Turn 15 Fan Fest: Hot Wheels × F1, food trucks, Pirelli tyres, trophy, stage (9 Dec 2026)
+
+Asked 9 Dec (Michael): a fan zone by the Duracell hat area with the things the real COTA fan zone has, a Hot Wheels and
+F1 pop-up as one of them, inspired by the real fan zone; then a Pirelli tyre display there too. Real fan zone checked
+from formula1.com's 2025 US GP "what's on" guide and Event Marketer's 2025 activation list: brand pop-ups to play in,
+team merch, a fan stage with driver Q&As and DJs, Texas BBQ and taco trucks, photo spots with full-size cars and the
+trophy, hydration and cooling stations. Sims, the pit stop challenge, LEGO, team stores, posters and cards were already
+in the game, so they were not built again.
+
+- **Where**: `src/cota-turn15-fest.js`, called from `cota-turn15.js` (same frame: x out from the track, shop fronts at
+  x 0, plaza x -40..0, z along the row). It carries the village on past Duracell x Williams: z 104..214. `cotalayout.js`
+  TURN15 now levels the ground to j 222 (was 112). The monorail thread (PR #101) keeps its beam at k 175+ there; nothing
+  of this is under it.
+- **Hot Wheels × F1 pop-up** (z 106..126): a walk-in store (store id `t15_hotwheels_f1`): all 11 teams' cars at 1:64
+  (5 coins), a premium 5-pack, the Mega Loop track set, a pit stop playset and a carry case; tables with little orange
+  tracks and carded cars in the windows. Out front, the **Mega Loop**: a giant orange two-lane track (5.2 m launcher
+  tower, ramp, 2.6 m loop that steps sideways, run-out, chequered finish, stop pads) with two 1:5 F1 cars. Press E at the
+  red button: your car (a different team each time) races another team's round the loop; a scoreboard and a toast give
+  the winner. Speeds come from a seeded random per race (`mulberry32`), the cars follow the track's own frame through
+  the loop. Beside the store: a life-size McLaren "in its box" (a giant card with a clear bubble) for a photo (E).
+- **Food truck park** (z 138..178): four box trucks (`buildRoadCar` type `truck`, painted): Lone Star BBQ, Tacos y Más,
+  Kolache Korner, Sno-Cone Shack. Serving hatch, drawn kitchen, menu easel; buy each thing at the window (E) and pay at
+  the end of the shelf, through the shared cart. Picnic tables under shade sails, people in line.
+- **Trophy photo spot** (track side, z 152..164): a 2.4 m gold trophy before a "United States Grand Prix" backdrop (E).
+- **Cool Zone** (track side, z 167..177): free water refills (E), misting fans, benches in the shade.
+- **Pirelli tyre display** (track side, z 185..199): the five compounds (soft red, medium yellow, hard white, inter
+  green, wet blue) on stands, real size (0.72 m, lathe-turned tread and shoulders, drawn sidewalls with the colour band
+  and name), a 3 m giant soft to stand next to, tyre stacks in blankets; E gives tyre facts.
+- **F2 and F4 sit-in** (Michael asked for it the same evening: "an area where you can get in a F2 and F4 car and get a
+  drivers pov. The car does not move around with you in it."), row line z 177.8..184.6, between the last food truck and
+  the stage: an F2 car and an F4 car parked noses to the plaza on a kerbed pad, a board behind them. E by a cockpit
+  climbs in (`boardRide` with an `eye` at the car's own head position, as the Grand Prix Collection garages do): you
+  look out from the driver's seat; the car stays put; E climbs out. New shared car shape: `ERAS.f4` in `gfx/f1car.js`
+  (Tatuus T-421 sizes: 4.54 m, 1.75 m wide, 2.75 m wheelbase, 13-inch wheels), `buildF1Car({ era: 'f4', ... })`.
+- **C O _ A letters** (Michael, same evening: human-size letters with the T left out; stand in the gap, press E, do
+  the T move and it takes an automatic photo): track side, z 142..150, 2 m red extruded letters on white plinths with a
+  T painted on the ground in the gap. E puts you in the gap facing the plaza with both arms straight out (a `boardRide`
+  with the new `pose: 'tpose'` in `main.js`; `quiet` rides skip the ride toasts), and 1.6 s later a camera of its own
+  9 m out takes the picture through Photo Mode's postcard (`photoMode.shootFrom(camera, caption)`, `hud.js` `snap` now
+  takes a capture and a caption): it shows with 💾 Save. You step back out a second later.
+- **Fan Fest Stage** (z 186..208): truss towers, roof, speakers, a 13 m screen, barrier, sound desk, a crowd. What is on
+  follows the game clock (`cotaweekend.js`): DJ sets, a pit crew Q&A, driver Q&As at 12:30 and 5:30 PM only while the
+  drivers are at the circuit (two drivers on stools in team colours), a kids' Hot Wheels race-off, a band 7 to 10 PM.
+  E at the barrier says what is on now and next. `turn15.update(dt, weekend)` is called from `cota.js` within 600 m.
+- **Hooks**: `TCNM.cotaFx.turn15.fest` (`loop.start(c)`, `loop.update(dt)`, `loop.racing`, `slotAt(wk, day, hour)`,
+  `spot`, `hotwheels`). G teleport: "🏎️ COTA Hot Wheels × F1 Fan Fest".
+- **Also fixed** (asked by the coordinator): the overlap check on main listed six solids inside each other in
+  `cota-sponsor-zones.js`: the Amex and VCARB turnstile lines had one long blocker across all three lanes as well as one
+  per lane. The long one is now four short pieces between and beyond the lanes (same wall, nothing removed).
+- **Tested**: headless game loads (`dev/peek.mjs`), no page errors; pictures from above, of each part, inside the store,
+  the Pirelli display, the sit-in from outside and from both drivers' seats, the C O _ A photo with the player in the T
+  pose, and the stage during a driver Q&A (`docs/img/turn15-fest/`); the ground reads 18.6 m all over the new plaza. E
+  was run from scripts: both sit-ins (mode `fairride`, then back to `walk`), the letters (photo taken, back to `walk`),
+  a Mega Loop race to its finish (both cars stopped, winner given). `node dev/overlap-check.mjs`: 0 overlaps.
+  `node dev/bugbot.mjs --quick`: every node test passes.
+- **Not done / known**: not played by hand with keys. A Mega Loop race was not caught on camera mid-run (it was run and
+  finished in the script). The food truck cook is drawn on the window, not a person. The giant card's badge is our own
+  drawing, not the real Hot Wheels logo. The photo from the letters uses a plain render (no ambient occlusion pass).
+
+### Turn 15 Fan Fest follow-up: Mega Loop looks + the real Hot Wheels F1 range (9 Dec 2026)
+- Michael asked for the Hot Wheels ramp to look better and for mainline singles (1), an 11-pack of the 2026 mainline grid (15), Premium singles (10), Premium team 2-packs with both drivers (25) and a 22-car Premium pack (300), like the real Hot Wheels F1 range.
+- Mega Loop (src/cota-turn15-fest.js): the track ribbon has a textured running surface (lanes, middle ridge, joins with blue connector tabs every 1.2 m) and darker outer walls; blue trestles with yellow clamps under the ramp; a two-tower frame over the loop with a clamp to its top and a MEGA LOOP flame banner (on the beam and on the plaza side); a low blue display deck edged in yellow; pennants; a LAUNCH badge on the launcher. Scoreboard moved to local z 24.5 to clear the tower.
+- Store: back shelf = 11 team 2-packs, the two grid packs, 3 sets. A double-sided peg wall in the middle: mainline blister cards (door side) and a lit Premium case, one column per driver (22), each with a press-E spot. Item names of the team cars are unchanged (same ids), now 1 coin.
+- shop.js: an item may carry `gives: [items]`; paying puts each of them in the backpack too (packs give their cars).
+
+
+### Bigger roads for 18-wheelers: 4-lane highways, Port and Gulf freeways, semis in traffic (9 Dec 2026)
+
+Asked 9 Dec (Michael): better roads throughout the game, bigger for 18-wheelers, some with 4 lanes. He picked "Freight
+highway first" on a decision card (the freight routes of the supply chain first; downtown streets left as they are, they
+are already 8 m wide).
+
+- **Road sizes** (`src/route.js`): `LANE_W = 3.65` (12 ft, the US standard; a semi-trailer is 2.6 m wide). A two-lane
+  country road (`COUNTRY_HALF`) is one lane each way plus a paved shoulder each side, 11 m in all (it was 7 m). A divided
+  highway is two carriageways (`DIVIDED`: two lanes one way each, with shoulders), 2 m apart over a concrete barrier,
+  21.8 m in all. `RIGHT_LANE` / `FAST_LANE` are the lanes' distances from a highway's centre line; `sidePath(P, d)` is now
+  exported (d may be a function of the point index) and `DIVIDED_WIDTH` is a bridge deck that carries both carriageways.
+  A ROADS entry with `divided: true` is drawn as carriageways and `median: centreLine` gets the barrier.
+- **4-lane now**: the Airport Boulevard and the COTA road (they were one lane each way). Where they start in downtown
+  Austin the two carriageways close up to the street's width; inside the city rectangle every road narrows to the street's
+  width and its lines stop (the city paints its own). Their bridges are as wide as the road (`DIVIDED_WIDTH`).
+- **New: the Port Freeway** (`FREIGHT_ROAD`, 4-lane): from the Airport Boulevard at x 3108 south along the east side of the
+  Houston works (its west edge is x 3097, where the supply chain's works street ends) to the north gate of the Galveston
+  cargo dock at (3234, 1588). It crosses no railway. Freight runs dock -> Port Freeway -> Airport Boulevard -> Austin ->
+  COTA road. Trucks of the supply chain follow `sidePath(FREIGHT_ROAD, RIGHT_LANE)`.
+- **New: the Gulf Freeway** (`GULF_FREEWAY`, 4-lane): from the Airport Boulevard (west of its yard bridge) south over the
+  Houston lines at a gated crossing to downtown Houston, ending at the top of the west avenue (x 2552, north street). It
+  does not run past LEGOLAND: LEGOLAND's gate (x 2520) opens onto the avenue's west side and there is no room there.
+- **New: the Galveston Causeway** (`GALVESTON_CAUSEWAY`, 4-lane): from the bottom of the west avenue (south street) straight
+  across Galveston Bay on a 280 m bridge 7 m above the water, onto the west end of Galveston Island (it stops short of the
+  island's loop line). Between the two, traffic uses the Houston streets.
+- **Bridges** (`src/roads.js`): an `over` may have `rampB` (a different approach length ahead), and `deck` (a lowest deck
+  height). The lift is now measured along the bridge's own direction; rails far up in the air (a line at 300 m+) no longer
+  count when the deck height is worked out. Piers stand under the deck's quarter points.
+- **The road itself**: asphalt follows the DRAWN ground (`meshHeightAt`) so no grass pokes through the wider ribbon; where
+  the road stands above the ground a gravel verge slopes down to it. US lines: country roads a dashed yellow centre line and
+  white edge lines; highway carriageways a dashed white line between the lanes, solid yellow on the barrier side and solid
+  white on the outside. The Jersey barrier stops at level crossings, bridges (the deck has its own), the ends and in town.
+- **Level crossings on a carriageway** (`src/crossings.js`, `oneWay`): one gate assembly on the right shoulder with a 9.1 m
+  arm across both lanes, and a stop line across both lanes on the approach side only.
+- **Trees and rocks** keep off every country road and highway and its verges: `planRoadClear()` (roads.js) registers the
+  strips before the scenery is scattered, `onRoadStrip()` in world.js is asked by `siteClear`.
+- **Traffic**: vehicles keep a lane; on a divided highway cars pull into the left lane to pass and back to the right (trucks
+  stay right); spacing is bumper to bumper, so long vehicles are given their length. More trucks out of town. **18-wheelers**:
+  Tesla Semis and long-nose diesels with dry vans, reefers and containers, from the supply chain thread's shared builder
+  `src/gfx/semitruck.js` (`buildSemi`), loaded with a guarded `import()` so the roads work without it: about one semi per
+  650 m of highway, one on each long country road. `TCNM.roadsFx` is the test hook (`.roads[i].vehicles`, `v.rig` on a semi).
+- **Moved, not deleted**: the little houses scattered beside stations (`structures.js`) that the wider Bandera and Cactus
+  roads ran into move along the line to the first clear spot. The Houston freight yard's office stood under the Airport Boulevard's (now wider) bridge deck; the
+  yard office now takes the first spot along the yard clear of every road bridge (`yards.js`).
+- **Taxis and the F1 car delivery** drive the right-hand lane of the widened roads (`RIGHT_LANE`). The car game's asphalt
+  edge (`cars.js`) is the new country road width.
+- **Overlap check**: `dev/overlap/check.js` now checks the whole width of each road (not only its centre line) against
+  buildings, and skips bridges by their own direction.
+- **Tested**: `node dev/overlap-check.mjs`: 0 roads through buildings, 0 buildings on track, 0 airports too close, 0 page
+  errors; the one solid overlap left is in `cota-sponsor-zones.js` (not touched here, already on main). `node dev/bugbot.mjs
+  --quick`: 0 bugs, all node tests pass. Headless pictures in `docs/img/roads/`. Not played by hand.
+- **Not done yet**: semis only show once `src/gfx/semitruck.js` (supply chain PR) is on main; until then the highways carry
+  the old cars and box trucks. The Gulf Freeway and the Causeway meet through the Houston streets (no through-highway in
+  town). The Port Freeway ends in a turn-round just north of the dock gate (3235, 1600). Semis have no headlight glow yet.
+  Other country roads are wider but still 2 lanes.
+
 ## COTA Safety Car, marshals, crane truck, debris and red flag (9 Dec 2026, Michael's ask)
 
 - **Built**: a real Safety Car for the Grand Prix (`cotarace.js` `deploySC` / `stepSC`): it waits in its own bay at the end
@@ -3939,9 +4098,9 @@ hears "box box" on the radio and change the tyres; more strategy, such as some t
 - **Tested**: `node dev/test-cotasafety.mjs` (new): crane crash -> SC 2-4 laps, debris, drove out, green; flip -> red,
   restart on the same lap, wreck cleared first; 3-car pile-up -> red. test-cotarace, test-cotaweekend, test-cotasupport
   pass. `node dev/race-stats.mjs 16`: 13 Safety Cars and 2 red flags in 16 races. Overlap check: only the known
-  cota-sponsor-zones pair. Pictures headless (`docs/img/cota-safety/`): SC in its bay, SC on track with the light bar,
-  gate and compound, crane truck carrying a car on the walkway, flipped car with debris, red-flag grid, crashed car by the
-  walkway, Race TV on the Safety Car.
+  cota-sponsor-zones pair. Looked at headless: SC in its bay, SC on track with the light bar, gate and compound,
+  crane truck carrying a car on the walkway, flipped car with debris, red-flag grid, crashed car by the walkway, Race TV on
+  the Safety Car (three kept in `docs/img/cota-safety/`).
 - **Not done / known**: not played by hand; the SC ride was only tried from code (board, exit rules), not by walking to the
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.

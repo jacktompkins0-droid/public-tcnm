@@ -839,7 +839,9 @@ export function buildFourSeasons(scene) {
     const item = SHOP_ITEMS[id]; if (!item) return false;
     const wkPass = id === PADDOCK_PASS || id === RIDE_PASS, have = wkPass ? weekendPassValid(env.owns, id) : !!(env.owns && env.owns(id));
     if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${wkPass && have ? `your ${PASS_NAMES[id]} for Race Weekend ${passWeekend(id) ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
-    const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S }); saveOrders(); say(`📦 Ordered: ${item.emoji} ${item.name}. It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, 7000); };
+    // where it is made and who brings it (supplyworks.js). A works that is out of a material makes it when the ship's load comes in.
+    const plan = env.supply ? env.supply.orderPlan(item) : null;
+    const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S, ...(plan ? { via: plan.via, until: plan.until || undefined, why: plan.why || undefined } : {}) }); saveOrders(); say(plan && plan.until ? `📦 Ordered: ${item.emoji} ${item.name}. ${plan.words}` : `📦 Ordered: ${item.emoji} ${item.name}. ${plan ? plan.words + ' ' : ''}It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, plan && plan.until ? 10000 : 7000); };
     if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
@@ -860,7 +862,7 @@ export function buildFourSeasons(scene) {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const owns = (id) => !!(env.owns && env.owns(id));
     const list = catalog(), wkNow = weekendNow();
-    const mine = orders.map((o) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;font:600 14px sans-serif">${o.emoji} ${esc(o.name)}<br><span style="color:${o.left > 0 ? '#ffd60a' : '#30d158'};font-weight:500;font-size:13px">${o.left > 0 ? `On the way · about ${Math.max(1, Math.round(o.left / 5.33))} min` : 'Arrived · collect it at the Mail Room'}</span></div>`).join('');
+    const mine = orders.map((o) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;font:600 14px sans-serif">${o.emoji} ${esc(o.name)}<br><span style="color:${o.left > 0 ? '#ffd60a' : '#30d158'};font-weight:500;font-size:13px">${o.left > 0 ? (o.until && env.supply && env.supply.now() < o.until ? `Waiting · ${esc(o.why || 'the works is out of material')}` : `On the way · about ${Math.max(1, Math.round(o.left / 5.33))} min`) : 'Arrived · collect it at the Mail Room'}</span>${o.via ? `<br><span style="color:#8e8e93;font-weight:500;font-size:12px">${esc(o.via)}</span>` : ''}</div>`).join('');
     el.innerHTML = `<div style="padding:14px 14px 6px"><div style="font:600 20px Georgia,serif;color:#e6c66a">FOUR SEASONS · AUSTIN</div><div style="color:#8e8e93;font-size:13px;margin-top:4px">Order here; it is delivered to the Mail Room in the hotel lobby (about 20 minutes). You live in Apartment ${HOME.apt}, Level ${HOME.level}.</div></div>
       ${mine ? `<h4 style="margin:10px 14px 4px;color:#c7c7cc">Your deliveries</h4>${mine}` : ''}
       <h4 style="margin:12px 14px 4px;color:#c7c7cc">Order</h4>
@@ -981,7 +983,8 @@ export function buildFourSeasons(scene) {
   function update(dt, px, py, pz) {
     // parcels on their way (wherever you are)
     let changed = false;
-    for (const o of orders) if (o.left > 0) { o.left -= dt; changed = true; if (o.left <= 0) say(`📦 Your ${o.emoji} ${o.name} has arrived at the Four Seasons Mail Room. Pick it up at the counter in the lobby.`, 7000); }
+    for (const o of orders) if (o.left > 0) { if (o.until && env.supply && env.supply.now() < o.until) continue;      // still waiting for the material
+      o.left -= dt; changed = true; if (o.left <= 0) say(`📦 Your ${o.emoji} ${o.name} has arrived at the Four Seasons Mail Room. Pick it up at the counter in the lobby.`, 7000); }
     if (changed && (saveT -= dt) < 0) { saveT = 3; saveOrders(); }
     if ((passT -= dt) < 0) {                                   // a new race weekend: last weekend's pass has run out
       passT = 2; labelPass(); labelPass(RIDE_PASS);

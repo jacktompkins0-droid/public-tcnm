@@ -617,6 +617,7 @@ export function buildCota(scene) {
       safety.update(dt, near, cam);
       if (more && more.update) more.update(dt);
       if (sponsor) sponsor.update(dt);
+      if (turn15.update && (!cam || Math.hypot(cam.x - turn15.center.x, cam.z - turn15.center.z) < 600)) turn15.update(dt, weekend);
       if (!near) return;
       // the people in the paddock; after a race the top three stand on the podium
       const pod = race.state === 'done' && race.podium ? race.podium : null;

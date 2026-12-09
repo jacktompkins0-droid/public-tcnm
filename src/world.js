@@ -804,6 +804,11 @@ function heightLand(x, z) {
   if (tunBeside && (nD > 18.5 || tun > 0.9)) {
     for (const f of FIELD_LEVELS) { if (!f.tunnelUnder) continue; const wf = fieldLevelBlend(x, z, f); if (wf > 0 && out < f.y) out = lerp(out, f.y, wf); }
   }
+  // a levelled yard beside an open line (route.js FIELD_LEVELS, nearRail): the line's own wide verge would tilt the
+  // yard's edge, so beyond 30 m from the rails the yard keeps its level and a bank falls to the roadbed in between
+  if (nD > 30 && tun < 0.5) {
+    for (const f of FIELD_LEVELS) { if (!f.nearRail) continue; const wf = fieldLevelBlend(x, z, f) * smoothstep(30, 44, nD); if (wf > 0) out = lerp(out, f.y, wf); }
+  }
   // canyon yard: no mound, tunnel roof, or neighboring grade may rise over the rails
   if (x > -1720 && x < -980 && z > 740 && z < 980) out = Math.min(out, 17);
   // Open water stays open: a track that crosses Lady Bird Lake gets a bridge,
@@ -1760,7 +1765,20 @@ function slopeAt(x, z) {
 }
 
 // keep scenery off the rails, roads-to-be, city, bay, building pads and river
+// (Dec 2026) Roads keep their own strip clear: roads.js lists points along every country road and highway here, each
+// with how far either side the asphalt, shoulder and verge reach, and no tree, bush or rock is scattered on them.
+const ROAD_CLEAR = new Map(), ROAD_CELL = 40;
+export function addRoadClear(x, z, r) {
+  const i0 = Math.floor((x - r) / ROAD_CELL), i1 = Math.floor((x + r) / ROAD_CELL), j0 = Math.floor((z - r) / ROAD_CELL), j1 = Math.floor((z + r) / ROAD_CELL);
+  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = i + ',' + j; let a = ROAD_CLEAR.get(k); if (!a) ROAD_CLEAR.set(k, (a = [])); a.push(x, z, r); }
+}
+export function onRoadStrip(x, z) {
+  const a = ROAD_CLEAR.get(Math.floor(x / ROAD_CELL) + ',' + Math.floor(z / ROAD_CELL));
+  if (a) for (let i = 0; i < a.length; i += 3) { const dx = x - a[i], dz = z - a[i + 1]; if (dx * dx + dz * dz < a[i + 2] * a[i + 2]) return true; }
+  return false;
+}
 function siteClear(x, z) {
+  if (onRoadStrip(x, z)) return false;
   const n = tracks.length ? nearestTrack(x, z, 30) : null;
   if (n && n.d < 22) return false;
   if (rectBlend(x, z, SITES.austin, 30) > 0.02) return false;

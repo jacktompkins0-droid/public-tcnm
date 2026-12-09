@@ -623,6 +623,7 @@ export function createShopping(api) {
       showPosterSizes(item, def);
       return;
     }
+    if (api.stock) { const no = api.stock(item, cart); if (no) { api.toast(no, 6500); return; } }      // out of stock: the material's ship is late (supplyworks.js)
     store = def; cart.push(item); showHud();
     const off = !api.promoOn() && isFerrariThing(item) && price(item) < item.price ? ' · 10% off with your Ferrari UniCredit Card' : '';
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}${off}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
@@ -660,6 +661,7 @@ export function createShopping(api) {
     });
     panel.querySelector('[data-cancel]').onclick = closePanel;
   }
+  function setSupply(h) { api.stock = h.stock; api.onBought = h.onBought; }
   function clear(why) { if (cart.length && why) api.toast(why, 4000); cart = []; store = null; showHud(); closePanel(); }
   function closePanel() { if (panel) { panel.remove(); panel = null; } }
   function pay(method) {
@@ -671,10 +673,11 @@ export function createShopping(api) {
     if (store && store.sponsor) { try { const k = 'tcnm_sponsor_spent_' + store.sponsor; localStorage.setItem(k, String(+(localStorage.getItem(k) || 0) + t)); } catch (e) { /* this visit only */ } }   // (the gold lanes: cota-sponsor-zones.js)
     if (method && method.includes("American Express")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
     let trains = 0;
-    for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); }
+    for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); for (const g of x.gives || []) api.give(g.id || g); }   // (gives: a pack's cars, each one in the backpack too)
     const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }
     const won = REWARDS.filter((r) => before < r.at && points >= r.at);
     api.toast(`✅ Paid${t ? ' ' + t + '🪙' : ''} with ${method}. ${cart.length} thing${cart.length > 1 ? 's are' : ' is'} in your backpack (press 1).${trains ? ` 🚂 ${trains} new train${trains > 1 ? 's' : ''}: spawn from any yellow circle.` : ''}`, 7000);
+    if (api.onBought) api.onBought(cart);
     if (api.onPaid) api.onPaid(t, cart.length);
     won.forEach((r, k) => setTimeout(() => {
       api.give(r.item.id); if (r.coins) api.addCoins(r.coins);
@@ -715,7 +718,7 @@ export function createShopping(api) {
     document.body.appendChild(panel);
   }
   return {
-    add, clear, openCheckout, pay, price, tag,
+    add, clear, setSupply, openCheckout, pay, price, tag,
     get cart() { return cart; }, get store() { return store; }, get points() { return points; }, rewardLine, get open() { return !!panel; },
     // walked away from the store with things not paid for: they go back on the shelf
     leftStore() { clear('🛒 You left without paying, so the things went back on the shelf.'); },

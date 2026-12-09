@@ -789,6 +789,12 @@ export const FIELD_LEVELS = [
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
   { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
+  // HOUSTON WORKS (supplyworks.js): four works round two truck courts, x 2942..3097, z 1194..1270; the land ran from 2 m up to 8 m
+  // (nearRail: the loop railway bends round its west end; the yard stays level to 44 m from the rails, world.js)
+  { id: 'supplyworks', x: 3027, z: 1232, yaw: 0, y: 5.0, x0: -87, x1: 70, z0: -38, z1: 38, fade: 16, nearRail: true },
+  // Texas Pantry Kitchens at Bayport and the Sweetwater Candy Works by Las Vegas (supplyworks.js): each a hall and its truck yard
+  { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
+  { id: 'candyworks', x: -10084, z: 1985, yaw: 0, y: 25.2, x0: -28, x1: 28, z0: -27, z1: 27, fade: 12 },
   { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
@@ -1332,33 +1338,81 @@ export const ROADS = [
 
 // The Airport Boulevard: from the south-east corner of downtown Austin, round the end of the town airfield, east
 // over the Houston freight yard on a bridge, then south and along the front of the Austin–Bergstrom terminal (its curb road).
-// AIRPORT_ROAD is the centre line; the road itself is two carriageways, 4 m either side of it.
+// AIRPORT_ROAD is the centre line; the road itself is two carriageways either side of it (DIVIDED, below).
 export const AIRPORT_ROAD = [[2120, 720], [2150, 770], [2200, 810], [2320, 900], [3060, 900], [3060, 1086.5], [3300, 1086.5], [3400, 1086.5], [3500, 1086.5], [3600, 1086.5], [3706, 1086.5]];
-function sidePath(P, d) {                // P moved d metres to the right of the way it runs
+// (Dec 2026) Road sizes, in metres, made for 18-wheelers. A lane is 3.65 m (12 ft, the US standard; a semi-trailer is
+// 2.6 m wide). A two-lane country road is one lane each way with a paved shoulder each side (11 m in all). A divided
+// highway (the Airport Boulevard, the COTA road, the Port and Gulf freeways) is two carriageways of two lanes each, with
+// shoulders, 2 m apart over a concrete barrier: 21.8 m in all.
+export const LANE_W = 3.65;
+export const COUNTRY_HALF = LANE_W + 1.8;                         // half the width of a two-lane country road
+export const DIVIDED = { half: LANE_W + 1.3, off: LANE_W + 1.3 + 1.0, lane: LANE_W / 2 };   // one carriageway: half its width, its centre's distance from the highway's centre line, a lane's offset in it
+export const RIGHT_LANE = DIVIDED.off + DIVIDED.lane;              // the slow (right-hand) lane, from a highway's centre line (7.775 m)
+export const FAST_LANE = DIVIDED.off - DIVIDED.lane;               // the fast (left-hand) lane (4.125 m)
+export const DIVIDED_WIDTH = 2 * (DIVIDED.off + DIVIDED.half) + 0.6;   // a bridge deck that carries both carriageways, parapets included
+// P moved d metres to the right of the way it runs. d may be a function of the point's index (a highway narrows into town).
+export function sidePath(P, d) {
   return P.map((p, i) => {
     const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
     const ux = b[0] - a[0], uz = b[1] - a[1], l = Math.hypot(ux, uz) || 1;
     const corner = i > 0 && i < P.length - 1 ? 1 / Math.max(0.5, Math.cos(Math.abs(Math.atan2(b[1] - p[1], b[0] - p[0]) - Math.atan2(p[1] - a[1], p[0] - a[0])) / 2)) : 1;
-    return [p[0] - uz / l * d * corner, p[1] + ux / l * d * corner];
+    const di = typeof d === 'function' ? d(i) : d;
+    return [p[0] - uz / l * di * corner, p[1] + ux / l * di * corner];
   });
 }
+// the two carriageways of a divided highway as one closed loop (out on the right, back on the other side). Where the
+// highway starts in a city street (fromCity), its first point keeps the carriageways close, as wide as the street.
+function dividedLoop(P, fromCity = false) {
+  const off = (i) => (fromCity && i === 0 ? 2.2 : DIVIDED.off);
+  return [...sidePath(P, off), ...sidePath(P, (i) => -off(i)).reverse()];
+}
 ROADS.push({
-  id: 'airport-road', closed: true, speed: 17,
-  points: [...sidePath(AIRPORT_ROAD, 4), ...sidePath(AIRPORT_ROAD, -4).reverse()],
+  id: 'airport-road', closed: true, speed: 17, divided: true, median: AIRPORT_ROAD,
+  points: dividedLoop(AIRPORT_ROAD, true),
   // a bridge: the road climbs over the freight yard's seven tracks here instead of crossing them on the level
-  over: [{ x: 2640, z: 900, half: 46, ramp: 100, width: 17.6 }],
+  over: [{ x: 2640, z: 900, half: 46, ramp: 100, width: DIVIDED_WIDTH }],
 });
 
 // The COTA road: from the north-east corner of downtown Austin, over the creek and the Gulf Coast line on a bridge,
 // past the end of Sandy Pier's runway, north across both tracks of the Utah main (gated crossings) to the drop-off
-// beside COTA's fan-zone gate (cotadropoff.js; the last point is cotalayout at(553, -166), its east edge). Like the Airport Boulevard, COTA_ROAD is the centre line of two carriageways 4 m either side.
+// beside COTA's fan-zone gate (cotadropoff.js; the last point is cotalayout at(553, -166), its east edge). Like the Airport Boulevard, COTA_ROAD is the centre line of a divided highway.
 export const COTA_ROAD = [[2120, 340], [2124, 300], [2150, 200], [2165, 60], [2185, -200], [2245, -380], [2300, -490], [2308, -580],
   [2340, -800], [2370, -1200], [2390, -1600], [2410, -1950], [2448, -2210], [2479, -2262], [2505, -2324], [2488, -2342]];   // ends at the drop-off's east edge, cotalayout at(553, -166)
 ROADS.push({
-  id: 'cota-road', closed: true, speed: 17,
-  points: [...sidePath(COTA_ROAD, 4), ...sidePath(COTA_ROAD, -4).reverse()],
+  id: 'cota-road', closed: true, speed: 17, divided: true, median: COTA_ROAD,
+  points: dividedLoop(COTA_ROAD, true),
   // the bridge over the creek and the Gulf Coast line north of downtown (it runs north, so it is given its direction)
-  over: [{ x: 2176, z: -75, dir: [0.0767, -0.9971], half: 52, ramp: 85, width: 17.6 }],
+  over: [{ x: 2176, z: -75, dir: [0.0767, -0.9971], half: 52, ramp: 85, width: DIVIDED_WIDTH }],
+});
+
+// (Dec 2026) The Port Freeway, built for the 18-wheelers of the supply chain: it leaves the Airport Boulevard east of
+// the Monster Arena, runs south past the east end of the Houston works (their street meets its shoulder, x 3097), crosses
+// the Gulf line at a gated crossing (the ship channel's corner leaves no room for a bridge's ramps), and ends at the
+// north gate of the Galveston cargo dock. FREIGHT_ROAD is its centre line; trucks keep to sidePath(FREIGHT_ROAD,
+// RIGHT_LANE) going south and to the other side coming back.
+// Freight runs Galveston dock -> Port Freeway -> Airport Boulevard -> Austin (and on up the COTA road).
+export const FREIGHT_ROAD = [[3108, 1098], [3108, 1250], [3108, 1395], [3122, 1418], [3180, 1477], [3232, 1530], [3234, 1588]];
+ROADS.push({
+  id: 'port-freeway', closed: true, speed: 18, divided: true, median: FREIGHT_ROAD,
+  points: dividedLoop(FREIGHT_ROAD),
+});
+
+// (Dec 2026) The Gulf Freeway: from the Airport Boulevard (west of its bridge over the freight yard) south to downtown
+// Houston, over the Houston lines at a gated crossing, ending where the west avenue starts (x 2552, the north street at
+// z 1350). It stops there: LEGOLAND's gate opens onto the avenue's west side, so no highway runs past it.
+export const GULF_FREEWAY = [[2470, 911], [2470, 1000], [2552, 1150], [2552, 1250], [2552, 1330]];
+ROADS.push({
+  id: 'gulf-freeway', closed: true, speed: 18, divided: true, median: GULF_FREEWAY,
+  points: dividedLoop(GULF_FREEWAY),
+});
+// (Dec 2026) The Galveston Causeway: from the south end of Houston's west avenue (south street, z 1462) straight across
+// Galveston Bay on a 280 m bridge 7 m above the water, onto the west end of Galveston Island. 4 lanes, divided.
+export const GALVESTON_CAUSEWAY = [[2552, 1482], [2552, 1600], [2552, 1750], [2552, 1908]];
+ROADS.push({
+  id: 'galveston-causeway', closed: true, speed: 17, divided: true, median: GALVESTON_CAUSEWAY,
+  points: dividedLoop(GALVESTON_CAUSEWAY),
+  // the bay bridge: the deck spans the water; it climbs out of Houston over 80 m and comes down onto the island in 66 m
+  over: [{ x: 2552, z: 1700, dir: [0, 1], half: 140, ramp: 78, rampB: 66, width: DIVIDED_WIDTH, deck: 7 }],
 });
 
 // Downtown Austin's street grid. Avenues run north–south (x), streets east–west
