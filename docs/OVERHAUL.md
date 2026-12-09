@@ -4466,3 +4466,10 @@ San Antonio that I can book online."
 - **Not done / known**: not played by hand with keys; the live race on the cinema screen was not seen (no race running in
   the test); the truck drives over the 6 m sidewalk where the x 2550 road meets the downtown street; the cinema screen is
   6.4 m wide because the hall is 4.6 m high; the meal is cleared if you walk away for 90 s while eating.
+
+### San Antonio fix: the paving's south-east corner kept off the rails (9 Dec 2026, Michael spotted it)
+
+- Downtown's paved sheet reached over the main line (south / wimberley) and yard 10 at its south-east corner
+  (x 584..641, z 1202..1222). `sanantonio.js` now cuts that corner into 3 x 2 m cells and leaves out any cell within 6 m
+  of an open railway, so the paving steps back along the rails. Looked at top-down and from the side; overlap check
+  clean; no page errors.
