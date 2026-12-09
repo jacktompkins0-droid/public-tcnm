@@ -23,6 +23,7 @@
 // have insides; each is drawn only while you are on it. Measures: 1 unit = 1 m; lobby 6 m high, other floors 3.5 m.
 // Test hook: TCNM.fourSeasons.
 import * as THREE from 'three';
+import { helmetParts } from './gfx/helmet.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addInterior } from './world.js';
 import { CityBatch } from './gfx/city.js';
@@ -272,11 +273,9 @@ function ball(r, ws = 12, hs = 8, phiLen = Math.PI) {
   for (let j = 0; j < hs; j++) for (let i = 0; i < ws; i++) { const a = j * (ws + 1) + i, b = a + ws + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+// a race helmet on a shelf: the shared smooth helmet (gfx/helmet.js), c2 as the brow and band, c3 as a stripe over the top
 function helmet(L, x, y, z, ry, c1, c2, c3 = null) {
-  L.geo(ball(0.15, 14, 10), c1, x, y + 0.15, z);
-  L.geo(B(0.31, 0.04, 0.31), c2, x, y + 0.17, z, ry);                       // a stripe round it
-  L.geo(B(0.2, 0.07, 0.05), 0x15181c, x + Math.sin(ry) * 0.14, y + 0.17, z + Math.cos(ry) * 0.14, ry);        // the visor
-  if (c3) L.geo(B(0.06, 0.12, 0.31), c3, x, y + 0.24, z, ry);
+  for (const p of helmetParts({ r: 0.16, color: c1, stripes: c3 != null ? [c3] : null, stripeW: 0.2, brow: c2, band: c2, detail: 'lo' })) L.geo(p.geo, p.color, x, y + 0.11, z, ry);
 }
 
 // ================================================================== the hotel

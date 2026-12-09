@@ -25,7 +25,7 @@ import { sign } from './terminal.js';
 const SPREAD = 2.0;                       // each beam's distance from the middle of the line
 const CLEAR = 9.6;                        // the beam top over the ground (the cars' skirts are 8.5 m up)
 const ST_LEN = 52;                        // platform length (a train is 43.3 m)
-const VMAX = 24, ACC = 1.2, DWELL = 40;   // m/s, m/s², seconds at each end
+const VMAX = 24, ACC = 1.2, DWELL = 40, ALAT = 1.0;   // m/s, m/s², seconds at each end, m/s² sideways on curves
 const D0 = [0.6144, -0.789];              // the way the fan zone station points: straight across the main straight
 
 // a point by the lap (cotalayout's straight-segment line): s along it, lat across (negative: outside the circuit)
@@ -129,12 +129,27 @@ const TEAM = (n) => TEAMS.find((t) => t.name === n);
 const TRAIN_TEAMS = [['McLaren', 'Ferrari', 'Williams', 'Aston Martin'], ['Red Bull', 'Mercedes', 'Alpine', 'Cadillac']];
 
 // the timetable: a train's position (its middle) at time t (seconds) of its cycle
-function runProfile(dist) {
-  const ta = VMAX / ACC, da = VMAX * ta / 2;
-  const tc = Math.max(0, (dist - 2 * da) / VMAX);
-  const run = 2 * ta + tc;
-  const along = (t) => { if (t <= 0) return 0; if (t >= run) return dist; if (t < ta) return ACC * t * t / 2; if (t < ta + tc) return da + VMAX * (t - ta); const r = run - t; return dist - ACC * r * r / 2; };
-  return { run, along, cycle: 2 * (DWELL + run) };
+// capAt(d): the most speed allowed d metres along the run (the curves). The speed at every metre is the lowest of
+// the cap, what you can reach accelerating from the start and what still lets you brake for what is ahead; the same
+// both ways (the same rate up and down), so one table serves both directions.
+function runProfile(dist, capAt = () => VMAX) {
+  const N = Math.max(2, Math.ceil(dist)), ds = dist / N, v = new Float32Array(N + 1);
+  for (let i = 0; i <= N; i++) v[i] = Math.min(VMAX, capAt(i * ds));
+  v[0] = 0; v[N] = 0;
+  for (let i = 1; i <= N; i++) v[i] = Math.min(v[i], Math.sqrt(v[i - 1] * v[i - 1] + 2 * ACC * ds));
+  for (let i = N - 1; i >= 0; i--) v[i] = Math.min(v[i], Math.sqrt(v[i + 1] * v[i + 1] + 2 * ACC * ds));
+  const tf = new Float32Array(N + 1);                               // time to reach metre i from the start
+  for (let i = 1; i <= N; i++) tf[i] = tf[i - 1] + 2 * ds / Math.max(0.05, v[i - 1] + v[i]);
+  const run = tf[N];
+  const inv = (t) => {                                              // distance covered after t seconds
+    if (t <= 0) return 0; if (t >= run) return dist;
+    let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tf[m] <= t) lo = m; else hi = m; }
+    const f = (t - tf[lo]) / ((tf[hi] - tf[lo]) || 1);
+    return (lo + f) * ds;
+  };
+  // forward runs along the table; the run back starts from the far end, so it is the table read from the end
+  const along = (t) => inv(t), alongBack = (t) => inv(run - t);   // (where the train is, from the start, t s after leaving the far end)
+  return { run, along, alongBack, cycle: 2 * (DWELL + run), speedAt: (d) => v[Math.max(0, Math.min(N, Math.round(d / ds)))] };
 }
 
 export function buildCotaMonorail(root) {
@@ -196,11 +211,60 @@ export function buildCotaMonorail(root) {
     const tops = st.platforms.map((q) => { const [x, z] = W(q.x, q.z); return { x, z }; });
     stations.push({ k, s, name, gy, entrance: { x: ex, z: ez }, door: { x: dx, z: dz }, platformY: gy + st.platformY, tops, group: st.group });
   }
+  // ---- a paved walk from the paddock station's hall into the support paddock ----
+  // Out of the hall's front door, then straight in along lap s 4943 through the gap between two Le Mans
+  // hospitality units (free s 4941..4945, lat -130..-114) to the paddock street behind the transporters (lat -100).
+  {
+    const PW = 1.5;                                                 // half the walk's width (the gap is ~4.5 m)
+    const leg = (sa, la, sb, lb) => {
+      const a = lapPoint(sa, la), b = lapPoint(sb, lb), len = Math.hypot(b.x - a.x, b.z - a.z), yaw = Math.atan2(b.x - a.x, b.z - a.z);
+      const n = Math.max(1, Math.ceil(len / 6));
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.5) / n, x = a.x + (b.x - a.x) * f, z = a.z + (b.z - a.z) * f, y = heightAt(x, z), l = len / n + 0.3;
+        parts.push({ geo: new THREE.BoxGeometry(PW * 2, 0.08, l), color: 0xb9b2a6, x, y: y + 0.03, z, ry: yaw });
+        for (const e of [-1, 1]) parts.push({ geo: new THREE.BoxGeometry(0.25, 0.12, l), color: 0xeeeeea, x: x + Math.cos(yaw) * e * (PW + 0.1), y: y + 0.05, z: z - Math.sin(yaw) * e * (PW + 0.1), ry: yaw });
+        addWalkable(x, z, yaw, PW + 0.2, l / 2, y + 0.07);
+      }
+    };
+    const hall = stations[1], hq = lapNear(hall.door.x, hall.door.z), SW = 4943;
+    leg(hq.s + 1, hq.lat, SW - PW, hq.lat);
+    leg(SW, hq.lat - PW, SW, -100);
+    // lamps along it, and a sign each end
+    const lampAt = (sx, lat) => {
+      const q = lapPoint(sx, lat), y = heightAt(q.x, q.z);
+      parts.push({ geo: new THREE.CylinderGeometry(0.07, 0.09, 4.2, 10), color: 0x2a2d31, x: q.x, y: y + 2.1, z: q.z });
+      lampHeads.push({ geo: new THREE.SphereGeometry(0.22, 12, 8), color: 0xfff1d0, x: q.x, y: y + 4.3, z: q.z });
+      addBlocker(q.x, q.z, 0, 0.15, 0.15, y + 4.2);
+    };
+    const lampHeads = [];
+    for (const [sx, lat] of [[SW + PW + 0.9, -160], [SW + PW + 0.9, -140], [SW + PW + 0.9, -104]]) lampAt(sx, lat);   // (none in the gap itself)
+    group.add(new THREE.Mesh(mergeParts(lampHeads), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+    {
+      const q = lapPoint(SW + PW + 1.6, -168), f = lapPoint(SW, -100), y = heightAt(q.x, q.z);
+      const yaw = Math.atan2(f.x - q.x, f.z - q.z) + Math.PI;        // facing you as you come out of the hall
+      parts.push({ geo: new THREE.BoxGeometry(0.12, 2.4, 0.12), color: 0x2a2d31, x: q.x, y: y + 1.2, z: q.z });
+      sign(group, 'SUPPORT PADDOCK  ·  F3 · F2 · GT3 · LE MANS', '#c8102e', '#ffffff', 3.6, 0.5, q.x, y + 2.55, q.z, yaw, { lit: true, sub: 'THIS WAY · NO PASS NEEDED' });
+      addBlocker(q.x, q.z, 0, 0.15, 0.15, y + 2.9);
+      const r = lapPoint(SW + PW + 1.6, -106), g = lapPoint(SW, -170), yr = heightAt(r.x, r.z);
+      const yaw2 = Math.atan2(g.x - r.x, g.z - r.z) + Math.PI;       // facing the paddock street
+      parts.push({ geo: new THREE.BoxGeometry(0.12, 2.4, 0.12), color: 0x2a2d31, x: r.x, y: yr + 1.2, z: r.z });
+      sign(group, '🚝 COTA EXPRESS MONORAIL', '#17181b', '#ffd500', 3.2, 0.5, r.x, yr + 2.55, r.z, yaw2, { lit: true, sub: 'TO THE MAIN FAN ZONE · GRANDSTAND · TOWER' });
+      addBlocker(r.x, r.z, 0, 0.15, 0.15, yr + 2.9);
+    }
+  }
   {
     const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; group.add(m);
   }
   // ---- the trains ----
-  const prof = runProfile(sB - sA);
+  // the speed limit on the curves: no more than ALAT sideways (the 110 m bend by the paddock is taken at ~10 m/s)
+  const curveCap = (s) => {
+    const q0 = route.at(s - 8), q1 = route.at(s + 8);
+    let d = q1.yaw - q0.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    const k = Math.abs(d) / 16;
+    return k < 1e-4 ? VMAX : Math.sqrt(ALAT / k);
+  };
+  const capAt = (d) => Math.min(curveCap(sA + d - 20), curveCap(sA + d), curveCap(sA + d + 20));   // (the whole train is through)
+  const prof = runProfile(sB - sA, capAt);
   const trains = TRAIN_TEAMS.map((names, k) => {
     const cars = CARS.list.map((c, i) => {
       const t = TEAM(names[i]);
@@ -223,7 +287,7 @@ export function buildCotaMonorail(root) {
     if (t < DWELL) { s = sA; dir = 0; state = 'dwell'; atSt = 0; wait = DWELL - t; }
     else if (t < DWELL + prof.run) { s = sA + prof.along(t - DWELL); dir = 1; state = 'run'; atSt = 1; wait = DWELL + prof.run - t; }
     else if (t < 2 * DWELL + prof.run) { s = sB; dir = 0; state = 'dwell'; atSt = 1; wait = 2 * DWELL + prof.run - t; }
-    else { s = sB - prof.along(t - 2 * DWELL - prof.run); dir = -1; state = 'run'; atSt = 0; wait = prof.cycle - t; }
+    else { s = sA + prof.alongBack(t - 2 * DWELL - prof.run); dir = -1; state = 'run'; atSt = 0; wait = prof.cycle - t; }
     if (tr.state === 'run' && state === 'dwell') tr.arrived = true;
     tr.s = s; tr.dir = dir; tr.state = state; tr.at = atSt; tr.wait = wait;
     for (const c of tr.cars) {

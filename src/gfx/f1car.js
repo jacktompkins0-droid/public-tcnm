@@ -17,6 +17,7 @@
 //     wheels: true or a tyre-band colour = four wheels that turn (userData.wheels); 'fixed' = wheels in the body mesh
 //   F1_WHEELS  [x, radius, z, width] of the 2026 car's wheels;  f1WheelGeometry()  a unit wheel (scale x by width, y/z by radius)
 import * as THREE from 'three';
+import { helmetParts } from './helmet.js';
 import { TEAMS } from '../cotarace.js';
 
 const CARB = 0x16171a, DARK = 0x0b0c0e, ALU = 0xb9bfc7;
@@ -320,6 +321,13 @@ export const F1_MODELS = {
   fw16: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.42 && a < PI - 0.42 ? ROTH : a > 0.3 && a < PI - 0.3 ? GOLD : a > 0.2 && a < PI - 0.2 ? 0xc8102e : WHT), airbox: ROTH, pod: (x, y, z, a) => (a > 0.75 && a < PI - 0.75 ? ROTH : a > 0.55 && a < PI - 0.55 ? GOLD : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: ROTH, rwMain: ROTH, rwFlap: WHT, rwEnd: ROTH, rwBand: GOLD, wheel: 0x1b1c1f }), e: { body: 'mid' } },
   fw14b: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.5 && a < PI - 0.5 ? 0x1f3fa8 : z > 0.35 ? CAMEL : WHT), airbox: (x, y, z) => (z > -0.75 ? CAMEL : 0x1f3fa8), pod: (x, y, z, a) => (y < 0.2 ? 0xc8102e : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: 0x1f3fa8, rwMain: 0x1f3fa8, rwFlap: WHT, rwEnd: 0x1f3fa8, rwBand: WHT, wheel: 0x1b1c1f, numCol: '#e8322b', roundel: true }), e: { wheels: W4(0.86, 0.315, 1.46, 0.29, 0.8, 0.33, -1.46, 0.42) } },
   bgp001: { era: 'e09', lv: lv(WHT, { body: (x, y, z, a) => (Math.abs(a - 0.5) < 0.16 || Math.abs(a - PI + 0.5) < 0.16 ? 0xd7f000 : Math.abs(a - 0.25) < 0.09 || Math.abs(a - PI + 0.25) < 0.09 ? BLK : WHT), airbox: (x, y, z, a) => (z < -1.0 && !onTop(a, 0.4) ? 0xd7f000 : WHT), pod: (x, y, z, a) => (Math.abs(a - 0.3) < 0.16 || Math.abs(a - PI + 0.3) < 0.16 ? 0xd7f000 : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: WHT, rwMain: WHT, rwFlap: WHT, rwEnd: WHT, rwBand: 0xd7f000 }), e: { noseY: 0.4 } },
+  // Visa Cash App RB: the 2024 VCARB 01 (white in front, Visa blue behind), the 2026 VCARB 03, and the game's own
+  // special liveries sold only in the VCARB Fan Zone (cota-sponsor-zones.js): gold Visa, Cash App green, Red Bull can
+  vcarb01: { era: 'e22', lv: lv(WHT, { tip: 0x1634cb, body: (x, y, z, a) => (z < 0.2 && !onTop(a, 0.5) ? 0x1634cb : WHT), airbox: (x, y, z) => (z < -1.1 ? 0x1634cb : WHT), pod: (x, y, z, a) => (onTop(a, 0.5) ? WHT : 0x1634cb), fwFlap: WHT, fwEnd: 0x1634cb, rwFlap: 0x1634cb, rwEnd: 0x1634cb, rwBand: WHT, halo: 0x1634cb, mirror: 0x1634cb }) },
+  vcarb03: { era: 'r26', lv: LIVERY_2026['Racing Bulls'] },
+  vcarbgold: { era: 'r26', lv: lv(0xd4a62a, { tip: 0x1a1f71, body: (x, y, z, a) => (lower(a) ? 0x1a1f71 : 0xd4a62a), airbox: (x, y, z, a) => (onTop(a, 0.35) ? 0x1a1f71 : 0xd4a62a), pod: (x, y, z) => (z < -1.0 ? 0x1a1f71 : 0xd4a62a), fwFlap: 0xd4a62a, fwEnd: 0x1a1f71, rwFlap: 0x1a1f71, rwEnd: 0xd4a62a, rwBand: 0x1a1f71, halo: 0x1a1f71, mirror: 0xd4a62a, fin: 0x1a1f71 }) },
+  cashapp: { era: 'r26', lv: lv(0x00d64f, { tip: 0x111214, body: (x, y, z, a) => (lower(a) ? 0x111214 : 0x00d64f), airbox: (x, y, z, a) => (onTop(a, 0.4) ? WHT : 0x111214), pod: (x, y, z) => (z < -0.9 ? 0x111214 : 0x00d64f), fwFlap: 0x00d64f, fwEnd: 0x111214, rwFlap: 0x111214, rwEnd: 0x00d64f, rwBand: WHT, halo: 0x111214, mirror: 0x00d64f }) },
+  redbullcan: { era: 'r26', lv: lv(0xc9ced6, { tip: 0xdb0a40, body: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), airbox: (x, y, z, a) => (onTop(a, 0.4) ? 0xffc906 : 0x1e3c8c), pod: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), fwFlap: 0xc9ced6, fwEnd: 0xdb0a40, rwFlap: 0xdb0a40, rwEnd: 0x1e3c8c, rwBand: 0xffc906, halo: 0x1e3c8c, mirror: 0xdb0a40 }) },
   rb19: { era: 'e22', lv: lv(NAVY, { tip: YEL, body: (x, y, z, a) => (z > 1.85 && onTop(a, 0.6) ? YEL : NAVY), airbox: (x, y, z) => (z < -0.75 && z > -1.6 ? 0xdb0a40 : NAVY), pod: (x, y, z, a) => (z < -0.1 && z > -0.9 && a > 0.3 && a < 1.3 ? YEL : NAVY), fwEnd: NAVY, fwFlap: NAVY, rwFlap: 0xdb0a40, rwEnd: NAVY, rwBand: 0xdb0a40, halo: NAVY }) },
   rb9: { era: 'e09', lv: lv(NAVY, { tip: YEL, body: (x, y, z, a) => (z > 1.7 && onTop(a, 0.6) ? YEL : NAVY), airbox: (x, y, z) => (z < -0.75 && z > -1.5 ? 0xdb0a40 : NAVY), pod: (x, y, z, a) => (z < 0.3 && z > -1.0 && a > 0.2 && a < PI - 0.2 ? 0x7a3fb0 : NAVY), fwEnd: NAVY, fwFlap: NAVY, rwFlap: NAVY, rwEnd: 0x7a3fb0, fwMain: NAVY }) },
   w11: { era: 'e17', lv: lv(BLK, { body: (x, y, z, a) => (Math.abs(a - 0.35) < 0.1 || Math.abs(a - PI + 0.35) < 0.1 ? TEAL : BLK), airbox: (x, y, z, a) => (z < -1.1 && !onTop(a, 0.5) ? SILVER : BLK), pod: (x, y, z, a) => (Math.abs(a - 0.5) < 0.12 || Math.abs(a - PI + 0.5) < 0.12 ? TEAL : BLK), fwFlap: BLK, fwEnd: TEAL, rwFlap: BLK, rwEnd: BLK, rwBand: TEAL, halo: BLK, fin: BLK }), e: { halo: true } },
@@ -362,7 +370,7 @@ function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
   // the cockpit opening, the driver's helmet, the wheel
   const K = E.cockpit, [hy, hz] = E.head;
   b.add(loft([[K[0], K[2] * 0.85, 0.012, K[3] - 0.012, 2.6], [(K[0] + K[1]) / 2, K[2], 0.012, K[3], 2.8], [K[1], K[2] * 0.95, 0.012, K[3] + 0.012, 2.6]], () => DARK, { seg: sg(14), capFront: DARK, capBack: DARK }));
-  { const h = new THREE.SphereGeometry(0.135, 14, 10); b.add(h, helmet, new THREE.Matrix4().makeTranslation(0, hy, hz)); b.box(0.19, 0.05, 0.06, 0x0e0f12, 0, hy + 0.01, hz + 0.12, -0.25); }
+  { const m = new THREE.Matrix4().makeTranslation(0, hy + 0.015, hz); for (const p of helmetParts({ r: 0.15, color: helmet, detail: 'xlo', pivot: false, vent: false, brow: lod ? null : 0xf2f2f2 })) b.add(p.geo, p.color, m); }   // (gfx/helmet.js)
   b.box(0.3, 0.02, 0.14, DARK, 0, K[3] - 0.02, K[0] - 0.1, -0.5);
   if (E.padding) { b.box(0.42, 0.11, 0.3, 0x1c1d20, 0, 0.79, -0.33); for (const s of [-1, 1]) b.box(0.07, 0.09, 0.5, 0x1c1d20, s * 0.2, 0.775, -0.02); }
   else { b.box(0.2, 0.2, 0.1, 0x1c1d20, 0, hy - 0.06, hz - 0.2); b.box(0.36, 0.1, 0.22, 0x202226, 0, hy - 0.22, hz - 0.02); }   // headrest, shoulders

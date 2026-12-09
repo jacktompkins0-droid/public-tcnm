@@ -113,6 +113,12 @@ in it (the plane's own frame: +z is the nose, +x the door side) and keeps your h
 `src/bigairports.js` registers its floors and walls and docks it (`dockBridge`, `bridgeAt`). Look at a cabin in
 `dev/cabin.html?t=<type>&v=aisle|aft|seat|win|lav|door|biz|front|out|cut`.
 
+## Helmets
+
+`src/gfx/helmet.js`: `helmetParts({ r, y, color, stripes, brow, band, detail })` for every race helmet (worn, on shelves, in
+the F1 car, statues). One smooth shell with the spoiler grown out of the back, paint laid on its surface. Never build a
+helmet from a sphere and boxes. Look at it in `dev/lab.html?m=helmet&v=q|rear|side` or `?m=helmet&solo=1`.
+
 ## People
 
 `src/gfx/human.js`: `makeRig()`, `dressRig(rig, look)`, `animateHuman(rig, state, dt)`. Never build a

@@ -11,6 +11,7 @@
 // Layout (y up, facing +z), feet on y = 0, about 2.75 tall:
 //   hips 1.385 · waist 1.445 · shoulders 2.105 · neck 2.205 · crown ≈ 2.76
 import * as THREE from 'three';
+import { helmetParts } from './helmet.js';
 import { mergeParts } from '../util.js';
 
 // cloth / skin: soft and matte — no automatic "dark = metal" rule here
@@ -156,6 +157,14 @@ const HATS = {
     { geo: dome(0.23, 0.5), color: c, y: HY + 0.45, sx: 0.92, sy: 0.35 },
     { geo: cyl(0.292, 0.292, 0.06), color: 0x2a221a, y: HY + 0.2, sx: 0.92 },                        // band
   ],
+  // the Duracell x Williams hat at COTA's Turn 15 (owner's ask, 9 Dec 2026): a cowboy hat with a brown battery standing on top
+  batterycowboy: (c) => [
+    ...HATS.cowboy(c),
+    { geo: cyl(0.085, 0.085, 0.2, 20), color: 0x6b3f1f, y: HY + 0.6 },                              // the battery's brown body
+    { geo: cyl(0.087, 0.087, 0.06, 20), color: 0x17181b, y: HY + 0.53 },                              // its black base band
+    { geo: cyl(0.087, 0.087, 0.02, 20), color: 0xc98a4a, y: HY + 0.69 },                              // the copper ring at the top
+    { geo: cyl(0.03, 0.03, 0.03, 14), color: 0xc8ccd0, y: HY + 0.715 },                               // the + terminal
+  ],
   hardhat: (c) => [
     { geo: dome(0.33, 0.5), color: c, y: HY + 0.03, sy: 0.9 },
     { geo: cap(0.035, 0.42), color: c, y: HY + 0.31, rx: Math.PI / 2 },                              // top ridge
@@ -173,13 +182,9 @@ const HATS = {
     { geo: sph(0.33), color: 0x1c2a3c, y: HY + 0.01, z: 0.14, sy: 0.72 },                            // dark visor
     { geo: new THREE.TorusGeometry(0.3, 0.06, 10, 26), color: 0xc9cdd4, y: HY - 0.36, rx: Math.PI / 2 }, // neck ring
   ],
-  racing: (c) => [                                                                                   // a full-face race helmet
-    { geo: sph(0.37), color: c, y: HY + 0.02, sz: 1.08, sy: 1.02 },                                  // shell
-    { geo: sph(0.3), color: 0x10141a, y: HY + 0.03, z: 0.13, sy: 0.42, sx: 1.04 },                   // dark visor
-    { geo: box(0.07, 0.03, 0.66), color: 0xf2f2f2, y: HY + 0.385 },                                  // stripe over the top
-    { geo: box(0.5, 0.05, 0.1), color: 0xf2f2f2, y: HY + 0.2, z: 0.3 },                              // band above the visor
-    { geo: box(0.3, 0.1, 0.08), color: 0x1b1d21, y: HY - 0.22, z: 0.36 },                            // chin vent
-  ],
+  // a full-face race helmet (gfx/helmet.js: one smooth shell with the spoiler grown out of the back, the stripe and the
+  // brow painted on its surface)
+  racing: (c) => helmetParts({ r: 0.43, y: HY + 0.04, color: c, stripes: [0xf2f2f2], stripeW: 0.16, brow: 0xf2f2f2, detail: 'mid' }),
   tophat: (c) => [
     { geo: disc(0.42, 0.035), color: c, y: HY + 0.19 },
     { geo: cyl(0.27, 0.255, 0.56), color: c, y: HY + 0.48 },

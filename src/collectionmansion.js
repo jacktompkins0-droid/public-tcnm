@@ -25,7 +25,7 @@ import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, meshHeightAt, addWalkable, addBlocker, addInterior } from './world.js';
 import { shelfUnit, islandUnit, kioskParts, addDisplayRoom, addSorter, fillOrder, wallRun } from './displayroom.js';
 import { SHOP_ITEMS } from './shop.js';
-import { buildHelmet } from './jackmansion.js';
+import { buildHelmet, HELMET_DROP } from './jackmansion.js';
 
 const BX = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const LBLUE = 0x7fd0f5, RED = 0xd3101c, WHITE = 0xf6f6f2, OFFW = 0xe4e4de, DARK = 0x1c1e22, CONC = 0xc9c9c4, STEEL = 0x8a9097;
@@ -37,7 +37,7 @@ export const COLLECTION_MANSION = { x: -6300, z: -2025, floor: 93.85, pad: 93.5,
 // what goes where (by the shop item's look; a train you bought is a train)
 const VEH = new Set(['car', 'loco', 'plane', 'f1', 'roadmodel', 'dsmodel', 'shuttle', 'legoset']);
 const TROPHY = new Set(['helmet', 'drhelmet', 'trophy', 'f1wheel', 'pitboard', 'fwing', 'tyre', 'photo', 'flag']);
-const WEAR = new Set(['shirt', 'tee', 'cap', 'f1cap', 'beanie', 'bucket', 'cowboy', 'shades', 'socks', 'shorts', 'sneakers', 'jacket', 'hoodie']);
+const WEAR = new Set(['shirt', 'tee', 'cap', 'f1cap', 'beanie', 'bucket', 'cowboy', 'batterycowboy', 'shades', 'socks', 'shorts', 'sneakers', 'jacket', 'hoodie']);
 const PANTRY = new Set(['bag', 'can', 'bottle', 'produce', 'mug', 'cup', 'cone']);
 const lookOf = (id) => { const x = SHOP_ITEMS[id]; return x ? x.look || '' : ''; };
 export const SORT = {
@@ -257,7 +257,7 @@ export function buildCollectionMansion(scene) {
   const kiosk = { x: VX - 27.5, z: VZ + 3.2, y: FY, yaw: -Math.PI / 2 };
   kioskParts(solid, glow, kiosk, { body: WHITE, top: RED, glow: LBLUE }); block(-27.5, 3.2, 0.3, 0.4, FY + 1.1);
   B(-27.5, FY + 0.01, 3.2, 3.4, 0.02, 3.4, LBLUE);
-  { const h = buildHelmet(0.6); h.position.set(VX - 26, FY + 1.95, VZ - 9); h.rotation.y = -Math.PI * 0.6; root.add(h);
+  { const h = buildHelmet(0.6); h.position.set(VX - 26, FY + 1.445 + 0.6 * HELMET_DROP, VZ - 9); h.rotation.y = -Math.PI * 0.6; root.add(h);
     B(-26, FY + 0.7, -9, 1.0, 1.4, 1.0, WHITE); B(-26, FY + 1.42, -9, 1.1, 0.05, 1.1, RED); block(-26, -9, 0.55, 0.55, FY + 2.6); }
   const dir = textTex(1024, 768, (g, w, h) => {
     g.fillStyle = '#1c1e22'; g.fillRect(0, 0, w, h); g.fillStyle = '#d3101c'; g.fillRect(0, 0, w, 18); g.fillStyle = '#7fd0f5'; g.fillRect(0, 18, w, 6);

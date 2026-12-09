@@ -3356,3 +3356,97 @@ F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam
   the project files (cota-monorail/).
 - **Not done / known**: no slowing for the 110 m bend (the train takes it at line speed). No ride-back seat choice
   (always the front window). The paddock hall has no paved path to the paddock (40 m of grass). Not played by hand.
+## Grok's COTA additions checked and fixed; Turn 15 Fan Village; Duracell x Williams (9 Dec 2026)
+
+Michael asked for Grok's recent work to be checked for quality (example: overlapping signs in the COTA support paddock).
+Grok's 21 commits since 6 Dec were looked at in the game. The buildings were the problem; the rest (promo codes, poster
+sizes, drivable Ferrari, music, train cap, Bonneville spawn, overtakes and pit crew in d67da53) read as fine and were left.
+
+- **Support paddock (cotasupport.js)**: Grok's autograph table, pit stop stand, tech inspection and lounge stood among the
+  team transporters at lat -95, with their signs on nothing, facing away from the road and cut through the trucks. The
+  "Support Merch" tent was pushed into the parts list after the mesh was merged, so only its sign hung in the air, and
+  its 1:18 models used a look that does not exist (drawn as boxes). Rebuilt as the **Le Mans Fan Village** past the big
+  screen (s 5076..5178, fronts at lat -86, paved to the road): a lounge deck facing the screen, the Support Paddock Store
+  (cotafans.js shell + storeAtBack, a hypercar and a GT3 in the window, `roadmodel` look added), the autograph tent, a pit
+  stop practice garage (E: the pit stop game, `pitStopSim`) and a tech inspection canopy with a GT3 car under the gantry.
+  Prompts reach main.js through `cotaFx.farAmenities` (the fan zone's list only works within 1 km of the main straight).
+- **PR #84's paddock signs faced away from the road** (team names on the Hypercar units, the GT3 tents, the LMP2 marquee)
+  and the big screen faced away from the paddock: all turned round (`f.yaw + PI/2`).
+- **Grok's team fan zones** (cota-team-fanzones.js, cota-lego-fanzone.js, cota-fanzone-extra.js) were laid out with the
+  main straight's `at(a, n)` far past where the straight ends (a 800..7200), so they stood in fields 1 to 6 km from the
+  track and up to 29 m in the air; the signs were turned 90 degrees and buried inside the boxes; nothing could be bought.
+  Michael chose Turn 15. **cota-turn15.js**: the Turn 15 Fan Village, a paved plaza 80..118 m outside the hairpin
+  (lap s 7095) with trees, lamps and benches, and a row of walk-in shops facing the track: COTA merch pop-up, LEGO badge
+  tent (E), LEGO store, COTA Official, Leclerc Café (its own menu), Mercedes, Cadillac, Haas (each a small team store, cars
+  on plinths), Team Cowboy Hats (now sellable), KitKat stand (E), fan info with free postcards (E), Duracell x Williams.
+  The ground is levelled by `turn15FlatAt` (cotalayout.js, applied at the end of world.js heightRaw; the hills under the
+  lap had left the plaza a metre proud at its back). Two old files removed; preload.js updated.
+- **Duracell x Williams** (Michael, 9 Dec): a store in Williams blue with a copper fascia, the FW48 on a plinth, a 4.2 m
+  battery to stand by (E: photo), and the **Battery Cowboy Hat**: a blue cowboy hat with a brown battery on top. It wears
+  as hat style `batterycowboy` (gfx/human.js HATS, storeplay.js WEAR) and has its own shelf look.
+- **Corner pop-ups** (Turn 1 with a Turbo Attacks stall, Esses, back straight) are tents 75 m outside their corners,
+  placed by `lapPoint(s, lat)` (new in cotalayout.js), with sticker and postcard prompts. Jack's Airlines' COTA jet and
+  booth stand on the lawn in front of the Turn 15 plaza. Grok's duplicate LEGO/COTA/Sim boxes became the real LEGO and
+  COTA stores at Turn 15; the sim centre was not duplicated.
+- Shared pieces moved to cotafans.js: `siteXY` (the building frame anywhere), `tent`, `poleSign`, `chair`, `tyres`.
+- **Tested**: headless pictures of every place above (before and after), the hat bought and worn on the player
+  (`hatStyle` 'batterycowboy'), `node dev/overlap-check.mjs` 0 overlaps and 0 page errors (it first found the store side
+  shelves touching the walls; the shelf bay is now 0.5 m narrower), `node dev/bugbot.mjs --quick`.
+- **Not done / known**: not played by hand. The LEGO badge, KitKat, sticker and postcard prompts only show a message.
+  The F1 Sim Centre duplicate was not rebuilt. Grass may poke through the support village paving until the ground
+  cover mask redraws (it did in a headless shot taken straight after a teleport). G teleports: "COTA Turn 15 Fan Village" and "COTA Le Mans Fan Village".
+### Helmets: one smooth shared helmet everywhere (9 Dec 2026)
+
+Asked 8 Dec (Michael): make the in-game helmets more realistic; there was no smooth transition between the ball of the
+helmet and the line on the back. The cause: every helmet was a sphere with boxes stuck on it (the worn helmet's white
+stripe was a flat box floating over the crown and sticking out at the back; the shop replica had a flat plate and a fin
+on top; Jack's statue had a box fin at the back).
+
+- **New shared builder** `src/gfx/helmet.js`: `helmetParts(o)` (pieces to merge) and `helmetGeometry(o)` / `helmetMesh(o)`
+  (one vertex-coloured geometry). The shell is one smooth surface: an egg (0.86 wide, 0.9 tall, 1.0 long, times r) with
+  the rear spoiler, chin bar, neck roll and a slightly flatter visor face added as smooth bumps, and the lower half tucked
+  in towards the neck. The shell is gridded round the vertical (pole at the crown, no seam at the ears); the paint
+  (stripes over the top, visor, brow, bottom band, visor pivots, chin vent) is gridded round the ear-to-ear axis, so
+  stripes are straight lines of x and the visor edges are planes through the pivots. Paint sits a hair off the shell (more
+  on coarser detail levels so the facets do not poke through). A rubber trim rolls in under the rim. Detail levels
+  `xlo` (F1 car driver), `lo` (shop items, display walls), `mid` (worn helmet, big replicas), `hi` (statue).
+- **Swapped over**: worn `racing` hat (`gfx/human.js`), shop `helmet` and `drhelmet` looks (`shop.js`), the F1 car's
+  driver (`gfx/f1car.js`), the COTA paddock helmet wall (`cotapaddock.js`), the Four Seasons shelf helmets
+  (`fourseasons.js`), Jack's helmet statue and its two small copies (`jackmansion.js` `buildHelmet`, now tipped back
+  `HELMET_TILT` so it rests on chin and rim; `HELMET_DROP` places it on its plinth; also used by `collectionmansion.js`).
+  Not changed: the astronaut helmet, LEGO figures, the old `player.js` box hats (not used by the rig), brick karts.
+- **Look at it**: `dev/lab.html?m=helmet&v=q|rear|side|front|car` (every kind side by side) and
+  `dev/lab.html?m=helmet&solo=1` (the bare helmet from four sides; `one=<0..3>` for one close up, `band=1`, `d=lo|mid|hi`).
+- **Triangles**: worn helmet about 2,900 (was about 600), shop/wall helmets about 1,400, F1 driver about 600, statue
+  about 7,700. Only the player and the trading-card rigs wear the racing helmet, so the cost is small.
+- **Tested**: lab pictures from all sides; `node dev/bugbot.mjs --quick` (code scans and every node test pass); the game
+  loaded headless with `dev/peek.mjs`, no page errors, the player in the racing helmet at Jack's Mansion and the statue at
+  Jack's airfield pictured. Before/after pictures in `docs/img/helmets/`.
+- **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
+  builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
+  overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+### First Class upgrade when you book a flight (9 Dec 2026)
+
+Asked 9 Dec (Michael): when booking a flight, a button that says Upgrade pays 30 more and gives a First Class seat, the
+seats at the front of the aeroplane.
+
+- **Booking** (`src/phone.js`): after you pick a flight on Departures (or a flight or trip on Find a flight, which now
+  picks first and books with a button, like Departures), there are two buttons: Book (Buy at a ticket desk) and a gold
+  **⬆ Upgrade · First Class +30 🪙**. Upgrade takes the 30 coins through the Apple Pay sheet (`applePay.charge`, so the
+  BONO promo makes it free and a player short of coins sees how many more they need), then books the trip in First
+  Class. A booked economy ticket also has an **⬆ Upgrade** button on its boarding pass in My Flights. One payment covers
+  a whole connecting trip (both legs).
+- **Tickets** (`src/tickets.js`): `UPGRADE_PRICE = 30`; `book(legs, { first: true })`, `upgrade(id)`, `canUpgrade(id)`,
+  `whyNot(legs)` (checked before the payment so nobody pays for a booking that then fails). A First Class ticket has
+  `cls: 'first'` and `seat` ('1A'..'2D', from its flight number, so it is the same every time).
+- **Boarding pass**: a dark gold header and a gold **🥂 FIRST CLASS · SEAT 2A** band; showing your phone names the seat.
+- **Aboard** (`src/main.js` `enterCabin`, `src/planecabin.js`): a First Class ticket puts you in the front cabin in the
+  seat on your pass (the cabin keeps it empty for you); a small aeroplane with no front cabin (turboprops) seats you in
+  row 1 or 2 and the crew say so. The welcome and seat prompt say First Class; trying to sit in a front seat on an
+  economy ticket tells you to upgrade when you book.
+- **Frequent flyer**: Michael chose to keep the free front seats after three flights (`FREQUENT_FLYER_FRONT = true`).
+- **Tested**: headless Playwright run of the real game: picked a flight at Austin, Upgrade, paid on the Apple Pay sheet
+  (500 → 470 coins), pass shows First Class seat 2A; booked another flight in economy and upgraded it from My Flights
+  (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
+  cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
+- **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
