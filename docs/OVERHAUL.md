@@ -4473,3 +4473,51 @@ San Antonio that I can book online."
   (x 584..641, z 1202..1222). `sanantonio.js` now cuts that corner into 3 x 2 m cells and leaves out any cell within 6 m
   of an open railway, so the paving steps back along the rails. Looked at top-down and from the side; overlap check
   clean; no page errors.
+
+## Deliveries to the mansions (9 Dec 2026, Michael's ask)
+
+Michael: "when I order something there is delivery to most of my mansions. The mansions include the Aspen mansion, the
+Durango mansion, the Telluride mansion, and any mansions that are large."
+
+- **Built**: `src/homedelivery.js` (new, `TCNM.homeDeliveryFx`). The 📦 Orders app (and the Ferrari app's shop) has a
+  **Deliver to** chooser: the Four Seasons Mail Room (as before, the default), Jack's Mansion (Durango), Jack's
+  Collection Mansion (Durango), Jack's Aspen Lodge, the Sky Mansion above Telluride, and the twelve glass mansions by the
+  little airfields. The choice is kept (localStorage `tcnm_ship_to_v1`) and every shop that orders through
+  `fourSeasons.order()` uses it: the Orders app's COTA things, Walmart.com and Target.com die-casts, the Ferrari app.
+  Passes (Paddock Pass, Driver Ride Pass, lounge card) still come to the Mail Room, because the pass is stamped for the
+  race weekend when it is collected there. The McLaren app's shop is still picked up at the lounge's member desk.
+- **The last mile**: when the order is ready (the same 20 minutes and supply-chain waits as before), the carrier the
+  supply chain named (GoFo, FedEx or USPS, `gfx/carriervan.js`) pulls up where a van can stop for that house and the
+  courier wheels the box to the front door on a dolly, by the way a person really gets there:
+  Jack's Mansion: the van stops in the lane by Jack's road's turning circle, the courier walks behind Jack's Station
+  platform and climbs the long stair, then the front walk. Collection Mansion: the van stops on Jack's road at the car
+  lift (`f1lift.js` LIFT.road), the courier rides the lift up, crosses the bridge and walks past the F1 Hall to the
+  forecourt. Aspen Lodge: the van stops below the gondola's valley station (its platform is 3 m up on the old shelf,
+  with no steps, so the courier is out of sight from the van to the gondola) and rides up; the box goes by the front
+  glass. Sky Mansion: the van meets the helicopter at the valley pad, the courier flies up and walks from the helipad.
+  Glass mansions: the van stops beside the terrace on the side (east, west, or past the pool) where the ground is level
+  and nearest the terrace height; the courier walks round the pool. A ride (lift, gondola, helicopter) hides the courier.
+  If you are farther than ~380 m the box is simply waiting when you come.
+- **At the door**: the boxes stack by the door (`carton`, up to 9 shown; saved in `tcnm_porch_v1`), and E there
+  ("take in your parcel") puts everything in your backpack. At the Collection Mansion the toast points to the lobby
+  sorting stand.
+- **For other apps** (the Amazon thread): `homeDeliveryFx.send(homeId, [{ id, name, emoji }], { carrier, van, look,
+  words })` brings parcels to a home; `van` (a function returning a van group, front +z) and `look` (courier clothes)
+  are used for a carrier that is not GoFo/FedEx/USPS. `pickerHTML()` / `bindPicker(el, repaint)` drop the same chooser
+  into any phone app; `address()` / `setAddress(id)`; `homes`, `home(id)`, `porch(id)`, `collect(id)`, `state()`.
+- **Fixed on the way**: `glassmansions.js` gave each glass house a blocker 24 x 14 m centred on the plinth, which stood
+  4 m out past the glass front over the terrace (and stopped 2 m short of the back). It now matches the glass box
+  (x -11..11, z -9..3), so the front terrace between the house and the pool is walkable. `buildGlassMansions` also
+  returns `sites`.
+- **Tested** (headless, `dev/peek.mjs` and the new `dev/test-homedelivery.mjs`): an order through `fourSeasons.order()`
+  is addressed to the chosen home, arrives after 20 game minutes, and the van run plays out at Jack's Mansion,
+  the Collection Mansion, the Aspen Lodge, the Sky Mansion and two glass mansions (San Antonio, Spaceport): van in,
+  courier out and back, parcel by the door, E takes it in, the item is owned. Every courier path was checked against
+  the blockers and the ground (`groundHeightAt`) every 0.4 m; the only hits left are walking into the car-lift tower
+  (that is the lift door). Pictures of each van stop, the courier on the way, and each porch were looked at. The Orders
+  app chooser was tested by selecting a home; a Paddock Pass still goes to the Mail Room.
+- **Not done / known**: not played by hand. The courier is hidden while riding (no rider drawn in the gondola cabin or
+  the helicopter, and the helicopter does not fly). The van appears 14 m back and pulls in, and backs out 14 m and is
+  gone, as the night vans do; it does not drive the whole road. At the glass mansions the courier steps up the plinth
+  edge (up to about 1.4 m) at a steady climb, with no steps drawn. The run at the two Durango houses is about 4 minutes
+  (the stair and the lift). Home Depot houses are not addresses (they are not mansions).
