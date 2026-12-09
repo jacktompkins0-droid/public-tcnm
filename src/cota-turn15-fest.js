@@ -29,8 +29,9 @@ import { buildF1Car } from './gfx/f1car.js';
 import { buildRoadCar } from './gfx/roadcar.js';
 import { TEAMS } from './cotarace.js';
 import { DAY_NAMES } from './cotaweekend.js';
-import { mulberry32 } from './util.js';
-import { dressRig } from './gfx/human.js';
+import { mulberry32, mergeParts } from './util.js';
+import { dressRig, settleHuman } from './gfx/human.js';
+import { INTERIOR_MAT } from './gfx/materials.js';
 
 const SKIN_HEX = ['#f0c8a0', '#e0b184', '#c68a5a', '#8d5a3b'];
 
@@ -682,7 +683,90 @@ export function buildTurn15Fest(F) {
     for (const r of [...onStage, dj]) r.root.parent.position.y += DH;
     // the crowd on the plaza, facing the stage
     for (let k = 0; k < 14; k++) guest(S, -5 - (k % 4) * 1.6 - rnd() * 0.5, -8 + Math.floor(k / 4) * 4.2 + rnd() * 1.2, Math.PI / 2 + (rnd() - 0.5) * 0.4, k);
-    return { S, scr, onStage, dj, last: '' };
+    // ---- the night acts (7, 8 and 9 PM): each has its own players and gear, shown only while it is on
+    const Yd = Y + DH, T0 = Yd;
+    const actGroup = () => { const g = new THREE.Group(); g.visible = false; S.detail.add(g); return g; };
+    const gear = (g, parts) => { const m = new THREE.Mesh(mergeParts(parts), INTERIOR_MAT); m.castShadow = true; g.add(m); };
+    const micStand = (P, x, z) => { P.push({ geo: CY(0.16, 0.16, 0.03, 16), color: 0x17181b, x, y: T0 + 0.015, z }, { geo: CY(0.015, 0.015, 1.5, 8), color: 0x8a8f96, x, y: T0 + 0.75, z }, { geo: CY(0.025, 0.02, 0.14, 10), color: 0x2b2d31, x: x - 0.06, y: T0 + 1.52, z, rz: 1.2 }); };
+    const guitar = (P, x, z, body, w = 1) => {                         // held across the player's front (players face -x)
+      P.push({ geo: CY(0.17 * w, 0.17 * w, 0.08, 18), color: body, x: x - 0.22, y: T0 + 0.98, z: z + 0.06, rx: Math.PI / 2, ry: 0, rz: 0 });
+      P.push({ geo: CY(0.13 * w, 0.13 * w, 0.081, 18), color: body, x: x - 0.22, y: T0 + 1.16, z: z - 0.1, rx: Math.PI / 2 });
+      P.push({ geo: B(0.04, 0.05, 0.62), color: 0x5a3a1e, x: x - 0.24, y: T0 + 1.22, z: z - 0.42, rx: -0.5 });
+    };
+    const look = (k, o) => ({ shirt: 0x2b2d31, pants: 0x232a3a, skin: SKIN[k % 4], hair: [0x1a1a1e, 0x6b3a1e, 0x3a2a1c, 0xc9a25a][k % 4], shoes: 0x1c1c20, ...o });
+    const player = (g, lk, x, z, face, sit = false) => {
+      const rig = person({ detail: g }, lk, x, z, face, 0.64), h = rig.root.parent; h.position.y = T0 + (sit ? -0.42 : 0);
+      if (sit) { rig.legL.rotation.x = rig.legR.rotation.x = -1.45; settleHuman(rig, 1); }
+      return { rig, h, y0: h.position.y, sit };
+    };
+    const acts = {};
+    { // COUNTRY: Wade Callahan & the Hill Country Band — singer with an acoustic guitar, lead guitar, bass, drums, pedal steel
+      const g = actGroup(), P = [];
+      micStand(P, 1.9, 0); micStand(P, 2.4, -4); micStand(P, 2.4, 4);
+      P.push({ geo: B(3.0, 0.4, 3.0), color: 0x17181b, x: 7.6, y: T0 + 0.2, z: -5 });                                       // drum riser
+      const D = T0 + 0.4;
+      P.push({ geo: CY(0.3, 0.3, 0.4, 20), color: 0xb8322a, x: 6.9, y: D + 0.32, z: -5, rz: Math.PI / 2 }, { geo: CY(0.31, 0.31, 0.02, 20), color: 0xf4f4f4, x: 6.69, y: D + 0.32, z: -5, rz: Math.PI / 2 });   // bass drum
+      for (const [x, z, r, h] of [[6.9, -4.4, 0.17, 0.15], [7.0, -5.5, 0.14, 0.2], [7.0, -4.75, 0.14, 0.2], [7.3, -3.9, 0.2, 0.3]]) { P.push({ geo: CY(r, r, h, 18), color: x === 6.9 ? 0xd9dde2 : 0xb8322a, x, y: D + 0.62, z }, { geo: CY(0.012, 0.012, 0.6, 6), color: 0x8a8f96, x, y: D + 0.3, z }); }
+      for (const [x, z, y] of [[6.9, -6.1, 1.25], [7.1, -3.6, 1.15], [6.85, -4.0, 0.95]]) P.push({ geo: CY(0.24, 0.24, 0.012, 22), color: 0xd4af37, x, y: D + y, z, rz: 0.15 }, { geo: CY(0.012, 0.012, y, 6), color: 0x8a8f96, x, y: D + y / 2, z });
+      P.push({ geo: CY(0.18, 0.18, 0.55, 14), color: 0x17181b, x: 7.8, y: D + 0.28, z: -5 });                              // drum stool
+      for (const [z, c] of [[-1.6, 0x2b2d31], [1.8, 0x6b3a1e]]) P.push({ geo: B(0.45, 0.9, 0.75), color: c, x: 8.9, y: T0 + 0.45, z }, { geo: B(0.02, 0.7, 0.6), color: 0x8a7a5a, x: 8.66, y: T0 + 0.47, z });   // amps
+      P.push({ geo: B(0.4, 0.08, 1.1), color: 0x3a2418, x: 4.8, y: T0 + 0.72, z: 6 }); for (const dz of [-0.45, 0.45]) P.push({ geo: B(0.05, 0.7, 0.05), color: 0x2b2d31, x: 4.8, y: T0 + 0.35, z: 6 + dz });   // the pedal steel
+      P.push({ geo: CY(0.17, 0.17, 0.48, 12), color: 0x2b2d31, x: 5.5, y: T0 + 0.24, z: 6 });
+      guitar(P, 2.5, 0, 0xc98a3a); guitar(P, 3.0, -4, 0xb8322a); guitar(P, 3.0, 4, 0x17181b, 1.05);
+      gear(g, P);
+      const band = [
+        player(g, look(1, { shirt: 0x6b3a1e, pants: 0x35415c, hatStyle: 'cowboy', hatColor: 0x3a2418 }), 2.5, 0, -Math.PI / 2),
+        player(g, look(2, { shirt: 0x8a1c1c, hatStyle: 'cowboy', hatColor: 0xc9a25a }), 3.0, -4, -Math.PI / 2),
+        player(g, look(0, { shirt: 0x17181b }), 3.0, 4, -Math.PI / 2),
+        player(g, look(3, { shirt: 0xf4f4f4, hatStyle: 'cap', hatColor: 0x17181b }), 7.8, -5, -Math.PI / 2, true),
+        player(g, look(1, { shirt: 0x35415c, hatStyle: 'cowboy', hatColor: 0x6b3a1e }), 5.5, 6, -Math.PI / 2, true),
+      ];
+      band[3].h.position.y += 0.4; band[3].y0 += 0.4;                                                                 // (the drummer is up on the riser)
+      for (const b of band.slice(0, 3)) { b.rig.armL.rotation.set(-0.9, 0, -0.5); b.rig.armR.rotation.set(-0.5, 0, 0.3); }
+      acts.country = { g, ppl: band, beam: [0xffb347, 0xff6a13, 0xffe3a0] };
+    }
+    { // DRIVER SONGS: Benny Box-Box sings his songs about the drivers, a DJ and two dancers, LED strip along the front
+      const g = actGroup(), P = [];
+      micStand(P, 1.9, 0);
+      const cols = [0xff4fb0, 0x38bdf8, 0xffc52e, 0x7a3fb0, 0x2ee6a6];
+      for (let k = 0; k < 20; k++) P.push({ geo: B(0.12, 0.12, 0.9), color: cols[k % cols.length], x: 0.62, y: Y + DH - 0.2, z: -9.5 + k * 1.0 });
+      gear(g, P);
+      const singer = player(g, look(2, { shirt: 0xc8102e, pants: 0xf4f4f4, hatStyle: 'cap', hatColor: 0xffc52e }), 2.4, 0, -Math.PI / 2);
+      const d1 = player(g, look(0, { shirt: 0xff4fb0, pants: 0x17181b }), 3.6, -5, -Math.PI / 2), d2 = player(g, look(3, { shirt: 0x38bdf8, pants: 0x17181b }), 3.6, 5, -Math.PI / 2);
+      singer.rig.armR.rotation.set(-1.6, 0, 0.2); singer.mic = true;
+      acts.driverpop = { g, ppl: [singer, d1, d2], dancers: [d1, d2], dj: true, beam: [0xff4fb0, 0x38bdf8, 0x7a3fb0] };
+    }
+    { // FILM SCORE: The Apex Symphony Orchestra — a conductor on a podium, strings on chairs with stands, timpani at the back
+      const g = actGroup(), P = [], ppl = [];
+      P.push({ geo: B(0.9, 0.25, 0.9), color: 0x17181b, x: 1.6, y: T0 + 0.125, z: 0 });
+      const seats = [];
+      for (const [x, n] of [[3.6, 5], [5.4, 5], [7.2, 4]]) for (let k = 0; k < n; k++) seats.push([x, -((n - 1) / 2) * 2.1 + k * 2.1]);
+      seats.forEach(([x, z], k) => {
+        P.push({ geo: B(0.42, 0.05, 0.42), color: 0x17181b, x, y: T0 + 0.45, z }, { geo: B(0.05, 0.45, 0.42), color: 0x17181b, x: x + 0.2, y: T0 + 0.7, z });
+        for (const dx of [-0.18, 0.18]) for (const dz of [-0.18, 0.18]) P.push({ geo: B(0.03, 0.45, 0.03), color: 0x2b2d31, x: x + dx, y: T0 + 0.22, z: z + dz });
+        P.push({ geo: CY(0.012, 0.012, 1.05, 6), color: 0x2b2d31, x: x - 0.7, y: T0 + 0.52, z }, { geo: B(0.02, 0.32, 0.44), color: 0x17181b, x: x - 0.7, y: T0 + 1.12, z, rz: -0.35 });   // music stand
+        if (k >= 10) { P.push({ geo: B(0.12, 0.62, 0.36), color: 0x6b3a1e, x: x - 0.28, y: T0 + 0.62, z: z - 0.05, rz: 0.15 }, { geo: B(0.04, 0.6, 0.05), color: 0x17181b, x: x - 0.32, y: T0 + 1.18, z: z - 0.05, rz: 0.15 }); }   // cellos in the back row
+        const p = player(g, look(k, { shirt: 0x17181b, pants: 0x17181b }), x, z, -Math.PI / 2, true);
+        if (k < 10) { p.rig.armL.rotation.set(-1.4, 0, -0.6); p.rig.armR.rotation.set(-1.0, 0, 0.25); p.bow = true; P.push({ geo: B(0.06, 0.04, 0.36), color: 0x8a4a1e, x: x - 0.28, y: T0 + 1.02, z: z - 0.28, rx: 0.4 }); }
+        else { p.rig.armR.rotation.set(-0.7, 0, 0.1); p.bow = true; }
+        ppl.push(p);
+      });
+      for (const z of [-3, 3]) P.push({ geo: CY(0.42, 0.32, 0.55, 22), color: 0xb87333, x: 9.1, y: T0 + 0.55, z }, { geo: CY(0.43, 0.43, 0.02, 22), color: 0xe9e2d0, x: 9.1, y: T0 + 0.83, z });   // timpani
+      gear(g, P);
+      const cond = player(g, look(2, { shirt: 0x17181b, pants: 0x17181b, hair: 0xd8d8d8 }), 1.6, 0, Math.PI / 2);
+      cond.h.position.y += 0.25; cond.y0 += 0.25; cond.conductor = true;
+      ppl.push(cond);
+      acts.score = { g, ppl, beam: [0xfff1c8, 0xd4af37, 0x9fd0ff] };
+    }
+    // the light beams: six cones from the front truss that sweep while a night act plays
+    const beamMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const beams = [];
+    for (let k = 0; k < 6; k++) {
+      const piv = new THREE.Group(), [bx, bz] = S.W(0.7, -8.5 + k * 3.4); piv.position.set(bx, gy + Y + 8.5, bz); piv.rotation.y = ry;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(1.9, 10, 20, 1, true), beamMat(0xffffff)); cone.position.y = -5; piv.add(cone);
+      piv.visible = false; group.add(piv); beams.push({ piv, cone, k });
+    }
+    return { S, scr, onStage, dj, last: '', acts, beams, act: null, t: 0 };
   })();
   // the sound desk: a small tent on the plaza in front of the stage
   {
@@ -701,20 +785,23 @@ export function buildTurn15Fest(F) {
     if (hour >= 12.5 && hour < 13.25 && atCircuit) { const k = ((wk ? wk.weekendNo : 1) * 3 + day * 2) % QA.length, a = QA[k], b = QA[(k + 11) % QA.length]; return { what: 'DRIVER Q&A', who: `${a.name} and ${b.name}`, drivers: [a, b] }; }
     if (hour >= 13.5 && hour < 14) return { what: 'HOT WHEELS RACE-OFF', who: 'Kids race at the Mega Loop', dj: true };
     if (hour >= 17.5 && hour < 18.25 && atCircuit) { const k = ((wk ? wk.weekendNo : 1) * 5 + day * 3 + 7) % QA.length, a = QA[k], b = QA[(k + 5) % QA.length]; return { what: 'DRIVER Q&A', who: `${a.name} and ${b.name}`, drivers: [a, b] }; }
-    if (hour >= 19 && hour < 22) return { what: 'LIVE MUSIC', who: 'The Hill Country Band', band: true };
+    if (hour >= 19 && hour < 20) return { what: 'LIVE: COUNTRY NIGHT', who: 'Wade Callahan & the Hill Country Band', act: 'country' };
+    if (hour >= 20 && hour < 21) return { what: 'LIVE: SONGS ABOUT THE DRIVERS', who: 'Benny Box-Box', act: 'driverpop' };
+    if (hour >= 21 && hour < 22) return { what: 'LIVE: THE FILM-SCORE SHOW', who: 'The Apex Symphony Orchestra', act: 'score' };
     if (hour >= 15 && hour < 17) return { what: 'DJ SET', who: 'DJ Turn Fifteen', dj: true };
     return null;
   };
-  const nextSlot = (wk, day, hour) => { for (let h = Math.floor(hour * 4) / 4 + 0.25; h < 24; h += 0.25) { const s = slotAt(wk, day, h); if (s) return { ...s, at: h }; } return null; };
+  const nextSlot = (wk, day, hour) => { const now = slotAt(wk, day, hour); for (let h = Math.floor(hour * 4) / 4 + 0.25; h < 24; h += 0.25) { const s = slotAt(wk, day, h); if (s && (!now || s.what + s.who !== now.what + now.who)) return { ...s, at: h }; } return null; };   // (the next different thing)
   const fmt = (h) => { const hh = Math.floor(h) % 24, mm = Math.round((h % 1) * 60); return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'AM' : 'PM'}`; };
   const drawStage = (s, nx, day) => {
     const g = stage.scr.canvas.getContext('2d'), w = 1024, h = 480;
     const bg = g.createLinearGradient(0, 0, w, h); bg.addColorStop(0, '#0b2a6b'); bg.addColorStop(1, '#c8102e'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
     g.fillStyle = 'rgba(255,255,255,0.08)'; for (let k = 0; k < 12; k++) g.fillRect(k * 90 - 40, 0, 30, h);
     g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = 'bold 40px "Segoe UI", sans-serif'; g.fillText(`TURN 15 FAN FEST · ${day ? day.toUpperCase() : 'RACE WEEKEND'}`, w / 2, 64);
-    g.font = '900 96px "Arial Black", "Segoe UI", sans-serif'; g.fillText(s ? s.what : 'UP NEXT', w / 2, 210);
-    g.font = 'bold 50px "Segoe UI", sans-serif'; g.fillStyle = '#ffc52e'; g.fillText(s ? s.who : (nx ? `${nx.what} at ${fmt(nx.at)}` : 'See you tomorrow!'), w / 2, 290);
-    if (s && nx) { g.font = 'bold 34px "Segoe UI", sans-serif'; g.fillStyle = '#ffffff'; g.fillText(`Next: ${nx.what} at ${fmt(nx.at)}`, w / 2, 400); }
+    const fit = (text, px, weight, fam, y) => { let f = px; do { g.font = `${weight} ${f}px ${fam}`; f -= 4; } while (g.measureText(text).width > w - 60 && f > 20); g.fillText(text, w / 2, y); };   // (shrunk to fit the screen)
+    fit(s ? s.what : 'UP NEXT', 96, '900', '"Arial Black", "Segoe UI", sans-serif', 210);
+    g.fillStyle = '#ffc52e'; fit(s ? s.who : (nx ? `${nx.what} at ${fmt(nx.at)}` : 'See you tomorrow!'), 50, 'bold', '"Segoe UI", sans-serif', 290);
+    if (s && nx) { g.fillStyle = '#ffffff'; fit(`Next: ${nx.what} at ${fmt(nx.at)}`, 34, 'bold', '"Segoe UI", sans-serif', 400); }
     stage.scr.tex.needsUpdate = true;
   };
   let lastWk = null;
@@ -724,7 +811,10 @@ export function buildTurn15Fest(F) {
     if (key === stage.last) return; stage.last = key;
     drawStage(s, nx, wk ? DAY_NAMES[day - 1] : '');
     for (const r of stage.onStage) r.root.parent.visible = !!(s && (s.drivers || s.crew));
-    stage.dj.root.parent.visible = !!(s && (s.dj || s.band));
+    stage.dj.root.parent.visible = !!(s && (s.dj || s.act === 'driverpop'));
+    stage.act = s && s.act ? stage.acts[s.act] : null;
+    for (const [k, a] of Object.entries(stage.acts)) a.g.visible = !!(s && s.act === k);
+    stage.beams.forEach((b) => { b.piv.visible = !!stage.act; if (stage.act) b.cone.material.color.setHex(stage.act.beam[b.k % 3]); });
     if (s && s.drivers) s.drivers.forEach((d, k) => dressRig(stage.onStage[k], { shirt: d.t.c[0], pants: 0x232a3a, skin: SKIN[(k + day) % 4], hair: 0x3a2a1c, shoes: 0x1c1c20, hatStyle: 'cap', hatColor: d.t.c[1] }));
     if (s && s.crew) stage.onStage.forEach((r, k) => dressRig(r, { shirt: 0xff8000, pants: 0x17181b, skin: SKIN[k + 1], hair: 0x1a1a1e, shoes: 0x1c1c20 }));
   };
@@ -737,9 +827,38 @@ export function buildTurn15Fest(F) {
     } });
   }
 
+  // the act on stage moves: the band sways, the singer bobs, the dancers dance, the conductor beats time, the bows saw;
+  // the beams sweep. (Only the act that is on, and only while the fest is being updated, i.e. someone is near.)
+  const animateAct = (dt) => {
+    const a = stage.act; if (!a) return;
+    const t = (stage.t += dt);
+    for (const [i, p] of a.ppl.entries()) {
+      const ph = t * 2 * Math.PI * (a === stage.acts.score ? 1.0 : a === stage.acts.country ? 0.87 : 1.0) + i * 0.7;
+      if (p.conductor) { p.rig.armR.rotation.set(-1.5 + 0.45 * Math.sin(ph), 0, 0.35 + 0.2 * Math.cos(ph)); p.rig.armL.rotation.set(-1.2 + 0.2 * Math.sin(ph * 0.5), 0, -0.4); continue; }
+      if (p.bow) { p.rig.armR.rotation.z = 0.25 + 0.3 * Math.sin(ph * 0.5); continue; }
+      if (a.dancers && a.dancers.includes(p)) { p.h.position.y = p.y0 + Math.abs(Math.sin(ph)) * 0.12; p.rig.armL.rotation.set(-2.6 + 0.4 * Math.sin(ph), 0, -0.3); p.rig.armR.rotation.set(-2.6 - 0.4 * Math.sin(ph), 0, 0.3); p.h.rotation.y = -Math.PI / 2 + 0.4 * Math.sin(ph * 0.5); continue; }
+      if (!p.sit) p.h.position.y = p.y0 + Math.abs(Math.sin(ph)) * 0.04;
+      if (!p.sit && !p.mic) p.rig.armR.rotation.z = 0.3 + 0.15 * Math.sin(ph * 2);
+    }
+    for (const b of stage.beams) { b.piv.rotation.x = 0.35 * Math.sin(t * 0.6 + b.k); b.piv.rotation.z = -0.35 + 0.3 * Math.sin(t * 0.45 + b.k * 1.7); }
+  };
+  // live music: standing within 70 m of the stage while an act is on plays its songs (the phone's Music app, as
+  // "LIVE"); walking 90 m away stops them. Music you chose yourself is never interrupted.
+  const SETS = { country: ['lone-star-lap', 'hill-country-night'], driverpop: ['sixteen-in-red', 'papaya-sunrise'], score: ['turn-fifteen', 'under-the-lights'] };
+  const stageXZ = stage.S.W(-6, 0); let liveOn = null;
+  const liveMusic = (cam) => {
+    const mu = (typeof window !== 'undefined' && (window.__tcnm_music || (window.TCNM && window.TCNM.music))) || null; if (!mu || !mu.live) return;
+    const s = lastWk ? slotAt(lastWk, lastWk.day, lastWk.hour) : null;
+    const d = cam ? Math.hypot(cam.x - stageXZ[0], cam.z - stageXZ[1]) : Infinity;
+    const want = s && s.act && d < (liveOn === s.act ? 90 : 70) ? s.act : null;
+    if (want === liveOn) return;
+    liveOn = want; mu.live(want ? SETS[want] : null, want ? s.who : null);
+  };
+
   const [sx, sz] = pt(-14, 150);
   return {
     loop, stage, slotAt, letters, spot: { x: sx, z: sz }, hotwheels: (() => { const [x, z] = pt(-6, 116); return { x, z }; })(),
-    update(dt, wk) { lastWk = wk || lastWk; loop.update(dt); letters.update(dt); if (wk) showSlot(wk); },
+    update(dt, wk, cam) { lastWk = wk || lastWk; loop.update(dt); letters.update(dt); if (wk) showSlot(wk); animateAct(dt); liveMusic(cam); },
+    far() { liveMusic(null); },
   };
 }

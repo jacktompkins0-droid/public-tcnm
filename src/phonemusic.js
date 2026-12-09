@@ -184,10 +184,54 @@ const INST = {
     const stop = t + d + 0.6; osc('triangle', f, t, stop).connect(fl); osc('sawtooth', f, t, stop, 3).connect(fl);
     fl.connect(g); g.connect(out);
   },
+  // the band (the Turn 15 Fan Fest's night acts): a drum kit, a pedal steel that slides into its notes, a synth lead, an organ
+  kick(m, t, d, v, out) {
+    const g = ctx.createGain(), o = osc('sine', 150, t, t + 0.5);
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 0.8, t + 0.003); g.gain.setTargetAtTime(0, t + 0.01, 0.09);
+    o.connect(g); g.connect(out);
+  },
+  snare(m, t, d, v, out) {
+    const ng = ctx.createGain(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.6;
+    ng.gain.setValueAtTime(v * 0.42, t); ng.gain.setTargetAtTime(0, t, 0.05 + d * 0.08);
+    noise(t, t + 0.5).connect(bp); bp.connect(ng); ng.connect(out);
+    const g = ctx.createGain(); g.gain.setValueAtTime(v * 0.3, t); g.gain.setTargetAtTime(0, t, 0.035);
+    const o = osc('triangle', 210, t, t + 0.25); o.frequency.exponentialRampToValueAtTime(150, t + 0.08); o.connect(g); g.connect(out);
+  },
+  hat(m, t, d, v, out) {
+    const g = ctx.createGain(), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7500;
+    g.gain.setValueAtTime(v * 0.16, t); g.gain.setTargetAtTime(0, t, 0.012 + d * 0.12);
+    noise(t, t + 0.25).connect(hp); hp.connect(g); g.connect(out);
+  },
+  steel(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), fl = lp(2800, 0.8), stop = t + d + 0.8;
+    env(g, t, v * 0.12, 0.06, d, 0.5);
+    const lfo = osc('sine', 5.2, t, stop), lg = ctx.createGain(); lg.gain.value = 9; lfo.connect(lg);
+    for (const [type, mul, det] of [['sine', 1, 0], ['triangle', 1, 4], ['sine', 2, 0]]) {
+      const o = osc(type, f * mul, t, stop, det); o.detune.setValueAtTime(-150, t); o.detune.linearRampToValueAtTime(det, t + 0.14);   // the bar slides up into the note
+      lg.connect(o.detune); const og = ctx.createGain(); og.gain.value = mul > 1 ? 0.25 : 0.6; o.connect(og); og.connect(fl);
+    }
+    fl.connect(g); g.connect(out);
+  },
+  lead(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), fl = lp(3200, 1.2), stop = t + d + 0.4;
+    env(g, t, v * 0.075, 0.012, d * 0.92, 0.12);
+    const lfo = osc('sine', 5.5, t, stop), lg = ctx.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(d > 0.6 ? 12 : 0, t + 0.4); lfo.connect(lg);
+    for (const [type, det] of [['sawtooth', -7], ['sawtooth', 7], ['square', 0]]) { const o = osc(type, f, t, stop, det); lg.connect(o.detune); o.connect(fl); }
+    fl.connect(g); g.connect(out);
+  },
+  organ(m, t, d, v, out) {
+    const f = hz(m), g = ctx.createGain(), fl = lp(3000), stop = t + d + 0.4;
+    env(g, t, v * 0.09, 0.03, d, 0.15);
+    for (const [mul, a] of [[0.5, 0.5], [1, 0.8], [2, 0.4], [3, 0.2]]) { const og = ctx.createGain(); og.gain.value = a; osc('sine', f * mul, t, stop).connect(og); og.connect(fl); }
+    fl.connect(g); g.connect(out);
+  },
 };
 
 // ---------- the player ----------
-const S = { idx: 0, playing: false, repeat: false, t0: 0, offset: 0, next: 0, timer: 0 };
+const S = { idx: 0, playing: false, repeat: false, t0: 0, offset: 0, next: 0, timer: 0, live: null };
+// a live set (the Turn 15 stage at night): { ids, k } plays its songs in turn while you stand near the stage
+const liveNextIdx = () => { const L = S.live; L.k = (L.k + 1) % L.ids.length; return SONGS.findIndex((x) => x.id === L.ids[L.k]); };
 let fileAudio = null;
 const song = () => SONGS[S.idx];
 const spb = () => 60 / song().bpm;                       // seconds per beat
@@ -212,7 +256,7 @@ function pump() {                                         // queue the next quar
     try { INST[e.inst](e.m, Math.max(at, ctx.currentTime), e.d * k, e.v, bus); } catch (err) { /* one note never stops the song */ }
   }
   if (ctx.currentTime - S.t0 >= sg.seconds) {             // the song is over
-    if (S.repeat) start(S.idx, 0); else start((S.idx + 1) % SONGS.length, 0);
+    if (S.live) { const L = S.live; start(liveNextIdx(), 0); S.live = L; } else if (S.repeat) start(S.idx, 0); else start((S.idx + 1) % SONGS.length, 0);
   }
 }
 
@@ -252,14 +296,25 @@ function pause() {
 const API = {
   tracks: SONGS.map((s) => ({ id: s.id, title: s.title, artist: s.artist, seconds: s.seconds })),
   play(which) {
+    S.live = null;
     const i = which == null ? S.idx : typeof which === 'number' ? which : SONGS.findIndex((s) => s.id === which);
     if (i < 0) return false;
     return start(i, which == null ? S.offset : 0);
   },
   pause,
+  // live(ids, who): the songs a stage is playing now, heard while you are near it. It starts only if you are not
+  // already playing music of your own, and live(null) stops only music it started. Returns true while it plays.
+  live(ids, who) {
+    if (!ids || !ids.length) { if (S.live) { S.live = null; pause(); } return false; }
+    if (S.live && S.live.key === ids.join()) return S.playing;
+    if (S.playing && !S.live) return false;                // your own song keeps playing
+    const k = Math.abs([...ids.join()].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 0)) % ids.length;
+    const i = SONGS.findIndex((x) => x.id === ids[k]); if (i < 0) return false;
+    const ok = start(i, 0); S.live = { ids, k, who, key: ids.join() }; refresh(); return ok;
+  },
   toggle() { return S.playing ? (pause(), false) : API.play(); },
-  next() { return start(S.idx + 1, 0); },
-  prev() { return pos() > 3 && S.playing ? start(S.idx, 0) : start(S.idx - 1, 0); },
+  next() { S.live = null; return start(S.idx + 1, 0); },
+  prev() { S.live = null;  return pos() > 3 && S.playing ? start(S.idx, 0) : start(S.idx - 1, 0); },
   seek(s) { if (S.playing) start(S.idx, s); else { S.offset = Math.max(0, Math.min(song().seconds, s)); refresh(); } },
   setVolume(v) { v = Math.min(1, Math.max(0, v)); localStorage.setItem('tcnm_music_vol', String(v)); if (master) master.gain.setTargetAtTime(v, ctx.currentTime, 0.03); if (fileAudio) fileAudio.volume = v; },
   setRepeat(on) { S.repeat = !!on; refresh(); },
@@ -274,13 +329,14 @@ const API = {
     [ctx, master, verb, noiseBuf] = keep;
     return off.startRendering();
   },
-  state() { const s = song(); return { id: s.id, title: s.title, playing: S.playing, pos: pos(), seconds: s.seconds, repeat: S.repeat, volume: vol(), queued: S.next, events: s.events.length }; },
+  state() { const s = song(); return { id: s.id, title: s.title, playing: S.playing, pos: pos(), seconds: s.seconds, repeat: S.repeat, volume: vol(), queued: S.next, events: s.events.length, live: S.live ? S.live.who : null }; },
 };
 
 // ---------- what you see ----------
 let shell = null, mini = null;
 const ART = { racing: 'linear-gradient(150deg,#e10600 0%,#7a0000 55%,#111 100%)', piano: 'linear-gradient(150deg,#5e8bd6 0%,#22336b 60%,#0c1020 100%)', italian: 'linear-gradient(120deg,#009246 0%,#009246 33%,#f4f5f0 33%,#f4f5f0 66%,#ce2b37 66%)' };
-const ICON = { racing: '🏁', piano: '🎹', italian: '🏎️' };
+const ICON = { racing: '🏁', piano: '🎹', italian: '🏎️', country: '🤠', driverpop: '🎧', score: '🎻' };
+Object.assign(ART, { country: 'linear-gradient(150deg,#c98a3a 0%,#6b3a1e 60%,#1c120a 100%)', driverpop: 'linear-gradient(150deg,#ff4fb0 0%,#7a3fb0 55%,#14102a 100%)', score: 'linear-gradient(150deg,#d4af37 0%,#3a2a10 60%,#0c0a06 100%)' });
 
 function makeShell() {
   shell = document.createElement('div');
@@ -315,7 +371,9 @@ function makeShell() {
     .mu-song.on{border-color:#fa2d48;background:#3a1418;}
     .mu-song .mu-ic{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;}`;
   shell.appendChild(st);
-  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano'], ['italian', '🇮🇹 Scuderia: Italian music from the Ferrari Lounge']];
+  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano'], ['italian', '🇮🇹 Scuderia: Italian music from the Ferrari Lounge'],
+    ['country', '🤠 Wade Callahan & the Hill Country Band · live at the Turn 15 stage, 7 PM'], ['driverpop', '🎧 Benny Box-Box, songs about the drivers · Turn 15 stage, 8 PM'],
+    ['score', '🎻 The Apex Symphony Orchestra · Turn 15 stage, 9 PM']];
   shell.querySelector('#mu-list').innerHTML = groups.map(([k, h]) => `<div style="margin:14px 14px 8px;font:700 15px -apple-system,'Segoe UI',sans-serif;">${h}</div>` +
     SONGS.map((s, i) => s.style !== k ? '' : `<button type="button" class="mu-song" data-i="${i}">
       <span class="mu-ic" style="background:${ART[s.style]};">${ICON[s.style]}</span>
@@ -352,7 +410,7 @@ function refresh() {
   if (mini) {
     const phoneOpen = (document.getElementById('phone-overlay') || {}).style?.display === 'flex';
     mini.style.display = S.playing && !phoneOpen ? 'flex' : 'none';
-    if (S.playing) mini.querySelector('#mm-t').textContent = sg.title;
+    if (S.playing) mini.querySelector('#mm-t').textContent = S.live ? `🎤 LIVE · ${sg.title} · ${sg.artist}` : sg.title;
   }
   if (!shell || !shell.isConnected) return;
   const q = (s) => shell.querySelector(s);
