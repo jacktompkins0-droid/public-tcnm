@@ -3924,6 +3924,31 @@ cabanas, and a historic F1 car display. All built from `src/cota2026.js` (one pl
   cota-sponsor-zones.js overlap (not ours). `node dev/bugbot.mjs --quick`: 0 bugs. Pictures in `docs/img/cota-2026/`.
 - **Not done / known**: not played by hand. The gondola ride and the swing ride were not ridden end to end in a script
   (the coaster was). Meet and greet stands use the game's made-up support drivers; F1 Academy names are invented.
+
+## The Circuit gondola from the main paddock, in red, blue and white + Kimi Antonelli meet and greet (9 Dec 2026)
+
+Asked by Michael: "Please improve the circuit gondola" (chose "Both look and ride"), then "make the T1 building have that
+gondola coming from the main Paddock. The gondola should be red with blue and white accents. In the T1 building I would
+like a special meet and greet with Kimi Antonelli at a time between sessions on Friday."
+
+- **Line**: now starts inside the fenced main paddock at `at(52, 178)` and runs to The Circuit's north end. 16 cabins.
+- **Cabins** (`src/gfx/gondola.js`, `buildGondolaCabin`): red body, white and blue bands, blue roof rim, glass band,
+  sliding doors that open in the stations, two blue benches inside, number plates, a lamp that lights at night.
+  The body is an open U shell, so the inside is hollow and you can see out. Towers have blue bands and red caps.
+- **Ride**: cabins sway (pitch from speed change and tower bumps, roll in the wind); first-person view from the bench;
+  announcements as you pass the paddock fence, each track crossing (named from `lapNear`), the monorail, the highest
+  point and on arrival (`cotaFx.y26.takeNews()`, toasted in `main.js`).
+- **Stations**: barrel roof with red fascia and blue/white lines, glass sides, turnstiles and queue lanes, attendants,
+  a red/blue/white bullwheel house and a departures board that counts down to the next cabin.
+- **Kimi Antonelli meet and greet** in The Circuit's lobby (club x 4..14, z -27..-19): Friday 12:45-1:35 PM, between the
+  pit walk and FP2. Stage, Mercedes backdrop, signing table with his helmet; E gives a signed photo
+  (`cota26_sig_kimi_antonelli`) once. `MEET_BUSY` (cotaweekend.js) keeps his paddock walker away while he is there.
+- **Tested**: headless, no page errors. Scripted ride: boarded in the paddock, arrived at The Circuit in 105 s, every
+  announcement fired, doors open in stations. Kimi checked at Friday 12:57 (photo given). Towers 23.5-30 m.
+  `node dev/overlap-check.mjs`: fixed the roof pool blocker reaching down into the lobby; only the old
+  cota-sponsor-zones.js overlap is left (not ours). Pictures in `docs/img/cota-2026-gondola/`.
+- **Not done / known**: not played by hand.
+
 ### More overtakes, driver racecraft, a 24-person pit crew and tyre strategy at COTA (9 Dec 2026)
 
 Asked 9 Dec (Michael): more overtakes and "crazy battles that you can watch happen", each driver's own overtaking style

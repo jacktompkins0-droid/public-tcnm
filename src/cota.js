@@ -10,7 +10,7 @@ import { TrackTable } from './track.js';
 import { addWalkable, addBlocker, heightAt } from './world.js';
 import { PTS, at as A, trackY, yawAlong, shift } from './cotalayout.js';
 import { createRace, TEAMS, TYRES, DRIVERS } from './cotarace.js';
-import { createWeekend, fmtHour, RIDE_BUSY } from './cotaweekend.js';
+import { createWeekend, fmtHour, RIDE_BUSY, MEET_BUSY } from './cotaweekend.js';
 import { buildCircuitExtras } from './cotacircuit.js';
 import { COTA_TEAM_STORES, COTA_STORES, COTA_AUTOGRAPHS, COTA_PRIZES, productBaker, makeOf } from './shop.js';
 const NT = TEAMS.length, GPITCH = 480 / NT;      // the teams, and how much of the 480 m pit building each garage has
@@ -405,7 +405,7 @@ export function buildCota(scene) {
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
   // ---- from the 2026 race map: The Circuit at Turn 1 + gondola, cabanas, hat bar, support plaza, COTALAND, amphitheater: cota2026.js ----
-  const y26 = buildCota2026(group, { labels });
+  const y26 = buildCota2026(group, { labels, weekend: () => weekend });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -613,7 +613,7 @@ export function buildCota(scene) {
         const k3 = pod ? pod.findIndex((p) => p.code === w.car.code) : -1;
         // a driver whose car is out on track is in it; back in the garage beside it when it is parked again
         // and only while the drivers are at the circuit: nights (and breakfast) are at the Four Seasons in Austin
-        const away = (weekend && weekend.drivers !== 'circuit') || RIDE_BUSY.has(w.car.code);   // (or walking to / from the team car: driverrides.js)
+        const away = (weekend && weekend.drivers !== 'circuit') || RIDE_BUSY.has(w.car.code) || MEET_BUSY.has(w.car.code);   // (or walking to / from the team car: driverrides.js)
         if (k3 < 0 && (away || !(w.car.gar && w.car.gar.mode === 'parked'))) { if (!w.hidden) { w.hidden = true; w.g.visible = false; } continue; }
         if (w.hidden) { w.hidden = false; w.g.visible = true; w.k = 4; [w.x, w.z] = A(...w.route[4]); w.wait = 4 + rngW() * 6; }
         if (k3 >= 0) { [tx, tz] = A(60 + [0, -3, 3][k3], 76); ty = trackY(60) + [1.6, 1.1, 0.7][k3]; }
