@@ -12094,6 +12094,9 @@ function frame() {
       cotaFx.paddock.update(dt, nearCota, _pw.x, _pw.z);
       if (nearCota && mode === 'walk') cotaFx.paddock.guard(_pw, ownsItem, { toast, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } });
     }
+    // the pit walk (cotapitwalk.js): welcome and last call, and anyone left on the straight or in the pit lane once it
+    // shuts is walked back to the fan zone
+    if (cotaFx.pitWalk && nearCota && mode === 'walk') { player.worldPos(_pw); cotaFx.pitWalk.guard(_pw, { toast, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }); }
     cotaBoard(nearSpot(cotaFx.center.x, cotaFx.center.z, 1900 * 1900));
   }
   BB('hadley');

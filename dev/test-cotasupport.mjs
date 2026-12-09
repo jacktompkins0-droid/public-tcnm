@@ -6,7 +6,7 @@
 import * as THREE from '../lib/three.module.js';
 import { PTS } from '../src/cotalayout.js';
 import { createRace, TEAMS } from '../src/cotarace.js';
-import { createWeekend, fmtHour, SUPPORT_SCHEDULE } from '../src/cotaweekend.js';
+import { createWeekend, fmtHour, SUPPORT_SCHEDULE, SCHEDULE, PIT_WALK } from '../src/cotaweekend.js';
 import { SERIES, supportPit } from '../src/cotaseries.js';
 
 const curve = new THREE.CatmullRomCurve3(PTS.map((p) => new THREE.Vector3(...p)), true, 'centripetal', 0.5);
@@ -23,6 +23,7 @@ const mem = { v: 0, get() { return this.v; }, set(n) { this.v = n; } };
 const W = createWeekend(f1, { cycle: CYCLE, store: mem, support });
 
 const log = [], last = {}, sess = new Set(), stops = {}, clash = [];
+const pw = { open: 0, openFrom: null, openTo: null, carsOut: [] };
 let clock = 0, nan = 0, lmFlag = null, lmAllIn = null, lmStart = null, f1Lights = null, f1Finish = null;
 const dt = 0.1;
 for (let k = 0; k < (3 * CYCLE) / dt; k++) {
@@ -40,6 +41,12 @@ for (let k = 0; k < (3 * CYCLE) / dt; k++) {
   if (lm.state === 'finish' && lmFlag == null) lmFlag = { day, h };
   if (lmFlag && lmAllIn == null && lm.cars.every((c) => c.gone || (c.gar && c.gar.mode === 'parked'))) lmAllIn = { day, h };
   for (const id in support) for (const c of support[id].cars) if (c.stops) stops[id] = Math.max(stops[id] || 0, c.stops);
+  // the pit walk (cotapitwalk.js): open only with every car of every series in its garage
+  if (W.pitWalk && W.pitWalk.open) {
+    if (pw.openFrom == null) pw.openFrom = { day, h }; pw.openTo = { day, h }; pw.open++;
+    const out = [['F1', f1], ...Object.entries(support)].filter(([, r]) => r.cars.some((c) => !c.gone && !(c.gar && c.gar.mode === 'parked'))).map(([id]) => id);
+    if (out.length && pw.carsOut.length < 5) pw.carsOut.push(`${day} ${fmtHour(h)} ${out.join(',')}`);
+  }
   // the rule: while F1 cars are out of their garages, no support car is
   if (k % 20 === 0) {
     const f1Out = f1.cars.some((c) => !c.gone && !(c.gar && c.gar.mode === 'parked'));
@@ -54,6 +61,15 @@ console.log('put away at the end of a session (cars still out):', JSON.stringify
 console.log('results:', Object.entries(support).map(([id, r]) => id + ': ' + Object.entries(r.results).map(([k, v]) => k + ' ' + (Array.isArray(v) && v[0] ? v[0].code : '-')).join(', ')).join(' | '));
 ok(nan === 0, 'no NaN positions');
 ok(SUPPORT_SCHEDULE.every((e) => sess.has(e.name)), 'every support session ran: missing ' + SUPPORT_SCHEDULE.filter((e) => !sess.has(e.name)).map((e) => e.name).join(', '));
+// no session of any series is timetabled inside the pit walk
+{ const hit = [];
+  for (const p of PIT_WALK) for (const e of [...SCHEDULE, ...SUPPORT_SCHEDULE]) {
+    const segs = [[e.day, e.from, e.to]]; if (e.to > 30) segs.push([(e.day % 3) + 1, e.from - 24, e.to - 24]);
+    for (const [d, f, t] of segs) if (d === p.day && f < p.to + 0.2 && t > p.from) hit.push(`${e.name} (${fmtHour(e.from)}-${fmtHour(e.to)})`);
+  }
+  ok(hit.length === 0, 'nothing timetabled during the pit walk' + (hit.length ? ': ' + hit.join(', ') : '')); }
+ok(pw.open > 0 && pw.openFrom.day === 'Friday', 'the pit walk opened on Friday ' + (pw.openFrom ? fmtHour(pw.openFrom.h) + ' to ' + fmtHour(pw.openTo.h) : '(never)'));
+ok(pw.carsOut.length === 0, 'no car out of its garage while the pit walk is open: ' + pw.carsOut.join('; '));
 ok(clash.length === 0, 'the track is never shared: ' + clash.slice(0, 5).join('; '));
 ok(f1Lights > 8.6 && f1Lights < 9.6, 'F1 lights out about 9 AM as before (' + fmtHour(f1Lights) + ')');
 ok(lmStart && lmStart.day === 'Saturday' && lmStart.h > 19 && lmStart.h < 20.5, 'Le Mans starts Saturday evening (' + (lmStart && fmtHour(lmStart.h)) + ')');
