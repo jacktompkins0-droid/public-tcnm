@@ -129,6 +129,9 @@ export function buildSanAntonio(scene) {
   for (const s of STS) { zs.add(s.z - RH); zs.add(s.z + RH); zs.add(s.z - ROW); zs.add(s.z + ROW); xs.add(s.x0); xs.add(s.x1); }
   for (const [x0, z0, x1, z1] of SA_RIVER.segs) for (const h of [R, WR]) { xs.add(Math.min(x0, x1) - h); xs.add(Math.max(x0, x1) + h); zs.add(Math.min(z0, z1) - h); zs.add(Math.max(z0, z1) + h); }
   for (const k of [ALAMO_PLAZA.x0, ALAMO_PLAZA.x1]) xs.add(k); for (const k of [ALAMO_PLAZA.z0, ALAMO_PLAZA.z1]) zs.add(k);
+  // the south-east corner: the main line and yard 10 cut across it, so the paving there follows the rails in small steps
+  for (let x = 566; x < SHEET.x1; x += 3) xs.add(x);
+  for (let z = 1192; z < SHEET.z1; z += 2) zs.add(z);
   const X = [...xs].filter((v) => v >= SHEET.x0 && v <= SHEET.x1).sort((a, b) => a - b), Z = [...zs].filter((v) => v >= SHEET.z0 && v <= SHEET.z1).sort((a, b) => a - b);
   const NX = X.length - 1, NZ = Z.length - 1;
   const cell = [];                                                     // cell[j][i] = { chan: 'water'|'walk'|null, top: 'road'|'pave'|null }
@@ -138,6 +141,8 @@ export function buildSanAntonio(scene) {
       const cx = (X[i] + X[i + 1]) / 2, cz = (Z[j] + Z[j + 1]) / 2, ch = inChannel(cx, cz);
       const chan = ch ? (inWater(cx, cz) ? 'water' : 'walk') : null;
       const top = ch && !inROW(cx, cz) ? null : inRoad(cx, cz) ? 'road' : 'pave';
+      // no paving within 6 m of an open railway (the ballast and a margin); the Daylight Tunnel far below does not count
+      if (!ch && cz > 1180 && cx > 560 && railGap(X[i], Z[j], X[i + 1], Z[j + 1]) < 6) { row.push({ chan: null, top: null }); continue; }
       row.push({ chan, top });
     }
     cell.push(row);

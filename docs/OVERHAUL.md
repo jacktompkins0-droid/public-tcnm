@@ -4435,3 +4435,10 @@ San Antonio that I can book online."
   between it and downtown). Downtown buildings are the city builder's towers and blocks, not models of real buildings
   other than those named. The riders on the Tower lift ride the first cab only. Night vans do not call at the die-cast
   store downtown.
+
+### San Antonio fix: the paving's south-east corner kept off the rails (9 Dec 2026, Michael spotted it)
+
+- Downtown's paved sheet reached over the main line (south / wimberley) and yard 10 at its south-east corner
+  (x 584..641, z 1202..1222). `sanantonio.js` now cuts that corner into 3 x 2 m cells and leaves out any cell within 6 m
+  of an open railway, so the paving steps back along the rails. Looked at top-down and from the side; overlap check
+  clean; no page errors.
