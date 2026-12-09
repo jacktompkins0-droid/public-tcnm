@@ -128,6 +128,7 @@ import { buildHillCountry } from './hillcountry.js';
 import { buildHouston } from './houston.js';
 import { buildLegoland } from './legoland.js';
 import { buildFourSeasons } from './fourseasons.js';
+import { buildChurch } from './church.js';
 import { buildBigBoxStores } from './bigbox.js';
 import { createHomeDepot } from './homedepot.js';
 import { buildMonsterStand } from './monsterstand.js';
@@ -1183,6 +1184,7 @@ const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park,
 const bigBoxFx = buildBigBoxStores(scene);       // the Walmart Supercenter in Houston and the Target in Austin (bigbox.js)
 const monsterStandFx = buildMonsterStand(scene);  // the monster truck merch stand at the Houston Monster Arena (monsterstand.js)
 const fourSeasonsFx = buildFourSeasons(scene);
+const churchFx = buildChurch(scene);             // Hill Country Fellowship, Austin: walk in, the 9:00 AM sermon you can hear, the ⛪ Church phone app (church.js, sermons.js)
 const austinShopsFx = buildAustinShops(scene);      // downtown Austin's walk-in shops: glass fronts, shelves, tills, Apple Pay (austinshops.js, austinstores.js)    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
 houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
@@ -4101,6 +4103,8 @@ monsterStandFx.setShopLabels(shopItemLabel, shopTillLabel);
 if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Walmart.com & Target.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
 austinShopsFx.setShopLabels(shopItemLabel, shopTillLabel);
 // the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
+// the church: the clock, the toast, the G menu (church.js)
+Object.assign(churchFx.env, { toast: (m, t) => toast(m, t), clockT: () => weatherFx.state.clockT, dayCycle: DAY_CYCLE, goTo: (name) => teleportPick(name) });
 Object.assign(fourSeasonsFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null, race: () => cotaFx.race,
@@ -9684,6 +9688,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...alaskaTeleportItems(),
     ...cruiseFx.teleports,
     ...homeDepotFx.teleports(),
+    ...churchFx.teleports(),
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
     { name: 'Las Vegas', state: 'NV · Neon Limited' },
     { name: 'San Francisco', state: 'CA' },
@@ -9978,7 +9983,8 @@ const teleportPick = (name) => {
   }
   if (alaskaTeleport(name)) { hideTeleportMenu(); return; }
   if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
-  if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
+  if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (churchFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
     hideTeleportMenu();
     warmTerrain(7608, 4124);
@@ -10688,7 +10694,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -12178,7 +12184,7 @@ function frame() {
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
   bigBoxFx.update(dt, camera.position.x, camera.position.z); monsterStandFx.update(camera.position.x, camera.position.z);
-  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); }
+  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
   if (nearPlaces(galvestonFx)) galvestonFx.update(dt);
   if (nearPlaces(aspenFx)) aspenFx.update(dt);
   if (mode === 'golf' || nearPlaces(golfFx)) golfFx.update(dt);
@@ -12809,7 +12815,7 @@ window.TCNM = {
   cruiseFx,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx, homeDepotFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,

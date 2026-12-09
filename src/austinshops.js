@@ -61,12 +61,13 @@ export function buildAustinShops(scene) {
   const labels = { item: null, till: null };
   const kinds = assign(AUSTIN_SHOP_LOTS);
   const shops = AUSTIN_SHOP_LOTS.map((lot, i) => {
+    if (lot.gone) return null;                                 // (a lot another building took over: austin.js OWN_BLOCKS)
     const f = frameOf(lot), def = AUSTIN_STORES[kinds[i]], W = toWorld(f);
     const shop = { i, lot, f, def, kind: kinds[i], W, built: null, blocked: false, amenities: [] };
     shell(shop, { parts, glass, lights, ceil, floor, signs });
     [shop.cx, shop.cz] = W(f.D / 2, 0);
     return shop;
-  });
+  }).filter(Boolean);
 
   // ---- the outsides of every shop, merged
   const add = (geo, mat, cast = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; m.userData.noCull = true; root.add(m); return m; };
