@@ -786,6 +786,8 @@ export const FIELD_LEVELS = [
   { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
   // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
   { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
+  // the McLaren Papaya Lounge, Houston (mclarenlounge.js): the lounge x 2736..2826 and its delivery yard to x 2866, z 1288..1346
+  { id: 'mclaren', x: 2800, z: 1316, yaw: 0, y: 2.7, x0: -70, x1: 70, z0: -28, z1: 30, fade: 10 },
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
   { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
