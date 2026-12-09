@@ -789,6 +789,12 @@ export const FIELD_LEVELS = [
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
   { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
+  // HOUSTON WORKS (supplyworks.js): four works round two truck courts, x 2942..3097, z 1194..1270; the land ran from 2 m up to 8 m
+  // (nearRail: the loop railway bends round its west end; the yard stays level to 44 m from the rails, world.js)
+  { id: 'supplyworks', x: 3027, z: 1232, yaw: 0, y: 5.0, x0: -87, x1: 70, z0: -38, z1: 38, fade: 16, nearRail: true },
+  // Texas Pantry Kitchens at Bayport and the Sweetwater Candy Works by Las Vegas (supplyworks.js): each a hall and its truck yard
+  { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
+  { id: 'candyworks', x: -10084, z: 1985, yaw: 0, y: 25.2, x0: -28, x1: 28, z0: -27, z1: 27, fade: 12 },
   { id: 'target', x: 1795, z: 233, yaw: 0, y: 2.0, x0: -49, x1: 49, z0: -63, z1: 63, fade: 12 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
 ];
