@@ -52,10 +52,14 @@ const KEEP = [
 // which moves the seeded random numbers and so every building after it and which store each walk-in shop gets. Lots in
 // these blocks are still worked out (the random numbers stay in step) but drawn into NULL_B, with no blocker. A walk-in
 // shop lot in one stays in AUSTIN_SHOP_LOTS marked `gone` (so every other shop keeps the store it had) and is not built.
-const OWN_BLOCKS = [
+export const OWN_BLOCKS = [
   { x0: 1843, z0: 671, x1: 1909, z1: 713, name: 'Hill Country Fellowship (church.js)' },
+  { x0: 1747, z0: 619, x1: 1829, z1: 657, name: 'Ferrari Lounge' },   // west of Congress, facing Republic Square (ferrarilounge.js)
 ];
 const ownBlock = (x, z) => OWN_BLOCKS.find((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
+// spots kept free of street lamps (a building's front door): a lamp that would stand there moves 6 m along the kerb
+export const LAMP_CLEAR = [{ x0: 1742, z0: 634, x1: 1750, z1: 642, name: 'Ferrari Lounge red carpet' }];
+const lampClear = (x, z) => LAMP_CLEAR.some((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
 
 // (5 Dec 2026) walk-in shops: chosen street-front lots get a real ground floor you can walk into (austinshops.js builds
 // the shop: glass front, shelves, till); the building here starts above it. Filled while buildAustin runs.
@@ -551,7 +555,8 @@ function furnish(B, walks, trees, rng) {
     for (let i = 0; i < n; i++) {
       const p = wk.p0 + (i + 0.5) * (len / n);
       // a lamp on every stretch; where there is room, a tree or a bench or a hydrant between
-      if (wk.dir === 'ns') streetLamp(B, kerb, p, -wk.side, 0); else streetLamp(B, p, kerb, 0, -wk.side);
+      const pl = (wk.dir === 'ns' ? lampClear(kerb, p) : lampClear(p, kerb)) ? p + 6 : p;
+      if (wk.dir === 'ns') streetLamp(B, kerb, pl, -wk.side, 0); else streetLamp(B, pl, kerb, 0, -wk.side);
       const q = p + len / n / 2 - 2;
       if (q < wk.p1 - 4 && len / n > 16) {
         const roll = rng();

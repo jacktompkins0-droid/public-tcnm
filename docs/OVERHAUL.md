@@ -3461,6 +3461,44 @@ on top; Jack's statue had a box fin at the back).
 - **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
   builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
   overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+
+## Ferrari Lounge, downtown Austin (9 Dec 2026, branch `claude/project-thread-8rkdy4`)
+
+Michael asked for a Ferrari Lounge in downtown Austin: exclusive Ferrari die-casts, special three-course meals, sitting by
+Charles Leclerc, and Leclerc and/or Lewis Hamilton driving over for dinner every night. Then: a white and red Ferrari
+hoodie for 50, and to get in you need the Ferrari app on your phone and a 2,000 reservation. He chose that a reservation
+lasts one race weekend (like the Paddock Pass). This is not the airport Ferrari Lounges (`terminalextras.js`).
+
+- **Where**: `src/ferrarilounge.js`, TCNM.ferrariLounge. The block x 1740..1836, z 612..664 (Lavaca to Congress,
+  between the 612 and 664 streets), building x 1749..1827, z 621..655, front door on the west side (x 1749) with a red
+  carpet to the kerb at x 1744. The block had no walk-in shop lots (AUSTIN_SHOP_LOTS stays 209).
+- **austin.js `OWN_BLOCKS`**: a block another file builds. Its lots are still carved and their buildings still made (into
+  a thrown-away group, `ghost` so no blockers), so the seeded random stays in step and the rest of Austin is unchanged.
+  `LAMP_CLEAR` moves a street lamp 6 m along the kerb when it would stand in a listed box (the red carpet).
+- **Inside**: marble foyer with reception and a turning SF-26 show car; a walnut screen with a brass gate is where the door
+  check happens (`guard`). Boutique (shop.js `buildStore`, store `ferrari_lounge`): 11 F1 die-casts (312T to SF-26 #16
+  and #44), 5 road car models, hoodie, cap, espresso cup; the die-casts go on home display shelves like other models.
+  Bar with free lemonade. Kitchen behind glass. 21 four-seat tables (seeded guests) and the Drivers' Table on a dais.
+- **Getting in**: BONO / All-Lounge Pass (`allLoungeAccess`) always; otherwise the Ferrari app (installed from a new App
+  Store app on the phone) and a reservation for this race weekend (`tcnm_ferrari_app`, `tcnm_ferrari_resv` = weekendNo).
+  Reserving charges 2,000 through Apple Pay. Without it the host turns you back with a friendly line saying what to do.
+- **Dinner**: E at a free chair sits you down (held in the chair); E opens the table menu: pick a starter, main and
+  dessert (60 through Apple Pay), the plates come one by one (wait, eat, clear), talk to the drivers, stand up.
+- **The drivers**: each night is seeded (both, Leclerc only, or Hamilton only). At 8:54 PM their cars wait in the Four
+  Seasons westbound lane (z 661.9, x 1952.5 / 1962), 9 PM they walk out, drive to the lounge (cars park on the kerb by the
+  carpet), walk in and sit at the Drivers' Table about 9:18 PM, leave about 10:36 PM and are home by about 10:56 PM.
+  The Four Seasons crew hides them on their floor while they are out (`env.away`). The player's chair is next to Leclerc's.
+- **Hoodie**: `ferrari_lounge_hoodie`, worn as a jacket layer. teamwear.js gained `registerLayerPrint` (own front/back
+  print) and human.js hoodies can have their own sleeve, hood lining and rib colours. Styled after the white Scuderia
+  Ferrari team hoodie (white body, red sleeves and cuffs, yellow SF shield, Italian band); the product pictures could not
+  be loaded, so it is from the description. No prancing horse.
+- **Tested**: headless `dev/peek.mjs`: no page errors; `checkClear()` empty; reserving charged 2,000 and opened the door;
+  sat in the chair next to Leclerc at 9:24 PM with him at the table; ordered dinner (60 charged, starter coming); his car
+  pictured parked by the carpet at night. `node dev/overlap-check.mjs`: nothing new (the one left is COTA sponsor zones,
+  there before). Bug bot node tests pass.
+- **Not done / known**: not played by hand; the meal was not watched through all three courses in pictures; in
+  multiplayer friends may see the hoodie without its own sleeve colours (the packed sync only carries the main colours).
+
 ### First Class upgrade when you book a flight (9 Dec 2026)
 
 Asked 9 Dec (Michael): when booking a flight, a button that says Upgrade pays 30 more and gives a First Class seat, the
@@ -3486,6 +3524,44 @@ seats at the front of the aeroplane.
   (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
   cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
 - **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+
+### Ferrari Lounge: more Ferrari life inside, and "Scuderia" music (9 Dec 2026, same branch)
+
+Michael: "more Ferrari themed things happening here as well as some nice Italian music playing, call it Scuderia and put
+it in the phone too". He chose "inside only" (no parade outside).
+
+- **Music**: two new songs of our own in `musictracks.js`, style `italian`, artist "Orchestra Rossa (TCNM Railway)":
+  "Scuderia" (132 bpm, happy, mandolin, accordion, guitar oom-pah) and "Sera a Maranello" (84 bpm, slow). New WebAudio
+  instruments in `phonemusic.js`: `mando` (picks that tremble on long notes), `accordion`, `gtr`. They are in the phone's
+  🎵 Music app under "🇮🇹 Scuderia", and the Ferrari app has a "Play Scuderia" button. Walking into the lounge starts
+  "Scuderia" when no other music is playing, and leaving stops it if the lounge started it. `node dev/test-music.mjs` passes.
+- **Pit stop practice**: every minute the show car stops nose to +z, six crew in red overalls and helmets run from their
+  line by the screen (x 1761.9), change the four tyres, and run back; a lit timer over the car counts 2.00 to 2.69 s.
+- **Simulator corner**: the second lounge sofa and low table went; two Ferrari simulator rigs (three screens each) face
+  the east wall at z 637.0 and 641.4. E drives a 14 s lap (held in the seat), with a seeded lap time and your best kept in
+  `tcnm_ferrari_sim_best`. A guest drives the north rig.
+- **Race replays**: one canvas (a made-up track, LEC and HAM leading) on the east wall and two double-sided screens hanging
+  over the dining room aisles (x 1779.5 z 641.25, x 1797.5 z 648.65). Redrawn about 8 times a second, only while you are
+  inside.
+- **Tested** headless: pictures of each; a simulator lap ran and saved a best; Scuderia rendered offline (peak 0.20, no
+  silence). The music could not be heard headless (no user click to start audio). Overlap check: nothing new.
+
+### Ferrari app: a shop that delivers to the Four Seasons (9 Dec 2026, same branch)
+
+Michael: buy things in the Ferrari app, delivered to the Four Seasons: all non-exclusive items, plus a special Ferrari
+cup, a 16 cup, a 44 cup, a Charles Leclerc hoodie and a shirt based on Hamilton's helmet.
+
+- The Ferrari app has two tabs, 🏎️ Lounge and 🛍️ Shop. Orders go through `fourSeasons.order(id, { merchant, price })`
+  (fourseasons.js `order` gained that optional second argument) and are picked up at the Mail Room as usual.
+- **Exclusive** (lounge only, `exclusive: true`): the two SF-26 Lounge Edition die-casts, the 499P Gold Edition and the white
+  and red lounge hoodie. Everything else in the boutique is in the app too.
+- **App only** (store `ferrari_online`): Scuderia Ferrari Special Cup (18), Number 16 Cup (16), Number 44 Cup (16) on a new
+  `ferraricup` look with a printed wrap; Charles Leclerc #16 Hoodie (55, red, print `ferrari_lec`); Hamilton 44 Helmet
+  Shirt (30, yellow with red and black stripes, our own design, `printCanvas`).
+- **Discount hook**: `TCNM.ferrariLounge.env.discount = () => 0.1` takes 10% off the app's prices (shown struck through),
+  for the Ferrari card another thread is adding. Not applied to the lounge's own till, dinner or reservation.
+- Tested headless: with discount 0.1 the hoodie cost 50 instead of 55, Apple Pay took it, and the order showed in the Four
+  Seasons orders; the shop tab listed 20 items; cups, hoodie and shirt pictured.
 
 
 ### Drivers walk to their team cars, ride to COTA, and the Driver Ride Pass (9 Dec 2026)

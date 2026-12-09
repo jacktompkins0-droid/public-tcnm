@@ -835,12 +835,12 @@ export function buildFourSeasons(scene) {
     const shop = Object.values(COTA_STORES).flatMap((s) => s.items).filter((x) => x && x.id && SHOP_ITEMS[x.id]);
     return [FS_STORE.items[0], FS_STORE.items[2], FS_STORE.items[1], ...shop, ...online.flatMap((o) => o.list)];
   }
-  function order(id) {
+  function order(id, opt = {}) {                          // opt: { merchant, price } when another app sells it (the Ferrari app)
     const item = SHOP_ITEMS[id]; if (!item) return false;
     const wkPass = id === PADDOCK_PASS || id === RIDE_PASS, have = wkPass ? weekendPassValid(env.owns, id) : !!(env.owns && env.owns(id));
     if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${wkPass && have ? `your ${PASS_NAMES[id]} for Race Weekend ${passWeekend(id) ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
     const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S }); saveOrders(); say(`📦 Ordered: ${item.emoji} ${item.name}. It comes to the Four Seasons Mail Room in about 20 minutes. Pick it up at the counter in the lobby.`, 7000); };
-    if (env.charge) env.charge(item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge', item.price, go, `${item.emoji} ${item.name}`); else go();
+    if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
   function collect(ctx) {
@@ -1000,6 +1000,8 @@ export function buildFourSeasons(scene) {
     const wk = weekend(), dep = (DRIVE.depart[(wk && wk.day) || 1] ?? 7.5) - 0.4;      // (at dep the drivers walk out to their cars: driverrides.js)
     const want = d === 'hotel' ? (h >= 6 && h < dep ? 'breakfast' : h >= 17 && h < 21.5 ? 'lounge' : null) : null;
     if (want !== lastWhere) { placeCrew(want); lastWhere = want; }
+    // (a driver out for the evening, at the Ferrari Lounge's dinner: ferrarilounge.js sets env.away(name))
+    if (want === 'lounge' && env.away) for (const c of crew) { const off = !!env.away(c.name); if (c.g.visible === off) c.g.visible = !off; }
     if (L18.g.visible) dndMat.color.setHex(d === 'hotel' && (h >= 21.5 || h < 6.4) ? 0xff2a40 : 0x6b1a22);
     for (let k = 0; k < counterParcels.length; k++) counterParcels[k].visible = k < arrived().length;
     if (plateT > 0 && (plateT -= dt) <= 0) myPlate.visible = false;
