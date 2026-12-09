@@ -4303,6 +4303,13 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
 
+### Turn 15 Fan Fest: night concerts on the stage + their songs in the Music app (9 Dec 2026)
+- Michael asked for night shows at the Turn 15 Fan Fest stage in the style of a film-score composer, a country singer and the creator who makes songs about the drivers, with the songs in the Music app, family-friendly. Earlier he chose "our own songs in their style" with made-up performers, so nothing here copies a real song, recording or person.
+- Schedule (cota-turn15-fest.js slotAt): 7 PM Wade Callahan & the Hill Country Band (country), 8 PM Benny Box-Box (pop songs about the drivers), 9 PM The Apex Symphony Orchestra (film score), until 10 PM. nextSlot now skips the slot already on; the screen text shrinks to fit.
+- Each act has its own group of players and gear on the deck (detail group, local coords, merged gear mesh with INTERIOR_MAT): mic stands, guitars, drum riser and kit, amps, pedal steel; singer + two dancers + the DJ; a conductor on a podium and 14 seated players with stands, cellos and timpani (seated = legs at -1.45 + settleHuman). They move (sway, dance, conduct, bow) and six additive light cones sweep from the front truss while an act is on.
+- Live music: within 70 m of the stage during an act (leaving past 90 m stops it), `TCNM.music.live(ids, who)` plays that act's two songs in turn as "LIVE" (mini player shows it). It never interrupts a song the player chose; live(null) stops only what it started. cota.js now passes cam to turn15.update and calls turn15.far() beyond 600 m.
+- Songs (musictracks.js): Lone Star Lap, Hill Country Night, Sixteen in Red, Papaya Sunrise, Turn Fifteen, Under the Lights. New parts (shuffle, slowBeat, popBeat, popHat, strum, strumSlow, walkBass, organ, synthBass, pluckArp, bandEnd, popEnd, gtrMel, gtrOct, steelMel, leadMel, leadOct) and instruments in phonemusic.js (kick, snare, hat, steel, lead, organ). Three new groups in the app.
+- Tested: node dev/test-music.mjs (all 12 songs OK); headless: each act shown at 19.4/20.4/21.4, music.state() showed the right LIVE song playing, walking away stopped it; night pictures docs/img/turn15-fest/17..20; overlap check 0. Not heard by a person (headless audio only checked as scheduled notes), not played by hand.
 ## COTA Turn 15 Paddock (paddock 3) and the Paddock Shuttle bus (9 Dec 2026, Michael's ask)
 
 - **Built**: `src/cota-paddock3.js` (new, `cotaFx.paddock3`): a third paddock building on open ground just past the Ferrari

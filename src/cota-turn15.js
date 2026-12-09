@@ -245,5 +245,5 @@ export function buildTurn15Village(root) {
   for (const S of sites) S.finish();
   const [cx, cz] = pt(-20, 55);
   const near = (px, pz) => (Math.hypot(px - cx, pz - cz) < 230 ? amen : []);
-  return { group, fest, update: (dt, wk) => fest.update(dt, wk), center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
+  return { group, fest, update: (dt, wk, cam) => fest.update(dt, wk, cam), far: () => fest.far(), center: { x: cx, z: cz, y: gy }, amenities: amen, near, spot: (() => { const [x, z] = pt(-30, 0); return { x, z }; })(), clearOfTrack: () => { const q = lapNear(...pt(0, 0)); return q ? q.d : null; } };
 }
