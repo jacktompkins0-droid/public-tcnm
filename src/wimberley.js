@@ -14,6 +14,7 @@ import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
+import { addressFacing } from './addresses.js';
 
 // --- module-level materials (never created in loops) --------------------------
 // ONE water material: the clear teal Blue Hole (matches hillcountry's WATER_MAT)
@@ -69,9 +70,10 @@ function paintedSign(lines, opt = {}) {
 }
 
 // place a finished building mesh on the ground and register its blocker
-function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH) {
+function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH, addr = null) {
   const p = pushOffRails(x, z, 8);
   x = p.x; z = p.z;
+  if (addr) addressFacing(addr.kind, addr.name, x, z, yaw, halfL);     // (a front door a parcel can come to: addresses.js)
   const g = heightAt(x, z);
   mesh.position.set(x, g, z);
   mesh.rotation.y = yaw;
@@ -305,7 +307,7 @@ function buildSquare(scene, rng) {
       parts.push({ geo: new THREE.BoxGeometry(0.14, 2.55, 0.14), color: 0x6e5340, x: w / 2 - 0.3, y: 1.28, z: d / 2 + 1.8 });
     }
     // each shop faces the green: building's +z is toward the green, so yaw = 0
-    const gg = placeBuilding(scene, staticMesh(parts), s.x, shopZ, 0, w / 2 + 0.2, d / 2 + 0.2, h + 1.6);
+    const gg = placeBuilding(scene, staticMesh(parts), s.x, shopZ, 0, w / 2 + 0.2, d / 2 + 0.2, h + 1.6, { kind: 'shop', name: s.sign ? `${s.sign}, Wimberley` : 'Shop in Wimberley' });
     if (s.sign) {
       const sgn = paintedSign([s.sign], {
         w: 3.6, h: 0.85, bg: s.bg, fg: '#f0e6c8', sizes: [50], canvasW: 512, canvasH: 96,
@@ -335,7 +337,7 @@ function buildSquare(scene, rng) {
       parts.push({ geo: new THREE.BoxGeometry(1.2, 1.3, 0.14), color: 0x9fd8f0, x: wx, y: 5.0, z: 4.55 });
     }
     parts.push({ geo: new THREE.BoxGeometry(1.2, 1.3, 0.14), color: 0x9fd8f0, x: 0, y: 5.0, z: 4.55 });
-    const gg = placeBuilding(scene, staticMesh(parts), ax, az, yaw, 4.2, 4.7, 8.0);
+    const gg = placeBuilding(scene, staticMesh(parts), ax, az, yaw, 4.2, 4.7, 8.0, { kind: 'shop', name: 'General Store, Wimberley' });
     const sgn = paintedSign(['GENERAL STORE'], {
       w: 4.6, h: 0.95, bg: '#3f2d1e', fg: '#f0e6c8', sizes: [46], canvasW: 512, canvasH: 96,
     });

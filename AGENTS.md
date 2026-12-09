@@ -204,6 +204,9 @@ Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) g
 SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers, Amazon trucks take parcels to a delivery station (`STATIONS`)
 and Amazon vans do the last mile. A new Amazon listing is one line in `CATALOG` (with a `seller` from `SELLERS`); a new
 seller says which FCs it ships to; a new station is a `STATIONS` entry plus a site in `src/amazonsites.js`.
+Every house and shop front door is on `src/addresses.js` (`globalThis.__tcnmAddresses`); townspeople order Amazon to
+them. A new house, shop or apartment block adds `{ id, kind: 'house' | 'shop', name, x, z, door, out, apts }` there at load
+(`addressFacing` does it for a building whose front is its +z), and keeps a 6 x 2.2 m kerb spot clear in front of the door.
 To test: `TCNM.supplyFx.setDay(d, hour / 24)` sets the chain's clock (`setDay(d)` hands it back), `shortNow()` lists the
 materials that are short, `TCNM.nightVansFx.state()` and `TCNM.stockTagsFx.state()` say what is showing. The trucks'
 home between runs is the Houston Truck Depot (`TRUCK_DEPOT` in `src/cargodock.js`).

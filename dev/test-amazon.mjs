@@ -78,6 +78,29 @@ ok(new Set(picks).size >= 6, `mystery boxes hold different cars (${new Set(picks
 const X2 = createAmazon({ seed: 11 }); X2.advance(30); X2.restock(lego.id, 'sat1', 2); X2.restock(lego.id, 'las1', 3); X2.order([{ id: lego.id, qty: 4 }], { home: 'fourseasons', name: 'Four Seasons', station: 'dau1' }, 30);
 const picks2 = []; for (let i = 0; i < 40; i++) { X2.restock(myst.id, 'las1', 2); picks2.push(X2.order([{ id: myst.id, qty: 1 }], { home: 'fourseasons', name: 'F', station: 'dau1' }, 40 + i).order.parcels[0].items[0].id); }
 ok(picks.join() === picks2.join(), 'the same orders give the same mystery cars (seeded, never Math.random)');
+// ---- the townspeople order too
+const ADDR = [];
+for (let i = 0; i < 120; i++) ADDR.push({ id: 'h' + i, kind: i % 3 ? 'house' : 'shop', name: 'Place ' + i, x: 1700 + i * 7, z: 300 + (i % 9) * 11 });
+ADDR.push({ id: 'blk', kind: 'house', name: 'Block', x: 600, z: 1200, apts: 40 });
+const plan = A.npcPlan(ADDR, 3, 5);
+ok(plan.length > 25 && plan.length < 90, `about a quarter to a third of houses and shops order on a day (${plan.length} of ${ADDR.length + 39})`);
+ok(plan.every((o) => o.t >= 3 * 24 + 7 && o.t <= 3 * 24 + 21), 'townspeople order between 7 AM and 9 PM');
+ok(JSON.stringify(A.npcPlan(ADDR, 3, 5).map((o) => [o.a.id, o.t])) === JSON.stringify(plan.map((o) => [o.a.id, o.t])), 'the townspeople\'s orders are the same every time');
+ok(plan.filter((o) => o.a.id === 'blk').length >= 4, 'an apartment block orders for every flat');
+const N = createAmazon({ seed: 5, addresses: () => ADDR });
+N.advance(48); const before = CATALOG.reduce((a, x) => a + N.total(x.id), 0);
+N.advance(3 * 24 + 6.9); const mid = CATALOG.reduce((a, x) => a + N.total(x.id), 0);
+N.advance(4 * 24);
+ok(N.npc().length > 20 && N.npcToday(3 * 24 + 12) > 20, `the townspeople's parcels are made (${N.npc().length})`);
+ok(N.npc().every((p) => p.items.length >= 1 && p.items.every((it) => BY_ID[it.id] && !(BY_ID[it.id].mystery))), 'every townsperson\'s parcel holds real things (mystery boxes come opened)');
+ok(N.npc().every((p) => { const s = p.steps; return s.ordered < s.packed && s.packed < s.leave && s.leave < s.atStation && s.atStation < s.out && s.out < s.delivered; }), 'their parcels ride the trucks and vans in order');
+ok(N.npc().filter((p) => p.x < 1000).every((p) => p.station === 'dsa1') && N.npc().filter((p) => p.x > 1600).every((p) => p.station === 'dau1'), 'each parcel goes to the station nearest the door');
+const due = N.npcDue(4 * 24 + 5);
+ok(due.length > 0 && due.every((p) => p.steps.delivered <= 4 * 24 + 5), 'parcels at the doors are due');
+N.npcDone(due[0]); ok(N.npcDue(4 * 24 + 5).length === due.length - 1, 'a parcel seen to is not due again');
+const shopBuys = N.npc().filter((p) => p.kind === 'shop').flatMap((p) => p.items.map((it) => BY_ID[it.id].cat));
+ok(shopBuys.filter((c) => c === 'office').length >= shopBuys.length * 0.4, 'shops buy mostly office supplies');
+
 // saved and loaded
 const Z2 = createAmazon({ seed: 5, ...store });
 ok(Z2.state().T === Z.state().T && JSON.stringify(Z2.state().stock) === JSON.stringify(Z.state().stock), 'the shelves and the clock are saved and loaded');

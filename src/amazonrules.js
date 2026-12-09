@@ -19,6 +19,10 @@
 //   CATALOG, SELLERS, FCS, STATIONS, CATS        the data
 //   createAmazon({ seed, chain, load, save })    -> { advance(T), stock(id), listed(T), waiting(T), order(lines, to, T),
 //                                                    track(order, T), orders(), due(T), handed(id), state() }
+//   Townspeople order too (the owner, 9 Dec: "all npcs can order amazon to their house or shop"): createAmazon's
+//   addresses() lists every house and shop door in the game ({ id, kind: 'house' | 'shop', name, x, z }); each one orders
+//   now and then (npcPlan), the things come off the same shelves, and the parcel rides the same trucks and vans.
+//   npcDue(T) lists the townspeople's parcels at their doors, npcToday(T) how many.
 import { TEAMS } from './cotarace.js';
 import { recipeOf } from './supplychain.js';
 
@@ -43,6 +47,21 @@ export function stationFor(x, z) {
   let best = 'dau1', bd = Infinity;
   for (const s of Object.values(STATIONS)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s.id; } }
   return best;
+}
+// how long the van takes from its station to a door d metres away (more than 3 km: a long drive)
+export const lastMile = (d) => d <= 3000 ? HOURS.van : HOURS.van2 + (d - 3000) / 40000;
+// the townspeople's orders on game day `day`: [{ a (the address), t, n (things), r (a number for picking them) }]. Every
+// house orders on about one day in four, every shop on about one in three, between 7 AM and 9 PM. Always the same.
+export const NPC_RATE = { house: 0.25, shop: 0.35 };
+const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export function npcPlan(addresses, day, seed = 20261209) {
+  const out = [];
+  for (const a of addresses) for (let f = 0; f < Math.max(1, Math.min(200, a.apts | 0)); f++) {   // (an apartment block: every flat)
+    const r = rngOf(seed ^ Math.imul(day + 11, 0x27d4eb2d) ^ hashStr(f ? a.id + '#' + f : a.id));
+    if (r() >= (NPC_RATE[a.kind] ?? 0.25)) continue;
+    out.push({ a, t: day * 24 + 7 + r() * 14, n: r() < 0.25 ? 2 : 1, r: r(), flat: f });
+  }
+  return out.sort((x, y) => x.t - y.t);
 }
 
 // ------------------------------------------------------------------ who sells what
@@ -151,10 +170,12 @@ function firstStock(seed) {
   return s;
 }
 
-export function createAmazon({ seed = 20261209, chain = null, load = null, save = null } = {}) {
+export function createAmazon({ seed = 20261209, chain = null, load = null, save = null, addresses = () => [] } = {}) {
   let st = null;
   try { st = load ? load() : null; } catch (e) { st = null; }
   if (!st || !st.stock || st.v !== 1) st = { v: 1, T: null, stock: firstStock(seed), orders: [], n: 0, held: [] };
+  if (!st.npc) st.npc = [];                              // the townspeople's latest parcels (the last 80)
+  if (!st.npcDays) st.npcDays = {};                      // parcels a day: { day: n }
   for (const x of CATALOG) if (!st.stock[x.id]) st.stock[x.id] = Object.fromEntries(FC_IDS.map((f) => [f, 0]));
   const keep = () => { try { if (save) save(st); } catch (e) { /* this visit only */ } };
 
@@ -172,20 +193,55 @@ export function createAmazon({ seed = 20261209, chain = null, load = null, save 
     }
     return out.sort((a, b) => a.t - b.t);
   }
-  // move the shelves on to time T: every truck that has come since last time
+  // move the shelves on to time T: every truck that has come since last time, and every order the townspeople have
+  // made, in the order they happened (a townsperson can buy the last one before you do)
   function advance(T) {
     if (st.T == null) { st.T = T; keep(); return []; }
     if (!(T > st.T)) return [];
-    const came = [];
-    for (const k of trucks(st.T, T)) {
+    const came = [], ev = trucks(st.T, T).map((k) => ({ ...k, truck: true }));
+    const A = addresses() || [];
+    if (A.length) for (let d = Math.max(Math.floor(st.T / 24), Math.floor(T / 24) - 1); d <= Math.floor(T / 24); d++) for (const o of npcPlan(A, d, seed)) if (o.t > st.T && o.t <= T) ev.push(o);
+    ev.sort((a, b) => a.t - b.t);
+    for (const k of ev) {
+      if (!k.truck) { npcOrder(k); continue; }
       const S = SELLERS[k.seller], mine = CATALOG.filter((x) => x.seller === k.seller);
       const why = mine.map((x) => dry(x, k.t)).find(Boolean);
       if (why) { st.held.unshift({ t: k.t, seller: k.seller, fc: k.fc, material: why.material }); st.held = st.held.slice(0, 12); continue; }
       let n = 0; for (const x of mine) { const row = st.stock[x.id]; const add = Math.min(S.batch, S.cap - row[k.fc]); if (add > 0) { row[k.fc] += add; n += add; } }
       came.push({ ...k, n });
     }
+    const today = Math.floor(T / 24); for (const d of Object.keys(st.npcDays)) if (+d < today - 2) delete st.npcDays[d];
     st.T = T; keep();
     return came;
+  }
+  // the times of one parcel's trip from fulfillment center fc, ordered at T, to a door `dist` metres from station S
+  function trip(fc, T, S, dist) {
+    const packed = T + HOURS.pick, leave = packed + HOURS.load, atStation = leave + S.line[fc];
+    const out = Math.ceil((atStation + HOURS.sort) / HOURS.wave - 1e-9) * HOURS.wave;
+    return { ordered: T, packed, leave, atStation, out, delivered: out + lastMile(dist) };
+  }
+  // take n things off the shelves nearest station S: [{ id, fc }]
+  function take(id, n, S) {
+    const row = st.stock[id], got = [];
+    for (const fc of FC_IDS.slice().sort((a, b) => S.line[a] - S.line[b])) while (n > 0 && row[fc] > 0) { row[fc]--; n--; got.push({ id, fc }); }
+    return got;
+  }
+  // a mystery box opened: one of the twelve cars (the gold chase car about one time in 25), the same every time
+  function mysteryCar(k1, k2) { const r = rngOf(seed ^ Math.imul(k1 + 1, 0x9e3779b1) ^ Math.imul(k2 + 7, 0x85ebca6b)); const roll = r(); return roll < 0.04 ? MYSTERY_CARS[MYSTERY_CARS.length - 1] : MYSTERY_CARS[Math.floor(r() * (MYSTERY_CARS.length - 1))]; }
+  // one townsperson's order: shops mostly buy office supplies, houses anything. A thing that has run out is passed over.
+  function npcOrder(k) {
+    const a = k.a, sid = stationFor(a.x, a.z), S = STATIONS[sid], dist = Math.hypot(S.x - a.x, S.z - a.z);
+    const pool = CATALOG.filter((x) => total(x.id) > 0 && (a.kind !== 'shop' || k.r < 0.4 || x.cat === 'office'));
+    if (!pool.length) return null;
+    const got = [];
+    for (let i = 0; i < k.n; i++) { const x = pool[Math.floor(((k.r * 7919 + i * 0.618) % 1) * pool.length)]; got.push(...take(x.id, 1, S)); }
+    if (!got.length) return null;
+    const fc = got[0].fc;                                // (one parcel: what came from the other center rides with it)
+    const items = got.map((g, i) => BY_ID[g.id].mystery ? { id: mysteryCar(hashStr(a.id) & 0xffff, Math.floor(k.t) * 3 + i).id, from: g.id } : { id: g.id });
+    const p = { a: a.id, kind: a.kind, name: a.name, x: a.x, z: a.z, station: sid, fc, items, steps: trip(fc, k.t, S, dist) };
+    st.npc.unshift(p); st.npc = st.npc.slice(0, 80);
+    const d = Math.floor(k.t / 24); st.npcDays[d] = (st.npcDays[d] || 0) + 1;
+    return p;
   }
   const stock = (id) => ({ ...(st.stock[id] || {}) });
   const total = (id) => FC_IDS.reduce((a, f) => a + ((st.stock[id] || {})[f] || 0), 0);
@@ -211,24 +267,14 @@ export function createAmazon({ seed = 20261209, chain = null, load = null, save 
       const x = BY_ID[id]; if (!x || x.hidden) return { ok: false, why: `That is not sold on Amazon.` };
       if (total(id) < qty) return { ok: false, why: total(id) ? `Only ${total(id)} of ${x.name} left.` : `${x.name} has just sold out.` };
     }
-    for (const { id, qty } of lines) {
-      const row = st.stock[id], fcs = FC_IDS.slice().sort((a, b) => S.line[a] - S.line[b]);
-      let left = qty;
-      for (const fc of fcs) { const take = Math.min(left, row[fc]); if (take > 0) { row[fc] -= take; left -= take; pick.push({ id, qty: take, fc }); } }
-    }
+    for (const { id, qty } of lines) for (const g of take(id, qty, S)) pick.push(g);
+    const dist = to.dist != null ? to.dist : to.far ? 3000 : 0;
     // one parcel from each fulfillment center
     const parcels = FC_IDS.map((fc) => {
       const mine = pick.filter((p) => p.fc === fc); if (!mine.length) return null;
       const items = [];
-      for (const p of mine) for (let k = 0; k < p.qty; k++) {
-        const x = BY_ID[p.id];
-        if (x.mystery) { const r = rngOf(seed ^ Math.imul(st.n + 1, 0x9e3779b1) ^ Math.imul(items.length + 7, 0x85ebca6b)); const roll = r(), car = roll < 0.04 ? MYSTERY_CARS[MYSTERY_CARS.length - 1] : MYSTERY_CARS[Math.floor(r() * (MYSTERY_CARS.length - 1))]; items.push({ id: car.id, from: x.id }); }
-        else items.push({ id: x.id });
-      }
-      const packed = T + HOURS.pick, leave = packed + HOURS.load, atStation = leave + S.line[fc];
-      const out = Math.ceil((atStation + HOURS.sort) / HOURS.wave - 1e-9) * HOURS.wave;
-      const home = out + (to.far ? HOURS.van2 : HOURS.van);
-      return { fc, items, steps: { ordered: T, packed, leave, atStation, out, delivered: home } };
+      for (const p of mine) { const x = BY_ID[p.id]; items.push(x.mystery ? { id: mysteryCar(st.n, items.length).id, from: x.id } : { id: x.id }); }
+      return { fc, items, steps: trip(fc, T, S, dist) };
     }).filter(Boolean);
     st.n += 1;
     const o = { id: 'A' + String(st.n).padStart(4, '0'), at: T, to: { home: to.home, name: to.name, station }, lines: lines.map((l) => ({ ...l })), total: lines.reduce((a, l) => a + BY_ID[l.id].price * l.qty, 0), parcels, handed: [] };
@@ -252,8 +298,12 @@ export function createAmazon({ seed = 20261209, chain = null, load = null, save 
     for (const o of st.orders) o.parcels.forEach((p, i) => { const key = o.id + ':' + i; if (T >= p.steps.delivered && !o.handed.includes(key)) out.push({ order: o, parcel: p, key }); });
     return out;
   }
+  // the townspeople's parcels at their doors by T and not seen to yet; how many went out on game day of T
+  const npcDue = (T) => st.npc.filter((p) => T >= p.steps.delivered && !p.done);
+  const npcDone = (p) => { p.done = true; keep(); };
+  const npcToday = (T) => st.npcDays[Math.floor(T / 24)] || 0;
   function handed(key) { for (const o of st.orders) if (key.startsWith(o.id + ':') && !o.handed.includes(key)) { o.handed.push(key); keep(); return true; } return false; }
   // (tests and the test hook) put stock on a shelf
   function restock(id, fc, n) { if (st.stock[id]) { st.stock[id][fc] = Math.max(0, n); keep(); } }
-  return { advance, stock, total, listed, waiting, nextTruck, order, track, due, handed, restock, orders: () => st.orders, held: () => st.held.slice(), state: () => st };
+  return { advance, stock, total, listed, waiting, nextTruck, order, track, due, handed, restock, npcDue, npcDone, npcToday, npc: () => st.npc, orders: () => st.orders, held: () => st.held.slice(), state: () => st };
 }

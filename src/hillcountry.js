@@ -9,6 +9,7 @@ import { makeWaterMaterial } from './gfx/water.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo } from './shapes.js';
+import { addressFacing } from './addresses.js';
 
 // --- module-level materials (never created in loops) --------------------------
 // ONE water material: the green Guadalupe at Gruene + the teal Riverwalk channel
@@ -118,9 +119,10 @@ function waterTower(scene, x, z, opt) {
 }
 
 // place a finished building mesh on the ground and register its blocker
-function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH) {
+function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH, addr = null) {
   const p = pushOffRails(x, z, 8);
   x = p.x; z = p.z;
+  if (addr) addressFacing(addr.kind, addr.name, x, z, yaw, halfL);     // (a front door a parcel can come to: addresses.js)
   const g = heightAt(x, z);
   mesh.position.set(x, g, z);
   mesh.rotation.y = yaw;
@@ -279,7 +281,7 @@ function buildNewBraunfels(scene, rng) {
   ];
   for (const s of shops) {
     const parts = falseFrontShop(s);
-    const g = placeBuilding(scene, staticMesh(parts), s.x, 1086, 0, s.w / 2 + 0.2, s.d / 2 + 0.2, s.h + 1.6);
+    const g = placeBuilding(scene, staticMesh(parts), s.x, 1086, 0, s.w / 2 + 0.2, s.d / 2 + 0.2, s.h + 1.6, { kind: 'shop', name: s.sign ? `${s.sign}, Gruene` : 'Shop in Gruene' });
     if (s.sign) {
       const sign = paintedSign([s.sign], {
         w: 4.4, h: 0.9, bg: s.bg, fg: '#f0e6c8', sizes: [50], canvasW: 512, canvasH: 96,
@@ -313,7 +315,7 @@ function buildNewBraunfels(scene, rng) {
       { geo: new THREE.BoxGeometry(w * 0.25, 0.9, 0.14), color: 0x9fd8f0, x: w * 0.25, y: h - 1.0, z: d / 2 },
     ];
     gableRoof(parts, w, d, h, 0x7a4a36);
-    placeBuilding(scene, staticMesh(parts), hx, hz, yaw, w / 2 + 0.2, d / 2 + 0.2, h + 1.8);
+    placeBuilding(scene, staticMesh(parts), hx, hz, yaw, w / 2 + 0.2, d / 2 + 0.2, h + 1.8, { kind: 'house', name: 'House in Gruene' });
   }
   {
     const parts = [];

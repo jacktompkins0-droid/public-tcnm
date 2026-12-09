@@ -4609,3 +4609,25 @@ Michael: "Please move the Theater to the other Fan zone." He chose the Turn 15 F
   re-tested; no delivery station for Durango, Aspen or Alaska homes (they are served from the nearest Texas station, and
   take longer); the Four Seasons Amazon van has no blocker and appears at the strip end; the fulfillment centers are not
   walk-in; the LAS1 road ends in a turnaround loop; the vans parked at the stations do not drive the streets.
+
+### Townspeople order on Amazon too (9 Dec 2026, Michael: "all npcs can order amazon to their house or shop")
+
+- **Built**: `src/addresses.js`, a list of every front door a parcel can come to (`globalThis.__tcnmAddresses`, so any file
+  can add to it without an import; `addAddress`, `addressFacing`). Filled at load by the old-west builders (`store`,
+  `brickBlock`, `cabin`, `walkInStore` in `gfx/oldwest.js`: Durango, Silverton, Alaska towns), Austin's shops
+  (`austinshops.js`), and the `placeBuilding` houses and shops of Canyon Gate, Gruene, Wimberley and Telluride: 338 doors.
+  `amazonrules.js npcPlan`: each house orders on about one day in four, each shop on about one in three (an apartment
+  block with `apts: N` for each flat), 7 AM to 9 PM, seeded; shops buy mostly office supplies. The things come off the
+  same fulfillment-center shelves as the player's (in time order, so a townsperson can buy the last one), ride the same
+  trucks to the nearest delivery station and the next van wave. `src/amazonnpc.js`: when one is delivered within 320 m of
+  you, an Amazon van stops on the street in front of the door (`planStop`: the first spot 4..16 m out where the van clears
+  every blocker, the rails and steep ground, the walk to the door is clear; drives in and on only if that way is clear),
+  the courier carries the box to the door; a house keeps it on the step for 4 game hours, a shop has it carried in. Up to
+  3 vans at once. The app shows "Today N homes and shops around town have ordered from Amazon."
+- **Tested**: node tests 52/52 (11 new: rates, hours, same every time, apartments, stock taken, steps in order, nearest
+  station, due once, shops buy office supplies). Headless: 338 addresses, 299 with a van spot; a game day gave 47 orders;
+  vans and couriers looked at in Austin (Congress Toy Co.), a Durango cabin and a Durango store
+  (`docs/img/amazon/npc_*.png`). Overlap check 0, no page errors.
+- **Known**: 39 doors have no clear van spot (Canyon Gate's hillside houses, Gruene's main street): the box still appears
+  on the step. Alaska towns are served from DSA1 (no station up there). Houston and San Antonio have no house or shop
+  doors on the list yet; the apartments and neighbourhoods thread will add its doors to the same list.

@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { addBlocker, addWalkable, addInterior } from './world.js';
 import { SITES } from './route.js';
+import { addAddress } from './addresses.js';
 import { AUSTIN_SHOP_LOTS, SHOP_STOREY } from './austin.js';
 import { buildStore, productBaker, makeOf } from './shop.js';
 import { signTex } from './terminal.js';
@@ -66,6 +67,7 @@ export function buildAustinShops(scene) {
     const shop = { i, lot, f, def, kind: kinds[i], W, built: null, blocked: false, amenities: [] };
     shell(shop, { parts, glass, lights, ceil, floor, signs });
     [shop.cx, shop.cz] = W(f.D / 2, 0);
+    { const o0 = W(0, 0), o1 = W(-1, 0); addAddress({ id: 'aus_shop_' + i, kind: 'shop', name: `${def.name}, Austin`, x: shop.cx, z: shop.cz, door: W(-1.2, 0), out: [o1[0] - o0[0], o1[1] - o0[1]] }); }   // (addresses.js)
     return shop;
   }).filter(Boolean);
 
