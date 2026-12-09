@@ -80,11 +80,18 @@ export const TURN15 = (() => {
   return { x: a.x, z: a.z, ox: (o.x - a.x) / l, oz: (o.z - a.z) / l, k0: 50, k1: 158, j0: -142, j1: 222, y: 18.6, feather: 24 };
 })();
 export function turn15Local(x, z) { const F = TURN15, dx = x - F.x, dz = z - F.z; return { k: dx * F.ox + dz * F.oz, j: -dx * F.oz + dz * F.ox }; }
+// the Turn 15 Paddock (cota-paddock3.js, the third paddock building, 9 Dec 2026) and its bus loop, west of the Ferrari
+// Cool-Down Room: levelled at the village's height too (the ground there is 0.6 m lower). In the same k, j frame.
+export const PADDOCK3 = { k0: 40, k1: 120, j0: -244, j1: -146, feather: 20 };
 export function turn15FlatAt(x, z) {                                // -> [weight 0..1, height] or null
-  const F = TURN15, { k, j } = turn15Local(x, z), e = F.feather;
-  if (k < F.k0 - e || k > F.k1 + e || j < F.j0 - e || j > F.j1 + e) return null;
-  const s = (v, lo, hi) => { const t = Math.min(v - (lo - e), (hi + e) - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
-  const w = Math.min(s(k, F.k0, F.k1), s(j, F.j0, F.j1));
+  const F = TURN15, { k, j } = turn15Local(x, z);
+  let w = 0;
+  for (const R of [F, PADDOCK3]) {
+    const e = R.feather;
+    if (k < R.k0 - e || k > R.k1 + e || j < R.j0 - e || j > R.j1 + e) continue;
+    const s = (v, lo, hi) => { const t = Math.min(v - (lo - e), (hi + e) - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+    w = Math.max(w, Math.min(s(k, R.k0, R.k1), s(j, R.j0, R.j1)));
+  }
   return w > 0 ? [w, F.y] : null;
 }
 // the support paddock (cotasupport.js): GT3, Le Mans, F2 and F3 garages and their own pit lane, outside the back

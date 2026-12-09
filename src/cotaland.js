@@ -4,13 +4,15 @@
 //     how far below the top of the lift it is) and the LONE STAR FLYER swing tower (16 swings on a crown that climbs a
 //     36 m tower and spins them out). E on the station platform rides the coaster when the train is in; E at the
 //     tower's gate rides the swings while they load. Food stands, an entrance arch, paths.
-//   - the GERMANIA AMPHITHEATER: a stage under a big white sail canopy, a fan of seating rows and a lawn behind them,
+//   - the GERMANIA AMPHITHEATER (moved 9 Dec to behind the Turn 15 Fan Village, see AMPHI): a stage under a big white sail canopy, a fan of seating rows and a lawn behind them,
 //     screens either side. A concert in the evening (7 PM to 11 PM game time: a band, lights, a crowd); E takes a seat.
 //   - FERRARI HERITAGE ROW: eight Ferraris from 1961 to 2007 on plinths under a long canopy, a board in front of each.
-// Areas taken (world x, z): COTALAND x ~1900..2160, z ~-2260..-2135; the amphitheater (stage centre (1990, -2470),
-// facing south-west, radius 56); the Ferrari row x ~1988..2072, z ~-2334..-2312.
+// Areas taken (world x, z): COTALAND x ~1900..2160, z ~-2260..-2135; the amphitheater (Turn 15 frame k ~186..290,
+// j ~-4..124: centre k 260 j 60, berm radius 64, stage and masts out to k 280); the Ferrari row x ~1988..2072, z ~-2334..-2312.
 import * as THREE from 'three';
-import { mergeParts, PART_MAT } from './util.js';
+import { mergeParts, PART_MAT, mulberry32 } from './util.js';
+import { TURN15 } from './cotalayout.js';
+import { stadiumSeatGeometry, stadiumSeatGeometryLow, lawnChairGeometry, blanketGeometry, seatInstances } from './gfx/seats.js';
 import { addBlocker, addWalkable, heightAt } from './world.js';
 import { sign } from './terminal.js';
 import { siteXY, person, SKIN, tent } from './cotafans.js';
@@ -25,7 +27,10 @@ const BEAM = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, o
 
 // COTALAND's frame (ry 0: local x = world +x, local z = world +z), origin at the coaster station's stop
 export const PARK = { x: 1960, z: -2205 };
-export const AMPHI = { x: 1990, z: -2470, ry: -3 * Math.PI / 4 };     // circle centre, x runs toward the seats (south-west)
+// Michael (9 Dec 2026): "Please move the Theater to the other Fan zone." It stands behind the Turn 15 Fan Village, past the
+// monorail beam: circle centre at Turn 15 frame k 260, j 60 (k out from the track), stage on the far side, seats and lawn
+// rising toward the village so you walk from the village under the monorail onto the top of the lawn.
+export const AMPHI = (() => { const F = TURN15, k = 260, j = 60; return { x: F.x + k * F.ox - j * F.oz, z: F.z + k * F.oz + j * F.ox, ry: Math.atan2(F.oz, -F.ox) }; })();
 export const HERITAGE = { x: 2030, z: -2316, ry: Math.PI / 2 };       // front middle, x runs north (in), z runs east
 
 const texOf = (w, h, draw) => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
@@ -212,14 +217,14 @@ export function buildCotaland(root) {
   const amph = { night: null, spots: [], live: null };
   {
     const A = AMPHI;
-    let g0 = -1e9; for (let r = 0; r <= 50; r += 10) for (let a = -1; a <= 1; a += 0.5) { const c = Math.cos(A.ry), s = Math.sin(A.ry), lx = r * Math.cos(a), lz = -r * Math.sin(a); g0 = Math.max(g0, ground(A.x + lx * c + lz * s, A.z - lx * s + lz * c)); }
+    let g0 = -1e9; for (let r = 0; r <= 64; r += 8) for (let a = -1.2; a <= 1.2; a += 0.4) { const c = Math.cos(A.ry), s = Math.sin(A.ry), lx = r * Math.cos(a), lz = -r * Math.sin(a); g0 = Math.max(g0, ground(A.x + lx * c + lz * s, A.z - lx * s + lz * c)); }
     const S = siteXY(group, A.x, g0, A.z, A.ry); sites.push(S);
     const sector = (r0, r1, h, span) => { const sh = new THREE.Shape(); const n = 40; for (let k = 0; k <= n; k++) { const a = -span + 2 * span * k / n; k ? sh.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) : sh.moveTo(Math.cos(a) * r1, Math.sin(a) * r1); } for (let k = n; k >= 0; k--) { const a = -span + 2 * span * k / n; sh.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); } const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false, curveSegments: 4 }); g.rotateX(-Math.PI / 2); return g; };
-    const SPAN = 0.95, ROWS = 14, R0 = 12, DR = 1.3;
+    const SPAN = 1.15, ROWS = 22, R0 = 12, DR = 1.0, RISE = 0.4;   // 22 rows of real seats, 1 m apart, 40 cm up each
     // the lawn behind the seats and the floor in front of the stage
     // (a terrace at the top row's height, sloping down to the ground behind: the seats are dug into a berm)
-    const RL = R0 + ROWS * DR, TOPL = 0.45 + (ROWS - 1) * 0.42 + 0.05, RB = 46, RE = 57;
-    const prof = [new THREE.Vector2(RL - 0.05, -0.6), new THREE.Vector2(RL - 0.05, TOPL), new THREE.Vector2(RB, TOPL), new THREE.Vector2(RB + (RE - RB) * 0.5, TOPL * 0.42), new THREE.Vector2(RE, -0.6)];
+    const RL = R0 + ROWS * DR, TOPL = 0.45 + (ROWS - 1) * RISE + 0.05, RB = 50, RE = 64;
+    const prof = [new THREE.Vector2(RL - 0.05, -0.6), new THREE.Vector2(RL - 0.05, TOPL), new THREE.Vector2(RB, TOPL), new THREE.Vector2(RB + (RE - RB) * 0.5, TOPL * 0.42), new THREE.Vector2(RE, -2.5)];
     S.parts.push({ geo: new THREE.LatheGeometry(prof.reverse(), 48, Math.PI / 2 - SPAN - 0.1, 2 * (SPAN + 0.1)), color: 0x55893f });
     const ring = (r0, r1, top, span) => { const arcLen = 2 * span * (r0 + r1) / 2, n = Math.ceil(arcLen / 6); for (let q = 0; q < n; q++) { const am = -span + (q + 0.5) * 2 * span / n, rc = (r0 + r1) / 2; const [wx, wz] = S.W(rc * Math.cos(am), -rc * Math.sin(am)); addWalkable(wx, wz, A.ry + am, (r1 - r0) / 2 + 0.02, arcLen / n / 2 + 0.05, g0 + top); } };
     ring(RL, RB, TOPL, SPAN + 0.08);
@@ -227,14 +232,54 @@ export function buildCotaland(root) {
     S.parts.push({ geo: sector(2, R0, 1.0, SPAN + 0.1), color: 0xb9b6ae, y: -0.95 });
     S.walk(7, 0, 5, 9, 0.05);
     for (let k = 0; k < ROWS; k++) {
-      const r0 = R0 + k * DR, top = 0.45 + k * 0.42;
+      const r0 = R0 + k * DR, top = 0.45 + k * RISE;
       S.parts.push({ geo: sector(r0, r0 + DR, top + 1, SPAN), color: k % 2 ? 0xd8d6d0 : 0xcfccc4, y: -1 });
-      S.parts.push({ geo: sector(r0 + 0.25, r0 + 0.75, 0.1, SPAN - 0.02), color: 0x8b1e2a, y: top });
       const arcLen = 2 * SPAN * (r0 + DR / 2), n = Math.ceil(arcLen / 6);
       for (let q = 0; q < n; q++) { const am = -SPAN + (q + 0.5) * 2 * SPAN / n, rc = r0 + DR / 2; const [wx, wz] = S.W(rc * Math.cos(am), -rc * Math.sin(am)); addWalkable(wx, wz, A.ry + am, DR / 2 + 0.02, arcLen / n / 2 + 0.05, g0 + top); }
     }
     // aisles: steps up the middle and both ends
-    for (const am of [-SPAN + 0.03, 0, SPAN - 0.03]) for (let k = 0; k < ROWS; k++) { const rc = R0 + k * DR + DR / 2; S.parts.push({ geo: B(DR, 0.06, 1.2), color: 0xf2c300, x: rc * Math.cos(am), y: 0.45 + k * 0.42 + 0.005, z: -rc * Math.sin(am), ry: am }); }
+    const AISLES = [-SPAN + 0.03, -SPAN / 2, 0, SPAN / 2, SPAN - 0.03];
+    for (const am of AISLES) for (let k = 0; k < ROWS; k++) { const rc = R0 + k * DR + DR / 2; S.parts.push({ geo: B(DR, 0.06, 1.2), color: 0xf2c300, x: rc * Math.cos(am), y: 0.45 + k * RISE + 0.005, z: -rc * Math.sin(am), ry: am }); }
+    // a handrail up the middle of each inner aisle (posts every third row)
+    for (const am of AISLES.slice(1, 4)) {
+      const c = Math.cos(am), s = -Math.sin(am), a = new THREE.Vector3(R0 * c, 0.45 + 1.0, R0 * s), b = new THREE.Vector3(RL * c, TOPL + 1.0, RL * s);
+      S.parts.push({ geo: new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 1, 0.03, 8), color: 0xc8ccd0 });
+      for (let k = 0; k < ROWS; k += 3) { const rc = R0 + k * DR + DR / 2; S.parts.push({ geo: CY(0.025, 0.025, 1.0, 8), color: 0xc8ccd0, x: rc * c, y: 0.45 + k * RISE + 0.5, z: rc * s }); }
+    }
+    // the seats: one on every 50 cm of every row, gaps at the aisles. The first five rows are the blue VIP seats.
+    const seatsNear = [], lawnChairs = [], blankets = [];
+    for (let k = 0; k < ROWS; k++) {
+      const r0 = R0 + k * DR, rc = r0 + DR - 0.42, top = 0.45 + k * RISE, n = Math.floor(2 * SPAN * rc / 0.5);
+      for (let q = 0; q <= n; q++) {
+        const am = -SPAN + 0.02 + q * (2 * SPAN - 0.04) / n;
+        if (AISLES.some((a) => Math.abs(a - am) * rc < 0.85)) continue;
+        seatsNear.push({ x: rc * Math.cos(am), y: top, z: -rc * Math.sin(am), ry: Math.atan2(-Math.cos(am), Math.sin(am)), color: k < 5 ? 0x1b3fa0 : 0xa3202e });
+      }
+    }
+    // the lawn: folding chairs and picnic blankets on the terrace above the top row (a walkway kept along the top)
+    {
+      const rnd = mulberry32(14000), taken = [];
+      const free = (x, z, r) => taken.every((t) => Math.hypot(t.x - x, t.z - z) > t.r + r);
+      const CHAIR = [0x1b4fd8, 0xc8102e, 0x2e9e4a, 0xf2c300, 0xff7a1a, 0x17181b, 0xffffff, 0x6a3fb5];
+      const BLANKET = [0xd4141e, 0x1b4fd8, 0x2e9e4a, 0xf2c300, 0xff4fa3, 0xffffff, 0x8a5a2b];
+      for (let tries = 0; tries < 2400 && (lawnChairs.length < 260 || blankets.length < 80); tries++) {
+        const rc = RL + 2.2 + rnd() * (RB - RL - 3.4), am = -SPAN + 0.03 + rnd() * (2 * SPAN - 0.06);
+        if (Math.abs(am) * rc < 1.6) continue;                         // a path up the middle of the lawn
+        const x = rc * Math.cos(am), z = -rc * Math.sin(am), face = Math.atan2(-Math.cos(am), Math.sin(am));
+        if (rnd() < 0.25 && blankets.length < 80) { if (!free(x, z, 1.1)) continue; taken.push({ x, z, r: 1.1 }); blankets.push({ x, y: TOPL, z, ry: face + (rnd() - 0.5) * 0.4, color: BLANKET[Math.floor(rnd() * BLANKET.length)] }); }
+        else if (lawnChairs.length < 260) {
+          // chairs come in little groups of two to four, side by side
+          const g = 2 + Math.floor(rnd() * 3), w = g * 0.7;
+          if (!free(x, z, w / 2 + 0.3)) continue; taken.push({ x, z, r: w / 2 + 0.3 });
+          const col = CHAIR[Math.floor(rnd() * CHAIR.length)];
+          for (let i = 0; i < g; i++) { const off = (i - (g - 1) / 2) * 0.7, c2 = Math.cos(face), s2 = Math.sin(face); lawnChairs.push({ x: x + off * c2, y: TOPL, z: z - off * s2, ry: face + (rnd() - 0.5) * 0.15, color: rnd() < 0.7 ? col : CHAIR[Math.floor(rnd() * CHAIR.length)] }); }
+        }
+      }
+    }
+    const seatsG = new THREE.Group(); S.group.add(seatsG);
+    const hi = seatInstances(stadiumSeatGeometry(), seatsNear), lo = seatInstances(stadiumSeatGeometryLow(), seatsNear);
+    lo.visible = false; seatsG.add(hi, lo, seatInstances(lawnChairGeometry(), lawnChairs), seatInstances(blanketGeometry(), blankets));
+    amph.seatsG = seatsG; amph.seatHi = hi; amph.seatLo = lo; amph.seatCount = seatsNear.length; amph.lawnCount = lawnChairs.length;
     // the stage: deck, back wall, wings
     S.box(14, 1.4, 28, 0x2b2d31, -7, 0.7, 0); S.walk(-7, 0, 7, 14, 1.4);
     S.box(0.6, 9, 30, 0x17181b, -14.3, 4.5, 0); S.block(-14.3, 0, 0.4, 15, 9);
@@ -261,9 +306,9 @@ export function buildCotaland(root) {
     }
     amph.screen = scrMat; amph.dayTex = dayTex; amph.liveTex = liveTex;
     // the name over the seats' entrance
-    sign(S.group, 'GERMANIA AMPHITHEATER', '#17181b', '#ffffff', 14, 1.1, 59.6, 4.6, 0, Math.PI / 2, { lit: true, px: 2048 });
-    for (const sd of [-1, 1]) { S.box(0.3, 5.2, 0.3, 0x3a3d42, 59.3, 2.6, sd * 7.2); S.block(59.3, sd * 7.2, 0.2, 0.2, 5.2); }
-    S.box(0.2, 1.3, 14.6, 0x17181b, 59.45, 4.6, 0);
+    sign(S.group, 'GERMANIA AMPHITHEATER', '#17181b', '#ffffff', 14, 1.1, RE + 1.6, 4.6, 0, Math.PI / 2, { lit: true, px: 2048 });
+    for (const sd of [-1, 1]) { S.box(0.3, 7.2, 0.3, 0x3a3d42, RE + 1.3, 1.6, sd * 7.2); S.block(RE + 1.3, sd * 7.2, 0.2, 0.2, 5.2); }
+    S.box(0.2, 1.3, 14.6, 0x17181b, RE + 1.45, 4.6, 0);
     // the night: a band on stage, a light truss with beams, a crowd
     const night = new THREE.Group(); night.visible = false; S.group.add(night);
     const NS = { ...S, detail: night };
@@ -280,7 +325,7 @@ export function buildCotaland(root) {
     for (let k = 0; k < 26; k++) {
       const row = k % 9, am = -0.8 + ((k * 7) % 13) / 12 * 1.6, rc = k < 18 ? R0 + row * DR + 0.6 : RL + 2 + (k % 5) * 3;
       const r = person(NS, { shirt: [0xd4141e, 0x1b4fd8, 0x2e9e4a, 0xf2c300, 0xff4fa3, 0xffffff][k % 6], pants: 0x35415c, skin: SKIN[k % 4], hair: [0x3a2a1c, 0x6b3a1e, 0x1a1a1e, 0xb8860b][k % 4], shoes: 0x2b2b30, hatStyle: k % 5 === 0 ? 'cowboy' : undefined, hatColor: 0x7a5232 }, rc * Math.cos(am), -rc * Math.sin(am), Math.PI + am, [0.64, 0.6, 0.5, 0.66][k % 4]);
-      r.root.parent.position.y = k < 18 ? 0.45 + row * 0.42 : TOPL;
+      r.root.parent.position.y = k < 18 ? 0.45 + row * RISE : TOPL;
     }
     amph.night = night;
     // a crew doing the sound check in the day
@@ -290,8 +335,8 @@ export function buildCotaland(root) {
     const sx = R0 + 6 * DR + DR / 2;
     const [ex, ez] = S.W(R0 - 1, 0);
     amenW(ex, ez, g0, 4, 'amphitheater', '🎶 Press E — take a seat at the Germania Amphitheater', (ctx) => {
-      const [wx, wz] = S.W(sx, 0); ctx.moveTo(wx, g0 + 0.45 + 6 * 0.42 + 0.05, wz);
-      ctx.toast(amph.isLive ? '🎸 The concert is on! The band is playing a big Texas rock show for the race fans.' : '🎶 The Germania Amphitheater: 14,000 fans for the race weekend concerts. Come back between 7 and 11 PM for the show!', 6000);
+      const [wx, wz] = S.W(sx, 0); ctx.moveTo(wx, g0 + 0.45 + 6 * RISE + 0.05, wz);
+      ctx.toast(amph.isLive ? '🎸 The concert is on! The band is playing a big Texas rock show for the race fans.' : '🎶 The Germania Amphitheater: ' + amph.seatCount.toLocaleString() + ' seats in 22 rows and the lawn above for everyone else, 14,000 fans in all. Come back between 7 and 11 PM for the show!', 6000);
     });
     centres.push({ x: A.x, z: A.z, r: 120 });
   }
@@ -342,6 +387,15 @@ export function buildCotaland(root) {
   for (const S of sites) S.finish();
   if (pavers.length) { const m = new THREE.Mesh(mergeParts(pavers), PART_MAT); m.receiveShadow = true; group.add(m); }
   placeTrain(); poseSwings();
+  // the amphitheater stands away from COTALAND (behind the Turn 15 Fan Village), so it runs whatever the distance to the park
+  const stepAmph = (dt, cam, hour) => {
+    const d = cam ? Math.hypot(cam.x - AMPHI.x, cam.z - AMPHI.z) : 0;
+    if (d > 1100) return;
+      const live = hour >= 19 && hour < 23;
+      if (live !== amph.isLive) { amph.isLive = live; amph.night.visible = live; amph.day.visible = !live; if (amph.screen && amph.liveTex) { amph.screen.map = live ? amph.liveTex : amph.dayTex; amph.screen.needsUpdate = true; } }
+      if (amph.seatsG) { amph.seatsG.visible = d < 600; amph.seatHi.visible = d < 170; amph.seatLo.visible = d >= 170; }
+      if (live) { amph.tt = (amph.tt || 0) + dt; for (const s of amph.spots) { s.piv.rotation.x = Math.sin(amph.tt * 0.9 + s.ph) * 0.55; s.piv.rotation.z = Math.cos(amph.tt * 0.7 + s.ph * 1.3) * 0.45; } }
+  };
   const centre = { x: 2030, z: -2280 };
   let lastNear = true;
   return {
@@ -349,14 +403,12 @@ export function buildCotaland(root) {
     near: (px, pz) => (centres.some((c) => Math.hypot(px - c.x, pz - c.z) < c.r + 40) ? amen : []),
     update(dt, cam, hour = 12) {
       dt = Math.min(dt, 0.1);
+      stepAmph(dt, cam, hour);
       stepCoaster(dt); stepSwings(dt);
       const near = !cam || Math.hypot(cam.x - centre.x, cam.z - centre.z) < 1100;
       if (!near) { if (lastNear) group.visible = true; lastNear = false; return; }
       lastNear = true;
       placeTrain(); poseSwings();
-      const live = hour >= 19 && hour < 23;
-      if (live !== amph.isLive) { amph.isLive = live; amph.night.visible = live; amph.day.visible = !live; if (amph.screen && amph.liveTex) { amph.screen.map = live ? amph.liveTex : amph.dayTex; amph.screen.needsUpdate = true; } }
-      if (live) { amph.tt = (amph.tt || 0) + dt; for (const s of amph.spots) { s.piv.rotation.x = Math.sin(amph.tt * 0.9 + s.ph) * 0.55; s.piv.rotation.z = Math.cos(amph.tt * 0.7 + s.ph * 1.3) * 0.45; } }
     },
     takeArrived(ride) {
       if (ride === coaster.ride && coaster.arrived) { coaster.arrived = false; return true; }

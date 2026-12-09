@@ -184,6 +184,7 @@ export function createRace(track, opts = {}) {
   const sOf = (i) => i * ds;
   const idx = (s) => { s = ((s % L) + L) % L; return Math.min(N - 1, Math.floor(s / ds)); };
   // the next bend whose braking starts within `range` metres ahead of s
+  const T1_RUN = corners.length ? sOf(corners[0].apex) + 80 : 600;   // the run from the grid to the exit of Turn 1
   const nextCorner = (s, range) => { let best = null, bd = range; for (const cn of corners) { const d = ((sOf(cn.brake) - s) % L + L) % L; if (d < bd) { bd = d; best = cn; } } return best; };
   const cornerAt = (s) => { const i = idx(s); for (const c of corners) { const inZone = c.brake <= c.apex ? i >= c.brake && i <= c.apex : i >= c.brake || i <= c.apex; if (inZone) return c; } return null; };
 
@@ -389,6 +390,13 @@ export function createRace(track, opts = {}) {
       return;
     }
     R.state = 'race'; R.clock0 = R.clock; for (const c of cars) { c.state = 'run'; c.wantLane = c.gridLane ?? 0; c.lapsDone = 0; c.gap = 0; } say("It's lights out and away we go!", 'start');
+    // the launch: reactions and wheelspin off the line (attackers gamble a little more, calm drivers are steadier)
+    if (!opts.entry) {
+      for (const c of cars) { const r = rng() - 0.5; c.launch = Math.max(-0.05, Math.min(0.07, r * (0.07 + 0.03 * c.st.att - 0.02 * c.st.calm) + (c.st.att - 0.5) * 0.02)); }
+      const live = cars.filter((c) => !c.gone && !c.gar), best = live.reduce((a, b) => (b.launch > a.launch ? b : a), live[0]), worst = live.reduce((a, b) => (b.launch < a.launch ? b : a), live[0]);
+      if (best && best.launch > 0.035) say(`🚀 What a start from ${best.code}! Rocket off the line from P${best.grid}.`, 'start');
+      if (worst && worst.launch < -0.03) say(`${worst.code} bogs down off the line and is swamped!`, 'start');
+    }
     if (!opts.entry && R.hot != null) say(`Track temperature ${R.trackC}°C${R.hot > 1.12 ? ': hot! The soft tyres will not last long today.' : R.hot < 0.88 ? ': cool. The soft tyres should last.' : '.'}`, 'info'); }
   // a car leaving its garage: pushed out backwards onto the box line, then off down the pit lane
   // (only when nothing is coming down the box line behind, and no car next door is moving in or out)
@@ -455,6 +463,8 @@ export function createRace(track, opts = {}) {
         const attack = ahead && ahead.gapM < 30 && !ahead.inPit, defend = c.defBy && c.defBy.passing === c && R.clock - c.defT < 8;
         if ((attack || defend) && c.batt > 0.15) { bonus += defend ? 0.004 + 0.006 * c.st.def : 0.011; c.batt -= dt * 0.09; c.boost = true; }
       } else c.batt = Math.min(1, c.batt + dt * (V[i] < VTOP * 0.6 ? 0.05 : 0.012));   // charged again under braking and in the bends
+      // the start: a good launch (or a bogged-down one) counts all the way to Turn 1, and the whole field pushes on the run there
+      if (c.lapsDone === 0 && c.dist < T1_RUN) bonus += (c.launch || 0) * (c.dist < 120 ? 1.25 : 0.8);
       if (c.exitT > 0) { c.exitT -= dt; bonus += 0.065; }                    // a switchback: the better run out of the bend
       if (c.deepT > 0) { c.deepT -= dt; bonus -= 0.035; }                     // in deep on the brakes to make a pass stick: a slow exit
       if (!onStraight && ahead && ahead.gapM < 22 && V[i] < VTOP * 0.8 && !ahead.inPit) bonus -= 0.006;   // dirty air: less grip right behind
@@ -544,7 +554,7 @@ export function createRace(track, opts = {}) {
     if (c.passCd > 0) c.passCd -= dt;
     if (c.passing) {
       const p = c.passing;
-      if (p.out || p.gone || p.dist - c.dist > 60) { c.passing = null; c.wantLane = 0; c.move = null; }
+      if (p.out || p.gone || p.dist - c.dist > 60 || (c.passT != null && c.lapsDone === 0 && R.clock - c.passT > 14 && c.move !== 'switch')) { c.passing = null; c.wantLane = 0; c.move = null; c.passT = null; }   // (lap one: a move that has gone nowhere for 14 s is given up, so the pack does not run the whole lap side by side)
       else if (c.dist - p.dist > 8) {
         const move = c.move; c.moveAt0 = c.moveAt;
         c.passing = null; c.wantLane = 0; c.justPassed = p; c.passCd = 7; c.move = null;
@@ -576,9 +586,10 @@ export function createRace(track, opts = {}) {
       // a switchback: just passed into a bend, he crosses back under the other car and has the better run out
       // a late-braker has a go into a tight bend even without much more speed (the Verstappen lunge)
       const cnT = racing && ahead.gapM < 28 ? nextCorner(s, 160) : null, lunge = cnT && squeeze(sOf(cnT.apex)) < 0.45 && rng() < c.st.late * c.st.att * 0.9 * dt * 4;
-      const canGo = racing ? (wide && (quicker || lunge || (c.st.att > 0.85 && ahead.gapM < 25 && target > ahead.v - 0.6)) && rivalOk && ahead.gapM < 75) : (straight && ahead.gapM < 45 && target > ahead.v + 1.5);
+      const startRun = racing && c.lapsDone === 0 && c.dist < T1_RUN && ahead.gapM < 40 && target > ahead.v - 1.2;   // (lap one: sneak a move up the hill)
+      const canGo = racing ? (wide && (quicker || lunge || startRun || (c.st.att > 0.85 && ahead.gapM < 25 && target > ahead.v - 0.6)) && rivalOk && ahead.gapM < 75) : (straight && ahead.gapM < 45 && target > ahead.v + 1.5);
       if ((racing || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && canGo && !neutral() && !ahead.out) {
-        c.passing = ahead; c.wantLane = ahead.lane > 0 ? -6.4 : 6.4; c.cut = false; c.moveAt = null;
+        c.passing = ahead; c.passT = R.clock; c.wantLane = ahead.lane > 0 ? -6.4 : 6.4; c.cut = false; c.moveAt = null;
         c.move = racing ? (straight ? (c.om ? 'om' : 'tow') : 'side') : null;
       }
       // into the next bend with a pass on: the inside (a late dive if it is tight) or round the outside; the car ahead may cover
@@ -587,7 +598,7 @@ export function createRace(track, opts = {}) {
         if (cnA && c.moveAt !== cnA && c.dist < ahead.dist - 2) {
           c.moveAt = cnA;
           const tightA = squeeze(sOf(cnA.apex)) < 0.45;
-          if (tightA && rng() < 0.2 + 0.75 * c.st.late) { c.move = 'dive'; c.wantLane = cnA.inside * 6.4; }
+          if (tightA && rng() < (c.lapsDone === 0 && c.dist < T1_RUN ? 0.55 : 0.2) + 0.75 * c.st.late) { c.move = 'dive'; c.wantLane = cnA.inside * 6.4; }
           else if (!tightA && rng() < c.st.out * 0.75) { c.move = 'outside'; c.wantLane = -cnA.inside * 6.4; }
           else if (c.move !== 'om' && c.move !== 'tow') { c.move = 'inside'; c.wantLane = cnA.inside * 6.4; }
           // the car ahead covers the inside (once): the attacker must find another way
@@ -601,7 +612,7 @@ export function createRace(track, opts = {}) {
       }
       // still directly behind: brake for the car ahead even in the middle of a pass, so the move is alongside, not into the gearbox
       // (it brakes for the speed the car ahead is slowing to, not the speed it is doing now: no pile-ups into Turn 1)
-      if (side && ahead.gapM > 0) { const va = Math.min(ahead.v, ahead.tgt || ahead.v), roomG = ahead.gapM - 8 - c.v * (dt + 0.06); target = Math.min(target, roomG > 0 ? Math.sqrt(va * va + 2 * BRAKE * 0.85 * roomG) : va * Math.max(0.55, 1 + roomG / 8)); }   // (too close: drop back, never stop dead behind a moving car)
+      if (side && ahead.gapM > 0) { const va = Math.min(ahead.v, ahead.tgt || ahead.v), roomG = ahead.gapM - 8 - c.v * (dt + 0.06); target = Math.min(target, roomG > 0 ? Math.sqrt(va * va + 2 * BRAKE * 0.85 * roomG) : va * Math.max(0.85, 1 + roomG / 12)); }   // (too close: drop back a little, never stop dead behind a moving car; a gentle lift, so a queue does not slow car by car to a crawl)
       // (a touch only when the cars really overlap: an F1 car is 2 m wide)
       if (Math.abs(lateralFor(c) - lateralFor(ahead)) < 2.1 && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4 && c.passing !== ahead && !c.inPit && !ahead.inPit && !ahead.sc) contact(c, ahead);
     }
@@ -614,7 +625,10 @@ export function createRace(track, opts = {}) {
         for (const a of cars) {
           if (a === c || a.out || a.gone || a.inPit || c.inPit) continue;
           const g = ((((a.dist % L) + L) % L) - sc + L * 1.5) % L - L / 2;
-          if (g > 0.05 && g < 11 && Math.abs(lateralFor(a) - lc) >= 3.2) { target = Math.min(target, Math.max(0, a.v - 3 - (11 - g) * 0.4)); if (c.passing === a) { c.passing = null; c.wantLane = 0; } }
+          // (lap one into Turn 1: a car right alongside, on the inside, keeps its foot in: COTA's first corner is wide)
+          if (c.lapsDone === 0 && c.dist < T1_RUN && g < 6 && c.passing === a && (c.move === 'dive' || c.move === 'inside')) continue;
+          if (g > 0.05 && g < 11 && Math.abs(lateralFor(a) - lc) >= 3.2) { target = Math.min(target, Math.max(V[i] * k * (c.lapsDone === 0 ? 0.9 : 0.8), a.v - 3 - (11 - g) * 0.4));   // (tuck in behind: lift, never stop)
+            if (c.passing === a) { c.passing = null; c.wantLane = 0; } }
         }
       }
     }

@@ -297,7 +297,7 @@ export function buildFourSeasons(scene) {
   const amenities = [];                                     // E prompts: { x, y, z, r, label, use(ctx) }
   const foot = [];                                          // footprints [name, x0, z0, x1, z1, level] for checkClear()
   const fp = (name, x0, z0, x1, z1, lv = 1) => foot.push([name, Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1), lv]);
-  const env = { toast: null, sleep: null, clockHour: null, weekend: null, charge: null, owns: null, give: null, openOrders: null, dayCycle: 1600 };
+  const env = { raceScreen: null, toast: null, sleep: null, clockHour: null, weekend: null, charge: null, owns: null, give: null, openOrders: null, dayCycle: 1600 };
   const say = (m, t = 5000) => env.toast && env.toast(m, t);
   passEnv = env;
 
@@ -974,6 +974,8 @@ export function buildFourSeasons(scene) {
   }
   function paintScreen(tex, tv = false) {
     const c = tex.userData.canvas, g = c.getContext('2d'), W = c.width, H = c.height, w = weekend(), R = env.race && env.race();
+    // a race on track: the live TV pictures (racescreen.js), redrawn often by update()
+    if (env.raceScreen && env.raceScreen.live()) { env.raceScreen.paint(g, W, H, { title: tv ? 'F1 TV · APARTMENT 44' : 'FOUR SEASONS F1 LOUNGE' }); tex.needsUpdate = true; return true; }
     g.fillStyle = '#0d0f14'; g.fillRect(0, 0, W, H);
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, H * 0.14);
     g.fillStyle = '#fff'; g.font = `bold ${Math.round(H * 0.07)}px "Segoe UI", sans-serif`; g.textAlign = 'left';
@@ -1020,7 +1022,8 @@ export function buildFourSeasons(scene) {
     if (L18.g.visible) dndMat.color.setHex(d === 'hotel' && (h >= 21.5 || h < 6.4) ? 0xff2a40 : 0x6b1a22);
     for (let k = 0; k < counterParcels.length; k++) counterParcels[k].visible = k < arrived().length;
     if (plateT > 0 && (plateT -= dt) <= 0) myPlate.visible = false;
-    if ((paintT -= dt) < 0) { paintT = 2.5; if (lob.g.visible) paintBoard(); if (L20.g.visible) paintScreen(screenTex); if (L16.g.visible) paintScreen(tvTex, true); }
+    if ((paintT -= dt) < 0) { paintT = 2.5; if (lob.g.visible) paintBoard(); if (L20.g.visible && paintScreen(screenTex)) paintT = 0.1; if (L16.g.visible && paintScreen(tvTex, true)) paintT = 0.1; }
+    if (env.raceScreen && env.raceScreen.live() && (L20.g.visible || L16.g.visible)) env.raceScreen.want();   // (keep the race feed drawing while a TV is in view)
   }
 
   // ---- checks: footprints on one floor that run into each other

@@ -110,7 +110,7 @@ function chaikin(P, it) {
   return P;
 }
 // a smooth path with distances and the time (at its own speeds, slowed for sharp turns) to reach each point
-function makePath(raw) {
+export function makePath(raw) {
   const P = chaikin(densify(raw, 6), 3);
   const n = P.length, s = new Float64Array(n), t = new Float64Array(n);
   for (let i = 1; i < n; i++) s[i] = s[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
@@ -125,13 +125,13 @@ function makePath(raw) {
   return { P, s, t, L: s[n - 1], T: t[n - 1] };
 }
 const find = (arr, v) => { let lo = 0, hi = arr.length - 1; if (v <= arr[0]) return 0; if (v >= arr[hi]) return hi - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (arr[m] <= v) lo = m; else hi = m; } return lo; };
-function pointAt(p, sv, out) {
+export function pointAt(p, sv, out) {
   sv = Math.max(0, Math.min(p.L, sv));
   const i = find(p.s, sv), a = p.P[i], b = p.P[i + 1] || a, u = (sv - p.s[i]) / Math.max(1e-6, p.s[i + 1] - p.s[i]);
   out.x = a[0] + (b[0] - a[0]) * u; out.z = a[1] + (b[1] - a[1]) * u; out.f = u < 0.5 ? a[3] : b[3];
   return out;
 }
-function sAtTime(p, tv) {
+export function sAtTime(p, tv) {
   if (tv <= 0) return 0; if (tv >= p.T) return p.L;
   const i = find(p.t, tv);
   return p.s[i] + (p.s[i + 1] - p.s[i]) * (tv - p.t[i]) / Math.max(1e-6, p.t[i + 1] - p.t[i]);
@@ -141,6 +141,8 @@ function sAtTime(p, tv) {
 // the drivers' car park is in the infield just east of the paddock's gate (a 86, n 64..90): a westbound lane at n 104 from
 // the tunnel, a turning loop at a 118, the eastbound lane at n 90 where the cars wait, and back to the tunnel at a 420.
 export const CARPARK = { a0: 104, a1: 432, n0: 84, n1: 110, laneIn: 104, laneOut: 90, stopA: 0 };   // (stopA set below)
+// other vehicles that use the tunnel (the Paddock Shuttle, paddockbus.js): { x, z } each; the barriers lift for them too
+export const TUNNEL_TRAFFIC = new Set();
 export const TUNNEL = { fan: { a: 550, n0: -124, n1: -100 }, infield: { a: 420, n0: 60, n1: 82 } };  // portals: mouth .. back
 
 
@@ -457,7 +459,8 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
     });
     // the barriers lift for a team car coming (and stay solid for anyone on foot)
     for (const gt of gates) {
-      const want = cars.some((c) => c.pose && Math.hypot(c.x - gt.x, c.z - gt.z) < 24) ? 1 : 0;
+      let want = cars.some((c) => c.pose && Math.hypot(c.x - gt.x, c.z - gt.z) < 24) ? 1 : 0;
+      for (const v of TUNNEL_TRAFFIC) if (Math.hypot(v.x - gt.x, v.z - gt.z) < 26) want = 1;
       gt.up += (want - gt.up) * Math.min(1, dt * 2.5);
       gt.lift.rotation.x = gt.up * 1.45;
     }
