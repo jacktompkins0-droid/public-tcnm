@@ -47,6 +47,7 @@ import { buildPublicAirports, setShopLabels } from './bigairports.js';
 import { installShopItems, createShopping, SHOP_ITEMS, COTA_TEES } from './shop.js';
 import { layerOf, layerDecals, clearLayerDecals } from './teamwear.js';
 import { createApplePay } from './applepay.js';
+import { ferrariPrice, hasFerrariCard, FERRARI_OFF } from './ferraricard.js';
 import { createInflight } from './inflight.js';
 import { initBackpack, addToBackpack, backpackHas, backpackItems, reloadBackpack, takeFromBackpack } from './backpack.js';
 import { createDisplayRooms } from './displayroom.js';
@@ -4053,6 +4054,7 @@ const shopping = createShopping({
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
 applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
+cotaFx.ferrariRoom.env.charge = (...a) => applePayFx.charge(...a);   // the Ferrari Cool-Down Room's 30-coin pass (cota-ferrari-cooldown.js)
 setStoreHooks({ owns: ownsItem, toast, trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); return d ? d.make() : null; } });   // (trainMake: the model layouts run the real trains, modelhall.js)
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
@@ -4122,7 +4124,9 @@ Object.assign(fourSeasonsFx.env, {
 // the Ferrari Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
 Object.assign(ferrariFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
-  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  // (the Ferrari UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
+  charge: (m, n, onPaid, label) => { const d = ferrariPrice(n); applePayFx.charge(m, shopPrice(d), onPaid, d < n ? `${label || m} · 10% off, Ferrari UniCredit Card` : label); },
+  discount: () => (hasFerrariCard() ? FERRARI_OFF : 0),   // the Ferrari app's shop
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
   hold: (x, y, z, face) => {
@@ -9697,6 +9701,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     // used to sit past the world edge and were impossible to find)
     { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
     { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
+    { name: '🐎 COTA Ferrari Cool-Down Room', state: 'Turn 15 Fan Village · the Prancing Horse' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
     { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -10016,6 +10021,12 @@ const teleportPick = (name) => {
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
     return;
   }
+  if (name === '🐎 COTA Ferrari Cool-Down Room' && cotaFx.ferrariRoom) {
+    const sp = cotaFx.ferrariRoom.spot;
+    hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
+    toast('🐎 The Prancing Horse and the Ferrari Cool-Down Room. Entry: your Ferrari Lounge dinner reservation, or 30 coins at the door.', 8000);
+    return;
+  }
   if (name === '💳 COTA Amex Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
     hideTeleportMenu();
     warmTerrain(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
@@ -10138,6 +10149,7 @@ function teleportCoords() {
   tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
   tryPut('🏎️ COTA Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
+  tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
   tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
   tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
@@ -12288,6 +12300,7 @@ function frame() {
     const stop = fairRide ? cotaFx.monorail.takeStop(fairRide.ride) : null;   // the Turn 15 stop: E gets off, or stay on
     if (stop) toast(`🚝 Turn 15 Fan Village. Press E to get off here, or stay on for ${stop.to} (leaves in ${Math.round(stop.wait)} s).`, 7000);
   }
+  if (fairRide && cotaFx.y26 && cotaFx.y26.takeArrived(fairRide.ride)) exitRide();   // (The Circuit gondola, the COTALAND rides: cota2026.js)
   jackRailFx.update(dt, fairRide ? fairRide.ride : null, keys);
   if (jackWorkFx) jackWorkFx.update(dt, camera.position.x, camera.position.z);
   {

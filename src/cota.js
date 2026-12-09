@@ -18,6 +18,7 @@ import { makeRig, dressRig, animateHuman, settleHuman } from './gfx/human.js';
 import { buildCotaFans } from './cotafans.js';
 import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildTurn15Village } from './cota-turn15.js';
+import { buildFerrariCooldown } from './cota-ferrari-cooldown.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -28,6 +29,7 @@ import { buildCotaCooldowns } from './cota-cooldowns.js';
 import { buildSponsorZones, visaGoldWeekend, addVisaGoldDecals } from './cota-sponsor-zones.js';
 import { buildF1Car, F1_WHEELS as WHEELS, f1WheelGeometry, f1StripeGeometry } from './gfx/f1car.js';
 import { buildCotaSupport, makeSupportRaces } from './cotasupport.js';
+import { buildCota2026 } from './cota2026.js';
 import { SUPPORT_PIT_BASE, SUPPORT_BAYS, SERIES } from './cotaseries.js';
 import { buildCotaPitWalk, PIT_WALK_GATE, PIT_WALL_GAPS } from './cotapitwalk.js';
 
@@ -390,6 +392,8 @@ export function buildCota(scene) {
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
   const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, LEGO, KitKat, Duracell x Williams (cota-turn15.js)
+  // the Prancing Horse statue and the Ferrari Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
+  const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -400,6 +404,8 @@ export function buildCota(scene) {
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
+  // ---- from the 2026 race map: The Circuit at Turn 1 + gondola, cabanas, hat bar, support plaza, COTALAND, amphitheater: cota2026.js ----
+  const y26 = buildCota2026(group, { labels });
 
   // ---- the race cars: bodies merged per car, wheels in one instanced mesh ----
   const wheelMesh = new THREE.InstancedMesh(f1WheelGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.05 }), (DRIVERS.length + 1) * 4);
@@ -632,14 +638,17 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans, pitWalk,
+    support, turn15, extraFans, pitWalk, ferrariRoom,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz)],
+    y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
     live() { const sp = weekend && weekend.support; if (race.state === 'idle' && sp) { const st = sp.race.state, sr = SERIES[sp.series]; return { race: sp.race, series: sp.series, headline: { title: sp.e.name.toUpperCase(), status: st === 'togrid' ? 'TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'finish' ? 'CHEQUERED FLAG' : st === 'done' ? 'FINISHED' : st === 'race' ? 'LAP ' + Math.max(1, sp.race.lap) : st === 'parc' ? 'OVER' : 'ON TRACK' }, color: sr.color }; } return { race, series: 'f1', headline: headline() }; },
     update(dt, near = true, cam = null) {
       if (weekend) weekend.update(gameClock(), dt); else race.step(dt);
       support.update(dt, cam || support.center, weekend);
+      y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
+      ferrariRoom.update(dt);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
       if (sponsor) sponsor.setWeekend(wkNo);

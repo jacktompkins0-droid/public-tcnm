@@ -3809,6 +3809,86 @@ zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
 - **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
   "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
   the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.
+### Ferrari Cool-Down Room and Prancing Horse statue at the Turn 15 Fan Village (9 Dec 2026)
+
+Asked 9 Dec (Michael): at the Turn 15 fan zone a Ferrari horse statue and a special Ferrari cool-down room: Schumacher's
+helmet on show, a mini helmet to buy, a photo with the F2004, a free Ferrari shield shirt, a meet and greet with Fred
+Vasseur, and a Ferrari UniCredit card that gives 10% off any Ferrari purchase. The pass comes with the dinner reservation
+at the Austin Ferrari Lounge, or costs 30.
+
+- **Where** (`src/cota-ferrari-cooldown.js`, built from `cota.js` as `cotaFx.ferrariRoom`): the village's west end, past the
+  COTA merch pop-up, in the village's own frame (x out from the Turn 15 apex, the row's fronts at x 0; z along the row).
+  Taken: z -106..-138, x -40..16 (TURN15 k 78..134, j -106..-138). `TURN15.j0` in `cotalayout.js` went from -112 to -142
+  so the ground there is level. The Turn 15 Fan Fest is at the other end (z 104..214); the monorail beam is 35 m behind.
+  On the G teleport list as "🐎 COTA Ferrari Cool-Down Room".
+- **Statue**: a black prancing horse 4.6 m tall, rearing, on a yellow plinth with the shield on each face, facing the
+  track, two Ferrari flags. The horse is a new shared shape, `rearingHorseGeometry()` in `src/gfx/wildlifekit.js` (the
+  horse builder's body tipped up about the hind hips, hind legs to the ground, forelegs folded; quadruped pose 3). Also
+  fixed there: the standing horse's mane started behind the head and stuck up past the ears like a stick.
+- **Shield**: `drawShield()` draws a yellow shield, the green-white-red band, a black rearing horse (a hand-drawn outline,
+  not traced) and S F. Used on the plinth, flags, fascia, walls and the free shirt.
+- **The room** (26 x 16 m, 5 m high, `shell` from `cotafans.js`, Ferrari red with a yellow fascia): sliding glass doors
+  with a host at a check-in podium; inside the welcome desk (free **Ferrari Shield Shirt**, wearable, and the
+  **Ferrari UniCredit Card**), Michael Schumacher's 2004 helmet in a glass case (shared helmet builder, detail hi; the
+  design is kept simple: red, white crown, blue band), the cool-down lounge (sofas, cold towels and iced water, misting
+  fans), the life-size **F2004** (`buildF1Car({ model: 'f2004' })`) behind a rope with the photo spot (free photo),
+  **Fred Vasseur** in front of a Scuderia wall (meet and greet: a few lines and a free signed photo), and the
+  **Ferrari Cool-Down Shop** (`buildStore`, shared cart and Apple Pay): Mini Schumacher 2004 Helmet 30, Mini Scuderia
+  Ferrari Helmet 25, Ferrari F2004 1:14 45, Scuderia Ferrari Cap 15, Prancing Horse Keyring 8.
+- **Entry**: BONO or the All-Lounge Pass (`allLoungeAccess`, the standing lounge rule), a Ferrari Lounge Austin dinner
+  reservation for this race weekend (`localStorage tcnm_ferrari_resv`, written by `ferrarilounge.js`, PR 105), or a
+  30-coin pass for this race weekend through `applePay.charge` (`tcnm_t15_ferrari_pass` = weekendNo). The doors open
+  for 6 s at the podium; inside, E at the door opens them to leave.
+- **Ferrari UniCredit Card** (`src/ferraricard.js`): a wallet card (`card: true`, so Apple Pay's Wallet lists it) and a
+  localStorage flag. `isFerrariThing(item)` (Ferrari / Scuderia / Maranello / Prancing Horse in the name, note or store
+  id); the shared cart's `price()` in `shop.js` takes 10% off those (the toast says so), and the Grand Prix Collection
+  (`f1showroom.js`) takes 10% off the life-size Ferraris. The Ferrari Lounge Austin (PR 105): its boutique till is the
+  same cart; main.js gives it `env.discount` (the Ferrari app's shop) and wraps its `env.charge` with `ferrariPrice()`
+  (dinner 60 → 54, reservation 2,000 → 1,800). Tested headless: card off 0 / on 0.1, SF-26 Lounge Edition 180 → 162.
+- **Tested**: headless game (`dev/peek.mjs`): no page errors; pictures of the statue, front, car, helmet, Vasseur and the
+  lounge (`docs/img/ferrari-cooldown/`). With a stub context: no pass → the 30-coin charge, then access 'pass', doors
+  open and shut again after 6 s; a reservation for this weekend opens it, last weekend's does not; BONO opens it with no
+  charge; every gift given once (a second press says you have it); with the card, Ferrari Team Shirt 25 → 23, Ferrari
+  Replica Helmet 60 → 54, McLaren Team Shirt stays 25. `resolveBlockers`: the shut doorway pushes you out (0.15 → 0.85 m),
+  open it lets you stand there; back and side walls hold. `node dev/overlap-check.mjs`: 1 overlap, the old one in
+  `cota-sponsor-zones.js` from main, nothing new.
+- **Not done / known**: not played by hand. Fred Vasseur is the game's ordinary person rig in team red with grey hair,
+  not a likeness. The lounge's menus still print the full price; the Apple Pay sheet shows the discounted one.
+### More around COTA from the 2026 race map (9 Dec 2026)
+
+Asked 9 Dec (Michael), with the 2026 USGP race preview's map: more support series meet and greets, the new members'
+tower at Turn 1, support series displays; then "ALL!!!!" for COTALAND, the Germania Amphitheater, the hat bar and
+cabanas, and a historic F1 car display. All built from `src/cota2026.js` (one place: `cotaFx.y26`, its `near`, `update`,
+`takeArrived`); cota.js and main.js have one hook line each.
+
+- **THE CIRCUIT** (`src/cota-circuitclub.js`): the members' clubhouse outside Turn 1 (real one: four storeys, 55,000 sq ft,
+  sky deck with two pools). 60 x 26 m, four 4.5 m floors (lobby + show car, dining and grill, race sims + golf sim + gym,
+  lounge + boardroom + trophies), sky deck with two pools, loungers, bar. Lift in the core (E goes up a floor). Doors open
+  for the Paddock Pass / BONO (`hasPaddockPass`).
+- **THE CIRCUIT GONDOLA**: from just outside the paddock's east fence (`at(112, 145)`) to the club; 16 cabins on a loop,
+  6 m/s, slow through the stations; E in a station boards, you step out at the other end. Shared builder
+  `src/gfx/gondola.js` (`buildGondolaCabin`, `gondolaTowerParts`, `ropeGeometry`). Five towers, 24 to 30 m tall (18 m clear
+  of the ground, 23 m over the monorail); the tower solver raises only a tower, never a station end.
+- **TURN 1 CABANAS** (six, on the club's lawn) and the **COWBOY HAT BAR** (a 14 m-wide hat on four posts over a round
+  bar; it gives one free wearable cowboy hat, `cota26_hatbar_hat`).
+- **SUPPORT SERIES PLAZA** (`src/cota-supportplaza.js`, support paddock lap s 5440..5640, lat -84..-112): five meet and
+  greet stages (F1 Academy, F3, F2, GT3, Le Mans), each E gives the next signed photo of that series (collectable shop
+  items `cota26_sig_*`), and the **SHOWCASE** pavilion with six turning cars (F1 Academy, F3, F2, GT3 Corvette, Oreca
+  LMP2, Cadillac Hypercar) and boards.
+- **COTALAND** (`src/cotaland.js`, x ~1900..2160, z ~-2260..-2135): the Hill Country Hurricane coaster (shared builder
+  `src/gfx/coaster.js`: `coasterTrack`, `buildCoasterCar`; 454 m lap, 28 m lift, speed from height, 30 s at the
+  station) and the Lone Star Flyer swing tower (75 s cycle; board while loading), an entrance arch, three food stands.
+- **GERMANIA AMPHITHEATER** (stage centre (1990, -2470), facing south-west): 14 rows dug into a lawn berm, white sail
+  canopy on masts, two screens; 7 to 11 PM a band, lights and a crowd; E takes a seat.
+- **FERRARI HERITAGE ROW** (x ~1988..2072, z ~-2334..-2312): 156, 312T, 126C2, 641, 412T2, F1-2000, F2004, F2007, each with
+  a board (E reads it).
+- **Tested**: headless (`dev/peek.mjs`), no page errors; pictures of every area looked at and fixed (tower heights, the
+  amphitheater's berm, the sail's colour). A scripted coaster ride: boarded from the platform, lap 87 s, top speed
+  21 m/s, stepped off back at the station (`takeArrived`). `node dev/overlap-check.mjs`: only the old
+  cota-sponsor-zones.js overlap (not ours). `node dev/bugbot.mjs --quick`: 0 bugs. Pictures in `docs/img/cota-2026/`.
+- **Not done / known**: not played by hand. The gondola ride and the swing ride were not ridden end to end in a script
+  (the coaster was). Meet and greet stands use the game's made-up support drivers; F1 Academy names are invented.
+
 ### Turn 15 Fan Fest: Hot Wheels × F1, food trucks, Pirelli tyres, trophy, stage (9 Dec 2026)
 
 Asked 9 Dec (Michael): a fan zone by the Duracell hat area with the things the real COTA fan zone has, a Hot Wheels and
