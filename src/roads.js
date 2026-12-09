@@ -135,6 +135,7 @@ function buildRoadSurface(table, halfAt) {
   const n = Math.max(8, Math.round(table.L / 5));
   const verts = new Float32Array((n + 1) * 2 * 3);
   const skirt = [];                                   // [x, y, z] x4 per station: left out, left edge, right edge, right out
+  const skirtRail = [];                               // [left, right]: a rail beside this station's verge
   const right = new THREE.Vector3();
   for (let i = 0; i <= n; i++) {
     const s = (i / n) * table.L;
@@ -158,6 +159,8 @@ function buildRoadSurface(table, halfAt) {
     const sx = (k) => [_p.x + right.x * k, _p.z + right.z * k];
     const [lox, loz] = sx(-hw - 2.2), [rox, roz] = sx(hw + 2.2);
     const drop = !bridge && !inCity(_p.x, _p.z);
+    // no gravel slope where a track runs beside the road (at a crossing): it would bury the rails and their ballast
+    skirtRail.push([railsNear((lx + lox) / 2, (lz + loz) / 2, 2.6).length > 0, railsNear((rx + rox) / 2, (rz + roz) / 2, 2.6).length > 0]);
     skirt.push([[lox, drop ? Math.min(ly, heightAt(lox, loz) - 0.25) : ly - 0.3, loz], [lx, ly - 0.01, lz], [rx, ry - 0.01, rz], [rox, drop ? Math.min(ry, heightAt(rox, roz) - 0.25) : ry - 0.3, roz]]);
   }
   const idx = [];
@@ -188,8 +191,8 @@ function buildRoadSurface(table, halfAt) {
     const a = i * 4, b = (i + 1) * 4;
     const lUp = skirt[i][1][1] - skirt[i][0][1] > 0.12 || skirt[i + 1][1][1] - skirt[i + 1][0][1] > 0.12;
     const rUp = skirt[i][2][1] - skirt[i][3][1] > 0.12 || skirt[i + 1][2][1] - skirt[i + 1][3][1] > 0.12;
-    if (lUp) si.push(a, b, a + 1, a + 1, b, b + 1);
-    if (rUp) si.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3);
+    if (lUp && !skirtRail[i][0] && !skirtRail[i + 1][0]) si.push(a, b, a + 1, a + 1, b, b + 1);
+    if (rUp && !skirtRail[i][1] && !skirtRail[i + 1][1]) si.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3);
   }
   if (si.length) {
     const g2 = new THREE.BufferGeometry();
@@ -475,6 +478,19 @@ export function buildRoads(scene) {
       !crossingSpots.some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 12) &&
       !myOvers.some((o) => Math.hypot(o.x - f.x, o.z - f.z) < o.half + Math.max(o.ramp, o.rampB ?? 0)));
     const spots = found.map((f) => {
+      // The centre line only tells where the rails cross the MIDDLE of the road. A track crossing at a slant (or a turnout
+      // next to the crossing) meets the road's edges further along, so look across the whole width and make the crossing
+      // (and its concrete deck) cover every rail on it, re-centred on them.
+      {
+        const lx = f.uz, lz = -f.ux, hw = (city ? AUSTIN_GRID.roadHalf : halfRoad) + 0.6;
+        let lo = -f.halfSpan, hi = f.halfSpan;
+        for (let a = -f.halfSpan - 16; a <= f.halfSpan + 16; a += 0.5) for (let k = -hw; k <= hw; k += 1) {
+          const x = f.x + f.ux * a + lx * k, z = f.z + f.uz * a + lz * k;
+          for (const r of railsNear(x, z, 0.75)) if (Math.abs(r.y - heightAt(r.x, r.z)) < 2.2) { if (a < lo) lo = a; if (a > hi) hi = a; }
+        }
+        const mid = (lo + hi) / 2;
+        f = { ...f, x: f.x + f.ux * mid, z: f.z + f.uz * mid, at: f.at + mid, halfSpan: (hi - lo) / 2 };
+      }
       const far = f.halfSpan + 15;
       const yA = heightAt(f.x - f.ux * far, f.z - f.uz * far), yB = heightAt(f.x + f.ux * far, f.z + f.uz * far);
       return {
@@ -522,6 +538,9 @@ export function buildRoads(scene) {
 
     for (const c of spots) {
       c.s = table.closestS(c.x, c.z);
+      // the surface height d metres along the road from the crossing, k across (+k toward the median): crossings.js
+      // stands the median kerb and the RXR markings of a 4-lane crossing on it
+      if (divided) c.surfAt = (d, k) => surfY(table, ((c.s + d) % table.L + table.L) % table.L, k, halfAt);
       entry.crossings.push(c);
       crossings.push(c);
       crossingSpots.push(c);

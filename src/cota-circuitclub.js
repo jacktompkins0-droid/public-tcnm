@@ -11,7 +11,7 @@
 //     members' lounge and boardroom) and the SKY DECK on the roof (two pools, loungers, parasols, a bar). A lift in the
 //     core goes up a floor each time you press E. The doors open for holders of this weekend's Paddock Pass (or the
 //     BONO promo), the same check as the paddock's gates (paddockpass.js).
-//   - THE CIRCUIT GONDOLA: from a station just outside the paddock's east fence (cotalayout at(112, 145)) over the infield,
+//   - THE CIRCUIT GONDOLA: from a station inside the main F1 paddock, at its east end (cotalayout at(52, 178)), over the fence, the infield,
 //     the monorail and the Turn 1 exit to a station at the clubhouse's north end. 16 cabins on a loop, 6 m/s on the line,
 //     slowing through the stations; E in a station boards the cabin there, and you step out at the other end. The ropes
 //     are kept 18 m over the ground (23 m over the monorail).
@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { addBlocker, addWalkable, addInterior, heightAt } from './world.js';
-import { at as A } from './cotalayout.js';
+import { at as A, lapNear } from './cotalayout.js';
 import { sign } from './terminal.js';
 import { siteXY, person, SKIN, chair } from './cotafans.js';
 import { buildF1Car } from './gfx/f1car.js';
@@ -33,6 +33,8 @@ import { simLap } from './cotagames.js';
 import { hasPaddockPass, passRefusal } from './paddockpass.js';
 import { SHOP_ITEMS } from './shop.js';
 import { TEAMS } from './cotarace.js';
+import { helmetMesh } from './gfx/helmet.js';
+import { MEET_BUSY } from './cotaweekend.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -43,8 +45,12 @@ const WATER = new THREE.MeshPhysicalMaterial({ color: 0x2aa7d6, transparent: tru
 // the clubhouse's frame: origin at the middle of its glass front at podium level, x runs in (away from Turn 1), z across
 export const CLUB = { x: 2777, z: -2507, ry: 0.212, D: 26, W: 60, FH: 4.5, NF: 4 };
 // the paddock end of the gondola: just outside the paddock's east fence
-export const GONDOLA_A = (() => { const [x, z] = A(112, 145); return { x, z }; })();
+export const GONDOLA_A = (() => { const [x, z] = A(52, 178); return { x, z }; })();   // inside the main paddock's fence (a -492..86, n 42..196), its east end
 // the free cowboy hat (worn like any cowboy hat: look 'cowboy')
+// Kimi Antonelli's meet & greet (Friday, between Practice 1 and 2) and the signed photo it gives you
+export const KIMI_MEET = { day: 1, from: 12.75, to: 13.583, code: 'ANT' };
+export const KIMI_ITEM = { id: 'cota26_sig_kimi_antonelli', name: 'Signed Photo · Kimi Antonelli', emoji: '🖊️', price: 0, look: 'photo', c: 0x00a19b, a: 0xffffff, sub: 'Mercedes #12 · signed at The Circuit, COTA', store: 'cota_autographs' };
+SHOP_ITEMS[KIMI_ITEM.id] = KIMI_ITEM;
 export const HAT_ITEM = { id: 'cota26_hatbar_hat', name: 'COTA Hat Bar Cowboy Hat', emoji: '🤠', price: 0, look: 'cowboy', c: 0x7a5232, a: 0x2a221a, sub: 'Free from the giant hat bar at Turn 1 · wear it!', store: 'cota_prize' };
 SHOP_ITEMS[HAT_ITEM.id] = HAT_ITEM;
 
@@ -179,6 +185,53 @@ export function buildCircuitClub(root, o = {}) {
     for (const [x, z] of [[4, 6], [4, 22], [20, -20], [20, 22]]) sofaSet(S, x, z, y, 0x2b2d31);
     for (const [x, z] of [[1.2, -28], [1.2, 28], [24.6, -28], [24.6, 28]]) plant(S, x, z, y);
   }
+  // ---- KIMI ANTONELLI MEET & GREET (the owner, 9 Dec 2026: "a special meet and greet with Kimi Antonelli at a time
+  // between sessions on Friday"): in the lobby's south corner, Friday 12:45 to 1:35 PM, between Practice 1 and Practice 2.
+  // A Mercedes backdrop, a signing table with his helmet on it, a queue. While it is on he is here (his walker in the
+  // paddock is hidden: MEET_BUSY) and E gets you a signed photo and a selfie; the rest of the time the board says when.
+  const kimi = (() => {
+    const y = fy(0), K = KIMI_MEET, live = new THREE.Group(); live.visible = false; S.group.add(live);
+    const LS = { ...S, detail: live };
+    S.box(4.6, 0.2, 9.2, 0x17181b, 11.2, y + 0.1, -23); walkU(11.2, -23, 2.3, 4.6, y + 0.2);
+    S.box(0.3, 3.4, 9.2, 0x0b0d10, 13.6, y + 1.9, -23); blockB(13.6, -23, 0.2, 4.6, y + 3.6, y);
+    S.box(0.32, 0.12, 9.24, 0x00a19b, 13.58, y + 0.32, -23); S.box(0.32, 0.12, 9.24, 0x00a19b, 13.58, y + 3.5, -23);
+    const bd = typeof document !== 'undefined' ? (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 384; const g = c.getContext('2d');
+      const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#0b0d10'); gr.addColorStop(1, '#1c2226'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 384);
+      g.strokeStyle = '#00a19b'; g.globalAlpha = 0.25; g.lineWidth = 14; for (let k = -4; k < 14; k++) { g.beginPath(); g.moveTo(k * 90, 384); g.lineTo(k * 90 + 384, 0); g.stroke(); } g.globalAlpha = 1;
+      g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 92px "Segoe UI", Verdana, sans-serif'; g.fillText('KIMI ANTONELLI', 512, 120);
+      g.fillStyle = '#00d2be'; g.font = 'bold 54px "Segoe UI", Verdana, sans-serif'; g.fillText('#12  ·  MERCEDES  ·  MEET & GREET', 512, 220);
+      g.fillStyle = '#c8ccd0'; g.font = 'bold 40px "Segoe UI", Verdana, sans-serif'; g.fillText('FRIDAY 12:45 – 1:35 PM  ·  THE CIRCUIT', 512, 306);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() : null;
+    if (bd) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 3.3), new THREE.MeshBasicMaterial({ map: bd, toneMapped: false })); m.position.set(13.44, y + 1.92, -23); m.rotation.y = -Math.PI / 2; S.group.add(m); }
+    // the signing table, his helmet and a stack of photos on it; Kimi behind it in the team's kit (live only)
+    S.box(0.9, 0.06, 3.2, 0xf4f4f0, 10.3, y + 0.96, -23); S.box(0.05, 0.7, 3.2, 0x00a19b, 9.87, y + 0.6, -23); blockB(10.3, -23, 0.5, 1.7, y + 1.1, y);
+    const hm = helmetMesh({ r: 0.15, color: 0x101214, stripes: [0x00d2be, 0xffffff], detail: 'lo' }); { const [hx, hz] = S.W(10.2, -21.9); hm.position.set(hx, gy + y + 1.14, hz); hm.rotation.y = CLUB.ry - Math.PI / 2; hm.castShadow = true; group.add(hm); }
+    for (let q = 0; q < 4; q++) S.box(0.2, 0.012, 0.28, 0xffffff, 10.15, y + 1.0 + q * 0.01, -23.6 + q * 0.03);
+    const kr = person(LS, { shirt: 0x17181b, pants: 0x17181b, skin: SKIN[0], hair: 0x3a2a1c, shoes: 0x17181b, hatStyle: 'cap', hatColor: 0x00a19b }, 11.3, -23, -Math.PI / 2, 0.66); kr.root.parent.position.y = y + 0.2 + 0.3;
+    person(LS, { shirt: 0x00a19b, pants: 0x17181b, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x17181b }, 12.2, -26.4, -Math.PI * 0.6, 0.64).root.parent.position.y = y + 0.2 + 0.3;
+    [[8.4, -23.2, 0], [7.4, -23.6, 1], [6.4, -23.1, 2], [5.4, -23.4, 3]].forEach(([x, z, k]) => { person(LS, { shirt: [0x00a19b, 0xc8102e, 0xc8ccd0, 0x1b3fa0][k], pants: 0x35415c, skin: SKIN[(k + 1) % 4], hair: [0x3a2a1c, 0x6b3a1e, 0x1a1a1e, 0xb8860b][k], shoes: 0x2b2b30, hatStyle: k === 1 ? 'cap' : undefined, hatColor: 0x00a19b }, x, z, Math.PI / 2, [0.62, 0.5, 0.64, 0.56][k]).root.parent.position.y = y + 0.3; });
+    for (const z of [-24.6, -21.4]) for (let q = 0; q < 4; q++) { S.parts.push({ geo: CY(0.04, 0.04, 1.0, 8), color: 0xc8ccd0, x: 5.2 + q * 1.3, y: y + 0.5, z }); S.parts.push({ geo: CY(0.16, 0.18, 0.04, 14), color: 0x3a3d42, x: 5.2 + q * 1.3, y: y + 0.02, z }); }
+    for (const z of [-24.6, -21.4]) S.box(3.9, 0.08, 0.03, 0x00a19b, 7.15, y + 0.9, z);
+    let on = null, said = false, seq = 0;
+    const wk = () => (o.weekend ? o.weekend() : null);
+    const amenK = amenL(8.6, -23, y, 3.2, 'kimimeet', '⭐ Press E — Kimi Antonelli meet & greet', (ctx) => {
+      const w = wk(), isOn = !!w && w.day === K.day && w.hour >= K.from && w.hour < K.to;
+      if (!isOn) { const left = !w ? '' : w.day === K.day && w.hour < K.from ? ` It starts in ${Math.max(1, Math.round((K.from - w.hour) * 60))} game minutes.` : ''; ctx.toast(`⭐ Kimi Antonelli meets members here on Friday from 12:45 to 1:35 PM, between Practice 1 and Practice 2.${left}`, 6000); return; }
+      const have = ctx.owns && ctx.owns(KIMI_ITEM.id);
+      if (!have && ctx.give) { ctx.give(KIMI_ITEM.id); if (ctx.note) ctx.note('autograph', 1); }
+      const lines = ['"Thanks for coming! Did you see my lap this morning?"', '"Austin is one of my favourite races. The fans are amazing!"', '"Turn 1 is so steep, it is like driving up a wall!"', '"Keep racing and keep smiling!"'];
+      ctx.toast(`⭐ Kimi Antonelli: ${lines[seq++ % lines.length]} ${have ? '🤳 Another selfie with Kimi!' : '🖊️ He signed a photo for you (in your backpack) and took a selfie with you!'}`, 7000);
+    });
+    return {
+      update(dt, cam) {
+        const w = wk(), isOn = !!w && w.day === K.day && w.hour >= K.from && w.hour < K.to;
+        if (isOn !== on) { on = isOn; live.visible = isOn; if (isOn) MEET_BUSY.add(K.code); else MEET_BUSY.delete(K.code); if (isOn) said = false; }
+        if (isOn && !said && cam && Math.hypot(cam.x - CLUB.x, cam.z - CLUB.z) < 1500) { said = true; this.news = '⭐ Kimi Antonelli is at The Circuit for a meet & greet until 1:35 PM! Take the gondola from the paddock.'; }
+      },
+      takeNews() { const n = this.news; this.news = null; return n; },
+      amen: amenK,
+    };
+  })();
   // ---- FLOOR 1: the dining room: round tables, the bar along the back, the kitchen pass ----
   {
     const y = fy(1);
@@ -253,7 +306,7 @@ export function buildCircuitClub(root, o = {}) {
       const water = new THREE.Mesh(B(8.2, 0.06, 15.2), WATER); const [wx, wz] = S.W(7, zc); water.position.set(wx, gy + y + 0.5, wz); water.rotation.y = CLUB.ry; group.add(water);
       S.box(8.2, 0.02, 15.2, 0x1a7fb0, 7, y + 0.3, zc);
       for (const sd of [-1, 1]) S.parts.push({ geo: new THREE.TorusGeometry(0.22, 0.03, 8, 16, Math.PI), color: 0xc8ccd0, x: 10.9, y: y + 0.7, z: zc + sd * 0.4, ry: Math.PI / 2 });   // ladder handles
-      S.block(7, zc, 4.5, 8, y + 0.55);
+      blockB(7, zc, 4.5, 8, y + 0.55, y - 0.3);   // starts at the deck, so it does not reach the lobby below
       amenL(11.8, zc, y, 2.5, 'clubpool', '🏊 Press E — swim a length of the Sky Deck pool', (ctx) => ctx.toast('🏊 Splash! A length of the pool 20 metres up, with Turn 1 right below you.', 4500));
       for (let k = 0; k < 5; k++) lounger(S, 13.2, zc - 6 + k * 3, y);
       parasol(S, 15.5, zc - 4.5, y, RED); parasol(S, 15.5, zc + 4.5, y, WHITE);
@@ -304,11 +357,13 @@ export function buildCircuitClub(root, o = {}) {
   return {
     group, amenities: amen, center, gy, deckY: gy + RY, gondola: gond, hat, frame: { W: Wc, gy, fy, RY },
     near: (px, pz) => (Math.hypot(px - center.x, pz - center.z) < 260 || Math.hypot(px - GONDOLA_A.x, pz - GONDOLA_A.z) < 80 ? amen : []),
-    update(dt, cam) {
+    update(dt, cam, hour = 12) {
       for (const d of doors) if (d.t > 0) { d.t -= dt; if (d.t <= 0) { d.blk.topY = gy + 2.9; d.glass.visible = true; } }
-      gond.update(dt, cam);
+      gond.update(dt, cam, hour);
+      kimi.update(dt, cam);
     },
     takeArrived: (ride) => gond.takeArrived(ride),
+    takeNews() { return gond.takeNews() || kimi.takeNews(); },
   };
 }
 
@@ -451,7 +506,7 @@ function buildGondola(root, [bx, bz], floorB, amen, o) {
   const tParts = [];
   for (let k = 2; k < knots.length - 2; k++) {
     const [u, ry] = knots[k], [x, z] = P(u), gg = heightAt(x, z), h = ry - gg - 0.15;
-    const tp = gondolaTowerParts(h, G);
+    const tp = gondolaTowerParts(h, G, { band: 0x1b3fa0, cap: 0xc8102e });
     for (const p of tp) { const v = new THREE.Vector3(p.x || 0, p.y || 0, p.z || 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); tParts.push({ ...p, x: x + v.x, y: gg + v.y, z: z + v.z, ry: (p.ry || 0) + yaw }); }
     addBlocker(x, z, yaw, 1.6, 1.6, gg + h);
   }
@@ -466,40 +521,82 @@ function buildGondola(root, [bx, bz], floorB, amen, o) {
   function station(g0, uEnd, fl, k) {
     const dir = k === 'A' ? 1 : -1, ua = uEnd - dir * 6, ub = uEnd + dir * (MOUTH + 2);   // from behind the bullwheel to the mouth
     const um = (ua + ub) / 2, len = Math.abs(ub - ua), [cx, cz] = P(um);
-    const S = siteXY(g0, cx, fl, cz, yaw - Math.PI / 2);              // its x runs along the line (toward B), z across (+z = -R... see W)
+    const S = siteXY(g0, cx, fl, cz, yaw - Math.PI / 2);              // its x runs along the line (toward B), z across (+z is the -R side)
     // ground under: a plinth to the floor, a platform round the loop
     let gmin = 1e9; for (const t of [-0.5, 0, 0.5]) for (const sd of [-8, 8]) gmin = Math.min(gmin, heightAt(...P(um + t * len, sd)));
     S.box(len, fl - gmin + 0.6, 16, 0xc9c3b6, 0, (gmin - fl - 0.6) / 2, 0);
     S.floor.push({ geo: B(len - 0.2, 0.04, 15.8), color: 0xd8d6d0, x: 0, y: 0.02, z: 0 });
     S.walk(0, 0, len / 2, 8, 0);
-    for (const sd of [-1, 1]) S.box(len - 4, 0.012, 0.16, 0xf2c300, dir * 1, 0.03, sd * (r - 1.3));      // stand-back lines either side of the loop
-    // the roof: a shallow barrel on eight columns
+    // the cabins hang outside the two ropes: the boarding platforms are the strips outside them; yellow stand-back lines,
+    // a blue edge strip, the island between the ropes (a low red-and-white rail round it)
+    for (const sd of [-1, 1]) { S.box(len - 4, 0.012, 0.16, 0xf2c300, dir * 1, 0.03, sd * (r + 2.1)); S.box(len - 4, 0.014, 0.3, 0x1b3fa0, dir * 1, 0.03, sd * (r + 1.75)); }
+    S.box(len - 8, 0.9, 0.08, 0xc8102e, dir * 2, 0.45, 0); for (let x = -len / 2 + 5; x < len / 2 - 3; x += 3) S.box(0.06, 0.95, 0.06, 0xffffff, x, 0.47, 0);
+    S.block(dir * 2, 0, (len - 8) / 2, r - 0.9, 1.0);
+    // the roof: a shallow white barrel on eight columns, a red fascia with a blue and a white line along both sides
     const roof = new THREE.CylinderGeometry(9, 9, len, 32, 1, true, -0.95, 1.9); roof.rotateZ(Math.PI / 2); roof.rotateX(-Math.PI / 2);
-    S.parts.push({ geo: roof, color: 0xe9ebee, x: 0, y: 6.4 - 9 * Math.cos(0.95), z: 0 });
-    for (const t of [-0.45, -0.15, 0.15, 0.45]) for (const sd of [-1, 1]) { S.parts.push({ geo: CY(0.18, 0.18, 6.4, 14), color: 0x5a5f66, x: t * len, y: 3.2, z: sd * 7.4 }); S.block(t * len, sd * 7.4, 0.25, 0.25, 6.4); }
+    S.parts.push({ geo: roof, color: 0xf4f4f0, x: 0, y: 6.4 - 9 * Math.cos(0.95), z: 0 });
+    for (const sd of [-1, 1]) { S.box(len + 0.4, 0.7, 0.2, 0xc8102e, 0, 6.15, sd * 7.45); S.box(len + 0.42, 0.12, 0.22, 0x1b3fa0, 0, 5.82, sd * 7.45); S.box(len + 0.42, 0.06, 0.22, 0xffffff, 0, 6.5, sd * 7.45); }
+    for (const t of [-0.45, -0.15, 0.15, 0.45]) for (const sd of [-1, 1]) { S.parts.push({ geo: CY(0.18, 0.18, 6.0, 14), color: 0x1b3fa0, x: t * len, y: 3.0, z: sd * 7.4 }); S.block(t * len, sd * 7.4, 0.25, 0.25, 6.4); }
+    for (let x = -len / 2 + 3; x < len / 2 - 1; x += 4) for (const sd of [-1, 1]) S.lights.push({ geo: B(2.4, 0.05, 0.22), color: 0xfff4dc, x, y: 5.55, z: sd * (r + 2.6) });
+    // glass walls along both sides (open by the gate on the +z side), the gate: three pass readers with turnstiles, a queue
+    const gx = dir * 3, gw = 7;
+    for (const sd of [-1, 1]) for (const [x0, x1] of sd > 0 ? [[-len / 2 + 0.5, gx - gw / 2], [gx + gw / 2, len / 2 - 0.5]] : [[-len / 2 + 0.5, len / 2 - 0.5]]) {
+      const w = x1 - x0, xm = (x0 + x1) / 2; if (w < 0.5) continue;
+      S.glass.push({ geo: B(w, 2.6, 0.04), color: 0xffffff, x: xm, y: 1.35, z: sd * 7.7 });
+      S.box(w, 0.08, 0.1, 0x3a3d42, xm, 2.66, sd * 7.7); S.box(w, 0.12, 0.12, 0x3a3d42, xm, 0.06, sd * 7.7);
+      S.block(xm, sd * 7.7, w / 2, 0.1, 2.7);
+    }
+    for (let q = 0; q < 4; q++) {                                    // the turnstile row: posts with a reader and a green light, arms between
+      const x = gx - gw / 2 + 0.25 + q * (gw - 0.5) / 3;
+      S.box(0.3, 1.05, 0.5, 0x3a3d42, x, 0.52, 5.4); S.box(0.24, 0.04, 0.3, 0x17181b, x, 1.06, 5.4); S.lights.push({ geo: B(0.1, 0.06, 0.1), color: 0x35e06a, x, y: 1.1, z: 5.25 });
+      if (q < 3) S.parts.push({ geo: CY(0.025, 0.025, (gw - 0.5) / 3 - 0.34, 8), color: 0xc8ccd0, x: x + (gw - 0.5) / 6, y: 0.9, z: 5.4, rz: Math.PI / 2 });
+    }
+    for (const q of [-1, 0, 1]) { const x = gx + q * (gw / 2 - 0.6); for (const z of [5.9, 7.4]) { S.parts.push({ geo: CY(0.04, 0.04, 1.0, 8), color: 0xc8ccd0, x, y: 0.5, z }); S.parts.push({ geo: CY(0.16, 0.18, 0.04, 14), color: 0x3a3d42, x, y: 0.02, z }); } S.box(0.03, 0.08, 1.5, 0x1b3fa0, x, 0.9, 6.65); }   // two queue lanes up to the gate
+    person(S, { shirt: 0xc8102e, pants: 0x1b3fa0, skin: SKIN[(k === 'A' ? 1 : 2)], hair: 0x3a2a1c, shoes: 0x17181b, hatStyle: 'cap', hatColor: 0x1b3fa0 }, gx + dir * (gw / 2 + 1.2), 4.4, k === 'A' ? -Math.PI * 0.75 : -Math.PI * 0.25, 0.64);
+    person(S, { shirt: 0xc8102e, pants: 0x1b3fa0, skin: SKIN[0], hair: 0x6b3a1e, shoes: 0x17181b, hatStyle: 'cap', hatColor: 0xc8102e }, -dir * (len / 2 - 8), -(r + 3.0), Math.PI / 2 * dir, 0.64);
     // the bullwheel (a big flat wheel the rope goes round) and its drive house, overhead at the far end
     const bwX = (uEnd - um) * 1;
     S.parts.push({ geo: new THREE.TorusGeometry(r, 0.12, 10, 40), color: 0x5a5f66, x: bwX, y: HANG + 0.3, z: 0, rx: Math.PI / 2 });
     S.parts.push({ geo: CY(0.6, 0.6, 0.5, 20), color: 0x3a3d42, x: bwX, y: HANG + 0.55, z: 0 });
-    S.box(4.2, 1.8, 4.2, 0xc8102e, bwX - dir * 0.5, HANG + 1.8, 0);
+    S.box(4.2, 1.8, 4.2, 0xc8102e, bwX - dir * 0.5, HANG + 1.8, 0); S.box(4.25, 0.18, 4.25, 0x1b3fa0, bwX - dir * 0.5, HANG + 2.2, 0); S.box(4.26, 0.08, 4.26, 0xffffff, bwX - dir * 0.5, HANG + 2.38, 0);
     for (let q = 0; q < 3; q++) S.parts.push({ geo: B(r * 2 - 0.4, 0.08, 0.1), color: 0x5a5f66, x: bwX, y: HANG + 0.3, z: 0, ry: q * Math.PI / 3 });
     // the haul rope's track through the station (a steel rail the cabins' grips run on), both sides
     for (const sd of [-1, 1]) S.box(len - 6, 0.2, 0.2, 0x5a5f66, dir * 3, HANG + 0.35, sd * r);
     const roofY = 6.8;
     S.finish();
-    sign(S.group, 'THE CIRCUIT GONDOLA', '#17181b', '#ffffff', 8, 0.9, -dir * len / 2 * 0 + (dir > 0 ? len / 2 - 2 : -len / 2 + 2), roofY - 0.1, 7.6, 0, { lit: true });
-    sign(S.group, k === 'A' ? 'TO THE CIRCUIT  ·  TURN 1  ·  MEMBERS & PADDOCK PASS' : 'TO THE PADDOCK', '#c8102e', '#ffffff', 7, 0.6, 0, 2.9, -7.5, Math.PI, { lit: true });
+    sign(S.group, 'THE CIRCUIT GONDOLA', '#c8102e', '#ffffff', 8, 0.62, gx, 6.15, 7.57, 0, { lit: true });
+    sign(S.group, 'THE CIRCUIT GONDOLA', '#c8102e', '#ffffff', 8, 0.62, 0, 6.15, -7.57, Math.PI, { lit: true });
+    sign(S.group, k === 'A' ? 'TO THE CIRCUIT  ·  TURN 1  ·  MEMBERS & PADDOCK PASS' : 'TO THE PADDOCK', '#1b3fa0', '#ffffff', 6.4, 0.5, gx, 2.95, 7.62, 0, { lit: true });
+    // the departures board over the gate (redrawn every two seconds when you are near)
+    let board = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 128; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); m.position.set(gx, 4.3, 6.5); S.group.add(m);
+      const back = new THREE.Mesh(B(3.35, 0.95, 0.1), PART_MAT); back.position.set(gx, 4.3, 6.44); S.group.add(back);
+      board = { c, tex, last: '' };
+    }
     const [px, pz] = P(uEnd + dir * (MOUTH - 6), -(r + 3.2));
-    return { k, uEnd, fl, exit: { x: px, z: pz, y: fl }, mid: P(uEnd + dir * 10) };
+    const [gwx, gwz] = S.W(gx, 6.2);
+    return { k, uEnd, fl, exit: { x: px, z: pz, y: fl }, mid: P(uEnd + dir * 10), gate: { x: gwx, z: gwz }, board };
+  }
+  function drawBoard(st, secs, to) {
+    const b = st.board; if (!b) return;
+    const txt = secs <= 1 ? 'BOARDING NOW' : 'NEXT CABIN  ' + Math.floor(secs / 60) + ':' + String(Math.round(secs % 60)).padStart(2, '0');
+    if (txt === b.last) return; b.last = txt;
+    const g = b.c.getContext('2d'); g.fillStyle = '#0d1020'; g.fillRect(0, 0, 512, 128);
+    g.fillStyle = '#c8102e'; g.fillRect(0, 0, 512, 10); g.fillStyle = '#1b3fa0'; g.fillRect(0, 118, 512, 10);
+    g.textBaseline = 'middle'; g.fillStyle = '#ffffff'; g.font = 'bold 34px "Segoe UI", Verdana, sans-serif'; g.fillText('🚡 TO ' + to, 18, 40);
+    g.fillStyle = secs <= 1 ? '#35e06a' : '#ffd23b'; g.font = 'bold 40px "Segoe UI", Verdana, sans-serif'; g.fillText(txt, 18, 88);
+    b.tex.needsUpdate = true;
   }
   // the cabins
   const PER = 2 * L + 2 * Math.PI * r;
   const cabins = [];
   for (let i = 0; i < N_CAB; i++) {
-    const cb = buildGondolaCabin({ body: i % 4 === 0 ? 0x17181b : 0xc8102e, accent: 0xffffff });
+    const cb = buildGondolaCabin({ body: 0xc8102e, accent: 0xffffff, stripe: 0x1b3fa0, seats: 0x1b3fa0, number: i + 1 });   // (red, blue and white: the owner's colours, 9 Dec 2026)
     cb.group.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; } });
     group.add(cb.group);
-    cabins.push({ ...cb, p: (i / N_CAB) * PER, x: 0, z: 0, y: 0, u: 0 });
+    cabins.push({ ...cb, p: (i / N_CAB) * PER, x: 0, z: 0, y: 0, u: 0, v: V_LINE, roll: 0, rollV: 0, pitch: 0, pitchV: 0, door: 0, ph: i * 1.7 });
   }
   // where a cabin is on the loop, and how fast it goes there
   function loop(p, out) {
@@ -514,8 +611,8 @@ function buildGondola(root, [bx, bz], floorB, amen, o) {
   const speedAt = (u) => { const d = Math.min(Math.abs(u), Math.abs(L - u)); return d < MOUTH - 8 ? V_ST : d < MOUTH + 4 ? V_ST + (V_LINE - V_ST) * (d - (MOUTH - 8)) / 12 : V_LINE; };
   const _o = {};
   let riding = null, near = true;
-  const ride = { name: 'The Circuit Gondola', emoji: '🚡', mounts: [], seat: { x: 0, y: 0, z: 0 }, board: { x: 0, z: 0, y: 0 }, camDist: 12 };
-  function place(cb) { loop(cb.p, _o); cb.group.position.set(_o.x, _o.y, _o.z); cb.group.rotation.set(0, _o.yaw, 0); cb.u = _o.u; cb.leg = _o.leg; }
+  const ride = { name: 'The Circuit Gondola', emoji: '🚡', mounts: [], seat: { x: 0, y: 0, z: 0 }, board: { x: 0, z: 0, y: 0 }, camDist: 12, eye: null };
+  function place(cb) { loop(cb.p, _o); cb.group.position.set(_o.x, _o.y, _o.z); cb.swing.rotation.set(cb.pitch, _o.yaw, cb.roll); cb.u = _o.u; cb.leg = _o.leg; }
   cabins.forEach(place);
   const inStation = (cb, st) => (st.k === 'A' ? cb.u < MOUTH - 6 : cb.u > L - MOUTH + 6);
   const timeTo = (st) => {                                          // seconds until a cabin is in station st (rough: the nearest one behind it)
@@ -531,22 +628,74 @@ function buildGondola(root, [bx, bz], floorB, amen, o) {
         let best = null, bd = 1e9; for (const cb of cabins) if (inStation(cb, st)) { const d = Math.hypot(cb.group.position.x - mx2, cb.group.position.z - mz2); if (d < bd) { bd = d; best = cb; } }
         if (!best) { ctx.toast(`🚡 The next cabin comes round in about ${Math.max(1, Math.round(timeTo(st)))} s.`, 3000); return; }
         const to = stations[st.k === 'A' ? 1 : 0];
-        ride.mounts = [best.group]; ride.seat = best.seat; ride.board.x = to.exit.x; ride.board.z = to.exit.z; ride.board.y = to.fl + 0.05;
-        riding = { cb: best, to, left: false };
+        ride.mounts = [best.swing]; ride.seat = best.seat; ride.eye = best.eye; ride.board.x = to.exit.x; ride.board.z = to.exit.z; ride.board.y = to.fl + 0.05;
+        riding = { cb: best, to, left: false, said: new Set(), lastU: best.u };
         ctx.boardRide(ride);
-        ctx.toast(st.k === 'A' ? '🚡 Off to The Circuit! Look down at the cars on the way into Turn 1.' : '🚡 Back down to the paddock. Wave at the monorail as you go over it!', 6000);
+        ctx.toast(`🚡 Cabin ${cabins.indexOf(best) + 1}: ` + (st.k === 'A' ? 'off to The Circuit at Turn 1! Look round with the mouse; E hops off.' : 'back down to the paddock. Look round with the mouse; E hops off.'), 6000);
       } });
   }
+  // what you fly over (said once on the way, in the direction you are going): the paddock fence, each crossing of the
+  // track (named by where on the lap it is), the monorail, the highest point, the way in to each station
+  let clock = 0, wasNight = null, news = null, boardT = 0;
+  const towerUs = knots.slice(2, -2).map(([u]) => u);
+  const milestones = [];
+  const say = (u, dir, text) => milestones.push({ u, dir, text });
+  { const [fx, fz] = A(86, 178); const uf = (fx - Ax) * D[0] + (fz - Az) * D[1];
+    if (uf > 0 && uf < L) { say(uf, 1, '🚡 Over the paddock fence. Below you: the team motorhomes and the garages.'); say(uf, -1, '🚡 Down over the fence into the F1 paddock. Nearly there!'); } }
+  { let inT = false, u0 = 0;
+    for (let u = MOUTH; u <= L - MOUTH; u += 2) {
+      const [x, z] = P(u), q = lapNear(x, z), on = !!q && Math.abs(q.lat) < 8;
+      if (on && !inT) { inT = true; u0 = u; }
+      if (!on && inT) { inT = false; const um2 = (u0 + u) / 2, [mx2, mz2] = P(um2), q2 = lapNear(mx2, mz2), sl = q2 ? q2.s : 0;
+        const name = sl < 260 || sl > 9600 ? 'the main straight' : sl < 950 ? 'Turn 1' : 'the track';
+        const h = Math.round(ropeAt(um2) - HANG - heightAt(mx2, mz2));
+        say(um2 - 10, 1, `🏁 Right over ${name}, ${h} m up! Look down: that is the racing line.`); say(um2 + 10, -1, `🏁 Over ${name} again, ${h} m up. Wave to the cars!`); }
+    } }
+  { let best = -1, bu = 0; for (let u = MOUTH; u < L - MOUTH; u += 2) { const [x, z] = P(u); if (nearMono(x, z)) { const [x2, z2] = A(505, -143); const d = Math.abs((x - x2) * MD[1] - (z - z2) * MD[0]); if (best < 0 || d < best) { best = d; bu = u; } } }
+    if (best >= 0) { say(bu, 1, '🚝 Over the COTA Express monorail, 23 m up!'); say(bu, -1, '🚝 Over the monorail. Can you see a train?'); } }
+  { let hi = 0, hu = L / 2; for (let u = MOUTH + 10; u < L - MOUTH - 10; u += 4) { const [x, z] = P(u), h = ropeAt(u) - HANG - heightAt(x, z); if (h > hi) { hi = h; hu = u; } }
+    say(hu, 1, `⛰️ ${Math.round(hi)} m up: the highest point. The Austin skyline is out to the west!`); say(hu, -1, `⛰️ ${Math.round(hi)} m up. Look back at The Circuit's Sky Deck pools!`); }
+  say(L - MOUTH - 25, 1, '🏢 Arriving at The Circuit. The doors open on the platform: E to step off.');
+  say(MOUTH + 4, -1, '🏎️ Arriving in the F1 paddock. The doors open on the platform: E to step off.');
+  milestones.sort((a, b) => a.u - b.u);
   return {
+    milestones,
     cabins, stations, L, ride, knots, ropeAt, need, towers: knots.slice(2, -2).map(([u, y]) => ({ u, y, xz: P(u) })),
-    update(dt, cam) {
+    update(dt, cam, hour = 12) {
       if (cam) near = Math.min(Math.hypot(cam.x - Ax, cam.z - Az), Math.hypot(cam.x - bx, cam.z - bz), Math.hypot(cam.x - (Ax + bx) / 2, cam.z - (Az + bz) / 2)) < 1500;
       group.visible = near || !!riding;
       if (!near && !riding) return;
-      const step = Math.min(dt, 0.25);
-      for (const cb of cabins) { loop(cb.p, _o); cb.p = (cb.p + speedAt(_o.u) * step) % PER; place(cb); }
-      if (riding && !riding.left) { const u = riding.cb.u; if ((riding.to.k === 'B' && u < L - MOUTH) || (riding.to.k === 'A' && u > MOUTH)) riding.left = true; }
+      const step = Math.min(dt, 0.25); clock += step;
+      const night = hour >= 19 || hour < 7;
+      if (night !== wasNight) { wasNight = night; for (const cb of cabins) cb.setNight(night); }
+      for (const cb of cabins) {
+        loop(cb.p, _o); const v = speedAt(_o.u), acc = (v - cb.v) / Math.max(step, 1e-3); cb.v = v;
+        cb.p = (cb.p + v * step) % PER;
+        // the sway: the cabin swings under its grip, a spring with a little damping; leaning back as it speeds up out of a
+        // station, forward as it slows, a bump going over each tower's wheels, the wind side to side
+        const onLine = cb.leg === 0 || cb.leg === 2;
+        if (onLine) for (const tu of towerUs) if (Math.abs(cb.u - tu) < v * step * 0.6 + 0.01) cb.pitchV += 0.09 * (cb.leg === 0 ? 1 : -1);
+        const wind = onLine && v > 3 ? 0.035 * Math.sin(clock * 0.6 + cb.ph) + 0.015 * Math.sin(clock * 1.9 + cb.ph * 2) : 0;
+        const pT = Math.max(-0.12, Math.min(0.12, -acc * 0.05));
+        cb.pitchV += ((pT - cb.pitch) * 3.2 - cb.pitchV * 0.9) * step; cb.pitch += cb.pitchV * step;
+        cb.rollV += ((wind - cb.roll) * 3.0 - cb.rollV * 0.8) * step; cb.roll += cb.rollV * step;
+        place(cb);
+        // the doors open in the stations, where the cabins creep along the platform
+        const dEnd = Math.min(Math.abs(cb.u), Math.abs(L - cb.u)), want = dEnd < MOUTH - 9 ? 1 : 0;
+        cb.door += Math.max(-step * 0.8, Math.min(step * 0.8, want - cb.door)); cb.setDoors(cb.door);
+      }
+      if (riding) {
+        const cb = riding.cb, u = cb.u;
+        if (!riding.left && ((riding.to.k === 'B' && u > MOUTH && u < L - MOUTH) || (riding.to.k === 'A' && u < L - MOUTH && u > MOUTH))) riding.left = true;
+        const goDir = cb.leg === 0 ? 1 : cb.leg === 2 ? -1 : 0;
+        if (goDir) for (const m of milestones) if (m.dir === goDir && !riding.said.has(m) && (u - m.u) * goDir >= 0 && (riding.lastU - m.u) * goDir < 0) { riding.said.add(m); news = m.text; }
+        riding.lastU = u;
+      }
+      // the departures boards
+      boardT -= step;
+      if (boardT <= 0 && cam) { boardT = 2; for (const st of stations) if (st.board && Math.hypot(cam.x - st.gate.x, cam.z - st.gate.z) < 160) drawBoard(st, timeTo(st), st.k === 'A' ? 'THE CIRCUIT · TURN 1' : 'THE PADDOCK'); }
     },
+    takeNews() { const n = news; news = null; return n; },
     takeArrived(r0) {
       if (r0 !== ride || !riding || !riding.left) return false;
       if (inStation(riding.cb, riding.to)) { riding = null; return true; }
