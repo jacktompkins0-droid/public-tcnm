@@ -16,3 +16,13 @@ export function passRefusal(owns) {
   if (paddockPassExpired(owns)) return `⛔ Beep! This Paddock Pass was for Race Weekend ${passWeekend()}, and it is Race Weekend ${weekendNow()} now. Order this weekend's pass in the 📦 Orders app on your phone and pick it up at the Four Seasons mail room.`;
   return '⛔ No paddock pass, no entry. Order a COTA Paddock Pass in the 📦 Orders app on your phone and pick it up at the Four Seasons mail room, then come back.';
 }
+
+// ---- the Driver Ride Pass (asked for 9 Dec 2026): ride with the drivers in their team cars and buses (driverrides.js).
+// Ordered like the Paddock Pass, the same price, good for one race weekend; BONO opens it too.
+export { RIDE_PASS } from './fourseasons.js';
+import { RIDE_PASS as RP, ridePassValid, ridePassExpired } from './fourseasons.js';
+export function hasRidePass(owns) { return promoOn() || ridePassValid(owns); }
+export function ridePassRefusal(owns) {
+  if (ridePassExpired(owns)) return `🎫 This Driver Ride Pass was for Race Weekend ${passWeekend(RP)}, and it is Race Weekend ${weekendNow()} now. Order this weekend's pass in the 📦 Orders app on your phone and pick it up at the Four Seasons mail room.`;
+  return '🎫 Only Driver Ride Pass holders can ride with the drivers. Order a Driver Ride Pass in the 📦 Orders app on your phone (300 🪙) and pick it up at the Four Seasons mail room.';
+}
