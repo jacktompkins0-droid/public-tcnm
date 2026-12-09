@@ -4161,3 +4161,20 @@ clicking each button in its place. The vans appear at the end of their strip and
 from the road). The 2 AM pictures were taken with the test clock, so the sky in them is not dark. The goods stay drawn
 on a shelf that is out of stock (the tag and the label say so; the shelf is not emptied). The Four Seasons van stands
 on the forecourt paving, not in the street. The F1 showroom and the Home Depot house builder keep their own chains.
+
+### Big level crossings on the 4-lane highways, concrete over every rail (9 Dec 2026)
+
+Michael asked for bigger crossing gates wherever 4 lanes cross a track, like the quiet-zone crossings in New Braunfels
+and his photo of a cantilever crossing.
+- **4-lane crossings** (`src/crossings.js`, `oneWay` spots): on each carriageway a gate on the right shoulder with a
+  cantilever (pole, truss arm at 7 m, a pair of 12-inch flashers on a white-bordered backboard over each lane, 5.9 m up),
+  a second gate in the median (no relay cabinet there) so the two arms close a lane each, a raised median kerb with a
+  yellow top and yellow posts every 3 m from the deck to where the Jersey barrier starts again, and an RXR marking in
+  both lanes 32 m before the tracks. The deck reaches the middle of the median, so the two carriageways' decks meet.
+- **Concrete over every rail** (`src/roads.js` spots): the crossing used to be sized from where the rails cross the road's
+  centre line, so a slanted track or a turnout beside the crossing ran out under the asphalt past the concrete (the Gulf
+  Freeway crossing). Now the whole road width is searched for rails, the crossing is re-centred on them and the deck runs
+  2.4 m past the outermost rail. No gravel verge is laid where a rail runs beside the road.
+- `c.surfAt(d, k)` (roads.js) gives a divided crossing's surface height d m along, k m toward the median.
+- **Tested**: headless pictures (`docs/img/roads/crossing-*.jpg`), gates forced down; overlap check 0 everything, no
+  page errors. Not played by hand. Not done: the lamps are not lit at night beyond their glow; no "NO TRAIN HORN" plate.
