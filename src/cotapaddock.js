@@ -38,6 +38,10 @@ import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.
 import { TEAMS, TYRES } from './cotarace.js';
 import { buildCotaGarages } from './cotagarages.js';
 
+const muralTex = new THREE.TextureLoader().load(new URL('../assets/cota/train-mural.jpg', import.meta.url).href);
+muralTex.colorSpace = THREE.SRGBColorSpace;
+muralTex.anisotropy = 8;
+
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const YAW = yawAlong();
@@ -745,6 +749,17 @@ export function buildCotaPaddock(root, o) {
       amen.push({ x, z, y: gyA(a), r: 1.8, kind: 'pitboard', label: '🪧 Press E — put your name on the pit board', use: (c) => c.toast('🪧 The pit board says: YOU · P1 · LAST LAP · PUSH! (The crew hold it over the pit wall so the driver sees it at 300 km/h.)', 6500) }); }
     // tyre stacks to sit on
     for (let k = 0; k < 8; k++) { const a = -270 + (k % 4) * 9, n = 140 + Math.floor(k / 4) * 8; for (let j = 0; j < 3; j++) P(CY(0.34, 0.34, 0.36, 22), j % 2 ? 0xe8322b : 0x17181b, a, n, 0.18 + j * 0.37); block(a, n, 0.35, 0.35, 1.1); }
+  }
+
+  // ================================================================ stained-glass American train mural (visible in paddock fan zone)
+  {
+    const a = -190, n = 186, w = 18, h = 6.5;
+    P(B(0.4, h, w), 0x2b2d31, a, n, h / 2); block(a, n, 0.25, w / 2, h);
+    const [x, z] = W(a, n - 0.22);
+    const mural = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, h - 0.4), new THREE.MeshStandardMaterial({ map: muralTex, roughness: 0.4, metalness: 0.05 }));
+    mural.position.set(x, gyA(a) + h / 2, z); mural.rotation.y = FACE_MN;
+    group.add(mural);
+    signAt('AMERICAN TRAIN MURAL · STAINED GLASS STYLE', '#17181b', '#f2c12e', 12, 0.5, a, n - 0.3, h - 0.4, FACE_MN, { lit: true, px: 2048 });
   }
 
   // ================================================================ street life: planters with shrubs, benches, lamps along the paths
