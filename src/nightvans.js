@@ -24,6 +24,10 @@ export const NIGHT_DROPS = [
   { id: 'fourseasons', name: 'the Four Seasons mail room', x: 1948, z: 668,     dir: 'x', y: 2.0,   vans: ['usps'], door: [1955, 670.4] },
   { id: 'legoland',    name: 'LEGOLAND Houston',         x: 2533,   z: 1408.2,  dir: '-x', y: 2.88, vans: ['gofo'], door: [2521, 1406.5] },   // the paved approach to the gate, in from the street
   { id: 'austin',      name: 'the Austin shops',         x: 1485,   z: 588,     dir: 'x', y: 2.0,   vans: ['fedex', 'usps'], door: [1485, 575.5] },   // the paved square by the Stadium subway entrance
+  // San Antonio's retail park (bigbox.js *_sa): a drive aisle in each car park, the door the courier walks to
+  { id: 'walmart_sa',  name: 'Walmart San Antonio',      x: 598,    z: 1329,    dir: 'z', y: 11.07, vans: ['fedex'], big: { text: 'WALMART', color: 0x0053e2 }, door: [637, 1310] },
+  { id: 'target_sa',   name: 'Target San Antonio',       x: 716,    z: 1336,    dir: 'z', y: 11.07, vans: ['gofo'], big: { text: 'TARGET', color: 0xcc0000 }, door: [757, 1314] },
+  { id: 'homedepot_sa', name: 'The Home Depot San Antonio', x: 694.5, z: 1450,  dir: 'z', y: 11.07, vans: ['fedex'], big: { text: 'THE HOME DEPOT', color: 0xf96302 }, door: [717, 1432] },
 ];
 const ARRIVE = HOURS.nightArrive, STAY = 0.5;          // 2:00 AM, half an hour at the kerb
 const DRIVE = 0.03, GAP = 0.02;                        // hours: the run along the strip (about 10 s), the second van's wait
