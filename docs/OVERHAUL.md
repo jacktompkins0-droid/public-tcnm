@@ -4122,3 +4122,42 @@ the nearest train station they can build a yard for delivering stuff and sending
   appear on the sidings by the clock). Road traffic turns round at the ends of the four truck roads. The sidings are
   not joined to the main line with switches. A small pine stands at the edge of Pass Lane. Stage 3 (night vans at the
   shops, empty shelves) is next. Not played by hand.
+
+## Supply chain, stage 3: night vans at the shops, out-of-stock tags, the stock rule everywhere (9 Dec 2026)
+
+Asked by Michael ("Go to the next stage automatically."). Joins the stage 2 pull request (#118).
+
+- **Night delivery** (`src/nightvans.js`, `TCNM.nightVansFx`): the goods leave the works at 1:00 AM; at 2:00 AM the
+  carriers' vans (the shared `buildCarrierVan`) pull in at seven places (`NIGHT_DROPS`): the COTA fan zone (FedEx and
+  GoFo), Walmart Houston (USPS, FedEx), Target Austin (GoFo, USPS), The Home Depot (FedEx), the Four Seasons mail room
+  (USPS), LEGOLAND Houston (GoFo) and the paved square by Austin's Stadium subway entrance for the Austin shops (FedEx,
+  USPS). A courier in the carrier's uniform carries six boxes from the back doors to a stack; the vans back out at
+  2:30 AM. Press E by a courier to hear what came, and which materials are missing because a ship is late. Everything
+  is placed from the supply chain's clock (`vanAt(spot, i, hour)`); a parked van has a blocker, made only while it is
+  there. A toast tells you when a delivery pulls in within 160 m.
+- **Out-of-stock tags** (`src/stocktags.js`, `TCNM.stockTagsFx`): every shop thing within 15 m that the chain says is
+  out gets a red OUT OF STOCK tag over its place (a pool of 28 sprites), and its label reads "✖ OUT OF STOCK". The
+  tag goes when the material has really come in. Asked again every 2 seconds.
+- **The stock rule on the other pay buttons** (`src/stockrule.js`): the in-flight trolley's paid snacks, Turbo Attacks
+  packs, the Icon of the Seas shops, candy store, smoothies and restaurants, and the Ferrari Lounge dinner now ask the
+  same rule before they charge and count the sale off the shelf. Cabana hire on the ship is not a made thing and is
+  not asked.
+
+**Tested** (headless game, the supply test clock): Walmart's two vans through the night (not there at 1:54 AM, driving
+in at 1:59, parked with couriers and boxes by 2:06, six boxes by 2:18, backing out from 2:30, gone by 2:36); all seven
+drops at 2:15 AM, each with its vans parked, couriers out and the "ask the driver" spot; pictures of all seven looked
+at (`docs/img/supply-chain/stage3-*.jpg`). On a day the plastic ship is late (day 6): 14 tags in Walmart over the
+basketballs, footballs, soccer balls and mugs; the label says OUT OF STOCK; a ship souvenir is refused and food, cards
+and candy are not; on a calm day no tags and no refusals. `node dev/overlap-check.mjs`: 0 in every list, 0 page
+errors. `node dev/bugbot.mjs --quick`: 0 bugs. `dev/test-supplychain.mjs`: 3,027 passed.
+
+**Found by looking and moved:** the first Austin stop was on a street corner (traffic drove through the vans), the
+Home Depot stop was inside the store and the LEGOLAND stop was on grass. They are now on the Stadium square, in the car
+park's drive aisle and on the paved approach to the gate. The overlap check ran before those three moves; the vans add
+no blockers when the game loads, and each new place was checked against every blocker (0 inside the van's box).
+
+**Not tested / known:** the four patched pay buttons were tested through the rule itself (`stockRefusal`), not by
+clicking each button in its place. The vans appear at the end of their strip and vanish there (they do not drive in
+from the road). The 2 AM pictures were taken with the test clock, so the sky in them is not dark. The goods stay drawn
+on a shelf that is out of stock (the tag and the label say so; the shelf is not emptied). The Four Seasons van stands
+on the forecourt paving, not in the street. The F1 showroom and the Home Depot house builder keep their own chains.

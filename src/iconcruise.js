@@ -14,6 +14,7 @@
 //   leaves Galveston 8:00 AM and 8:00 PM, 15 minutes (real) to Seward, 17 minutes alongside, 15 back, 17 alongside.
 //   The open sea in between is the Gulf: past the oil rigs, then a fade, then the Gulf of Alaska into Resurrection Bay.
 import * as THREE from 'three';
+import { stockRefusal, stockBought } from './stockrule.js';
 import { buildIconShip, SHIP, DY, LAYOUT, CAROUSEL } from './gfx/iconship.js';
 import { createVesselPlan } from './gfx/vesselplan.js';
 import { addVessel, heightAt } from './world.js';
@@ -598,7 +599,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     candyEl = document.createElement('div');
     candyEl.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:10002;background:#3a1030;border:3px solid #ff6fa8;border-radius:16px;padding:14px 16px;color:#fff;font:600 15px sans-serif;min-width:320px;box-shadow:0 10px 40px #000a;';
     candyEl.innerHTML = '<div style="margin-bottom:8px;color:#ff9cc6;">🍭 Sugar Beach · pick a treat</div>' + CANDY.map(([n, pr], i) => `<button type="button" data-i="${i}" style="display:block;width:100%;margin:5px 0;padding:10px;border-radius:10px;border:none;text-align:left;font:600 14px sans-serif;cursor:pointer;background:#6b2257;color:#fff;">${n} · ${pr} 🪙</button>`).join('') + '<div style="margin-top:6px;color:#e7b6cf;font-size:12px;">Esc to leave</div>';
-    candyEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [n, pr] = CANDY[+b.dataset.i]; closeCandy(); shopAt(n.replace(/^\S+\s/, ''), pr); });
+    candyEl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const [n, pr] = CANDY[+b.dataset.i]; closeCandy(); shopAt(n.replace(/^\S+\s/, ''), pr, undefined, '🍬'); });
     const esc = (e) => { if (e.code === 'Escape') { closeCandy(); window.removeEventListener('keydown', esc, true); } };
     window.addEventListener('keydown', esc, true);
     document.body.appendChild(candyEl);
@@ -799,7 +800,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
         const d = Math.hypot(l.x - s.door.x, l.z - (s.z0 + s.z1) / 2);
         const inside = l.z > s.z0 && l.z < s.z1 && (s.side > 0 ? l.x > 10.4 : l.x < -10.4);
         if (s.name === 'Sugar Beach') { if ((d < 4 || inside) && Math.abs(l.y - DY(5)) < 1.5) take(inside ? 0.5 : d, '🍭 Press E — Sugar Beach candy store', openCandy); continue; }
-        if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15));
+        if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15, 'toy'));
       }
       // the arcade
       { const A = sp.arcade; if (A && Math.abs(l.y - A.y) < 1.5 && l.x > A.x0 && l.x < A.x1 && l.z > A.z0 && l.z < A.z1) {
@@ -808,23 +809,26 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
       } }
       // the top decks
       const near15 = (q, r) => { if (!q || Math.abs(l.y - q.y) > 1.5) return Infinity; const d = Math.hypot(l.x - q.x, l.z - q.z); return d < r ? d : Infinity; };
-      { const d = near15(sp.limecoconut, 6.5); if (d < Infinity) take(d, '🥥 Press E — a smoothie at Lime & Coconut (8 🪙)', () => shopAt('Lime & Coconut smoothie', 8)); }
-      { const d = near15(sp.peskyparrot, 6.0); if (d < Infinity) take(d, '🦜 Press E — a frozen lemonade at the Pesky Parrot (8 🪙)', () => shopAt('Pesky Parrot frozen lemonade', 8)); }
-      for (const c of sp.cabanas || []) { const d = near15(c, 3); if (d < Infinity) take(d, `🏖 Press E — rent cabana ${c.no} for the day (20 🪙)`, () => shopAt(`Cabana ${c.no}`, 20)); }
+      { const d = near15(sp.limecoconut, 6.5); if (d < Infinity) take(d, '🥥 Press E — a smoothie at Lime & Coconut (8 🪙)', () => shopAt('Lime & Coconut smoothie', 8, 'plate')); }
+      { const d = near15(sp.peskyparrot, 6.0); if (d < Infinity) take(d, '🦜 Press E — a frozen lemonade at the Pesky Parrot (8 🪙)', () => shopAt('Pesky Parrot frozen lemonade', 8, 'plate')); }
+      for (const c of sp.cabanas || []) { const d = near15(c, 3); if (d < Infinity) take(d, `🏖 Press E — rent cabana ${c.no} for the day (20 🪙)`, () => shopAt(`Cabana ${c.no}`, 20, null)); }
       { const d = near15(sp.track, 4); if (d < Infinity) take(d, '🏃 Press E — run a lap of the jogging track', startJog); }
       if (sp.court && Math.abs(l.y - sp.court.y) < 1.5 && Math.abs(l.x - sp.court.x) < 5.6 && Math.abs(l.z - sp.court.z) < 11) take(1, '🏀 Press E — shoot hoops (5 shots)', startHoops);
       if (sp.hideaway && Math.abs(l.y - sp.hideaway.y) < 1.5 && Math.abs(l.x) < 10 && l.z < -146 && l.z > -158) take(1, '🏊 Press E — swim in the Hideaway\'s infinity pool', startSwim);
       for (const r of S.restaurants) {
         const d = Math.hypot(l.x - r.door.x, l.z - r.door.z);
-        if (d < 4 && Math.abs(l.y - DY(8)) < 1.5) take(d, `🍽 Press E — eat at ${r.name} (30 🪙)`, () => shopAt(r.name, 30));
+        if (d < 4 && Math.abs(l.y - DY(8)) < 1.5) take(d, `🍽 Press E — eat at ${r.name} (30 🪙)`, () => shopAt(r.name, 30, 'plate'));
       }
       if (sp.mycabin && Math.abs(l.y - sp.mycabin.y) < 1.5 && Math.hypot(l.x - sp.mycabin.x, l.z - sp.mycabin.z) < 3) take(2, `🛏 Press E — rest in cabin ${S.myCabin.no}`, () => toast(`🛏 Cabin ${S.myCabin.no}: a comfy bed, a balcony over the sea. ${statusLine()}.`, 5000));
     }
     return best;
   }
-  function shopAt(name, price) {
+  // look: what kind of thing it is for the stock rule ('plate' food and drink, 'toy' a souvenir, undefined: read the name; null: not a made thing)
+  function shopAt(name, price, look, emoji) {
     const ap = applePay();
-    const done = () => toast(`✅ ${name}: enjoy!`, 2500);
+    const thing = look === null ? null : { id: 'icon_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_'), name, emoji, look, price }, no = thing && stockRefusal(thing);
+    if (no) { toast(no, 9000); return; }
+    const done = () => { if (thing) stockBought(thing); toast(`✅ ${name}: enjoy!`, 2500); };
     if (ap && ap.charge) ap.charge(name, price, done, `${name} · Icon of the Seas`); else done();
   }
 
