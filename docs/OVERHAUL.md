@@ -4040,3 +4040,53 @@ are already 8 m wide).
   the old cars and box trucks. The Gulf Freeway and the Causeway meet through the Houston streets (no through-highway in
   town). The Port Freeway ends in a turn-round just north of the dock gate (3235, 1600). Semis have no headlight glow yet.
   Other country roads are wider but still 2 lanes.
+
+### Austin Robotaxi Garage + Austin Metro reshaped to seven stops (9 Dec 2026)
+- Michael asked: "a parking garage ... 5 levels underground as well as 3 above ground. At this parking garage is the main
+  place where any unused robotaxis wait. The subway should also be a short walk once underground ... stop at most of the
+  main places in Austin such as the edges of town, the Capitol, by the Four Seasons, and at the train station ... There
+  should be a robot taxi charging place on the bottom floor." The garage could go "wherever is most convenient".
+- **Where**: `src/robotaxigarage.js`, the whole block east of the Capitol grounds (austin.js `OWN_BLOCKS`, x 1923..1987,
+  z 347..433; building x 1926..1984, z 352..430, front on the street at z 440). It is beside the Capitol, on the new
+  north side of the Metro, and close to the COTA road. The block's 14 shop lots are listed `gone` (every other shop keeps
+  its store; the seeded random numbers are not moved).
+- **Floors**: B5 to B1, Level 1 (street), Level 2, Level 3 (open roof); 2.94 m floor to floor (`levelY(k)`, k -5..2).
+  B4's floor is -9.70, the platform height of the Metro. Real sizes: stalls 2.6 x 5.4 m, aisles 6.6 m, columns every
+  three stalls on the back lines, beams, LED strips, a white soffit, red sprinkler main, wheel stops. Each floor's own
+  colour on the column feet, the wall band and big signs; the floor is a drawn plan (stall lines, arrows, the level's
+  name, a green walk to the lifts). Below the street: concrete retaining walls; above it: precast spandrel panels with a
+  red band, a red ROBOTAXI blade sign on the corner, the name on the south front and on the lift tower; solar canopies
+  and light poles on the roof; the block paved to the kerbs.
+- **Robotaxis**: about 550 parked Cybercabs (instanced per floor, drawn only on the floors near you or, from outside, the
+  ones above the street). B5 is the charging floor: an inductive pad under every stall (the real Cybercab has no plug)
+  with a status light; ten bays (red, "FLEET") are kept for the working fleet. Two drive-through car lifts (glass above
+  the street) carry cars between floors; a cab drives in off the street, rides down, parks on its pad and charges
+  (about 4 game minutes), then comes back up and out to work.
+- **taxi.js**: `env.garage`. Three of the ten Cybercabs start the day charging. After a drop-off a cab goes home 28% of
+  the time (never more than four home at once). When every cab on the streets has a rider and you press Z, the most
+  charged one in the garage comes out for you (new toast). `taxiFx.fleet`, `taxiFx.sendHome(i)` (tests).
+- **People**: the lift core in the middle of the south side (E: pick any of the 8 floors, keys 1-8), a door to the
+  street on Level 1, a door to the Metro walkway on B4, the Rider Lounge on Level 1 (benches, a fleet screen with each
+  charging cab's battery; E calls a Cybercab to the garage door), a fleet technician and an engineer on B5, a host in
+  the lounge. G teleport: "🚕 Robotaxi Garage, Austin". Hooks: `TCNM.robotaxiGarage` (`state`, `inside`, `admit`, `park`,
+  `release`, `parkedCabs`, `parkedByLevel`, `levelY`).
+- **Austin Metro** (`src/subwayplan.js` is the plan, pure numbers; `subway.js` builds it): the north side of the loop moved
+  from z 470 to z 455 so it runs under the station forecourt, the Capitol grounds and the garage. Seven stops in running
+  order: Union Station (stair from the station forecourt), Capitol (stair from the south lawn), Robotaxi Garage (flat
+  20 m walkway to B4), East End (the old "Capitol" platform, renamed: it is at the east edge; the Shadow Vault's secret
+  door is still on it and its texts now say East End), Four Seasons (stair from a little square across the street from
+  the hotel: one lot taken with an `OWN_BLOCKS` entry marked `plaza`), Congress Avenue (was Riverside: by the Ferrari
+  Lounge and the church), West End (was Stadium). Stations can now take `dir` (which way the stair runs) and `walkFrom`
+  (a walkway instead of a stair); the route map is drawn to scale from the loop. The old Downtown entrance's KEEP square
+  stays as a square (a KEEP change would reshuffle every lot). One forecourt lamp moved 14 m; Capitol lawn trees skip the
+  stair (random numbers unchanged).
+- **Tested**: `node dev/test-subway.mjs` (new: loop closed, tightest curve 48 m, every room on straight track, running
+  order, spacing): passes. Headless game (`dev/peek.mjs`): no page errors; all 7 stops built; a cab sent home drove in,
+  rode lift A down and parked on B5 (91 s); a parked cab released came up and out and went back to work. Ground heights
+  read right on every floor, the walkway and the platform; `resolveBlockers` along platform → walkway → lift core →
+  garage aisle and through the street and lounge doors: no push. `node dev/overlap-check.mjs`: 0 (track clashes 234, the
+  same as main). Pictures: `docs/img/robotaxi-garage/`.
+- **Not done / known**: not played by hand with keys. Cars inside the garage do not avoid each other except at the lifts
+  (one car per lift; only ten working cabs ever move in there). No ramps: cars use the lifts. The parked fleet has no
+  lights at night beyond the garage's own. The Union Station and Capitol stairs show the sloped stair-shaft roof above
+  ground for a few metres, as the older entrances do.
