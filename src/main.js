@@ -4054,6 +4054,7 @@ const shopping = createShopping({
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
 applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
+cotaFx.ferrariRoom.env.charge = (...a) => applePayFx.charge(...a);   // the Ferrari Cool-Down Room's 30-coin pass (cota-ferrari-cooldown.js)
 setStoreHooks({ owns: ownsItem, toast, trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); return d ? d.make() : null; } });   // (trainMake: the model layouts run the real trains, modelhall.js)
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
@@ -10114,6 +10115,7 @@ function teleportCoords() {
   tryPut('Circuit of the Americas', () => cotaFx.spawn);
   tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
+  tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
   tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
   tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
