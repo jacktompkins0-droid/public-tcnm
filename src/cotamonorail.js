@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { at as A, lapNear, PTS, LAP, TURN15, turn15Local } from './cotalayout.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
-import { buildMonorailCar, beamGeometry, pierParts, buildMonorailStation, MONO } from './gfx/monorail.js';
+import { buildMonorailCar, beamGeometry, pierParts, buildMonorailStation, MONO, MONO_TV } from './gfx/monorail.js';
 import { legoF1Car } from './gfx/legof1.js';
 import { TEAMS } from './cotarace.js';
 import { mergeParts, PART_MAT } from './util.js';
@@ -411,6 +411,22 @@ export function buildCotaMonorail(root) {
       st.tops.forEach((q, i) => amenities.push(prompt(st, q.x, q.z, st.platformY, i ? 14 : 5, null, 'on the platform')));
     }
   }
+  // the caption strip under each race TV: a red LIVE tag (or COTA EXPRESS) and what is on
+  const capCv = document.createElement('canvas'); capCv.width = 512; capCv.height = 54;
+  const capTex = new THREE.CanvasTexture(capCv); capTex.colorSpace = THREE.SRGBColorSpace;
+  MONO_TV.caption.map = capTex; MONO_TV.caption.needsUpdate = true;
+  let capText = null, capT = 0;
+  function drawCaption(text) {
+    const g = capCv.getContext('2d'), live = !/off air|Race TV ·/.test(text || '');
+    g.fillStyle = '#0b0d12'; g.fillRect(0, 0, 512, 54);
+    g.fillStyle = live ? '#e10600' : '#2a2d31'; g.fillRect(0, 0, 92, 54);
+    g.fillStyle = '#ffffff'; g.font = 'bold 26px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(live ? '● LIVE' : 'TV', 46, 28);
+    g.textAlign = 'left'; g.font = '22px sans-serif'; g.fillStyle = '#f2f3f5';
+    let t = (text || '').replace(/^📺\s*/, ''); while (g.measureText(t).width > 404 && t.length > 4) t = t.slice(0, -2) + '…';
+    g.fillText(t, 102, 28);
+    capTex.needsUpdate = true;
+  }
+  drawCaption('COTA Race TV');
   return {
     group, route, heights: H, trains, stations, piers, amenities, length: L, profile: prof, legs: LEGS, sT,
     get clock() { return clock; }, set clock(v) { clock = v; trains.forEach(place); },
@@ -431,5 +447,11 @@ export function buildCotaMonorail(root) {
       return { tr, wait: tr.wait, to: NAMES[tr.dest], here: SHORT[2] };
     },
     update(dt) { clock += dt; for (const tr of trains) place(tr); },
+    // 📺 the race TVs in every car: picture (main.js passes racefeed.js's texture) and the caption strip under it
+    tv(texture, caption, dt = 0) {
+      if (texture && MONO_TV.picture.map !== texture) { const first = !MONO_TV.picture.map; MONO_TV.picture.map = texture; if (first) MONO_TV.picture.needsUpdate = true; }
+      capT -= dt;
+      if (caption !== capText && capT <= 0) { capT = 0.5; capText = caption; drawCaption(caption); }
+    },
   };
 }

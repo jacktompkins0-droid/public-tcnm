@@ -3924,6 +3924,31 @@ cabanas, and a historic F1 car display. All built from `src/cota2026.js` (one pl
   cota-sponsor-zones.js overlap (not ours). `node dev/bugbot.mjs --quick`: 0 bugs. Pictures in `docs/img/cota-2026/`.
 - **Not done / known**: not played by hand. The gondola ride and the swing ride were not ridden end to end in a script
   (the coaster was). Meet and greet stands use the game's made-up support drivers; F1 Academy names are invented.
+
+## The Circuit gondola from the main paddock, in red, blue and white + Kimi Antonelli meet and greet (9 Dec 2026)
+
+Asked by Michael: "Please improve the circuit gondola" (chose "Both look and ride"), then "make the T1 building have that
+gondola coming from the main Paddock. The gondola should be red with blue and white accents. In the T1 building I would
+like a special meet and greet with Kimi Antonelli at a time between sessions on Friday."
+
+- **Line**: now starts inside the fenced main paddock at `at(52, 178)` and runs to The Circuit's north end. 16 cabins.
+- **Cabins** (`src/gfx/gondola.js`, `buildGondolaCabin`): red body, white and blue bands, blue roof rim, glass band,
+  sliding doors that open in the stations, two blue benches inside, number plates, a lamp that lights at night.
+  The body is an open U shell, so the inside is hollow and you can see out. Towers have blue bands and red caps.
+- **Ride**: cabins sway (pitch from speed change and tower bumps, roll in the wind); first-person view from the bench;
+  announcements as you pass the paddock fence, each track crossing (named from `lapNear`), the monorail, the highest
+  point and on arrival (`cotaFx.y26.takeNews()`, toasted in `main.js`).
+- **Stations**: barrel roof with red fascia and blue/white lines, glass sides, turnstiles and queue lanes, attendants,
+  a red/blue/white bullwheel house and a departures board that counts down to the next cabin.
+- **Kimi Antonelli meet and greet** in The Circuit's lobby (club x 4..14, z -27..-19): Friday 12:45-1:35 PM, between the
+  pit walk and FP2. Stage, Mercedes backdrop, signing table with his helmet; E gives a signed photo
+  (`cota26_sig_kimi_antonelli`) once. `MEET_BUSY` (cotaweekend.js) keeps his paddock walker away while he is there.
+- **Tested**: headless, no page errors. Scripted ride: boarded in the paddock, arrived at The Circuit in 105 s, every
+  announcement fired, doors open in stations. Kimi checked at Friday 12:57 (photo given). Towers 23.5-30 m.
+  `node dev/overlap-check.mjs`: fixed the roof pool blocker reaching down into the lobby; only the old
+  cota-sponsor-zones.js overlap is left (not ours). Pictures in `docs/img/cota-2026-gondola/`.
+- **Not done / known**: not played by hand.
+
 ### More overtakes, driver racecraft, a 24-person pit crew and tyre strategy at COTA (9 Dec 2026)
 
 Asked 9 Dec (Michael): more overtakes and "crazy battles that you can watch happen", each driver's own overtaking style
@@ -4161,6 +4186,94 @@ clicking each button in its place. The vans appear at the end of their strip and
 from the road). The 2 AM pictures were taken with the test clock, so the sky in them is not dark. The goods stay drawn
 on a shelf that is out of stock (the tag and the label say so; the shelf is not emptied). The Four Seasons van stands
 on the forecourt paving, not in the street. The F1 showroom and the Home Depot house builder keep their own chains.
+
+### Austin Robotaxi Garage + Austin Metro reshaped to seven stops (9 Dec 2026)
+- Michael asked: "a parking garage ... 5 levels underground as well as 3 above ground. At this parking garage is the main
+  place where any unused robotaxis wait. The subway should also be a short walk once underground ... stop at most of the
+  main places in Austin such as the edges of town, the Capitol, by the Four Seasons, and at the train station ... There
+  should be a robot taxi charging place on the bottom floor." The garage could go "wherever is most convenient".
+- **Where**: `src/robotaxigarage.js`, the whole block east of the Capitol grounds (austin.js `OWN_BLOCKS`, x 1923..1987,
+  z 347..433; building x 1926..1984, z 352..430, front on the street at z 440). It is beside the Capitol, on the new
+  north side of the Metro, and close to the COTA road. The block's 14 shop lots are listed `gone` (every other shop keeps
+  its store; the seeded random numbers are not moved).
+- **Floors**: B5 to B1, Level 1 (street), Level 2, Level 3 (open roof); 2.94 m floor to floor (`levelY(k)`, k -5..2).
+  B4's floor is -9.70, the platform height of the Metro. Real sizes: stalls 2.6 x 5.4 m, aisles 6.6 m, columns every
+  three stalls on the back lines, beams, LED strips, a white soffit, red sprinkler main, wheel stops. Each floor's own
+  colour on the column feet, the wall band and big signs; the floor is a drawn plan (stall lines, arrows, the level's
+  name, a green walk to the lifts). Below the street: concrete retaining walls; above it: precast spandrel panels with a
+  red band, a red ROBOTAXI blade sign on the corner, the name on the south front and on the lift tower; solar canopies
+  and light poles on the roof; the block paved to the kerbs.
+- **Robotaxis**: about 550 parked Cybercabs (instanced per floor, drawn only on the floors near you or, from outside, the
+  ones above the street). B5 is the charging floor: an inductive pad under every stall (the real Cybercab has no plug)
+  with a status light; ten bays (red, "FLEET") are kept for the working fleet. Two drive-through car lifts (glass above
+  the street) carry cars between floors; a cab drives in off the street, rides down, parks on its pad and charges
+  (about 4 game minutes), then comes back up and out to work.
+- **taxi.js**: `env.garage`. Three of the ten Cybercabs start the day charging. After a drop-off a cab goes home 28% of
+  the time (never more than four home at once). When every cab on the streets has a rider and you press Z, the most
+  charged one in the garage comes out for you (new toast). `taxiFx.fleet`, `taxiFx.sendHome(i)` (tests).
+- **People**: the lift core in the middle of the south side (E: pick any of the 8 floors, keys 1-8), a door to the
+  street on Level 1, a door to the Metro walkway on B4, the Rider Lounge on Level 1 (benches, a fleet screen with each
+  charging cab's battery; E calls a Cybercab to the garage door), a fleet technician and an engineer on B5, a host in
+  the lounge. G teleport: "🚕 Robotaxi Garage, Austin". Hooks: `TCNM.robotaxiGarage` (`state`, `inside`, `admit`, `park`,
+  `release`, `parkedCabs`, `parkedByLevel`, `levelY`).
+- **Austin Metro** (`src/subwayplan.js` is the plan, pure numbers; `subway.js` builds it): the north side of the loop moved
+  from z 470 to z 455 so it runs under the station forecourt, the Capitol grounds and the garage. Seven stops in running
+  order: Union Station (stair from the station forecourt), Capitol (stair from the south lawn), Robotaxi Garage (flat
+  20 m walkway to B4), East End (the old "Capitol" platform, renamed: it is at the east edge; the Shadow Vault's secret
+  door is still on it and its texts now say East End), Four Seasons (stair from a little square across the street from
+  the hotel: one lot taken with an `OWN_BLOCKS` entry marked `plaza`), Congress Avenue (was Riverside: by the Ferrari
+  Lounge and the church), West End (was Stadium). Stations can now take `dir` (which way the stair runs) and `walkFrom`
+  (a walkway instead of a stair); the route map is drawn to scale from the loop. The old Downtown entrance's KEEP square
+  stays as a square (a KEEP change would reshuffle every lot). One forecourt lamp moved 14 m; Capitol lawn trees skip the
+  stair (random numbers unchanged).
+- **Tested**: `node dev/test-subway.mjs` (new: loop closed, tightest curve 48 m, every room on straight track, running
+  order, spacing): passes. Headless game (`dev/peek.mjs`): no page errors; all 7 stops built; a cab sent home drove in,
+  rode lift A down and parked on B5 (91 s); a parked cab released came up and out and went back to work. Ground heights
+  read right on every floor, the walkway and the platform; `resolveBlockers` along platform → walkway → lift core →
+  garage aisle and through the street and lounge doors: no push. `node dev/overlap-check.mjs`: 0 (track clashes 234, the
+  same as main). Pictures: `docs/img/robotaxi-garage/`.
+- **Not done / known**: not played by hand with keys. Cars inside the garage do not avoid each other except at the lifts
+  (one car per lift; only ten working cabs ever move in there). No ramps: cars use the lifts. The parked fleet has no
+  lights at night beyond the garage's own. The Union Station and Capitol stairs show the sloped stair-shaft roof above
+  ground for a few metres, as the older entrances do.
+
+### Big level crossings on the 4-lane highways, concrete over every rail (9 Dec 2026)
+
+Michael asked for bigger crossing gates wherever 4 lanes cross a track, like the quiet-zone crossings in New Braunfels
+and his photo of a cantilever crossing.
+- **4-lane crossings** (`src/crossings.js`, `oneWay` spots): on each carriageway a gate on the right shoulder with a
+  cantilever (pole, truss arm at 7 m, a pair of 12-inch flashers on a white-bordered backboard over each lane, 5.9 m up),
+  a second gate in the median (no relay cabinet there) so the two arms close a lane each, a raised median kerb with a
+  yellow top and yellow posts every 3 m from the deck to where the Jersey barrier starts again, and an RXR marking in
+  both lanes 32 m before the tracks. The deck reaches the middle of the median, so the two carriageways' decks meet.
+- **Concrete over every rail** (`src/roads.js` spots): the crossing used to be sized from where the rails cross the road's
+  centre line, so a slanted track or a turnout beside the crossing ran out under the asphalt past the concrete (the Gulf
+  Freeway crossing). Now the whole road width is searched for rails, the crossing is re-centred on them and the deck runs
+  2.4 m past the outermost rail. No gravel verge is laid where a rail runs beside the road.
+- `c.surfAt(d, k)` (roads.js) gives a divided crossing's surface height d m along, k m toward the median.
+- **Tested**: headless pictures (`docs/img/roads/crossing-*.jpg`), gates forced down; overlap check 0 everything, no
+  page errors. Not played by hand. Not done: the lamps are not lit at night beyond their glow; no "NO TRAIN HORN" plate.
+
+### Live race TV on the COTA Express monorail (9 Dec 2026)
+
+Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the monorail).
+
+- **Shared live race picture** (`src/racefeed.js`, `TCNM.raceFeed`, made once in main.js): its own Race TV (cotatv.js, the
+  grandstand TV's cameras) on its own camera, stepping BATTLE CAM → ONBOARD → TRACKSIDE every 12 s, drawn at 12 fps into a
+  512x288 render target only while a screen calls `want()` (stops 0.5 s after the last call). It follows the F1 race, or
+  the support race (F2, F3, GT3, Le Mans) when that is the one on track (`cotaFx.live()`). `before/after` hooks show the
+  support cars as seen from the feed camera. Off air it shows a COTA Race TV card with the race times. Agreed with the
+  "more overtakes" thread, which will use it for the phone, aeroplane seat screens and hotel/restaurant TVs.
+- **Monorail screens** (`gfx/monorail.js` `MONO_TV`, shared picture + caption materials): one hanging over the front
+  window of each cab (above the windscreen, tipped to the front seats), one near each end of every middle car, each with a
+  caption strip (red ● LIVE tag and what is on). `cotaFx.monorail.tv(texture, caption, dt)` sets them; main.js wants the
+  feed while you ride.
+- **Tested**: headless (peek.mjs), Sunday morning with the Le Mans race finishing: boarded at the fan zone, the feed went
+  live (BATTLE CAM, then ONBOARD, then a new fight), screens showed it in the cab and middle cars. No page errors.
+  Pictures `docs/img/cota-monorail/tv_*`.
+- **Not done / known**: not played by hand; the frame-rate cost of the second picture was not measured on a real machine
+  (it draws the scene again at 512x288, 12 times a second, only while riding during a race). From far away the feed camera
+  sees only what is loaded near COTA.
 
 ### Turn 15 Fan Fest: night concerts on the stage + their songs in the Music app (9 Dec 2026)
 - Michael asked for night shows at the Turn 15 Fan Fest stage in the style of a film-score composer, a country singer and the creator who makes songs about the drivers, with the songs in the Music app, family-friendly. Earlier he chose "our own songs in their style" with made-up performers, so nothing here copies a real song, recording or person.

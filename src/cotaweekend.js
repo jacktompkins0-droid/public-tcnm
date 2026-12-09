@@ -87,6 +87,9 @@ export const DRIVE = { depart: { 1: 7.5, 2: 7.5, 3: 7 }, trip: 0.75, leave: { 1:
 // drivers (by code) walking to or from their team car, or riding in it (driverrides.js fills it each frame); cota.js keeps
 // its own paddock walker of each of them out of sight meanwhile, so nobody is in two places
 export const RIDE_BUSY = new Set();
+// drivers at a meet & greet somewhere else (Kimi Antonelli at The Circuit on Friday: cota-circuitclub.js); cota.js hides
+// their paddock walkers too
+export const MEET_BUSY = new Set();
 
 export function driversAt(day, hour) {
   const dep = DRIVE.depart[day] ?? 7.5;

@@ -20,6 +20,8 @@ export function buildCota2026(root, o = {}) {
     near: (px, pz) => parts.flatMap((p) => (p.near ? p.near(px, pz) : [])),
     update(dt, cam, hour) { for (const p of parts) if (p.update) p.update(dt, cam, hour); },
     // a ride that has reached its stop (main.js steps you off)
+    // something to tell the player (the gondola's views, Kimi's meet & greet starting): main.js shows it
+    takeNews() { for (const p of parts) { const n = p.takeNews && p.takeNews(); if (n) return n; } return null; },
     takeArrived(ride) { for (const p of parts) if (p.takeArrived && p.takeArrived(ride)) return true; return false; },
   };
 }
