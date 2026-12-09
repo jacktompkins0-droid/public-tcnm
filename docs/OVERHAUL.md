@@ -4436,6 +4436,37 @@ San Antonio that I can book online."
   other than those named. The riders on the Tower lift ride the first cab only. Night vans do not call at the die-cast
   store downtown.
 
+## McLaren Papaya Lounge, Houston (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/mclarenlounge.js` (new, `TCNM.mclarenLounge`), on the free land north of downtown Houston between the
+  Walmart car park and the rails: building x 2736..2826, z 1298..1336, delivery yard to x 2866 (FIELD_LEVELS 'mclaren',
+  level 2.7 m). Glass front on the downtown street (z 1350), papaya carpet to the sidewalk.
+  Inside: foyer with the member desk and an MCL40 on a turntable; **Chill Zone** (bean bags on a round rug, sofas, books,
+  table football, two papaya simulators, a life-size LEGO MCL40 from `gfx/legof1.js`); **Papaya Cinema** (4 risers of
+  recliners, starry ceiling, 16:9 screen) showing the live COTA race through `racefeed.js` when one is on, otherwise its
+  own drawn replays (M23 1976, MP4/4 1988, MCL38 2024, MCL40); **Quick Bites** counter (pretzel, pizza, fruit cup,
+  smoothie, popcorn, paid at once); **Papaya Store** (`buildStore`, 16 items incl. lounge-only MCL40 Lounge Editions and
+  a papaya hoodie worn as a layer); **Papaya Grill** (12 tables, host stand, by reservation).
+- **Food delivery and the kitchen**: a Texas Pantry Kitchens reefer semi (`buildSemi`) comes at 7 AM and 2 PM game time
+  down the road from Union Station (x 2550), along the downtown street, backs into the dock on the east wall, two dock
+  hands wheel 14 crates into the cold room (stock saved in `tcnm_mclaren_stock_v1`; a supply-chain food shortage leaves
+  the flour items off). Every order is a ticket: a prep cook fetches the ingredients from the cold room, chops them on a
+  board, carries them to the line, a line cook cooks (grill, pan, pot, fryer, flames and steam), plates at the pass, a
+  server walks it to the table. Guests at other tables order too. A dish whose ingredients have run out is sold out until
+  the next truck. Chef hat added to `gfx/human.js` HATS.
+- **Membership**: 2,000 coins by Apple Pay at the member desk, permanent (my reading of "the price to get the
+  membership"); BONO / All-Lounge Pass open it free (`loungepass.js`). Non-members are stopped at the foyer gate.
+  Joining puts the 🧡 **McLaren app** on the phone: News (cinema, next truck, team stories), Cars, Shop (online merch,
+  picked up at the member desk ~20 min later, exclusives only in the store), Book (right now / 12 / 3 / 7 PM).
+- **Tested (headless, `dev/peek.mjs`)**: pictures of the outside, a roofless plan, every room, the truck docked, crates
+  going in (3 kept in `docs/img/mclaren-lounge/`); the truck path start to finish; a delivery added 14 crates of stock;
+  join via Apple Pay, book, sit, order a burger: fetch -> chop -> carry -> cook -> plate -> serve -> eat in ~100 s real
+  time; guard pushes a non-member back, BONO lets them in; app tabs render; cinema replay on screen. `checkClear()` empty,
+  `node dev/overlap-check.mjs`: 0 in every list.
+- **Not done / known**: not played by hand with keys; the live race on the cinema screen was not seen (no race running in
+  the test); the truck drives over the 6 m sidewalk where the x 2550 road meets the downtown street; the cinema screen is
+  6.4 m wide because the hall is 4.6 m high; the meal is cleared if you walk away for 90 s while eating.
+
 ### San Antonio fix: the paving's south-east corner kept off the rails (9 Dec 2026, Michael spotted it)
 
 - Downtown's paved sheet reached over the main line (south / wimberley) and yard 10 at its south-east corner
