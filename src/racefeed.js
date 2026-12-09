@@ -11,6 +11,7 @@
 //   raceFeed.live()    a race is on track (the same rule as Race TV)
 //   raceFeed.caption() what is on screen ('📺 BATTLE CAM · for P3: NOR chasing LEC'), or the next race when off air
 //   raceFeed.camera    its camera (where the picture is drawn from)
+//   raceFeed.target, raceFeed.frames   the render target and how many pictures it has had (racescreen.js copies it to 2D)
 import * as THREE from 'three';
 import { createRaceTv } from './cotatv.js';
 import { setCullBypass } from './gfx/cull.js';
@@ -39,9 +40,11 @@ export function createRaceFeed({ renderer, scene, getRace, offAir = () => '', be
     card.needsUpdate = true;
   }
   drawCard(offAir());
-  let wantT = 0, clock = 0, drawT = 0, cutT = CUT, drawn = false;
+  let wantT = 0, clock = 0, drawT = 0, cutT = CUT, drawn = false, frames = 0;
   const feed = {
     camera,
+    get target() { return rt; },                                  // (racescreen.js reads the picture back for 2D screens)
+    get frames() { return drawn && feed.live() ? frames : 0; },    // pictures drawn so far (0 = none to show)
     get texture() { return drawn && feed.live() ? rt.texture : card; },
     live() { return tv.live(); },
     caption() { return feed.live() ? tv.caption() : '📺 COTA Race TV · ' + (offAir() || 'off air'); },
@@ -62,7 +65,7 @@ export function createRaceFeed({ renderer, scene, getRace, offAir = () => '', be
       camera.updateMatrixWorld();
       const old = renderer.getRenderTarget(), sm = renderer.shadowMap.autoUpdate;
       renderer.shadowMap.autoUpdate = false; setCullBypass(true);
-      try { if (before) before(camera); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera); drawn = true; }
+      try { if (before) before(camera); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera); drawn = true; frames++; }
       finally { renderer.setRenderTarget(old); setCullBypass(false); renderer.shadowMap.autoUpdate = sm; if (after) after(camera); }
     },
   };

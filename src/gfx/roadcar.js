@@ -994,7 +994,7 @@ function kitBus(K) {
   p.box(1.9, 0.2, 3.2, P.roof ?? P.paint, 0, S.H + 0.09, -2.2); p.box(1.7, 0.16, 1.8, P.roof ?? P.paint, 0, S.H + 0.07, 2.4);                 // roof units
   t.box(1.9, 0.26, 0.03, 0x14100a, 0, 2.72, S.z1 + 0.085);                                           // destination board
   if (K.lod) t.box(1.5, 0.12, 0.03, AMBER, 0, 2.72, S.z1 + 0.09);
-  else for (const [c0, c1, r] of pixRuns('16 DOWNTOWN').list) { const px = 0.024, ww = pixRuns('16 DOWNTOWN').w * px; t.box((c1 - c0) * px, px, 0.006, AMBER, (c0 + c1) / 2 * px - ww / 2, 2.72 + 0.072 - r * px, S.z1 + 0.1); }
+  else { const dest = (K.P.dest && K.P.dest[1]) || '16 DOWNTOWN'; for (const [c0, c1, r] of pixRuns(dest).list) { const px = 0.024, ww = pixRuns(dest).w * px; t.box((c1 - c0) * px, px, 0.006, AMBER, (c0 + c1) / 2 * px - ww / 2, 2.72 + 0.072 - r * px, S.z1 + 0.1); } }
   for (const s of [1, -1]) { F.oval('trim', HEAD, s * 0.74 * w, 0.66, 0.085, 0.085, 0.012); F.oval('trim', HEAD, s * 0.54 * w, 0.66, 0.085, 0.085, 0.012); F.oval('trim', AMBER, s * 0.9 * w, 0.66, 0.05, 0.05, 0.012); }
   F.plate(0, 0.86, K.plate);
   for (const s of [1, -1]) { t.box(0.03, 0.4, 0.03, DARK, s * (hw + 0.2), 2.2, S.z1 - 0.1, 0, 0, s * -0.5); t.box(0.05, 0.4, 0.22, DARK, s * (hw + 0.3), 2.0, S.z1 - 0.06); }
@@ -1009,7 +1009,7 @@ function kitBus(K) {
   R.strip('trim', GRILLE, -0.62 * v, 0.62 * v, [0.62, 1.5], undefined, 0.006); R.bars(GREY, -0.6 * v, 0.6 * v, 0.64, 1.48, 9, 0.014);
   for (const s of [1, -1]) { R.oval('trim', TAIL, s * 0.82 * v, 1.0, 0.08, 0.08, 0.012); R.oval('trim', AMBER, s * 0.82 * v, 1.22, 0.08, 0.08, 0.012); R.oval('trim', TAIL, s * 0.82 * v, 1.44, 0.08, 0.08, 0.012); R.oval('trim', WHITE, s * 0.82 * v, 0.78, 0.06, 0.06, 0.012); R.oval('trim', TAIL, s * 0.86 * v, 2.86, 0.045, 0.045, 0.012); }
   R.plate(0, 1.72, K.plate);
-  R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text('16', 0, 2.62, 0.15, AMBER, 0.014);
+  R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text((K.P.dest && K.P.dest[0]) || '16', 0, 2.62, 0.15, AMBER, 0.014);
 }
 const KITS = { hypercar: kitHypercar, gt3: kitGT3, lmp2: kitLmp2, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
 
@@ -1023,11 +1023,11 @@ function specOf(type) {
 // { paint, trim, wheelsGeo } for a type in a colour. tint: the paint is left white (to be coloured per instance)
 // cabin: clear glass in its own mesh, a lined shell and the inside (seats, dashboard, wheel)
 function partsOf(type, color, accent, opts = {}) {
-  const key = [type, opts.tint ? 'tint' : color, accent ?? '', opts.wheels ? 'w' : '', opts.box ?? '', opts.roof ?? '', opts.lod ? 'lod' : '', opts.hollow ? 'h' : '', opts.cabin ? 'c' : '', opts.stripe ?? '', opts.number ?? ''].join('|');
+  const key = [type, opts.tint ? 'tint' : color, accent ?? '', opts.wheels ? 'w' : '', opts.box ?? '', opts.roof ?? '', opts.lod ? 'lod' : '', opts.hollow ? 'h' : '', opts.cabin ? 'c' : '', opts.stripe ?? '', opts.number ?? '', opts.dest ?? ''].join('|');
   if (_parts.has(key)) return _parts.get(key);
   const S = specOf(type), sk = new Skin(opts.hollow || opts.cabin);
   sk.cabin = !!opts.cabin;
-  const P = { paint: opts.tint ? 0xffffff : color, accent: opts.tint ? null : accent, roof: opts.roof, box: opts.box, stripe: opts.stripe, number: opts.number };
+  const P = { paint: opts.tint ? 0xffffff : color, accent: opts.tint ? null : accent, roof: opts.roof, box: opts.box, stripe: opts.stripe, number: opts.number, dest: opts.dest };
   shell(S, P, sk, opts.lod);
   details(S, P, sk, !!opts.lod);
   const spots = wheelSpots(S);
@@ -1041,9 +1041,9 @@ export function roadCarGeometry(type, color, opts = {}) { return partsOf(type, c
 
 // stripe: a band of that colour along the doors; hollow: clear glass and a shell seen from inside (add your own seats).
 // A car built whole (not lod, not hollow) has clear glass and its inside: seats, dashboard, steering wheel.
-export function buildRoadCar({ type = 'sedan', color = 0x8a8f96, accent = null, static: fixed = false, roof, box, lod = false, hollow = false, stripe, cabin, number } = {}) {
+export function buildRoadCar({ type = 'sedan', color = 0x8a8f96, accent = null, static: fixed = false, roof, box, lod = false, hollow = false, stripe, cabin, number, dest } = {}) {
   const withCabin = cabin ?? (!lod && !hollow);
-  const g = new THREE.Group(), parts = partsOf(type, color, accent, { wheels: fixed, roof, box, lod, hollow, stripe, cabin: withCabin, number });
+  const g = new THREE.Group(), parts = partsOf(type, color, accent, { wheels: fixed, roof, box, lod, hollow, stripe, cabin: withCabin, number, dest });
   const paint = new THREE.Mesh(parts.paint, hollow ? PAINT_2S : ROADCAR_PAINT), trim = new THREE.Mesh(parts.trim, hollow ? TRIM_2S : ROADCAR_TRIM);
   paint.castShadow = trim.castShadow = true;
   g.add(paint, trim);

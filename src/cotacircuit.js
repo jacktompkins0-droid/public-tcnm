@@ -95,7 +95,7 @@ export function buildCircuitExtras(group, o) {
     const [x, z] = fenceAt(side, i);
     return nearTrack(x, z, s, 120) < 19;                                // it would stand on (or right by) another part of the track
   };
-  const fences = { runs: [], blockers: 0 };
+  const fences = { runs: [], blockers: 0, blk: [] };          // (blk: the fence blockers, for the shuttle bus's lane)
   // (for the marshals' walkway inside the fence, cotasafety.js: how far out the fence is at s, and whether it stands there)
   fences.offAt = (side, s) => offsets[side > 0 ? 1 : 0][Math.floor(wrapS(s) / ds) % N];
   fences.keptAt = (side, s) => !skipFence(side, Math.floor(wrapS(s) / ds) % N);
@@ -144,7 +144,7 @@ export function buildCircuitExtras(group, o) {
         if (len > 40 || dh > 0.07 || k === P.length - 1) {
           const e = k === P.length - 1 ? b : P[k - 1 > k0 ? k - 1 : k];
           const l2 = Math.hypot(e.x - a.x, e.z - a.z);
-          if (l2 > 0.5) { addBlocker((a.x + e.x) / 2, (a.z + e.z) / 2, Math.atan2(e.x - a.x, e.z - a.z), 0.45, l2 / 2 + 0.6, Math.max(a.y, e.y) + WALL_H + MESH_H); fences.blockers++; }
+          if (l2 > 0.5) { fences.blk.push(addBlocker((a.x + e.x) / 2, (a.z + e.z) / 2, Math.atan2(e.x - a.x, e.z - a.z), 0.45, l2 / 2 + 0.6, Math.max(a.y, e.y) + WALL_H + MESH_H)); fences.blockers++; }
           k0 = e === b ? k : k - 1;
         }
       }

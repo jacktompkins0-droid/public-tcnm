@@ -4303,6 +4303,23 @@ Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the 
   desk. Watching the race on the phone, aeroplane seat screens and hotel / restaurant TVs waits for the shared race feed
   (`src/racefeed.js`, PR 114) to reach main.
 
+## Germania Amphitheater: lots more seating (9 Dec 2026)
+
+Asked by Michael: "please add lots of seating at the amphitheater."
+
+- **New shared builder** `src/gfx/seats.js`: `stadiumSeatGeometry` (moulded seat pan and back on a riser bracket, real
+  size 0.46 m wide, seat 0.43 m up) with a low version for far away, `lawnChairGeometry`, `blanketGeometry`, and
+  `seatInstances(geo, list)` (one InstancedMesh, colour per seat). Use it for any stand, bowl or lawn.
+- **The bowl** (`src/cotaland.js`): 22 rows (was 14), 1 m apart and 40 cm up each, wider (±1.15 rad), with **1,988
+  fold-down seats**: the front five rows blue (VIP), the rest red. Five aisles with yellow step marks, handrails with
+  posts up the three inner aisles. The old painted red strips are gone.
+- **The lawn** above the top row is bigger (out to 50 m, berm down to 64 m): 262 folding lawn chairs in little groups
+  and 80 picnic blankets with cool boxes, seeded (mulberry32), a path kept up the middle and a walkway along the top.
+  The name sign moved out to the foot of the new berm.
+- Seats are hidden past 600 m and switch to the low seat past 170 m.
+- **Tested**: headless pictures from above, the aisle, the lawn and the front row (`docs/img/cota-2026-amph/`); no page
+  errors; `node dev/overlap-check.mjs`: 0 overlaps. Not played by hand (walking up the aisles not tried).
+
 ### Turn 15 Fan Fest: night concerts on the stage + their songs in the Music app (9 Dec 2026)
 - Michael asked for night shows at the Turn 15 Fan Fest stage in the style of a film-score composer, a country singer and the creator who makes songs about the drivers, with the songs in the Music app, family-friendly. Earlier he chose "our own songs in their style" with made-up performers, so nothing here copies a real song, recording or person.
 - Schedule (cota-turn15-fest.js slotAt): 7 PM Wade Callahan & the Hill Country Band (country), 8 PM Benny Box-Box (pop songs about the drivers), 9 PM The Apex Symphony Orchestra (film score), until 10 PM. nextSlot now skips the slot already on; the screen text shrinks to fit.
@@ -4435,6 +4452,131 @@ San Antonio that I can book online."
   between it and downtown). Downtown buildings are the city builder's towers and blocks, not models of real buildings
   other than those named. The riders on the Tower lift ride the first cab only. Night vans do not call at the die-cast
   store downtown.
+
+## McLaren Papaya Lounge, Houston (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/mclarenlounge.js` (new, `TCNM.mclarenLounge`), on the free land north of downtown Houston between the
+  Walmart car park and the rails: building x 2736..2826, z 1298..1336, delivery yard to x 2866 (FIELD_LEVELS 'mclaren',
+  level 2.7 m). Glass front on the downtown street (z 1350), papaya carpet to the sidewalk.
+  Inside: foyer with the member desk and an MCL40 on a turntable; **Chill Zone** (bean bags on a round rug, sofas, books,
+  table football, two papaya simulators, a life-size LEGO MCL40 from `gfx/legof1.js`); **Papaya Cinema** (4 risers of
+  recliners, starry ceiling, 16:9 screen) showing the live COTA race through `racefeed.js` when one is on, otherwise its
+  own drawn replays (M23 1976, MP4/4 1988, MCL38 2024, MCL40); **Quick Bites** counter (pretzel, pizza, fruit cup,
+  smoothie, popcorn, paid at once); **Papaya Store** (`buildStore`, 16 items incl. lounge-only MCL40 Lounge Editions and
+  a papaya hoodie worn as a layer); **Papaya Grill** (12 tables, host stand, by reservation).
+- **Food delivery and the kitchen**: a Texas Pantry Kitchens reefer semi (`buildSemi`) comes at 7 AM and 2 PM game time
+  down the road from Union Station (x 2550), along the downtown street, backs into the dock on the east wall, two dock
+  hands wheel 14 crates into the cold room (stock saved in `tcnm_mclaren_stock_v1`; a supply-chain food shortage leaves
+  the flour items off). Every order is a ticket: a prep cook fetches the ingredients from the cold room, chops them on a
+  board, carries them to the line, a line cook cooks (grill, pan, pot, fryer, flames and steam), plates at the pass, a
+  server walks it to the table. Guests at other tables order too. A dish whose ingredients have run out is sold out until
+  the next truck. Chef hat added to `gfx/human.js` HATS.
+- **Membership**: 2,000 coins by Apple Pay at the member desk, permanent (my reading of "the price to get the
+  membership"); BONO / All-Lounge Pass open it free (`loungepass.js`). Non-members are stopped at the foyer gate.
+  Joining puts the 🧡 **McLaren app** on the phone: News (cinema, next truck, team stories), Cars, Shop (online merch,
+  picked up at the member desk ~20 min later, exclusives only in the store), Book (right now / 12 / 3 / 7 PM).
+- **Tested (headless, `dev/peek.mjs`)**: pictures of the outside, a roofless plan, every room, the truck docked, crates
+  going in (3 kept in `docs/img/mclaren-lounge/`); the truck path start to finish; a delivery added 14 crates of stock;
+  join via Apple Pay, book, sit, order a burger: fetch -> chop -> carry -> cook -> plate -> serve -> eat in ~100 s real
+  time; guard pushes a non-member back, BONO lets them in; app tabs render; cinema replay on screen. `checkClear()` empty,
+  `node dev/overlap-check.mjs`: 0 in every list.
+- **Not done / known**: not played by hand with keys; the live race on the cinema screen was not seen (no race running in
+  the test); the truck drives over the 6 m sidewalk where the x 2550 road meets the downtown street; the cinema screen is
+  6.4 m wide because the hall is 4.6 m high; the meal is cleared if you walk away for 90 s while eating.
+
+### San Antonio fix: the paving's south-east corner kept off the rails (9 Dec 2026, Michael spotted it)
+
+- Downtown's paved sheet reached over the main line (south / wimberley) and yard 10 at its south-east corner
+  (x 584..641, z 1202..1222). `sanantonio.js` now cuts that corner into 3 x 2 m cells and leaves out any cell within 6 m
+  of an open railway, so the paving steps back along the rails. Looked at top-down and from the side; overlap check
+  clean; no page errors.
+## COTA Turn 15 Paddock (paddock 3) and the Paddock Shuttle bus (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/cota-paddock3.js` (new, `cotaFx.paddock3`): a third paddock building on open ground just past the Ferrari
+  Cool-Down Room at Turn 15 (TURN15 k 56..112, j -152..-202; ground levelled by `PADDOCK3` in `cotalayout.js`). 50 x 56 m,
+  one storey, glass on the fan zone and track sides. Its own entrance on the fan zone side (sliding glass doors under a
+  red canopy, "TURN 15 PADDOCK" signs) and a back door to the bus stop; both check the pass (`hasPaddockPass`, BONO, or
+  the All-Lounge Pass), the inside buttons just open them. Inside: welcome desk, race weekend board, a Mercedes W17 on a
+  turning stand (`buildF1Car`) with a photo spot, the winner's trophy in a glass case (`gfx/trophy.js`, new shared lathe
+  trophy builder), the Pit Lane Play Zone (sit-in mini F1 car, podium, wheel-change game, ball pit, foam tyres, kerbs),
+  the Hairpin Cinema (screen, curtains, 4 risers of red seats, free popcorn, a looping cartoon race film drawn on a
+  canvas), a couch lounge with a TV that shows the live race (`raceFeed`), a model of Austin's airport
+  (`buildModelAirport('hub_austin')`, new export from `modelhall.js`), a stage for the **Valtteri Bottas Q&A**
+  (`BOTTAS_QA` in `cotaweekend.js`: Saturday 1:15-1:50 PM, between Practice 3 and Qualifying; he hides from the paddock
+  walkers then via `MEET_BUSY`; E asks a question and gives a signed photo), the Turn 15 Paddock Shop (Mercedes model, caps,
+  tee) with the **gold and red Ferrari jacket** (120 coins, `t15p3_ferrari_gold_jacket`, a team-jacket layer with its own
+  print) on a mannequin, and stairs to the **rooftop deck** (glass balustrade, three rows of bleachers over Turn 15,
+  umbrellas, lemonade bar).
+- **The Paddock Shuttle** (`src/paddockbus.js`, new, `paddockBusFx` in main.js): two white and red buses (`buildRoadCar`
+  bus with a new `dest` option for the destination board) half a cycle apart. Stop A just outside the main paddock's gate
+  (a 117, n 116), then the drivers' car park road, the drivers' tunnel under the main straight (in the dark, screen goes
+  black), round the fan zone side, through a new bus gate in the catch fence at s 470 (`BUS_GATES` in `cotasafety.js`, 15 m
+  wide, opened only for the bus), backwards round the **marshals' walkway** to a second bus gate at s 7160, then its own
+  road to the stop behind the building, and the same way back (about 5 minutes each way, 40 s at each stop). The lane moves
+  in from the fence where the fence's straight blockers cut a corner (`fences.blk`, new); a passing bay on the track side is
+  placed where the two buses meet. Departures boards and shelters at both stops; the race on a screen in the bus. The
+  tunnel barrier lifts for the bus (`TUNNEL_TRAFFIC` in `driverrides.js`). G menu: "🏁 COTA Turn 15 Paddock".
+- **Tested** (headless): page loads with no errors; overlap check 0 in every list; bus route sampled every 0.5 s over a
+  whole cycle against every blocker (only the tunnel portal/barrier and the bus gates, which the bus is meant to pass, are
+  touched; monorail piers and the fence are clear); the two buses never come closer than 4.2 m; doors: no pass refused,
+  BONO and the All-Lounge Pass let you in; boarded the bus at the main paddock stop and rode it (game frames) to the
+  Turn 15 stop, 327 s, got off 6 m from the stop. test-cotasafety and test-cotaweekend pass. Pictures in
+  `docs/img/turn15-paddock/`.
+- **Not done / known**: not played by hand; the Bottas Q&A, the shop till and the play zone buttons were checked by reading,
+  not pressed in a test; the main-paddock stop is outside the paddock fence by its gate (about 30 m walk), not inside it;
+  the bus shares the drivers' tunnel with the convoy (they do not wait for each other); the cinema seats are simple boxes.
+
+## Germania Amphitheater moved to the Turn 15 fan zone (9 Dec 2026)
+
+Michael: "Please move the Theater to the other Fan zone." He chose the Turn 15 Fan Zone on a card.
+
+- `AMPHI` in `src/cotaland.js` is now placed in the Turn 15 frame (`cotalayout` TURN15): circle centre k 260, j 60,
+  behind the Turn 15 Fan Village and past the monorail beam (k 175..181). The stage is on the far side and the lawn
+  faces the village, so you walk from the village under the monorail to the top of the lawn. Footprint k ~186..290,
+  j ~-4..124. The ground there is flat (checked: no height change over the bowl, no blockers within 72 m, 167 m+ from
+  the track).
+- The amphitheater's update (`stepAmph`) now runs by its own distance, not COTALAND's, so the night show, the seat
+  detail switch and the screens work at the new spot.
+- **Tested**: headless pictures from above the village, the village side, the lawn and the side
+  (`docs/img/cota-2026-amph/t15_*.jpg`); no page errors; `node dev/overlap-check.mjs`: 0 overlaps.
+- **Not done / known**: no paved path from the village to the lawn yet (you walk over the grass); not played by hand.
+
+
+## The COTA race on the phone, aeroplane seat screens, hotel and restaurant TVs (9 Dec 2026, Michael's ask)
+
+- **Built**: `src/racescreen.js` draws the live race into any 2D canvas from the shared race feed (`racefeed.js`, which now
+  exposes `target` and `frames` so the picture can be read back once per drawn frame and shared). On top: a TV tower (lap,
+  top five with gaps), a flag banner (SAFETY CAR, VSC, RED FLAG) and the caption. The land is only loaded within 2800 m of the
+  player (`world.js` LOAD_R2), so farther than 2000 m from COTA (or in an aeroplane cabin) it shows **LIVE TIMING**: the track
+  map with every car and the Safety Car as dots, from the same race. With nothing on track: the feed's card (the next race).
+  - 📺 **Race TV** phone app (`registerPhoneApp`): the screen, the latest race messages and the whole order.
+  - ✈️ **Seat-back screen**: a new Snack & Show choice, "LIVE: COTA Race TV" (`inflightshows.js` `setLiveShow`), runs until
+    you stop it.
+  - 🏨 **Four Seasons**: the TV in Apartment 44 (level 16) and the F1 Lounge's big screen (level 20) show the race whenever
+    one is on track (else their timing boards as before).
+  - 🍝 **Ferrari Lounge**: the three dining room screens show the race live instead of the replay while one is on track.
+- **Tested**: headless (`docs/img/race-screens/`): TV pictures near COTA with the Safety Car banner; live timing far away;
+  the phone app; the seat-back show; the Apartment 44 TV and the Ferrari dining room screen (both live timing: 4.2 km from
+  COTA). Overlap check: no solids, no page errors. `node dev/perf/import-graph.mjs --preload` re-run.
+- **Not done / known**: not played by hand; the TVs in Austin are too far from COTA for the camera pictures (the land there
+  is not loaded), so they show live timing. Reading the picture back costs a little time while a 2D screen is open.
+
+## COTA: no more stopping at Turn 1 on lap one, real launches (9 Dec 2026, Michael's ask)
+
+- **Found** (`node dev/race-start.mjs`, new): into Turn 1 on lap one about 10 cars dropped under 10 m/s (the corner is
+  taken at 26 m/s), some to a stop. A car close behind another braked to 55% of that car's speed, and the next one to 55% of
+  that, so a queue slowed car by car to a crawl; the side-by-side give-way in tight bends could also brake a car to 0.
+- **Fixed** in `cotarace.js`: following close behind is a gentle lift (never under 85% of the car ahead's speed); giving way
+  in a tight bend never goes under 80% (90% on lap one) of the corner speed. **Launch**: at lights out each car gets a start
+  (`c.launch`, from a seeded random and the driver's STYLE: attackers gamble more, calm drivers are steadier) that counts until
+  Turn 1, with a message for a rocket start or a car that bogs down. On the run to Turn 1 a car goes for any gap even when it
+  is only as quick (`startRun`), dives into Turn 1 more often, and one already alongside on the inside keeps going instead of
+  giving way. Lap one only: a move that has gone nowhere for 14 s is given up (so the pack does not run the whole lap side by
+  side, which made lock-ups and crashes).
+- **Tested**: race-start over 12 races: slowest car in Turn 1 3.8 -> 16.3 m/s, cars under 10 m/s 9.8 -> 0, places changed
+  by Turn 1 exit 13 -> 17.8, lap-one crashes 0.08 -> 0.17. race-stats over 8 races: passes 65 -> 57, crashes 2.25 -> 1.88,
+  side by side 24 -> 38 car-min, winner pace rank 5.8 -> 2.5. test-cotarace, -weekend, -support, -safety pass.
+- **Not done / known**: not watched in the browser.
 ## New Braunfels and Gruene: no more overlaps (9 Dec 2026, Michael's ask)
 
 Michael: "In and around New Braunfels I would like you to update it to not have any overlapping. Examples include the lazy
