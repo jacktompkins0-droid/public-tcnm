@@ -3351,3 +3351,51 @@ on top; Jack's statue had a box fin at the back).
 - **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
   builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
   overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+
+### Drivers walk to their team cars, ride to COTA, and the Driver Ride Pass (9 Dec 2026)
+
+Asked 9 Dec (Michael): the drivers should walk to a black car (or their team's car in its colours) from the paddock or
+the Four Seasons, whichever the schedule says they leave from, and be driven to COTA; a special ride pass lets you ride in
+any team bus or car with the drivers and ask about ten preset questions, each answered in that driver's real personality.
+Michael chose how the pass is got: ordered in the Four Seasons Orders app like the Paddock Pass, the same price (300), good
+for one race weekend.
+
+- **New** `src/driverrides.js` (replaces `src/cotaescort.js`, PR #63's three black SUVs): a convoy of two police cars, a
+  car or bus for each of the 11 teams (`TEAM_RIDES`: McLaren and Red Bull team buses, Ferrari, Aston Martin, Williams,
+  Alpine, Racing Bulls and Audi in their colours with a stripe, Mercedes, Haas and Cadillac black) and a police car behind.
+  Its day is worked out from the clock (`rideDay`, `convoyAt`), never stepped, so a nap or reload finds it in place:
+  cars line up in the westbound lane in front of the Four Seasons (x 1926..2058, z 662) at D - 0.42 h; the drivers walk
+  out of the lobby door to their own car from D - 0.38 h (staggered) and sit in the back seats (bus: across the aisle);
+  D to D + T the convoy drives the Cybercab street graph to the COTA drop-off, into the **drivers' tunnel** (portal just
+  north of the drop-off, a 550, n -124..-100), comes up in the infield (portal a 420, n 60..82) and stops in line in the new
+  **drivers' car park** outside the paddock gate (a 104..432, n 84..110, lanes n 104 west / n 90 east, turning loop at a 118);
+  the drivers walk through the paddock gate (a 86, n 77) along the paddock street to their team motorhome. In the evening
+  they leave the motorhome early enough to reach the car by Lv, ride back the same way, walk into the lobby, and the cars
+  drive off up x 1918 at Lv + T + 0.3 h. In the tunnel the cars are hidden (and below ground); riding, the screen goes dark
+  with "Through the drivers' tunnel, under the track…".
+- **Schedule** (`cotaweekend.js DRIVE`): the trip is now 0.75 game hours (door to door with the tunnel and car park), and
+  the drivers leave the paddock at 6 PM Friday, 6:30 PM Saturday, 7:30 PM Sunday (was 5, 5:30, 7:30) so the walk out never
+  starts during a session. `dev/test-cotaweekend.mjs` updated (Friday 'toHotel' checked at 18.2).
+- **Nobody in two places**: `RIDE_BUSY` (a Set in `cotaweekend.js`) lists the drivers walking or riding; `cota.js` keeps
+  its own paddock walker of each of them hidden meanwhile. The Four Seasons breakfast table empties 0.4 h before the cars
+  leave.
+- **Driver Ride Pass** (`fourseasons.js RIDE_PASS = 'fs_driver_ride_pass'`, 300 🪙, in the Orders app after the Paddock
+  Pass, collected at the mail room): stamped with the race weekend like the Paddock Pass (the stamping is now
+  `weekendPassValid/Expired(owns, id)` for both; `paddockPassValid` etc. still work). `paddockpass.js hasRidePass` (BONO
+  opens it) and `ridePassRefusal`. Kept with you (NOT_ON_SHOW in main.js).
+- **Riding**: walk up to any team car or bus while it waits (from half an hour before it leaves) and press E: you sit in
+  the front passenger seat (on a bus across the aisle from the drivers), first person, mouse to look round. A panel lists
+  the ten questions; keys 1 to 0 (or a click) ask one and both drivers answer (`src/driverchat.js`: our own words in each
+  driver's public style, around well-known parts of their story; not real quotes, all friendly). E only lets you out
+  while the car stands still; at the end of the trip you are let out beside the car. Without the pass, E says how to get
+  one; outside the boarding time E says when the car leaves. Keys added to the loading screen.
+- **Tested (headless, `dev/peek.mjs`)**: the day's states hour by hour on a Friday (cars arrive 7:00, wait, leave 7:30,
+  parked at COTA all day, leave 6 PM, back at the hotel, gone by 7:10 PM); pictures of the drivers walking to the cars at
+  the hotel, the convoy lined up, both tunnel portals, the car park full, McLaren's drivers walking out to their bus in the
+  evening, the evening arrival at the hotel. With BONO: boarded the Ferrari car at 7:18, asked question 1 (Leclerc's and
+  Hamilton's answers shown), rode through Austin, up the COTA road and the tunnel, and was let out at the car park at
+  8:15 with no page errors. Pictures in `docs/img/driver-rides/`.
+- **Not done / known**: the parked convoy has no blockers (you can walk through a car, as with the old escort); the hotel
+  queue stands across the x 1996 crossing (the Cybercabs wait behind it, the police are holding the traffic); cars turn
+  tight corners in the city; the drivers walk through the turnstiles rather than tapping in; not played by hand. The
+  answers are written for a 12-year-old player and kept light: real facts used are broad, well-known ones.
