@@ -3699,3 +3699,41 @@ sermon you can actually listen to; people can "tune in" on their phones and hear
   when the game loads (a lamp cannot be taken back), so a game left running from February into March keeps the glow until
   reloaded. Tested headless: pictures day and night, shown/hidden toggle, overlap check unchanged (only the old
   cota-sponsor-zones.js overlap), no page errors.
+
+### COTA pit walk: Friday midday, pit stop practice, ropes, sent back to the fan zone (9 Dec 2026)
+
+Asked 9 Dec (Michael): "At COTA I would like to have a time where teams do pit stop practice and are getting ready.
+During this time anyone can go and walk the main straight and the pitlane. Ropes can be put up to keep people from
+getting to the paddock and people still on track after when they were supposed to leave get respawned at the main fan
+zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
+
+- **Timetable** (`src/cotaweekend.js`): `PIT_WALK` (Friday 12:30 to 1:45 PM, last call 1:30), `pitWalkAt`, `nextPitWalk`,
+  and `W.pitWalk` = `{ e, open, lastCall }` while its time is on. `open` only once every F1 and support car is parked.
+  The timetable had no free gap, so F3 Practice is now Friday 6:30 to 7:57 AM (was to 9:36) and F2 Practice moved from
+  Friday midday to 8:03 to 9:36 AM. Nothing else moved.
+- **Gate** (`src/cotapitwalk.js`, gap made by `fenceGaps` in `src/cotacircuit.js`, which also returns the gap's two fence
+  ends as `fences.gaps`): a 16 m double gate in the grandstand-side catch fence just past the east end of the main
+  grandstand (a 26..38), with a PIT WALK arch, an OPEN / LAST CALL / CLOSED board, and a marshal. The leaves swing out
+  and the blocker lifts only while the pit walk is open.
+- **Pit wall** (`src/cota.js`): three 3 m openings (a -395, -235, -75, red posts each side) and the wall is now solid to
+  walk into elsewhere (it had no blocker; nobody could reach it before).
+- **Ropes**: chrome stanchions every ~2.5 m with sagging red rope, up only during the pit walk: along the pit lane at
+  n 28.5 (fans keep to the fast lane; the boxes, garages and paddock stay the teams'), and across the track and pit lane
+  at a -450 and a 70 ("PIT WALK ENDS HERE"). Their blockers are lifted when the ropes are down.
+- **Pit stop practice**: every team's first car is drawn pushed out of its garage (8 s) into its box and back (`pose(c)`,
+  drawing only: the race's own car position is not touched). A 20 s loop per team (seeded offsets): pushed in, crew run
+  to the wheels, jacks lift it 7 cm, wheels done, dropped, pushed back 12 m. The four crews nearest the camera are
+  people (28 rigs in team colours: four wheel men, two jacks, the lollipop man); after 1:45 the cars are pushed back in.
+- **Sent back**: `guard()` (main.js, walk mode near COTA): a welcome toast near the open gate, a last-call toast on the
+  straight, and once it shuts anyone on the straight or in the pit lane (a -452..72, n -22..44, within 3.5 m of track
+  height, so not the footbridge) is moved to the fan zone (a 300, n -160, the COTA spawn) with a toast.
+- **Big screen**: shows "COTA · PIT WALK / OPEN UNTIL 1:45 PM" while it is open.
+- **Tested**: `node dev/test-cotasupport.mjs` (new checks: nothing timetabled during the pit walk; it opened Friday 12:30
+  to 1:45 PM; no car of any series out of its garage while open; every support session still runs) and
+  `node dev/test-cotaweekend.mjs` all pass. Headless game (`dev/peek.mjs`): at Friday 12:36 the pit walk is open, the gate
+  open, 11 cars posed, no page errors; standing on the straight with the clock moved to 1:48 PM the player was moved to
+  the fan zone, the gate shut and the cars went back in. `node dev/overlap-check.mjs`: 0 solids, 0 rails, 0 roads, no page
+  errors. Pictures in `docs/img/pitwalk/`.
+- **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
+  "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
+  the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.
