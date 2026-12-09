@@ -327,6 +327,26 @@ const WS_GLASS = new THREE.MeshPhysicalMaterial({ color: 0x1e2a35, metalness: 0.
 WS_GLASS.envMapIntensity = 2.0;
 const NOSE_IN = new THREE.MeshStandardMaterial({ color: 0x9a9ea2, emissive: 0x7c8084, roughness: 0.9, side: THREE.BackSide });   // (lit from inside: a pale trim, not the ground's green)
 const LAMP = new THREE.MeshBasicMaterial({ color: 0xfff4d6, toneMapped: false });
+// ---- the race TV screens in every car (one picture and one caption strip for all of them) ----
+// MONO_TV.picture.map is the live race (a render target's texture, set by whoever renders it) or a still card;
+// MONO_TV.caption.map a strip with what is on (cotamonorail.js draws it). Both are shared, so one update shows everywhere.
+export const MONO_TV = {
+  picture: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+  caption: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+};
+const TV_W = 0.96, TV_H = 0.54, TV_CAP = 0.1;
+const TV_PIC = new THREE.PlaneGeometry(TV_W, TV_H), TV_STRIP = new THREE.PlaneGeometry(TV_W, TV_CAP);
+// one screen: a black bezel, the picture and the caption strip under it, facing +z in its own frame
+function raceScreen(group, x, y, z, ry, tilt, k = 1) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(tilt, ry, 0, 'YXZ'); g.scale.setScalar(k);
+  const bez = new THREE.Mesh(B(TV_W + 0.08, TV_H + TV_CAP + 0.1, 0.05), INTERIOR_MAT);
+  { const c = new Float32Array(bez.geometry.attributes.position.count * 3); c.fill(0.04); bez.geometry.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
+  bez.position.set(0, -TV_CAP / 2, -0.03);
+  const pic = new THREE.Mesh(TV_PIC, MONO_TV.picture); pic.position.z = 0.001;
+  const cap = new THREE.Mesh(TV_STRIP, MONO_TV.caption); cap.position.set(0, -(TV_H + TV_CAP) / 2 - 0.005, 0.001);
+  g.add(bez, pic, cap); group.add(g);
+  return g;
+}
 const CASE_GLASS = new THREE.MeshPhysicalMaterial({ color: 0xeaf4ff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false });
 const legoCache = new Map();
 function legoModel(o, unit) {
@@ -365,6 +385,9 @@ export function buildMonorailCar(opts = {}) {
     // a LEGO F1 car on the dashboard ledge, looking out of the windscreen
     const dl = legoModel(o.lego, 0.0085); dl.position.set(0, FLOOR + 0.83, ZB + 0.55); group.add(dl);
     out.eye = new THREE.Vector3(0, FLOOR + 1.4, ZB - 0.95);     // at the front, in the middle: the whole windscreen
+    // the race TV hanging from the ceiling at the front, tipped down to the front seats (over the windscreen's top)
+    out.tv = [raceScreen(group, 0, FLOOR + 1.92, ZB - 0.25, Math.PI, 0.25, 0.75)];
+    group.add(new THREE.Mesh(mergeParts([{ geo: B(0.06, 0.3, 0.06), color: 0x2a2d31, y: TOP - 0.25, z: ZB - 0.25 }]), INTERIOR_MAT));
     out.nose = { z: ZB + MONO.NOSE };
   } else {
     // the display case in the middle of the car: a LEGO F1 car on a turntable plinth under glass
@@ -377,6 +400,8 @@ export function buildMonorailCar(opts = {}) {
     const cg = new THREE.Mesh(B(0.7, 0.5, 1.42), CASE_GLASS); cg.position.y = FLOOR + 1.09; cg.renderOrder = 4; group.add(cg);
     const car = legoModel(o.lego, 0.018); car.position.set(0, FLOOR + 0.87, 0); group.add(car);
     out.display = car;
+    // a race TV hanging from the ceiling near each end, facing the middle of the car
+    out.tv = [-1, 1].map((e) => raceScreen(group, 0, EAVE - 0.1, e * (ZB - 1.1), e > 0 ? Math.PI : 0, 0.12));
     sign(group, `${o.team.toUpperCase()} ${o.model} · LEGO`, '#17181b', '#ffd500', 0.66, 0.11, 0.37, FLOOR + 0.6, 0, Math.PI / 2, { lit: true });
   }
   group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });

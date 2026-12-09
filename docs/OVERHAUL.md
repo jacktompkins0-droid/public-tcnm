@@ -3917,3 +3917,24 @@ hears "box box" on the radio and change the tyres; more strategy, such as some t
   winner usually a top-3 car (7/8). test-cotarace, test-cotaweekend (Leclerc top ten 30/40), test-cotasupport pass.
   Overlap check: only the known cota-sponsor-zones pair. Pit crew pictured headless (chairs, run, work, back).
 - **Not done / known**: not played by hand; Race TV cuts rather than flies when the fight jumps far away.
+
+### Live race TV on the COTA Express monorail (9 Dec 2026)
+
+Asked 9 Dec (Michael): "please make there be a live race vid while riding" (the monorail).
+
+- **Shared live race picture** (`src/racefeed.js`, `TCNM.raceFeed`, made once in main.js): its own Race TV (cotatv.js, the
+  grandstand TV's cameras) on its own camera, stepping BATTLE CAM → ONBOARD → TRACKSIDE every 12 s, drawn at 12 fps into a
+  512x288 render target only while a screen calls `want()` (stops 0.5 s after the last call). It follows the F1 race, or
+  the support race (F2, F3, GT3, Le Mans) when that is the one on track (`cotaFx.live()`). `before/after` hooks show the
+  support cars as seen from the feed camera. Off air it shows a COTA Race TV card with the race times. Agreed with the
+  "more overtakes" thread, which will use it for the phone, aeroplane seat screens and hotel/restaurant TVs.
+- **Monorail screens** (`gfx/monorail.js` `MONO_TV`, shared picture + caption materials): one hanging over the front
+  window of each cab (above the windscreen, tipped to the front seats), one near each end of every middle car, each with a
+  caption strip (red ● LIVE tag and what is on). `cotaFx.monorail.tv(texture, caption, dt)` sets them; main.js wants the
+  feed while you ride.
+- **Tested**: headless (peek.mjs), Sunday morning with the Le Mans race finishing: boarded at the fan zone, the feed went
+  live (BATTLE CAM, then ONBOARD, then a new fight), screens showed it in the cab and middle cars. No page errors.
+  Pictures `docs/img/cota-monorail/tv_*`.
+- **Not done / known**: not played by hand; the frame-rate cost of the second picture was not measured on a real machine
+  (it draws the scene again at 512x288, 12 times a second, only while riding during a race). From far away the feed camera
+  sees only what is loaded near COTA.
