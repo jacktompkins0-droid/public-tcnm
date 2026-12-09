@@ -198,8 +198,21 @@ export function createRace(track, opts = {}) {
   const R = { cars, corners, laps: LAPS, L, events: [], state: 'grid', timer: 0, lights: 0, flag: 'green', vsc: 0, clock: 0, lap: 0, podium: null, raceNo: 0, profile: V, curvature: K };
   const say = (text, kind = 'info') => { R.events.push({ t: R.clock, text, kind }); if (R.events.length > 40) R.events.shift(); if (opts.onEvent) opts.onEvent(text, kind); };
   const turnName = (c) => (c ? 'Turn ' + c.n : 'the straight');
+  const atTurn = (c) => (c ? 'at Turn ' + c.n : 'on the straight');
   const fmt = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}`;
-  const leaderTimes = new Map();                                     // the leader's clock at every 100 m of the race
+  const leaderTimes = new Map();
+  // ---- the Safety Car, the marshals and the red flag (the owner's ask, 9 Dec 2026) ----
+  // A crash the marshals can push away: the virtual safety car. A car that needs the crane, or two cars: the Safety Car
+  // comes out of its bay at the end of the pit lane and leads the field for 2 to 4 laps. Three cars or more, or a car
+  // upside down: the red flag. Everyone drives slowly to the grid and stops; once the crane has cleared the track the race
+  // is restarted from the grid on the same lap (a standing start, the lights). F1 only: the support races keep the VSC.
+  const SC_ON = !!pit && !opts.entry;
+  const SC_BAY = pit ? (pit.scBay ?? ((pit.out0 - 110 + L) % L)) : 0, SC_OFF = pit ? pit.boxSide * 1.25 : 0;
+  const scCar = SC_ON ? { sc: true, code: 'SC', name: 'Safety Car', team: 'FIA', dist: SC_BAY, dist0: SC_BAY, v: 0, tgt: 0, lane: 0, wantLane: 0, inPit: true, boxOff: SC_OFF, boxT: 0, gar: null,
+    out: false, gone: false, finished: false, passing: null, defBy: null, st: STYLE0, pace: 1, kNow: 0.6, x: 0, y: 0, z: 0, yaw: 0, state: 'bay', laps: 0, lapsLeft: 0, lapN: 0, lights: false, green: false } : null;
+  R.sc = scCar; R.wrecks = []; R.debris = []; R.red = null; R.scBay = SC_BAY;
+  let wreckNo = 0;
+  const neutral = () => R.vsc > 0 || R.flag === 'sc' || !!R.red;     // no racing: no passes, no new incidents                                     // the leader's clock at every 100 m of the race
 
   // the path from the pit lane into a garage bay: from 14 m before the box, on the box line, a smooth quarter turn
   // and straight in, nose first, to the middle of the bay. (u: metres along the straight from the box, l: metres
@@ -273,7 +286,7 @@ export function createRace(track, opts = {}) {
     startQuali();
   }
   // every car in its garage again, standing still (a session that is over, or a weekend begun part-way through)
-  function parkAll() { for (const c of cars) { if (!(c.gar && c.gar.mode === 'parked')) park(c); c.gone = false; c.out = false; c.finished = false; c.spin = 0; c.spinYaw = 0; c.crashYaw = 0; c.lock = null; c.smoke = 0; c.q = null; c.state = 'garage'; c.onGrid = false; } }
+  function parkAll() { for (const c of cars) { if (!(c.gar && c.gar.mode === 'parked')) park(c); c.gone = false; c.out = false; c.finished = false; c.spin = 0; c.spinYaw = 0; c.crashYaw = 0; c.lock = null; c.smoke = 0; c.q = null; c.state = 'garage'; c.onGrid = false; c.flip = false; c.lost = null; c.wreck = null; c.redStop = false; } }
   // the order the cars leave their garages in: shuffled, `spread` seconds apart (and a little more or less)
   function stagger(first, spread) {
     const order = cars.map((c, i) => i);
@@ -311,7 +324,10 @@ export function createRace(track, opts = {}) {
     } else if (cars.some((c) => c.stopAt == null)) gridFrom(R.qorder.map((c) => cars.indexOf(c)));   // (a practice after qualifying put the cars away)
     for (const c of cars) Object.assign(c, { onGrid: false, q: null, boxCall: false, waitCrew: false, jack: 0, omLap: -1, batt: 1, ext: 0, extTried: false, move: null, passing: null, defBy: null, beatenBy: null, swGo: false, stuckOn: null, stuckT: 0, battleOn: null, battleT: 0, exitT: 0 });
     if (R.crews) for (const cr of R.crews) { cr.phase = 'seat'; cr.car = null; cr.next = null; cr.t = R.clock; }
-    R.battle = null; R.stats = { passes: 0, moves: {}, lead: 0, boxbox: 0, doubleStack: 0, undercut: 0, stayOut: 0 };
+    R.battle = null; R.stats = { passes: 0, moves: {}, lead: 0, boxbox: 0, doubleStack: 0, undercut: 0, stayOut: 0, sc: 0, red: 0 };
+    R.wrecks = []; R.debris = []; R.red = null; R.restart = false;
+    if (scCar) Object.assign(scCar, { state: 'bay', dist: SC_BAY, v: 0, inPit: true, boxOff: SC_OFF, lights: false, green: false, lapsLeft: 0 });
+    for (const c of cars) Object.assign(c, { flip: false, lost: null, wreck: null, redStop: false, restartAt: null });
     R.flag = 'green'; R.vsc = 0; R.lap = 0; R.podium = null; R.winner = null; R.lights = 0; leaderTimes.clear();
     R.state = 'togrid'; R.timer = 0; R.session = 'race'; R.sessionClock0 = R.clock;
     for (const c of cars) c.runAt = R.clock + 4 + (c.grid - 1) * (opts.gridGap ?? 6);
@@ -356,9 +372,23 @@ export function createRace(track, opts = {}) {
       if (c.jack) c.y += 0.07;                                     // up on the jacks for the tyre change
       c.yaw = Math.atan2(tx, tz) + c.steer * 0.5 + c.spinYaw + c.crashYaw;
     }
+    if (scCar) { const p = R.at(scCar.dist, lateralFor(scCar)); scCar.x = p.x; scCar.y = p.y; scCar.z = p.z; scCar.yaw = p.yaw; }
   }
+  // a point on (or beside) the track: s along the lap, lat to the side (as the cars use it)
+  R.at = (s0, lat = 0) => {
+    const s = ((s0 % L) + L) % L, f = s / ds, i = Math.floor(f) % N, j = (i + 1) % N, t = f - Math.floor(f);
+    const x = X[i] + (X[j] - X[i]) * t, z = Z[i] + (Z[j] - Z[i]) * t, tx = TX[i] + (TX[j] - TX[i]) * t, tz = TZ[i] + (TZ[j] - TZ[i]) * t;
+    return { x: x + tz * lat, y: Y[i] + (Y[j] - Y[i]) * t, z: z - tx * lat, yaw: Math.atan2(tx, tz), tx, tz };
+  };
 
-  function startRace() { R.state = 'race'; R.clock0 = R.clock; for (const c of cars) { c.state = 'run'; c.wantLane = c.gridLane ?? 0; c.lapsDone = 0; c.gap = 0; } say("It's lights out and away we go!", 'start');
+  function startRace() {
+    if (R.restart) {                                               // after a red flag: a standing restart on the same lap
+      R.restart = false; R.state = 'race'; R.red = null; R.flag = 'green';
+      for (const c of cars) { c.redStop = false; if (!c.out && !c.gone && !c.gar) { c.state = 'run'; c.wantLane = c.gridLane ?? 0; c.stopAt = null; c.restartAt = c.dist; } }
+      say(`Lights out! The race is back on: lap ${R.lap} of ${LAPS}.`, 'start');
+      return;
+    }
+    R.state = 'race'; R.clock0 = R.clock; for (const c of cars) { c.state = 'run'; c.wantLane = c.gridLane ?? 0; c.lapsDone = 0; c.gap = 0; } say("It's lights out and away we go!", 'start');
     if (!opts.entry && R.hot != null) say(`Track temperature ${R.trackC}°C${R.hot > 1.12 ? ': hot! The soft tyres will not last long today.' : R.hot < 0.88 ? ': cool. The soft tyres should last.' : '.'}`, 'info'); }
   // a car leaving its garage: pushed out backwards onto the box line, then off down the pit lane
   // (only when nothing is coming down the box line behind, and no car next door is moving in or out)
@@ -399,6 +429,7 @@ export function createRace(track, opts = {}) {
   function stepCar(c, dt, ahead) {
     if (c.gar) { stepGarage(c, dt); return; }
     const s = ((c.dist % L) + L) % L, i = idx(s);
+    if (c.redStop) { c.v = 0; return; }                            // stopped on the grid under the red flag
     if (c.out) { c.v = Math.max(0, c.v - 25 * dt); c.dist += c.v * dt; c.lane += (c.wantLane - c.lane) * Math.min(1, dt * 1.6); c.crashYaw += c.v * dt * 0.02 * c.wideDir; return; }
     // tyres: worse as they wear, much worse past 70 %
     const T = TYRES[c.tyre], gripLoss = c.wear * 0.05 + Math.max(0, c.wear - 0.7) * 0.45;
@@ -406,12 +437,14 @@ export function createRace(track, opts = {}) {
     c.kNow = k;
     const ck = c.k ?? 1;
     if (R.vsc > 0) k = Math.min(k, 0.6 * ck);
+    if (R.flag === 'sc') k = Math.min(k, (scCar && scCar.state === 'out' ? 0.8 : 0.62) * ck);    // behind the Safety Car (catching it up first)
+    if (R.red) k = Math.min(k, 0.5 * ck);                                                        // red flag: slowly round to the grid
     if (c.q === 'out' || c.q === 'in' || R.state === 'togrid') k = Math.min(k, 0.86 * ck);  // out-laps, in-laps and the lap to the grid are not flat out
     if (c.q === 'fly') k *= 1.006;                                                       // new soft tyres, low fuel
     let target = V[i] * k;
     // ---- wheel to wheel (a race only): Overtake Mode, the tow, Boost, a switchback's run, dirty air, a late dive ----
     let diving = false, accK = 1;
-    if (R.state === 'race' && !c.inPit && R.vsc <= 0 && !c.finished) {
+    if (R.state === 'race' && !c.inPit && !neutral() && !c.finished) {
       const onStraight = isStraight(i);
       c.om = c.omLap === c.lapsDone; c.boost = false;
       let bonus = 0;
@@ -434,7 +467,7 @@ export function createRace(track, opts = {}) {
       const to = c.stopAt - c.dist;
       if (to < 250) c.wantLane = c.gridLane ?? 0;
       target = Math.min(target, Math.sqrt(2 * 6 * Math.max(0, to - 0.2)));
-      if (to < 0.25) { c.dist = c.stopAt; c.v = 0; c.stopAt = null; c.onGrid = true; c.state = 'grid'; c.lane = c.wantLane; return; }
+      if (to < 0.25) { c.dist = c.stopAt; c.v = 0; c.stopAt = null; c.onGrid = true; c.state = 'grid'; c.lane = c.wantLane; if (R.red) c.redStop = true; return; }
     }
     // the pit lane: slow to the limit, stop at the team's box
     if (c.inPit && pit) {
@@ -464,7 +497,7 @@ export function createRace(track, opts = {}) {
           c.jack = 0; c.ext = 0; c.extTried = false; c.stuckT = 0; c.relT = 0.7; c.relS = c.dist;   // (down off the jacks; the crew step clear, then the green light)
           c.boxT = -1; c.stint++; c.stops++; c.tyre = c.plan.tyres[Math.min(c.stint, c.plan.tyres.length - 1)] || 'H';
           if (c.stint >= c.plan.tyres.length) c.tyre = c.wear > 0 ? 'H' : c.tyre;
-          c.wear = 0; c.damage = 0;
+          c.wear = 0; c.damage = 0; c.lost = null;
           say(opts.stintLaps ? `${c.code} is out again: fuel, new tyres and a fresh driver.` : `${c.code} is out of the pits on ${TYRES[c.tyre].name} tyres.`);
         } else return;
       }
@@ -480,7 +513,7 @@ export function createRace(track, opts = {}) {
     if (cn && c.lastCorner !== cn) {
       c.lastCorner = cn;
       const battle = (ahead && ahead.gapM < 12 ? 1.8 : 1) * (c.move === 'dive' && c.passing ? 1.6 + (1 - c.st.calm) * 2 : 1);
-      const p = 0.0045 * Math.min(1, 5 / LAPS) * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (R.vsc > 0 ? 0 : 1);   // (the same few incidents in a long race as in a short one)
+      const p = 0.0045 * Math.min(1, 5 / LAPS) * c.aggr * battle * (1 + 5 * c.wear * c.wear) * (neutral() ? 0 : 1);   // (the same few incidents in a long race as in a short one)
       if (R.state === 'race' && !c.inPit && !c.finished && rng() < p) {
         const r = rng() * (1 + c.wear * 0.25);                   // (worn tyres make it worse, but a crash stays the rare end)
         c.lock = { cn, what: c.move === 'dive' && c.passing ? (r < 0.55 ? 'save' : 'wide') : r < 0.5 ? 'save' : r < 0.78 ? 'wide' : r < 0.95 ? 'spin' : 'crash' };
@@ -496,14 +529,15 @@ export function createRace(track, opts = {}) {
         const what = c.lock.what;
         c.lock = null; c.wideDir = -cn2.dir || 1;
         if (what === 'save') say(`${c.code} gets it stopped. Just.`);
-        else if (what === 'wide') { c.wide = 3.5; c.v *= 0.78; say(`${c.code} runs wide at ${turnName(cn2)} and loses time.`, 'wide'); }
-        else if (what === 'spin') { c.spin = 2.6; c.wantLane = c.wideDir * 14; c.wear = Math.min(1, c.wear + 0.08); say(`${c.code} spins at ${turnName(cn2)}!`, 'spin'); }
-        else { crash(c, cn2); return; }
+        else if (what === 'wide') { c.wide = 3.5; c.v *= 0.78; say(`${c.code} runs wide ${atTurn(cn2)} and loses time.`, 'wide'); }
+        else if (what === 'spin') { c.spin = 2.6; c.wantLane = c.wideDir * 14; c.wear = Math.min(1, c.wear + 0.08); say(`${c.code} spins ${atTurn(cn2)}!`, 'spin'); }
+        else { crash(c, cn2, { flip: rng() < 0.07 }); return; }
       }
     }
     if (c.wide > 0) { c.wide -= dt; c.wantLane = c.wideDir * (c.wide > 1.5 ? 21 : 0); target = Math.min(target, c.v); }
     // off the grid: keep to your side of the track for the first 200 m, then everyone finds the racing line
     if (R.state === 'race' && c.lapsDone === 0 && !c.passing && !c.defBy && c.dist > 200 && c.dist < 260 && c.wantLane === c.gridLane) c.wantLane = 0;
+    if (c.restartAt != null && c.dist - c.restartAt > 220) { c.restartAt = null; if (!c.passing && !c.defBy && c.wantLane === c.gridLane) c.wantLane = 0; }
     if (c.defBy && R.clock - c.defT > 7) { c.defBy = null; if (!c.passing) c.wantLane = 0; }
     // a pass under way: done once clear ahead, given up if it goes nowhere.
     // the same pair does not immediately swap back (passCd): a real move, not a ping-pong
@@ -543,7 +577,7 @@ export function createRace(track, opts = {}) {
       // a late-braker has a go into a tight bend even without much more speed (the Verstappen lunge)
       const cnT = racing && ahead.gapM < 28 ? nextCorner(s, 160) : null, lunge = cnT && squeeze(sOf(cnT.apex)) < 0.45 && rng() < c.st.late * c.st.att * 0.9 * dt * 4;
       const canGo = racing ? (wide && (quicker || lunge || (c.st.att > 0.85 && ahead.gapM < 25 && target > ahead.v - 0.6)) && rivalOk && ahead.gapM < 75) : (straight && ahead.gapM < 45 && target > ahead.v + 1.5);
-      if ((racing || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && canGo && R.vsc <= 0 && !ahead.out) {
+      if ((racing || R.state === 'quali' || R.state === 'practice') && !c.inPit && !ahead.gar && c.passing !== ahead && canGo && !neutral() && !ahead.out) {
         c.passing = ahead; c.wantLane = ahead.lane > 0 ? -6.4 : 6.4; c.cut = false; c.moveAt = null;
         c.move = racing ? (straight ? (c.om ? 'om' : 'tow') : 'side') : null;
       }
@@ -569,7 +603,7 @@ export function createRace(track, opts = {}) {
       // (it brakes for the speed the car ahead is slowing to, not the speed it is doing now: no pile-ups into Turn 1)
       if (side && ahead.gapM > 0) { const va = Math.min(ahead.v, ahead.tgt || ahead.v), roomG = ahead.gapM - 8 - c.v * (dt + 0.06); target = Math.min(target, roomG > 0 ? Math.sqrt(va * va + 2 * BRAKE * 0.85 * roomG) : va * Math.max(0.55, 1 + roomG / 8)); }   // (too close: drop back, never stop dead behind a moving car)
       // (a touch only when the cars really overlap: an F1 car is 2 m wide)
-      if (Math.abs(lateralFor(c) - lateralFor(ahead)) < 2.1 && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4 && c.passing !== ahead && !c.inPit && !ahead.inPit) contact(c, ahead);
+      if (Math.abs(lateralFor(c) - lateralFor(ahead)) < 2.1 && ahead.gapM > 0 && ahead.gapM < 4.2 && R.state === 'race' && c.v - ahead.v > 4 && c.passing !== ahead && !c.inPit && !ahead.inPit && !ahead.sc) contact(c, ahead);
     }
     // side by side into a tight bend: the one a little behind gives way. Open and medium corners stay side by side in a race.
     if (R.state === 'race' || R.state === 'finish') {
@@ -665,15 +699,136 @@ export function createRace(track, opts = {}) {
     c.contactT = a.contactT = R.clock + 4;
     c.damage = 1; c.v = Math.min(c.v, a.v * 0.9);
     say(`Contact! ${c.code} taps the back of ${a.code} and breaks the front wing.`, 'contact');
+    breakCar(c, 'contact');
     if (rng() < 0.3) { a.spin = 2.4; a.wideDir = rng() < 0.5 ? 1 : -1; a.wantLane = a.wideDir * 12; say(`${a.code} is spun round.`, 'spin'); }
-    if (rng() < 0.07) crash(c, cornerAt(((c.dist % L) + L) % L));
+    if (rng() < 0.07) crash(c, cornerAt(((c.dist % L) + L) % L), { flip: rng() < 0.05 });
   }
-  function crash(c, cn) {
+  function crash(c, cn, o = {}) {
     c.out = true; c.outT = R.clock; c.lock = null; c.spin = 0; c.wantLane = c.wideDir * (26 + rng() * 5); c.crashYaw = (rng() - 0.5) * 1.6; c.smoke = 3;
-    say(`${c.code} crashes at ${turnName(cn)}! Out of the race, but the driver is fine and waves to the crowd.`, 'crash');
-    if (R.state === 'race') { R.vsc = 45; R.flag = 'vsc'; say('Virtual safety car: everyone slow down.', 'vsc'); }
+    if (!SC_ON || R.state !== 'race') {                            // (the support races: the virtual safety car, as before)
+      say(`${c.code} crashes ${atTurn(cn)}! Out of the race, but the driver is fine and waves to the crowd.`, 'crash');
+      breakCar(c, 'crash');
+      if (R.state === 'race') { R.vsc = 45; R.flag = 'vsc'; say('Virtual safety car: everyone slow down.', 'vsc'); }
+      return;
+    }
+    c.flip = !!o.flip; if (c.flip) c.wantLane = c.wideDir * (14 + rng() * 6);   // (upside down, it slides to a stop nearer the track)
+    say(c.flip ? `${c.code} crashes ${atTurn(cn)} and the car flips upside down! The halo did its job: the driver climbs out and waves to the crowd. 👋`
+      : `${c.code} crashes ${atTurn(cn)}! Out of the race, but the driver is fine and waves to the crowd.`, 'crash');
+    if (o.chain) { breakCar(c, 'crash'); return; }
+    // a pile-up: the cars right behind may be caught up in it (more often in the lap-one pack)
+    const caught = [c], sc0 = c.dist, lc = lateralFor(c);
+    const behind = cars.filter((a) => a !== c && !a.out && !a.gone && !a.gar && !a.inPit && !a.finished && sc0 - a.dist > 0 && sc0 - a.dist < 45 && Math.abs(lateralFor(a) - lc) < 5).sort((a, b) => b.dist - a.dist);
+    for (const a of behind) {
+      if (caught.length >= 4 || neutral()) break;
+      if (rng() < (R.lap <= 1 ? 0.32 : 0.2) * (1 - (sc0 - a.dist) / 60)) { a.wideDir = rng() < 0.5 ? 1 : -1; crash(a, cn, { chain: true, flip: rng() < 0.06 }); caught.push(a); }
+    }
+    for (const a of o.with || []) if (!a.out && caught.length < 6) { a.wideDir = rng() < 0.5 ? 1 : -1; crash(a, cn, { chain: true }); caught.push(a); }   // (tests: a pile-up on demand)
+    if (caught.length > 1) say(`${caught.slice(1).map((a) => a.code).join(' and ')} ${caught.length > 2 ? 'are' : 'is'} caught up in it! Everyone is OK.`, 'crash');
+    const flip = caught.some((a) => a.flip), n = caught.length;
+    const crane = o.crane ?? (flip || n >= 2 || rng() < 0.45);
+    const w = { id: ++wreckNo, cars: caught, s: ((sc0 % L) + L) % L, t0: R.clock, need: crane ? 140 + rng() * 70 + n * 20 : 40 + rng() * 20, crane, flip, cleared: false, hold: false, turn: cn ? cn.n : 0 };
+    R.wrecks.push(w);
+    for (const a of caught) { a.wreck = w; breakCar(a, 'crash'); }
+    if (flip || n >= 3) redFlag(n >= 3 ? `${n} cars are involved ${atTurn(cn)}.` : `A car is upside down ${atTurn(cn)}.`);
+    else if (crane) deploySC(2 + Math.floor(rng() * 3));
+    else if (!neutral()) { R.vsc = 45; R.flag = 'vsc'; say('Virtual safety car: everyone slow down while the marshals push the car away.', 'vsc'); }
+    if (crane) say('🏗 The crane truck is on its way to lift the car away.', 'crane');
+  }
+  // bits that come off: a broken front wing in a tap, wings, a wheel and carbon bits in a crash (left on the track for the marshals)
+  function breakCar(c, how) {
+    const lost = c.lost || (c.lost = { fw: false, rw: false, wheel: -1 });
+    const s = ((c.dist % L) + L) % L, lat = lateralFor(c);
+    if (how === 'contact') { lost.fw = true; debris(c, s - 2, lat, 'fw'); debris(c, s, lat, 'bits', 6); return; }
+    if (!lost.fw && rng() < 0.7) { lost.fw = true; debris(c, s - 4, lat, 'fw'); }
+    if (rng() < 0.5) { lost.rw = true; debris(c, s + 6, lat * 0.6, 'rw'); }
+    if (rng() < 0.45) { lost.wheel = Math.floor(rng() * 4); debris(c, s + 18 + rng() * 15, lat + (rng() - 0.5) * 12, 'wheel'); }
+    debris(c, s, lat, 'bits', 14);
+  }
+  function debris(c, s, lat, kind, n = 1) {
+    R.debris.push({ s: ((s % L) + L) % L, lat: lat + (rng() - 0.5) * 4, kind, n, col: c.colors ? c.colors[0] : 0x222222, acc: c.colors ? c.colors[1] : 0x888888, seed: Math.floor(rng() * 1e6), t: R.clock, w: c.wreck || null, car: c, yaw: rng() * Math.PI * 2 });
+    if (R.debris.length > 60) R.debris.shift();
+  }
+  // ---- the Safety Car ----
+  function deploySC(laps) {
+    if (!scCar || R.red) return;
+    R.stats.sc = (R.stats.sc || 0) + 1; R.vsc = 0;
+    if (scCar.state === 'out' || scCar.state === 'wait') { scCar.lapsLeft = Math.max(scCar.lapsLeft, 2); scCar.lights = true; scCar.green = false; R.flag = 'sc'; say('The Safety Car stays out: another incident.', 'sc'); return; }
+    scCar.laps = scCar.lapsLeft = laps; scCar.lights = true; scCar.green = false; R.flag = 'sc';
+    if (scCar.state === 'in') { scCar.state = 'out'; scCar.dist0 = scCar.dist - 40; scCar.lapN = Math.floor(scCar.dist / L) + (((scCar.dist % L) + L) % L > SC_BAY ? 0 : -1); }
+    else scCar.state = 'wait';
+    say(`🚨 SAFETY CAR! It leads the field for ${laps} laps while the marshals clear the track. No overtaking!`, 'sc');
+  }
+  function stepSC(dt, lead) {
+    const c = scCar; if (!c) return;
+    const s = ((c.dist % L) + L) % L, i = idx(s);
+    if (c.state === 'bay') { c.v = 0; c.lights = false; c.inPit = true; c.boxOff = SC_OFF; c.dist = SC_BAY; return; }
+    if (c.state === 'wait') {                                      // lights on in the bay, waiting for the leader to come by
+      c.v = 0;
+      if (!lead || R.red) { if (R.red) c.state = 'bay'; return; }
+      const short = ((SC_BAY - (((lead.dist % L) + L) % L)) + L) % L;   // how far the leader is short of the bay
+      if (lead.inPit || short > 750 || short < 260) return;
+      c.state = 'out'; c.dist = lead.dist + short; c.dist0 = c.dist; c.lapN = Math.floor(c.dist / L);
+      say('The Safety Car pulls out of its bay at the end of the pit lane.', 'sc');
+      return;
+    }
+    let target, brake = 12;
+    if (c.state === 'out') {
+      c.boxOff = Math.max(0, SC_OFF * (1 - (c.dist - c.dist0) / 30));
+      if (c.inPit && ((s - pit.out1 + L) % L) < 60 && ((s - pit.out1 + L) % L) >= 0 && c.dist - c.dist0 > 50) c.inPit = false;
+      target = c.inPit ? 46 : V[i] * 0.62;
+      const lap = Math.floor(c.dist / L);
+      if (!c.inPit && lap > c.lapN) {                              // over the line
+        c.lapN = lap; c.lapsLeft--;
+        if (c.lapsLeft <= 1) {
+          if (R.wrecks.some((w) => !w.cleared) && !R.red) { c.lapsLeft = 2; say('The Safety Car stays out another lap while the marshals finish.', 'sc'); }
+          else if (c.lights) { c.lights = false; say('Safety Car in this lap! Get ready for the restart.', 'sc'); }
+        }
+      }
+      const toIn = (pit.in0 - s + L) % L;
+      if (c.lapsLeft <= 1 && !c.lights && !c.inPit && toIn < c.v * 0.12 + 1) { c.state = 'in'; c.inPit = true; c.boxOff = 0; if (!R.red) c.green = true; }
+    }
+    if (c.state === 'in') {                                        // down the pit lane and back into the bay
+      const toBay = (SC_BAY - s + L) % L;
+      target = Math.min(PIT_V * 1.3, Math.sqrt(2 * 6 * Math.max(0, toBay - 0.3)));
+      if (toBay < 45) c.boxOff = Math.min(SC_OFF, c.boxOff + dt * 3);
+      if (toBay < 0.6 || toBay > L - 5) { c.state = 'bay'; c.v = 0; c.dist = SC_BAY; c.lights = false; return; }
+    }
+    c.tgt = target;
+    if (c.v < target) c.v = Math.min(target, c.v + 7 * dt); else c.v = Math.max(target, c.v - brake * dt);
+    c.dist += c.v * dt;
+  }
+  // ---- the red flag: everyone slowly round to the grid, stop, clear the track, a standing restart on the same lap ----
+  function redFlag(why) {
+    if (R.red || R.state !== 'race') return;
+    R.red = { phase: 'in', t0: R.clock, B: null, next: 0, stopT: null }; R.flag = 'red'; R.vsc = 0; R.stats.red = (R.stats.red || 0) + 1;
+    if (scCar) { if (scCar.state === 'wait') scCar.state = 'bay'; else if (scCar.state === 'out') { scCar.lapsLeft = 1; scCar.lights = false; } scCar.green = false; }
+    say(`🔴 RED FLAG! ${why} The race is stopped: every car drives slowly back to the grid.`, 'red');
+  }
+  function stepRed(dt, ord) {
+    const r = R.red; if (!r || R.state !== 'race') return;
+    const run = ord.filter((c) => !c.out && !c.finished && !c.gone);
+    if (r.phase === 'in') {
+      if (r.B == null && run[0]) r.B = Math.ceil((run[0].dist + 80) / L) * L;
+      for (const c of run) {
+        if (c.redStop || c.inPit || c.stopAt != null || c.gar) continue;
+        const k = r.next++, off = 14 + k * 8.5;
+        c.stopAt = r.B - off - L * Math.floor((r.B - off - c.dist - 10) / L); c.gridLane = k % 2 ? 3 : -3; c.passing = null; c.move = null; c.boxCall = false;
+      }
+      if (run.every((c) => c.redStop) || R.clock - r.t0 > 900) {
+        for (const c of run) if (!c.redStop) { c.redStop = true; c.v = 0; }   // (a straggler: parked where it is)
+        r.phase = 'wait'; r.stopT = R.clock; say('All the cars are stopped on the grid. The teams fit fresh tyres and fix the damage while the crane clears the track.', 'red');
+        for (const c of run) { c.wear = 0; c.damage = 0; c.lost = null; }
+      }
+    } else if (r.phase === 'wait') {
+      if (R.wrecks.every((w) => w.cleared) && R.clock - r.stopT > 45) {
+        r.phase = 'grid'; R.restart = true; R.state = 'grid'; R.timer = 20; R.lights = 0;
+        say('The track is clear! The restart is in a moment: a standing start from the grid.', 'red');
+      }
+    }
   }
 
+  // (tests and the bug bot: a crash now, as the race would make it; o = { flip, with: [other cars caught up in it] })
+  R.crashNow = (c, o = {}) => { if (R.state === 'race' && !c.out) crash(c, cornerAt(((c.dist % L) + L) % L), o); };
   R.step = function (dt) {
     dt = Math.min(dt, 0.1);
     R.clock += dt;
@@ -728,12 +883,20 @@ export function createRace(track, opts = {}) {
       }
     }
     stepCrews();
-    if (R.vsc > 0) { R.vsc -= dt; if (R.vsc <= 0) { R.flag = 'green'; say('Green flag: racing again.', 'green'); for (const c of cars) if (c.out) c.gone = true; } }
+    if (R.vsc > 0) { R.vsc -= dt; if (R.vsc <= 0) { if (R.flag === 'vsc') { R.flag = 'green'; say('Green flag: racing again.', 'green'); } if (!SC_ON) for (const c of cars) if (c.out) c.gone = true; } }
+    // the marshals and the crane: a wreck is gone once its time is up (and the crane, if one is drawn, has finished)
+    for (const w of R.wrecks) if (!w.cleared && R.clock - w.t0 >= w.need && !w.hold) {
+      w.cleared = true; for (const a of w.cars) a.gone = true;
+      if (R.state === 'race' || R.state === 'finish') say(w.crane ? '🏗 The crane has lifted the car away. The track is clear.' : 'The marshals have pushed the car away. The track is clear.', 'clear');
+    }
+    if (R.debris.length) R.debris = R.debris.filter((d) => (d.w ? !d.w.cleared : R.clock - d.t < 50));   // (the marshals sweep up small bits)
+    stepSC(dt, cars.filter((c) => !c.out && !c.gone && !c.gar && !c.finished).sort((a, b) => b.dist - a.dist)[0] || null);
     // who is ahead of whom (by distance round), for traffic
     // (by place on the track, not by distance raced, so a car a lap down is in the way too)
     const live = cars.filter((c) => !c.gone && !c.gar).sort((a, b) => b.dist - a.dist);
     for (const c of cars) if (c.gar && !c.gone) stepGarage(c, dt);
     const moving = cars.filter((c) => !c.gone && !(c.gar && c.gar.mode === 'parked'));   // what is in the way (a car turning in or out of a garage is too)
+    if (scCar && (scCar.state === 'out' || scCar.state === 'in')) moving.push(scCar);   // (the Safety Car: nobody passes it)
     for (const c of live) {
       let ahead = null, best = 70;
       const sc = ((c.dist % L) + L) % L, lc = lateralFor(c);
@@ -786,14 +949,16 @@ export function createRace(track, opts = {}) {
     if (R.state === 'race' || R.state === 'finish') {
       const ord = cars.filter((c) => !c.out).sort((a, b) => (a.finished && b.finished ? a.finishT - b.finishT : a.finished ? -1 : b.finished ? 1 : b.dist - a.dist));
       const lead = ord[0];
+      stepRed(dt, ord);
       if (lead) { const cp = Math.floor(lead.dist / 100); if (!leaderTimes.has(cp)) leaderTimes.set(cp, R.clock); }
       for (const c of cars) {
         const lapsDone = Math.max(0, Math.floor(c.dist / L));
         if (lapsDone > c.lapsDone) {
           c.lapsDone = lapsDone;
           if (c === lead) R.lap = R.until != null ? lapsDone + 1 : Math.min(LAPS, lapsDone + 1);
+          if (c === lead && R.flag === 'sc' && scCar && scCar.green) { scCar.green = false; R.flag = 'green'; say('Green flag! The Safety Car is in and the race is back on!', 'green'); }
           // Overtake Mode: within a second of the car ahead at the line (from lap 3, not under the safety car) -> extra power all lap
-          if (R.state === 'race' && lapsDone >= 2 && R.vsc <= 0 && !c.inPit && c.gapAhead != null && c.gapAhead < 1.0 && !opts.entry) {
+          if (R.state === 'race' && lapsDone >= 2 && !neutral() && !c.inPit && c.gapAhead != null && c.gapAhead < 1.0 && !opts.entry) {
             c.omLap = lapsDone;
             if (c.pos <= 8 && rng() < 0.35) say(`${c.code} is within a second of ${c.aheadCar ? c.aheadCar.code : 'the car ahead'}: Overtake Mode is on!`, 'om');
           }
@@ -806,11 +971,11 @@ export function createRace(track, opts = {}) {
           }
         }
         // the pit plan: come in at the end of the planned lap (or sooner: worn out, damaged, or a cheap stop under the safety car)
-        if (pit && !c.out && !c.finished && R.state === 'race' && !c.inPit) {
+        if (pit && !c.out && !c.finished && R.state === 'race' && !c.inPit && !R.red) {
           const s = ((c.dist % L) + L) % L, toIn = (pit.in0 - s + L) % L, nearIn = toIn < c.v * 0.12 + 1;
           const p0 = c.plan.stops[c.stint], planned = p0 != null ? p0 + c.ext : null, dueLap = planned != null && c.lapsDone + 1 >= planned;
           const lastLap = R.until != null ? R.clock - R.clock0 > R.until - 200 : c.lapsDone >= LAPS - 1;   // (no stop on the last lap)
-          const vscStop = R.vsc > 0 && planned != null && c.lapsDone + 3 >= planned;
+          const vscStop = (R.vsc > 0 || R.flag === 'sc') && planned != null && c.lapsDone + 3 >= planned;
           // the radio call, about twenty seconds before the pit entry: the crew get up and get ready
           const key = Math.floor((c.dist + toIn) / L);
           if (!c.boxCall && toIn < CALL && c.callKey !== key && !lastLap) {
@@ -827,10 +992,10 @@ export function createRace(track, opts = {}) {
             }
           }
           // a late call: the wing broke or the safety car came out after the call (a quick "box now!")
-          if (!c.boxCall && nearIn && !lastLap && (c.damage > 0 || c.wear > 0.86 || vscStop)) callBox(c, R.vsc > 0 ? 'Box now, box now! Safety car!' : 'Box now, box now!');
+          if (!c.boxCall && nearIn && !lastLap && (c.damage > 0 || c.wear > 0.86 || vscStop)) callBox(c, R.vsc > 0 || R.flag === 'sc' ? 'Box now, box now! Safety car!' : 'Box now, box now!');
           if (nearIn && c.boxCall) {
             c.inPit = true; c.boxT = 0; c.lane = 0; c.wantLane = 0; c.passing = null; c.move = null; c.boxCall = false;
-            say(R.vsc > 0 ? `${c.code} dives into the pits under the safety car.` : `${c.code} comes into the pits.`, 'pit');
+            say(R.vsc > 0 || R.flag === 'sc' ? `${c.code} dives into the pits under the safety car.` : `${c.code} comes into the pits.`, 'pit');
           }
         }
       }
@@ -844,7 +1009,7 @@ export function createRace(track, opts = {}) {
           if (tg < 1.1) { if (b.stuckOn === a) b.stuckT += dt; else { b.stuckOn = a; b.stuckT = 0; } } else { b.stuckOn = null; b.stuckT = 0; }
           if (tg < 0.8) {
             if (b.battleOn === a) b.battleT += dt; else { b.battleOn = a; b.battleT = 0; }
-            if (b.battleT > 25 && R.clock - b.battleSaid > 150 && a.pos <= 12 && R.state === 'race' && R.clock - R.clock0 > 90 && R.clock - (R.battleSaid || -99) > 20) { R.battleSaid = R.clock; b.battleSaid = R.clock; say(a.pos === 1 ? `Battle for the lead! ${b.code} is right on the gearbox of ${a.code}.` : `Battle for P${a.pos}: ${b.code} is all over the back of ${a.code}!`, 'battle'); }
+            if (b.battleT > 25 && R.clock - b.battleSaid > 150 && a.pos <= 12 && R.state === 'race' && !neutral() && R.clock - R.clock0 > 90 && R.clock - (R.battleSaid || -99) > 20) { R.battleSaid = R.clock; b.battleSaid = R.clock; say(a.pos === 1 ? `Battle for the lead! ${b.code} is right on the gearbox of ${a.code}.` : `Battle for P${a.pos}: ${b.code} is all over the back of ${a.code}!`, 'battle'); }
             const score = a.pos - Math.min(4, b.battleT / 10) - (b.passing === a ? 3 : 0);
             if (!best || score < best.score) best = { a, b, pos: a.pos, gap: tg, score };
           } else { b.battleOn = null; b.battleT = 0; }

@@ -96,6 +96,10 @@ export function buildCircuitExtras(group, o) {
     return nearTrack(x, z, s, 120) < 19;                                // it would stand on (or right by) another part of the track
   };
   const fences = { runs: [], blockers: 0 };
+  // (for the marshals' walkway inside the fence, cotasafety.js: how far out the fence is at s, and whether it stands there)
+  fences.offAt = (side, s) => offsets[side > 0 ? 1 : 0][Math.floor(wrapS(s) / ds) % N];
+  fences.keptAt = (side, s) => !skipFence(side, Math.floor(wrapS(s) / ds) % N);
+  fences.ground = ground; fences.frame = frame; fences.nearTrack = nearTrack;
   {
     const tex = chainTex();
     const meshMat = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.02, depthWrite: false, side: THREE.DoubleSide, color: 0xd5d9de });

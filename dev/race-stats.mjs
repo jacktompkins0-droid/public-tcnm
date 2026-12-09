@@ -56,7 +56,7 @@ export function runRace(seed, laps = 15) {
   const byDriver = {};
   for (const e of passes) { const m = /^(\w+) /.exec(e.text); if (m) byDriver[m[1]] = (byDriver[m[1]] || 0) + 1; }
   const styles = race.stats ? { ...race.stats.moves } : {};
-  const strat = race.stats ? { swTry: race.stats.swTry || 0, boxbox: race.stats.boxbox, doubleStack: race.stats.doubleStack, undercut: race.stats.undercut, stayOut: race.stats.stayOut } : {};
+  const strat = race.stats ? { swTry: race.stats.swTry || 0, boxbox: race.stats.boxbox, doubleStack: race.stats.doubleStack, undercut: race.stats.undercut, stayOut: race.stats.stayOut, sc: race.stats.sc || 0, red: race.stats.red || 0 } : {};
   durs.sort((a, b) => a - b);
   return { seed, passDur: durs.length ? durs[durs.length >> 1] : 0, longPass: durs.filter((d) => d > 4).length, clean, lap1Contact, passes: passes.length, lapped: ev.filter((e) => e.kind === 'pass').length - passes.length, leadChanges,
     battleMin: battleT / 60, sideMin: sideT / 60, raceMin: raceT / 60, lock: count(/locks up/), contact: count(/./, 'contact'), spin: count(/./, 'spin'), crash: count(/./, 'crash'),
@@ -71,7 +71,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const s = runRace(seed0 + r * 17);
     rows.push(s);
     console.log(`seed ${s.seed}: clean passes ${s.clean}, median pass ${s.passDur.toFixed(1)} s, passes over 4 s ${s.longPass}, all passes ${s.passes} (+${s.lapped} lapping), lead changes ${s.leadChanges}, battles ${s.battleMin.toFixed(1)} car-min, side by side ${s.sideMin.toFixed(2)} car-min, locks ${s.lock}, contact ${s.contact} (${s.lap1Contact} on lap 1), spins ${s.spin}, crashes ${s.crash}, pole ${s.pole}, podium ${s.podium} (winner pace #${s.winnerPaceRank}), rho ${s.rho.toFixed(2)}, race ${s.raceMin.toFixed(1)} min${s.nan ? ' NaN ' + s.nan : ''}`);
-    if (process.env.V) for (const e of s.ev.filter((e) => /pass|battle|drs|dive|contact|crash|spin/.test(e.kind))) console.log(`   L${e.lap} ${e.text}`);
+    if (process.env.V) for (const e of s.ev.filter((e) => new RegExp(process.env.V === "1" ? "pass|battle|drs|dive|contact|crash|spin" : process.env.V).test(e.kind))) console.log(`   L${e.lap} ${e.text}`);
   }
   const avg = (f) => rows.reduce((m, r) => m + f(r), 0) / rows.length;
   console.log(`\nAVERAGE over ${N} races: clean passes ${avg((r) => r.clean).toFixed(1)}, median pass ${avg((r) => r.passDur).toFixed(1)} s, passes over 4 s ${avg((r) => r.longPass).toFixed(1)}, all passes ${avg((r) => r.passes).toFixed(1)}, lead changes ${avg((r) => r.leadChanges).toFixed(1)}, battle ${avg((r) => r.battleMin).toFixed(1)} car-min, side by side ${avg((r) => r.sideMin).toFixed(2)} car-min, contact ${avg((r) => r.contact).toFixed(2)} (lap 1 ${avg((r) => r.lap1Contact).toFixed(1)}), crashes ${avg((r) => r.crash).toFixed(2)}, winner pace rank ${avg((r) => r.winnerPaceRank).toFixed(1)}, top-3-pace winners ${rows.filter((r) => r.winnerPaceRank <= 3).length}/${N}, rho ${avg((r) => r.rho).toFixed(2)}`);
@@ -80,5 +80,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const st = {}; for (const r of rows) for (const [k, v] of Object.entries(r.styles)) st[k] = (st[k] || 0) + v;
   if (Object.keys(st).length) console.log('moves by kind:', JSON.stringify(st));
   const sg = {}; for (const r of rows) for (const [k, v] of Object.entries(r.strat)) sg[k] = (sg[k] || 0) + v;
-  if (Object.keys(sg).length) console.log('strategy (all races):', JSON.stringify(sg));
+  if (Object.keys(sg).length) console.log('strategy, safety cars and red flags (all races):', JSON.stringify(sg));
 }

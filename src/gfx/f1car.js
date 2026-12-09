@@ -28,7 +28,9 @@ const _c = new THREE.Color(), _m = new THREE.Matrix4(), _q = new THREE.Quaternio
 
 // gathers pieces into one geometry, each with its own colours
 export class Bake {
-  constructor() { this.pos = []; this.nor = []; this.col = []; }
+  constructor() { this.pos = []; this.nor = []; this.col = []; this.parts = {}; }
+  // name the vertices added between mark(name) and mark(name, true) (so a part can come off later: breakF1Car)
+  mark(name, end = false) { const v = this.pos.length / 3; if (!end) this.parts[name] = [v, v]; else if (this.parts[name]) this.parts[name][1] = v; }
   add(geo, color, m) {
     const g = geo.index ? geo.toNonIndexed() : geo;
     if (m) g.applyMatrix4(m);
@@ -51,6 +53,7 @@ export class Bake {
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
     g.computeBoundingSphere();
+    g.userData.parts = this.parts;
     return g;
   }
 }
@@ -405,6 +408,7 @@ function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
     if (E.ducts) b.box(0.09, r, k ? 0.34 : 0.4, CARB, s * (hub - 0.03), r, za);
   }
   // front wing
+  b.mark('fw');
   if (E.fw) {
     const F = E.fw, gap = F.gap ?? 0.1, half = F.span / 2;
     if (F.blade) {                                             // one broad plane across the nose, small end plates
@@ -423,9 +427,11 @@ function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
       }
     }
   }
+  b.mark('fw', true);
   if (E.bridge) { b.box(1.3, 0.014, 0.14, c('fwFlap'), 0, 0.5, zN - 0.5); for (const s of [-1, 1]) b.box(0.014, 0.28, 0.14, c('fwFlap'), s * 0.65, 0.37, zN - 0.48, 0.2); }
   if (E.arches) for (const s of [-1, 1]) b.box(0.03, 0.02, 0.5, CARB, s * (FWH[0] - FWH[3] / 2 - 0.02), FWH[1] * 2 + 0.03, zf - 0.05, 0.25);
   // rear wing
+  b.mark('rw');
   if (E.rw) {
     const Rw = E.rw, half = Rw.span / 2;
     for (let k = 0; k < Rw.n; k++) { const t = Rw.n > 1 ? k / (Rw.n - 1) : 0; b.box(Rw.span, k ? 0.026 : 0.035, Rw.chord * (k ? 0.36 : 0.62), k === Rw.n - 1 && Rw.n > 1 ? c('rwFlap') : c('rwMain'), 0, Rw.top - 0.11 * (1 - t) - (Rw.n > 1 ? 0 : 0.0), Rw.z + 0.1 - 0.22 * t, 0.2 + 0.42 * t); }
@@ -440,6 +446,7 @@ function carGeometry(E, Lv, helmet, fixed, band, lod = false) {
     if (E.rwTwin) { b.box(Rw.span, 0.03, 0.26, c('rwMain'), 0, Rw.top - 0.08, Rw.z + 0.62, 0.3); for (const s of [-1, 1]) b.box(0.02, 0.26, 0.34, c('rwEnd'), s * half, Rw.top - 0.14, Rw.z + 0.62); }
     if (E.rain) b.box(0.09, 0.1, 0.03, 0xd11a1a, 0, 0.33, zT - 0.12);
   }
+  b.mark('rw', true);
   // the engine out in the open on the old cars
   if (E.engine === 'v6') {
     for (const s of [-1, 1]) { b.rod([s * 0.2, 0.42, -0.9], [s * 0.26, 0.5, -1.45], 0.035, 0x8a8f96, 8); b.rod([s * 0.26, 0.5, -1.45], [s * 0.2, 0.56, -2.02], 0.04, 0x8a8f96, 8); b.rod([s * 0.2, 0.56, -1.98], [s * 0.2, 0.563, -2.03], 0.03, DARK, 8); }
@@ -536,4 +543,26 @@ export function buildF1Car({ base = 0xc8102e, accent = 0xf4f4f4, style = 0, numb
     for (const [x, r, z, w] of E.wheels) { const m = new THREE.Mesh(wg, WHEEL_MAT); m.scale.set(w, r, r); m.position.set(x, r, z); m.castShadow = true; if (sm) m.add(new THREE.Mesh(f1StripeGeometry(), sm)); group.add(m); group.userData.wheels.push(m); }
   }
   return group;
+}
+
+// a car that has lost its front wing and / or rear wing in a tap or a crash (cotarace.js c.lost): those parts are folded
+// away on the car's own copy of its body (the shared body is untouched); lost = null puts the car back as it was
+export function breakF1Car(group, lost) {
+  const body = group.children.find((m) => m.isMesh && m.geometry && m.geometry.userData.parts);
+  if (!body) return;
+  const key = lost ? (lost.fw ? 'f' : '') + (lost.rw ? 'r' : '') : '';
+  if ((group.userData.broken || '') === key) return;
+  group.userData.broken = key;
+  if (!group.userData.wholeGeo) group.userData.wholeGeo = body.geometry;
+  const whole = group.userData.wholeGeo;
+  if (!key) { if (body.geometry !== whole) { body.geometry.dispose(); body.geometry = whole; } return; }
+  const g = body.geometry === whole ? whole.clone() : body.geometry;
+  g.userData.parts = whole.userData.parts;
+  const P = g.attributes.position, W = whole.attributes.position.array;
+  P.array.set(W);
+  for (const [name, on] of [['fw', lost.fw], ['rw', lost.rw]]) {
+    const r = whole.userData.parts[name]; if (!on || !r) continue;
+    for (let v = r[0]; v < r[1]; v++) { P.array[v * 3] = 0; P.array[v * 3 + 1] = 0.3; P.array[v * 3 + 2] = 0; }   // (folded to a point inside the car)
+  }
+  P.needsUpdate = true; body.geometry = g;
 }
