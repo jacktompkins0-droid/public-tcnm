@@ -19,7 +19,7 @@ for (const tr of TRACKS) {
   for (const e of events) {
     if (!INST.has(e.inst)) { fail(`${tr.id}: no instrument ${e.inst}`); break; }
     if (!(e.d > 0) || !(e.v > 0 && e.v <= 1)) { fail(`${tr.id}: bad note ${JSON.stringify(e)}`); break; }
-    if (!['tick', 'boom', 'hit'].includes(e.inst) && (e.m < 24 || e.m > 100)) { fail(`${tr.id}: note ${e.m} out of range (${e.inst})`); break; }
+    if (!['tick', 'boom', 'hit', 'kick', 'snare', 'hat'].includes(e.inst) && (e.m < 24 || e.m > 100)) { fail(`${tr.id}: note ${e.m} out of range (${e.inst})`); break; }
   }
   if (seconds < 60 || seconds > 240) fail(`${tr.id}: ${seconds.toFixed(0)} s long`);
   const per = {}; for (const e of events) per[e.inst] = (per[e.inst] || 0) + 1;
