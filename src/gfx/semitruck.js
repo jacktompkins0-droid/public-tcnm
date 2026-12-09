@@ -10,7 +10,7 @@
 // a reefer (the cooling unit on its nose) or a skeleton chassis carrying a 40 ft container.
 //
 //   buildSemi({ kind: 'tesla' | 'diesel', color, accent, trailer: 'van' | 'reefer' | 'container' | null,
-//               livery: { color, text, fg, bg, stripe }, lod, fixed })
+//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'ferrari' = the Ferrari truck (FERRARI_RIG)
 //     -> { group, tractor, trailer, wheels, hitch, axle, length, setBend(a), place(at, s) }
 //   group: front toward +z, y = 0 at the road, the ORIGIN IS THE KINGPIN (where the trailer pivots on the tractor).
 //   tractor, trailer: the two parts, both children of group; setBend(a) turns the trailer about the kingpin (radians).
@@ -229,10 +229,64 @@ function dieselTractor(color, accent, lod, fixed) {
 const TRL = { nose: 1.0, len: 16.15, hw: 1.3, deck: 1.32, top: 4.1, axles: [-11.2, -12.5], legs: -2.4 };
 const _tex = new Map();
 // the livery's words, drawn once per livery: a wide picture for the trailer's side
+// a Formula 1 car seen from the side, drawn on a canvas: nose to the left (to the right when flip), wheels standing on
+// the line y, w pixels long. Metres inside (the car is 5.6 m long), so every part keeps its real proportion.
+export function drawF1Side(g, x, y, w, { flip = false, body = '#dc0000', dark = '#16171a', trim = '#ffffff', number = '16' } = {}) {
+  const s = w / 5.6;
+  g.save(); g.translate(flip ? x + w : x, y); g.scale(flip ? -s : s, -s); g.lineJoin = 'round'; g.lineCap = 'round';
+  const poly = (pts, fill) => { g.beginPath(); pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py))); g.closePath(); g.fillStyle = fill; g.fill(); };
+  // the floor and the plank, the front wing (three flaps and its end plate), the rear wing
+  poly([[1.35, 0.06], [4.95, 0.06], [5.05, 0.2], [1.5, 0.16]], dark);
+  poly([[0.0, 0.07], [0.62, 0.07], [0.62, 0.13], [0.0, 0.13]], dark);
+  poly([[0.02, 0.13], [0.5, 0.13], [0.56, 0.3], [0.3, 0.33], [0.02, 0.2]], body);
+  g.strokeStyle = dark; g.lineWidth = 0.03; for (const k of [0, 1, 2]) { g.beginPath(); g.moveTo(0.1 + k * 0.1, 0.16 + k * 0.03); g.lineTo(0.52, 0.2 + k * 0.035); g.stroke(); }
+  poly([[4.78, 0.42], [5.5, 0.42], [5.5, 1.0], [4.72, 1.0], [4.86, 0.7]], body);
+  poly([[4.74, 0.93], [5.5, 0.93], [5.5, 1.0], [4.72, 1.0]], dark); poly([[4.95, 0.47], [5.42, 0.47], [5.42, 0.55], [4.95, 0.55]], dark);
+  poly([[4.6, 0.3], [4.95, 0.3], [5.0, 0.48], [4.7, 0.5]], dark);
+  // the body: nose, the cockpit's rim, the air box over the driver's head, the engine cover falling to the tail
+  poly([[0.14, 0.2], [0.16, 0.28], [1.2, 0.5], [1.9, 0.63], [2.12, 0.6], [2.2, 0.55], [2.72, 0.55], [2.8, 0.76], [2.92, 0.99], [3.12, 1.0], [3.5, 0.84], [4.3, 0.56], [4.95, 0.44], [4.95, 0.2], [4.8, 0.15], [1.7, 0.15], [1.25, 0.22], [0.6, 0.2]], body);
+  poly([[2.93, 0.9], [3.1, 0.9], [3.1, 0.99], [2.93, 0.98]], dark);                                              // the air intake
+  poly([[3.2, 0.96], [4.5, 0.6], [4.5, 0.53], [3.5, 0.84]], body);                                               // the engine cover's fin
+  // the side pod: its inlet, a lighter top edge, the under-cut
+  poly([[2.35, 0.2], [2.38, 0.56], [3.3, 0.6], [4.4, 0.36], [4.5, 0.2]], body);
+  poly([[2.3, 0.3], [2.42, 0.3], [2.46, 0.56], [2.34, 0.56]], dark);
+  g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 0.025; g.beginPath(); g.moveTo(2.46, 0.3); g.quadraticCurveTo(3.4, 0.32, 4.5, 0.22); g.stroke();
+  g.strokeStyle = trim; g.lineWidth = 0.05; g.beginPath(); g.moveTo(1.3, 0.44); g.lineTo(1.95, 0.56); g.stroke(); g.beginPath(); g.moveTo(3.3, 0.72); g.lineTo(4.4, 0.47); g.stroke();
+  // the driver's helmet and the halo over it, the mirror, a camera on the air box
+  g.fillStyle = '#ffd400'; g.beginPath(); g.arc(2.47, 0.68, 0.135, 0, Math.PI * 2); g.fill(); poly([[2.34, 0.66], [2.47, 0.66], [2.47, 0.73], [2.36, 0.73]], dark);
+  g.strokeStyle = dark; g.lineWidth = 0.06; g.beginPath(); g.moveTo(1.95, 0.63); g.quadraticCurveTo(2.3, 0.9, 2.86, 0.84); g.stroke();
+  poly([[2.16, 0.66], [2.3, 0.66], [2.3, 0.74], [2.16, 0.74]], body); poly([[3.0, 1.0], [3.14, 1.0], [3.14, 1.05], [3.0, 1.05]], dark);
+  poly([[1.55, 0.36], [1.85, 0.36], [1.85, 0.5], [1.55, 0.46]], '#ffd400');                                       // a yellow badge on the nose
+  // the wheels: tyre, a yellow band on its wall, the wheel cover
+  for (const wx of [1.02, 4.42]) {
+    g.fillStyle = '#101113'; g.beginPath(); g.arc(wx, 0.36, 0.36, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ffd400'; g.lineWidth = 0.03; g.beginPath(); g.arc(wx, 0.36, 0.285, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = '#2b2d31'; g.beginPath(); g.arc(wx, 0.36, 0.22, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#8d9299'; g.beginPath(); g.arc(wx, 0.36, 0.05, 0, Math.PI * 2); g.fill();
+  }
+  g.restore();
+  if (number) { g.save(); g.fillStyle = trim; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(s * 0.26)}px "Arial Black", Verdana, sans-serif`; g.fillText(number, flip ? x + w - 3.85 * s : x + 3.85 * s, y - 0.4 * s); g.restore(); }
+}
+// the Ferrari 18-wheeler's side: the name in white on red, and the red Formula 1 car on a white panel (the owner, 9 Dec
+// 2026: "a special Ferrari 18 wheeler with a picture of the Ferrari F-1 car on the side"). The car's nose points to the
+// truck's front on both sides (flip).
+function ferrariSide(g, L) {
+  const X = (v) => (L.flip ? 2048 - v : v), red = L.bg || '#dc0000';
+  g.fillStyle = red; g.fillRect(0, 0, 2048, 512);
+  g.fillStyle = '#ffffff'; g.beginPath(); for (const [px, py] of [[70, 36], [1420, 36], [1330, 452], [20, 452]]) g.lineTo(X(px), py); g.closePath(); g.fill();
+  g.fillStyle = '#ffd400'; g.fillRect(0, 474, 2048, 14); g.fillStyle = '#111214'; g.fillRect(0, 488, 2048, 24);
+  drawF1Side(g, L.flip ? 2048 - 80 - 1240 : 80, 420, 1240, { flip: !!L.flip, body: red });
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ffd400'; g.font = 'italic 700 74px "Segoe UI", Verdana, sans-serif'; g.fillText('Scuderia', X(1725), 120);
+  g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', X(1725), 240);
+  g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'RACE TEAM LOGISTICS', X(1725), 370);
+}
+export const FERRARI_RIG = { kind: 'diesel', color: 0xdc0000, accent: 0x1a1b1e, trailer: 'van', livery: { color: 0xdc0000, bg: '#dc0000', text: 'FERRARI', fg: '#ffffff', art: 'ferrari', sub: 'SAN ANTONIO WAREHOUSE' } };
 function liveryTex(L) {
-  const key = [L.text, L.fg, L.bg, L.stripe, L.sub].join('|');
+  const key = [L.text, L.fg, L.bg, L.stripe, L.sub, L.art, L.flip ? 1 : 0].join('|');
   if (_tex.has(key)) return _tex.get(key);
   const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
+  if (L.art === 'ferrari') { ferrariSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
   g.fillStyle = L.bg || '#ffffff'; g.fillRect(0, 0, 2048, 512);
   if (L.stripe) { g.fillStyle = L.stripe; g.fillRect(0, 430, 2048, 46); }
   g.textBaseline = 'middle'; g.textAlign = 'center';
@@ -303,7 +357,7 @@ function buildTrailer(kind, L, lod, fixed) {
       for (let k = 0; k < 6; k++) trim.box(1.5, 0.03, 0.03, 0x8d9096, 0, deck + 1.9 + k * 0.12, z1 + 0.51);
       along(trim, 0.28, 1.1, 0xc9ccd1, -0.75, deck - 0.5, -6.0, 16);
     }
-    if (L.text) for (const s of [1, -1]) { const p = liveryPlane({ ...L, bg: L.bg || '#' + new THREE.Color(col).getHexString() }, 9.2, 2.3); p.position.set(s * (hw + 0.03), deck + 1.5, zc + 0.6); p.rotation.y = s * Math.PI / 2; g.add(p); }
+    if (L.text) for (const s of [1, -1]) { const p = liveryPlane({ ...L, bg: L.bg || '#' + new THREE.Color(col).getHexString(), flip: !!L.art && s > 0 }, L.art ? 10.0 : 9.2, L.art ? 2.5 : 2.3); p.position.set(s * (hw + 0.03), deck + 1.5, zc + 0.6); p.rotation.y = s * Math.PI / 2; g.add(p); }
   }
   g.add(mesh(body, BODY_MAT), mesh(trim, ROADCAR_TRIM), mesh(lamps, LAMP_MAT, false));
   return { g, wheels };

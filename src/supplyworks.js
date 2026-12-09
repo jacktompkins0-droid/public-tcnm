@@ -26,9 +26,12 @@ import { sign } from './terminal.js';
 import { extendShop, makeOf, SHOP_ITEMS } from './shop.js';
 import { promoOn } from './loungepass.js';
 import { registerPhoneApp } from './phone.js';
-import { buildSemi } from './gfx/semitruck.js';
+import { buildSemi, FERRARI_RIG } from './gfx/semitruck.js';
+import { createForkliftRun, cartonPallet, rackGeometry, rackPalletGeometry } from './gfx/warehousekit.js';
+import { buildF1Car } from './gfx/f1car.js';
+import { TRUCK_DEPOT } from './cargodock.js';
 import { buildCarrierVan, carrierLivery, courierLook } from './gfx/carriervan.js';
-import { createSupplyChain, recipeOf, refusalWords, fmtHour, fmtWhen, MATERIALS, WORKS, CARRIERS, HOURS, WAREHOUSE_PASS, WAREHOUSE_PASS_PRICE } from './supplychain.js';
+import { createSupplyChain, recipeOf, refusalWords, fmtHour, fmtWhen, MATERIALS, WORKS, HUBS, CARRIERS, HOURS, WAREHOUSE_PASS, WAREHOUSE_PASS_PRICE } from './supplychain.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -62,6 +65,12 @@ export const WORKS_SITES = {
   passes:  { gx: -1123, gz: 1372, ry: 0, G: 71.95, W: 16, D: 12, H: 5.2, apron: 9, place: 'Aspen Pass Office' },
 };
 const HALL = { W: 40, D: 26, H: 8.5 };
+// The FERRARI WAREHOUSE, west of San Antonio beside the highway (the owner, 9 Dec 2026: "a special Ferrari warehouse out
+// near San Antonio. All Ferrari merch moves through here before delivery"). The same hall as a works, fitted out as a
+// warehouse (fit: 'warehouse'): pallet racking, two fork-lifts at work, the SF-26 on show. Its doors face north to the
+// highway; Ferrari Road (route.js SUPPLY_ROADS.ferrari) runs from its yard to the highway. Level 10.8 m (FIELD_LEVELS 'ferrarihub').
+export const FERRARI_HUB = { gx: -170, gz: 975, ry: Math.PI, G: 10.8, rig: 'full', apron: 34, fit: 'warehouse', hub: 'ferrari', semi: FERRARI_RIG, place: 'Ferrari Warehouse (San Antonio)',
+  def: { name: 'Ferrari Warehouse', blurb: 'all Ferrari merch comes through here before it is delivered', emoji: '🏎️', needs: [], carrier: 'fedex', city: 'San Antonio', color: 0xdc0000, hub: 'ferrari' } };
 
 // ------------------------------------------------------------------ small drawn things
 // a pile of one material on four pallets, about 3 m square. P: push({ geo, color, x, y, z, ... }) in the caller's frame
@@ -115,7 +124,7 @@ function station(kind, x, z, add, glow, tint) {
 
 // ------------------------------------------------------------------ one works
 function buildWorks(scene, id, sp, api) {
-  const Wk = WORKS[id], { gx, gz, ry, G } = sp, W = sp.W || HALL.W, D = sp.D || HALL.D, H = sp.H || HALL.H, small = W < 30;
+  const Wk = sp.def || WORKS[id], WH = sp.fit === 'warehouse', { gx, gz, ry, G } = sp, W = sp.W || HALL.W, D = sp.D || HALL.D, H = sp.H || HALL.H, small = W < 30;
   const cs = Math.cos(ry), sn = Math.sin(ry), hw = W / 2, hd = D / 2;
   const Wd = (x, z) => [gx + x * cs + z * sn, gz - x * sn + z * cs];
   const root = new THREE.Group(); root.position.set(gx, G, gz); root.rotation.y = ry; scene.add(root);
@@ -174,8 +183,8 @@ function buildWorks(scene, id, sp, api) {
   const rigs = [];
   if (!small) {
     const van = buildCarrierVan(Wk.carrier, { fixed: true }); van.position.set(-8, 0.02, hd + 4.2); van.rotation.y = 0; root.add(van); block(-8, hd + 4.2, 1.1, 2.9, 2.5, 'van');
-    const haul = MATERIALS[Wk.needs[0]].haul, kind = haul === 'diesel' ? 'diesel' : 'tesla';
-    const rig = buildSemi({ kind, trailer: id === 'food' ? 'reefer' : 'van', fixed: true, lod: true, color: kind === 'diesel' ? [0x8c1c1c, 0x1f4e79, 0x2b6b3a][id.length % 3] : 0xf1f2f3, accent: 0xf2f2f2,
+    const haul = Wk.needs.length ? MATERIALS[Wk.needs[0]].haul : 'diesel', kind = haul === 'diesel' ? 'diesel' : 'tesla';
+    const rig = buildSemi(sp.semi ? { ...sp.semi, fixed: true, lod: true } : { kind, trailer: id === 'food' ? 'reefer' : 'van', fixed: true, lod: true, color: kind === 'diesel' ? [0x8c1c1c, 0x1f4e79, 0x2b6b3a][id.length % 3] : 0xf1f2f3, accent: 0xf2f2f2,
       livery: { color: 0xf4f4f2, text: Wk.name.toUpperCase(), fg: css(TINT), stripe: css(TINT) } });
     rig.group.position.set(5, 0.02, hd + 0.5 + 15.15); rig.group.rotation.y = 0; root.add(rig.group); rigs.push(rig);
     block(5, hd + 0.5 + 7.6, 1.35, 7.6, 4.1, 'trailer');
@@ -187,17 +196,17 @@ function buildWorks(scene, id, sp, api) {
 
   // a works that stands on its own (not on Works Street) has its own paved yard in front (ry 0 only)
   if (sp.apron) {
-    const ax = gx - hw - 5, bx = gx + hw + 5, az = gz + hd, bz = gz + hd + sp.apron, tile = GROUND_TILE.asphalt, c = new THREE.Color(0x5d6066), pos = [], uv = [], col = [];
-    for (const [wx, wz] of [[ax, az], [bx, az], [ax, bz], [bx, bz]]) { pos.push(wx, G + 0.06, wz); uv.push(wx / tile, wz / tile); col.push(c.r, c.g, c.b); }
+    const tile = GROUND_TILE.asphalt, c = new THREE.Color(0x5d6066), pos = [], uv = [], col = [];
+    for (const [lx, lz] of [[-hw - 5, hd], [hw + 5, hd], [-hw - 5, hd + sp.apron], [hw + 5, hd + sp.apron]]) { const [wx, wz] = Wd(lx, lz); pos.push(wx, G + 0.06, wz); uv.push(wx / tile, wz / tile); col.push(c.r, c.g, c.b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals();
     const m = new THREE.Mesh(g, groundMaterial('asphalt')); m.receiveShadow = true; scene.add(m);
-    for (const s of [1, -1]) { const lx = gx + s * (hw + 3.5), lz = gz + hd + sp.apron - 1.5; root.add(new THREE.Mesh(mergeParts([{ geo: CY(0.1, 0.14, 8, 10), color: 0x5b6068, x: s * (hw + 3.5), y: 4, z: hd + sp.apron - 1.5 }, { geo: B(0.5, 0.12, 1.3), color: 0x5b6068, x: s * (hw + 3.5), y: 8, z: hd + sp.apron - 2 }]), PART_MAT)); addLamp(lx, G + 7.8, lz - 0.8, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 8); }
+    for (const s of [1, -1]) { const [lx, lz] = Wd(s * (hw + 3.5), hd + sp.apron - 1.5), [ax, az] = Wd(s * (hw + 3.5), hd + sp.apron - 2.3); root.add(new THREE.Mesh(mergeParts([{ geo: CY(0.1, 0.14, 8, 10), color: 0x5b6068, x: s * (hw + 3.5), y: 4, z: hd + sp.apron - 1.5 }, { geo: B(0.5, 0.12, 1.3), color: 0x5b6068, x: s * (hw + 3.5), y: 8, z: hd + sp.apron - 2 }]), PART_MAT)); addLamp(ax, G + 7.8, az, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 8); }
   }
 
   // ---- inside (built when you come near) ----
   const detail = new THREE.Group(); root.add(detail); detail.visible = false;
-  const bays = [], workers = [], belt = { mesh: null, n: 0, t: 0 };
+  const bays = [], workers = [], lifts = [], belt = { mesh: null, n: 0, t: 0 };
   let built = false, board = null, beacon = null;
   const zLine = small ? -3.2 : -8.2, zBelt = small ? -0.8 : -3.4, xBelt0 = small ? 5 : 11.5, xBelt1 = small ? -2.5 : -13;
   function fitOut() {
@@ -235,10 +244,10 @@ function buildWorks(scene, id, sp, api) {
       amenities.push({ x: ax, z: az, y: G + FLOOR, r: 1.7, get label() { return `${M.emoji} Press E — ${M.name}`; }, use: () => api.toast(bayWords(mat), 9000) });
     });
     // the line: four stations against the back wall, a belt in front of them to the packing table
-    const line = LINES[id] || LINES.toys, x0 = small ? 3 : 9.2, step = small ? -4.2 : -5.4;
+    const line = WH ? [] : LINES[id] || LINES.toys, x0 = small ? 3 : 9.2, step = small ? -4.2 : -5.4;
     line.forEach((k, i) => station(k, x0 + i * step, zLine, add, glw, TINT));
-    block((x0 + x0 + (line.length - 1) * step) / 2, zLine, Math.abs((line.length - 1) * step) / 2 + 2.3, 1.45, 2.4, 'machines');
-    { const L = xBelt0 - xBelt1, xc = (xBelt0 + xBelt1) / 2;
+    if (line.length) block((x0 + x0 + (line.length - 1) * step) / 2, zLine, Math.abs((line.length - 1) * step) / 2 + 2.3, 1.45, 2.4, 'machines');
+    if (!WH) { const L = xBelt0 - xBelt1, xc = (xBelt0 + xBelt1) / 2;
       add(B(L, 0.12, 0.9), 0x2b2d31, xc, 0.86, zBelt); for (const s of [1, -1]) add(B(L, 0.16, 0.06), 0x9aa0a8, xc, 0.9, zBelt + s * 0.48);
       for (let x = xBelt1 + 0.4; x < xBelt0; x += 2.2) for (const s of [1, -1]) add(B(0.08, 0.8, 0.08), 0x70767c, x, 0.4, zBelt + s * 0.42);
       block(xc, zBelt, L / 2 + 0.1, 0.55, 1.1, 'belt');
@@ -252,7 +261,7 @@ function buildWorks(scene, id, sp, api) {
     }
     // the shelf of things made here: real shop things, a dozen of them
     {
-      const mine = Object.values(SHOP_ITEMS).filter((x) => { const r = recipeOf(x); return r.works === id && !r.exempt; });
+      const mine = Object.values(SHOP_ITEMS).filter((x) => { const r = recipeOf(x); return (WH ? r.hub === sp.hub : r.works === id) && !r.exempt; });
       const seen = new Set(), pick = []; for (const x of mine) { if (seen.has(x.look)) continue; seen.add(x.look); pick.push(x); } for (const x of mine) { if (pick.length >= 12) break; if (!pick.includes(x)) pick.push(x); }
       const sx = -hw + WALL_T + 0.35, z0 = small ? -4.6 : -9.5, cols = Math.min(6, Math.ceil(pick.length / 2));
       add(B(0.6, 2.0, cols * 1.0 + 0.3), 0x3a3d42, sx, 1.0, z0 + cols * 0.5); for (const y of [0.6, 1.3]) add(B(0.62, 0.04, cols * 1.0 + 0.3), 0xc9cdd1, sx + 0.02, y, z0 + cols * 0.5);
@@ -260,28 +269,61 @@ function buildWorks(scene, id, sp, api) {
         try { const o = makeOf(x)(); const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new THREE.Vector3()), k = Math.min(0.55 / Math.max(sz.y, 0.01), 0.8 / Math.max(sz.x, sz.z, 0.01), 2.5);
           o.scale.multiplyScalar(k); o.position.set(sx + 0.06, FLOOR + (i % 2 ? 1.32 : 0.62) - bb.min.y * k, z0 + 0.65 + Math.floor(i / 2) * 1.0); o.rotation.y = Math.PI / 2; detail.add(o); } catch (e) { /* a thing that will not stand on a shelf */ }
       });
-      sign(detail, 'MADE HERE', css(TINT), '#ffffff', 2.4, 0.4, -hw + WALL_T + 0.07, 2.4, z0 + cols * 0.5, Math.PI / 2, { px: 512 });
+      sign(detail, WH ? 'FERRARI MERCH' : 'MADE HERE', css(TINT), '#ffffff', 2.4, 0.4, -hw + WALL_T + 0.07, 2.4, z0 + cols * 0.5, Math.PI / 2, { px: 512 });
       block(sx, z0 + cols * 0.5, 0.33, cols * 0.5 + 0.2, 2.0, 'shelf');
       const [ax, az] = Wd(sx + 1.3, z0 + cols * 0.5);
-      amenities.push({ x: ax, z: az, y: G + FLOOR, r: 2.2, label: `${Wk.emoji} Press E — what is made here`, use: () => api.toast(`${Wk.emoji} ${Wk.name} makes ${Wk.blurb}: ${mine.length} different things for the shops and for online orders. ${Wk.needs.length ? `It needs ${Wk.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ')}, all from the ships at Galveston.` : 'A Paddock Pass needs no material at all: it is the only thing that does not.'} ${car.emoji} ${car.name} takes it to the shops every night.`, 11000) });
+      amenities.push({ x: ax, z: az, y: G + FLOOR, r: 2.2, label: WH ? `${Wk.emoji} Press E — what comes through here` : `${Wk.emoji} Press E — what is made here`, use: () => api.toast(WH ? `${Wk.emoji} ${mine.length} different Ferrari things are sold in the game: shirts, caps, hoodies, models, posters and helmets. Each is made at its works in Houston, comes here on the Ferrari 18-wheeler, and only then goes out to the shops and to your door.` : `${Wk.emoji} ${Wk.name} makes ${Wk.blurb}: ${mine.length} different things for the shops and for online orders. ${Wk.needs.length ? `It needs ${Wk.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ')}, all from the ships at Galveston.` : 'A Paddock Pass needs no material at all: it is the only thing that does not.'} ${car.emoji} ${car.name} takes it to the shops every night.`, 11000) });
     }
     const pm = new THREE.Mesh(mergeParts(P), PART_MAT); pm.castShadow = false; pm.receiveShadow = true; detail.add(pm);
     detail.add(new THREE.Mesh(mergeParts(lit), LIT_MAT), new THREE.Mesh(mergeParts(glow), GLOW_MAT));
     // the goods on the belt (they move while the works have their materials)
-    { const n = small ? 5 : 16, geo = B(0.42, 0.3, 0.42), mat = new THREE.MeshStandardMaterial({ roughness: 0.7 }), im = new THREE.InstancedMesh(geo, mat, n); const c = new THREE.Color(), cols = [TINT, 0xf4f4f2, 0xb9925e, 0xb9925e];
+    if (!WH) { const n = small ? 5 : 16, geo = B(0.42, 0.3, 0.42), mat = new THREE.MeshStandardMaterial({ roughness: 0.7 }), im = new THREE.InstancedMesh(geo, mat, n); const c = new THREE.Color(), cols = [TINT, 0xf4f4f2, 0xb9925e, 0xb9925e];
       for (let i = 0; i < n; i++) im.setColorAt(i, c.set(cols[i % cols.length])); im.frustumCulled = false; detail.add(im); belt.mesh = im; belt.n = n; moveBelt(0); }
     // a beacon over the line: green running, red stopped
-    beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0x30d158, toneMapped: false })); beacon.position.set(xBelt0 - 0.3, FLOOR + 2.3, zBelt); detail.add(beacon);
-    { const post = new THREE.Mesh(B(0.08, 2.2, 0.08), PART_MAT); post.geometry = mergeParts([{ geo: B(0.08, 2.2, 0.08), color: 0x70767c, x: xBelt0 - 0.3, y: FLOOR + 1.1, z: zBelt }]); detail.add(post); }
+    if (!WH) { beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0x30d158, toneMapped: false })); beacon.position.set(xBelt0 - 0.3, FLOOR + 2.3, zBelt); detail.add(beacon); }
+    if (!WH) { const post = new THREE.Mesh(B(0.08, 2.2, 0.08), PART_MAT); post.geometry = mergeParts([{ geo: B(0.08, 2.2, 0.08), color: 0x70767c, x: xBelt0 - 0.3, y: FLOOR + 1.1, z: zBelt }]); detail.add(post); }
     // the people: a foreman by the door, hands on the line and at packing, one by the bays
     const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b], HAIR = [0x1a1a1e, 0x6b3a1e, 0xd8b36a, 0x3a2a1c], rw = mulberry32(id.length * 131 + 3);
     const person = (x, z, face, look, talk) => { const rig = makeRig(); dressRig(rig, { skin: SKIN[Math.floor(rw() * 4)], hair: HAIR[Math.floor(rw() * 4)], shoes: 0x1c1c20, shortSleeve: true, pants: 0x2b3a55, ...look }); rig.root.scale.setScalar(0.63); const h = new THREE.Group(); h.add(rig.root); h.position.set(x, FLOOR, z); h.rotation.y = face; animateHuman(rig, { speed: 0 }, 0); detail.add(h); workers.push({ rig, h });
       if (talk) { const [ax, az] = Wd(x, z); amenities.push({ x: ax, z: az, y: G + FLOOR, r: 1.8, label: talk[0], use: talk[1] }); } };
     const vest = { shirt: 0xf2c21c, hatStyle: 'cap', hatColor: TINT };
-    person(xP + 2.4, hd - 3.4, Math.PI, { shirt: TINT, hatStyle: 'cap', hatColor: 0xf4f4f2 }, ['💬 Press E — talk to the foreman', () => api.toast(foremanWords(), 11000)]);
+    person(xP + (WH ? 2.0 : 2.4), hd - (WH ? 2.4 : 3.4), Math.PI, { shirt: TINT, hatStyle: 'cap', hatColor: 0xf4f4f2 }, ['💬 Press E — talk to the foreman', () => api.toast(foremanWords(), 11000)]);
     line.forEach((k, i) => { if (i % 2 === 0 || small) person(x0 + i * step + 0.6, zLine + 2.2, Math.PI, vest); });
-    person(xBelt1 - 1.5, zBelt + 1.1, Math.PI, vest);
-    if (!small) { person(hw - 6.2, -hd + 6, Math.PI / 2, vest); person(-6.5, hd - 4.2, -Math.PI / 2, courierLook(Wk.carrier, 1), [`${car.emoji} Press E — talk to the ${car.name} driver`, () => api.toast(driverWords(), 9000)]); }
+    if (!WH) person(xBelt1 - 1.5, zBelt + 1.1, Math.PI, vest);
+    if (!small) { if (WH) { person(16.6, -2.2, -Math.PI / 2, { shirt: TINT, hatStyle: 'cap', hatColor: 0x1b1b1d }); person(13.2, 9.6, Math.PI, vest); } else person(hw - 5.3, -hd + 6, Math.PI / 2, vest); person(WH ? -4.4 : -6.5, hd - (WH ? 3.4 : 4.2), -Math.PI / 2, courierLook(Wk.carrier, 1), [`${car.emoji} Press E — talk to the ${car.name} driver`, () => api.toast(driverWords(), 9000)]); }
+    // the fork-lifts (gfx/warehousekit.js): pallets are moved by fork-lift (the owner, 9 Dec 2026). In a works one carries
+    // each pallet of material from the trailer at Receiving to the bays; in the warehouse one puts away and one picks.
+    if (!small) {
+      const PI = Math.PI, run = (start, steps, o = {}) => lifts.push(createForkliftRun({ parent: detail, y: FLOOR + 0.03, start, steps, tint: TINT, toWorld: Wd, yaw0: ry, addBlocker, topY: G + 2.3, botY: G - 1, look: { shirt: 0xf2c21c, hatStyle: 'cap', hatColor: TINT }, ...o }));
+      if (WH) {
+        run({ x: 5, z: 10.6, yaw: 0, lift: 0.05 }, [['wait', 2], ['load', true], ['lift', 0.25], ['back', 5, 4], ['turn', PI / 2], ['go', 10.48, 4], ['turn', PI], ['go', 10.48, -2.45], ['lift', 1.97], ['wait', 0.6], ['load', false], ['back', 10.48, -0.9], ['lift', 0.05], ['back', 10.48, 4], ['turn', -PI / 2], ['go', 5, 4], ['turn', 0], ['go', 5, 10.6]]);
+        run({ x: -2.08, z: -2.45, yaw: PI, lift: 0.05 }, [['wait', 2], ['load', true], ['lift', 0.25], ['back', -2.08, 4.5], ['turn', -PI / 2], ['go', -7.5, 4.5], ['turn', 0], ['go', -7.5, 10.6], ['lift', 0.05], ['load', false], ['wait', 1], ['back', -7.5, 4.5], ['turn', PI / 2], ['go', -2.08, 4.5], ['turn', PI], ['go', -2.08, -2.45]], { phase: 0.35, color: 0xd8dadc });
+      } else {
+        const bz0 = bays.length ? bays[0].z : -9.8;
+        run({ x: 5, z: 10.6, yaw: 0, lift: 0.05 }, [['wait', 2], ['load', true], ['lift', 0.25], ['back', 5, 4], ['turn', PI / 2], ['go', 12.6, 4], ['turn', PI], ['go', 12.6, bz0], ['turn', PI / 2], ['lift', 0.05], ['load', false], ['wait', 1], ['turn', 0], ['go', 12.6, 4], ['turn', -PI / 2], ['go', 5, 4], ['turn', 0], ['go', 5, 10.6]]);
+      }
+    }
+    if (WH) {
+      // pallet racking: one run against the back wall, a double run in front of it; a wrapped pallet in most places
+      const racks = [[-12.1, 'back rack'], [-6.65, null], [-5.55, 'rack']], XC = 5.6, BAYS = 8, rr = mulberry32(4416), spots = [];
+      for (const [rz] of racks) { const m = new THREE.Mesh(rackGeometry(BAYS), PART_MAT); m.position.set(XC, FLOOR, rz); detail.add(m); }
+      block(XC, -12.1, BAYS * 1.4 + 0.1, 0.55, 5.2, 'back rack'); block(XC, -6.1, BAYS * 1.4 + 0.1, 1.1, 5.2, 'rack');
+      for (const [rz] of racks) for (let k = 0; k < BAYS; k++) for (const dx of [-0.68, 0.68]) for (const y of [0, 1.9, 3.7]) {
+        const x = XC - BAYS * 1.4 + (k + 0.5) * 2.8 + dx;
+        if (rz === -5.55 && ((Math.abs(x - 10.48) < 0.1 && y === 1.9) || (Math.abs(x + 2.08) < 0.1 && y === 0))) { rr(); continue; }       // (the two places the fork-lifts work)
+        if (rr() < 0.84) spots.push([x, y, rz]);
+      }
+      const im = new THREE.InstancedMesh(rackPalletGeometry(), PART_MAT, spots.length), M4 = new THREE.Matrix4(), c = new THREE.Color(), cols = [0xdc0000, 0xdc0000, 0xcfa978, 0xf4f4f2, 0x26272b, 0xffd400, 0xcfa978];
+      spots.forEach(([x, y, z], i) => { M4.makeTranslation(x, FLOOR + y + 0.02, z); im.setMatrixAt(i, M4); im.setColorAt(i, c.set(cols[Math.floor(rr() * cols.length)])); });
+      im.frustumCulled = false; detail.add(im);
+      // pallets waiting on the floor by the doors
+      for (const [x, z] of [[14.2, 8.2], [15.7, 8.2], [14.2, 6.6], [0.6, 10.9], [2.0, 10.9]]) { const pm2 = cartonPallet(TINT); pm2.position.set(x, FLOOR + 0.02, z); detail.add(pm2); block(x, z, 0.62, 0.52, 1.35, 'pallet'); }
+      // the SF-26 on show by the visitors' door, on a low stand
+      { const car = buildF1Car({ base: 0xdc0000, accent: 0xf4f4f4, number: 16, wheels: 'fixed' }); car.position.set(-11.8, FLOOR + 0.16, 7); detail.add(car);
+        add(B(2.5, 0.15, 6.3), 0x1b1c1f, -11.8, 0.075, 7); block(-11.8, 7, 1.25, 3.15, 1.1, 'show car');
+        const [ax, az] = Wd(-11.8, 7); amenities.push({ x: ax, z: az, y: G + FLOOR, r: 3.4, label: '🏎️ Press E — the SF-26', use: () => api.toast('🏎️ The Ferrari SF-26, number 16. This is the car pictured on the side of every Ferrari 18-wheeler. The trucks bring the merch here from the works in Houston, and it leaves again for the shops.', 9000) }); }
+      sign(detail, 'ALL FERRARI MERCH COMES THROUGH HERE', css(TINT), '#ffffff', 17, 0.9, XC, 6.7, -hd + WALL_T + 0.07, 0, { px: 2048 });
+    }
     // the live board on the wall by the door
     { const c = document.createElement('canvas'); c.width = 1024; c.height = 640; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const bw = small ? 3.6 : 5.2, bh = bw * 0.625, m = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
@@ -310,6 +352,7 @@ function buildWorks(scene, id, sp, api) {
     g.fillStyle = '#101418'; g.fillRect(0, 0, 1024, 640); g.fillStyle = css(TINT); g.fillRect(0, 0, 1024, 96);
     g.fillStyle = '#fff'; g.font = '800 50px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.fillText(Wk.name.toUpperCase(), 28, 50);
     g.textAlign = 'right'; g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(`Day ${Math.floor(T / 24) + 1} · ${fmtHour(T)}`, 996, 50); g.textAlign = 'left';
+    if (sp.boardLines) { sp.boardLines(T, api).forEach(([t, col, big], i) => { g.fillStyle = col || '#e8eaed'; g.font = `${big ? 800 : 600} ${big ? 46 : 34}px "Segoe UI", Verdana, sans-serif`; g.fillText(t, 28, 150 + i * 62); }); board.tex.needsUpdate = true; return; }
     if (!rows.length) { g.fillStyle = '#30d158'; g.font = '800 54px "Segoe UI", Verdana, sans-serif'; g.fillText('PADDOCK PASSES', 28, 190); g.fillStyle = '#e8eaed'; g.font = '600 38px "Segoe UI", Verdana, sans-serif'; g.fillText('No material needed. Never out of stock.', 28, 260); g.fillText('Sent by USPS to the Four Seasons mail room.', 28, 320); }
     const rh = Math.min(104, 470 / Math.max(1, rows.length));
     rows.forEach((r, i) => {
@@ -330,6 +373,7 @@ function buildWorks(scene, id, sp, api) {
   }
   function foremanWords() {
     const dry = dryNow();
+    if (sp.words) return sp.words(api.now(), api);
     if (!Wk.needs.length) return `💬 "Welcome to the ${Wk.name}! Every COTA Paddock Pass is printed and laminated right here. A pass needs no material from the ships, so we never run out. USPS takes them to the Four Seasons mail room."`;
     if (dry.length) return `💬 "Bad day: the line has stopped. We are out of ${dry.map((m) => MATERIALS[m].name.toLowerCase()).join(' and ')} because the ship is late. The shops will be out of our things until it comes in. Read the board for the times."`;
     return `💬 "Welcome to ${Wk.name}! We make ${Wk.blurb}. The ${Wk.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ')} come${Wk.needs.length > 1 ? '' : 's'} in at Receiving, the line makes the goods, and ${car.name} takes them to every shop at 1 AM. Order online and we make yours straight away."`;
@@ -360,9 +404,10 @@ function buildWorks(scene, id, sp, api) {
     }
     if (!show) return;
     if (!dryNow().length) moveBelt(dt);
+    for (const f of lifts) f.update(dt, !dryNow().length);
     if (board) { board.t += dt; if (board.t > 4) { board.t = 0; refresh(false); drawBoard(); } }
   }
-  return { id, def: Wk, root, x: cx, z: cz, r: Math.max(W, D) / 2 + 6, door: { x: doorX, z: doorZ }, inside: { x: inX, z: inZ }, amenities, update, foot, fitOut: () => { if (!built) fitOut(); }, refresh: () => refresh(true), G, sp };
+  return { id, def: Wk, root, x: cx, z: cz, r: Math.max(W, D) / 2 + 6, door: { x: doorX, z: doorZ }, inside: { x: inX, z: inZ }, amenities, update, foot, lifts, fitOut: () => { if (!built) fitOut(); }, refresh: () => refresh(true), G, sp };
 }
 
 // ------------------------------------------------------------------ the Houston district's ground: the street, the yard
@@ -388,7 +433,7 @@ function buildDistrict(scene) {
   // the yard: two long bays for whole rigs, six short ones for vans
   for (let k = 0; k <= 2; k++) add(B(24, 0.012, 0.12), 0xf2f2ee, 3033, 0.075, 1238.2 + k * 4.2);
   for (let k = 0; k <= 6; k++) add(B(0.12, 0.012, 7), 0xf2f2ee, 3074 + k * 3.6, 0.075, 1241.5);
-  for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3083, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
+  for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3091, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
   const m = new THREE.Mesh(mergeParts(P), PART_MAT); m.receiveShadow = true; scene.add(m);
   // the district's name where the street meets the freeway, and at the far end
   for (const [sx, sz, ry] of [[x1 - 2.6, SZ - 9.5, -Math.PI / 2], [2967, SZ + 8.2, Math.PI / 2]]) {
@@ -397,6 +442,23 @@ function buildDistrict(scene) {
     g.add(new THREE.Mesh(mergeParts(pp), PART_MAT));
     sign(g, 'HOUSTON WORKS', '#23262b', '#ffd23b', 4.2, 0.7, ry > 0 ? 0.09 : -0.09, 2.95, 0, ry, { px: 1024 }); sign(g, 'where the things you buy are made', '#23262b', '#ffffff', 4.2, 0.4, ry > 0 ? 0.09 : -0.09, 2.3, 0, ry, { px: 1024 });
     addBlocker(sx, sz, 0, 0.2, 2.3, G + 3.4);
+  }
+  // the Houston Truck Depot south of the street (cargodock.js TRUCK_DEPOT): the supply chain's own 18-wheelers stand
+  // here between runs. Ten drive-through bays (nose to the street), the way in down the east side, lamps and its name.
+  {
+    const D = TRUCK_DEPOT, Q = [], put = (geo, color, x, y, z) => Q.push({ geo, color, x, y: G + y, z });
+    quad(D.x0, D.z0, D.x1, D.z0 + 8, 'asphalt', 0.06, 0x5d6066); quad(D.x0 + 4.5, D.z0 + 8, D.x1, D.z1, 'asphalt', 0.06, 0x5d6066);   // (cut back on the west: the ground falls to the railway there)
+    for (let k = 0; k <= D.bays; k++) put(B(0.12, 0.012, 30), 0xf2f2ee, D.bayX(k) - 2, 0.075, D.kingZ + 4);                 // bay lines
+    for (let k = 0; k < D.bays; k++) put(B(1.6, 0.012, 0.3), 0xe7c63e, D.bayX(k), 0.075, D.z0 + 3.2);                        // a stop bar before the street
+    put(B(0.12, 0.012, D.laneZ - D.z0 - 6), 0xf2f2ee, D.laneX - 2.4, 0.075, (D.z0 + D.laneZ) / 2 - 1);                       // the way in
+    for (const [lx, lz] of [[D.x0 + 1.5, D.z0 + 4], [D.x0 + 2.8, D.z0 + 24], [3070, D.z1 + 1.2], [D.x1 - 1.5, D.z1 + 1.2], [D.x1 + 1.1, D.z0 + 24]]) {
+      put(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); put(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); put(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5);
+    }
+    scene.add(new THREE.Mesh(mergeParts(Q), PART_MAT));
+    const g = new THREE.Group(); g.position.set(D.x0 + 2.6, G, D.z0 + 1.4); scene.add(g);
+    g.add(new THREE.Mesh(mergeParts([{ geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: -2.0, y: 1.6, z: 0 }, { geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 2.0, y: 1.6, z: 0 }, { geo: B(4.4, 1.5, 0.16), color: 0x23262b, x: 0, y: 2.6, z: 0 }]), PART_MAT));
+    sign(g, 'HOUSTON TRUCK DEPOT', '#23262b', '#ffd23b', 4.2, 0.7, 0, 2.95, -0.09, Math.PI, { px: 1024 }); sign(g, 'home of the supply chain trucks', '#23262b', '#ffffff', 4.2, 0.4, 0, 2.3, -0.09, Math.PI, { px: 1024 });
+    addBlocker(D.x0 + 2.6, D.z0 + 1.4, 0, 2.3, 0.2, G + 3.4);
   }
   // waiting in the yard: one of each kind of truck, nose to the east, and the three carriers' vans
   const yard = [];
@@ -433,6 +495,17 @@ export function createSupplyWorks(env) {
   buildDistrict(scene);
   const works = {};
   for (const [id, sp] of Object.entries({ ...WORKS_SITES, ...(env.sites || {}) })) works[id] = buildWorks(scene, id, sp, api);
+  // the Ferrari Warehouse near San Antonio: a hub, not a works (it is not in WORKS, so no ship or freight yard is tied to it)
+  let _hm = null, _hmN = -1;
+  const hubMats = () => { const n = Object.keys(SHOP_ITEMS).length; if (_hm && n === _hmN) return _hm; _hmN = n; const set = new Set(); for (const x of Object.values(SHOP_ITEMS)) { const r = recipeOf(x); if (r.hub === 'ferrari' && !r.exempt) for (const m of r.needs) set.add(m); } return (_hm = [...set]); };
+  const hubShort = () => hubMats().map((m) => chain.shortage(m, T, 'shops') || chain.shortage(m, T - HOURS.hub, 'shops')).filter(Boolean);
+  works.ferrari = buildWorks(scene, 'ferrari', { ...FERRARI_HUB,
+    boardLines: () => { const sh = hubShort(), h = T % 24;
+      return [['All Ferrari merch comes through here.', '#ffd23b', true], ['Made at the works in Houston', null], ['then here on the Ferrari 18-wheeler', null], ['then to the shops and to your door.', null],
+        [`Ferrari truck from Houston: 12:00 AM (${h < 1 ? 'unloading now' : 'tonight'})`, '#9aa4b0'], ['Carriers leave for the shops: 1:00 AM', '#9aa4b0'],
+        sh.length ? [`LATE: ${sh[0].name}. Back ${fmtWhen(sh[0].out[1] + HOURS.hub, T)}`, '#ff453a', true] : ['All Ferrari merch is in stock.', '#30d158', true]]; },
+    words: () => { const sh = hubShort(); return sh.length ? `💬 "Benvenuti! The racks are thin today: the ${sh[0].name} is late, so the works in Houston could not make everything. When it comes in, our truck brings the Ferrari merch here and it is back in the shops about ${fmtWhen(sh[0].out[1] + HOURS.hub, T)}."` : '💬 "Benvenuti! This is the Ferrari Warehouse. Every Ferrari shirt, cap, model and poster is made at the works in Houston, then comes here on our red 18-wheelers. The fork-lifts put the pallets in the racks, and each night the carriers take them to the shops. Order online and yours passes through here too."'; },
+  }, api);
   const list = Object.values(works);
 
   function buyPass() {
@@ -452,13 +525,17 @@ export function createSupplyWorks(env) {
   function bought(items) { for (const x of items || []) if (x && x.id && !recipeOf(x).exempt) st.bought[x.id] = (st.bought[x.id] || 0) + 1; save(); }
   // an online order: seconds to wait before the usual delivery time starts, and the words for the phone
   function orderPlan(item) {
-    const p = chain.orderPlan(item, T), Wk = WORKS[p.recipe.works], car = CARRIERS[p.recipe.carrier];
+    const p = chain.orderPlan(item, T), Wk = WORKS[p.recipe.works], car = CARRIERS[p.recipe.carrier], hub = p.recipe.hub ? HUBS[p.recipe.hub] : null;
     const mat = p.waitFor ? MATERIALS[p.waitFor.material].name.toLowerCase() : '';
-    return { ...p, works: Wk, carrier: car, until: p.waitFor ? p.start : 0, via: `Made at ${Wk.name}, ${Wk.city} · ${car.name}`,
-      why: p.waitFor ? `${Wk.name} is out of ${mat} until the ${p.waitFor.ship.name} comes in, about ${fmtWhen(p.start, T)}` : '',
-      words: p.waitFor ? `${Wk.name} is out of ${mat}: the ${p.waitFor.ship.name} is late (${p.waitFor.ship.why}). Yours is made when the ship's load comes in, about ${fmtWhen(p.start, T)}, then ${car.name} brings it to the Mail Room.` : `Made at ${Wk.name} (${Wk.city}) and brought by ${car.name}.` };
+    // (what goes through a hub waits there for the hub's leg before the usual delivery time starts)
+    const until = hub ? p.start + HOURS.orderHub : p.waitFor ? p.start : 0, thru = hub ? `, then ${hub.truck} takes it through the ${hub.name} at ${hub.city}` : '';
+    return { ...p, works: Wk, carrier: car, hub, until, via: `Made at ${Wk.name}, ${Wk.city}${hub ? ` · ${hub.name}, ${hub.city}` : ''} · ${car.name}`,
+      why: p.waitFor ? `${Wk.name} is out of ${mat} until the ${p.waitFor.ship.name} comes in, about ${fmtWhen(p.start, T)}` : hub ? `on ${hub.truck} to the ${hub.name} at ${hub.city}` : '',
+      words: p.waitFor ? `${Wk.name} is out of ${mat}: the ${p.waitFor.ship.name} is late (${p.waitFor.ship.why}). Yours is made when the ship's load comes in, about ${fmtWhen(p.start, T)}${thru}, then ${car.name} brings it to the Mail Room.`
+        : hub ? `Made at ${Wk.name} (${Wk.city})${thru}. ${car.name} brings it to the Four Seasons Mail Room in about 30 minutes.` : `Made at ${Wk.name} (${Wk.city}) and brought by ${car.name}.` };
   }
   function boardText(id) {
+    if (id && works[id] && works[id].sp.words) return '📋 ' + works[id].sp.boardLines().map((l) => l[0]).join('\n');
     const rows = chain.board(T).filter((r) => !id || WORKS[id].needs.includes(r.m));
     if (id && !rows.length) return `📋 ${WORKS[id].name}: Paddock Passes need no material and are never out of stock.`;
     return `📋 ${id ? WORKS[id].name : 'Galveston cargo dock'} · day ${Math.floor(T / 24) + 1}, ${fmtHour(T)}\n` + rows.map((r) => `${MATERIALS[r.m].emoji} ${MATERIALS[r.m].name}: ${r.short ? 'SHOPS OUT until ' + fmtWhen(r.backAt, T) : r.dry ? 'works EMPTY' : 'in stock'} · ${r.ship.name} ${r.ship.late && T < r.ship.atWorks ? 'LATE, ' : ''}${r.state === 'late' ? 'still at sea, docks' : r.state}${r.state === 'delivered' ? '' : ' ' + fmtWhen(r.when, T)}`).join('\n');
@@ -494,7 +571,7 @@ export function createSupplyWorks(env) {
         <div style="color:#8e8e93;font-size:13px;margin-top:4px">Day ${Math.floor(T / 24) + 1}, ${fmtHour(T)}. Everything in the shops is made from what the ships bring. ${short.length ? `<b style="color:#ff453a">${short.length} material${short.length > 1 ? 's are' : ' is'} short: things made of ${short.length > 1 ? 'them' : 'it'} are out of stock until the ship comes in.</b>` : 'Every material is in stock today.'}</div></div>
         ${rows.map(row).join('')}
         <h4 style="margin:14px 14px 4px;color:#c7c7cc">The works</h4>
-        ${list.map((w) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#1c1c1e;font:600 14px sans-serif">${w.def.emoji} ${esc(w.def.name)} · ${esc(w.def.city)}<br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(w.def.blurb)} · ${w.def.needs.length ? 'needs ' + w.def.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ') : 'needs no material'} · sent with ${esc(CARRIERS[w.def.carrier].name)}</span></div>`).join('')}
+        ${list.map((w) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#1c1c1e;font:600 14px sans-serif">${w.def.emoji} ${esc(w.def.name)} · ${esc(w.def.city)}<br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(w.def.blurb)} · ${w.def.hub ? 'the red Ferrari 18-wheelers bring it from the works' : w.def.needs.length ? 'needs ' + w.def.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ') : 'needs no material'} · sent with ${esc(CARRIERS[w.def.carrier].name)}</span></div>`).join('')}
         <div style="padding:10px 14px 18px;color:#8e8e93;font-size:13px">🪪 ${access() ? 'You can walk into every works.' : `Walk in with the Warehouse Pass: ${WAREHOUSE_PASS_PRICE} coins at any works door, once, for ever.`} Press G to travel to one.</div>`;
     },
   });
