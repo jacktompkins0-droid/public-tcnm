@@ -420,3 +420,52 @@ if (m === 'helmet' && Q.get('solo')) {
   renderer.render(scene, cam);
 }
 window.__labReady = true;
+
+if (m === 'semi') {
+  // 18-wheelers (src/gfx/semitruck.js). k=tesla,diesel  t=van|reefer|container|none  v=q|side|front|rear|top  bend=<radians>
+  const { buildSemi } = await import('../src/gfx/semitruck.js');
+  const kinds = (Q.get('k') || 'tesla,diesel').split(','), tr = Q.get('t') || 'van';
+  const LIV = [{ color: 0xf4f4f2, text: 'TEXAS FREIGHT', fg: '#b3121b', stripe: '#b3121b' }, { color: 0x1f4e79, text: 'GULF LINES', fg: '#ffffff', bg: '#1f4e79' }];
+  const rigs = kinds.map((k, i) => buildSemi({ kind: k, trailer: tr === 'none' ? null : (tr.split(',')[i] || tr.split(',')[0]), livery: LIV[i % 2], lod: !!Q.get('lod'), fixed: !!Q.get('fixed'), accent: k === 'diesel' ? 0xf2f2f2 : null }));
+  rigs.forEach((r, i) => { r.group.position.set((i - (rigs.length - 1) / 2) * 5.5, 0, tr === 'none' ? 0 : 6); r.setBend(Number(Q.get('bend')) || 0); scene.add(r.group); });
+  let tris = 0; for (const r of rigs) r.group.traverse((q) => { if (q.isMesh) { const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris) }; window.LAB = { rigs };
+  const v = Q.get('v') || 'q', long = tr !== 'none', d = Number(Q.get('d')) || 1;
+  cam = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 0.1, 400);
+  const at = (x, y, z, lx, ly, lz) => { cam.position.set(x * d, y * d, z * d); cam.lookAt(lx, ly, lz); };
+  ({ q: () => (long ? at(16, 7, 26, 0, 1.8, 2) : at(9, 4.5, 13, 0, 1.6, 2)), side: () => (long ? at(46, 2.2, 0, 0, 2, 0) : at(24, 2, 2, 0, 1.8, 2)), front: () => at(1.5, 2.2, long ? 30 : 22, 0, 1.9, 6),
+     rear: () => (long ? at(-9, 5, -24, 0, 2, -4) : at(-7, 4, -12, 0, 1.5, 0)), top: () => at(0.01, 50, 0, 0, 0, 0), close: () => at(7, 3, 17, 0, 1.9, 8) }[v] || (() => {}))();
+  sun.position.set(12, 22, 16); Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, far: 90 }); sun.shadow.camera.updateProjectionMatrix();
+  ground.scale.set(1, 3, 1);
+  renderer.render(scene, cam);
+  window.__labReady = true;
+}
+
+if (m === 'vans') {
+  // the carriers' vans (src/gfx/carriervan.js). v=q|side|rear
+  const { buildCarrierVan } = await import('../src/gfx/carriervan.js');
+  ['gofo', 'fedex', 'usps'].forEach((c, i) => { const v = buildCarrierVan(c); v.position.set((i - 1) * 3.6, 0, 0); v.traverse((q) => { if (q.isMesh) q.castShadow = true; }); scene.add(v); });
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 0.1, 400);
+  if (v === 'side') { cam.position.set(30, 1.6, 0); cam.lookAt(0, 1.3, 0); } else if (v === 'rear') { cam.position.set(-7, 4, -17); cam.lookAt(0, 1.1, 0); } else { cam.position.set(11, 4.5, 15); cam.lookAt(0, 1.1, 0); }
+  renderer.render(scene, cam);
+  window.__labReady = true;
+}
+
+if (m === 'ship') {
+  // cargo ships (src/gfx/cargoship.js). k=container,bulk  v=q|side|bow|stern|top
+  const { buildCargoShip } = await import('../src/gfx/cargoship.js');
+  const kinds = (Q.get('k') || 'container,bulk').split(','), HULLS = [0x1f4e79, 0x8c2f24, 0x2e7d5b, 0x23262b], NAMES = ['MV Gulf Weaver', 'MV Iron Star', 'MV Paper Crane', 'MV Black Pearl'];
+  const ships = kinds.map((k, i) => buildCargoShip({ kind: k, hull: HULLS[i % 4], name: NAMES[i % 4], seed: i + 1 }));
+  ships.forEach((s, i) => { s.group.position.set((i - (ships.length - 1) / 2) * 22, 1.6, 0); scene.add(s.group); });
+  let tris = 0; for (const s of ships) s.group.traverse((q) => { if (q.isMesh) { const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris) };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(26, innerWidth / innerHeight, 0.5, 900);
+  const at = (x, y, z, lx, ly, lz) => { cam.position.set(x, y, z); cam.lookAt(lx, ly, lz); };
+  ({ q: () => at(95, 40, 120, 0, 8, 0), side: () => at(170, 12, 0, 0, 10, 0), bow: () => at(40, 14, 95, 0, 9, 10), stern: () => at(-45, 22, -100, 0, 10, -10), top: () => at(0.01, 190, 0, 0, 0, 0) }[v] || (() => {}))();
+  sun.position.set(40, 60, 50); Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, far: 220 }); sun.shadow.camera.updateProjectionMatrix();
+  ground.scale.set(4, 6, 1); scene.fog = null;
+  renderer.render(scene, cam);
+  window.__labReady = true;
+}
