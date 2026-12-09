@@ -25,6 +25,7 @@ import { addLamp } from './gfx/nightlights.js';
 import { sign } from './terminal.js';
 import { extendShop, makeOf, SHOP_ITEMS } from './shop.js';
 import { promoOn } from './loungepass.js';
+import { registerPhoneApp } from './phone.js';
 import { buildSemi } from './gfx/semitruck.js';
 import { buildCarrierVan, carrierLivery, courierLook } from './gfx/carriervan.js';
 import { createSupplyChain, recipeOf, refusalWords, fmtHour, fmtWhen, MATERIALS, WORKS, CARRIERS, HOURS, WAREHOUSE_PASS, WAREHOUSE_PASS_PRICE } from './supplychain.js';
@@ -44,15 +45,15 @@ const PASS_STORE = { id: 'supplyworks', name: 'WORKS GATE', col: 0x23262b, fg: '
 extendShop({ stores: [PASS_STORE] });
 
 // ------------------------------------------------------------------ where the works stand
-// Houston Works: two truck courts, each between a pair of halls that face each other (x 2950..3104, z 1196..1270, level 5 m).
-// Works Street runs along the south side and meets the freight freeway at its east end (3104, WORKS_STREET_Z).
+// Houston Works: two truck courts, each between a pair of halls that face each other (x 2942..3097, z 1196..1270, level 5 m).
+// Works Street runs along the south side and meets the freight freeway at its east end (the freeway's shoulder, x 3097).
 // ry: the front (doors) faces +z turned by ry, so PI/2 faces east and -PI/2 faces west.
 export const SUPPLY_G = 5.0, WORKS_STREET_Z = 1260, BAYPORT_G = 10.0;
 export const WORKS_SITES = {
-  threads: { gx: 2962, gz: 1230, ry: Math.PI / 2, G: SUPPLY_G, place: 'Lone Star Threads works (Houston)' },
-  diecast: { gx: 3013, gz: 1230, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Gulf Die-Cast Works (Houston)' },
-  toys:    { gx: 3040, gz: 1216, ry: Math.PI / 2, G: SUPPLY_G, place: 'Bayou Toy & Brick works (Houston)' },
-  print:   { gx: 3090, gz: 1216, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Bluebonnet Print House (Houston)' },
+  threads: { gx: 2955, gz: 1230, ry: Math.PI / 2, G: SUPPLY_G, place: 'Lone Star Threads works (Houston)' },
+  diecast: { gx: 3006, gz: 1230, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Gulf Die-Cast Works (Houston)' },
+  toys:    { gx: 3033, gz: 1216, ry: Math.PI / 2, G: SUPPLY_G, place: 'Bayou Toy & Brick works (Houston)' },
+  print:   { gx: 3083, gz: 1216, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Bluebonnet Print House (Houston)' },
   // Bayport, the Houston shore by the cargo dock: the kitchens, where fresh food comes straight off the ship (level 9.6 m)
   food:    { gx: 3306, gz: 1452, ry: 0, G: 9.6, rig: 'full', apron: 25, place: 'Texas Pantry Kitchens (Bayport, Houston)' },
   // out west, on the plain south-east of Las Vegas (level 25.2 m)
@@ -180,7 +181,6 @@ function buildWorks(scene, id, sp, api) {
     block(5, hd + 0.5 + 7.6, 1.35, 7.6, 4.1, 'trailer');
     // in a narrow court the trailer is dropped on its legs and the tractor waits in the yard; with room, the whole rig stands at the door
     if (sp.rig === 'full') block(5, hd + 0.5 + 15.15 + 3.6, 1.35, 3.6, 3.9, 'tractor'); else rig.tractor.visible = false;
-    block(12, hd - 0.15, 1.8, 0.15, 3.9, 'receiving door');                                   // the second door stands open behind a chain
   } else {
     const van = buildCarrierVan(Wk.carrier, { fixed: true }); van.position.set(4.5, 0.02, hd + 3.4); van.rotation.y = Math.PI / 2; root.add(van); block(4.5, hd + 3.4, 2.9, 1.1, 2.5, 'van');
   }
@@ -367,7 +367,7 @@ function buildWorks(scene, id, sp, api) {
 
 // ------------------------------------------------------------------ the Houston district's ground: the street, the yard
 function buildDistrict(scene) {
-  const G = SUPPLY_G, x0 = 2950, x1 = 3104, z0 = 1196, z1 = 1270, SZ = WORKS_STREET_Z;
+  const G = SUPPLY_G, x0 = 2943, x1 = 3097, z0 = 1196, z1 = 1270, SZ = WORKS_STREET_Z;
   const quad = (ax, az, bx, bz, kind, lift, tint) => {
     const tile = GROUND_TILE[kind], c = new THREE.Color(tint), pos = [], uv = [], col = [];
     for (const [wx, wz] of [[ax, az], [bx, az], [ax, bz], [bx, bz]]) { pos.push(wx, G + lift, wz); uv.push(wx / tile, wz / tile); col.push(c.r, c.g, c.b); }
@@ -376,22 +376,22 @@ function buildDistrict(scene) {
     const m = new THREE.Mesh(g, groundMaterial(kind)); m.receiveShadow = true; scene.add(m);
   };
   // paved: the two courts, the yard between the east pair and the street, the street itself
-  quad(2975, 1208, 3000, SZ - 6, 'asphalt', 0.06, 0x5d6066);
-  quad(3027, 1236, x1, SZ - 6, 'asphalt', 0.06, 0x5d6066);
-  quad(3053, z0, 3077, 1236, 'asphalt', 0.06, 0x5d6066);
-  quad(2972, SZ - 6, x1, SZ + 6, 'asphalt', 0.07, 0x54575c);
+  quad(2968, 1208, 2993, SZ - 6, 'asphalt', 0.06, 0x5d6066);
+  quad(3020, 1236, x1, SZ - 6, 'asphalt', 0.06, 0x5d6066);
+  quad(3046, z0, 3070, 1236, 'asphalt', 0.06, 0x5d6066);
+  quad(2965, SZ - 6, x1, SZ + 6, 'asphalt', 0.07, 0x54575c);
   const P = [], add = (geo, color, x, y, z) => P.push({ geo, color, x, y: G + y, z });
   // Works Street: a yellow centre line, white edge lines, a STOP bar at the east end where it meets the freeway
-  for (let x = 2975; x < x1 - 4; x += 6) add(B(3, 0.012, 0.14), 0xe7c63e, x, 0.085, SZ);
-  for (const s of [1, -1]) add(B(x1 - 2972 - 2, 0.012, 0.12), 0xf2f2ee, (2972 + x1) / 2, 0.085, SZ + s * 5.4);
+  for (let x = 2968; x < x1 - 4; x += 6) add(B(3, 0.012, 0.14), 0xe7c63e, x, 0.085, SZ);
+  for (const s of [1, -1]) add(B(x1 - 2965 - 2, 0.012, 0.12), 0xf2f2ee, (2965 + x1) / 2, 0.085, SZ + s * 5.4);
   add(B(0.4, 0.012, 4.6), 0xf2f2ee, x1 - 2.5, 0.085, SZ + 2.7);
   // the yard: two long bays for whole rigs, six short ones for vans
-  for (let k = 0; k <= 2; k++) add(B(24, 0.012, 0.12), 0xf2f2ee, 3040, 0.075, 1238.2 + k * 4.2);
-  for (let k = 0; k <= 6; k++) add(B(0.12, 0.012, 7), 0xf2f2ee, 3081 + k * 3.6, 0.075, 1241.5);
-  for (const [lx, lz] of [[2987.5, 1206], [2987.5, SZ + 7.4], [3024, SZ + 7.4], [3065, 1198.5], [3078.5, 1238.5], [3053, SZ - 7.4], [3090, SZ + 7.4], [3101, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
+  for (let k = 0; k <= 2; k++) add(B(24, 0.012, 0.12), 0xf2f2ee, 3033, 0.075, 1238.2 + k * 4.2);
+  for (let k = 0; k <= 6; k++) add(B(0.12, 0.012, 7), 0xf2f2ee, 3074 + k * 3.6, 0.075, 1241.5);
+  for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3083, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
   const m = new THREE.Mesh(mergeParts(P), PART_MAT); m.receiveShadow = true; scene.add(m);
   // the district's name where the street meets the freeway, and at the far end
-  for (const [sx, sz, ry] of [[x1 - 1.5, SZ - 9.5, -Math.PI / 2], [2974, SZ + 8.2, Math.PI / 2]]) {
+  for (const [sx, sz, ry] of [[x1 - 1.5, SZ - 9.5, -Math.PI / 2], [2967, SZ + 8.2, Math.PI / 2]]) {
     const g = new THREE.Group(); g.position.set(sx, G, sz); scene.add(g);
     const pp = [{ geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 0, y: 1.6, z: -2.0 }, { geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 0, y: 1.6, z: 2.0 }, { geo: B(0.16, 1.5, 4.4), color: 0x23262b, x: 0, y: 2.6, z: 0 }];
     g.add(new THREE.Mesh(mergeParts(pp), PART_MAT));
@@ -400,9 +400,9 @@ function buildDistrict(scene) {
   }
   // waiting in the yard: one of each kind of truck, nose to the east, and the three carriers' vans
   const yard = [];
-  const t1 = buildSemi({ kind: 'tesla', trailer: 'container', fixed: true, lod: true, livery: { color: 0x1f4e79, text: 'GULF LINES', fg: '#ffffff', bg: '#1f4e79' } }); t1.group.position.set(3043.5, G + 0.07, 1240.3); t1.group.rotation.y = Math.PI / 2; scene.add(t1.group); yard.push(['Tesla Semi', 3040, 1240.3, 11.6, 1.4]);
-  const t2 = buildSemi({ kind: 'diesel', trailer: 'van', fixed: true, lod: true, color: 0x1f4e79, accent: 0xf2f2f2, livery: { color: 0xf4f4f2, text: 'TEXAS FREIGHT', fg: '#b3121b', stripe: '#b3121b' } }); t2.group.position.set(3043.2, G + 0.07, 1244.5); t2.group.rotation.y = Math.PI / 2; scene.add(t2.group); yard.push(['diesel truck', 3040, 1244.5, 12.0, 1.4]);
-  ['gofo', 'fedex', 'usps'].forEach((c, i) => { const v = buildCarrierVan(c, { fixed: true }); v.position.set(3082.8 + i * 7.2, G + 0.07, 1241.5); v.rotation.y = Math.PI; scene.add(v); yard.push([c + ' van', 3082.8 + i * 7.2, 1241.5, 1.1, 2.9]); });
+  const t1 = buildSemi({ kind: 'tesla', trailer: 'container', fixed: true, lod: true, livery: { color: 0x1f4e79, text: 'GULF LINES', fg: '#ffffff', bg: '#1f4e79' } }); t1.group.position.set(3036.5, G + 0.07, 1240.3); t1.group.rotation.y = Math.PI / 2; scene.add(t1.group); yard.push(['Tesla Semi', 3033, 1240.3, 11.6, 1.4]);
+  const t2 = buildSemi({ kind: 'diesel', trailer: 'van', fixed: true, lod: true, color: 0x1f4e79, accent: 0xf2f2f2, livery: { color: 0xf4f4f2, text: 'TEXAS FREIGHT', fg: '#b3121b', stripe: '#b3121b' } }); t2.group.position.set(3036.2, G + 0.07, 1244.5); t2.group.rotation.y = Math.PI / 2; scene.add(t2.group); yard.push(['diesel truck', 3033, 1244.5, 12.0, 1.4]);
+  ['gofo', 'fedex', 'usps'].forEach((c, i) => { const v = buildCarrierVan(c, { fixed: true }); v.position.set(3075.8 + i * 7.2, G + 0.07, 1241.5); v.rotation.y = Math.PI; scene.add(v); yard.push([c + ' van', 3075.8 + i * 7.2, 1241.5, 1.1, 2.9]); });
   for (const [, x, z, hx, hz] of yard) addBlocker(x, z, 0, hx, hz, G + 4.1);
   return { yard, box: [x0, z0, x1, z1] };
 }
@@ -481,7 +481,23 @@ export function createSupplyWorks(env) {
     }
   }
   const near = (x, z) => { const out = []; for (const w of list) if (Math.hypot(x - w.x, z - w.z) < w.r + 4) out.push(...w.amenities); return out; };
-  const places = [{ name: 'Houston Works (where things are made)', x: 3008, z: WORKS_STREET_Z }, ...list.filter((w) => w.sp.apron).map((w) => ({ name: w.sp.place, x: w.door.x, z: w.door.z }))];
+  const places = [{ name: 'Houston Works (where things are made)', x: 3001, z: WORKS_STREET_Z }, ...list.filter((w) => w.sp.apron).map((w) => ({ name: w.sp.place, x: w.door.x, z: w.door.z }))];
+  // 📦 the phone: the dock board (which ship brings what, what is short), the works and how to get in
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  registerPhoneApp({
+    id: 'supply', name: 'Supply', icon: '🚢', bg: 'linear-gradient(160deg,#1f4e79,#0f8a8a)', title: '🚢 Supply Chain', live: true,
+    paint(content) {
+      const rows = chain.board(T), short = rows.filter((r) => r.short);
+      const row = (r) => { const M = MATERIALS[r.m], bad = r.short || r.dry;
+        return `<div style="padding:9px 12px;margin:6px 12px;border-radius:12px;background:#2c2c2e;border-left:5px solid ${bad ? '#ff453a' : '#30d158'};font:600 14px sans-serif">${M.emoji} ${esc(M.name)} <span style="float:right;color:${bad ? '#ff453a' : '#30d158'}">${r.short ? 'SHOPS OUT' : r.dry ? 'WORKS EMPTY' : 'in stock'}</span><br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(r.ship.name)}: ${r.ship.late && T < r.ship.atWorks ? 'LATE, ' : ''}${r.state === 'late' ? 'still at sea, docks' : r.state}${r.state === 'delivered' ? '' : ' ' + fmtWhen(r.when, T)}${r.short ? ` · back in the shops about ${fmtWhen(r.backAt, T)}` : ''}</span></div>`; };
+      content.innerHTML = `<div style="padding:14px 14px 4px"><div style="font:700 20px sans-serif;color:#7fd6e6">Galveston cargo dock</div>
+        <div style="color:#8e8e93;font-size:13px;margin-top:4px">Day ${Math.floor(T / 24) + 1}, ${fmtHour(T)}. Everything in the shops is made from what the ships bring. ${short.length ? `<b style="color:#ff453a">${short.length} material${short.length > 1 ? 's are' : ' is'} short: things made of ${short.length > 1 ? 'them' : 'it'} are out of stock until the ship comes in.</b>` : 'Every material is in stock today.'}</div></div>
+        ${rows.map(row).join('')}
+        <h4 style="margin:14px 14px 4px;color:#c7c7cc">The works</h4>
+        ${list.map((w) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#1c1c1e;font:600 14px sans-serif">${w.def.emoji} ${esc(w.def.name)} · ${esc(w.def.city)}<br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(w.def.blurb)} · ${w.def.needs.length ? 'needs ' + w.def.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ') : 'needs no material'} · sent with ${esc(CARRIERS[w.def.carrier].name)}</span></div>`).join('')}
+        <div style="padding:10px 14px 18px;color:#8e8e93;font-size:13px">🪪 ${access() ? 'You can walk into every works.' : `Walk in with the Warehouse Pass: ${WAREHOUSE_PASS_PRICE} coins at any works door, once, for ever.`} Press G to travel to one.</div>`;
+    },
+  });
   const teleports = () => places.map((p) => ({ name: p.name, state: p.state || '🏭 walk in with the Warehouse Pass' }));
   function teleport(name, spawn) { const p = places.find((q) => q.name === name); if (!p) return false; spawn(p.x, p.z); return true; }
   // footprints that must not overlap (in each works' own frame)

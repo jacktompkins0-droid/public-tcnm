@@ -3809,3 +3809,39 @@ zone." Michael picked the time on a card: Friday 12:30 to 1:45 PM.
 - **Not done / known**: not walked by hand with the keyboard (moved with spawn, not walked through the gate). Crew
   "work" poses are a bent-over stance, no wheel guns or tyres swapped. F3 Practice (1.45 h) gives no lap-time result in
   the node test, the same as F2 Practice did at that length before. The swiftshader pictures are low resolution.
+
+## The supply chain, stage 1: the works, the Warehouse Pass, the trucks (9 Dec 2026)
+
+Asked by the owner: everything bought must be made at a real walk-in works from materials the Galveston ships bring;
+Paddock Passes are made in Aspen and need no material; carriers GoFo, FedEx, USPS; a Warehouse Pass for 1,000 coins, for
+ever; a shop is out of a thing until the late material has really come in; Tesla and diesel trucks; candy near Las Vegas.
+
+- **Rules** (`src/supplychain.js`, pure, `node dev/test-supplychain.mjs`, 3,027 checks): 8 ships on a daily timetable,
+  11 materials, 7 works, which works makes each of the 1,651 shop items (`recipeOf`), seeded late ships (never day 1),
+  shortage windows (no timer: out from the missed night van until ship + truck + works + van have really happened),
+  shelf counts, online order plan, the board.
+- **Trucks** (`src/gfx/semitruck.js` `buildSemi`): Tesla Semi and long-nose diesel, box / reefer / container trailers.
+  `src/gfx/carriervan.js`: GoFo, FedEx, USPS vans and couriers. Lab: `dev/lab.html?m=semi`, `?m=vans`.
+- **Works** (`src/supplyworks.js`, `TCNM.supplyFx`): Houston Works (x 2942..3097, z 1196..1270, level 5 m): Lone Star
+  Threads, Gulf Die-Cast, Bayou Toy & Brick, Bluebonnet Print House, as two truck courts with Works Street (z 1260) meeting
+  the Port Freeway's shoulder at x 3097. Texas Pantry Kitchens at Bayport (3306, 1452). Sweetwater Candy Works south-east
+  of Las Vegas (-10084, 1973). Aspen Pass Office east of the ice rink (-1123, 1372). Each: visitors' door with a pass
+  reader, shipping door with the carrier's van, receiving door with a trailer, material bays, the line, a moving belt,
+  finished goods, workers, a live board. Without the pass (or the promo code) the door turns you back.
+- **Ground**: `FIELD_LEVELS` 'supplyworks' (new flag `nearRail`: world.js keeps a yard level to 44 m from an open line,
+  the bank falls to the roadbed in between), 'bayportworks', 'candyworks'.
+- **Hooks**: `shop.js` `setSupply({ stock, onBought })` (the cart refuses a thing that is out, with the reason);
+  `fourseasons.js` orders carry where they are made and who brings them, and wait (`until`) while the works is out of a
+  material; phone app 🚢 Supply; teleports; localStorage `tcnm_supply_v1`.
+- **Tested** (headless, `dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
+  buying the pass (Apple Pay sheet) they stay inside; `checkClear()` empty; on the day after a late plastic ship the toy
+  works is empty, 182 items are refused in the cart until 1:15 PM and none after; an order for one of them did not count
+  down until the ship's load reached the works. `node dev/overlap-check.mjs`: nothing of this file inside anything else
+  (the only solids finding is cota-sponsor-zones.js, not from this work), 0 rails, 0 roads. `node dev/bugbot.mjs --quick`
+  passes. Pictures in `docs/img/supply-chain/`.
+- **Not done / known**: stage 2 (the Galveston cargo dock, ships you can see, trucks and the freight train driving) and
+  stage 3 (night vans seen at the shops, empty shelves drawn) are not built: until then the ships and hauls exist only in
+  the rules and on the boards. Trucks and vans stand still. Not walked by hand with the keyboard. Shops that sell without
+  the shared cart (their own Apple Pay buttons) do not ask the stock rule yet. In narrow courts the trailers stand
+  dropped on their legs; whole rigs are in the yard and at the Bayport and Las Vegas works. The Port Freeway itself is
+  the roads thread's PR #111.
