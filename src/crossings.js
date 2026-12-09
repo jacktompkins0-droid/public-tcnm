@@ -99,8 +99,55 @@ function assets() {
     armParts.push({ geo: new THREE.BoxGeometry(0.55, 0.18, 0.1), color: RED, x: sx });
   }
 
+  // median mast: the same without the relay cabinet (it would stand in the other carriageway)
+  const medianParts = staticParts.slice(0, staticParts.length - 3);
+
+  // Cantilever over a 4-lane highway carriageway (quiet-zone style, like the big crossings on divided US highways):
+  // a stout pole beside the gate mast (local +X, away from the road), a two-pipe truss reaching 9.1 m out over both lanes
+  // (local -X) at 7 m, and over each lane a pair of red light heads on a black backboard with a white border, 5.9 m up
+  // (well over a 4.1 m semi). Lane centres sit at local x = -4.03 and -7.68 (see buildRealCrossings).
+  const canti = [
+    { geo: new THREE.BoxGeometry(1.4, 0.3, 1.4), color: CONC, x: 1.0, y: 0.15, z: -0.4 },                 // pole footing
+    { geo: new THREE.CylinderGeometry(0.16, 0.2, 7.3, 14), color: SILVER, x: 1.0, y: 3.65, z: -0.4 },      // pole
+    { geo: new THREE.CylinderGeometry(0.075, 0.075, 9.6, 10), color: SILVER, x: -3.6, y: 7.0, z: -0.4, rz: HALF_PI },  // top chord
+    { geo: new THREE.CylinderGeometry(0.06, 0.06, 9.4, 10), color: SILVER, x: -3.5, y: 6.55, z: -0.4, rz: HALF_PI },   // bottom chord
+    { geo: new THREE.CylinderGeometry(0.05, 0.05, 1.6, 8), color: SILVER, x: 0.3, y: 6.3, z: -0.4, rz: 0.75 },        // knee brace
+  ];
+  for (let x = 0.4; x > -8.2; x -= 0.9) {                                                                 // truss zig-zag
+    canti.push({ geo: new THREE.CylinderGeometry(0.03, 0.03, 0.64, 6), color: SILVER, x: x - 0.22, y: 6.78, z: -0.4, rz: 0.6 * ((Math.round(-x / 0.9) % 2) ? 1 : -1) });
+  }
+  for (const lx of [-4.03, -7.68]) {
+    canti.push(
+      { geo: new THREE.BoxGeometry(0.08, 0.55, 0.08), color: SILVER, x: lx, y: 6.3, z: -0.4 },           // hanger
+      { geo: new THREE.BoxGeometry(1.62, 0.72, 0.06), color: WHITE, x: lx, y: 5.9, z: -0.36 },           // white border
+      { geo: new THREE.BoxGeometry(1.5, 0.6, 0.08), color: BLACK, x: lx, y: 5.9, z: -0.32 },             // backboard
+      { geo: hood.clone(), color: BLACK, x: lx - 0.38, y: 5.9, z: -0.14, rx: HALF_PI },
+      { geo: hood.clone(), color: BLACK, x: lx + 0.38, y: 5.9, z: -0.14, rx: HALF_PI },
+    );
+  }
+  for (const dy of [1.2, 2.4, 3.6, 4.8]) {                                                                // climbing rungs
+    canti.push({ geo: new THREE.BoxGeometry(0.3, 0.03, 0.03), color: DARK, x: 1.0, y: dy, z: -0.2 });
+  }
+
+  // RXR pavement marking (MUTCD): a big X with R R, white, laid in each lane ahead of the crossing
+  const rc = document.createElement('canvas');
+  rc.width = 256; rc.height = 640;
+  const rx = rc.getContext('2d');
+  rx.strokeStyle = '#ffffff'; rx.fillStyle = '#ffffff'; rx.lineWidth = 22;
+  rx.beginPath(); rx.moveTo(24, 40); rx.lineTo(232, 600); rx.moveTo(232, 40); rx.lineTo(24, 600); rx.stroke();
+  rx.font = 'bold 150px Arial, sans-serif'; rx.textAlign = 'center'; rx.textBaseline = 'middle';
+  rx.save(); rx.translate(52, 320); rx.scale(0.6, 1.6); rx.fillText('R', 0, 0); rx.restore();
+  rx.save(); rx.translate(204, 320); rx.scale(0.6, 1.6); rx.fillText('R', 0, 0); rx.restore();
+  const rxrTex = new THREE.CanvasTexture(rc);
+  rxrTex.colorSpace = THREE.SRGBColorSpace;
+  const rxrMat = new THREE.MeshLambertMaterial({ map: rxrTex, transparent: true, alphaTest: 0.4, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+
   ASSETS = {
     staticGeo: mergeParts(staticParts),
+    medianGeo: mergeParts(medianParts),
+    cantiGeo: mergeParts(canti),
+    rxrMat,
     armGeo: mergeParts(armParts),
     // all three lettering plates of one mast, pre-placed, as ONE mesh
     textGeo: (() => {
@@ -127,11 +174,13 @@ function assets() {
 }
 
 // one assembly: merged static mesh + lettering + 2 lamp lenses + gate arm
-function buildAssembly(k, px, py, pz, yaw, parent, armLen = 1) {
+//   o.median  the mast stands in a highway median: no relay cabinet, and the arm lowers to local +X instead
+//   o.canti   add the cantilever with a pair of flashers over each lane of a 4-lane carriageway
+function buildAssembly(k, px, py, pz, yaw, parent, armLen = 1, o = {}) {
   const g = new THREE.Group();
   g.position.set(px, py, pz);
   g.rotation.y = yaw;
-  const body = new THREE.Mesh(k.staticGeo, PART_MAT);
+  const body = new THREE.Mesh(o.median ? k.medianGeo : k.staticGeo, PART_MAT);
   body.castShadow = true;
   body.receiveShadow = true;
   const text = new THREE.Mesh(k.textGeo, k.signMat);
@@ -141,14 +190,26 @@ function buildAssembly(k, px, py, pz, yaw, parent, armLen = 1) {
   lampR.position.set(0.38, 3.1, 0.2);
   // the arm is modelled along +X; turned half round so it lowers across the lane (local -X)
   const arm = new THREE.Mesh(k.armGeo, PART_MAT);
-  arm.position.set(-0.22, 1.1, 0.36);
-  arm.rotation.y = Math.PI;
+  arm.position.set(o.median ? 0.22 : -0.22, 1.1, 0.36);
+  arm.rotation.y = o.median ? 0 : Math.PI;
   arm.rotation.z = HALF_PI; // start raised
   arm.scale.x = armLen;     // a longer arm reaches across both lanes of a highway carriageway
   arm.castShadow = true;
   g.add(body, text, lampL, lampR, arm);
+  const lampsL = [lampL], lampsR = [lampR];
+  if (o.canti) {
+    const cm = new THREE.Mesh(k.cantiGeo, PART_MAT);
+    cm.castShadow = true;
+    g.add(cm);
+    for (const lx of [-4.03, -7.68]) {
+      const a = new THREE.Mesh(lampGeo, MAT_DARK); a.position.set(lx - 0.38, 5.9, -0.1);
+      const b = new THREE.Mesh(lampGeo, MAT_DARK); b.position.set(lx + 0.38, 5.9, -0.1);
+      a.scale.setScalar(1.25); b.scale.setScalar(1.25);   // 12-inch heads over the lanes
+      g.add(a, b); lampsL.push(a); lampsR.push(b);
+    }
+  }
   parent.add(g);
-  return { lampL, lampR, arm };
+  return { lampL, lampR, arm, lampsL, lampsR };
 }
 
 const DECK = 0x8f8d86, ASPHALT = 0x34373b, PAINT = 0xe9e9e4;
@@ -159,12 +220,13 @@ const DECK = 0x8f8d86, ASPHALT = 0x34373b, PAINT = 0xe9e9e4;
 // Also makes the deck solid ground, with a couple of low steps down each ramp.
 function buildDeck(c, parent) {
   const hs = c.halfSpan || 0;
-  const W = (c.halfRoad || 3.5) + (c.city ? (c.walk || 0) : 0.4);
+  // (a highway carriageway's deck reaches the middle of the median, so the two decks meet with no gap between)
+  const W = (c.halfRoad || 3.5) + (c.city ? (c.walk || 0) : c.oneWay ? 1.0 : 0.4);
   const top = c.railY - 0.03;
   const roadY = c.roadY;
   const rise = Math.max(0.08, top - roadY);
   const dx = Math.sin(c.roadYaw), dz = Math.cos(c.roadYaw);
-  const half = hs + 1.6;                    // deck half-length along the road
+  const half = hs + 2.4;                    // deck half-length along the road: past the ends of the outermost sleepers
   const RAMP = 7;
   const parts = [
     { geo: new THREE.BoxGeometry(2 * W, rise + 0.1, 2 * half), color: DECK, x: c.x, y: top - (rise + 0.1) / 2, z: c.z, ry: c.roadYaw },
@@ -205,6 +267,41 @@ function buildDeck(c, parent) {
   parent.add(mesh);
 }
 
+// A 4-lane crossing's median: a raised concrete kerb (yellow-painted top) along the left edge of the carriageway from just
+// off the deck to where the Jersey barrier starts again (roads.js stops it hs + 26 m away), flexible yellow posts on
+// it every 3 m, and an RXR marking in each lane ahead of the crossing. Heights come from the road surface (c.surfAt).
+const KERB = 0xb9b7ae, KERB_TOP = 0xe8c21c, POST = 0xf2c418;
+const postGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.95, 8);
+function buildMedianKerb(c, k, parent) {
+  if (!c.surfAt) return null;
+  const hs = c.halfSpan || 0, dx = Math.sin(c.roadYaw), dz = Math.cos(c.roadYaw);
+  const lx = Math.cos(c.roadYaw), lz = -Math.sin(c.roadYaw);   // left of travel (toward the median)
+  const kl = (c.halfRoad || 4.95) + 0.5;                       // kerb centre, 0.5 m off the left edge
+  const parts = [];
+  for (const sgn of [-1, 1]) {
+    for (let d = hs + 3.2; d < hs + 27; d += 2) {
+      const a = sgn * (d + 1), y = c.surfAt(a, kl);
+      const x = c.x + dx * a + lx * kl, z = c.z + dz * a + lz * kl;
+      parts.push({ geo: new THREE.BoxGeometry(0.95, 0.24, 2.02), color: KERB, x, y: y + 0.1, z, ry: c.roadYaw });
+      parts.push({ geo: new THREE.BoxGeometry(0.97, 0.02, 2.02), color: KERB_TOP, x, y: y + 0.225, z, ry: c.roadYaw });
+      if (Math.round(d - hs - 3.2) % 3 === 0 || d + 2 >= hs + 27) parts.push({ geo: postGeo, color: POST, x, y: y + 0.7, z });
+    }
+  }
+  const mesh = new THREE.Mesh(mergeParts(parts), PART_MAT);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  parent.add(mesh);
+  // RXR in both lanes, 32 m before the crossing (6 m long, 2.4 m wide, read from the approach)
+  for (const lk of [-1.825, 1.825]) {
+    const a = -(hs + 32), x = c.x + dx * a + lx * lk, z = c.z + dz * a + lz * lk;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 6), k.rxrMat);
+    m.rotation.order = 'YXZ';
+    m.rotation.set(-HALF_PI, c.roadYaw + Math.PI, 0);
+    m.position.set(x, c.surfAt(a, lk) + 0.03, z);
+    parent.add(m);
+  }
+  return mesh;
+}
+
 // crossings: [{ x, z, roadYaw, halfSpan, halfRoad, railY, roadY, city, walk }]
 //   roadYaw   road direction at the crossing
 //   halfSpan  half the distance between the outermost track centre lines (0 for one track)
@@ -233,19 +330,29 @@ export function buildRealCrossings(scene, crossings) {
     // of its lane (American practice), facing back down the road; the gate
     // lowers leftwards across the lane
     const ax = c.x - back * dx + side * rxv, az = c.z - back * dz + side * rzv;
-    // On one carriageway of a divided highway (oneWay) all traffic moves +roadYaw: one assembly on the right shoulder,
-    // its arm long enough (9.1 m) to close both lanes; the other carriageway has its own.
-    const armLen = c.oneWay ? 1.3 : 1;
-    const a1 = buildAssembly(k, ax, baseY(ax, az), az, c.roadYaw + Math.PI, g, armLen);
-    // assembly B is the mirror for traffic moving -roadYaw
-    const bx = c.x + back * dx - side * rxv, bz = c.z + back * dz - side * rzv;
-    const a2 = c.oneWay ? a1 : buildAssembly(k, bx, baseY(bx, bz), bz, c.roadYaw, g);
+    // On one carriageway of a divided highway (oneWay) all traffic moves +roadYaw. Like the big crossings on divided US
+    // highways (and the quiet-zone crossings in New Braunfels): a gate on the right shoulder with a cantilever carrying
+    // flashers over each lane, a second gate in the median, the two arms closing a lane each, and a raised median kerb
+    // with yellow posts so nobody can drive round the gates. The other carriageway has its own set.
+    let a1, a2, extra = null;
+    if (c.oneWay) {
+      a1 = buildAssembly(k, ax, baseY(ax, az), az, c.roadYaw + Math.PI, g, 0.78, { canti: true });
+      const ml = (c.halfRoad || 4.95) + 0.5;      // the median mast stands on the kerb, 0.5 m off the left edge
+      const mx = c.x - back * dx - ml * rxv, mz = c.z - back * dz - ml * rzv;
+      a2 = buildAssembly(k, mx, baseY(mx, mz), mz, c.roadYaw + Math.PI, g, 0.72, { median: true });
+      extra = buildMedianKerb(c, k, g);
+    } else {
+      a1 = buildAssembly(k, ax, baseY(ax, az), az, c.roadYaw + Math.PI, g);
+      // assembly B is the mirror for traffic moving -roadYaw
+      const bx = c.x + back * dx - side * rxv, bz = c.z + back * dz - side * rzv;
+      a2 = buildAssembly(k, bx, baseY(bx, bz), bz, c.roadYaw, g);
+    }
     root.add(g);
     c.active = false;
     list.push({
       spot: c, group: g, x: c.x, z: c.z, active: false, offT: 0, p: 0, lamp: 0,
       armA: a1.arm, armB: a2.arm,
-      l0: a1.lampL, l1: a2.lampL, r0: a1.lampR, r1: a2.lampR,
+      lampsL: [...a1.lampsL, ...a2.lampsL], lampsR: [...a1.lampsR, ...a2.lampsR],
     });
   }
   scene.add(root);
@@ -299,8 +406,8 @@ export function buildRealCrossings(scene, crossings) {
         c.lamp = st;
         const mL = st === 1 ? MAT_LIT : MAT_DARK;
         const mR = st === 2 ? MAT_LIT : MAT_DARK;
-        c.l0.material = mL; c.l1.material = mL;
-        c.r0.material = mR; c.r1.material = mR;
+        for (let j = 0; j < c.lampsL.length; j++) c.lampsL[j].material = mL;
+        for (let j = 0; j < c.lampsR.length; j++) c.lampsR[j].material = mR;
       }
     }
 
