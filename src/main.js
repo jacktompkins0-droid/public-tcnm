@@ -173,6 +173,7 @@ import { buildWimberley } from './wimberley.js';
 import { buildMonsterArena } from './monsterarena.js';
 import { buildSpaceCenter } from './spacecenter.js';
 import { buildSubway } from './subway.js';
+import { buildRobotaxiGarage } from './robotaxigarage.js';
 import { buildMetroCar } from './gfx/metrocar.js';
 import { buildSecretMetro } from './secretmetro.js';
 import { buildNewYork } from './newyork.js';
@@ -1106,6 +1107,13 @@ status('Opening Hadley Ella Victory Park…'); await breathe();
 const hadleyFx = buildHadleyPark(scene);
 status('Digging the Austin subway…'); await breathe();
 const subwayFx = buildSubway(scene);
+// 🚕 the Robotaxi Garage by the Capitol (robotaxigarage.js): the Cybercabs' home, five floors down and three up, a
+// walkway from B4 to its own Metro platform. taxi.js sends cabs with no fare there to charge.
+const garageFx = buildRobotaxiGarage(scene, {
+  toast: (m, t) => toast(m, t),
+  callCab: (x, z) => { const r = taxiFx.call(x, z); toast(cabCallWords(r, 'to the garage door'), 4500); },
+  fleetState: () => (taxiFx ? taxiFx.fleet : null),
+});
 status('Sealing the ULTRA secret metro…'); await breathe();
 const secretMetroFx = buildSecretMetro(scene);
 status('Raising New York City…'); await breathe();
@@ -1219,7 +1227,7 @@ const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
-const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker,
+const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker, garage: garageFx,
   pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
 // 🚓 the F1 drivers' rides between the Four Seasons and COTA (driverrides.js): the police escort and a car or bus for each
 // team, the drivers walking out to them from the hotel or the paddock, and the 🎫 Driver Ride Pass to ride along
@@ -1601,7 +1609,7 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...legolandFx.places, ...bigBoxFx.places, ...monsterStandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })), ...ferrariFx.places.map((p) => ({ ...p, always: true })),   // your home: always on the G list, visited or not
+  ...houstonFx.places, ...legolandFx.places, ...bigBoxFx.places, ...monsterStandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })), ...garageFx.places, ...ferrariFx.places.map((p) => ({ ...p, always: true })),   // your home: always on the G list, visited or not
   ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
@@ -4384,7 +4392,7 @@ function finishSpyMission() {
   let badgeNote = '';
   if (!inventory.includes('spy_badge')) {
     giveItem('spy_badge', true);
-    badgeNote = '  🕵 You earned the OFFICIAL SPY BADGE! Hold it and find the secret door in the Austin Capitol subway.';
+    badgeNote = '  🕵 You earned the OFFICIAL SPY BADGE! Hold it and find the secret door at the East End station of the Austin Metro.';
   }
   const rankNote = spyRank % 2 === 0 && spyRank <= 6
     ? `  ⬆ PROMOTED — the next op is harder: more guards, tighter clocks.`
@@ -4476,7 +4484,7 @@ function exitSecretMetro() {
   const p = secretMetroFx.exitPos();
   player.spawn(p.x, p.z);
   player.group.position.y = p.y;
-  toast('🚪 Back at the Capitol subway secret door.', 5000);
+  toast('🚪 Back at the East End subway secret door.', 5000);
 }
 function checkSpyMission(dt) {
   if (!activeSpy) return;
@@ -5587,7 +5595,7 @@ for (const vault of connectors.vaults) {
 // --- the autonomous subway -----------------------------------------------------------
 const subwayDef = { id: 'subway', name: 'Austin Metro', desc: 'Fully autonomous', color: '#7fd4ff', cruise: 15 };
 {
-  const metro = (n, ends) => buildMetroCar({ name: 'AUSTIN METRO', number: 'AM ' + n, body: 0xf4f5f3, band: 0x2a5bd7, stripe: 0xf2b211, text: 0x14284a, dest: ['AUSTIN METRO', 'AUSTIN METRO'], note: 'Downtown · Capitol · Riverside · Stadium', ends });
+  const metro = (n, ends) => buildMetroCar({ name: 'AUSTIN METRO', number: 'AM ' + n, body: 0xf4f5f3, band: 0x2a5bd7, stripe: 0xf2b211, text: 0x14284a, dest: ['AUSTIN METRO', 'AUSTIN METRO'], note: 'Union Stn · Capitol · Garage · East End · Four Seasons · Congress · West End', ends });
   const cars = [metro('101', ['nose', 'flat']), metro('102', ['flat', 'flat']), metro('103', ['flat', 'nose'])];   // gfx/metrocar.js: a driverless metro
   const train = new Train('Austin Metro', subwayFx.table, cars, 120, { maxSpeed: 17 });
   train.addToScene(scene);
@@ -7747,8 +7755,17 @@ function taxiKey() {
   if (taxiFx.state === 'coming' || taxiFx.state === 'waiting') { toast('🚕 Your Cybercab is already on its way. Watch the map (Z) for it.', 4500); return; }
   taxiMap.show('pickup', { x: _v1.x, z: _v1.z }, (p) => {
     const r = taxiFx.call(p.x, p.z);
-    toast(r === 'ok' ? '🚕 A Tesla Cybercab is on its way to your pin.' : r === 'busy' ? '🚕 All ten Cybercabs have riders. The first one to drop off is coming for you.' : '🚕 The Cybercab could not come just now. Try again in a moment.', 4500);
+    toast(cabCallWords(r, 'to your pin'), 4500);
   });
+}
+function cabCallWords(r, where) {
+  return r === 'ok' ? `🚕 A Tesla Cybercab is on its way ${where}.`
+    : r === 'garage' ? `🚕 Every Cybercab on the streets has a rider, so one is leaving the Robotaxi Garage for you. It is coming up in the car lift, then on its way ${where}.`
+      : r === 'busy' ? '🚕 All the Cybercabs have riders. The first one to drop off is coming for you.'
+        : r === 'already' ? '🚕 Your Cybercab is already on its way.'
+          : r === 'aboard' ? '🚕 You are in a Cybercab now.'
+            : r === 'outside' ? '🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the COTA road.'
+              : '🚕 The Cybercab could not come just now. Try again in a moment.';
 }
 
 // --- 🛏 Texas Eagle sleeper berth: climb in aboard the train and you teleport
@@ -10508,7 +10525,7 @@ function scanInteractions() {
     if (ex && ex.d < bestD) {
       bestD = ex.d;
       nearestAction = {
-        label: '🚪 Press E — return to Capitol subway',
+        label: '🚪 Press E — return to the East End subway',
         go: () => exitSecretMetro(),
       };
     }
@@ -10743,7 +10760,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : [])]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : [])]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
@@ -12239,7 +12256,7 @@ function frame() {
   if (nearPlaces(houstonFx) || (fairRide && fairRide.ride === houstonFx.city.ride)) houstonFx.update(dt, !!(fairRide && fairRide.ride === houstonFx.city.ride));
   legolandFx.update(dt, camera.position.x, camera.position.z);
   bigBoxFx.update(dt, camera.position.x, camera.position.z); monsterStandFx.update(camera.position.x, camera.position.z);
-  { const pp = player.group.position; fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
+  { const pp = player.group.position; garageFx.update(dt, pp.x, pp.y, pp.z); fourSeasonsFx.update(dt, pp.x, pp.y, pp.z); austinShopsFx.update(pp.x, pp.z); churchFx.update(dt, pp.x, pp.y, pp.z); }
   { const pg = player.group, onFoot = pg.parent === scene && mode === 'walk'; const pp = onFoot ? pg.position : camera.position;
     if (!onFoot && ferrariFx.seated) ferrariFx.standUp();
     ferrariFx.update(dt, pp.x, onFoot ? pp.y : -1e4, pp.z);
@@ -12909,7 +12926,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, ferrariLounge: ferrariFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

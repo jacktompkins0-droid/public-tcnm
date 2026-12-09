@@ -1,79 +1,16 @@
 // subway.js — the fully autonomous subway under Austin.
 // A closed rounded-rectangle loop at railhead y = -10.5 with a concrete tunnel
-// shell, arch ribs, and FOUR bright tiled stations (Austin Downtown, Capitol,
-// Riverside, Stadium), each with a street-level stair entrance and kiosk.
+// shell, arch ribs, and seven bright tiled stations (the plan, with their names, is subwayplan.js), each with a
+// street-level stair entrance and kiosk, or (the Robotaxi Garage) a walkway from the garage's B4 floor.
 // main.js spawns the actual subway train — this module is infrastructure only.
 import * as THREE from 'three';
+import { SUBWAY_POINTS, RAIL_Y, STATIONS } from './subwayplan.js';
+export { SUBWAY_POINTS, STATIONS };
 import { mergeParts, PART_MAT, wrap } from './util.js';
 import { TrackTable, buildTrackMeshes } from './track.js';
 import { addWalkable, addInterior } from './world.js';
 import { addSurfaces, lightbox, AD_KINDS } from './gfx/stationkit.js';
 
-const RAIL_Y = -10.5;
-
-// 90° clothoid-eased corner: spiral(Le) -> circular arc(r) -> spiral(Le), so
-// the curvature ramps continuously instead of jumping at the straight/arc
-// joints (a Catmull-Rom through plain circle points overshoots ~35% there and
-// dipped below the 35 m minimum radius). Sampled every ~5.5 m; the first and
-// last emitted points land exactly on the adjoining straights. (vx, vz) is the
-// corner vertex (where the two straights would meet), d1 the incoming travel
-// direction; the corner always turns right (the loop runs clockwise from above).
-function clothoidCorner(vx, vz, d1x, d1z, r, Le) {
-  const nx = -d1z, nz = d1x;                       // right of travel = turn side
-  const thS = Le / (2 * r);                        // heading swept by one spiral
-  const total = 2 * Le + r * (Math.PI / 2 - 2 * thS);
-  const phiAt = (t) => t < Le
-    ? (t * t) / (2 * r * Le)
-    : t < total - Le
-      ? thS + (t - Le) / r
-      : Math.PI / 2 - ((total - t) * (total - t)) / (2 * r * Le);
-  const step = 0.05;
-  let sx = 0, sy = 0;                              // spiral-end offset (local)
-  for (let t = 0; t < Le; t += step) {
-    const p = phiAt(t + step / 2);
-    sx += step * Math.cos(p); sy += step * Math.sin(p);
-  }
-  const Ts = sx - r * Math.sin(thS) + sy + r * Math.cos(thS); // vertex->tangent point
-  const ox = vx - d1x * Ts, oz = vz - d1z * Ts;
-  const pts = [];
-  let x = 0, y = 0, nextEmit = 0;
-  for (let t = 0; t <= total - 2.5; t += step) {   // stop short of the exit point
-    if (t >= nextEmit - 1e-9) {
-      pts.push([ox + d1x * x + nx * y, RAIL_Y, oz + d1z * x + nz * y]);
-      nextEmit += 5.5;
-    }
-    const p = phiAt(t + step / 2);
-    x += step * Math.cos(p); y += step * Math.sin(p);
-  }
-  pts.push([vx + nx * Ts, RAIL_Y, vz + nz * Ts]);  // exact exit tangent point
-  return pts;
-}
-
-// the loop under the city (see SITES.austin in route.js — rect x 1350..2150,
-// z 380..740): a rounded rectangle with clothoid-eased corners, clockwise.
-// Each straight keeps runs of collinear points (gap-graded near the corners)
-// so the 36 m station rooms sit on dead-straight track; verified min curve
-// radius ~40 m at every sampling scale (>= 35 m required).
-const P = (x, z) => [x, RAIL_Y, z];
-const SUBWAY_POINTS = [
-  ...clothoidCorner(1448, 470, 0, -1, 56, 14),     // NW corner -> east on z=470
-  // north straight — Austin Downtown room covers x 1682..1718
-  P(1517, 470), P(1528, 470), P(1550, 470),
-  P(1660, 470), P(1680, 470), P(1720, 470), P(1740, 470),
-  P(1860, 470), P(1940, 470), P(1972, 470), P(1988, 470),
-  ...clothoidCorner(2060, 470, 1, 0, 58, 14),      // NE corner -> south on x=2060
-  // east straight — Capitol room covers z 565..601
-  P(2060, 540), P(2060, 549), P(2060, 563), P(2060, 583),
-  P(2060, 597), P(2060, 601.5),
-  ...clothoidCorner(2060, 660, 0, 1, 48, 12),      // SE corner -> west on z=660
-  // south straight — Riverside room covers x 1832..1868
-  P(2000, 660), P(1988, 660), P(1964, 660),
-  P(1890, 660), P(1870, 660), P(1830, 660), P(1810, 660),
-  P(1655, 660), P(1569, 660), P(1533, 660), P(1517, 660),
-  ...clothoidCorner(1448, 660, -1, 0, 56, 14),     // SW corner -> north on x=1448
-  // west straight — Stadium room covers z 542..578
-  P(1448, 591), P(1448, 580), P(1448, 558), P(1448, 540), P(1448, 536.5),
-];
 
 // palette
 const CONCRETE = 0x4a4a50;
@@ -191,31 +128,44 @@ function loopPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-// the route map: a simple loop diagram with the four colored stops.
-// defs order is [north, east, south, west] around the loop.
+// the route map: the loop drawn to scale from its own points, a dot per stop in its colour, the names round the
+// outside, and the city's landmarks lightly behind (the Capitol, the lake). One texture shared by every station.
 function routeMapMats(defs) {
-  return makeSignMats(512, 320, (ctx) => {
+  const W = 768, H = 480;
+  return makeSignMats(W, H, (ctx) => {
     ctx.fillStyle = '#16242e';
-    ctx.fillRect(0, 0, 512, 320);
-    ctx.strokeStyle = '#42525c'; ctx.lineWidth = 5;
-    ctx.strokeRect(6, 6, 500, 308);
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#42525c'; ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, W - 12, H - 12);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px Verdana, sans-serif';
+    ctx.font = 'bold 34px Verdana, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('AUSTIN METRO', 256, 34);
-    ctx.strokeStyle = '#e9edef'; ctx.lineWidth = 9;
-    loopPath(ctx, 120, 96, 272, 160, 44);
-    ctx.stroke();
-    const spots = [[256, 96, 256, 72], [392, 176, 392, 208], [256, 256, 256, 284], [120, 176, 120, 208]];
-    ctx.font = 'bold 19px Verdana, sans-serif';
-    for (let i = 0; i < defs.length && i < 4; i++) {
-      const [dx, dy, lx, ly] = spots[i];
-      ctx.fillStyle = defs[i].css;
-      ctx.beginPath(); ctx.arc(dx, dy, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('AUSTIN METRO', W / 2, 40);
+    // world x 1380..2130, z 380..740 into the map box
+    const X = (x) => 110 + (x - 1420) * (W - 220) / 680, Z = (z) => 130 + (z - 420) * (H - 220) / 280;
+    ctx.fillStyle = '#1d4f66'; ctx.fillRect(40, Z(744), W - 80, 22);                       // Lady Bird Lake
+    ctx.fillStyle = '#7fa8bd'; ctx.font = 'italic 15px Verdana, sans-serif'; ctx.fillText('Lady Bird Lake', W / 2, Z(744) + 11);
+    ctx.strokeStyle = '#e9edef'; ctx.lineWidth = 10; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    SUBWAY_POINTS.forEach((p, i) => (i ? ctx.lineTo(X(p[0]), Z(p[2])) : ctx.moveTo(X(p[0]), Z(p[2]))));
+    ctx.closePath(); ctx.stroke();
+    ctx.font = 'bold 17px Verdana, sans-serif';
+    for (const d of defs) {
+      const x = X(d.anchor[0]), y = Z(d.anchor[1]);
+      ctx.fillStyle = d.css;
+      ctx.beginPath(); ctx.arc(x, y, 13, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = 4; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+      // the name goes outside the loop: above the north side, below the south side, beside east and west
+      const north = d.anchor[1] < 500, south = d.anchor[1] > 620, east = d.anchor[0] > 2040;
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(defs[i].name.toUpperCase(), lx, ly);
+      ctx.textAlign = north || south ? 'center' : east ? 'left' : 'right';
+      const lx = north || south ? x : east ? x + 22 : x - 22, ly = north ? y - 30 : south ? y + 30 : y;
+      ctx.fillText(d.name.toUpperCase(), lx, ly);
+      if (d.walkFrom) { ctx.font = '22px Verdana, sans-serif'; ctx.fillText('🚕', lx, ly - 24); ctx.font = 'bold 17px Verdana, sans-serif'; }
     }
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#9fb3bf'; ctx.font = '15px Verdana, sans-serif';
+    ctx.fillText('Trains run clockwise · every stop, all day · driverless', W / 2, H - 26);
   }, 0x16242e, 0xb9c9d2);
 }
 
@@ -527,13 +477,13 @@ function buildStairway(parent, kiosk, ax, az, accent) {
 }
 
 // --- flat underground corridor from the stair foot to the room doorway --------
-function buildCorridor(parent, foot, door) {
+function buildCorridor(parent, foot, door, openEnd = false) {
   let dx = door[0] - foot[0], dz = door[1] - foot[1];
   const dLen = Math.hypot(dx, dz) || 1;
   dx /= dLen; dz /= dLen;
   const yawC = Math.atan2(dx, dz);
-  // start a little behind the stair foot, end just inside the doorway
-  const a = -1.6, b = dLen + 1.5;
+  // start a little behind the stair foot (a walkway from a building starts right at its wall), end just inside the doorway
+  const a = openEnd ? -0.3 : -1.6, b = dLen + 1.5;
   const mx = foot[0] + dx * ((a + b) / 2), mz = foot[1] + dz * ((a + b) / 2);
   addWalkable(mx, mz, yawC, 2.2, (b - a) / 2, PLAT_TOP);
   addInterior(mx, mz, yawC, 2.5, (b - a) / 2 + 0.4, ROOM_FLOOR, ROOM_CEIL_Y);
@@ -561,7 +511,8 @@ function buildCorridor(parent, foot, door) {
 
 // --- one full station: room + platform + entrance ------------------------------
 function buildStation(parent, table, def, deco) {
-  const { anchor, kiosk } = def;
+  const { anchor } = def;
+  const kiosk = def.kiosk || def.walkFrom;
   const s = table.closestS(anchor[0], anchor[1]);
   table.posAt(s, _pos);
   table.tanAt(s, _tan);
@@ -584,19 +535,22 @@ function buildStation(parent, table, def, deco) {
   addWalkable(cx, cz, yawRoom, 3, 17, PLAT_TOP);
   addInterior(cx, cz, yawRoom, 7, 20, ROOM_FLOOR, ROOM_CEIL_Y);
 
-  // stair direction: straight at the platform when the whole run fits before
-  // the room's back wall, otherwise parallel to the track (the corridor then
-  // bends back to the room — still all on the kiosk side)
-  let ax, az;
-  if (kDist > 45) {
-    ax = (cx - kiosk[0]); az = (cz - kiosk[1]);
-    const al = Math.hypot(ax, az) || 1;
-    ax /= al; az /= al;
-  } else {
-    ax = tx; az = tz;
+  // the foot of the way in: the bottom of the stair, or (walkFrom) the far end of a flat walkway
+  let fx = kiosk[0], fz = kiosk[1], ax = 0, az = 0;
+  if (def.kiosk) {
+    // stair direction: given (dir), or straight at the platform when the whole run fits before the room's back wall,
+    // otherwise parallel to the track (the corridor then bends back to the room — still all on the kiosk side)
+    if (def.dir) { [ax, az] = def.dir; }
+    else if (kDist > 45) {
+      ax = (cx - kiosk[0]); az = (cz - kiosk[1]);
+      const al = Math.hypot(ax, az) || 1;
+      ax /= al; az /= al;
+    } else {
+      ax = tx; az = tz;
+    }
+    const t11 = RUN_T0 + RUN_LEN; // distance from the kiosk to the stair foot
+    fx = kiosk[0] + ax * t11; fz = kiosk[1] + az * t11;
   }
-  const t11 = RUN_T0 + RUN_LEN; // distance from the kiosk to the stair foot
-  const fx = kiosk[0] + ax * t11, fz = kiosk[1] + az * t11;
 
   // doorway: the point on the back wall (room local x = +3) nearest the stair
   // foot, kept inside the wall span
@@ -606,9 +560,9 @@ function buildStation(parent, table, def, deco) {
   const dwz = cz + uz * 3.0 + tz * (doorZ * flip);
 
   buildRoom(parent, cx, cz, yawRoom, doorZ, deco);
-  buildStairway(parent, kiosk, ax, az, deco.accent);
-  buildCorridor(parent, [fx, fz], [dwx, dwz]);
-  return s;
+  if (def.kiosk) buildStairway(parent, kiosk, ax, az, deco.accent);
+  buildCorridor(parent, [fx, fz], [dwx, dwz], !def.kiosk);
+  return { s, platform: { x: cx, z: cz, y: PLAT_TOP }, door: { x: dwx, z: dwz }, kiosk: def.kiosk ? { x: kiosk[0], z: kiosk[1] } : null, foot: { x: fx, z: fz } };
 }
 
 // --- public entry point ---------------------------------------------------------
@@ -620,18 +574,10 @@ export function buildSubway(scene) {
   const table = new TrackTable(SUBWAY_POINTS);
   root.add(buildTrackMeshes(table, { closed: true }));
 
-  // four stops around the loop, in running order (north, east, south, west).
-  // Anchors snap to the nearest track point; kiosk + stair footprints verified
-  // numerically clear of the city's deterministic buildings/trees, the ring
-  // road and the Austin Industrial Lead spur (nearest rail >= 19 m). NB the
-  // spur's return leg bulges to z~560 across x 1960..2057, so the Capitol
-  // entrance sits south of it and descends due east into the station.
-  const stationDefs = [
-    { name: 'Austin Downtown', anchor: [1700, 480], kiosk: [1700, 520], accent: 0x1f8a8d, css: '#1f8a8d' },
-    { name: 'Capitol', anchor: [2060, 583], kiosk: [2010, 583], accent: 0x3558b0, css: '#3558b0' },
-    { name: 'Riverside', anchor: [1850, 650], kiosk: [1850, 640], accent: 0xd97a32, css: '#d97a32' },
-    { name: 'Stadium', anchor: [1448, 560], kiosk: [1466, 584], accent: 0x46963c, css: '#46963c' },
-  ];
+  // the stops, in running order (subwayplan.js). Anchors snap to the nearest track point. NB the Industrial Lead
+  // spur's return leg bulges to z~560 across x 1960..2057, so the East End entrance sits south of it and descends
+  // due east into the station.
+  const stationDefs = STATIONS;
 
   // tunnel shell + lights + ribs, with gaps where the station rooms sit
   const spans = stationDefs.map((st) => ({
@@ -652,11 +598,9 @@ export function buildSubway(scene) {
       boardMats: stationBoardMats(st.name, st.css, st.accent),
       routeMats,
     };
-    return {
-      name: st.name,
-      // the platform room is centred on closestS(anchor), so no tweak needed
-      s: buildStation(root, table, st, deco),
-    };
+    // the platform room is centred on closestS(anchor), so no tweak needed
+    const at = buildStation(root, table, st, deco);
+    return { name: st.name, short: st.short, sub: st.sub, css: st.css, ...at };
   });
 
   let time = 0;

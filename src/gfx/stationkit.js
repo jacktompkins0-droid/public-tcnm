@@ -136,7 +136,7 @@ const ADS = {
   ferry: { bg: ['#0a4f7a', '#58b9e6'], title: 'THE ISLAND PELICAN', sub: 'The ferry to the airport · every few minutes', art: 'boat' },
   gabico: { bg: ['#6b6f75', '#c8cdd2'], title: 'GABICO ICE CREAM', sub: 'Two scoops for the road · COTA paddock', art: 'cone' },
   fly: { bg: ['#0e2e4f', '#7fd0f5'], title: 'GALVESTON ISLAND INTERNATIONAL', sub: 'Fly anywhere · book on your phone', art: 'plane' },
-  metro: { bg: ['#14202c', '#3d6c8f'], title: 'AUSTIN METRO', sub: 'Four stations under the city · fully automatic', art: 'train' },
+  metro: { bg: ['#14202c', '#3d6c8f'], title: 'AUSTIN METRO', sub: 'Seven stations under the city · fully automatic', art: 'train' },
 };
 function drawArt(g, kind, x, y, s) {
   g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round';

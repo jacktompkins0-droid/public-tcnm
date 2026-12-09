@@ -37,10 +37,10 @@ const AWNING = [0xa8322a, 0x1f5d46, 0x234a7c, 0xd9a521, 0x2b2b2e, 0xc75c2a, 0x6a
 // places no building may stand: the subway entrances and their forecourts, the
 // car factory, the station forecourt, the Capitol grounds and the park
 const KEEP = [
-  { x0: 1691, z0: 507, x1: 1709, z1: 530, plaza: true },     // Austin Downtown subway entrance
-  { x0: 2001, z0: 574, x1: 2020, z1: 592, plaza: true },     // Capitol subway entrance
-  { x0: 1843, z0: 631, x1: 1862, z1: 649, plaza: true },     // Riverside subway entrance
-  { x0: 1456, z0: 574, x1: 1513, z1: 596, plaza: true },     // Stadium subway entrance
+  { x0: 1691, z0: 507, x1: 1709, z1: 530, plaza: true },     // (the old Austin Downtown subway entrance: the line moved north in Dec 2026; kept as a little square so the lots stay as they were)
+  { x0: 2001, z0: 574, x1: 2020, z1: 592, plaza: true },     // East End subway entrance (was called Capitol)
+  { x0: 1843, z0: 631, x1: 1862, z1: 649, plaza: true },     // Congress Avenue subway entrance (was Riverside)
+  { x0: 1456, z0: 574, x1: 1513, z1: 596, plaza: true },     // West End subway entrance (was Stadium)
   { x0: 1436, z0: 384, x1: 1513, z1: 452 },                  // the car factory
   { x0: 1637.5, z0: 372, x1: 1673, z1: 433 },                // station forecourt
   { x0: 1747, z0: 347, x1: 1909, z1: 433 },                  // Capitol grounds
@@ -55,7 +55,13 @@ const KEEP = [
 export const OWN_BLOCKS = [
   { x0: 1843, z0: 671, x1: 1909, z1: 713, name: 'Hill Country Fellowship (church.js)' },
   { x0: 1747, z0: 619, x1: 1829, z1: 657, name: 'Ferrari Lounge' },   // west of Congress, facing Republic Square (ferrarilounge.js)
+  { x0: 1923, z0: 347, x1: 1987, z1: 433, name: 'Robotaxi Garage (robotaxigarage.js)' },   // east of the Capitol grounds
+  // the one lot (x 1939.8..1960.6, z 639..657) where the Four Seasons subway entrance comes up, across the street from
+  // the hotel: paved as a little square (plaza: true)
+  { x0: 1941, z0: 641, x1: 1959, z1: 655, name: 'Four Seasons subway entrance (subwayplan.js)', plaza: true },
 ];
+// every lot as it was carved (for tools and for files that need to know what stands where): { x0, z0, x1, z1, own, built }
+export const AUSTIN_LOTS = [];
 const ownBlock = (x, z) => OWN_BLOCKS.find((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
 // spots kept free of street lamps (a building's front door): a lamp that would stand there moves 6 m along the kerb
 export const LAMP_CLEAR = [{ x0: 1742, z0: 634, x1: 1750, z1: 642, name: 'Ferrari Lounge red carpet' }];
@@ -524,7 +530,9 @@ function buildCapitol(B, trees) {
     if (Math.abs(tx - x) < 46 && tz < 400) continue;          // not inside the building
     if (Math.abs(tx - x) < 8 && tz >= 398) continue;          // nor on the walk
     if (tz > 424) continue;
-    trees.push([tx, tz, 1.0 + rng() * 0.5]);
+    const sc = 1.0 + rng() * 0.5;
+    if (Math.abs(tx - 1878) < 6.5 && tz > 396) continue;      // (Dec 2026) the Capitol subway entrance and its stair
+    trees.push([tx, tz, sc]);
   }
 }
 const COLUMN = new THREE.CylinderGeometry(0.5, 0.56, 1, 16);
@@ -616,7 +624,7 @@ function buildPlazas(B, trees) {
     trees.push([tx, tz, 1.0]);
     B.box('metal', 1.6, 0.04, 1.6, tx, WALK_TOP + 0.02, tz, { color: 0x3a3632 });
   }
-  streetLamp(B, 1652, 392, 0, 1); streetLamp(B, 1652, 414, 0, -1);
+  streetLamp(B, 1652, 392, 0, 1); streetLamp(B, 1666, 414, 0, -1);   // (the south lamp moved 14 m east, Dec 2026: Union Station's subway stair comes up at x 1653)
 
   // Republic Square: lawn, crossing paths, a round pond
   // (the square is the Scuderia fan zone now: a paved plaza; fanzone.js stands the show car, shop and gates on it)
@@ -707,10 +715,14 @@ export function buildAustin(group) {
       stats.lots++;
       const w = lot.x1 - lot.x0, d = lot.z1 - lot.z0, cx = (lot.x0 + lot.x1) / 2, cz = (lot.z0 + lot.z1) / 2;
       const own = ownBlock(cx, cz), LB = own ? NULL_B : B;
+      AUSTIN_LOTS.push({ x0: lot.x0, z0: lot.z0, x1: lot.x1, z1: lot.z1, own: own ? own.name : null, edge: !!cell.edge });
       const bad = w < 7 || d < 7
         || !clearOfRails(lot.x0, lot.z0, lot.x1, lot.z1, 5.3)
         || !clearOfRoads(lot.x0, lot.z0, lot.x1, lot.z1, 6)
         || nearAirfield(lot.x0, lot.z0) || nearAirfield(lot.x1, lot.z0) || nearAirfield(lot.x0, lot.z1) || nearAirfield(lot.x1, lot.z1);
+      if (own && own.plaza) {                                  // (a square of its own: paved, nothing built; the random numbers are not touched)
+        B.box('paving', w, 0.3, d, cx, WALK_TOP - 0.15, cz, { color: C.plaza });
+      }
       if (bad) {
         // an empty lot: a little car park
         stats.dropped++;
