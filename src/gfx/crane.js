@@ -133,11 +133,11 @@ export function buildGantryCrane() {
   // (the port of Whittier works its crane box by box) pose(x, y): the trolley x metres from the quay track
   // (negative: out over the water), the spreader y below it. After the first call update() only blinks the beacon.
   let manual = false;
-  function pose(x, y) {
+  function pose(x, y, box = -1) {                  // box: which container hangs under the spreader (-1: none)
     manual = true;
     trolley.position.x = x; spreader.position.y = y; spreader.rotation.z = 0;
     for (const c of cables) c.scale.y = -y - 0.3;
-    for (const b of boxes) b.visible = false;
+    boxes.forEach((b, i) => { b.visible = box >= 0 && i === box % boxes.length; });
   }
   function update(time) {
     if (manual) { beaconMat.emissiveIntensity = 1.2 + Math.sin(time * 3) * 1.0; return; }

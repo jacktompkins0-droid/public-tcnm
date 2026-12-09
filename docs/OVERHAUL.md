@@ -4077,6 +4077,91 @@ are already 8 m wide).
   town). The Port Freeway ends in a turn-round just north of the dock gate (3235, 1600). Semis have no headlight glow yet.
   Other country roads are wider but still 2 lanes.
 
+## The supply chain, stage 2: the Galveston cargo dock, truck roads and station freight yards (9 Dec 2026)
+
+Asked by Michael ("go to stage 2", then "make sure all warehouses have roads to at least the nearest train station. At
+the nearest train station they can build a yard for delivering stuff and sending by rail."). Branch
+`claude/project-thread-b1j2rg`, built on the roads thread's freeways (PR #111).
+
+- **Galveston Cargo Dock** (`src/cargodock.js`, `TCNM.cargoDockFx`, G menu "Galveston Cargo Dock"). The shore is 10 m
+  above the Gulf, so the quay is a wharf on sheet piles, x 3386..3416, z 1588..1808, with three berths and a ship-to-shore
+  crane at each (`gfx/crane.js`, `pose(x, y, box)` now shows a container on the spreader). Behind it a levelled yard,
+  x 3234..3388, z 1592..1790 at 10.4 m (FIELD_LEVELS `cargodock`): the gate gantry and the ships' board at the end of
+  the Port Freeway, a truck park of twelve bays, a painted plot of containers for each of the 11 materials, the cargo
+  office and a railway siding with a loading dock. Press E at the board, the office, a plot or the siding.
+- **Ships** (`src/gfx/cargoship.js`, `buildCargoShip`, lab `dev/lab.html?m=ship`): the eight ships of the chain, container
+  feeders and bulk carriers, 62 m long. They are placed from the chain's clock (`chain.ships(T)`): each sails in along a
+  lane, is pushed sideways onto her berth, lies there two and a half game hours while the crane works, and sails. A late
+  ship comes to the south berth. A material's plot is empty while the works are short of it.
+- **Trucks**: two 18-wheelers for each material that goes by road (Tesla Semis with containers for cotton, paper and
+  plastic; diesels for rubber and food). Each leaves its bay, loads under the crane of its ship's berth, drives out of the
+  gate and up the Port Freeway, turns left through a gap in the barrier into Works Street (or into Kitchen Road for the
+  Bayport kitchens), unloads in the yard and drives back. Timed so the first box is on as the load "leaves the dock".
+  `roads.js`: a divided road may list `gaps: [[x, z, r]]` in its barrier (the Port Freeway has two).
+- **Truck roads** (`SUPPLY_ROADS` in `src/route.js`, drawn by the road builder as four lanes without a barrier, with
+  traffic): **Dock Road** from the dock's south gate down the island to Galveston station (north of the seawall);
+  **Station Road** from the end of the Gulf Freeway to Houston Union Station; **Kitchen Road** from the Port Freeway to
+  Texas Pantry Kitchens; **Sweetwater Road** from the candy works along the hill and down the **Sweetwater Viaduct**
+  (a road bridge 300 m long, the roads' own `over`) into the railway's cutting to Las Vegas station. The cutting's side
+  is a cliff (25 m in 32 m), so a road on the ground was not possible there.
+- **Freight yards** (`src/freightyards.js`, `TCNM.freightYardsFx`, four G menu entries): at Houston Union Station
+  (x 2364..2428, z 1290..1310), Galveston station (x 2830..2894, z 1947..1965), Las Vegas station (64 x 20 m along the
+  line, centre -10523, 1720) and Aspen station (36 x 14 m, centre -1225, 1515). Each has a siding with buffer stops, a
+  loading platform at boxcar-floor height under a canopy, a brick freight shed, containers and pallets, a forklift, lamp
+  masts, a truck being loaded and a board (Press E: what the yard serves and where today's train is). The cut of cars
+  on the siding grows while a load for the yard's works is on the rails. **Pass Lane**, a 5 m paved lane, joins the
+  Aspen Pass Office to its yard.
+- Moved, not deleted: two palms on Galveston's shore (10 m south, out of the yard and the road). The Bluebonnet Print House (0.6 m west) and the HOUSTON WORKS sign
+  (1.1 m west), which `overlap-check` found less than 1.5 m from the Port Freeway's shoulder once both were on main.
+- **Tested** headless: the game starts with no page errors; ships berth and sail at the hours the chain gives (5:12 AM
+  to 2:40 PM checked); a cotton truck was followed from its bay to the crane, up the freeway, into the Houston works'
+  yard and back, and a food truck to the kitchens; all four yards and roads were looked at in pictures
+  (`docs/img/supply-chain/stage2-*.jpg`); `cargoDockFx.checkClear()` is empty; `node dev/bugbot.mjs --quick`: 0 bugs;
+  `node dev/overlap-check.mjs` (it now builds the dock and the yards first): 0 in every list, nothing added to allow.json.
+- **Not done / known**: the freight trains themselves are not drawn running between the dock and the yards (the cars
+  appear on the sidings by the clock). Road traffic turns round at the ends of the four truck roads. The sidings are
+  not joined to the main line with switches. A small pine stands at the edge of Pass Lane. Stage 3 (night vans at the
+  shops, empty shelves) is next. Not played by hand.
+
+## Supply chain, stage 3: night vans at the shops, out-of-stock tags, the stock rule everywhere (9 Dec 2026)
+
+Asked by Michael ("Go to the next stage automatically."). Joins the stage 2 pull request (#118).
+
+- **Night delivery** (`src/nightvans.js`, `TCNM.nightVansFx`): the goods leave the works at 1:00 AM; at 2:00 AM the
+  carriers' vans (the shared `buildCarrierVan`) pull in at seven places (`NIGHT_DROPS`): the COTA fan zone (FedEx and
+  GoFo), Walmart Houston (USPS, FedEx), Target Austin (GoFo, USPS), The Home Depot (FedEx), the Four Seasons mail room
+  (USPS), LEGOLAND Houston (GoFo) and the paved square by Austin's Stadium subway entrance for the Austin shops (FedEx,
+  USPS). A courier in the carrier's uniform carries six boxes from the back doors to a stack; the vans back out at
+  2:30 AM. Press E by a courier to hear what came, and which materials are missing because a ship is late. Everything
+  is placed from the supply chain's clock (`vanAt(spot, i, hour)`); a parked van has a blocker, made only while it is
+  there. A toast tells you when a delivery pulls in within 160 m.
+- **Out-of-stock tags** (`src/stocktags.js`, `TCNM.stockTagsFx`): every shop thing within 15 m that the chain says is
+  out gets a red OUT OF STOCK tag over its place (a pool of 28 sprites), and its label reads "✖ OUT OF STOCK". The
+  tag goes when the material has really come in. Asked again every 2 seconds.
+- **The stock rule on the other pay buttons** (`src/stockrule.js`): the in-flight trolley's paid snacks, Turbo Attacks
+  packs, the Icon of the Seas shops, candy store, smoothies and restaurants, and the Ferrari Lounge dinner now ask the
+  same rule before they charge and count the sale off the shelf. Cabana hire on the ship is not a made thing and is
+  not asked.
+
+**Tested** (headless game, the supply test clock): Walmart's two vans through the night (not there at 1:54 AM, driving
+in at 1:59, parked with couriers and boxes by 2:06, six boxes by 2:18, backing out from 2:30, gone by 2:36); all seven
+drops at 2:15 AM, each with its vans parked, couriers out and the "ask the driver" spot; pictures of all seven looked
+at (`docs/img/supply-chain/stage3-*.jpg`). On a day the plastic ship is late (day 6): 14 tags in Walmart over the
+basketballs, footballs, soccer balls and mugs; the label says OUT OF STOCK; a ship souvenir is refused and food, cards
+and candy are not; on a calm day no tags and no refusals. `node dev/overlap-check.mjs`: 0 in every list, 0 page
+errors. `node dev/bugbot.mjs --quick`: 0 bugs. `dev/test-supplychain.mjs`: 3,027 passed.
+
+**Found by looking and moved:** the first Austin stop was on a street corner (traffic drove through the vans), the
+Home Depot stop was inside the store and the LEGOLAND stop was on grass. They are now on the Stadium square, in the car
+park's drive aisle and on the paved approach to the gate. The overlap check ran before those three moves; the vans add
+no blockers when the game loads, and each new place was checked against every blocker (0 inside the van's box).
+
+**Not tested / known:** the four patched pay buttons were tested through the rule itself (`stockRefusal`), not by
+clicking each button in its place. The vans appear at the end of their strip and vanish there (they do not drive in
+from the road). The 2 AM pictures were taken with the test clock, so the sky in them is not dark. The goods stay drawn
+on a shelf that is out of stock (the tag and the label say so; the shelf is not emptied). The Four Seasons van stands
+on the forecourt paving, not in the street. The F1 showroom and the Home Depot house builder keep their own chains.
+
 ### Austin Robotaxi Garage + Austin Metro reshaped to seven stops (9 Dec 2026)
 - Michael asked: "a parking garage ... 5 levels underground as well as 3 above ground. At this parking garage is the main
   place where any unused robotaxis wait. The subway should also be a short walk once underground ... stop at most of the

@@ -53,7 +53,7 @@ export const WORKS_SITES = {
   threads: { gx: 2955, gz: 1230, ry: Math.PI / 2, G: SUPPLY_G, place: 'Lone Star Threads works (Houston)' },
   diecast: { gx: 3006, gz: 1230, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Gulf Die-Cast Works (Houston)' },
   toys:    { gx: 3033, gz: 1216, ry: Math.PI / 2, G: SUPPLY_G, place: 'Bayou Toy & Brick works (Houston)' },
-  print:   { gx: 3083, gz: 1216, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Bluebonnet Print House (Houston)' },
+  print:   { gx: 3082.4, gz: 1216, ry: -Math.PI / 2, G: SUPPLY_G, place: 'Bluebonnet Print House (Houston)' },
   // Bayport, the Houston shore by the cargo dock: the kitchens, where fresh food comes straight off the ship (level 9.6 m)
   food:    { gx: 3306, gz: 1452, ry: 0, G: 9.6, rig: 'full', apron: 25, place: 'Texas Pantry Kitchens (Bayport, Houston)' },
   // out west, on the plain south-east of Las Vegas (level 25.2 m)
@@ -391,7 +391,7 @@ function buildDistrict(scene) {
   for (const [lx, lz] of [[2980.5, 1206], [2980.5, SZ + 7.4], [3017, SZ + 7.4], [3058, 1198.5], [3071.5, 1238.5], [3046, SZ - 7.4], [3083, SZ + 7.4], [3094, 1237.5]]) { add(CY(0.1, 0.14, 9.5, 10), 0x5b6068, lx, 4.75, lz); add(B(1.6, 0.14, 0.4), 0x5b6068, lx, 9.5, lz); add(B(0.6, 0.1, 0.34), 0xfff6e0, lx + 0.5, 9.4, lz); addLamp(lx + 0.5, G + 9.3, lz, { ground: G + 0.1 }); addBlocker(lx, lz, 0, 0.2, 0.2, G + 9.5); }
   const m = new THREE.Mesh(mergeParts(P), PART_MAT); m.receiveShadow = true; scene.add(m);
   // the district's name where the street meets the freeway, and at the far end
-  for (const [sx, sz, ry] of [[x1 - 1.5, SZ - 9.5, -Math.PI / 2], [2967, SZ + 8.2, Math.PI / 2]]) {
+  for (const [sx, sz, ry] of [[x1 - 2.6, SZ - 9.5, -Math.PI / 2], [2967, SZ + 8.2, Math.PI / 2]]) {
     const g = new THREE.Group(); g.position.set(sx, G, sz); scene.add(g);
     const pp = [{ geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 0, y: 1.6, z: -2.0 }, { geo: B(0.2, 3.2, 0.2), color: 0x4a5057, x: 0, y: 1.6, z: 2.0 }, { geo: B(0.16, 1.5, 4.4), color: 0x23262b, x: 0, y: 2.6, z: 0 }];
     g.add(new THREE.Mesh(mergeParts(pp), PART_MAT));
