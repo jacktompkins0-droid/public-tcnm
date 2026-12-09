@@ -94,19 +94,27 @@ try {
   const seen = new Set();
   for (const road of roads) {
     const pts = road.points, overs = road.over || [];
+    // (Dec 2026) the whole width of the asphalt is checked, not just its centre line: a two-lane country road or one
+    // carriageway of a divided highway reaches this far either side of its line (city streets are the city's own)
+    const RD = await import('/src/roads.js');
+    const reachAt = (x, z) => (road.open ? 0 : RD.roadReachAt(road, x, z));
+    const onBridge = (x, z) => overs.some((o) => {
+      const [ux, uz] = o.dir || [1, 0], dx = x - o.x, dz = z - o.z, al = dx * ux + dz * uz, ac = -dx * uz + dz * ux;
+      return Math.abs(al) < (o.half || 0) + Math.max(o.ramp || 0, o.rampB || 0) && Math.abs(ac) < 40;
+    });
     for (let i = 0; i < pts.length; i++) {
       if (road.open && i === pts.length - 1) break;
       const a = pts[i], b = pts[(i + 1) % pts.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
       for (let d = 0; d < len; d += 3) {
         const x = a[0] + (b[0] - a[0]) * d / len, z = a[1] + (b[1] - a[1]) * d / len;
-        if (overs.some((o) => Math.abs(x - o.x) < (o.half || 0) + (o.ramp || 0) && Math.abs(z - o.z) < 40)) continue;
-        const y = W.heightAt(x, z);
+        if (onBridge(x, z)) continue;
+        const y = W.heightAt(x, z), reach = reachAt(x, z);
         for (const bl of W.BLOCKERS) {
           const dx = x - bl.cx, dz = z - bl.cz;
-          if (Math.abs(dx) > bl.halfW + bl.halfL + 4 || Math.abs(dz) > bl.halfW + bl.halfL + 4) continue;
+          if (Math.abs(dx) > bl.halfW + bl.halfL + 4 + reach || Math.abs(dz) > bl.halfW + bl.halfL + 4 + reach) continue;
           if (bl.topY < y + 0.6 || (Number.isFinite(bl.botY) && bl.botY > y + 2.5)) continue;
           const lx = dx * bl.cos - dz * bl.sin, lz = dx * bl.sin + dz * bl.cos;
-          if (Math.abs(lx) > bl.halfW + 1.5 || Math.abs(lz) > bl.halfL + 1.5) continue;
+          if (Math.abs(lx) > bl.halfW + 1.5 + reach || Math.abs(lz) > bl.halfL + 1.5 + reach) continue;
           const k = (road.id || road.name || '?') + '|' + owner(bl.src);
           if (seen.has(k)) continue; seen.add(k);
           const txt = `road ${road.id || road.name || '?'} runs into a ${(2 * bl.halfW).toFixed(1)} x ${(2 * bl.halfL).toFixed(1)} m solid by ${owner(bl.src)} at ${Math.round(x)}, ${Math.round(z)}`;

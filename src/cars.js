@@ -24,7 +24,7 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CYL = (rt, rb, h, seg = 12) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const HALF_PI = Math.PI / 2;
 
-const ROAD_HALF_W = 3.5;        // matches roads.js asphalt half-width
+const ROAD_HALF_W = 5.45;       // matches roads.js asphalt half-width (a two-lane country road, Dec 2026)
 // Kickflip ramp west of the car factory. Drive toward -Z, up the slope, off the lip.
 const RAMP = { x: 1380, zLip: 356, zToe: 378, halfW: 6.2, rise: 4.8, base: 2.4 };
 

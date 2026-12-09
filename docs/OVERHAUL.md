@@ -3415,3 +3415,58 @@ seats at the front of the aeroplane.
   (470 → 440); boarded the first one with `TCNM.enterCabin`: seated in 2A, class business/first, row 2 of the front
   cabin. No page errors. `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/first-class/`.
 - **Not done / known**: not played by hand; the ticket-desk path (Buy) uses the same buttons but was not pictured.
+### Bigger roads for 18-wheelers: 4-lane highways, Port and Gulf freeways, semis in traffic (9 Dec 2026)
+
+Asked 9 Dec (Michael): better roads throughout the game, bigger for 18-wheelers, some with 4 lanes. He picked "Freight
+highway first" on a decision card (the freight routes of the supply chain first; downtown streets left as they are, they
+are already 8 m wide).
+
+- **Road sizes** (`src/route.js`): `LANE_W = 3.65` (12 ft, the US standard; a semi-trailer is 2.6 m wide). A two-lane
+  country road (`COUNTRY_HALF`) is one lane each way plus a paved shoulder each side, 11 m in all (it was 7 m). A divided
+  highway is two carriageways (`DIVIDED`: two lanes one way each, with shoulders), 2 m apart over a concrete barrier,
+  21.8 m in all. `RIGHT_LANE` / `FAST_LANE` are the lanes' distances from a highway's centre line; `sidePath(P, d)` is now
+  exported (d may be a function of the point index) and `DIVIDED_WIDTH` is a bridge deck that carries both carriageways.
+  A ROADS entry with `divided: true` is drawn as carriageways and `median: centreLine` gets the barrier.
+- **4-lane now**: the Airport Boulevard and the COTA road (they were one lane each way). Where they start in downtown
+  Austin the two carriageways close up to the street's width; inside the city rectangle every road narrows to the street's
+  width and its lines stop (the city paints its own). Their bridges are as wide as the road (`DIVIDED_WIDTH`).
+- **New: the Port Freeway** (`FREIGHT_ROAD`, 4-lane): from the Airport Boulevard at x 3108 south along the east side of the
+  Houston works (its west edge is x 3097, where the supply chain's works street ends) to the north gate of the Galveston
+  cargo dock at (3234, 1588). It crosses no railway. Freight runs dock -> Port Freeway -> Airport Boulevard -> Austin ->
+  COTA road. Trucks of the supply chain follow `sidePath(FREIGHT_ROAD, RIGHT_LANE)`.
+- **New: the Gulf Freeway** (`GULF_FREEWAY`, 4-lane): from the Airport Boulevard (west of its yard bridge) south over the
+  Houston lines at a gated crossing to downtown Houston, ending at the top of the west avenue (x 2552, north street). It
+  does not run past LEGOLAND: LEGOLAND's gate (x 2520) opens onto the avenue's west side and there is no room there.
+- **New: the Galveston Causeway** (`GALVESTON_CAUSEWAY`, 4-lane): from the bottom of the west avenue (south street) straight
+  across Galveston Bay on a 280 m bridge 7 m above the water, onto the west end of Galveston Island (it stops short of the
+  island's loop line). Between the two, traffic uses the Houston streets.
+- **Bridges** (`src/roads.js`): an `over` may have `rampB` (a different approach length ahead), and `deck` (a lowest deck
+  height). The lift is now measured along the bridge's own direction; rails far up in the air (a line at 300 m+) no longer
+  count when the deck height is worked out. Piers stand under the deck's quarter points.
+- **The road itself**: asphalt follows the DRAWN ground (`meshHeightAt`) so no grass pokes through the wider ribbon; where
+  the road stands above the ground a gravel verge slopes down to it. US lines: country roads a dashed yellow centre line and
+  white edge lines; highway carriageways a dashed white line between the lanes, solid yellow on the barrier side and solid
+  white on the outside. The Jersey barrier stops at level crossings, bridges (the deck has its own), the ends and in town.
+- **Level crossings on a carriageway** (`src/crossings.js`, `oneWay`): one gate assembly on the right shoulder with a 9.1 m
+  arm across both lanes, and a stop line across both lanes on the approach side only.
+- **Trees and rocks** keep off every country road and highway and its verges: `planRoadClear()` (roads.js) registers the
+  strips before the scenery is scattered, `onRoadStrip()` in world.js is asked by `siteClear`.
+- **Traffic**: vehicles keep a lane; on a divided highway cars pull into the left lane to pass and back to the right (trucks
+  stay right); spacing is bumper to bumper, so long vehicles are given their length. More trucks out of town. **18-wheelers**:
+  Tesla Semis and long-nose diesels with dry vans, reefers and containers, from the supply chain thread's shared builder
+  `src/gfx/semitruck.js` (`buildSemi`), loaded with a guarded `import()` so the roads work without it: about one semi per
+  650 m of highway, one on each long country road. `TCNM.roadsFx` is the test hook (`.roads[i].vehicles`, `v.rig` on a semi).
+- **Moved, not deleted**: the little houses scattered beside stations (`structures.js`) that the wider Bandera and Cactus
+  roads ran into move along the line to the first clear spot. The Houston freight yard's office stood under the Airport Boulevard's (now wider) bridge deck; the
+  yard office now takes the first spot along the yard clear of every road bridge (`yards.js`).
+- **Taxis and the F1 car delivery** drive the right-hand lane of the widened roads (`RIGHT_LANE`). The car game's asphalt
+  edge (`cars.js`) is the new country road width.
+- **Overlap check**: `dev/overlap/check.js` now checks the whole width of each road (not only its centre line) against
+  buildings, and skips bridges by their own direction.
+- **Tested**: `node dev/overlap-check.mjs`: 0 roads through buildings, 0 buildings on track, 0 airports too close, 0 page
+  errors; the one solid overlap left is in `cota-sponsor-zones.js` (not touched here, already on main). `node dev/bugbot.mjs
+  --quick`: 0 bugs, all node tests pass. Headless pictures in `docs/img/roads/`. Not played by hand.
+- **Not done yet**: semis only show once `src/gfx/semitruck.js` (supply chain PR) is on main; until then the highways carry
+  the old cars and box trucks. The Gulf Freeway and the Causeway meet through the Houston streets (no through-highway in
+  town). The Port Freeway ends in a turn-round just north of the dock gate (3235, 1600). Semis have no headlight glow yet.
+  Other country roads are wider but still 2 lanes.
