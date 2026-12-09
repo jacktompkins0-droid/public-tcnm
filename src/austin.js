@@ -48,16 +48,18 @@ const KEEP = [
   { x0: 1923, z0: 671, x1: 1987, z1: 713 },                  // the Four Seasons Hotel's whole block (fourseasons.js)
   { x0: 1999, z0: 668, x1: 2053, z1: 716 },                  // the Grand Prix Plaza (f1delivery.js, f1garages.js)
 ];
-// (9 Dec 2026) blocks given over to one big building of its own AFTER the town was laid out: the lots on them are still
-// worked out (so the seeded random numbers, and every other building in town, stay exactly as they were) but nothing is
-// drawn or blocked there. None of these blocks had a walk-in shop lot, so AUSTIN_SHOP_LOTS is unchanged too.
+// (9 Dec 2026) blocks another file builds on WITHOUT a KEEP entry: a new KEEP entry changes how the lots are carved,
+// which moves the seeded random numbers and so every building after it and which store each walk-in shop gets. Lots in
+// these blocks are still worked out (the random numbers stay in step) but drawn into NULL_B, with no blocker. A walk-in
+// shop lot in one stays in AUSTIN_SHOP_LOTS marked `gone` (so every other shop keeps the store it had) and is not built.
 export const OWN_BLOCKS = [
+  { x0: 1843, z0: 671, x1: 1909, z1: 713, name: 'Hill Country Fellowship (church.js)' },
   { x0: 1747, z0: 619, x1: 1829, z1: 657, name: 'Ferrari Lounge' },   // west of Congress, facing Republic Square (ferrarilounge.js)
 ];
+const ownBlock = (x, z) => OWN_BLOCKS.find((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
 // spots kept free of street lamps (a building's front door): a lamp that would stand there moves 6 m along the kerb
 export const LAMP_CLEAR = [{ x0: 1742, z0: 634, x1: 1750, z1: 642, name: 'Ferrari Lounge red carpet' }];
 const lampClear = (x, z) => LAMP_CLEAR.some((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
-const inOwnBlock = (l) => OWN_BLOCKS.some((k) => l.x0 < k.x1 && l.x1 > k.x0 && l.z0 < k.z1 && l.z1 > k.z0);
 
 // (5 Dec 2026) walk-in shops: chosen street-front lots get a real ground floor you can walk into (austinshops.js builds
 // the shop: glass front, shelves, till); the building here starts above it. Filled while buildAustin runs.
@@ -347,8 +349,7 @@ function shopSigns(B, cx, cz, w, d, sides, rng, chance) {
 
 // One building on one lot. h decides what it is: a glass tower on a podium, a
 // mid-rise block, or a two/three-storey brick shopfront.
-function addBuilding(B, lot, h, rng, n, flavour, ghost = false) {
-  const block = ghost ? () => {} : addBlocker;             // (a lot on an OWN_BLOCKS block: nothing solid either)
+function addBuilding(B, lot, h, rng, n, flavour, own = false) {
   const gap = 0.1;                                            // a hand's width off each party wall
   const x0 = lot.x0 + (lot.open.w ? 0 : gap), x1 = lot.x1 - (lot.open.e ? 0 : gap);
   const z0 = lot.z0 + (lot.open.n ? 0 : gap), z1 = lot.z1 - (lot.open.s ? 0 : gap);
@@ -404,7 +405,7 @@ function addBuilding(B, lot, h, rng, n, flavour, ghost = false) {
       if (crown === 3) { B.geo('metal', MAST, tx, y + h * 0.08, tz, { color: C.trim, sy: h * 0.16 }); y += h * 0.16; }
     }
     B.box('glow', 0.7, 0.7, 0.7, tx, y + 0.35, tz, { color: 0xff4a3a });       // aircraft warning light
-    block(cx, cz, 0, w / 2, d / 2, G + ph + h1, G - 1.5);
+    if (!own) addBlocker(cx, cz, 0, w / 2, d / 2, G + ph + h1, G - 1.5);
     return y - G;
   }
 
@@ -423,7 +424,7 @@ function addBuilding(B, lot, h, rng, n, flavour, ghost = false) {
     if (low || rng() < 0.5) awnings(front ? NULL_B : B, cx, cz, w, d, shop, rng, n);
     shopSigns(front ? NULL_B : B, cx, cz, w, d, shop, rng, low ? 0.9 : 0.55);
   }
-  if (front) AUSTIN_SHOP_LOTS.push({ x0, x1, z0, z1, front, h, old: flavour === 'old', style });
+  if (front) AUSTIN_SHOP_LOTS.push({ x0, x1, z0, z1, front, h, old: flavour === 'old', style, ...(own ? { gone: true } : {}) });   // (gone: listed so every other shop keeps its store; austinshops.js builds nothing there)
   // cornice / parapet; old brick fronts get a taller false front on the street side
   B.box(style === 'brick' ? 'matte' : 'metal', w + 0.45, 0.7, d + 0.45, cx, G + h + 0.35, cz, { color: style === 'brick' ? 0x6e625a : C.trim });
   if (style === 'brick' && low && shop) {
@@ -432,7 +433,7 @@ function addBuilding(B, lot, h, rng, n, flavour, ghost = false) {
     else B.box('matte', 0.5, 1.3, d * 0.6, cx + (k === 'e' ? 1 : -1) * (w / 2 - 0.05), G + h + 1.3, cz, { color: 0x6e625a });
   }
   roofClutter(B, cx, cz, w, d, G + h + 0.1, rng);
-  block(cx, cz, 0, w / 2, d / 2, G + h, front ? G + SHOP_STOREY - 0.2 : G - 1.5);   // (a shop's own walls block its ground floor)
+  if (!own) addBlocker(cx, cz, 0, w / 2, d / 2, G + h, front ? G + SHOP_STOREY - 0.2 : G - 1.5);   // (a shop's own walls block its ground floor)
   return h;
 }
 const MAST = new THREE.CylinderGeometry(0.1, 0.42, 1, 8);
@@ -705,29 +706,23 @@ export function buildAustin(group) {
     for (const lot of lots) {
       stats.lots++;
       const w = lot.x1 - lot.x0, d = lot.z1 - lot.z0, cx = (lot.x0 + lot.x1) / 2, cz = (lot.z0 + lot.z1) / 2;
+      const own = ownBlock(cx, cz), LB = own ? NULL_B : B;
       const bad = w < 7 || d < 7
         || !clearOfRails(lot.x0, lot.z0, lot.x1, lot.z1, 5.3)
         || !clearOfRoads(lot.x0, lot.z0, lot.x1, lot.z1, 6)
         || nearAirfield(lot.x0, lot.z0) || nearAirfield(lot.x1, lot.z0) || nearAirfield(lot.x0, lot.z1) || nearAirfield(lot.x1, lot.z1);
-      if (!bad && inOwnBlock(lot)) {                        // (worked out and drawn into nothing: see OWN_BLOCKS)
-        const h = heightFor(cx, cz, lot, rng, { edge: cell.edge, old: lot.old });
-        lot.shopFront = null;
-        addBuilding(NULL_B, lot, h, rng, n++, lot.old ? 'old' : '', true);
-        continue;
-      }
-      if (bad && inOwnBlock(lot)) continue;
       if (bad) {
         // an empty lot: a little car park
         stats.dropped++;
         if (w >= 5 && d >= 5 && clearOfRails(lot.x0, lot.z0, lot.x1, lot.z1, 2.6)) {
-          B.box('asphalt', w - 0.6, 0.16, d - 0.6, cx, G + 0.05, cz, { color: 0x70737a });
+          LB.box('asphalt', w - 0.6, 0.16, d - 0.6, cx, G + 0.05, cz, { color: 0x70737a });
         }
         continue;
       }
       const h = heightFor(cx, cz, lot, rng, { edge: cell.edge, old: lot.old });
-      if (cell.edge) B.box('matte', w, 3, d, cx, G - 1.4, cz, { color: 0x8c8a84 });        // footing, where the ground falls away
+      if (cell.edge) LB.box('matte', w, 3, d, cx, G - 1.4, cz, { color: 0x8c8a84 });        // footing, where the ground falls away
       lot.shopFront = shopFront(lot, h, cell);
-      const top = addBuilding(B, lot, h, rng, n++, lot.old ? 'old' : '');
+      const top = addBuilding(LB, lot, h, rng, n++, lot.old ? 'old' : '', !!own);
       stats.built++;
       if (h >= 50) stats.towers++;
       stats.tallest = Math.max(stats.tallest, top);
