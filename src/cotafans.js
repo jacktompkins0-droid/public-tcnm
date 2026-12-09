@@ -31,10 +31,6 @@ const muralTex = new THREE.TextureLoader().load(new URL('../assets/cota/train-mu
 muralTex.colorSpace = THREE.SRGBColorSpace;
 muralTex.anisotropy = 8;
 
-const muralTex = new THREE.TextureLoader().load(new URL('../assets/cota/train-mural.jpg', import.meta.url).href);
-muralTex.colorSpace = THREE.SRGBColorSpace;
-muralTex.anisotropy = 8;
-
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 20) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const YAW = yawAlong();
