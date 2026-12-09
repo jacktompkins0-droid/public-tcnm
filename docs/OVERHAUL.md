@@ -4076,3 +4076,48 @@ are already 8 m wide).
   the old cars and box trucks. The Gulf Freeway and the Causeway meet through the Houston streets (no through-highway in
   town). The Port Freeway ends in a turn-round just north of the dock gate (3235, 1600). Semis have no headlight glow yet.
   Other country roads are wider but still 2 lanes.
+
+## The supply chain, stage 2: the Galveston cargo dock, truck roads and station freight yards (9 Dec 2026)
+
+Asked by Michael ("go to stage 2", then "make sure all warehouses have roads to at least the nearest train station. At
+the nearest train station they can build a yard for delivering stuff and sending by rail."). Branch
+`claude/project-thread-b1j2rg`, built on the roads thread's freeways (PR #111).
+
+- **Galveston Cargo Dock** (`src/cargodock.js`, `TCNM.cargoDockFx`, G menu "Galveston Cargo Dock"). The shore is 10 m
+  above the Gulf, so the quay is a wharf on sheet piles, x 3386..3416, z 1588..1808, with three berths and a ship-to-shore
+  crane at each (`gfx/crane.js`, `pose(x, y, box)` now shows a container on the spreader). Behind it a levelled yard,
+  x 3234..3388, z 1592..1790 at 10.4 m (FIELD_LEVELS `cargodock`): the gate gantry and the ships' board at the end of
+  the Port Freeway, a truck park of twelve bays, a painted plot of containers for each of the 11 materials, the cargo
+  office and a railway siding with a loading dock. Press E at the board, the office, a plot or the siding.
+- **Ships** (`src/gfx/cargoship.js`, `buildCargoShip`, lab `dev/lab.html?m=ship`): the eight ships of the chain, container
+  feeders and bulk carriers, 62 m long. They are placed from the chain's clock (`chain.ships(T)`): each sails in along a
+  lane, is pushed sideways onto her berth, lies there two and a half game hours while the crane works, and sails. A late
+  ship comes to the south berth. A material's plot is empty while the works are short of it.
+- **Trucks**: two 18-wheelers for each material that goes by road (Tesla Semis with containers for cotton, paper and
+  plastic; diesels for rubber and food). Each leaves its bay, loads under the crane of its ship's berth, drives out of the
+  gate and up the Port Freeway, turns left through a gap in the barrier into Works Street (or into Kitchen Road for the
+  Bayport kitchens), unloads in the yard and drives back. Timed so the first box is on as the load "leaves the dock".
+  `roads.js`: a divided road may list `gaps: [[x, z, r]]` in its barrier (the Port Freeway has two).
+- **Truck roads** (`SUPPLY_ROADS` in `src/route.js`, drawn by the road builder as four lanes without a barrier, with
+  traffic): **Dock Road** from the dock's south gate down the island to Galveston station (north of the seawall);
+  **Station Road** from the end of the Gulf Freeway to Houston Union Station; **Kitchen Road** from the Port Freeway to
+  Texas Pantry Kitchens; **Sweetwater Road** from the candy works along the hill and down the **Sweetwater Viaduct**
+  (a road bridge 300 m long, the roads' own `over`) into the railway's cutting to Las Vegas station. The cutting's side
+  is a cliff (25 m in 32 m), so a road on the ground was not possible there.
+- **Freight yards** (`src/freightyards.js`, `TCNM.freightYardsFx`, four G menu entries): at Houston Union Station
+  (x 2364..2428, z 1290..1310), Galveston station (x 2830..2894, z 1947..1965), Las Vegas station (64 x 20 m along the
+  line, centre -10523, 1720) and Aspen station (36 x 14 m, centre -1225, 1515). Each has a siding with buffer stops, a
+  loading platform at boxcar-floor height under a canopy, a brick freight shed, containers and pallets, a forklift, lamp
+  masts, a truck being loaded and a board (Press E: what the yard serves and where today's train is). The cut of cars
+  on the siding grows while a load for the yard's works is on the rails. **Pass Lane**, a 5 m paved lane, joins the
+  Aspen Pass Office to its yard.
+- Moved, not deleted: two palms on Galveston's shore (10 m south, out of the yard and the road).
+- **Tested** headless: the game starts with no page errors; ships berth and sail at the hours the chain gives (5:12 AM
+  to 2:40 PM checked); a cotton truck was followed from its bay to the crane, up the freeway, into the Houston works'
+  yard and back, and a food truck to the kitchens; all four yards and roads were looked at in pictures
+  (`docs/img/supply-chain/stage2-*.jpg`); `cargoDockFx.checkClear()` is empty; `node dev/bugbot.mjs --quick` and
+  `node dev/overlap-check.mjs` results are in the pull request.
+- **Not done / known**: the freight trains themselves are not drawn running between the dock and the yards (the cars
+  appear on the sidings by the clock). Road traffic turns round at the ends of the four truck roads. The sidings are
+  not joined to the main line with switches. A small pine stands at the edge of Pass Lane. Stage 3 (night vans at the
+  shops, empty shelves) is next. Not played by hand.
