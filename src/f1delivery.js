@@ -21,7 +21,7 @@ import { mergeParts, PART_MAT } from './util.js';
 import { carById, HOMES } from './f1collection.js';
 import { buildF1Car } from './gfx/f1car.js';
 import { ASPEN_PEAK } from './world.js';
-import { AIRPORT_ROAD } from './route.js';
+import { AIRPORT_ROAD, RIGHT_LANE } from './route.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const TAU = Math.PI * 2;
@@ -297,7 +297,7 @@ export function buildF1Delivery(scene, plan, env) {
       legs.push({ pts: [[ix, null, iz], [ox, null, oz]], vmax: 4, start: true });
       legs.push({ pts: lane(roadPts('factory')), vmax: 12 });
       const AR = AIRPORT_ROAD.slice(0, 4).reverse().map(([x, z]) => [x, null, z]);
-      const ar = rightOf(AR, 4);
+      const ar = rightOf(AR, RIGHT_LANE);   // the right-hand lane of the divided Airport Boulevard
       ar[0] = [2214 - 3, null, 822 + 3];
       legs.push({ pts: ar, vmax: 13 });
       const p = S.plaza;

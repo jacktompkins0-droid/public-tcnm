@@ -127,7 +127,7 @@ function assets() {
 }
 
 // one assembly: merged static mesh + lettering + 2 lamp lenses + gate arm
-function buildAssembly(k, px, py, pz, yaw, parent) {
+function buildAssembly(k, px, py, pz, yaw, parent, armLen = 1) {
   const g = new THREE.Group();
   g.position.set(px, py, pz);
   g.rotation.y = yaw;
@@ -144,6 +144,7 @@ function buildAssembly(k, px, py, pz, yaw, parent) {
   arm.position.set(-0.22, 1.1, 0.36);
   arm.rotation.y = Math.PI;
   arm.rotation.z = HALF_PI; // start raised
+  arm.scale.x = armLen;     // a longer arm reaches across both lanes of a highway carriageway
   arm.castShadow = true;
   g.add(body, text, lampL, lampR, arm);
   parent.add(g);
@@ -181,11 +182,12 @@ function buildDeck(c, parent) {
         ry: c.roadYaw + (sgn > 0 ? 0 : Math.PI),
       });
     }
-    // stop line across the approach lane (traffic keeps right)
+    // stop line across the approach lane (traffic keeps right); on one carriageway of a divided highway (oneWay) traffic
+    // only comes from behind (-roadYaw side), and the line runs across both its lanes
     const sl = sgn * (hs + 11.2);
-    const lane = (c.halfRoad || 3.5) / 2;
-    parts.push({
-      geo: new THREE.BoxGeometry((c.halfRoad || 3.5) - 0.3, 0.03, 0.45), color: PAINT,
+    const lane = c.oneWay ? 0 : (c.halfRoad || 3.5) / 2;
+    if (!c.oneWay || sgn < 0) parts.push({
+      geo: new THREE.BoxGeometry(c.oneWay ? 2 * (c.laneW || 3.65) - 0.3 : (c.halfRoad || 3.5) - 0.3, 0.03, 0.45), color: PAINT,
       x: c.x + dx * sl + dz * lane * sgn, y: roadY + 0.02, z: c.z + dz * sl - dx * lane * sgn, ry: c.roadYaw,
     });
     // solid ground: the ramp as three low steps
@@ -231,10 +233,13 @@ export function buildRealCrossings(scene, crossings) {
     // of its lane (American practice), facing back down the road; the gate
     // lowers leftwards across the lane
     const ax = c.x - back * dx + side * rxv, az = c.z - back * dz + side * rzv;
-    const a1 = buildAssembly(k, ax, baseY(ax, az), az, c.roadYaw + Math.PI, g);
+    // On one carriageway of a divided highway (oneWay) all traffic moves +roadYaw: one assembly on the right shoulder,
+    // its arm long enough (9.1 m) to close both lanes; the other carriageway has its own.
+    const armLen = c.oneWay ? 1.3 : 1;
+    const a1 = buildAssembly(k, ax, baseY(ax, az), az, c.roadYaw + Math.PI, g, armLen);
     // assembly B is the mirror for traffic moving -roadYaw
     const bx = c.x + back * dx - side * rxv, bz = c.z + back * dz - side * rzv;
-    const a2 = buildAssembly(k, bx, baseY(bx, bz), bz, c.roadYaw, g);
+    const a2 = c.oneWay ? a1 : buildAssembly(k, bx, baseY(bx, bz), bz, c.roadYaw, g);
     root.add(g);
     c.active = false;
     list.push({

@@ -21,6 +21,7 @@ import { OpenTrack, TrackTable } from './track.js';
 import { wrap, clamp } from './util.js';
 import { heightAt } from './world.js';
 import { CityBatch } from './gfx/city.js';
+import { ROADS } from './route.js';
 
 export const YARD_SPACING = 5.2;       // metres between track centre lines
 const CLEAR = 4.4;                     // two tracks this far apart: trains can stand side by side
@@ -318,7 +319,15 @@ export function buildYardScenery(scene, yard) {
 
   // the yard office: two storeys of brick with a glassed lookout on top, a door with
   // a canopy and steps, and plant on the roof
-  const sOff = ref.lo + 36, latOff = latHi + 14;
+  // (Dec 2026) not under a road bridge: the Houston yard's office stood beneath the Airport Boulevard's deck once the
+  // boulevard became a four-lane highway, so it moves along the yard to the first place clear of every bridge
+  const underBridge = (x, z) => ROADS.some((r) => (r.over || []).some((o) => {
+    const [ux, uz] = o.dir || [1, 0], dx = x - o.x, dz = z - o.z, al = dx * ux + dz * uz, ac = -dx * uz + dz * ux;
+    return Math.abs(ac) < (o.width || 17.6) / 2 + 12 && Math.abs(al) < o.half + Math.max(o.ramp, o.rampB ?? 0) * 0.5;
+  }));
+  const latOff = latHi + 14;
+  let sOff = ref.lo + 36;
+  for (const d of [36, 66, 96, 126, 156]) { at(ref.lo + d, latOff); if (!underBridge(_p.x, _p.z)) { sOff = ref.lo + d; break; } }
   at(sOff, latOff);
   const ox = _p.x, oz = _p.z, oy = ground(ox, oz), yaw = yawAt(sOff);
   const fx = Math.sin(yaw), fz = Math.cos(yaw);                  // along the tracks
