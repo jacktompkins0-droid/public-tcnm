@@ -7,6 +7,8 @@
 //     • A gate only lets you board the aeroplane your ticket is for. No ticket, no boarding.
 //     • The aeroplane for a ticket is picked and held at its gate ahead of time (assign()); if you are not
 //       aboard by departure it leaves without you and the ticket is gone (and the rest of that trip with it).
+//     • First Class: the Upgrade button (phone or ticket desk) costs UPGRADE_PRICE coins for the whole trip and gives a
+//       seat in the front cabin (t.cls 'first', t.seat '1A'..'2D'); planecabin.js seats you there.
 //     • Landing on the first leg of a connection keeps you airside (no second security) and the second leg
 //       waits at least 15 game minutes for you.
 //
@@ -30,6 +32,7 @@ const MIN_CONNECT = 25;      // game minutes to walk between gates
 const LATE_PLANE = 8;        // an aeroplane that reaches the gate late still gives you this long to board
 const DELAY = 10;            // no aeroplane at the gate at departure time: the flight is put back by this much
 const MAX_TICKETS = 4;
+export const UPGRADE_PRICE = 30;   // coins: the Upgrade button on a booking puts the whole trip in First Class (the seats at the front)
 const AIRPORT_CODE = { hub_houston: 'GLS', hub_austin: 'AUS', hub_sa: 'SAT', hub_telluride: 'TEX', hub_aspen: 'ASE', ny: 'NYC' };
 const CODE = { tcnm: 'TC', jack: 'JK', lonestar: 'LS', sunliner: 'SN', silver: 'SV', bluebird: 'BB', cactus: 'CJ', mesa: 'MW', gulf: 'GS', rio: 'RG', peak: 'PX' };
 
@@ -130,22 +133,36 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, held = ()
   }
 
   const strip = (r, extra) => { const { plan, ...rest } = r; return { ...rest, plane: null, boarded: false, ...extra }; };
-  function book(rowOrLegs) {
+  // a First Class seat for ticket number `no`: row 1 or 2, seat A to D (every walk-in cabin has at least four seats a row,
+  // so the seat is there whatever aeroplane the flight gets; buildCabin keeps it empty for you)
+  function firstSeat(no) {
+    const h = [...String(no)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 17);
+    return `${1 + (h % 2)}${'ABCD'[(h >>> 3) % 4]}`;
+  }
+  const makeFirst = (t) => { t.cls = 'first'; t.seat = firstSeat(t.no); };
+  // why a booking cannot be made (null if it can): checked before an upgrade is paid for
+  function whyNot(rowOrLegs) {
+    const legs = Array.isArray(rowOrLegs) ? rowOrLegs : [rowOrLegs], T = tickets();
+    if (T.length + legs.length > MAX_TICKETS) return `🎫 You can hold ${MAX_TICKETS} tickets at once. Cancel one in My Flights first.`;
+    if (legs.some((r) => T.some((t) => t.id === r.id))) return '🎫 You already have that flight.';
+    return null;
+  }
+  // book(row | legs, { first }) — first: true books the whole trip in First Class (the caller has taken the payment)
+  function book(rowOrLegs, opt = {}) {
     const legs = Array.isArray(rowOrLegs) ? rowOrLegs : [rowOrLegs];
     const T = tickets();
-    if (T.length + legs.length > MAX_TICKETS) { toast(`🎫 You can hold ${MAX_TICKETS} tickets at once. Cancel one in My Flights first.`, 5000); return false; }
-    if (legs.some((r) => T.some((t) => t.id === r.id))) { toast('🎫 You already have that flight.', 3500); return false; }
+    const no = whyNot(legs); if (no) { toast(no, 5000); return false; }
     const trip = ++tripN;
-    legs.forEach((r, i) => T.push(strip(r, { trip, leg: i + 1, legs: legs.length, bookedAbs: abs })));
+    legs.forEach((r, i) => { const t = strip(r, { trip, leg: i + 1, legs: legs.length, bookedAbs: abs, cls: 'economy', seat: null }); if (opt.first) makeFirst(t); T.push(t); });
     T.sort((p, q) => p.depAbs - q.depAbs);
     // a flight that is nearly due gets its aeroplane now, so the boarding pass shows the true gate and BOARDING
     // straight away (it read DELAYED until the next half second, and a gate change followed the booking message)
     const first = T.find((t) => t.trip === trip && t.leg === 1);
     if (first.depAbs - abs <= HOLD_AHEAD) assign(first, true);
-    const L = first;
+    const L = first, fc = opt.first ? ' in First Class' : '';
     toast(legs.length > 1
-      ? `🎫 Booked ${L.from} → ${legs[legs.length - 1].to}, 1 stop in ${legs[0].to}: ${legs.map((r) => r.no).join(' + ')}. First flight leaves ${at(L.depAbs)} from gate ${L.gate}.`
-      : `🎫 Booked ${L.no} ${L.from} → ${L.to}, leaves ${at(L.depAbs)} from gate ${L.gate}. Boarding opens ${BOARD_OPEN} min before.`, 8000);
+      ? `🎫 Booked${fc} ${L.from} → ${legs[legs.length - 1].to}, 1 stop in ${legs[0].to}: ${legs.map((r) => r.no).join(' + ')}. First flight leaves ${at(L.depAbs)} from gate ${L.gate}.`
+      : `🎫 Booked ${L.no} ${L.from} → ${L.to}${fc}${opt.first ? `, seat ${L.seat}` : ''}, leaves ${at(L.depAbs)} from gate ${L.gate}. Boarding opens ${BOARD_OPEN} min before.`, 8000);
     return true;
   }
   function release(t, depart) {
@@ -161,6 +178,19 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, held = ()
     const T = tickets(); const i = T.indexOf(t); if (i < 0) return;
     release(t, why === 'missed');
     T.splice(i, 1);
+  }
+  // can this booked ticket (and the rest of its trip) still be upgraded? Not once you are aboard any leg of it.
+  function canUpgrade(id) {
+    const t = tickets().find((x) => x.id === id);
+    return !!t && t.cls !== 'first' && !t.boarded && inTrip !== t.trip;
+  }
+  // upgrade a booked trip to First Class (the caller has taken the payment)
+  function upgrade(id) {
+    if (!canUpgrade(id)) return false;
+    const t = tickets().find((x) => x.id === id);
+    for (const o of tickets().filter((x) => x.trip === t.trip)) makeFirst(o);
+    toast(`🥂 Upgraded! ${t.legs > 1 ? 'Your whole trip is' : t.no + ' is'} now First Class: seat ${t.seat}, at the front of the aeroplane.`, 6000);
+    return true;
   }
   function cancel(id) {
     const t = tickets().find((x) => x.id === id); if (!t) return;
@@ -290,6 +320,7 @@ export function createTickets({ airliners, hubs, hubIds, nyPos, clock, held = ()
   }
 
   return {
+    upgrade, canUpgrade, firstSeat, whyNot, UPGRADE_PRICE,
     update, nowAbs, fmt, timetable, connections, book, cancel, list: tickets, from, next, forPlane, onBoard, onLand,
     gatePos, direction, status, city, ids, hasRoute, flightMin, at, mins, boardsAbs, napFor, held, BOARD_OPEN, MAX_TICKETS,
   };
