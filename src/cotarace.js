@@ -227,7 +227,7 @@ export function createRace(track, opts = {}) {
       // wheel to wheel: the move under way, Overtake Mode, Boost (battery 0..1), who just got past, a switchback's timer,
       // defending, how long stuck behind whom (for the undercut); the radio call to pit and the crew
       move: null, cut: false, omLap: -1, om: false, batt: 1, boost: false, beatenBy: null, beatenT: -99, swT: -99, exitT: 0, defT: 0, defBy: null,
-      deepT: 0, relT: 0, boxS: null, stuckOn: null, stuckT: 0, boxCall: false, callKey: -1, ext: 0, waitCrew: false, jack: 0, nextTyre: null, battleOn: null, battleT: 0, battleSaid: -1e9, tgt: 0,
+      deepT: 0, relT: 0, relS: null, stuckOn: null, stuckT: 0, boxCall: false, callKey: -1, ext: 0, waitCrew: false, jack: 0, nextTyre: null, battleOn: null, battleT: 0, battleSaid: -1e9, tgt: 0,
     });
   }
   function park(c) {                                               // put a car in its garage bay, standing still
@@ -441,8 +441,8 @@ export function createRace(track, opts = {}) {
       const inLim = ((s - pit.lim0 + L) % L) < ((pit.lim1 - pit.lim0 + L) % L);
       if (inLim) target = Math.min(target, PIT_V);
       const box = (pit.box(c.teamIndex, c.mate, c) - (c.toGarage ? 14 : 0) + L) % L, toBox = ((box - s + L) % L);
-      // (in from the fast lane to the box; out of it straight ahead for 7 m, clear of the crew, then back to the fast lane)
-      const wantOff = c.boxT > 0 || (c.boxT === 0 && toBox < (c.toGarage ? 80 : 45)) || (c.boxT === -1 && c.boxS != null && c.dist - c.boxS < 7) ? pit.boxSide : 0;
+      // (in from the fast lane to the box; out of it straight ahead for 7 m (relS), clear of the crew, then back to the fast lane)
+      const wantOff = c.boxT > 0 || (c.boxT === 0 && toBox < (c.toGarage ? 80 : 45)) || (c.boxT === -1 && c.relS != null && c.dist - c.relS < 7) ? pit.boxSide : 0;
       c.boxOff += Math.max(-3 * dt, Math.min(3 * dt, wantOff - c.boxOff));
       if (c.boxT === 0 && toBox < 60 && toBox < L / 2) target = Math.min(target, Math.max(c.toGarage ? 3 : 0, Math.sqrt(2 * 9 * Math.max(0, toBox - 0.3))));
       if (c.boxT === 0 && c.toGarage && (toBox < 0.8 || toBox > L - 6)) { c.dist += toBox < L / 2 ? toBox : toBox - L; c.boxOff = pit.boxSide; c.gar = { mode: 'in', d: 0, base: c.dist + 14 }; c.v = Math.min(c.v, 4); c.state = 'in'; return; }
@@ -461,7 +461,7 @@ export function createRace(track, opts = {}) {
         c.boxT -= dt;
         if (c.boxT <= 0) {
           { const cr = crewOf(c); if (cr && cr.car === c) setCrew(cr, 'back', null); }
-          c.jack = 0; c.ext = 0; c.extTried = false; c.stuckT = 0; c.relT = 0.7; c.boxS = c.dist;   // (down off the jacks; the crew step clear, then the green light)
+          c.jack = 0; c.ext = 0; c.extTried = false; c.stuckT = 0; c.relT = 0.7; c.relS = c.dist;   // (down off the jacks; the crew step clear, then the green light)
           c.boxT = -1; c.stint++; c.stops++; c.tyre = c.plan.tyres[Math.min(c.stint, c.plan.tyres.length - 1)] || 'H';
           if (c.stint >= c.plan.tyres.length) c.tyre = c.wear > 0 ? 'H' : c.tyre;
           c.wear = 0; c.damage = 0;
@@ -605,7 +605,11 @@ export function createRace(track, opts = {}) {
     c.steer = c.v > 1 ? Math.atan2(c.lane - before, c.v * dt) : 0;
     c.dist += c.v * dt;
     c.wheel += c.v * dt / 0.33;
-    if (R.state === 'race' && !c.inPit) c.wear = Math.min(1, c.wear + T.wear * WEAR_K / L * c.v * dt * (c.lock ? 3 : 1));
+    if (R.state === 'race' && !c.inPit) {
+      // tyres wear faster on a hot track (softs most: TYRES heat), for drivers hard on their tyres, and in dirty air through the bends
+      const wk = (R.hot ?? 1) ** (T.heat ?? 1) * (1.1 - 0.2 * ((c.st && c.st.tyre) ?? 0.5)) * (c.gapAhead != null && c.gapAhead < 1.0 && V[i] < VTOP * 0.8 ? 1.3 : 1);
+      c.wear = Math.min(1, c.wear + T.wear * WEAR_K / L * c.v * dt * (c.lock ? 3 : 1) * wk);
+    }
     if (c.smoke > 0) c.smoke -= dt;
   }
   // what the commentators say about a pass, by how it was done (and for which place)

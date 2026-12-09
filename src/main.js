@@ -106,6 +106,7 @@ import { buildFUnitIn, buildCoachIn } from './superchief.js';
 import { buildRoads } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
+import { createRaceTv } from './cotatv.js';
 import { createBadges } from './badges.js';
 import { planMtnRoad, buildMtnRoad } from './mtnroad.js';
 import { buildHadleyPark } from './hadleypark.js';
@@ -1023,6 +1024,9 @@ status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
 status('Paving Circuit of the Americas…'); await breathe();
 const cotaFx = buildCota(scene);
+// 📺 Race TV: from a grandstand seat during the Grand Prix, C follows the battles (cotatv.js)
+const raceTv = createRaceTv(() => cotaFx.race);
+const inGrandstand = () => mode === 'fairride' && fairRide && fairRide.ride.emoji === '🏟';
 buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -1069,7 +1073,13 @@ cotaFx.onEvent((text, kind) => {
   if (kind === 'start') toast("🚦 IT'S LIGHTS OUT AND AWAY WE GO!", 5000);
   else if (kind === 'quali' || kind === 'pole' || kind === 'togrid') toast((kind === 'pole' ? '🏁 ' : '⏱ ') + text, 5000);
   else if (kind === 'crash' || kind === 'win' || kind === 'spin') toast((kind === 'win' ? '🏆 ' : kind === 'crash' ? '💥 ' : '🌀 ') + text, 4500);
+  // the overtakes and battles worth knowing about (near the front, or a big move), one at a time; the radio when you watch
+  else if ((kind === 'pass' && !/lap down/.test(text) && (/lead|Up to P[1-6]\b|dives|switches back|round the outside|dummy/.test(text))) || kind === 'battle' || (kind === 'boxbox' && raceTv.on)) {
+    const now = performance.now();
+    if (now - cotaNewsAt > 3500) { cotaNewsAt = now; toast((kind === 'battle' ? '⚔️ ' : kind === 'boxbox' ? '' : '🏎 ') + text, 4000); }
+  }
 });
+let cotaNewsAt = 0;
 let cotaRail = null;
 const COTA_JUNCTION = [3147, -1529];      // on the westbound Utah main, north of Austin
 {
@@ -9526,7 +9536,8 @@ window.addEventListener('keydown', (e) => {
   } else if (mode === 'amtrak') {
     if (e.code === 'KeyE' && amtrakLoungeFx.getPhase() === 'choose') cancelAmtrakExpress();
   } else if (mode === 'fairride') {
-    if (e.code === 'KeyE') exitRide();
+    if (e.code === 'KeyE') { raceTv.off(); exitRide(); }
+    else if (e.code === 'KeyC' && inGrandstand()) { if (raceTv.on || raceTv.live()) raceTv.next(); else toast('📺 Race TV is on when the Grand Prix is: race day, Sunday from about 9 AM.', 4000); }
   } else if (mode === 'heli') {
     if (e.code === 'KeyE') tryExitHeli();
   } else if (mode === 'boat') {
@@ -12403,6 +12414,8 @@ function frame() {
   } else if (mode === 'amtrak') {
     amtrakLoungeFx.cabInfo().group.getWorldPosition(focus);
     rig.update(dt, focus, amtrakLoungeFx.cabInfo());
+  } else if (mode === 'fairride' && raceTv.on && inGrandstand() && raceTv.live()) {
+    raceTv.update(dt, camera, focus);                          // 📺 the TV cameras follow the battle
   } else if (mode === 'fairride' && fairRide && fairRide.ride.eye) {
     // a ride you look out of from your seat (the mine train): first person, and the view turns with the car
     const g = fairRide.mount, base = g.rotation.y;
@@ -12544,7 +12557,8 @@ function frame() {
         : '🚂 Arriving…');
   } else if (mode === 'fairride') {
     setTrainPanel(null);
-    setPrompt(fairRide ? (fairRide.ride.little ? jackRailFx.promptFor(fairRide.ride.little) : fairRide.ride.jackVan ? "🚐 red minivan — it drives itself.  A to Durango · D to Jack's Station · E hop off" : `${fairRide.ride.emoji} ${fairRide.ride.name} — enjoy the ride!  ·  E hop off · Mouse look around`) : '');
+    if (inGrandstand() && raceTv.on && raceTv.live()) setPrompt(`${raceTv.caption()}  ·  C next camera · E leave`);
+    else setPrompt(fairRide ? (fairRide.ride.little ? jackRailFx.promptFor(fairRide.ride.little) : fairRide.ride.jackVan ? "🚐 red minivan — it drives itself.  A to Durango · D to Jack's Station · E hop off" : `${fairRide.ride.emoji} ${fairRide.ride.name} — enjoy the ride!  ·  E hop off · Mouse look around${inGrandstand() && raceTv.live() ? ' · C 📺 Race TV' : ''}`) : '');
   } else if (mode === 'golf') {
     setTrainPanel(null);
     setPrompt('');   // the golf scoreboard is the HUD now
@@ -12811,7 +12825,7 @@ jackWorkFx = buildJackWorkroom(scene, {
 
 gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools, headlight beams, marker lights (gfx/nightlights.js)
 window.TCNM = {
-  cruiseFx,
+  cruiseFx, raceTv,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx, homeDepotFx,
