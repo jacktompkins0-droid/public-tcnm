@@ -360,10 +360,10 @@ if (m === 'exc') {
   renderer.setAnimationLoop(() => renderer.render(scene, cam));
 }
 if (m === 'icon') {
-  // Icon of the Seas (src/gfx/iconship.js). v=q|side|top|stern|bow|park|pool|thrill|prom|dome|cabin|ice|theater  near=1 builds the interiors
+  // Icon of the Seas (src/gfx/iconship.js). v=q|side|top|stern|bow|front|park|pool|thrill|prom|dome|cabin|ice|theater|surfside|bridge  near=1 builds the interiors
   const { buildIconShip, DY } = await import('../src/gfx/iconship.js');
   const S = buildIconShip(); scene.add(S.group);
-  if (Q.get('near') === '1' || ['park', 'prom', 'cabin', 'ice', 'theater', 'dome'].includes(Q.get('v'))) S.buildNear();
+  if (Q.get('near') === '1' || ['park', 'prom', 'cabin', 'ice', 'theater', 'dome', 'bridge'].includes(Q.get('v'))) S.buildNear();
   let tris = 0, meshes = 0; S.group.traverse((o) => { if (o.isMesh) { meshes++; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); } });
   window.LABSTATS = { tris: Math.round(tris), meshes, floors: S.plan.floors.length, walls: S.plan.walls.length };
   ground.visible = false;
@@ -373,7 +373,8 @@ if (m === 'icon') {
   ({ q: () => at(330, 160, 330, 0, 25, 0), side: () => at(520, 30, 0, 0, 30, 0), top: () => at(0, 620, 1, 0, 0, 0), stern: () => at(120, 70, -330, 0, 30, -100), bow: () => at(140, 60, 330, 0, 30, 100),
      park: () => at(0, DY(8) + 1.7, 30, 0, DY(8) + 3, -40), pool: () => at(-20, DY(15) + 8, 98, 0, DY(15), 50), thrill: () => at(30, DY(16) + 20, -60, -5, DY(16) + 6, -125),
      prom: () => at(0, DY(5) + 1.7, -60, 0, DY(5) + 3, 40), dome: () => at(0, DY(15) + 4, 102, 0, DY(15) + 5, 135), cabin: () => at(-18.4, DY(9) + 1.6, -7, -26, DY(9) + 1.2, -8),
-     ice: () => at(14, DY(4) + 3, -80, 0, DY(4), -105), theater: () => at(0, DY(4) + 4.5, 126, 0, DY(4) + 3, 96) }[v] || (() => at(330, 160, 330, 0, 25, 0)))();
+     ice: () => at(14, DY(4) + 3, -80, 0, DY(4), -105), theater: () => at(0, DY(4) + 4.5, 126, 0, DY(4) + 3, 96),
+     surfside: () => at(6, DY(7) + 9, -198, 2, DY(7) + 2, -160), front: () => at(0, 45, 260, 0, 40, 130), bridge: () => at(-12, DY(14) + 1.7, 133, 20, DY(14) + 1.2, 138) }[v] || (() => at(330, 160, 330, 0, 25, 0)))();
   sun.position.set(200, 300, 150); sun.target.position.set(0, 0, 0); Object.assign(sun.shadow.camera, { left: -220, right: 220, top: 220, bottom: -220, far: 900 }); sun.shadow.camera.updateProjectionMatrix();
   scene.fog = null;
   let last = performance.now();

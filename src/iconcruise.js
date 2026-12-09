@@ -14,7 +14,7 @@
 //   leaves Galveston 8:00 AM and 8:00 PM, 15 minutes (real) to Seward, 17 minutes alongside, 15 back, 17 alongside.
 //   The open sea in between is the Gulf: past the oil rigs, then a fade, then the Gulf of Alaska into Resurrection Bay.
 import * as THREE from 'three';
-import { buildIconShip, SHIP, DY, LAYOUT } from './gfx/iconship.js';
+import { buildIconShip, SHIP, DY, LAYOUT, CAROUSEL } from './gfx/iconship.js';
 import { createVesselPlan } from './gfx/vesselplan.js';
 import { addVessel, heightAt } from './world.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
@@ -144,7 +144,7 @@ function signMesh(text, w, h, bg = '#0b2f6b', fg = '#ffffff', sub = null) {
 let _inside = null;
 const INSIDE_MAT = () => (_inside = _inside || new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x2e2e2e }));
 // ---------------------------------------------------------------------------------------- Galveston Cruise Terminal
-// A hall on piles over the water south of the island's shore, a covered gangway to the ship's deck 4 door, the
+// A hall on piles over the water south of the island's shore, a covered gangway up to the ship's deck 5 door, the
 // ticket gate, and a quay along the berth. Its plan is in its own frame: origin TC, no turn.
 const TC = { x: 3225, z: 2090 };
 export const GAL_TERMINAL = {
@@ -153,7 +153,7 @@ export const GAL_TERMINAL = {
   gang: { x0: 3278.5, x1: 3281.5, z0: 2120, z1: 2190.6 },
   gateZ: 2126,
   quay: { x0: 3100, x1: 3480, z0: 2150, z1: 2189.4, y: 2.4 },
-  door: { x: 3280, z: 2190.2, y: 6.5 },
+  door: { x: 3280, z: 2190.2, y: 9.5 },          // the ship's deck 5 door (deck 5 is 10.5 m above the water; the Gulf is at -1)
 };
 function buildGalTerminal(groundY) {
   const T = GAL_TERMINAL, H = T.hall, y = H.y;
@@ -196,15 +196,20 @@ function buildGalTerminal(groundY) {
   W(H.x0 + 100, H.x0 + 100.4, gz - 0.2, H.z1, y, y + 2.2);                          // the gate pen's side
   P(H.x0 + 100, H.x0 + 100.4, y, y + 2.2, gz, H.z1, 0x9fd3e6);
   P(T.gang.x0 - 2.3, T.gang.x0 - 1.9, y, y + 2.4, gz - 0.6, gz + 0.6, 0x333a44); P(T.gang.x1 + 1.9, T.gang.x1 + 2.3, y, y + 2.4, gz - 0.6, gz + 0.6, 0x333a44);
-  // the covered gangway out to the ship's door
-  const g = T.gang;
-  F(g.x0, g.x1, g.z0 - 0.5, g.z1, y, { ceil: y + 2.6, tag: 'gangway' });
-  W(g.x0 - 0.3, g.x0, g.z0, g.z1, y, y + 2.6); W(g.x1, g.x1 + 0.3, g.z0, g.z1, y, y + 2.6);
-  const endWall = W(g.x0, g.x1, g.z1 - 0.2, g.z1 + 0.2, y, y + 2.6, { tag: 'gangend' });      // when no ship is there
-  P(g.x0 - 0.3, g.x1 + 0.3, y - 0.3, y, g.z0, g.z1, 0x8a8f96); P(g.x0 - 0.3, g.x1 + 0.3, y + 2.6, y + 2.8, g.z0, g.z1, 0xeef2f5);
-  P(g.x0 - 0.3, g.x0, y + 1.1, y + 2.6, g.z0, g.z1, 0x9fd3e6); P(g.x1, g.x1 + 0.3, y + 1.1, y + 2.6, g.z0, g.z1, 0x9fd3e6);
-  P(g.x0 - 0.3, g.x0, y, y + 1.1, g.z0, g.z1, 0xeef2f5); P(g.x1, g.x1 + 0.3, y, y + 1.1, g.z0, g.z1, 0xeef2f5);
-  for (let z = g.z0 + 10; z < g.z1; z += 16) P((g.x0 + g.x1) / 2 - 0.4, (g.x0 + g.x1) / 2 + 0.4, GAL_SEA - 3, y - 0.3, z - 0.4, z + 0.4, 0x9a9488);
+  // the covered gangway out to the ship's door: it climbs gently from the hall (6.5) to deck 5 (9.5), as real ones do
+  const g = T.gang, gy1 = T.door.y, glen = g.z1 - (g.z0 - 0.5), grx = -Math.atan2(gy1 - y, glen);
+  F(g.x0, g.x1, g.z0 - 0.5, g.z1, y, { y1: gy1, along: 'z', ceil: gy1 + 2.6, tag: 'gangway' });
+  W(g.x0 - 0.3, g.x0, g.z0, g.z1, y, gy1 + 2.6); W(g.x1, g.x1 + 0.3, g.z0, g.z1, y, gy1 + 2.6);
+  const endWall = W(g.x0, g.x1, g.z1 - 0.2, g.z1 + 0.2, gy1, gy1 + 2.6, { tag: 'gangend' });      // when no ship is there
+  {
+    const cz = (g.z0 - 0.5 + g.z1) / 2 - TC.z, cy = (y + gy1) / 2, L2 = Math.hypot(glen, gy1 - y);
+    const S = (x0, x1, dy0, dy1, color) => parts.push({ geo: B(x1 - x0, dy1 - dy0, L2), color, x: (x0 + x1) / 2 - TC.x, y: cy + (dy0 + dy1) / 2, z: cz, rx: grx });
+    S(g.x0 - 0.3, g.x1 + 0.3, -0.3, 0, 0x8a8f96);                     // the deck
+    S(g.x0 - 0.3, g.x1 + 0.3, 2.6, 2.8, 0xeef2f5);                    // the roof
+    S(g.x0 - 0.3, g.x0, 1.1, 2.6, 0x9fd3e6); S(g.x1, g.x1 + 0.3, 1.1, 2.6, 0x9fd3e6);
+    S(g.x0 - 0.3, g.x0, 0, 1.1, 0xeef2f5); S(g.x1, g.x1 + 0.3, 0, 1.1, 0xeef2f5);
+  }
+  for (let z = g.z0 + 10; z < g.z1; z += 16) { const yz = y + (gy1 - y) * (z - g.z0 + 0.5) / glen; P((g.x0 + g.x1) / 2 - 0.4, (g.x0 + g.x1) / 2 + 0.4, GAL_SEA - 3, yz - 0.3, z - 0.4, z + 0.4, 0x9a9488); }
   // the quay along the berth (a deck on piles), with bollards and fenders
   const q = T.quay;
   P(q.x0, q.x1, q.y - 0.8, q.y, q.z0, q.z1, 0xa8a398);
@@ -232,15 +237,15 @@ function buildGalTerminal(groundY) {
 }
 
 // ---------------------------------------------------------------------------------------- the Seward cruise pier
-// A walkway from the shore out to a quay, a ramp up to a landing at the ship's deck 4 door. Plan origin SC.
+// A walkway from the shore out to a quay, a ramp up to a landing at the ship's deck 5 door. Plan origin SC.
 const SC = { x: 16190, z: -12400 };
 export const AK_PIER = {
   walk: { z0: -12470, z1: -12462, y: 2.5 },
   quay: { x0: 16226, x1: 16240, z0: -12470, z1: -12300, y: 2.5 },
-  ramp: { x0: 16236, x1: 16240, z0: -12420, z1: -12380 },       // y 2.5 at z0, 7.5 at z1
+  ramp: { x0: 16236, x1: 16240, z0: -12445, z1: -12380 },       // y 2.5 at z0, 10.5 at z1 (deck 5)
   landing: { x0: 16236, x1: 16240, z0: -12380, z1: -12357 },
   bridge: { x0: 16240, x1: 16245.6, z0: -12361.3, z1: -12358.7 },
-  door: { x: 16245.2, z: -12360, y: 7.5 },
+  door: { x: 16245.2, z: -12360, y: 10.5 },
 };
 function buildSewardPier() {
   const A = AK_PIER, group = new THREE.Group(); group.name = 'cruise-pier-seward'; group.position.set(SC.x, 0, SC.z);
@@ -426,21 +431,130 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     toast(`💦 ${sl.name}!`, 2500);
   }
   function startSwing() { ride = { kind: 'swing', t: 0, T: 7 }; toast("🎢 Crown's Edge: hold on!", 2500); }
+  // FlowRider: surf the standing wave for 20 s (you carve left and right, up and down the wave's face)
+  let board = null;
+  function startSurf(fr) {
+    if (!board) { board = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.08, 1.7), new THREE.MeshLambertMaterial({ color: 0xf28c1c })); board.name = 'flowrider-board'; ship.add(board); }
+    board.visible = true;
+    ride = { kind: 'surf', fr, t: 0, T: 20 }; toast('🏄 FlowRider: ride the wave!', 2500);
+  }
+  // Adrenaline Peak: climb the wall up the funnel's face, ring the bell at the top, then lower down on the rope
+  function startClimb() { ride = { kind: 'climb', t: 0, T: 16, rang: false }; toast('🧗 Adrenaline Peak: climb to the bell!', 2500); }
+  // the carousel: ride a horse for three turns
+  function startCarousel() {
+    const K = CAROUSEL; let best = 0, bd = 1e9;
+    const l = local(player.group.position.x, player.group.position.y, player.group.position.z);
+    for (let i = 0; i < K.n; i++) { const h = K.horseAt(i); const d = Math.hypot(h.x - l.x, h.z - l.z); if (d < bd) { bd = d; best = i; } }
+    ride = { kind: 'carousel', i: best, t: 0, T: (Math.PI * 2 * 3) / K.spin / 1 };
+    toast('🎠 Surfside Carousel: hold on to your horse!', 2500);
+  }
+  // mini golf: a power meter swings; press E (or Space, or tap) to putt. Four holes; strokes kept for the round
+  let golf = null, golfEl = null, ball = null;
+  function golfUi(text) {
+    if (typeof document === 'undefined') return;
+    if (!golfEl) {
+      golfEl = document.createElement('div');
+      golfEl.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:10002;background:#10203acc;border:2px solid #3f9b3a;border-radius:14px;padding:10px 16px;color:#fff;font:600 15px sans-serif;min-width:300px;text-align:center;';
+      golfEl.addEventListener('pointerdown', (e) => { e.preventDefault(); golfHit(); });
+      document.body.appendChild(golfEl);
+    }
+    golfEl.innerHTML = text;
+  }
+  function golfKey(e) { if (!golf) return; if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); golfHit(); } else if (e.code === 'Escape') { endGolf(true); } }
+  function startGolf() {
+    if (!ball) { ball = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshLambertMaterial({ color: 0xffffff })); ball.name = 'golf-ball'; ship.add(ball); }
+    golf = { hole: 0, strokes: 0, total: 0, power: 0, dir: 1, rolling: null, card: [] };
+    golfTee();
+    if (typeof window !== 'undefined') window.addEventListener('keydown', golfKey, true);
+    ride = { kind: 'golf', t: 0, T: Infinity };
+    toast('⛳ Mini golf: 4 holes. Press E to putt when the meter is right.', 4000);
+  }
+  function golfTee() {
+    const h = S.spots.golf.holes[golf.hole];
+    golf.bx = h.tee[0]; golf.bz = h.tee[1]; golf.strokes = 0; golf.rolling = null;
+    ball.visible = true;
+  }
+  function golfHit() {
+    if (!golf || golf.rolling) return;
+    const h = S.spots.golf.holes[golf.hole], dx = h.cup[0] - golf.bx, dz = h.cup[1] - golf.bz, d = Math.hypot(dx, dz);
+    const dist = golf.power * 9;                                     // a full meter rolls 9 m
+    golf.strokes++;
+    golf.rolling = { x0: golf.bx, z0: golf.bz, ux: dx / d, uz: dz / d, dist, cupD: d, t: 0, T: 0.6 + dist * 0.18, sink: Math.abs(dist - d) < 0.45 };
+  }
+  function golfTick(dt) {
+    const g = golf, h = S.spots.golf.holes[g.hole], y = S.spots.golf.y;
+    if (g.rolling) {
+      const r = g.rolling; r.t += dt;
+      const f = Math.min(1, r.t / r.T), e = 1 - (1 - f) * (1 - f);    // eases to a stop
+      let along = r.dist * e;
+      if (r.sink && along >= r.cupD) along = r.cupD;
+      g.bx = r.x0 + r.ux * along; g.bz = r.z0 + r.uz * along;
+      g.bx = Math.max(-22.8, Math.min(-14.2, g.bx)); g.bz = Math.max(-127.8, Math.min(-102.2, g.bz));   // the course's kerbs
+      if (f >= 1 || (r.sink && along >= r.cupD)) {
+        g.rolling = null;
+        if (r.sink || g.strokes >= 6) {
+          const par = h.par, word = !r.sink ? 'picked up' : g.strokes === 1 ? 'HOLE IN ONE! 🎉' : g.strokes < par ? 'birdie!' : g.strokes === par ? 'par' : `${g.strokes - par} over par`;
+          g.total += g.strokes; g.card.push(g.strokes);
+          toast(`⛳ Hole ${g.hole + 1}: ${g.strokes} stroke${g.strokes === 1 ? '' : 's'}, ${word}`, 2600);
+          g.hole++;
+          if (g.hole >= S.spots.golf.holes.length) { const par = S.spots.golf.holes.reduce((a, q) => a + q.par, 0); toast(`🏆 Round over: ${g.total} strokes (par ${par}). Card ${g.card.join(' · ')}`, 6000); endGolf(false); return; }
+          golfTee();
+        }
+      }
+    } else {
+      g.power += g.dir * dt * 0.9;
+      if (g.power > 1) { g.power = 1; g.dir = -1; } if (g.power < 0) { g.power = 0; g.dir = 1; }
+    }
+    if (!golf) return;
+    ball.position.set(g.bx, y + 0.17, g.bz);
+    // you stand behind the ball, facing the cup
+    const dx = h.cup[0] - g.bx, dz = h.cup[1] - g.bz, d = Math.hypot(dx, dz) || 1;
+    toWorld(g.bx - (dx / d) * 0.9, y + 0.05, g.bz - (dz / d) * 0.9); player.group.position.copy(_w);
+    const bar = Math.round(g.power * 20);
+    golfUi(`⛳ Hole ${g.hole + 1} of ${S.spots.golf.holes.length} · par ${h.par} · stroke ${g.strokes + 1}<br><span style="font-family:monospace;letter-spacing:1px;color:#ffd23b">${'█'.repeat(bar)}${'░'.repeat(20 - bar)}</span><br><span style="color:#9fb3cc;font-size:12px">E / Space / tap to putt · Esc to stop · ${d.toFixed(1)} m to the cup</span>`);
+  }
+  function endGolf(quit) {
+    if (quit && golf) toast('⛳ Mini golf: maybe next time!', 2000);
+    golf = null; ride = null;
+    if (ball) ball.visible = false;
+    if (golfEl) { golfEl.remove(); golfEl = null; }
+    if (typeof window !== 'undefined') window.removeEventListener('keydown', golfKey, true);
+    const sp = S.spots.golf.holes[0]; toWorld(sp.tee[0] + 3, S.spots.golf.y + 0.05, sp.tee[1] - 1); player.group.position.copy(_w);
+    player._carRef = null;
+  }
   function tickRide(dt) {
     if (!ride) return;
     ride.t += dt;
     const f = Math.min(1, ride.t / ride.T);
     const pos = player.group.position;
+    if (ride.kind === 'golf') { golfTick(dt); if (player.vel) player.vel.set(0, 0, 0); return; }
     if (ride.kind === 'slide') {
       const p = ride.sl.curve.getPointAt(Math.min(1, f * f * 0.4 + f * 0.6));
       toWorld(p.x, p.y + 0.4, p.z); pos.copy(_w);
+    } else if (ride.kind === 'surf') {
+      const fr = ride.fr, tt = ride.t, x = fr.x + 3.4 * Math.sin(tt * 1.1) * Math.min(1, tt), z = fr.z + 2.2 * Math.sin(tt * 0.63 + 1), y = fr.y + 0.75 + (fr.z - z) * Math.tan(0.12);
+      board.position.set(x, y - 0.05, z); board.rotation.set(0.12, Math.cos(tt * 1.1) * 0.6, -Math.cos(tt * 1.1) * 0.25);
+      toWorld(x, y, z); pos.copy(_w);
+      if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + Math.cos(tt * 1.1) * 0.6;
+    } else if (ride.kind === 'climb') {
+      const c = S.spots.climb, up = 12, k = Math.min(1, ride.t / up), down = Math.max(0, (ride.t - up - 1) / (ride.T - up - 1));
+      const yy = ride.t < up + 1 ? c.y + (c.top - c.y) * k : c.top - (c.top - c.y) * Math.min(1, down);
+      if (ride.t >= up && !ride.rang) { ride.rang = true; toast('🔔 DING! You reached the top of Adrenaline Peak!', 3000); }
+      toWorld(c.x + Math.sin(ride.t * 1.7) * 0.8, yy, c.wallZ + 0.45); pos.copy(_w);
+      if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + Math.PI;
+    } else if (ride.kind === 'carousel') {
+      const h = CAROUSEL.horseAt(ride.i);
+      toWorld(h.x, h.y - 0.25, h.z); pos.copy(_w);
+      if (player.body) player.body.rotation.y = player.facing = ship.rotation.y + h.yaw;
     } else {
       const e = S.spots.crownsedgeEnd, k = Math.sin(f * Math.PI);
       toWorld(e.x + k * 4, e.y - k * 5, e.z); pos.copy(_w);
     }
     if (player.vel) player.vel.set(0, 0, 0);
     if (f >= 1) {
-      const sp = ride.kind === 'slide' ? { x: -15, y: DY(16), z: -94 } : S.spots.crownsedge;
+      const sp = ride.kind === 'slide' ? { x: -15, y: DY(16), z: -94 } : ride.kind === 'surf' ? { x: ride.fr.x, y: ride.fr.y, z: -130.5 } : ride.kind === 'climb' ? S.spots.climb : ride.kind === 'carousel' ? S.spots.carousel : S.spots.crownsedge;
+      if (ride.kind === 'surf') { if (board) board.visible = false; toast('🏄 Nice surfing!', 2000); }
+      if (ride.kind === 'carousel') toast('🎠 What a ride!', 2000);
       toWorld(sp.x, sp.y + 0.05, sp.z); pos.copy(_w);
       ride = null;
       player._carRef = null;
@@ -448,7 +562,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
   }
 
   // ---- the lifts: a little menu of decks
-  const DECK_NAMES = { 4: 'Deck 4 · gangway, ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer', 16: 'Deck 16 · Thrill Island' };
+  const DECK_NAMES = { 4: 'Deck 4 · ice arena, theater, dining', 5: 'Deck 5 · Royal Promenade, gangway', 7: 'Deck 7 · Surfside', 8: 'Deck 8 · Central Park', 9: 'Deck 9 · cabins (yours)', 10: 'Deck 10 · cabins', 12: 'Deck 12 · cabins', 14: 'Deck 14 · the Bridge', 15: 'Deck 15 · pools, AquaDome, Windjammer', 16: 'Deck 16 · Thrill Island' };
   let liftEl = null;
   function closeLift() { if (liftEl) { liftEl.remove(); liftEl = null; } }
   function openLift(bank, deckNow) {
@@ -505,7 +619,13 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
         take(Math.hypot(l.x - sp.slides.x, l.z - sp.slides.z), `💦 Press E — ride ${sl.name}`, () => startSlide(sl));
       }
       if (sp.crownsedgeEnd && Math.abs(l.y - sp.crownsedgeEnd.y) < 1.5 && Math.hypot(l.x - sp.crownsedgeEnd.x, l.z - sp.crownsedgeEnd.z) < 3) take(1, "🎢 Press E — step off the plank (Crown's Edge)", startSwing);
-      if (sp.bridge && Math.abs(l.y - sp.bridge.y) < 1.5 && Math.hypot(l.x, l.z - 150.5) < 6) take(Math.hypot(l.x, l.z - 150.5), '📯 Press E — sound the ship\'s horn', () => { horn(); toast('📯 HOOOOONK!', 2000); });
+      if (sp.bridge && Math.abs(l.y - sp.bridge.y) < 1.5 && Math.hypot(l.x, l.z - sp.bridge.z - 2) < 6) take(Math.hypot(l.x, l.z - sp.bridge.z - 2), '📯 Press E — sound the ship\'s horn', () => { horn(); toast('📯 HOOOOONK!', 2000); });
+      // the rides and games
+      for (const fr of sp.flowriders || []) { const d = Math.hypot(l.x - fr.x, l.z - (fr.z + 8)); if (d < 6 && Math.abs(l.y - fr.y) < 1.5) take(d, '🏄 Press E — surf the FlowRider', () => startSurf(fr)); }
+      if (sp.climb) { const d = Math.hypot(l.x - sp.climb.x, l.z - sp.climb.z); if (d < 4 && Math.abs(l.y - sp.climb.y) < 1.5) take(d, '🧗 Press E — climb Adrenaline Peak', startClimb); }
+      if (sp.golf) { const h = sp.golf.holes[0], d = Math.hypot(l.x - h.tee[0], l.z - h.tee[1]); if (d < 4 && Math.abs(l.y - sp.golf.y) < 1.5) take(d, '⛳ Press E — play mini golf (4 holes)', startGolf); }
+      if (sp.carousel) { const d = Math.hypot(l.x - CAROUSEL.x, l.z - CAROUSEL.z); if (d < CAROUSEL.r + 3 && Math.abs(l.y - sp.carousel.y) < 1.5) take(Math.max(0, d - CAROUSEL.r), '🎠 Press E — ride the carousel', startCarousel); }
+      if (sp.splash) { const d = Math.hypot(l.x - sp.splash.x, l.z - sp.splash.z); if (d < 9 && Math.abs(l.y - sp.splash.y) < 1.5) take(d + 1, '🪣 Press E — tip the big bucket (Splashaway Bay)', () => { sp.splash.splash.fire(); toast('💦 SPLASH! Everybody is soaked!', 2500); }); }
       for (const s of S.shops) {
         const d = Math.hypot(l.x - s.door.x, l.z - (s.z0 + s.z1) / 2);
         if (d < 4 && Math.abs(l.y - DY(5)) < 1.5) take(d, `🛍 Press E — ${s.name}`, () => shopAt(s.name, 15));
@@ -596,7 +716,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
         const p = player.group.position, near = Math.hypot(p.x - ship.position.x, p.z - ship.position.z) < 1500;
         if ((pose.phase === 'R' || pose.phase === 'D') && near) horn(aboard ? 0.35 : 0.2);
         if ((pose.phase === 'R' || pose.phase === 'D') && aboard) { if (tk.trips > 0) { tk.trips--; save(); } toast(`🛳 All aboard! Icon of the Seas is leaving ${pose.phase === 'R' ? 'Galveston for Seward, Alaska' : 'Seward for Galveston'}. ${tk.trips} trip${tk.trips === 1 ? '' : 's'} left.`, 6000); }
-        if ((pose.phase === 'SEWARD' || pose.phase === 'GAL') && aboard) toast(`⚓ Welcome to ${pose.phase === 'SEWARD' ? 'Seward, Alaska' : 'Galveston, Texas'}! The gangway opens on deck 4 in a moment.`, 6000);
+        if ((pose.phase === 'SEWARD' || pose.phase === 'GAL') && aboard) toast(`⚓ Welcome to ${pose.phase === 'SEWARD' ? 'Seward, Alaska' : 'Galveston, Texas'}! The gangway opens on deck 5 in a moment.`, 6000);
         if (aboard && ((from === 'F' && pose.phase === 'K') || (from === 'D' && pose.phase === 'A'))) fade(pose.phase === 'K' ? '🌊 Days at sea… the Gulf of Alaska, Resurrection Bay ahead' : '🌊 Days at sea… the Gulf of Mexico, Galveston ahead');
       }
     }
@@ -672,6 +792,7 @@ export function createIconCruise({ scene, player, toast = () => {}, applePay = (
     ticket: tk, buy: (n) => buy(n), statusLine, timetable, closeLift,
     get aboard() { return aboardNow(); },
     get riding() { return !!ride; },
+    get ride() { return ride && { kind: ride.kind, t: ride.t, T: ride.T }; }, get golf() { return golf; }, golfHit: () => golfHit(),   // (test hooks)
     goDeck: (bankId, d) => { const b = S.banks.find((q) => q.id === bankId); if (b) goDeck(b, d); },
     toWorld: (lx, ly, lz) => toWorld(lx, ly, lz, new THREE.Vector3()),
   };

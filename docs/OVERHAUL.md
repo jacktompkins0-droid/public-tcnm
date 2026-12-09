@@ -3320,3 +3320,45 @@ only.
 - **Crew**: four mechanics per stop (a pool of 16 at each pit lane), dressed in the team's colours, run from the garage mouth to the four wheels as the car comes into its box, stand there for the stop, then run back. `makeRig` / `dressRig` / `animateHuman`.
 - **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
 - **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
+
+### Icon of the Seas: reshaped to look like the real ship, board on deck 5, rides you can play (9 Dec 2026)
+
+Michael said the ship did not feel like the real one (you walked in below the main deck, the front, the dome and the
+back were wrong). Compared with photos of the real ship (sea trials, Miami, the AquaDome close up); boarding on the real
+ship is on deck 5, the Royal Promenade. Then he asked for working elevators and "both" ride options (make the existing
+rides playable, add Surfside family rides).
+- **Hull** (`src/gfx/iconship.js`): the sheer sweeps up from deck 6 to deck 8 at a slightly raked stem (`bowAt`, `sheerY`)
+  with more flare, so there is a wide foredeck at deck 7 (winches, bitts, windlass, helipad ring). The stern is rounded
+  in plan (`hullHW`), with a narrow stern face carrying "ICON of the SEAS / NASSAU" (`transomTexture`). Paint: white hull,
+  the name in navy script (drawn mirrored on the starboard row so it reads right on both sides; the old one was
+  backwards on starboard), a navy swoosh with an aqua line at the stern waterline. The big blue bow wave is gone.
+- **Front**: the superstructure (decks 6–14) ends in one rounded front (`supHW`, `LAYOUT.nose` 150) with square
+  windows (`windowTexture`, `M.win`) instead of balconies; the bridge is a dark window band round the curve on deck 14
+  with its wings (65 m across) at the foot of the dome, as on the real ship. Bridge plan, consoles and horn moved with it.
+- **AquaDome**: an egg-shaped glass drum that bulges a little, a shallower faceted roof and a small crown, 26 m tall,
+  sitting right on the bridge (`LAYOUT.dome` zc 126, z 99..149). Glass is green-blue on the drum, paler on the roof,
+  with a triangular lattice of thin ribbons (~2k triangles). Rim walls follow the new foot.
+- **Stern**: Surfside (deck 7) is open to the sky now (the old block put a roof 3 m over it). Two stern towers wrap round
+  it in four rounded tiers, lower decks reaching further aft; the white Surfside arch with the crown and anchor spans
+  them (`LAYOUT.archZ`). Surfside's floor and railings follow the rounded stern.
+- **Boarding on deck 5**: gangway doors (drawn in the hull, with a gap in the lifeboat row) on deck 5 at z 10, a short
+  embarkation hall each side straight onto the promenade (`embark` floors, a gap in the promenade wall). Deck 4 is shut.
+  Galveston's covered gangway now climbs from the hall (6.5) to 9.5; Seward's ramp is longer (2.5 → 10.5, z -12445..-12380).
+- **Elevators**: every stop of all four banks walked out of headless. Fixed three that boxed you in: the forward lifts on
+  deck 5 (the promenade's end wall had no gap), the midship lifts on deck 8 (Central Park's flower beds ran the whole
+  length with no gaps; now paths cross them at the lifts and the restaurant doors), the aft lifts on deck 16 (FlowRiders
+  were 1 m from the slide tower; now 2 m).
+- **Rides** (`src/iconcruise.js`, E to start): FlowRider surfing (20 s on a board, carving across the wave), Adrenaline
+  Peak climbing wall (climb, ring the bell, lower down), mini golf (4 holes, `GOLF`, a power meter: E / Space / tap to
+  putt, Esc to stop, score card at the end), the Surfside carousel (`CAROUSEL`, 12 horses from wildlifekit rising and
+  falling, ride three turns), Splashaway Bay (jets that leap, the big bucket tips every 20 s or when you press E).
+  Test hooks: `cruiseFx.ride`, `cruiseFx.golf`, `cruiseFx.golfHit()`. Lab views added: `front`, `surfside`, `bridge`.
+- **Tested (headless)**: lab renders looked at (q, side, bow, stern, front, surfside, dome inside); walked the Galveston
+  terminal → gate → gangway (rising 6.5 → 9.5) → deck 5 door → embarkation hall → promenade; at Seward from the promenade
+  out of the starboard door, down the ramp, along the pier to the shore (the closed starboard door held you at
+  Galveston); all 20 elevator stops; every ride started from its E prompt and ended back on its deck, all 4 golf holes
+  holed with the right power. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors. `node dev/bugbot.mjs --quick`:
+  0 bugs. Triangles 75k → 97k (mid detail with the carousel); dome view with interiors 467k → 481k.
+- **Not done / known**: played only by script, not by hand; the stern towers have no inside (not walkable); mini golf
+  aims straight at the cup (power only); the bow interior (theatre on deck 4) still reaches a little outside the hull's
+  flare near z 138 (hidden inside the white front).
