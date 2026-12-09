@@ -1,162 +1,80 @@
-// cota-fanzone-extra.js — extra fan zones, pop-up shops, and Jack's Airlines booth
-// with a special COTA livery jet replica. Free activities and visit-here incentives.
+// cota-fanzone-extra.js — Jack's Airlines COTA jet, the COTA merch pop-up and the trackside pop-ups at the corners.
+//
+// Grok first built these on 6 Dec 2026 as plain boxes laid along the main straight's line (a 800..7200), which runs
+// off into the fields past Turn 1, so most of them stood far from the track and high in the air; the parts of the
+// KitKat stand, the trading card stall and the postcard stands were pushed after the mesh was made and never drawn.
+// Rebuilt 9 Dec 2026: the team shops, LEGO, KitKat and the postcards went to the Turn 15 Fan Village
+// (cota-turn15.js) with the COTA merch pop-up (it stood inside the fan zone's Turbo Attacks store), the jet stands on the lawn in front of it, and each corner pop-up is a tent 75 m outside its own
+// corner (placed by distance along the lap, cotalayout.js lapPoint), on the ground, facing the track.
 import * as THREE from 'three';
-import { mergeParts, PART_MAT } from './util.js';
-import { addBlocker, addWalkable } from './world.js';
-import { at as A, trackY, yawAlong } from './cotalayout.js';
+import { lapPoint } from './cotalayout.js';
+import { heightAt } from './world.js';
 import { sign } from './terminal.js';
 import { buildJetliner } from './gfx/airliner.js';
-import { buildStore, COTA_AUTOGRAPHS } from './shop.js';
-import { buildF1Car } from './gfx/f1car.js';
+import { siteXY, person, SKIN, poleSign, tent } from './cotafans.js';
 import { TEAMS } from './cotarace.js';
 
-const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const YAW = yawAlong();
+const COTA_LIVERY = { id: 'cota-jack', name: 'Jack Air COTA', body: 0xc8102e, belly: 0xf2f2f2, cheat: 0xf2c300, tail: 0xc8102e, label: 'COTA', emblem: '★', fg: '#ffffff' };
 
-// COTA special livery for the replica jet
-const COTA_LIVERY = {
-  id: 'cota-jack', name: 'Jack Air COTA', body: 0xc8102e, belly: 0xf2f2f2, cheat: 0xf2c300, tail: 0xc8102e,
-  label: 'COTA', emblem: '★', fg: '#ffffff'
-};
+// a frame beside the lap: front at lap s, `lat` across (negative = outside a left-hand corner), x running away from the track
+function besideLap(root, s, lat) {
+  const p = lapPoint(s, lat), side = lat < 0 ? -1 : 1, dx = p.nx * side, dz = p.nz * side;
+  let gy = -Infinity; for (const [a, b] of [[0, -6], [0, 6], [9, -6], [9, 6], [4, 0]]) gy = Math.max(gy, heightAt(p.x + dx * a + p.tx * b, p.z + dz * a + p.tz * b));
+  return siteXY(root, p.x, gy - 0.02, p.z, Math.atan2(-dz, dx));
+}
 
 export function buildExtraFanZones(root, ctx) {
-  const group = new THREE.Group();
-  root.add(group);
-  const parts = [], lights = [];
-  const put = (a, n, w, h, d, color, y0 = null) => {
-    const [x, z] = A(a, n);
-    const y = (y0 ?? trackY(a)) + h / 2;
-    parts.push({ geo: B(w, h, d), color, x, y, z, ry: YAW });
-  };
+  const group = new THREE.Group(); root.add(group);
+  const amen = [], sites = [];
+  const toastAt = (S, x, z, r, kind, label, msg) => { const [wx, wz] = S.W(x, z); amen.push({ x: wx, z: wz, r, kind, label, use: (c) => c.toast(msg(), 4000) }); };
 
-  // ---- JACK'S AIRLINES BOOTH + COTA JET REPLICA ----
-  {
-    const a = 220, n = -280; // near the main fan zone but distinct
-    const y = trackY(a);
-    // booth
-    put(a, n, 12, 3.2, 8, 0xc8102e, y);
-    put(a, n, 12.4, 0.15, 8.4, 0xf2c300, y + 3.2);
-    const [bx, bz] = A(a, n + 4.2);
-    sign(group, "JACK'S AIRLINES", '#ffffff', '#c8102e', 10, 0.8, bx, y + 2.6, bz, YAW, { lit: true });
-    sign(group, 'COTA SPECIAL LIVERY', '#f2c300', '#1a1a1a', 8, 0.5, bx, y + 1.6, bz, YAW, { lit: true });
-    // free ticket desk
-    put(a - 4, n + 1, 2.2, 0.9, 1.2, 0xf4f4f4, y + 0.45);
-    sign(group, 'FREE COTA FLIGHT INFO', '#ffffff', '#00305f', 4, 0.4, bx - 4, y + 1.4, bz, YAW, { lit: true });
-    // the jet replica (static display)
-    const jetSpec = { L: 22, R: 1.15, span: 20, engines: 2, engR: 0.65 };
-    const jet = buildJetliner(jetSpec, COTA_LIVERY);
-    jet.scale.setScalar(0.55);
-    const [jx, jz] = A(a + 18, n);
-    jet.position.set(jx, y + 0.2, jz);
-    jet.rotation.y = YAW + Math.PI / 2;
-    group.add(jet);
-    const [jx2, jz2] = A(a + 18, n - 3);
-    sign(group, 'JACK AIR · COTA LIVERY', '#ffffff', '#c8102e', 8, 0.5, jx2, y + 2.8, jz2, YAW, { lit: true });
-  }
-
-  // ---- POP-UP FAN ZONES around the track ----
-  // exact duplicate of the main fan zone row (same shops/activities layout)
-  {
-    const baseA = 1200, baseN = -40;
-    const y = trackY(baseA);
-    // LEGO-style
-    put(baseA, baseN, 14, 3.2, 8, 0xf2efe6, y);
-    const [x1, z1] = A(baseA, baseN + 4.2);
-    sign(group, 'LEGO STORE', '#ffffff', '#d01012', 8, 0.6, x1, y + 2.6, z1, YAW, { lit: true });
-    // COTA Official
-    put(baseA + 16, baseN, 14, 3.2, 8, 0x1a1a1a, y);
-    const [x2, z2] = A(baseA + 16, baseN + 4.2);
-    sign(group, 'COTA OFFICIAL', '#ffffff', '#c8102e', 8, 0.6, x2, y + 2.6, z2, YAW, { lit: true });
-    // Sim Centre
-    put(baseA + 32, baseN, 14, 3.2, 8, 0x2a2d33, y);
-    const [x3, z3] = A(baseA + 32, baseN + 4.2);
-    sign(group, 'F1 SIM CENTRE', '#ffffff', '#f2c300', 8, 0.5, x3, y + 2.6, z3, YAW, { lit: true });
-  }
-
+  // ---- the corner pop-ups: a tent, a sticker table, a rack of driver postcards ----
+  const cards = TEAMS.flatMap((t) => t.drivers.map(([name, , num]) => ({ name, num, team: t.name })));
   const popups = [
-    { a: 800, n: -40, name: 'TURN 1 POP-UP', color: 0x1b9be0 },
-    { a: 2400, n: 60, name: 'ESSES VISIT', color: 0xd4141e },
-    { a: 5200, n: -30, name: 'BACK STRAIGHT POP-UP', color: 0x0b2a6b },
-    { a: 7200, n: 40, name: 'TURN 15 STOP', color: 0x2e7d46 },
+    { s: 600, lat: -75, name: 'TURN 1 POP-UP', color: 0x1b9be0, extra: 'cards' },
+    { s: 1700, lat: -75, name: 'ESSES POP-UP', color: 0xd4141e },
+    { s: 5600, lat: 75, name: 'BACK STRAIGHT POP-UP', color: 0x0b2a6b },
   ];
-  for (const p of popups) {
-    const y = trackY(p.a);
-    put(p.a, p.n, 10, 0.08, 8, 0xe8e8e0, y);
-    put(p.a, p.n, 10.2, 2.4, 0.12, p.color, y + 1.2);
-    put(p.a, p.n + 3.8, 8, 0.06, 0.8, p.color, y + 2.5);
-    const [x, z] = A(p.a, p.n + 4.2);
-    sign(group, p.name, '#ffffff', '#' + p.color.toString(16).padStart(6, '0'), 7, 0.55, x, y + 2.2, z, YAW, { lit: true });
-    // free stuff incentive
-    put(p.a - 3, p.n + 1, 1.8, 0.7, 1.0, 0xf2c300, y + 0.35);
-    sign(group, 'FREE STICKER', '#1a1a1a', '#f2c300', 3, 0.3, x - 3, y + 1.3, z, YAW, { lit: true });
-  }
-
-  // ---- EXTRA SHOPS / ACTIVITIES ----
-  {
-    const a = 340, n = -260;
-    const y = trackY(a);
-    put(a, n, 14, 3.0, 10, 0x2a2d33, y);
-    const [x, z] = A(a, n + 5.2);
-    sign(group, 'COTA MERCH POP-UP', '#ffffff', '#c8102e', 9, 0.6, x, y + 2.4, z, YAW, { lit: true });
-    sign(group, 'VISIT THE MAIN FAN ZONE', '#f2c300', '#1a1a1a', 7, 0.4, x, y + 1.6, z, YAW, { lit: true });
-  }
-
-  if (parts.length) {
-    const m = new THREE.Mesh(mergeParts(parts), PART_MAT);
-    m.castShadow = true; m.receiveShadow = true;
-    group.add(m);
-  }
-  if (lights.length) group.add(new THREE.Mesh(mergeParts(lights), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
-
-
-  // ---- DRIVER POSTCARDS (collectible, free) ----
-  const POSTCARDS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({
-    id: 'postcard_' + code.toLowerCase(),
-    name: name + ' Postcard',
-    team: t.name,
-    num,
-    color: t.c[0],
-  })));
-  // place postcard stands at pop-ups
   popups.forEach((p, i) => {
-    const y = trackY(p.a);
-    put(p.a + 4, p.n, 1.6, 0.9, 0.08, 0xf4f4f4, y + 0.5);
-    const [x, z] = A(p.a + 4, p.n + 1.5);
-    sign(group, 'FREE POSTCARD', '#1a1a1a', '#ffffff', 3.2, 0.35, x, y + 1.6, z, YAW, { lit: true });
+    const S = besideLap(group, p.s, p.lat); sites.push(S);
+    const hex = '#' + p.color.toString(16).padStart(6, '0');
+    tent(S, 10, 7, 0xf4f4f4, p.color);
+    sign(S.group, p.name, hex, '#ffffff', 6, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+    S.box(1.0, 0.95, 4.5, p.color, 1.6, 0.475, -2); S.box(1.1, 0.05, 4.6, 0xf4f4f4, 1.6, 0.97, -2); S.block(1.6, -2, 0.55, 2.3, 1.0);
+    for (let k = 0; k < 10; k++) S.box(0.14, 0.012, 0.14, [0xd4141e, 0xf2c300, 0x1b9be0, 0x2e7d46, 0xf4f4f4][k % 5], 1.45, 1.0, -3.8 + k * 0.4);   // stickers
+    S.box(0.1, 1.8, 2.4, 0xf4f4f4, 5.4, 0.95, 2.4);                                                          // the postcard rack
+    TEAMS.forEach((t, k) => S.box(0.04, 0.3, 0.2, t.c[0], 5.32, 0.5 + Math.floor(k / 4) * 0.4, 1.6 + (k % 4) * 0.55));
+    S.block(5.4, 2.4, 0.1, 1.2, 1.9);
+    person(S, { shirt: p.color, pants: 0x232a3a, skin: SKIN[i % 4], hair: 0x3a2a1c, shoes: 0x1c1c20 }, 2.7, -2, -Math.PI / 2, 0.64);
+    let n = i * 7;
+    toastAt(S, 0.4, -2, 2.2, 'popsticker', '🏷️ Press E — take a free sticker', () => `🏷️ A ${p.name.toLowerCase().replace(' pop-up', '')} sticker for your backpack.`);
+    toastAt(S, 4.4, 2.4, 1.6, 'poppostcard', '💌 Press E — take a free driver postcard', () => { const c = cards[n++ % cards.length]; return `💌 A postcard of ${c.name}, no. ${c.num} for ${c.team}.`; });
+    if (p.extra === 'cards') {                                                                               // Turbo Attacks: a stall beside the Turn 1 tent
+      const T = besideLap(group, p.s + 14, p.lat); sites.push(T);
+      tent(T, 7, 5, 0x1c3d82, 0xf2c300);
+      sign(T.group, 'TURBO ATTACKS', '#1c3d82', '#f2c300', 4.6, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+      T.box(0.9, 0.95, 4.2, 0x1c3d82, 1.4, 0.475, 0); T.box(1.0, 0.05, 4.3, 0xf4f4f4, 1.4, 0.97, 0); T.block(1.4, 0, 0.5, 2.15, 1.0);
+      for (let k = 0; k < 8; k++) T.box(0.12, 0.02, 0.17, [0xf2c300, 0xd4141e, 0x1b9be0, 0x2e7d46][k % 4], 1.3, 1.005, -1.6 + k * 0.45);   // card packs
+      person(T, { shirt: 0x1c3d82, pants: 0x232a3a, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x1c1c20 }, 2.5, 0, -Math.PI / 2, 0.64);
+      toastAt(T, 0.3, 0, 2.2, 'popcards', '🃏 Press E — Turbo Attacks', () => '🃏 Packs are sold at the Turbo Attacks stores in the fan zone and trackside. Collect them all!');
+    }
   });
 
-  // ---- KITKAT POP-UP + KITKAT F1 CAR ----
+  // ---- Jack's Airlines: the COTA-liveried jet on the lawn in front of the Turn 15 Fan Village, with its booth ----
   {
-    const a = 480, n = -200;
-    const y = trackY(a);
-    // KitKat booth (red/white)
-    put(a, n, 10, 3.0, 7, 0xd40000, y);
-    put(a, n, 10.4, 0.12, 7.4, 0xffffff, y + 3.0);
-    const [kx, kz] = A(a, n + 3.8);
-    sign(group, 'KITKAT', '#ffffff', '#d40000', 8, 0.7, kx, y + 2.4, kz, YAW, { lit: true });
-    sign(group, 'HAVE A BREAK', '#d40000', '#ffffff', 6, 0.4, kx, y + 1.6, kz, YAW, { lit: true });
-    // KitKat F1 car (red with white accents)
-    const kitcar = buildF1Car({ team: 'Ferrari', number: 16, wheels: true, base: 0xd40000, accent: 0xffffff, helmet: 0xd40000 });
-    const [cx, cz] = A(a + 14, n);
-    kitcar.position.set(cx, y + 0.15, cz);
-    kitcar.rotation.y = YAW;
-    group.add(kitcar);
-    const [sx, sz] = A(a + 14, n - 2.5);
-    sign(group, 'KITKAT F1 CAR', '#ffffff', '#d40000', 6, 0.45, sx, y + 2.2, sz, YAW, { lit: true });
-    // free KitKat bar stand
-    put(a - 3, n + 1, 1.4, 0.6, 0.8, 0xd40000, y + 0.3);
-    sign(group, 'FREE KITKAT', '#ffffff', '#d40000', 3, 0.3, kx - 3, y + 1.2, kz, YAW, { lit: true });
+    const S = besideLap(group, 7095, -58); sites.push(S);
+    const jet = buildJetliner({ L: 22, R: 1.15, span: 20, engines: 2, engR: 0.65 }, COTA_LIVERY);
+    jet.scale.setScalar(0.55);
+    const [jx, jz] = S.W(3, -12); jet.position.set(jx, S.gy + 0.02, jz); jet.rotation.y = S.ry; group.add(jet);
+    S.block(3, -12, 1.4, 6.2, 3.0); S.block(3, -12, 5.6, 1.0, 2.0);
+    tent(S, 8, 6, 0xf4f4f4, 0xc8102e);
+    sign(S.group, "JACK'S AIRLINES", '#c8102e', '#ffffff', 5.2, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+    S.box(0.9, 0.95, 4, 0xf4f4f4, 1.6, 0.475, 0); S.box(1.0, 0.05, 4.1, 0xc8102e, 1.6, 0.97, 0); S.block(1.6, 0, 0.5, 2.05, 1.0);
+    person(S, { shirt: 0x1b2a4a, pants: 0x1b2a4a, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x17181b, hatStyle: 'pilot', hatColor: 0x1b2a4a }, 2.6, 0, -Math.PI / 2, 0.64);
+    poleSign(S, 'JACK AIR  ·  COTA LIVERY', '#ffffff', '#c8102e', 4.4, 0.45, -0.8, -12, 1.8);
+    toastAt(S, 0.4, 0, 2.2, 'jackair', "✈️ Press E — Jack's Airlines", () => "✈️ Jack's Airlines flies race fans to Austin. Book a seat at any big airport's desk!");
   }
 
-  // ---- MORE TRADING CARD POP-UPS ----
-  {
-    const a = 600, n = -50;
-    const y = trackY(a);
-    put(a, n, 8, 2.6, 6, 0x1c3d82, y);
-    const [x, z] = A(a, n + 3.2);
-    sign(group, 'TURBO ATTACKS', '#ffffff', '#1c3d82', 7, 0.5, x, y + 2.0, z, YAW, { lit: true });
-    sign(group, 'MORE CARDS HERE', '#f2c300', '#1a1a1a', 5, 0.35, x, y + 1.4, z, YAW, { lit: true });
-  }
-
-  return { group, spots: [] };
+  for (const S of sites) S.finish();
+  return { group, spots: [], amenities: amen, near: (px, pz) => amen.filter((a) => Math.hypot(a.x - px, a.z - pz) < 60) };
 }

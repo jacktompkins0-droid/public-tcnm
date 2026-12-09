@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
-import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supportFlatAt as cotaSupportFlatAt } from './cotalayout.js';
+import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supportFlatAt as cotaSupportFlatAt, turn15FlatAt as cotaTurn15FlatAt, sponsorPadAt as cotaSponsorPadAt } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
@@ -658,6 +658,10 @@ export function heightRaw(x, z) {
   { const f = cotaFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the support paddock outside COTA's back straight (cotasupport.js): level with the straight
   { const f = cotaSupportFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
+  // the Turn 15 Fan Village's plaza outside the hairpin (cota-turn15.js): level
+  { const f = cotaTurn15FlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
+  // the Amex and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
+  { const f = cotaSponsorPadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   return h;
 }
 // the lodge's peak: top ASPEN_PEAK.top inside the summit ring, smooth down to the plain; the south side (towards the

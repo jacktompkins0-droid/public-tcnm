@@ -3902,6 +3902,7 @@ let coins = +(localStorage.getItem('tcnm_coins') || 0);
 let applePayFx = null;                       // (applepay.js, made with the shops below: a kiosk's spend is paid by tapping the phone)
 function addCoins(n) {
   if (n < 0 && applePayFx) applePayFx.noteSpend(Math.min(coins, -n));
+  if (n < 0 && coins > 0) { try { localStorage.setItem('tcnm_total_spent', String(+(localStorage.getItem('tcnm_total_spent') || 0) + Math.min(coins, -n))); } catch (e) { /* this visit only */ } }   // (the Amex and VCARB zones: 500 spent to get in)
   coins = Math.max(0, coins + n);
   try { localStorage.setItem('tcnm_coins', coins); } catch (e) {}
   setCoins(coins);
@@ -9668,6 +9669,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     // always listed so you can reach the secret base / navy ships (they
     // used to sit past the world edge and were impossible to find)
     { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
+    { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
     { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -9985,6 +9987,13 @@ const teleportPick = (name) => {
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
     return;
   }
+  if (name === '💳 COTA Amex Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
+    hideTeleportMenu();
+    warmTerrain(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
+    player.spawn(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
+    toast('💳 Behind the Turn 15 grandstand: the Amex Racing Club and the VCARB Fan Zone. Entry: 500 coins spent or the promo code.', 8000);
+    return;
+  }
   if (name === 'Circuit of the Americas') {
     hideTeleportMenu();
     warmTerrain(cotaFx.spawn.x, cotaFx.spawn.z);
@@ -10098,6 +10107,9 @@ function teleportCoords() {
   tryPut('Austin–Bergstrom (NY flights)', () => bigAirportsFx.byId.hub_austin.terminalFront);
   tryPut('Circuit of the Americas', () => cotaFx.spawn);
   tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
+  tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
+  tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
+  tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
   tryPut('Tesla Roadster', () => ({ x: 1372, z: 408 }));
   tryPut('Cybertruck', () => ({ x: 1410, z: 378 }));
@@ -10676,7 +10688,7 @@ function scanInteractions() {
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) {
