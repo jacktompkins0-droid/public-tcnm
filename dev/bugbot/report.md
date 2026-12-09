@@ -1,11 +1,13 @@
-# Bug bot report (2026-12-09 01:27 UTC)
+# Bug bot report (2026-12-05 21:47 UTC)
 
-0 bugs, 142 warnings, 14 checks passed.
+0 bugs, 141 warnings, 140 checks passed.
 
 ## Bugs
 None.
 
 ## Warnings (look at these; not all are wrong)
+- **snakes** `src/main.js:5551` mentions a snake: { name: 'Rattlesnake Flats', s: tablePecos.closestS(-2400, 1650) + train.length / 2 },
+- **snakes** `src/route.js:119` mentions a snake: { name: 'Rattlesnake Flats', state: 'NM', anchor: [-2400, 1650], depotColor: 0xc98e5a, route: 'pecos
 - **random** `src/america250.js:505` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/america250.js:511` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/america250.js:512` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -24,42 +26,39 @@ None.
 - **random** `src/birthday.js:437` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/birthday.js:477` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/birthday.js:479` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota-cooldowns.js:97` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota-cooldowns.js:206` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota-cooldowns.js:207` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:244` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:255` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:642` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:235` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:246` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:535` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:72` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:89` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cotagames.js:197` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cotagames.js:212` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cotapaddock.js:692` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cotagames.js:196` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cotagames.js:211` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cotapaddock.js:691` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/crayolafactory.js:444` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/crayolafactory.js:445` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/dsops.js:42` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gamehideout.js:104` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gamehideout.js:436` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gamehideout.js:631` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/gfx/human.js:369` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/gfx/human.js:364` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/smoke.js:129` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/smoke.js:397` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/gfx/trees.js:299` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/jobs.js:74` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/jobs.js:75` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/legofactory.js:330` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5046` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5056` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5094` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6038` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6040` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6067` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6604` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6721` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10731` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10737` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10767` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10790` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:4961` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:4971` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5009` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5953` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5955` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5982` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6512` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6628` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10524` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10530` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10560` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:10583` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:151` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:152` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:153` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -87,7 +86,7 @@ None.
 - **random** `src/nightlife.js:254` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:301` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:342` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/planecabin.js:171` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/planecabin.js:164` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/player.js:465` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/spacecenter.js:261` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/spyhq.js:478` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -138,7 +137,7 @@ None.
 - **random** `src/wildlife.js:507` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **keys** `src/aspenmansion.js, src/gamehideout.js` key A is read in 2 files
 - **keys** `src/aspenmansion.js, src/gamehideout.js, src/main.js` key D is read in 3 files
-- **keys** `src/applepay.js, src/aspenmansion.js, src/backpack.js, src/gamehideout.js, src/gingerbread.js, src/inflight.js, src/legoland.js, src/main.js, src/storeextras.js, src/storeplay.js, src/workmode.js` key E is read in 11 files
+- **keys** `src/applepay.js, src/aspenmansion.js, src/backpack.js, src/gamehideout.js, src/inflight.js, src/legoland.js, src/main.js, src/storeextras.js, src/storeplay.js, src/workmode.js` key E is read in 10 files
 - **keys** `src/luggage.js, src/main.js` key G is read in 2 files
 - **keys** `src/main.js, src/spawner.js` key N is read in 2 files
 - **keys** `src/legoland.js, src/main.js` key Q is read in 2 files
@@ -151,16 +150,143 @@ None.
 
 ## Passed
 - **node-test** `dev/test-agentjob.mjs` passed in 0s
+- **node-test** `dev/test-alaska-ops.mjs` passed in 4s
 - **node-test** `dev/test-alaska-port-board.mjs` passed in 0s
-- **node-test** `dev/test-alaska.mjs` passed in 0s
+- **node-test** `dev/test-alaska-port.mjs` passed in 18s
+- **node-test** `dev/test-alaska-whittier.mjs` passed in 1s
+- **node-test** `dev/test-alaska.mjs` passed in 1s
 - **node-test** `dev/test-cotarace.mjs` passed in 9s
-- **node-test** `dev/test-cotasupport.mjs` passed in 17s
-- **node-test** `dev/test-cotaweekend.mjs` passed in 24s
+- **node-test** `dev/test-cotaweekend.mjs` passed in 20s
 - **node-test** `dev/test-f1collection.mjs` passed in 0s
-- **node-test** `dev/test-missions.mjs` passed in 137s
 - **node-test** `dev/test-mpsync.mjs` passed in 0s
 - **node-test** `dev/test-music.mjs` passed in 0s
 - **node-test** `dev/test-tickets.mjs` passed in 0s
 - **node-test** `dev/test-train-couple.mjs` passed in 0s
 - **node-test** `dev/test-trainphysics.mjs` passed in 0s
-- **node-test** `dev/test-turboattacks.mjs` passed in 1s
+- **node-test** `dev/test-turboattacks.mjs` passed in 0s
+- **game** `first frames at the start` ok
+- **game** `teleport: 🏔 Jack's Sky Mansion` {"mode":"walk","at":[-3950,20,-1700]}
+- **game** `teleport: 🏡 Jack's Mansion` {"mode":"walk","at":[-6501,90,-2005]}
+- **game** `teleport: ✈ Jack's Airfield` {"mode":"walk","at":[-6309,96,-1599]}
+- **game** `teleport: ✈ Jack's Airport` {"mode":"walk","at":[-2470,14,-3260]}
+- **game** `teleport: Durango Town` {"mode":"walk","at":[-4947,48,-1349]}
+- **game** `teleport: Silverton Town` {"mode":"walk","at":[-13716,88,-3955]}
+- **game** `teleport: 🚁 The Helicopter` {"mode":"walk","at":[-3686,28,-1466]}
+- **game** `teleport: Circuit of the Americas` {"mode":"walk","at":[2292,20,-2502]}
+- **game** `teleport: Shadow Key` {"mode":"walk","at":[3658,5,2102]}
+- **game** `teleport: TCNM Aircraft Carrier` {"mode":"walk","at":[3390,3,2103]}
+- **game** `teleport: New York City` {"mode":"walk","at":[12504,2,-7152]}
+- **game** `teleport: Crystal Mine` {"mode":"walk","at":[806,6,-404]}
+- **game** `teleport: Gold Tunnel` {"mode":"walk","at":[1064,2,-201]}
+- **game** `teleport: Daylight Tunnel` {"mode":"walk","at":[234,10,1364]}
+- **game** `teleport: Big Boy Tunnel` {"mode":"walk","at":[-1936,14,1064]}
+- **game** `teleport: Tesla Roadster` {"mode":"walk","at":[1371,-9,408]}
+- **game** `teleport: Cybertruck` {"mode":"walk","at":[1410,2,378]}
+- **game** `teleport: Big Mine` {"mode":"walk","at":[-1038,28,-588]}
+- **game** `teleport: Wyoming` {"mode":"walk","at":[6448,1,3725]}
+- **game** `teleport: Montana` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: 🏔 Alaska Railroad` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: Seward (Alaska)` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: Whittier (Alaska)` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: Denali Park (Alaska)` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: Fairbanks (Alaska)` {"mode":"walk","at":[7608,18,4124]}
+- **game** `teleport: Las Vegas Grand Prix` {"mode":"walk","at":[-10687,20,1429]}
+- **game** `teleport: Las Vegas` {"mode":"walk","at":[-10549,9,1724]}
+- **game** `teleport: San Francisco` {"mode":"walk","at":[-14096,4,-1740]}
+- **game** `teleport: Los Angeles` {"mode":"walk","at":[-12846,6,2703]}
+- **game** `teleport: Sacramento` {"mode":"walk","at":[-12749,7,-690]}
+- **game** `teleport: Reno` {"mode":"walk","at":[-10646,11,-2090]}
+- **game** `teleport: Austin Passenger Yard` {"mode":"walk","at":[1799,3,893]}
+- **game** `teleport: Houston Freight Yard` {"mode":"walk","at":[2617,0,854]}
+- **game** `teleport: Bakery Shop` {"mode":"walk","at":[1794,1,-80]}
+- **game** `teleport: Cookie Factory` {"mode":"walk","at":[1540,2,-540]}
+- **game** `teleport: Disney Magic Cruise` {"mode":"walk","at":[12674,2,-7228]}
+- **game** `teleport: 🌃 Times Square` {"mode":"walk","at":[12500,2,-7136]}
+- **game** `teleport: 🌳 Central Park` {"mode":"walk","at":[12482,2,-7244]}
+- **game** `teleport: 🏛 Grand Central` {"mode":"walk","at":[12572,2,-7152]}
+- **game** `teleport: 🕷 Spider-Man Film Set` {"mode":"walk","at":[12389,2,-7112]}
+- **game** `teleport: 🗽 Statue of Liberty` {"mode":"walk","at":[12752,2,-7155]}
+- **game** `teleport: 🛳 Disney Cruise Port` {"mode":"walk","at":[12674,2,-7228]}
+- **game** `teleport: 🚂 Penn Station` {"mode":"walk","at":[12400,2,-7165]}
+- **game** `teleport: ✈ New York International` {"mode":"walk","at":[12560,2,-7058]}
+- **game** `teleport: Austin Amtrak` {"mode":"walk","at":[1788,3,-212]}
+- **game** `teleport: Austin–Bergstrom (NY flights)` {"mode":"walk","at":[3520,2,1080]}
+- **game** `teleport: Bandera Junction` {"mode":"walk","at":[1652,1,-139]}
+- **game** `teleport: Cactus Flats` {"mode":"walk","at":[253,5,-259]}
+- **game** `teleport: Eagle Pass Summit` {"mode":"walk","at":[-1861,37,147]}
+- **game** `teleport: Rio Verde` {"mode":"walk","at":[-597,10,273]}
+- **game** `teleport: Mesa Wells` {"mode":"walk","at":[-423,7,-3]}
+- **game** `teleport: Silverpeak` {"mode":"walk","at":[-1696,49,-470]}
+- **game** `teleport: Pinewood Camp` {"mode":"walk","at":[-109,9,-1310]}
+- **game** `teleport: Snowridge` {"mode":"walk","at":[-2775,83,190]}
+- **game** `teleport: Sandy Pier` {"mode":"walk","at":[2545,1,-106]}
+- **game** `teleport: San Antonio` {"mode":"walk","at":[422,17,1293]}
+- **game** `teleport: New Braunfels` {"mode":"walk","at":[806,16,1160]}
+- **game** `teleport: Telluride` {"mode":"walk","at":[-3556,51,-1201]}
+- **game** `teleport: Durango` {"mode":"walk","at":[-4344,33,-781]}
+- **game** `teleport: Moose Hollow` {"mode":"walk","at":[39,9,-1553]}
+- **game** `teleport: Pecos Junction` {"mode":"walk","at":[-1947,14,1061]}
+- **game** `teleport: Rattlesnake Flats` {"mode":"walk","at":[-2394,15,1654]}
+- **game** `teleport: Houston Union Station` {"mode":"walk","at":[2300,2,1305]}
+- **game** `teleport: Galveston` {"mode":"walk","at":[2763,1,1959]}
+- **game** `teleport: Aspen` {"mode":"walk","at":[-1253,71,1531]}
+- **game** `teleport: Monster Truck Arena` {"mode":"walk","at":[2903,2,1168]}
+- **game** `teleport: Williams` {"mode":"walk","at":[-2886,14,944]}
+- **game** `teleport: Grand Canyon Village` {"mode":"walk","at":[-3694,15,1424]}
+- **game** `teleport: Cape Texas Spaceport` {"mode":"walk","at":[653,13,1626]}
+- **game** `teleport: Mission Control` {"mode":"walk","at":[845,15,1726]}
+- **game** `teleport: Wimberley` {"mode":"walk","at":[-24,57,1984]}
+- **game** `teleport: Ozark Junction` {"mode":"walk","at":[7203,25,-789]}
+- **game** `teleport: Bonneville` {"mode":"walk","at":[-7045,11,-840]}
+- **game** `teleport: Redrock` {"mode":"walk","at":[-6398,12,383]}
+- **game** `teleport: Donner Pass` {"mode":"walk","at":[-11843,21,-891]}
+- **game** `teleport: Ozark Ridge` {"mode":"walk","at":[4502,15,-1269]}
+- **game** `teleport: Laramie` {"mode":"walk","at":[5722,13,4571]}
+- **game** `teleport: Miles City` {"mode":"walk","at":[8287,17,4487]}
+- **game** `teleport: Cheyenne` {"mode":"walk","at":[5205,13,3410]}
+- **game** `teleport: Devils Tower` {"mode":"walk","at":[6486,16,3685]}
+- **game** `teleport: Billings` {"mode":"walk","at":[7603,18,4003]}
+- **game** `teleport: Austin` {"mode":"walk","at":[1627,2,407]}
+- **game** `teleport: Harbor` {"mode":"walk","at":[1893,0,-386]}
+- **game** `teleport: Aspen Village` {"mode":"walk","at":[-1004,69,1432]}
+- **game** `teleport: Lone Star Farm` {"mode":"walk","at":[1218,2,-387]}
+- **game** `teleport: Cedar Draw` {"mode":"walk","at":[-175,9,-480]}
+- **game** `teleport: Carson City` {"mode":"walk","at":[-10308,11,-2550]}
+- **game** `teleport: Elko` {"mode":"walk","at":[-9540,10,-2346]}
+- **game** `teleport: Ely` {"mode":"walk","at":[-11001,15,-2046]}
+- **game** `teleport: Donner Summit` {"mode":"walk","at":[-7798,140,-1989]}
+- **game** `teleport: Stockton` {"mode":"walk","at":[-13419,103,-1289]}
+- **game** `teleport: Santa Barbara` {"mode":"walk","at":[-14033,66,505]}
+- **game** `teleport: Barstow` {"mode":"walk","at":[-11235,20,2110]}
+- **game** `teleport: St. George` {"mode":"walk","at":[-5981,28,230]}
+- **game** `teleport: Galveston Island International` {"mode":"walk","at":[3000,3,2646]}
+- **game** `teleport: Austin–Bergstrom` {"mode":"walk","at":[3520,2,1080]}
+- **game** `teleport: San Antonio International` {"mode":"walk","at":[1781,8,2049]}
+- **game** `teleport: Telluride Regional` {"mode":"walk","at":[-4000,16,-3996]}
+- **game** `teleport: Aspen Mountain Regional` {"mode":"walk","at":[-796,14,3500]}
+- **game** `teleport: Old Mine Spur Trailhead` {"mode":"walk","at":[-644,9,-260]}
+- **game** `teleport: Salt Flat Spur Trailhead` {"mode":"walk","at":[300,4,287]}
+- **game** `teleport: Harbor Spur Trailhead` {"mode":"walk","at":[1908,0,-87]}
+- **game** `teleport: Raceway Spur Trailhead` {"mode":"walk","at":[1151,2,233]}
+- **game** `teleport: Six Flags Spur Trailhead` {"mode":"walk","at":[751,-8,263]}
+- **game** `teleport: Lone Star Farm Spur Trailhead` {"mode":"walk","at":[1407,1,-183]}
+- **game** `teleport: Cedar Draw Spur Trailhead` {"mode":"walk","at":[-419,8,-241]}
+- **game** `teleport: Four Seasons Hotel, Austin` {"mode":"walk","at":[1958,2,675]}
+- **game** `teleport: Gadget Lab (Shadow Key)` {"mode":"walk","at":[3654,5,2057]}
+- **game** `phone: open home screen` ok
+- **game** `phone app: airport` "Leaving from\nGALVESTON\nAUSTIN\nSAN ANTONIO\nTELLURIDE\nASPEN\nNE"
+- **game** `phone app: pay` "Pay\nYou have 0🪙\nTCNM Coin Card\n🪙\n•••• 0016\n0🪙\n\nGet a cred"
+- **game** `phone app: work` "Work a shift at the airport and get paid in coins. Go to one"
+- **game** `phone app: orders` "FOUR SEASONS · AUSTIN\nOrder here; it is delivered to the Mai"
+- **game** `phone app: maps` "+\n−\n◎\n\nDrag to move the map, scroll or + − to zoom. Tap a re"
+- **game** `phone app: trains` "Railway time 6:57 AM\n🚆 Main lines · 56 trains running\n7 Flu"
+- **game** `phone app: music` "🏁\nNOW PLAYING\nLights Out\nTCNM Railway Orchestra\n0:00\n1:31\n⏮"
+- **game** `phone: close with Escape` ok
+- **game** `music: play, pause` ok
+- **game** `keys while walking` ok
+- **game** `apple pay: buy one shop item` {"item":"shop_paddock_ferrari_team_shirt","r":"undefined","coinsBefore":500,"coinsAfter":500,"owns":false}
+- **game** `save round trip (localStorage JSON)` "13 keys"
+- **game** `every roster train builds` "316 trains"
+- **game** `one game minute of frames` ok
+- **overlap** `dev/overlap-check.mjs` clean
+

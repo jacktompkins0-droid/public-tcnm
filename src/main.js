@@ -179,7 +179,8 @@ import { buildSleeperBerth } from './sleeperberth.js';
 import { attachCabInterior, CAB_EYE } from './cabinterior.js';
 import { buildTaxi, inTaxiArea } from './taxi.js';
 import { createTaxiMap } from './taximap.js';
-import { buildCotaEscort } from './cotaescort.js';
+import { buildDriverRides } from './driverrides.js';
+import { hasRidePass, ridePassRefusal } from './paddockpass.js';
 import { buildCotaDropoff } from './cotadropoff.js';
 import { createTagGame } from './tag.js';
 import { buildLamy } from './lamy.js';
@@ -1205,26 +1206,17 @@ const kartFx = buildKarting(scene);
 status('Parking the supercars at Scuderia Ferrari…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
-const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []),
+const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker,
   pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
-// 🚓 the F1 drivers' police escort between the Four Seasons and COTA on race weekend mornings and evenings (cotaescort.js)
-escortFx = buildCotaEscort(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, end: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] } });
-// is the convoy on the road, which way, and how far through its trip window (0..1)? The race weekend's clock says
-// (cotaweekend.js driversAt); without it, every day 7:30 to 8:00 AM up to COTA and 5:00 to 5:30 PM back
-function escortWhen() {
-  const W = cotaFx.weekend;
-  if (W && W.driversAt) {
-    const st = W.drivers; if (st !== 'toCircuit' && st !== 'toHotel') return null;
-    const h = W.hour, d = W.day, m = 1 / 60; let a = h, b = h;
-    while (a > h - 3 && W.driversAt(d, a - m) === st) a -= m;
-    while (b < h + 3 && W.driversAt(d, b + m) === st) b += m;
-    return { which: st, k: (h - a) / Math.max(1e-3, b + m - a) };
-  }
-  const h = 6 + ((((weatherFx.state.clockT ?? weatherFx.state.timeOfDay) % 1) + 1) % 1) * 24;
-  if (h >= 7.5 && h < 8) return { which: 'toCircuit', k: (h - 7.5) / 0.5 };
-  if (h >= 17 && h < 17.5) return { which: 'toHotel', k: (h - 17) / 0.5 };
-  return null;
-}
+// 🚓 the F1 drivers' rides between the Four Seasons and COTA (driverrides.js): the police escort and a car or bus for each
+// team, the drivers walking out to them from the hotel or the paddock, and the 🎫 Driver Ride Pass to ride along
+const driverRidesFx = buildDriverRides(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, dropEnd: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] },
+  env: { addBlocker, dayCycle: DAY_CYCLE, weekend: () => cotaFx.weekend, clockT: () => weatherFx.state.clockT ?? weatherFx.state.timeOfDay,
+    toast: (m, t) => toast(m, t), hasPass: () => hasRidePass(ownsItem), passRefusal: () => ridePassRefusal(ownsItem),
+    boardRide: (r) => boardRide(r), isRiding: (r) => !!(fairRide && fairRide.ride === r), note: (k) => { if (missionBoard) missionBoard.note(k, 1); } } });
+escortFx = driverRidesFx;                      // (the Cybercabs keep back from the convoy: escortFx.obstacles)
+// (kept for the test hooks: which trip the convoy is on and how far through it)
+function escortWhen() { const st = driverRidesFx.state; return st && (st.leg === 'B' || st.leg === 'C') ? { which: st.leg === 'B' ? 'toCircuit' : 'toHotel', k: st.k } : null; }
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
 const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
@@ -4078,7 +4070,7 @@ const inspector = createInspector({
   onClose: () => { if (player.heldMesh) player.heldMesh.visible = true; },
 });
 // 🗄️ display rooms at the player's homes (displayroom.js): E at the stand puts everything bought on the shelves
-const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge', 'fs_paddock_pass', 'fs_f1_lounge_card']);   // (passes stay with you: the gates ask for them)
+const NOT_ON_SHOW = new Set(['pickaxe', 'diamond_pick', 'torch', 'coal', 'iron', 'gold', 'diamond', 'emerald', 'craft_table', 'spy_badge', 'fs_paddock_pass', 'fs_f1_lounge_card', 'fs_driver_ride_pass']);   // (passes stay with you: the gates ask for them)
 const showable = (id) => !!ITEM_CATALOG[id] && !NOT_ON_SHOW.has(id) && !id.startsWith('snack_') && !(SHOP_ITEMS[id] && SHOP_ITEMS[id].card);   // (cards stay: you pay with them)
 const displayFx = createDisplayRooms({
   scene, camera, toast,
@@ -9530,7 +9522,8 @@ window.addEventListener('keydown', (e) => {
   } else if (mode === 'amtrak') {
     if (e.code === 'KeyE' && amtrakLoungeFx.getPhase() === 'choose') cancelAmtrakExpress();
   } else if (mode === 'fairride') {
-    if (e.code === 'KeyE') exitRide();
+    if (fairRide && fairRide.ride.onKey && fairRide.ride.onKey(e.code)) return;            // (the drivers' cars: 1 to 0 ask a question)
+    if (e.code === 'KeyE') { if (fairRide && fairRide.ride.canExit && !fairRide.ride.canExit()) toast('🚗 We are on the move! You can get out when the car stops.', 3000); else exitRide(); }
   } else if (mode === 'heli') {
     if (e.code === 'KeyE') tryExitHeli();
   } else if (mode === 'boat') {
@@ -10223,6 +10216,7 @@ function scanInteractions() {
   }
   { const dd = Math.hypot(lamyFx.door.x - _pw.x, lamyFx.door.z - _pw.z); if (dd < 7 && dd < bestD) { bestD = dd; nearestAction = { label: '🛏 Press E — sleep in the Lamy rail car', go: () => { boardRide(lamyFx.ride); toast('🛏 Good night from Lamy, New Mexico. Press E to get up.', 5000); } }; } }
   { const w = houstonFx.city.standing; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 10 && d < bestD) { bestD = d; nearestAction = { label: `🚋 Press E — ride the red tram (next stop: ${w.next})`, go: () => { boardRide(houstonFx.city.ride); toast('🚋 The tram goes round downtown Houston. Press E to get off.', 5000); } }; } } }
+  { const r = driverRidesFx.nearAction(_pw.x, _pw.z); if (r && r.d < bestD) { bestD = r.d; nearestAction = { label: r.label, go: r.go }; } }
   { const w = taxiFx.waitingAt; if (w) { const d = Math.hypot(w.x - _pw.x, w.z - _pw.z); if (d < 7 && d < bestD) { bestD = d; nearestAction = { label: '🚕 Press E — get in the Cybercab', go: () => { boardRide(taxiFx.ride); taxiDropoff(); } }; } } }
   for (const d of cotaFx.drivers) {
     const dist = Math.hypot(d.x - _pw.x, d.z - _pw.z);
@@ -11825,7 +11819,8 @@ function frame() {
   if (dsFx && !timeWarp.active) dsFx.update(dt);
   mtnRoadFx.update(dt);
   taxiFx.update(dt, !!(fairRide && fairRide.ride === taxiFx.ride), camera.position.x, camera.position.z);
-  { const e = escortWhen(); escortFx.update(dt, e && e.which, e ? e.k : 0, camera.position.x, camera.position.z); }
+  driverRidesFx.update(dt, camera.position.x, camera.position.z);
+  if (fairRide && fairRide.ride.driverRide && fairRide.ride.justArrived) { fairRide.ride.justArrived = false; exitRide(); }
   // badges: tell them what is going on
   {
     if (!badgesFx) {
@@ -12843,7 +12838,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

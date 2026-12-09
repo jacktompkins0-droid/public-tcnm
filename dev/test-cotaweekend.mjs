@@ -63,7 +63,7 @@ const memStore = (v) => ({ v, get() { return this.v; }, set(n) { this.v = n; } }
 }
 
 // ---- 2. the drivers' timetable ----
-ok(driversAt(1, 7) === 'hotel' && driversAt(1, 7.7) === 'toCircuit' && driversAt(1, 12) === 'circuit' && driversAt(1, 17.2) === 'toHotel' && driversAt(1, 20) === 'hotel', 'drivers: hotel, to the circuit, circuit, back, hotel (Friday)');
+ok(driversAt(1, 7) === 'hotel' && driversAt(1, 7.7) === 'toCircuit' && driversAt(1, 12) === 'circuit' && driversAt(1, 18.2) === 'toHotel' && driversAt(1, 20) === 'hotel', 'drivers: hotel, to the circuit, circuit, back, hotel (Friday)');
 ok(driversAt(3, 7.2) === 'toCircuit' && driversAt(3, 19.4) === 'circuit' && driversAt(3, 19.7) === 'toHotel', 'drivers stay for the podium on Sunday');
 
 // ---- 3. arriving at 1 PM on Sunday (a reload, or a nap): the race is caught up and under way ----
