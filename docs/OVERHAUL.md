@@ -3390,3 +3390,47 @@ on top; Jack's statue had a box fin at the back).
 - **Not done / known**: the helmet wall and Four Seasons shelves were not pictured in the game (built from the same
   builder, facing checked from the code: visor along `FACE_MN` on the wall). Not watched in motion or by hand. The
   overlap check was not run (no solid moved; only the statue's height on its plinth changed by a few centimetres).
+### Hill Country Fellowship: a walk-in church in Austin with a morning sermon you can hear (9 Dec 2026)
+
+Asked 9 Dec (Michael): a church in Austin based on Freedom Fellowship, New Braunfels, that you can go in; every morning a
+sermon you can actually listen to; people can "tune in" on their phones and hear a voice talking. Michael chose the name
+**Hill Country Fellowship** (a decision card) so the game's own sermons are never taken for the real church's words.
+
+- **Where**: Austin's lakeside block east of Congress Avenue, x 1843..1909, z 671..713, front to the west. Taken with the
+  new `OWN_BLOCKS` list in austin.js (the Ferrari lounge thread's idea), not KEEP: the lots are still worked out so the
+  seeded random numbers stay in step, but drawn into NULL_B with no blocker. The block had 3 walk-in shop lots: they stay
+  in `AUSTIN_SHOP_LOTS` marked `gone` (so every other shop keeps the store it had) and austinshops.js skips them
+  (206 shops are built now instead of 209).
+- **The look** (src/church.js), from photos of the real building: a two-storey Texas metal building, 46 x 32 m, 8 m eave,
+  sage ribbed steel walls (a drawn rib texture tiled in metres) over a limestone base, a green standing-seam gable roof
+  with its ridge along the front, cream trim, a row of upper windows, a long green-roofed porch on steel posts with stone
+  footings over two pairs of glass doors, the name in script on the wall, a monument sign and a white cross by Congress
+  Avenue, flower beds, lamps, trees, air-con units at the back.
+- **Inside**: a lobby (welcome desk, coffee bar, couches, a wood-slat wall, Hill Country paintings, planters, a greeter),
+  then the worship hall: dark walls, an exposed black roof frame, two lighting trusses, a stage with steps, an LED screen
+  and two side screens (today's title, verse, and the words while he speaks), a clear lectern, drums behind a shield,
+  keys, amps, monitors, hanging speakers, 798 chairs (one instanced mesh) with a middle aisle, and a sound desk.
+- **The service** (src/sermons.js): seven short, kind, family-friendly messages written for the game (the Good
+  Samaritan, the mustard seed, the five loaves, David and Goliath, the ten lepers, "run your race", the lost son), one
+  each morning in turn (the day turns at 3 AM, also across a sleep). Every game morning at 9:00 AM a welcome, the
+  message and a prayer, about 3 real minutes (about 30 game minutes). The pastor is a made-up "Pastor Sam"; no real
+  pastor is named or quoted; verses are KJV or our own words. From 8:30 about 180 people sit in the chairs (merged crowd);
+  the pastor stands at the lectern and talks with his hands.
+- **The voice**: the browser's own speech (`speechSynthesis`), one line at a time (each under about 30 words so Chrome
+  never cuts out), an English voice picked if there is one, volume kept in localStorage `tcnm_church_vol`. Captions show
+  at the bottom of the screen while you listen. You hear it inside the building, or anywhere once tuned in. Both follow the
+  same live clock: tune in at 9:15 and you join part way through; fall more than three lines behind and it jumps to where
+  the service is.
+- **Phone app ⛪ Church** (registerPhoneApp): live status, Tune in / Stop listening (tuning in before 9 plays it when it
+  starts), the words as they are said, a voice volume slider, "Listen again" for all seven messages, and Go to the church.
+- E prompts: welcome desk (times and today's title), free coffee or hot chocolate, the sign, the hall. G menu:
+  "Hill Country Fellowship (Austin church)". Test hook `TCNM.church` (state(), tuneIn(on), playMessage(i), forceLive(on),
+  spoken, checkClear()).
+- **Tested** (headless, dev/peek.mjs): no page errors; service live on the real clock (advanced to 9:00) and forced;
+  lines handed to the voice in order with captions shown; tuning in from 200 m away; a replay; walking in during a replay
+  (live wins); after the service everything stops and the crowd leaves; the phone app's text. `node dev/overlap-check.mjs`:
+  0 roads/rails/airports, 1 solid overlap that is not this work (cota-sponsor-zones.js:315/317, already on main).
+  `node dev/bugbot.mjs --quick` passes. Pictures in `docs/img/church/`.
+- **Not tested / known**: the voice itself was not heard (headless Chrome has no voices; the timing fallback ran
+  instead), so how it sounds depends on the player's browser and computer. iPhone/iPad Safari may only speak after a
+  tap. Not walked through by hand. The upper floor (offices) has no inside.
