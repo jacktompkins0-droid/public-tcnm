@@ -3320,3 +3320,39 @@ only.
 - **Crew**: four mechanics per stop (a pool of 16 at each pit lane), dressed in the team's colours, run from the garage mouth to the four wheels as the car comes into its box, stand there for the stop, then run back. `makeRig` / `dressRig` / `animateHuman`.
 - **Tested**: `node dev/test-cotarace.mjs`, `node dev/test-cotaweekend.mjs` (Leclerc top 10 on 31 of 40, 6 cars out, Sunday finish in the afternoon), `node dev/test-cotasupport.mjs` (Le Mans chequered flag Sunday 7:44 AM). A 15-lap race from the grid had 110 passes and 5 retirements. Headless `buildCota`: with one car held in the pit, four people appeared at the garage mouth and moved toward the car, then left when the stop ended.
 - **Not done**: not watched in the live game camera. Crew do not carry wheel guns. Not merged.
+
+## COTA Express: a Las Vegas-style monorail from the fan zone to the support paddock
+
+Michael asked for Grok's train from the main fan zone to the support paddock to look like the Las Vegas Monorail, with
+F1 decoration and LEGO F1 cars on it. Grok's version (a box train on a flat beam in `src/cota-more.js`) is removed;
+`cota-more.js` keeps a comment pointing here.
+
+- **Cars** (`src/gfx/monorail.js`, shared): `buildMonorailCar(o)` straddles a concrete beam like the Bombardier MVI
+  (four cars: two 9.9 m cabs with a rounded bullet nose and a big windscreen, two 8.6 m middle cars, two door pairs a
+  side). Each car wears a full team wrap (gradient, carbon skirt, swoosh, chequered roof strip, "COTA EXPRESS" or the
+  team name, and a LEGO F1 car painted on the side). Inside: red benches, poles, a dashboard with a small LEGO car in
+  the cab, and a glass case with a LEGO F1 car in each middle car. Train 1 is McLaren, Ferrari, Williams, Aston Martin;
+  train 2 Red Bull, Mercedes, Alpine, Cadillac.
+- **LEGO cars** (`src/gfx/legof1.js`): `legoF1Car(o)` made of bricks from `gfx/brick.js`; the same builder makes the
+  dashboard toy, the case models and the life-size McLaren (fan zone) and Ferrari (paddock) on plinths by the halls.
+- **Line** (`src/cotamonorail.js`): twin beams 9.6 m over the ground on T-topped round piers (piers kept 17 m off the
+  track), 2.49 km: from the fan zone at cotalayout (a 505, n -143) across the main straight, a 320 m bend past Turn 7,
+  across the back straight at lap s ~5390, a 110 m bend, then level with the back straight 175 m out (lat -175) to
+  buffer stops at lap s 4985, right behind the support paddock's Le Mans hospitality. Max grade 5.5%.
+- **Stations** (`buildMonorailStation`): side platforms with screen glass, a vaulted white roof, a concourse with a
+  departure board and clock, two escalators and a stair (walkable: a step every 0.25 m), and a glass entrance hall on
+  the ground with gates, ticket machines and a lit sign. Platforms, concourse, stair and hall floor are walkables with
+  blockers on the glass.
+- **Riding**: two trains on a timetable (40 s at each end, ~122 s run at up to 24 m/s, half a cycle apart). Press E in
+  either hall or anywhere up on the platforms while a train is boarding; you ride in the front window and are let off
+  in the hall at the other end. Labels show "leaves in" or "next train in". Hook: `TCNM.cotaFx.monorail` (`trains`,
+  `stations`, `clock` get/set, `near(x, z)`, `takeArrived(ride)`, `route`, `heights`).
+- **Area taken**: the line's footprint (beams, 83 piers), fan zone station + hall at a ~505, n -180..-91; support
+  station lap s 4925..5090 at lat -168..-182 (hall at the s 4925 end).
+- **Tested (headless, peek.mjs)**: boarded at the fan zone with the amenity, rode the whole run, got off in the
+  paddock hall; walked with `player.updateWalk` from the paddock hall's front door up the stair to the platform
+  (y 10.52 m = platform) and got the boarding prompt there. `node dev/overlap-check.mjs`: 0 overlaps, 0 page errors.
+  `node dev/test-cotasupport.mjs`, `test-cotarace.mjs`, `test-cotaweekend.mjs`: all pass. Before/after pictures in
+  the project files (cota-monorail/).
+- **Not done / known**: no slowing for the 110 m bend (the train takes it at line speed). No ride-back seat choice
+  (always the front window). The paddock hall has no paved path to the paddock (40 m of grass). Not played by hand.
