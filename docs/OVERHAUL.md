@@ -4329,3 +4329,50 @@ the east tilt the land). `dev/test-supplychain.mjs` 3,027 passed.
 
 **Not tested / known:** the dock's twelve bays are now only driven through and stand empty. Trucks still do not give
 way to each other or to traffic.
+
+## Supply chain: dollies, pallets and fork-lifts, the Ferrari 18-wheeler and the Ferrari Warehouse (9 Dec 2026)
+
+Asked by Michael: "When the people deliver they carry all of the stuff on a dolly into the store. It needs to be pallets
+that get moved in the warehouse for the big trucks or big stores. The pallets require forklifts to move them. I would
+also like there to be a special Ferrari 18 wheeler with a picture of the Ferrari F-1 car on the side. There should also
+be a special Ferrari warehouse out near San Antonio. All Ferrari merch moves through here before delivery."
+
+- **`src/gfx/warehousekit.js`** (new, shared): a counterbalance fork-lift truck with a mast that lifts and a seated
+  driver (`buildForklift`, `addOperator`), a wrapped pallet of cartons (`cartonPallet`), pallet racking
+  (`rackGeometry`, `rackPalletGeometry`), a courier's dolly (`buildHandTruck`), and `createForkliftRun`: a fork-lift
+  that works a round written as steps (go, back, turn, lift, load) and carries a blocker with it.
+- **Night deliveries** (`src/nightvans.js`, rewritten): each drop has a `door`. The courier wheels three boxes at a time
+  from the van to the door on a dolly and comes back empty, on a way planned round everything solid (`planWay`). Walmart,
+  Target and The Home Depot are `big`: one 18-wheeler in the store's colours comes in place of the vans and a fork-lift
+  carries pallets to the door. Without a door or a clear way the goods are stacked behind the van as before.
+- **Fork-lifts at the works** (`src/supplyworks.js`): in every big works a fork-lift takes each pallet from the trailer
+  at Receiving, backs out, turns and carries it to the material bays, then goes back for the next. It stops at the door
+  when the works have run dry.
+- **The Ferrari 18-wheeler** (`FERRARI_RIG` in `src/gfx/semitruck.js`): a red long-nose diesel and a red trailer with
+  the Ferrari Formula 1 car drawn on a white panel on both sides (`drawF1Side`, nose to the truck's front), "Scuderia
+  FERRARI". Two run on Ferrari Road, one more is out on the highway that passes the warehouse (`src/roads.js`), and one
+  stands backed up to the warehouse's door.
+- **The Ferrari Warehouse** (`FERRARI_HUB` in `src/supplyworks.js`, `works.ferrari`): west of San Antonio, hall
+  x -190..-150, z 962..988, doors to the north, truck yard to z 928, level 10.8 m (`FIELD_LEVELS` 'ferrarihub'). Ferrari
+  Road (`SUPPLY_ROADS.ferrari`, four lanes) runs 110 m north to the highway. Walk in with the Warehouse Pass (or BONO):
+  three runs of pallet racking, two fork-lifts (one puts pallets from the Ferrari trailer up in the racks, one takes
+  pallets to the carrier's door), the SF-26 on a stand, a live board, a shelf of real Ferrari things, the foreman.
+  It is in the G menu and in the phone's Supply app.
+- **The rule** (`src/supplychain.js`): `recipeOf(item).hub === 'ferrari'` for anything Ferrari that is made at a works
+  of goods (101 things today). In the shops, late Ferrari merch is back half an hour after other things made of the
+  same material; an online order waits ten game minutes more ("on the Ferrari 18-wheeler to the Ferrari Warehouse at
+  San Antonio") and its route reads "Made at ..., Houston · Ferrari Warehouse, San Antonio · carrier". Fresh food at
+  the Ferrari Lounge, cards and passes do not go through it.
+- The site was agreed with the San Antonio thread (outside its downtown and retail park boxes).
+
+**Tested** (headless): `dev/test-supplychain.mjs` 3,034 passed (7 new for the hub). Every night drop finds a way to its
+door (way lengths 10 to 61 m); pictures of the dolly at COTA and the fork-lifts at Walmart, Target and The Home Depot
+looked at. Each fork-lift's whole round was sampled every quarter second against every blocker in its hall: nothing is
+hit but the doorway it reaches into. Pictures of the warehouse outside and inside, the truck's two sides and a works'
+fork-lift looked at (`docs/img/supply-chain/`). A Ferrari order and a late-ship refusal read back with the right words.
+`node dev/overlap-check.mjs`: nothing inside anything else, no road through a building, no page errors (11,520 blockers).
+
+**Not tested / known:** not played by hand. The Ferrari trucks on Ferrari Road are road traffic (they turn round at
+each end of the road); no truck is drawn driving the whole way from Houston to San Antonio. The warehouse has a road
+to the highway but no railway yard (it is a hub, not a works). The Ferrari Lounge in Austin has no night truck of its
+own yet. The courier and the fork-lift at a store go through the doorway by fading out at the door.
