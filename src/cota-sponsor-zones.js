@@ -104,9 +104,10 @@ function champTex(year, name, car, col, acc, flag) {
 }
 function histTex(year, title, lines, col, acc) {
   return texOf(640, 760, (g, w, h) => {
-    g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h);
+    const light = ((col >> 16) & 255) > 220 && ((col >> 8) & 255) > 220 && (col & 255) > 220;   // (a white car: a blue-grey card, so it shows)
+    g.fillStyle = light ? '#cdd5e6' : '#f4f4f4'; g.fillRect(0, 0, w, h);
     g.fillStyle = hexs(col); g.fillRect(0, 0, w, 190); g.fillStyle = hexs(acc); g.fillRect(0, 190, w, 14);
-    g.textAlign = 'left'; g.fillStyle = '#ffffff'; fit(g, year, w - 60, 120, '900'); g.fillText(year, 34, 140);
+    g.textAlign = 'left'; g.fillStyle = light ? hexs(acc) : '#ffffff'; fit(g, year, w - 60, 120, '900'); g.fillText(year, 34, 140);
     g.fillStyle = '#1a1f71'; fit(g, title, w - 60, 50, '800'); g.fillText(title, 34, 270);
     g.fillStyle = '#2b2d31'; g.font = '600 30px "Segoe UI", Verdana, sans-serif';
     lines.forEach((l, i) => g.fillText(l, 34, 330 + i * 44));
