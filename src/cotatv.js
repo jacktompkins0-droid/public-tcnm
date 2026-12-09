@@ -16,6 +16,8 @@ export function createRaceTv(getRace) {
   let fresh = true;
   // the fight to follow: the race's closest battle near the front; else the leader and whoever is second
   function pick(R) {
+    // the Safety Car is out: follow it with the leader right behind
+    if (R.sc && R.sc.state === 'out' && !R.sc.inPit) { const ld = R.order().find((c) => !c.out && !c.gone && !c.inPit && !c.gar); if (ld) return { a: R.sc, b: ld, pos: 'sc' }; }
     if (R.battle && R.battle.a && R.battle.b && !R.battle.a.inPit && !R.battle.b.inPit) return { a: R.battle.a, b: R.battle.b, pos: R.battle.pos };
     const ord = R.order().filter((c) => !c.out && !c.gone && !c.inPit && !c.gar);
     return ord.length > 1 ? { a: ord[0], b: ord[1], pos: 1 } : ord.length ? { a: ord[0], b: ord[0], pos: 1 } : null;
@@ -34,6 +36,7 @@ export function createRaceTv(getRace) {
     caption() {
       if (!pair) return '📺 Race TV';
       const { a, b, pos } = pair;
+      if (pos === 'sc') return `📺 ${CAMS[cam]} · 🚨 Safety Car leads ${b.code} and the field`;
       return a === b ? `📺 ${CAMS[cam]} · ${a.code} leads` : `📺 ${CAMS[cam]} · ${pos === 1 ? 'for the lead' : 'for P' + pos}: ${b.code} chasing ${a.code}`;
     },
     update(dt, camera, focus) {
@@ -43,6 +46,7 @@ export function createRaceTv(getRace) {
       const p = pick(R);
       if (!pair || holdT <= 0 || pair.a.out || pair.b.out || pair.a.inPit || pair.b.inPit) { if (p && (!pair || p.a !== pair.a || p.b !== pair.b)) { pair = p; holdT = 8; fresh = true; side = null; } }
       if (pair && p && p.a === pair.a && p.b === pair.b) pair.pos = p.pos;
+      if (pair && pair.pos === 'sc' && !(R.sc && R.sc.state === 'out')) holdT = 0;   // (the Safety Car went in: back to the racing)
       if (!pair) return;
       const { a, b } = pair, [fx, fz] = fwd(b);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2, span = Math.hypot(a.x - b.x, a.z - b.z);
