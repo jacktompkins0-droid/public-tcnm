@@ -4,15 +4,16 @@
 import * as THREE from 'three';
 import { wrap, smoothstep, mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TrackTable } from './track.js';
-import { ROADS, AUSTIN_GRID } from './route.js';
-import { heightAt, railsNear } from './world.js';
+import { ROADS, AUSTIN_GRID, LANE_W, COUNTRY_HALF, DIVIDED } from './route.js';
+import { heightAt, meshHeightAt, railsNear, addRoadClear } from './world.js';
 import { makeGlowTexture } from './nightlife.js';
 import { groundMaterial, GROUND_TILE } from './gfx/city.js';
 import { roadCarGeometry, ROADCAR_PAINT, ROADCAR_TRIM, setRoadCarNight } from './gfx/roadcar.js';
 
 const ASPHALT_TINT = 0x62656b;   // multiplies the shared asphalt texture (gfx/city.js)
 const DASH_YELLOW = 0xe7c63e;
-const ROAD_HALF_W = 3.5;
+const ROAD_HALF_W = COUNTRY_HALF;   // (Dec 2026) a two-lane country road, 11 m wide, made for 18-wheelers (was 7 m)
+export const ROAD_MAX_HALF = Math.max(COUNTRY_HALF, DIVIDED.half);
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
@@ -21,9 +22,6 @@ const _p = new THREE.Vector3();
 const _p2 = new THREE.Vector3();
 const _t = new THREE.Vector3();
 
-// shared geometry
-const dashGeo = new THREE.BoxGeometry(1.8, 0.04, 0.3);
-const dashMat = new THREE.MeshLambertMaterial({ color: DASH_YELLOW, flatShading: true });
 
 // soft headlight/taillight glows that fade in after dark (shared across all cars,
 // so one opacity write per frame lights or dims every vehicle on the map)
@@ -39,35 +37,37 @@ const taillightMat = new THREE.MeshBasicMaterial({
 });
 
 // --- bridges: where a road is listed with `over`, it climbs over the rails there instead of crossing them ---
-const OVERS = [];                                  // { x, z, half, ramp, width, deckY }
+const OVERS = [];                                  // { x, z, half, ramp, rampB, width, deckY }
+// A bridge runs along x unless it is given dir: [ux, uz] (a unit vector the way the road runs over it). ramp is the
+// approach behind it, rampB (if given) the one ahead of it, so a bridge can come down sooner on one side (onto an island).
+const _ax = (o) => o.dir || [1, 0];
+const rampOf = (o, al) => (al > 0 ? o.rampB ?? o.ramp : o.ramp);
 function liftOver(x, z, y) {
   for (const o of OVERS) {
-    const d = Math.hypot(x - o.x, z - o.z);
-    if (d >= o.half + o.ramp) continue;
-    const k = 1 - smoothstep(o.half, o.half + o.ramp, d);
+    const [ux, uz] = _ax(o), dx = x - o.x, dz = z - o.z, al = dx * ux + dz * uz, ac = -dx * uz + dz * ux, r = rampOf(o, al);
+    if (Math.abs(al) >= o.half + r || Math.abs(ac) > o.width / 2 + 14) continue;
+    const k = 1 - smoothstep(o.half, o.half + r, Math.abs(al));
     y += (Math.max(o.deckY, y) - y) * k;
   }
   return y;
 }
 // the road surface height on a bridge at (x, z), or null when (x, z) is not on one
-// A bridge runs along x unless it is given dir: [ux, uz] (a unit vector the way the road runs over it).
-const _ax = (o) => o.dir || [1, 0];
 export function overY(x, z) {
   for (const o of OVERS) {
     const [ux, uz] = _ax(o), dx = x - o.x, dz = z - o.z, al = dx * ux + dz * uz, ac = -dx * uz + dz * ux;
-    if (Math.abs(ac) < o.width / 2 + 1 && Math.abs(al) < o.half + o.ramp) return liftOver(o.x + al * ux, o.z + al * uz, heightAt(x, z) + 0.12);
+    if (Math.abs(ac) < o.width / 2 + 1 && Math.abs(al) < o.half + rampOf(o, al)) return liftOver(o.x + al * ux, o.z + al * uz, heightAt(x, z) + 0.12);
   }
   return null;
 }
 function buildOverBridge(o) {
   const parts = [], CONC = 0xb4b1a9, DARK = 0x8f8c85;
-  const step = 6, L = o.half + o.ramp, [ux, uz] = _ax(o), ry = Math.atan2(-uz, ux);
+  const step = 6, L = o.half + o.ramp, LB = o.half + (o.rampB ?? o.ramp), [ux, uz] = _ax(o), ry = Math.atan2(-uz, ux);
   // (along, across) on the bridge -> world x, z
   const W = (al, ac) => [o.x + al * ux - ac * uz, o.z + al * uz + ac * ux];
   const gAt = (al) => { const [x, z] = W(al, 0); return heightAt(x, z); };
   const yAt = (al) => { const [x, z] = W(al, 0); return liftOver(x, z, heightAt(x, z) + 0.12); };
   const put = (geo, color, al, y, ac, rz) => { const [x, z] = W(al, ac); parts.push({ geo, color, x, y, z, ry, rz }); };
-  for (let a = -L; a < L; a += step) {
+  for (let a = -L; a < LB; a += step) {
     const ac0 = a + step / 2, g = gAt(ac0), y = yAt(ac0), y0 = yAt(a), y1 = yAt(a + step);
     const clear = y - g, tilt = Math.atan2(y1 - y0, step);
     if (clear < 0.35) continue;
@@ -81,12 +81,12 @@ function buildOverBridge(o) {
       put(B(step + 0.15, 0.85, 0.3), 0xc9c6bf, ac0, y + 0.3, sd * (o.width / 2 - 0.15), tilt);
       put(B(step + 0.15, 0.08, 0.08), 0x6b7078, ac0, y + 1.05, sd * (o.width / 2 - 0.15), tilt);
     }
-    put(B(step + 0.15, 0.3, 0.6), 0xc9c6bf, ac0, y + 0.03, 0, tilt);                 // the strip between the two carriageways
+    put(B(step + 0.15, 0.85, 0.6), 0xc9c6bf, ac0, y + 0.3, 0, tilt);                 // the concrete barrier between the two carriageways
   }
-  for (let a = -L; a <= L; a += 22) {                                                                  // piers, kept off the tracks
+  for (let a = -L; a <= LB; a += 22) {                                                                 // piers, kept off the tracks
     const g = gAt(a), y = yAt(a), [px, pz] = W(a, 0);
-    if (y - g < 3.2 || railsNear(px, pz, 7).length) continue;
-    for (const sd of [-1, 1]) put(new THREE.CylinderGeometry(0.7, 0.7, y - g, 14), CONC, a, g + (y - g) / 2 - 0.6, sd * 5, 0);
+    if (y - g < 3.2 || railsNear(px, pz, 7 + o.width * 0.25).length) continue;
+    for (const sd of [-1, 1]) put(new THREE.CylinderGeometry(0.7, 0.7, y - g, 14), CONC, a, g + (y - g) / 2 - 0.6, sd * o.width * 0.28, 0);
     put(B(1.6, 1.0, o.width - 2), CONC, a, y - 1.6, 0, 0);
   }
   const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true;
@@ -111,10 +111,30 @@ function densifyXZ(points, maxStep) {
   return out;
 }
 
-// flat asphalt ribbon (top faces only) following the road table
-function buildRoadSurface(table) {
+// Downtown Austin draws its own streets: a road that runs into town narrows to the street's width there and its
+// lines stop at the edge (the city paints its own).
+const CITY = {
+  x0: AUSTIN_GRID.avenues[0] - 16, x1: AUSTIN_GRID.avenues[AUSTIN_GRID.avenues.length - 1] + 12,
+  z0: AUSTIN_GRID.streets[0] - 6, z1: AUSTIN_GRID.streets[AUSTIN_GRID.streets.length - 1] + 12,
+};
+const inCity = (x, z) => x > CITY.x0 && x < CITY.x1 && z > CITY.z0 && z < CITY.z1;
+const cityOut = (x, z) => Math.max(CITY.x0 - x, x - CITY.x1, CITY.z0 - z, z - CITY.z1);   // metres outside the town (< 0 inside)
+// a road's half-width at (x, z): full width out in the country, easing down to its old in-town width over 40 m at the edge of town
+const TOWN_HALF = 3.5;                                // in town a road keeps the width it always had there (the city draws the streets)
+function halfAtFn(full) {
+  return (x, z) => TOWN_HALF + (full - TOWN_HALF) * smoothstep(0, 40, cityOut(x, z));
+}
+
+// The asphalt: a ribbon following the road table, flat across between the edges. Where the land rises beside the road
+// an edge is lifted to stay above it (the road tips a little, as on a hillside), and where the road stands above the
+// land a gravel shoulder slopes down to it, so it never floats. On a bridge the deck carries it and nothing is added.
+const VERGE = 0x8a8170;
+// the ground as it is drawn (the terrain is a 9 m grid of flat triangles), or the true height if that is higher
+const groundAt = (x, z) => Math.max(heightAt(x, z), meshHeightAt(x, z));
+function buildRoadSurface(table, halfAt) {
   const n = Math.max(8, Math.round(table.L / 5));
   const verts = new Float32Array((n + 1) * 2 * 3);
+  const skirt = [];                                   // [x, y, z] x4 per station: left out, left edge, right edge, right out
   const right = new THREE.Vector3();
   for (let i = 0; i <= n; i++) {
     const s = (i / n) * table.L;
@@ -123,9 +143,22 @@ function buildRoadSurface(table) {
     right.set(_t.z, 0, -_t.x);
     const rl = right.length() || 1;
     right.multiplyScalar(1 / rl);
-    const o = i * 6;
-    verts[o] = _p.x - right.x * ROAD_HALF_W; verts[o + 1] = _p.y; verts[o + 2] = _p.z - right.z * ROAD_HALF_W;
-    verts[o + 3] = _p.x + right.x * ROAD_HALF_W; verts[o + 4] = _p.y; verts[o + 5] = _p.z + right.z * ROAD_HALF_W;
+    const hw = halfAt(_p.x, _p.z), bridge = overY(_p.x, _p.z) != null, o = i * 6;
+    const lx = _p.x - right.x * hw, lz = _p.z - right.z * hw, rx = _p.x + right.x * hw, rz = _p.z + right.z * hw;
+    let ly = _p.y, ry = _p.y;
+    const gl = groundAt(lx, lz), gr = groundAt(rx, rz);
+    if (!bridge) {
+      // the drawn ground can bulge up between the centre line and an edge: lift the whole cross-section over it
+      let lift = 0;
+      for (const f of [-0.5, 0, 0.5]) lift = Math.max(lift, groundAt(_p.x + right.x * hw * f, _p.z + right.z * hw * f) + 0.1 - _p.y);
+      ly = Math.max(ly + lift, gl + 0.1); ry = Math.max(ry + lift, gr + 0.1);
+    }
+    verts[o] = lx; verts[o + 1] = ly; verts[o + 2] = lz;
+    verts[o + 3] = rx; verts[o + 4] = ry; verts[o + 5] = rz;
+    const sx = (k) => [_p.x + right.x * k, _p.z + right.z * k];
+    const [lox, loz] = sx(-hw - 2.2), [rox, roz] = sx(hw + 2.2);
+    const drop = !bridge && !inCity(_p.x, _p.z);
+    skirt.push([[lox, drop ? Math.min(ly, heightAt(lox, loz) - 0.25) : ly - 0.3, loz], [lx, ly - 0.01, lz], [rx, ry - 0.01, rz], [rox, drop ? Math.min(ry, heightAt(rox, roz) - 0.25) : ry - 0.3, roz]]);
   }
   const idx = [];
   for (let i = 0; i < n; i++) {
@@ -148,35 +181,132 @@ function buildRoadSurface(table) {
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, groundMaterial('asphalt'));
   mesh.receiveShadow = true;
+  // the gravel shoulders, sloping from each edge down to the ground (only where the road stands above it)
+  const sp = [], sc = [], si = [], vc = new THREE.Color(VERGE);
+  for (const st of skirt) for (const q of st) { sp.push(q[0], q[1], q[2]); sc.push(vc.r, vc.g, vc.b); }
+  for (let i = 0; i < n; i++) {
+    const a = i * 4, b = (i + 1) * 4;
+    const lUp = skirt[i][1][1] - skirt[i][0][1] > 0.12 || skirt[i + 1][1][1] - skirt[i + 1][0][1] > 0.12;
+    const rUp = skirt[i][2][1] - skirt[i][3][1] > 0.12 || skirt[i + 1][2][1] - skirt[i + 1][3][1] > 0.12;
+    if (lUp) si.push(a, b, a + 1, a + 1, b, b + 1);
+    if (rUp) si.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3);
+  }
+  if (si.length) {
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    g2.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+    const u2 = []; for (let i = 0; i < sp.length; i += 3) u2.push(sp[i] / GROUND_TILE.gravel, sp[i + 2] / GROUND_TILE.gravel);
+    g2.setAttribute('uv', new THREE.Float32BufferAttribute(u2, 2));
+    g2.setIndex(si);
+    g2.computeVertexNormals();
+    const verge = new THREE.Mesh(g2, groundMaterial('gravel'));
+    verge.material.side = THREE.DoubleSide;
+    verge.receiveShadow = true;
+    mesh.add(verge);
+  }
   return mesh;
 }
 
-const CITY = {
-  x0: AUSTIN_GRID.avenues[0] - 16, x1: AUSTIN_GRID.avenues[AUSTIN_GRID.avenues.length - 1] + 12,
-  z0: AUSTIN_GRID.streets[0] - 6, z1: AUSTIN_GRID.streets[AUSTIN_GRID.streets.length - 1] + 12,
+// Lane lines, in US style. A two-lane country road: a dashed yellow centre line (3 m dashes, 9 m gaps) and solid white
+// edge lines with the shoulders outside them. One carriageway of a divided highway (all its traffic one way): a dashed
+// white line between its two lanes, a solid yellow line on the left (the barrier side) and a solid white one on the right.
+const LINE_W = 0.15;
+const lineMats = {
+  white: new THREE.MeshLambertMaterial({ color: 0xeeeeea, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+  yellow: new THREE.MeshLambertMaterial({ color: DASH_YELLOW, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
 };
-// dashed yellow centerline as one InstancedMesh per road
-function buildCenterline(table) {
-  const count = Math.max(1, Math.floor(table.L / 9));
-  const inst = new THREE.InstancedMesh(dashGeo, dashMat, count);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
-  const hide = new THREE.Vector3(0, 0, 0);
+const dashGeoW = new THREE.BoxGeometry(LINE_W, 0.03, 3.0);
+const dashGeoY = new THREE.BoxGeometry(LINE_W, 0.03, 3.0);
+// the height of the surface at offset k across from the centre line (the same lift the asphalt gets at its edges)
+function surfY(table, s, k, halfAt) {
+  table.posAt(s, _p); table.tanAt(s, _t);
+  const l = Math.hypot(_t.x, _t.z) || 1, x = _p.x + (_t.z / l) * k, z = _p.z - (_t.x / l) * k;
+  if (overY(_p.x, _p.z) != null) return _p.y;
+  // (the same lift buildRoadSurface gives the cross-section and its edges)
+  const hw = halfAt(_p.x, _p.z), f = Math.min(1, Math.abs(k) / hw), rx = _t.z / l, rz = -_t.x / l;
+  let lift = 0;
+  for (const g of [-0.5, 0, 0.5]) lift = Math.max(lift, groundAt(_p.x + rx * hw * g, _p.z + rz * hw * g) + 0.1 - _p.y);
+  const yc = _p.y + lift, ge = Math.max(yc, groundAt(_p.x + rx * Math.sign(k) * hw, _p.z + rz * Math.sign(k) * hw) + 0.1);
+  return yc + (ge - yc) * f;
+}
+function buildMarkings(table, divided, halfAt) {
+  const g = new THREE.Group();
+  // dashes (instanced)
+  const offD = 0, count = Math.max(1, Math.floor(table.L / 12));
+  const inst = new THREE.InstancedMesh(divided ? dashGeoW : dashGeoY, divided ? lineMats.white : lineMats.yellow, count);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), zero = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
-    const s = i * 9;
+    const s = i * 12 + 1.5;
+    table.posAt(s, _p); table.tanAt(s, _t);
+    const y = surfY(table, s, offD, halfAt);
     table.posAt(s, _p);
-    table.tanAt(s, _t);
-    // dash long axis (x = 1.8) turned to run along the road tangent
-    e.set(0, Math.atan2(_t.x, _t.z) + Math.PI / 2, 0);
+    e.set(-Math.atan2(_t.y, Math.hypot(_t.x, _t.z)), Math.atan2(_t.x, _t.z), 0, 'YXZ');
     q.setFromEuler(e);
-    p.set(_p.x, _p.y + 0.1, _p.z);
-    // inside downtown Austin the city paints its own lines
-    const inTown = _p.x > CITY.x0 && _p.x < CITY.x1 && _p.z > CITY.z0 && _p.z < CITY.z1;
-    m.compose(p, q, inTown ? hide : sc);
+    pos.set(_p.x, y + 0.03, _p.z);
+    m.compose(pos, q, inCity(_p.x, _p.z) ? zero : one);
     inst.setMatrixAt(i, m);
   }
   inst.receiveShadow = true;
-  return inst;
+  g.add(inst);
+  // solid lines: thin ribbons at a fixed offset from the centre line
+  const solid = (k, mat) => {
+    const n = Math.max(8, Math.round(table.L / 4)), P = [], I = [];
+    let at = 0;
+    for (let i = 0; i <= n; i++) {
+      const s = (i / n) * table.L;
+      table.posAt(s, _p); table.tanAt(s, _t);
+      const l = Math.hypot(_t.x, _t.z) || 1, rx = _t.z / l, rz = -_t.x / l, y = surfY(table, s, k, halfAt) + 0.025;
+      table.posAt(s, _p);
+      P.push(_p.x + rx * (k - LINE_W / 2), y, _p.z + rz * (k - LINE_W / 2), _p.x + rx * (k + LINE_W / 2), y, _p.z + rz * (k + LINE_W / 2));
+      if (i > 0 && !inCity(_p.x, _p.z)) { const a = (i - 1) * 2, b = i * 2; I.push(a, b, a + 1, a + 1, b, b + 1); }
+      at++;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    geo.setIndex(I); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true;
+    g.add(mesh);
+  };
+  const edge = LANE_W + 0.1;
+  // (k > 0 is to the LEFT of the way traffic runs here: the right vector below is (t.z, -t.x))
+  if (divided) { solid(edge, lineMats.yellow); solid(-edge, lineMats.white); }
+  else { solid(-edge, lineMats.white); solid(edge, lineMats.white); }
+  return g;
+}
+
+// The concrete barrier down the middle of a divided highway (a "Jersey" barrier: 0.81 m tall, 0.6 m wide at the foot,
+// 0.15 m at the top), swept along the highway's centre line. It stops short of level crossings (each carriageway has its
+// own gates there), at the ends, in town, and on bridges (the deck has its own).
+const JERSEY = [[-0.3, 0], [-0.28, 0.08], [-0.17, 0.33], [-0.075, 0.81], [0.075, 0.81], [0.17, 0.33], [0.28, 0.08], [0.3, 0]];
+function buildMedian(points, spots) {
+  const line = densifyXZ(points, 4);
+  const lastSeg = Math.max(1, Math.ceil(Math.hypot(points[0][0] - points[points.length - 1][0], points[0][1] - points[points.length - 1][1]) / 4));
+  line.length = Math.max(0, line.length - lastSeg);    // (densifyXZ closes the loop; this line is open: drop the way back)
+  line.push(points[points.length - 1]);
+  const pos = [], col = [], idx = [], cc = new THREE.Color(0xc9c6bf);
+  let run = null, at = 0;
+  const L = line.reduce((acc, p, i) => acc + (i ? Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) : 0), 0);
+  for (let i = 0; i < line.length; i++) {
+    const [x, z] = line[i];
+    if (i) at += Math.hypot(x - line[i - 1][0], z - line[i - 1][1]);
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)];
+    const ux = b[0] - a[0], uz = b[1] - a[1], l = Math.hypot(ux, uz) || 1, rx = uz / l, rz = -ux / l;
+    const ok = at > 14 && at < L - 14 && !inCity(x, z) && cityOut(x, z) > 30 && overY(x, z) == null &&
+      !spots.some((c) => Math.hypot(c.x - x, c.z - z) < (c.halfSpan || 0) + 26);
+    if (!ok) { run = null; continue; }
+    const y = heightAt(x, z) + 0.1, base = pos.length / 3;
+    for (const [px, py] of JERSEY) { pos.push(x + rx * px, y + py, z + rz * px); col.push(cc.r, cc.g, cc.b); }
+    if (run != null) for (let k = 0; k < JERSEY.length - 1; k++) { const p0 = run + k, p1 = base + k; idx.push(p0, p1, p0 + 1, p0 + 1, p1, p1 + 1); }
+    run = base;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, PART_MAT);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
 }
 
 // --- vehicles ---------------------------------------------------------------
@@ -185,9 +315,11 @@ const VEHICLE_COLORS = [0xb3161c, 0x2d5fa8, 0xe9e9e6, 0x2b6b3a, 0x1d1f24, 0x8a8f
 // a vehicle from the shared builder (gfx/roadcar.js): the lighter version, paint and trim as two meshes that
 // share their geometry with every other vehicle of the same kind and colour. Forward = +Z, wheels on y = 0.
 const TRAFFIC_KINDS = [['sedan', 0.34], ['suv', 0.5], ['pickup', 0.68], ['van', 0.78], ['truck', 0.93], ['bus', 1.01]];
-function makeVehicle(rng) {
+// out on the open road there are more trucks and fewer buses
+const HIGHWAY_KINDS = [['sedan', 0.3], ['suv', 0.46], ['pickup', 0.64], ['van', 0.74], ['truck', 0.97], ['bus', 1.01]];
+function makeVehicle(rng, open = false) {
   const color = VEHICLE_COLORS[Math.floor(rng() * VEHICLE_COLORS.length)];
-  const kind = rng(), type = TRAFFIC_KINDS.find((k) => kind < k[1])[0];
+  const kind = rng(), type = (open ? HIGHWAY_KINDS : TRAFFIC_KINDS).find((k) => kind < k[1])[0];
   const parts = roadCarGeometry(type, color), S = parts.S;
   const mesh = new THREE.Group();
   const paint = new THREE.Mesh(parts.paint, ROADCAR_PAINT), trim = new THREE.Mesh(parts.trim, ROADCAR_TRIM);
@@ -203,7 +335,7 @@ function makeVehicle(rng) {
   tail.position.set(0, S.clear + 0.55, -S.L / 2 - 0.12);
   tail.rotation.y = Math.PI;
   mesh.add(head, tail);
-  return mesh;
+  return { mesh, len: S.L, type };
 }
 
 // --- where a road meets the railway -------------------------------------------------
@@ -292,6 +424,22 @@ function withStations(line, stations, clear = 4) {
   return out;
 }
 
+// how far either side of its line a ROADS entry's asphalt reaches at (x, z) (dev/overlap/check.js asks this)
+export function roadReachAt(road, x, z) {
+  if (road.city || inCity(x, z)) return 0;            // (in town: the city's streets, checked on their centre lines as before)
+  return halfAtFn(road.divided ? DIVIDED.half : ROAD_HALF_W)(x, z);
+}
+
+// Keep the trees, bushes and rocks the world scatters off every country road and highway (and their verges). Called
+// before the scenery is laid out (main.js), from the same points the roads are built on.
+export function planRoadClear() {
+  for (const road of ROADS) {
+    if (road.city) continue;
+    const r = (road.divided ? DIVIDED.half : ROAD_HALF_W) + 5;
+    for (const [x, z] of densifyXZ(road.points, 5)) addRoadClear(x, z, r);
+  }
+}
+
 // --- main builder ---------------------------------------------------------------
 export function buildRoads(scene) {
   const group = new THREE.Group();
@@ -304,30 +452,34 @@ export function buildRoads(scene) {
 
   for (const road of ROADS) {
     const city = !!road.city;                       // a city street: the city draws its surface
-    const halfRoad = city ? AUSTIN_GRID.roadHalf : ROAD_HALF_W;
-    const lane = halfRoad / 2;                      // traffic keeps to the right-hand lane
+    const divided = !!road.divided;                 // one side of this loop is one carriageway of a divided highway
+    const halfRoad = city ? AUSTIN_GRID.roadHalf : divided ? DIVIDED.half : ROAD_HALF_W;
+    const halfAt = halfAtFn(halfRoad);
+    // traffic keeps to the right-hand lane; on a divided highway a car may pass in the left one
+    const lane = city ? halfRoad / 2 : LANE_W / 2;
     let dense = densifyXZ(road.points, city ? 10 : road.over ? 14 : 35);
 
     // bridges on this road: the deck clears the highest rail under it by 7.8 m
     const myOvers = (road.over || []).map((o) => {
       let top = -Infinity;
       const [ux, uz] = _ax(o);
-      for (let a = -o.half; a <= o.half; a += 4) for (const r of railsNear(o.x + a * ux, o.z + a * uz, 12)) top = Math.max(top, r.y);
+      for (let a = -o.half; a <= o.half; a += 4) for (const r of railsNear(o.x + a * ux, o.z + a * uz, 12)) if (r.y < heightAt(r.x, r.z) + 12) top = Math.max(top, r.y);   // (not a line far up in the air)
       const ov = { width: 17.6, ...o, deckY: (top > -Infinity ? top : heightAt(o.x, o.z)) + 7.8 };
+      if (o.deck != null) ov.deckY = Math.max(ov.deckY, o.deck);
       OVERS.push(ov);
       return ov;
     });
     // where does this road cross the rails? (not where it goes over them on a bridge)
     const found = findCrossings(dense).filter((f) =>
       !crossingSpots.some((c) => Math.hypot(c.x - f.x, c.z - f.z) < 12) &&
-      !myOvers.some((o) => Math.hypot(o.x - f.x, o.z - f.z) < o.half + o.ramp));
+      !myOvers.some((o) => Math.hypot(o.x - f.x, o.z - f.z) < o.half + Math.max(o.ramp, o.rampB ?? 0)));
     const spots = found.map((f) => {
       const far = f.halfSpan + 15;
       const yA = heightAt(f.x - f.ux * far, f.z - f.uz * far), yB = heightAt(f.x + f.ux * far, f.z + f.uz * far);
       return {
         x: f.x, z: f.z, roadYaw: Math.atan2(f.ux, f.uz), ux: f.ux, uz: f.uz, at: f.at,
         halfSpan: f.halfSpan, halfRoad, railY: f.railY, roadY: (yA + yB) / 2 + 0.12,
-        city, walk: city ? AUSTIN_GRID.walk : 0, road: road.id, active: false,
+        city, walk: city ? AUSTIN_GRID.walk : 0, road: road.id, active: false, oneWay: divided, laneW: LANE_W,
       };
     });
     // centre-line points that carry the road up to the rails and down again
@@ -359,11 +511,12 @@ export function buildRoads(scene) {
 
     for (const o of myOvers) group.add(buildOverBridge(o));
     if (!city) {
-      group.add(buildRoadSurface(table));
-      group.add(buildCenterline(table));
+      group.add(buildRoadSurface(table, halfAt));
+      group.add(buildMarkings(table, divided, halfAt));
     }
+    if (road.median) group.add(buildMedian(road.median, spots));
 
-    const entry = { table, vehicles: [], crossings: [], lane };
+    const entry = { id: road.id, table, vehicles: [], crossings: [], lane, divided, halfRoad, city, speed: road.speed };
     roads.push(entry);
 
     for (const c of spots) {
@@ -373,30 +526,63 @@ export function buildRoads(scene) {
       crossingSpots.push(c);
     }
 
-    // traffic — busiest on the highway and downtown
-    const count = road.id === 'highway' ? 8 : city ? Math.max(4, Math.round(table.L / 190)) : (spots.length ? 3 : 2);
+    // traffic — busiest on the highway, the freeways and downtown. Out of town there are more trucks, and on a divided
+    // highway each vehicle has a lane: 0 the right (slow) lane, 1 the left one, which cars pull into to pass.
+    const count = road.id === 'highway' ? 8 : city ? Math.max(4, Math.round(table.L / 190)) : divided ? Math.max(4, Math.round(table.L / 260)) : (spots.length ? 3 : 2);
     for (let i = 0; i < count; i++) {
-      const mesh = makeVehicle(rng);
+      const veh = makeVehicle(rng, !city);
+      const mesh = veh.mesh;
       const s = wrap(((i + 0.2 + rng() * 0.6) / count) * table.L, table.L);
-      const baseSpeed = road.speed * (0.8 + 0.4 * rng());
+      const big = veh.len > 6.5;
+      const baseSpeed = road.speed * (big ? 0.82 : 0.8 + 0.4 * rng());
       mesh.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });   // it moves: never hidden as a far-away thing
       group.add(mesh);
-      const v = { mesh, s, v: baseSpeed, baseSpeed };
+      const v = { mesh, s, v: baseSpeed, baseSpeed, len: veh.len, big, ln: 0, lnX: 0 };
       entry.vehicles.push(v);
       placeVehicle(entry, v);
     }
   }
 
-  // a car sits in the right-hand lane of its road, pointing along it
+  // a car sits in its lane of its road, pointing along it (lane 0 is the right-hand one; lnX eases between lanes)
   function placeVehicle(road, v) {
+    if (v.rig) { v.rig.place(v.at, v.s); return; }
     road.table.posAt(v.s, _p);
     road.table.posAt(v.s + 2.5, _p2);
     const dx = _p2.x - _p.x, dz = _p2.z - _p.z;
     const l = Math.hypot(dx, dz) || 1;
-    v.mesh.position.set(_p.x - (dz / l) * road.lane, _p.y, _p.z + (dx / l) * road.lane);
+    const off = road.lane - v.lnX * LANE_W;
+    v.mesh.position.set(_p.x - (dz / l) * off, _p.y, _p.z + (dx / l) * off);
     v.mesh.rotation.y = Math.atan2(dx, dz);
     v.mesh.rotation.x = -Math.atan2(_p2.y - _p.y, l);
   }
+
+  // 18-wheelers on the open roads: the shared semi builder (gfx/semitruck.js, Tesla Semis and long-nose diesels with
+  // dry vans, reefers and containers). The kingpin rides the lane at v.s, the trailer's wheels follow behind; v.c is how
+  // far the rig's middle is ahead of its kingpin. Loaded on its own, so the roads still work without it.
+  import('./gfx/semitruck.js').then((mod) => {
+    const SEMI_COLORS = [0xf1f2f3, 0x8c1c1c, 0x1d3f8a, 0x16181c, 0xe7e4dc, 0x2b6b3a, 0xc9a227];
+    for (const road of roads) {
+      if (road.city) continue;
+      const L = road.table.L, n = road.divided ? Math.max(2, Math.round(L / 650)) : (L > 1500 ? 1 : 0);
+      for (let i = 0; i < n; i++) {
+        const kind = mod.SEMI_KINDS[Math.floor(rng() * mod.SEMI_KINDS.length)];
+        const rig = mod.buildSemi({ kind, color: SEMI_COLORS[Math.floor(rng() * SEMI_COLORS.length)], trailer: mod.TRAILER_KINDS[Math.floor(rng() * mod.TRAILER_KINDS.length)], lod: true, fixed: true });
+        rig.group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });
+        group.add(rig.group);
+        const v = { mesh: rig.group, rig, s: wrap(((i + 0.55) / n) * L + 40, L), v: 0, baseSpeed: road.speed * 0.8, len: rig.length, c: (rig.front + rig.rear) / 2, big: true, ln: 0, lnX: 0 };
+        v.v = v.baseSpeed;
+        v.at = (s) => {                                  // a point in this rig's lane, s metres along the road
+          const q = wrap(s, L); road.table.posAt(q, _p); road.table.posAt(wrap(q + 1.5, L), _p2);
+          const dx = _p2.x - _p.x, dz = _p2.z - _p.z, l = Math.hypot(dx, dz) || 1, off = road.lane - v.lnX * LANE_W;
+          return { x: _p.x - (dz / l) * off, y: _p.y, z: _p.z + (dx / l) * off };
+        };
+        // keep clear of the vehicles already on the road
+        for (let k = 0; k < 40 && road.vehicles.some((o) => Math.abs(wrap(o.s + (o.c || 0) - v.s - v.c + L / 2, L) - L / 2) < (o.len + v.len) / 2 + 8); k++) v.s = wrap(v.s + 25, L);
+        road.vehicles.push(v);
+        placeVehicle(road, v);
+      }
+    }
+  }).catch(() => {});
 
   let time = 0;
 
@@ -431,14 +617,29 @@ export function buildRoads(scene) {
       const vs = road.vehicles;
       for (const v of vs) {
         let target = v.baseSpeed, rate = 0.9;
-        // follow the car ahead
-        let gap = Infinity, lead = null;
-        for (const o of vs) {
-          if (o === v) continue;
-          const g = wrap(o.s - v.s, L);
-          if (g < gap) { gap = g; lead = o; }
+        // follow the vehicle ahead in the same lane (bumper to bumper, so a long truck is given its length)
+        const ahead = (lnSel) => {
+          let gap = Infinity, lead = null;
+          for (const o of vs) {
+            if (o === v || (road.divided && o.ln !== lnSel && Math.abs(o.lnX - lnSel) > 0.6)) continue;
+            const g = wrap(o.s + (o.c || 0) - v.s - (v.c || 0), L) - (o.len + v.len) / 2;
+            if (g < gap) { gap = g; lead = o; }
+          }
+          return { gap, lead };
+        };
+        const behind = (lnSel) => {
+          let gap = Infinity;
+          for (const o of vs) { if (o === v || (o.ln !== lnSel && Math.abs(o.lnX - lnSel) > 0.6)) continue; gap = Math.min(gap, wrap(v.s + (v.c || 0) - o.s - (o.c || 0), L) - (o.len + v.len) / 2); }
+          return gap;
+        };
+        let { gap, lead } = ahead(v.ln);
+        if (road.divided) {
+          // pull out to pass a slower vehicle, and back in to the right once clear (trucks stay right)
+          if (v.ln === 0 && !v.big && lead && gap < 30 && lead.baseSpeed < v.baseSpeed - 0.8 && ahead(1).gap > 40 && behind(1) > 18) v.ln = 1;
+          else if (v.ln === 1 && ahead(0).gap > 45 && behind(0) > 14) v.ln = 0;
+          ({ gap, lead } = ahead(v.ln));
         }
-        if (lead && gap < 12 && lead.v < target) { target = lead.v; rate = 3.0; }
+        if (lead && gap < 10 + v.v * 0.6 && lead.v < target) { target = lead.v * (gap < 5 ? 0.6 : 1); rate = 3.0; }
         // stop at the line while a crossing ahead has its gates down
         for (const c of road.crossings) {
           if (!c.active) continue;
@@ -450,6 +651,7 @@ export function buildRoads(scene) {
       }
       for (const v of vs) {
         v.s = wrap(v.s + v.v * dt, L);
+        v.lnX += (v.ln - v.lnX) * Math.min(1, dt * 0.9);
         placeVehicle(road, v);
       }
     }

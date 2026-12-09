@@ -104,7 +104,7 @@ import { buildPassengerShips } from './ships.js';
 import { buildSpyHq } from './spyhq.js';
 import { buildAgentJob } from './agentjob.js';
 import { buildFUnitIn, buildCoachIn } from './superchief.js';
-import { buildRoads } from './roads.js';
+import { buildRoads, planRoadClear } from './roads.js';
 import { buildAttractions } from './attractions.js';
 import { buildCota } from './cota.js';
 import { createRaceTv } from './cotatv.js';
@@ -915,6 +915,7 @@ scene.add(await buildTerrain(async (f) => {
   await breathe();
 }));
 status('Planting forests along the river…'); await breathe();
+planRoadClear();                                  // no trees or rocks on the roads (roads.js)
 scene.add(await buildScenery(breathe));
 const arkansasFx = buildArkansas(scene);
 const sun = buildSky(scene);
@@ -12887,6 +12888,7 @@ window.TCNM = {
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
+  roadsFx,                            // the roads and their traffic (roads.js): .roads[i] = { id, table, vehicles, crossings, divided }
   autoSpawner, autoSpawnTrain, removeAutoSpawned, traffic, specialYards, setMode,
   yardRest, yardWake, yardCounts, yardSummary, yardMoves,
   // test rig: bring the far-object culler up to date without drawing frames
