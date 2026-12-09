@@ -985,6 +985,8 @@ export function buildFourSeasons(scene) {
     breakfastG.visible = h >= 6.5 && h < 11;
     const want = d === 'hotel' ? (h >= 6 && h < 7.5 ? 'breakfast' : h >= 17 && h < 21.5 ? 'lounge' : null) : null;
     if (want !== lastWhere) { placeCrew(want); lastWhere = want; }
+    // (a driver out for the evening, at the Ferrari Lounge's dinner: ferrarilounge.js sets env.away(name))
+    if (want === 'lounge' && env.away) for (const c of crew) { const off = !!env.away(c.name); if (c.g.visible === off) c.g.visible = !off; }
     if (L18.g.visible) dndMat.color.setHex(d === 'hotel' && (h >= 21.5 || h < 6.4) ? 0xff2a40 : 0x6b1a22);
     for (let k = 0; k < counterParcels.length; k++) counterParcels[k].visible = k < arrived().length;
     if (plateT > 0 && (plateT -= dt) <= 0) myPlate.visible = false;
