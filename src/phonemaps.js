@@ -85,6 +85,22 @@ export function buildMapsApp(env) {
         ctx.fillText(it.name, px + 7, py + 4);
       }
     }
+    // the Amazon vans out on the roads (amazonvans.js): yours blue, the townspeople's grey; a little van pointing its way
+    const AV = T() && T().amazonFx && T().amazonFx.vans;
+    if (AV) {
+      ctx.font = '13px sans-serif';
+      for (const v of AV.dots()) {
+        const [px, py] = toPx(v.x, v.z);
+        if (px < -20 || py < -20 || px > w + 20 || py > h + 20) continue;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(-v.yaw + Math.PI / 2);    // (yaw 0 faces +z, which is down the map)
+        ctx.fillStyle = v.mine ? '#1399ff' : '#e9ecef'; ctx.strokeStyle = '#232f3e'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-7, -4, 14, 8, 2) : ctx.rect(-7, -4, 14, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#232f3e'; ctx.fillRect(3, -3, 3, 6);                    // (the windscreen, at the front)
+        ctx.restore();
+        if (v.mine && view.mpp < 12) { ctx.fillStyle = '#fff'; ctx.fillText('📦 your parcel', px + 9, py + 4); }
+      }
+      ctx.font = '600 11px -apple-system, "Segoe UI", sans-serif';
+    }
     const m = me();
     // the way you are being guided: a dashed blue line from you to the place
     const g = directionsTarget();
@@ -106,6 +122,9 @@ export function buildMapsApp(env) {
     ctx.fillStyle = '#fff'; ctx.fillRect(14, h - 12, bar / view.mpp, 2);
     ctx.fillText(bar >= 1000 ? bar / 1000 + ' km' : bar + ' m', 14, h - 14);
   }
+
+  // while the map is open and Amazon vans are out, draw it twice a second so they move (the phone repaints only every 5 s)
+  setInterval(() => { const AV = T() && T().amazonFx && T().amazonFx.vans; if (shell && shell.isConnected && !drag && AV && AV.count) draw(); }, 500);
 
   function centreOn(x, z, mpp) { view = { cx: x, cz: z, mpp: mpp || (view ? view.mpp : 8) }; draw(); }
   function zoom(f, px, py) {

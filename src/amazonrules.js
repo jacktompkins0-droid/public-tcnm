@@ -39,6 +39,15 @@ export const STATIONS = {
   dsa1: { id: 'dsa1', code: 'DSA1', name: 'Amazon DSA1', city: 'San Antonio', x: 640, z: 1444, line: { sat1: 0.35, las1: 3.25 } },
 };
 export const STATION_IDS = Object.keys(STATIONS);
+// where each Amazon place stands (amazonsites.js builds them): the hall (centre, size), its yards, what else is in its
+// rectangle. lot: the delivery station's van bays (rows of bays either side of an aisle); drive: its way out to the road
+export const AMAZON_SITES = {
+  sat1: { kind: 'fc', G: 7.5, rect: [872, 1232, 1068, 1368], hall: { x: 979, z: 1300, w: 150, d: 66 }, eave: 13, park: 'west', seed: 31 },
+  las1: { kind: 'fc', G: 29, rect: [-10338, 1872, -10167, 1993], hall: { x: -10252, z: 1932, w: 140, d: 54 }, eave: 13, park: 'west', seed: 37 },
+  dau1: { kind: 'ds', G: 2.2, rect: [1754, 94, 1838, 164], hall: { x: 1812, z: 107, w: 48, d: 24 }, eave: 8, lot: { x0: 1758, x1: 1836, rows: [133, 157] }, drive: { x0: 1744, x1: 1758, z: 145 }, seed: 41 },
+  dsa1: { kind: 'ds', G: 11, rect: [598, 1396, 680, 1492], hall: { x: 630, z: 1478, w: 44, d: 22, back: true }, eave: 8, lot: { x0: 600, x1: 678, rows: [1414, 1446] }, drive: { z0: 1383, z1: 1396, x: 640 }, seed: 43 },
+};
+
 // the times of a parcel's trip, in game hours
 export const HOURS = { pick: 0.15, load: 0.1, sort: 0.1, wave: 0.5, van: 0.25, van2: 0.75 };
 // the station that serves a place at (x, z): the nearest
@@ -48,6 +57,8 @@ export function stationFor(x, z) {
   for (const s of Object.values(STATIONS)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; best = s.id; } }
   return best;
 }
+// a townsperson's parcel's own name (amazonvans.js, amazonnpc.js): the address and when it was ordered
+export const npcKey = (p) => 'n:' + p.a + ':' + p.steps.ordered.toFixed(4);
 // how long the van takes from its station to a door d metres away (more than 3 km: a long drive)
 export const lastMile = (d) => d <= 3000 ? HOURS.van : HOURS.van2 + (d - 3000) / 40000;
 // the townspeople's orders on game day `day`: [{ a (the address), t, n (things), r (a number for picking them) }]. Every

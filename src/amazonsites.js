@@ -21,7 +21,8 @@ import { roadCarFleet, ROADCAR_COLORS } from './gfx/roadcar.js';
 import { buildSemi, AMAZON_RIG } from './gfx/semitruck.js';
 import { amazonVanFleet } from './gfx/amazonvan.js';
 import { amazonSignTexture, AMZ } from './gfx/amazonmark.js';
-import { FCS, STATIONS, SELLERS } from './amazonrules.js';
+import { FCS, STATIONS, SELLERS, AMAZON_SITES } from './amazonrules.js';
+import { yardBays, bayOrder, vansHomeAt } from './amazonroads.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -29,13 +30,9 @@ const WALL = 0xd6dade, NAVY = 0x232f3e, BLUE = 0x1399ff, CONC = 0xa9aaa6;
 const LINE = 0xe9e9e2;
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-// where each place stands: the hall (centre, size), its yards, what else is in its rectangle
-export const AMAZON_SITES = {
-  sat1: { kind: 'fc', G: 7.5, rect: [872, 1232, 1068, 1368], hall: { x: 979, z: 1300, w: 150, d: 66 }, eave: 13, park: 'west', seed: 31 },
-  las1: { kind: 'fc', G: 29, rect: [-10338, 1872, -10167, 1993], hall: { x: -10252, z: 1932, w: 140, d: 54 }, eave: 13, park: 'west', seed: 37 },
-  dau1: { kind: 'ds', G: 2.2, rect: [1754, 94, 1838, 164], hall: { x: 1812, z: 107, w: 48, d: 24 }, eave: 8, lot: { x0: 1758, x1: 1836, rows: [133, 157] }, drive: { x0: 1744, x1: 1758, z: 145 }, seed: 41 },
-  dsa1: { kind: 'ds', G: 11, rect: [598, 1396, 680, 1492], hall: { x: 630, z: 1478, w: 44, d: 22, back: true }, eave: 8, lot: { x0: 600, x1: 678, rows: [1414, 1446] }, drive: { z0: 1383, z1: 1396, x: 640 }, seed: 43 },
-};
+// where each place stands (the hall, its yards, what else is in its rectangle) is AMAZON_SITES in amazonrules.js, so the
+// vans' roads (amazonroads.js) can find their way out of a yard without three.js
+export { AMAZON_SITES };
 
 // a flat patch of ground material over a rectangle, laid on the drawn ground (the ground materials are tinted by vertex
 // colour and tiled in world space)
@@ -144,8 +141,8 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
     P.push({ geo: B(H.w + 0.5, 0.5, 0.12), color: BLUE, x: H.x, y: G + S.eave - 1.05, z: H.z + sideZ * (hd + 0.2) });
     // the lot: van bays with their lines and a charger post at the head of each (the vans are electric)
     const vans = [], spots = [];
-    for (const [r, zc] of S.lot.rows.entries()) for (let x = S.lot.x0 + 2; x <= S.lot.x1 - 2; x += 3.1) {
-      const yaw = r ? 0 : Math.PI, head = zc + (r ? 3.3 : -3.3);
+    for (const { x, z: zc, yaw, row: r } of yardBays(S)) {                 // (amazonroads.js: the vans drive out of these bays)
+      const head = zc + (r ? 3.3 : -3.3);
       spots.push({ x, z: zc, yaw });
       P.push({ geo: B(0.1, 0.02, 5.8), color: LINE, x: x - 1.55, y: meshHeightAt(x, zc) + 0.08, z: zc });
       P.push({ geo: B(0.22, 1.3, 0.18), color: 0x2b2f34, x, y: G + 0.65, z: head + (r ? 0.3 : -0.3) }, { geo: B(0.16, 0.22, 0.03), color: 0x7fe0ff, x, y: G + 1.15, z: head + (r ? 0.2 : -0.2) });
@@ -180,8 +177,9 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
     }
   }
 
-  // how many vans are home at game hour h: all of them at night, a third by day (the rest are out on their rounds)
-  const homeAt = (h, n, seed) => { const day = h >= 8 && h < 20; const r = mulberry(seed + Math.floor(h * 2))(); return day ? Math.round(n * (0.25 + r * 0.15)) : h >= 7 && h < 8 || h >= 20 && h < 21 ? Math.round(n * (0.6 + r * 0.2)) : n; };
+  // how many vans are home at game hour h: all of them at night, a third by day (the rest are out on their rounds,
+  // amazonroads.js vansHomeAt), less the ones you can watch driving a parcel (amazonvans.js: vansOut(id), set by main.js)
+  const homeAt = (id, h, n, seed) => Math.max(0, vansHomeAt(h, n, seed) - (api.vansOut ? api.vansOut(id) : 0));
   let tick = 0;
   function update(dt, px, pz) {
     if ((tick -= dt) > 0) return; tick = 1;
@@ -191,10 +189,11 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
       const D = built[id], S = AMAZON_SITES[id], H = S.hall;
       if (!D) continue;
       if (Math.hypot(px - H.x, pz - H.z) > 900) { if (D.fleet) { D.root.remove(D.fleet); D.fleet.traverse((m) => { if (m.isInstancedMesh) m.dispose(); }); D.fleet = null; D.home = -1; } continue; }
-      const n = homeAt(h, D.spots.length, S.seed);
+      const n = homeAt(id, h, D.spots.length, S.seed);
       if (n === D.home) continue;
       if (D.fleet) { D.root.remove(D.fleet); D.fleet.traverse((m) => { if (m.isInstancedMesh) m.dispose(); }); }
-      const pick = D.spots.map((s, i) => [s, mulberry(S.seed * 97 + i)()]).sort((a, b) => a[1] - b[1]).slice(0, n).map(([s]) => ({ x: s.x, y: S.G + 0.06, z: s.z, yaw: s.yaw }));
+      D.order ||= bayOrder(S);
+      const pick = D.order.slice(0, n).map((i) => D.spots[i]).map((s) => ({ x: s.x, y: S.G + 0.06, z: s.z, yaw: s.yaw }));
       D.fleet = pick.length ? amazonVanFleet(pick) : null; if (D.fleet) D.root.add(D.fleet); D.home = n;
     }
   }
@@ -207,5 +206,6 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
     for (let i = 0; i < foot.length; i++) for (let j = i + 1; j < foot.length; j++) { const a = foot[i], b = foot[j]; if (a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1) out.push(`${a.name} (${a.x0.toFixed(0)},${a.z0.toFixed(0)}) overlaps ${b.name}`); }
     return out;
   }
-  return { update, near, state, checkClear, places, sites: AMAZON_SITES, built };
+  const api = { update, near, state, checkClear, places, sites: AMAZON_SITES, built, vansOut: null };
+  return api;
 }

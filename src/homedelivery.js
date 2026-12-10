@@ -16,7 +16,9 @@
 //   fx.homes  [{ id, name, short, emoji }]          fx.address() / fx.setAddress(id)    fx.home(id)
 //   fx.pickerHTML() / fx.bindPicker(el, repaint)      a "Deliver to" chooser for any phone app
 //   fx.send(homeId, [{ id, name, emoji }], { carrier, van, look, words })   -> true when it is on its way
-//     (van: a function that builds a van, or a van group, for a carrier that is not GoFo, FedEx or USPS; look: courier clothes)
+//     (van: a function that builds a van, or a van group, for a carrier that is not GoFo, FedEx or USPS; false: the van is
+//     standing there already, amazonvans.js; look: courier clothes)
+//   fx.runTime(homeId) -> seconds from the van stopping to the courier back in it
 //   fx.porch(homeId) -> parcels waiting           fx.collect(homeId)         fx.update(dt, x, y, z)    fx.near(x, z)
 //   fx.state()  for tests
 //
@@ -139,22 +141,28 @@ export function createHomeDelivery({ scene, homes, toast = () => {}, give = () =
   // ---- a run: the van pulls in, the courier wheels the boxes to the door, comes back, the van goes
   function makeRun(h, job, px, pz) {
     const carrier = job.opts.carrier || 'fedex', known = !!CARRIERS[carrier];
-    const v0 = job.opts.van, van = typeof v0 === 'function' ? v0() : v0 && v0.isObject3D ? v0 : buildCarrierVan(known ? carrier : 'fedex', { fixed: true });     // (another app's van: a builder, or a ready group)
+    const v0 = job.opts.van, van = v0 === false ? null : typeof v0 === 'function' ? v0() : v0 && v0.isObject3D ? v0 : buildCarrierVan(known ? carrier : 'fedex', { fixed: true });     // (another app's van: a builder, or a ready group; false: the van is there already, amazonvans.js)
     const g = new THREE.Group(); g.name = 'home-delivery-run-' + h.id; root.add(g);
     const rig = makeRig(); dressRig(rig, job.opts.look || courierLook(known ? carrier : 'fedex', h.id.length)); rig.root.scale.setScalar(0.63);
     const man = new THREE.Group(); man.add(rig.root); g.add(man);
     const dolly = buildHandTruck(3); dolly.group.position.set(0, 0, 0.62); man.add(dolly.group);
-    if (h.van) { van.rotation.y = h.van.yaw; g.add(van); }
-    // the way as legs: walk, or ride (lift, gondola, helicopter: the courier is carried, then gets off)
-    const pts = h.way.map((p) => ({ x: p[0], z: p[1], ride: p[2] === 'ride' }));
+    if (h.van && van) { van.rotation.y = h.van.yaw; g.add(van); }
+    const { legs, L } = legsOf(h);
+    return { h, job, g, van, rig, man, dolly, legs, oneWay: L, t: 0, y: yOf(h), landed: false, vanY: h.van ? meshHeightAt(h.van.x, h.van.z) : 0 };
+  }
+  // the way as legs: walk, or ride (lift, gondola, helicopter: the courier is carried, then gets off)
+  function legsOf(h) {
+    const pts = (h.way || []).map((p) => ({ x: p[0], z: p[1], ride: p[2] === 'ride' }));
     const legs = []; let L = 0;
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1], len = Math.hypot(b.x - a.x, b.z - a.z), ride = a.ride && b.ride;
       const t = ride ? Math.max(6, len / 22) : len / SPEED;                                     // (a ride takes its own time)
       legs.push({ a, b, len, ride, t }); L += t;
     }
-    return { h, job, g, van, rig, man, dolly, legs, oneWay: L, t: 0, y: yOf(h), landed: false, vanY: h.van ? meshHeightAt(h.van.x, h.van.z) : 0 };
+    return { legs, L };
   }
+  // seconds from the van stopping to the courier back in it (amazonvans.js keeps the van there that long)
+  const runTime = (id) => { const h = byId[id]; return h && !h.mailRoom ? PULL + 2 * legsOf(h).L + PAUSE + PULL : 0; };
   function at(run, t, out) {                              // where the courier is t seconds along the way out
     for (const l of run.legs) {
       if (t <= l.t) { const k = l.t ? t / l.t : 1; out.x = l.a.x + (l.b.x - l.a.x) * k; out.z = l.a.z + (l.b.z - l.a.z) * k; out.ride = l.ride ? l : null; out.k = k; out.yaw = Math.atan2(l.b.x - l.a.x, l.b.z - l.a.z); return out; }
@@ -167,7 +175,7 @@ export function createHomeDelivery({ scene, homes, toast = () => {}, give = () =
     run.t += dt;
     const h = run.h, T1 = PULL, T2 = T1 + run.oneWay, T3 = T2 + PAUSE, T4 = T3 + run.oneWay, T5 = T4 + PULL;
     const t = run.t;
-    if (h.van) {                                         // in along its own line, stop, and out again backwards
+    if (h.van && run.van) {                              // in along its own line, stop, and out again backwards
       const s = t < T1 ? -PULL_S * (1 - ease(t / T1)) : t < T4 ? 0 : -PULL_S * ease((t - T4) / PULL);
       const fx = Math.sin(h.van.yaw), fz = Math.cos(h.van.yaw);
       run.van.position.set(h.van.x + fx * s, run.vanY + 0.03, h.van.z + fz * s);
@@ -239,11 +247,11 @@ export function createHomeDelivery({ scene, homes, toast = () => {}, give = () =
 
   return {
     homes: homes.map((h) => ({ id: h.id, name: h.name, short: h.short, emoji: h.emoji })), home: (id) => byId[id] || null,
-    address: () => ship, setAddress, pickerHTML, bindPicker, send, collect, update,
+    address: () => ship, setAddress, pickerHTML, bindPicker, send, collect, update, runTime,
     porch: (id) => (porchSave[id] || []).map((p) => ({ ...p })),
     near: (x, z) => amen.filter((a) => a.on && Math.abs(a.x - x) < 20 && Math.abs(a.z - z) < 20),
     state: () => ({ address: ship, homes: homes.filter((h) => !h.mailRoom).map((h) => ({ id: h.id, door: h.door.map((v) => +v.toFixed(1)), y: +yOf(h).toFixed(2), porch: (porchSave[h.id] || []).length, queued: h.queue.length,
       run: h.run ? { t: +h.run.t.toFixed(1), oneWay: +h.run.oneWay.toFixed(1), landed: h.run.landed, courier: h.run.man.visible ? [+h.run.man.position.x.toFixed(1), +h.run.man.position.y.toFixed(1), +h.run.man.position.z.toFixed(1)] : null,
-        van: h.van ? [+h.run.van.position.x.toFixed(1), +h.run.van.position.y.toFixed(1), +h.run.van.position.z.toFixed(1)] : null } : null })) }),
+        van: h.van && h.run.van ? [+h.run.van.position.x.toFixed(1), +h.run.van.position.y.toFixed(1), +h.run.van.position.z.toFixed(1)] : null } : null })) }),
   };
 }

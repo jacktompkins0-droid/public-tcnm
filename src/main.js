@@ -4195,6 +4195,7 @@ fourSeasonsFx.env.supply = supplyFx;
 const amazonFx = createAmazonApp({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t),
   chargeLines: (m, lines, onPaid) => applePayFx.chargeLines(m, lines.map((l) => ({ ...l, amount: shopPrice(l.amount) })), onPaid),
   fourSeasons: fourSeasonsFx, homeDelivery: () => (window.TCNM && window.TCNM.homeDeliveryFx) || null });
+if (amazonFx.vans) amazonSitesFx.vansOut = (id) => amazonFx.vans.out(id);   // a station's parked fleet is short the vans out on the roads (amazonvans.js)
 Object.assign(churchFx.env, { toast: (m, t) => toast(m, t), clockT: () => weatherFx.state.clockT, dayCycle: DAY_CYCLE, goTo: (name) => teleportPick(name) });
 Object.assign(fourSeasonsFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },

@@ -7,9 +7,11 @@
 // Amazon truck to the delivery station nearest the address (DAU1 Austin, DSA1 San Antonio), and an Amazon van brings it.
 // At the Four Seasons the van pulls up at the kerb and the courier carries the parcel in to the Mail Room; to the other
 // homes it goes through homedelivery.js (the shared "Deliver to" picker and porch drop), with our van and courier.
+// (10 Dec 2026) The van drives there from the delivery station on the roads and back again (amazonvans.js: fx.vans); the
+// last few metres here and in homedelivery.js are then only the courier, with that van standing at the kerb.
 //
 //   const fx = createAmazonApp({ scene, chain, now, toast, chargeLines, fourSeasons, homeDelivery, give })
-//   fx.update(dt, x, z)   fx.open()   fx.rules   fx.cart   fx.add(id)   fx.checkout()   fx.state()
+//   fx.update(dt, x, z)   fx.open()   fx.rules   fx.vans   fx.cart   fx.add(id)   fx.checkout()   fx.state()
 import * as THREE from 'three';
 import { extendShop, shopMesh } from './shop.js';
 import { POSTERS } from './storeplay.js';
@@ -21,6 +23,7 @@ import { createAmazon, CATALOG, MYSTERY_CARS, BY_ID, CATS, FCS, STATIONS, SELLER
 import { NIGHT_DROPS } from './nightvans.js';
 import { addresses } from './addresses.js';
 import { createAmazonNpcRuns } from './amazonnpc.js';
+import { createAmazonVans } from './amazonvans.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -176,7 +179,7 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
   // ---- the last mile at the Four Seasons: an Amazon van pulls up at the kerb, the courier carries the parcel in
   const FS = NIGHT_DROPS.find((d) => d.id === 'fourseasons');
   let run = null;
-  function startRun(n) {
+  function startRun(n, noVan = false) {          // noVan: the road van (amazonvans.js) is standing at the kerb already
     if (!FS || !scene) return;
     if (!run) {
       const g = new THREE.Group(); g.name = 'amazon-van-fourseasons'; scene.add(g);
@@ -185,7 +188,7 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
       const man = new THREE.Group(); man.add(person.root); const box = carton(0); box.position.set(0, 0.62, 0.3); man.add(box); g.add(man);
       run = { g, van, man, person, box, t: 0, n: 0 };
     }
-    run.t = 0; run.n = n; run.g.visible = true;
+    run.t = noVan ? V_IN : 0; run.n = n; run.g.visible = true; run.van.visible = !noVan;
   }
   const V_IN = 8, V_STOP = 4, WALK = 6;                       // seconds: drive in, stand, walk each way
   function updateRun(dt, px, pz) {
@@ -206,24 +209,26 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
 
   // ---- every second: move the shelves on, hand over what has come
   let tick = 0;
-  const npcRuns = scene ? createAmazonNpcRuns({ scene, rules, now }) : null;
+  const vans = scene ? createAmazonVans({ scene, rules, now, homeDelivery, fourSeasons: FS }) : null;
+  const npcRuns = scene ? createAmazonNpcRuns({ scene, rules, now, vans }) : null;
   function update(dt, px = 0, pz = 0) {
+    if (vans) vans.update(dt, px, pz);
     updateRun(dt, px, pz);
     if (npcRuns) npcRuns.update(dt, px, pz);
     if ((tick -= dt) > 0) return; tick = 1;
     const T = now(); rules.advance(T);
-    for (const o of rules.orders()) o.parcels.forEach((p, i) => { const key = o.id + ':' + i + ':out'; if (T >= p.steps.out && T < p.steps.delivered && !told.has(key)) { told.add(key); toast(`🚐 Amazon: your parcel from ${FCS[p.fc].city} is out for delivery in an Amazon van from ${STATIONS[o.to.station].code} ${STATIONS[o.to.station].city}. Arriving about ${fmtHour(p.steps.delivered)}.`, 6000); } });
+    for (const o of rules.orders()) o.parcels.forEach((p, i) => { const key = o.id + ':' + i + ':out'; if (T >= p.steps.out && T < p.steps.delivered && !told.has(key)) { told.add(key); toast(`🚐 Amazon: your parcel from ${FCS[p.fc].city} is out for delivery in an Amazon van from ${STATIONS[o.to.station].code} ${STATIONS[o.to.station].city}. Arriving about ${fmtHour(p.steps.delivered)}. Watch it come on 🗺️ Maps.`, 6000); } });
     for (const d of rules.due(T)) {
       const items = d.parcel.items.map((it) => { const x = BY_ID[it.id]; return { id: x.id, name: x.name, emoji: x.emoji }; });
       const mystery = d.parcel.items.filter((it) => it.from).map((it) => BY_ID[it.id]);
       const reveal = mystery.length ? ` Inside the Hot Wheels mystery box${mystery.length > 1 ? 'es' : ''}: ${mystery.map((x) => `${x.chase ? '✨ ' : ''}${x.name.replace('Hot Wheels F1 · ', '')}${x.chase ? ' (the rare gold chase car!)' : ''}`).join(', ')}!` : '';
-      const HD = homeDelivery();
+      const HD = homeDelivery(), road = vans ? vans.at(d.key) : null;          // 'stand': our road van is at the kerb
       if (d.order.to.home !== 'fourseasons' && HD && HD.send) {
-        HD.send(d.order.to.home, items, { carrier: 'amazon', van: () => buildAmazonVan({ fixed: true }), look: amazonCourierLook(d.key.length) });
+        HD.send(d.order.to.home, items, { carrier: 'amazon', van: road ? false : () => buildAmazonVan({ fixed: true }), look: amazonCourierLook(d.key.length) });
         toast(`📦 Amazon delivered to ${d.order.to.name}: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up from the porch.`, 9000);
       } else if (fourSeasons && fourSeasons.receive) {
         fourSeasons.receive(items, 'Amazon');
-        if (Math.hypot(px - FS.x, pz - FS.z) < 500) startRun(items.length);
+        if (Math.hypot(px - FS.x, pz - FS.z) < 500 && road !== 'gone') startRun(items.length, road === 'stand');
         toast(`📦 Amazon delivered your parcel to the Four Seasons Mail Room: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up at the counter in the lobby.`, 9000);
       }
       rules.handed(d.key);
@@ -231,5 +236,5 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
   }
   const open = () => window.__tcnm_openApp && window.__tcnm_openApp('amazon');
   function state() { const T = now(); return { T, listed: rules.listed().length, waiting: rules.waiting(T).length, cart: cart.map((l) => ({ ...l })), orders: rules.orders().map((o) => ({ id: o.id, to: o.to.home, parcels: o.parcels.map((p) => ({ fc: p.fc, step: rules.track(p, T, o).step, at: p.steps.delivered })) })), held: rules.held(), van: !!(run && run.g.visible) }; }
-  return { update, open, rules, npcRuns, add, checkout, setTab: (t) => { tab = t; }, state, get cart() { return cart; }, address };
+  return { update, open, rules, npcRuns, vans, add, checkout, setTab: (t) => { tab = t; }, state, get cart() { return cart; }, address };
 }
