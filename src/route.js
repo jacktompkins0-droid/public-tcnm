@@ -814,6 +814,16 @@ export const FIELD_LEVELS = [
   // San Antonio's retail park (bigbox.js BIGBOX_SITES walmart_sa, target_sa, homedepot_sa): one level pad for the three
   { id: 'saretail', x: 695, z: 1390, yaw: 0, y: 11, x0: -112, x1: 112, z0: -104, z1: 100, fade: 18 },
   { id: 'bandera', x: 900, z: 90, yaw: 1.3, y: 2.5, x0: -28, x1: 152, z0: -150, z1: 150, fade: 25, tunnelUnder: true },
+  // (Dec 2026) homes (apartments.js, neighborhoods.js): the apartment complexes north of Austin and on Houston's bay front
+  // (both sides of the Airport Subway station), and three neighbourhoods of houses: New Braunfels (east of town),
+  // Aspen (the meadow south of town) and Las Vegas (on the desert south of the Strip). Found with a map search: clear of
+  // every building, blocker, road, track (30 m+), airport, site and levelled field.
+  { id: 'atx_apts', x: 1565, z: 55, yaw: 0, y: 2.4, x0: -75, x1: 75, z0: -95, z1: 95, fade: 24 },
+  { id: 'hou_apts_w', x: 2626, z: 1509, yaw: 0, y: 3.0, x0: -52, x1: 52, z0: -31, z1: 25, fade: 20 },
+  { id: 'hou_apts_e', x: 2828, z: 1509, yaw: 0, y: 3.0, x0: -103, x1: 103, z0: -31, z1: 25, fade: 20 },
+  { id: 'nb_homes', x: 1130, z: 870, yaw: 0, y: 5.0, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
+  { id: 'aspen_homes', x: -1500, z: 1900, yaw: 0, y: 72, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
+  { id: 'vegas_homes', x: -10660, z: 1300, yaw: 0, y: 46.5, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
 ];
 export const PUBLIC_AIRPORTS = [
   // (1 Dec 2026, at the owner's wish: this was 'Houston Gulf Gateway' at x 1580 z 1980, 620 m from San Antonio

@@ -62,5 +62,9 @@
  {
   "match": "^terminal\\.js:\\d+  x  terminalextras\\.js:\\d+  at .*\\(0\\.4 x ",
   "why": "The Ferrari Lounge's back wall is built flat against the security partition on purpose."
+ },
+ {
+  "match": "^apartments\\.js:\\d+  x  apartments\\.js:\\d+",
+  "why": "Two collision boxes of one walk-in apartment tower, made by the same fit-out; nothing is drawn twice. (outer walls, roof parapet, lift core, show-flat walls)"
  }
 ]
