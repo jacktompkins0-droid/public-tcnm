@@ -141,6 +141,7 @@ import { buildFerrariLounge } from './ferrarilounge.js';
 import { buildMcLarenLounge } from './mclarenlounge.js';
 import { buildAmazonSites } from './amazonsites.js';
 import { createAmazonApp } from './amazon.js';
+import { createCarDealers } from './cardealers.js';
 import { buildChurch } from './church.js';
 import { buildBigBoxStores } from './bigbox.js';
 import { createHomeDepot } from './homedepot.js';
@@ -4271,6 +4272,29 @@ Object.assign(mclarenFx.env, {
   hold: (x, y, z, face) => ferrariFx.env.hold(x, y, z, face),
 });
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
+// 🏁 Porsche, 🐂 Lamborghini and 🟠 McLaren (cardealers.js): buy one in that make's phone app, a flatbed brings it to the home
+// you pick, then the model is in the 🚗 Drive menu for good. A home's anchor is where parcel vans already stop (homedelivery.js); on the two mountain tops (Aspen
+// Lodge, the Sky Mansion) it is the apron of the F1 garage, where the Grand Prix flatbed already turns.
+const dealersFx = (() => {
+  const H = [], hd = homeDeliveryFx;
+  const garageAnchor = (g) => { const s = g.site, c = Math.cos(s.yaw), sn = Math.sin(s.yaw), W = (g.width || 30) / 2;
+    return { anchor: { x: s.x + sn * 22, z: s.z + c * 22, yaw: s.yaw + Math.PI / 2 }, avoid: [[[s.x - c * (W + 6) + sn * 9, s.z + sn * (W + 6) + c * 9], [s.x + c * (W + 6) + sn * 9, s.z - sn * (W + 6) + c * 9], 11]] }; };
+  // (no car is parked on the aprons where the Grand Prix flatbed backs up to the F1 garages)
+  const f1Aprons = Object.values(f1Fx.homes || {}).filter((g) => g && g.site && g.width).map((g) => garageAnchor(g).avoid[0]);
+  for (const h0 of hd.homes) {
+    const h = hd.home(h0.id);
+    if (!h || h.mailRoom) continue;
+    let a = null;
+    if ((h.id === 'aspen' || h.id === 'sky') && f1Fx.homes) { const g = f1Fx.homes[h.id === 'aspen' ? 'aspen' : 'telluride']; if (g && g.site) a = garageAnchor(g); }
+    if (!a && h.van) { const fx = Math.sin(h.van.yaw), fz = Math.cos(h.van.yaw);       // (keep clear of where the parcel van comes in and stops)
+      a = { anchor: { x: h.van.x, z: h.van.z, yaw: h.van.yaw }, avoid: [[[h.van.x - fx * 17, h.van.z - fz * 17], [h.van.x + fx * 4, h.van.z + fz * 4], 3.9]] }; }
+    if (a) H.push({ id: h.id, name: h.name, short: h.short, emoji: h.emoji, ...a, avoid: [...a.avoid, ...f1Aprons] });
+  }
+  return createCarDealers({ scene, cars: carsFx, buildCar: buildCarModel, homes: H, toast: (m, t) => toast(m, t),
+    charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+    isDriving: (car) => !!(typeof carGame !== 'undefined' && carGame.parked === car),
+    defaultHome: () => homeDeliveryFx.address() });
+})();
 // the train shop shows the very train you are looking at on its stand, built from the real train at small scale
 let shopTrain = null;
 function updateShops() {
@@ -8212,6 +8236,8 @@ function enterRoadster() {
     options.push({ kind: 'summon', spec: { model: 'super', color: 0xd0241c, name: 'a Rosso supercar' }, label: '🚗 Rosso Supercar' });
     options.push({ kind: 'summon', spec: { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' }, label: '⚡ Red Tesla' });
     options.push({ kind: 'summon', spec: { model: 'roadster', color: 0xf3f4f6, name: 'the Tesla Roadster' }, label: '🚀 Tesla Roadster' });
+    // your own cars (cardealers.js): every Porsche, Lamborghini and McLaren model delivered to you, as many times as you like
+    for (const o of dealersFx.driveOptions()) options.push({ kind: 'summon', spec: { model: o.model, color: o.color, name: o.name }, label: o.label, owned: true });
 
     // simple overlay picker
     let panel = document.getElementById('drive-picker');
@@ -8219,10 +8245,10 @@ function enterRoadster() {
     panel = document.createElement('div');
     panel.id = 'drive-picker';
     panel.style.cssText = 'position:fixed;inset:0;background:rgba(8,12,20,.82);z-index:270;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Verdana,sans-serif;color:#fff';
-    const btns = options.map((o, i) => `<button data-i="${i}" style="display:block;width:100%;margin:7px 0;padding:14px;border-radius:12px;border:none;background:${o.kind==='parked'?'#2e7d46':'#c8102e'};color:#fff;font:700 16px inherit;cursor:pointer;text-align:left">${o.label}${o.dist?` <span style="opacity:.7;float:right">${Math.round(o.dist)}m</span>`:''}</button>`).join('');
-    panel.innerHTML = `<div style="background:#1c1c1e;padding:26px 30px;border-radius:20px;min-width:340px;max-width:90vw;text-align:center;border:1px solid rgba(255,255,255,.1)">
+    const btns = options.map((o, i) => `<button data-i="${i}" style="display:block;width:100%;margin:7px 0;padding:14px;border-radius:12px;border:none;background:${o.kind==='parked'?'#2e7d46':o.owned?'#2a2c31':'#c8102e'};${o.owned?'box-shadow:inset 0 0 0 2px #c9a227;':''}color:#fff;font:700 16px inherit;cursor:pointer;text-align:left">${o.label}${o.dist?` <span style="opacity:.7;float:right">${Math.round(o.dist)}m</span>`:''}</button>`).join('');
+    panel.innerHTML = `<div style="background:#1c1c1e;padding:26px 30px;border-radius:20px;min-width:340px;max-width:90vw;max-height:88vh;overflow-y:auto;text-align:center;border:1px solid rgba(255,255,255,.1)">
       <div style="font-size:22px;font-weight:700;margin-bottom:8px">🚗 Pick a car to drive</div>
-      <div style="opacity:.65;margin-bottom:14px;font-size:14px">Ferrari F1 and nearby cars</div>
+      <div style="opacity:.65;margin-bottom:14px;font-size:14px">Ferrari F1, nearby cars${dealersFx.driveOptions().length ? ' and your own cars' : ''}</div>
       ${btns}
       <button data-cancel style="margin-top:12px;padding:8px 18px;border-radius:8px;border:none;background:#333;color:#fff;cursor:pointer">Cancel</button>
     </div>`;
@@ -12491,7 +12517,7 @@ function frame() {
   }
   f1Fx.update(dt, camera.position.x, camera.position.z);
   homeDepotFx.update(dt, camera.position.x, camera.position.z);
-  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); amazonSitesFx.update(dt, pp.x, pp.z); amazonFx.update(dt, pp.x, pp.z); }
+  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); dealersFx.update(dt, pp.x, pp.z); amazonSitesFx.update(dt, pp.x, pp.z); amazonFx.update(dt, pp.x, pp.z); }
   f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
@@ -13078,7 +13104,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, paddockBusFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, saFx, apartmentsFx, neighborhoodsFx, amazonFx, amazonSitesFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, mclarenLounge: mclarenFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, paddockBusFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, saFx, apartmentsFx, neighborhoodsFx, amazonFx, amazonSitesFx, dealersFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, mclarenLounge: mclarenFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)
