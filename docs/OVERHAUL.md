@@ -4789,3 +4789,15 @@ These work just like the Porsche."
 - **Not done / known**: not played by hand. The doors do not open (scissor and dihedral doors are just door lines). The
   cars drive with the same arcade physics as every street car. The spots at most homes were checked by the planner's
   tests and by picture only at Jack's Mansion; at a glass mansion a car may stand on the lawn beside the terrace.
+
+
+## Alpine F1 show car in the Bluebonnet Tower lobby (10 Dec 2026, Michael's ask)
+
+- **Built** (`apartments.js` fitOut, building option `showCar: '<team name>'`): the Alpine A526 (`buildF1Car` with the
+  team's colours from `cotarace.js` TEAMS, Gasly's No. 10, fixed wheels) on a lit black plinth with a blue edge by the west
+  wall of the Austin walk-in tower's lobby, brass posts and red ropes, three spotlights, a low "ALPINE A526 · FORMULA 1
+  SHOW CAR" sign, one blocker; E by the ropes tells you about it.
+- **Tested** headless: pictures (`docs/img/apartments/alpine-show-car.png`), the E prompt is found next to it,
+  `apartmentsFx.checkClear()` empty, no page errors; overlap check: nothing new (the one listed is cota.js x cotafans.js,
+  already on main).
+- **Not done**: not walked round by hand.
