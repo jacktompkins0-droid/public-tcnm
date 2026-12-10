@@ -73,8 +73,16 @@ A LEGO-brick F1 car at any size (a dashboard toy or a life-size one): `legoF1Car
 `src/gfx/roadcar.js`: `buildRoadCar({ type, color, accent, static, hollow, stripe })` for one car (its wheels turn),
 `roadCarFleet(type, [{ x, y, z, yaw, color }])` for any number of parked ones in two draw calls, `roadCarGeometry(type, color)`
 for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
-truck, bus, cybercab, hypercar: a Le Mans Hypercar with a wing, fin and its race number, `number` option); a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
+truck, bus, cybercab, hypercar: a Le Mans Hypercar with a wing, fin and its race number, `number` option); the cars you can buy are
+there too: Porsche `p911`, `gt3rs`, `p918`, `taycan`, `cayenne`; Lamborghini `temerario`, `revuelto`, `urus`; McLaren `artura`, `m750s`, `w1`; a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
 `setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
+
+## Road cars you buy (Porsche, Lamborghini, McLaren)
+
+`src/dealercat.js` (pure, `dev/test-cardealers.mjs`) lists the makes, cars, prices and paints and keeps what you own;
+`src/cardealers.js` is one phone app per make, the flatbed delivery to the home picked (it plans where cars stand at each
+home itself: `planSpots`) and `driveOptions()` for the 🚗 Drive menu. A new car is a road-car type plus one line in
+`DEALER_CARS` and one entry in `MODELS` in `src/cars.js`; a new make is an entry in `BRANDS`. `TCNM.dealersFx` is the hook.
 
 ## Airport ground equipment and baggage
 

@@ -4754,3 +4754,38 @@ river some hills by New Braunfels, and other things."
 - **Not done / known**: not played by hand; walking through every door of the show flat not tried; the neighbourhoods'
   way in is a short road stub that does not join a highway (the nearest roads are 200 m to 1.4 km away); Las Vegas showed
   snow on the ground in December pictures (the game's weather, not the neighbourhood).
+## Buy a Porsche, a Lamborghini or a McLaren (10 Dec 2026, Michael's ask)
+
+Michael: "add Porsche cars that I can buy. Whenever I buy a Porsche car, one of them gets delivered to a mansion, and then I
+can spawn as many as I want from the car menu." Then: "Please make it so that I can also drive a Lamborghini or a McLaren.
+These work just like the Porsche."
+
+- **Built**: eleven new road-car types in the shared builder (`src/gfx/roadcar.js`), each at its real size with its own
+  kit: Porsche 911 Carrera S (`p911`: the round lamps stand up out of the wings as pods, slatted engine grille, light bar
+  across the tail), 911 GT3 RS (`gt3rs`: bonnet vents, louvres, swan-neck wing), 918 Spyder (`p918`: top-exit pipes),
+  Taycan Turbo S (`taycan`), Cayenne (`cayenne`); Lamborghini Temerario, Revuelto (`kitLambo`: Y lamps, six-sided
+  intakes and exhaust, open louvred tail), Urus SE (`kitUrus`); McLaren Artura, 750S, W1 (`kitMcLaren`: lamp sockets,
+  door intakes, air brake or the W1's big wing). New rims `porsche`, `porscheGT`, `lambo`, `mclaren`. All are in
+  `MODELS` in `src/cars.js` (so friends in multiplayer see them too).
+- **Buying**: one phone app per make (🏁 Porsche, 🐂 Lamborghini, 🟠 McLaren Cars; the lounge's own 🧡 McLaren app is
+  untouched): pick a car, one of eight factory paints and the home; pay with Apple Pay. A car is made like any shop thing
+  (`look: 'car'`, the die-cast works' metal and rubber), so it can be out of stock under the supply chain rule.
+  Prices: Porsche 18,000 to 75,000, Lamborghini 30,000 to 70,000, McLaren 30,000 to 90,000 coins (promo code: free).
+- **Delivery** (`src/cardealers.js`): every mansion the parcel service knows except the hotel mail room (Jack's, the
+  Collection Mansion, Aspen Lodge, the Sky Mansion, the twelve glass mansions). Where cars stand is worked out the first
+  time from the home's anchor (where the parcel van stops; the F1 garage's apron on the two mountain tops): the nearest
+  spot clear of blockers, platforms and kerbs, rails and slopes, with a 45 m straight run the flatbed fits along; up to
+  four cars side by side, kept off the parcel van's lane and off every F1 garage apron. If you are within 420 m the
+  flatbed (in the make's colours) backs down the run, tips its deck, lets the car roll off and drives away; further off
+  the car is simply there. A fifth car at one home takes the oldest one's place. Cars stand as real drivable cars (E to
+  drive) and are saved (`tcnm_dealer_cars_v1`).
+- **Drive menu**: every model delivered at least once is in the 🚗 Drive picker (gold edged), in the last paint you
+  bought it in, and can be spawned as many times as you like.
+- **Tested**: `node dev/test-cardealers.mjs` (50 checks: the pure garage, the three apps, all 11 models build, room at all
+  16 homes with a flatbed run, a 911 delivered at Jack's with the flatbed on the ground all the way, the Drive menu and
+  two spawns, a far Revuelto just there, a fifth car replacing the oldest, everything back after a reload, no page
+  errors). Lab pictures and the delivery at Jack's are in `docs/img/cardealers/`. `node dev/overlap-check.mjs`: nothing
+  new (the one listed clash is at COTA, `cota.js` x `cotafans.js`, untouched by this work).
+- **Not done / known**: not played by hand. The doors do not open (scissor and dihedral doors are just door lines). The
+  cars drive with the same arcade physics as every street car. The spots at most homes were checked by the planner's
+  tests and by picture only at Jack's Mansion; at a glass mansion a car may stand on the lawn beside the terrace.
