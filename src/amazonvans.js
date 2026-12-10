@@ -44,7 +44,7 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
   const orders = {}; for (const id of Object.keys(STATIONS)) orders[id] = { bays: yardBays(AMAZON_SITES[id]), order: bayOrder(AMAZON_SITES[id]) };
   let byAddr = new Map(), known = 0;
   const addr = (id) => { const L = addresses(); if (L.length !== known) { byAddr = new Map(L.map((a) => [a.id, a])); known = L.length; } return byAddr.get(id); };
-  let planned = 0, failed = 0;
+  let planned = 0, failed = 0, planMs = 0;
 
   // ---- where a van goes: the kerb in front of the door, the way it faces there, and the courier's time at the door
   // { x, z (the stop), fx, fz, inn: planWay target, on: planWay start for the way back, dwell, npcStop }
@@ -52,10 +52,14 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
     return { x, z, fx, fz, dwell, inn: { x: x - fx * APPROACH, z: z - fz * APPROACH, f: [fx, fz], exact: [[x, z]] },
       on: { x: x + fx * APPROACH, z: z + fz * APPROACH, f: [fx, fz], exact: [[x, z]] }, ...extra };
   }
-  function destOf(t) {
+  function destOf(t, px, pz) {
     if (t.npc) {
       const a = addr(t.npc.a); if (!a || !a.door) return null;
-      const s = planStop(a);
+      // the clear spot at the kerb (amazonnpc.js planStop) is looked for only near you: it tests every blocker round the
+      // door, which is too slow to do for a town far away (and its blockers may not be built yet). Elsewhere the van stops
+      // at the kerb straight out from the door, on the side that leaves the door on its right.
+      const near = Math.hypot(a.door[0] - px, a.door[1] - pz) < 450;
+      const s = near ? planStop(a) : a.out ? kerbStop(a) : null;
       if (s) return stopAt(s.x, s.z, s.fx, s.fz, DWELL, { npcStop: s });
       // no clear spot at the kerb: the van stops in the street nearest the door (the box is left on the step)
       const ox = a.out ? a.out[0] : 0, oz = a.out ? a.out[1] : 1;
@@ -69,6 +73,10 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
     if (!h || !h.van) return null;                                                   // (a home the van does not drive to)
     const fx = Math.sin(h.van.yaw), fz = Math.cos(h.van.yaw), secs = HD.runTime ? HD.runTime(t.home) : 60;
     return stopAt(h.van.x, h.van.z, fx, fz, Math.max(DWELL, (secs + 6) / HOUR));
+  }
+  function kerbStop(a) {
+    const [dx, dz] = a.door, l = Math.hypot(a.out[0], a.out[1]) || 1, ox = a.out[0] / l, oz = a.out[1] / l, x = dx + ox * 6, z = dz + oz * 6;
+    return { x, z, fx: -oz, fz: ox, inOk: true, outOk: true, walk: [[x - ox * 1.7, z - oz * 1.7], [dx, dz]] };
   }
   // where the trip's van is at its far end, before the way is planned (for the phone map and "is it near you")
   function endOf(t) {
@@ -137,10 +145,10 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
     for (let i = 1; i < P.n; i++) tc[i] = tc[i - 1] + (P.s[i] - P.s[i - 1]) / (P.hide[i - 1] ? vh : vv);
     return tc;
   }
-  function plan(t) {
+  function plan(t, px, pz) {
     t.tried = true;
     const S = AMAZON_SITES[t.sid]; if (!S || !S.lot) return;
-    const stop = destOf(t); if (!stop) { failed++; return; }
+    const stop = destOf(t, px, pz); if (!stop) { failed++; return; }
     const bay = bayFor(t);
     const P = drivePath(planWay(yardWay(S, bay), stop.inn)), Q = drivePath(planWay(stop.on, yardWay(S, bay, true)));
     t.stop = stop; t.leave = t.arr + stop.dwell; t.back = t.leave + (t.arr - t.out);
@@ -203,10 +211,10 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
       // plan the ways of the vans near you (a few a second)
       let n = 0;
       for (const t of live) {
-        if (t.tried || n >= 3) continue;
+        if (t.tried || n >= 2) continue;
         const St = STATIONS[t.sid], e = t.end;
         const near = Math.hypot(St.x - px, St.z - pz) < NEAR || (e && Math.hypot(e[0] - px, e[1] - pz) < NEAR) || (e && segDist(px, pz, St.x, St.z, e[0], e[1]) < NEAR * 0.6);
-        if (near) { plan(t); n++; }
+        if (near) { const t0 = performance.now(); try { plan(t, px, pz); } catch (e) { failed++; t.P = null; } planMs = Math.max(planMs, performance.now() - t0); n++; }
       }
     }
     lastT = T;
@@ -259,10 +267,10 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
   const stopOf = (key) => { const t = trips.get(key); return t && t.stop ? t.stop.npcStop || null : null; };
   function state() {
     const T = now();
-    return { T, out: live.length, planned, failed, models: pool.length, shown: pool.filter((s) => s.trip).length,
+    return { T, out: live.length, planned, failed, planMs: +planMs.toFixed(1), models: pool.length, shown: pool.filter((s) => s.trip).length,
       byStation: Object.fromEntries(Object.keys(STATIONS).map((id) => [id, out(id)])),
       vans: live.map((t) => ({ key: t.key, mine: !!t.mine, station: t.sid, planned: !!t.P, way: t.P ? Math.round(t.P.L) : null, x: +t.x.toFixed(1), z: +t.z.toFixed(1), y: +t.y.toFixed(2), hide: t.hide, shown: t.mesh >= 0,
         phase: T < t.arr ? 'out' : T < t.leave ? 'stop' : 'back', out: t.out, arr: t.arr, leave: t.leave, back: t.back })) };
   }
-  return { update, out, dots, at, stopOf, state, trips, get count() { return live.length; }, plan: (key) => { const t = trips.get(key); if (t) plan(t); return t || null; } };
+  return { update, out, dots, at, stopOf, state, trips, get count() { return live.length; }, plan: (key) => { const t = trips.get(key); if (t) plan(t, 1e9, 1e9); return t || null; } };
 }
