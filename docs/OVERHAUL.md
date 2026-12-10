@@ -4754,3 +4754,14 @@ river some hills by New Braunfels, and other things."
 - **Not done / known**: not played by hand; walking through every door of the show flat not tried; the neighbourhoods'
   way in is a short road stub that does not join a highway (the nearest roads are 200 m to 1.4 km away); Las Vegas showed
   snow on the ground in December pictures (the game's weather, not the neighbourhood).
+
+## Alpine F1 show car in the Bluebonnet Tower lobby (10 Dec 2026, Michael's ask)
+
+- **Built** (`apartments.js` fitOut, building option `showCar: '<team name>'`): the Alpine A526 (`buildF1Car` with the
+  team's colours from `cotarace.js` TEAMS, Gasly's No. 10, fixed wheels) on a lit black plinth with a blue edge by the west
+  wall of the Austin walk-in tower's lobby, brass posts and red ropes, three spotlights, a low "ALPINE A526 · FORMULA 1
+  SHOW CAR" sign, one blocker; E by the ropes tells you about it.
+- **Tested** headless: pictures (`docs/img/apartments/alpine-show-car.png`), the E prompt is found next to it,
+  `apartmentsFx.checkClear()` empty, no page errors; overlap check: nothing new (the one listed is cota.js x cotafans.js,
+  already on main).
+- **Not done**: not walked round by hand.

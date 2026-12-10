@@ -24,6 +24,8 @@ import { broadleafGeometry, broadleafGeometryLow, treeField } from './gfx/trees.
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { addLamp } from './gfx/nightlights.js';
 import { sign, personParts, mergeColored } from './terminal.js';
+import { buildF1Car } from './gfx/f1car.js';
+import { TEAMS } from './cotarace.js';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, meshHeightAt, addBlocker, addInterior, addWalkable } from './world.js';
 import { SITES } from './route.js';
@@ -42,7 +44,7 @@ export const APT_SITES = [
   {
     id: 'atx', city: 'Austin', name: 'Bluebonnet Residences', x: 1565, z: 55, yaw: 0, Y: 2.4, half: [75, 95], ground: true, seed: 71,
     buildings: [
-      { key: 'A', x: -28, z: 50, w: 28.8, d: 19, floors: 15, style: 'flats', tint: 0xf4ead8, accent: 0x2f4a5f, walkIn: true, name: 'BLUEBONNET TOWER', number: '1100' },
+      { key: 'A', x: -28, z: 50, w: 28.8, d: 19, floors: 15, style: 'flats', tint: 0xf4ead8, accent: 0x2f4a5f, walkIn: true, name: 'BLUEBONNET TOWER', number: '1100', showCar: 'Alpine' },
       { key: 'B', x: 31, z: 50, w: 25.6, d: 18, floors: 11, style: 'flats', tint: 0xdfe6ee, accent: 0x5a3e4a, name: 'BLUEBONNET WEST', number: '1120', stagger: true },
       { key: 'C', x: -14, z: -60, w: 51.2, d: 16, floors: 5, style: 'brick', tint: 0xf2dcc8, accent: 0x3a3d42, name: 'THE BRICKYARD FLATS', number: '1140', balconies: 'front' },
     ],
@@ -329,6 +331,26 @@ export function createApartments(scene, env = {}) {
     S(B(1.6, 0.4, 0.8), 0x6b4a32, ox, 0.22, oz); blk(ox, oz, 0.8, 0.4, -Infinity, 0.5);
     sit(LOOKS[4], ox - 0.6, 0.05, oz - 1.55, 0, true);
     S(B(0.25, 0.32, 0.04), 0xf4f4f0, ox - 0.6, 0.98, oz - 1.05, { rx: -0.6 });
+    // a Formula 1 show car on a lit plinth by the west wall (Michael's ask, 10 Dec 2026): length along x, nose to the lift
+    let show = null;
+    if (b.showCar) {
+      const team = TEAMS.find((t) => t.name === b.showCar) || TEAMS[0];
+      const sx = -9.2, sz = -3.6, PH = 0.28;
+      S(B(6.6, PH, 3.0), 0x1d2228, sx, PH / 2, sz); S(B(6.7, 0.03, 3.1), team.c[0], sx, PH - 0.01, sz);      // plinth with a team-blue edge
+      S(B(6.3, 0.012, 2.7), 0x2b3038, sx, PH + 0.006, sz);
+      for (const [ddx, ddz] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1]]) {                               // brass posts and red ropes
+        S(CY(0.04, 0.05, 0.95, 12), 0xc9a352, sx + ddx * 3.7, 0.48, sz + ddz * 2.0); S(CY(0.16, 0.18, 0.04, 16), 0xc9a352, sx + ddx * 3.7, 0.02, sz + ddz * 2.0);
+      }
+      for (const [x0r, z0r, x1r, z1r] of [[-3.7, 2.0, 0, 2.0], [0, 2.0, 3.7, 2.0], [-3.7, -2.0, 3.7, -2.0], [-3.7, -2.0, -3.7, 2.0], [3.7, -2.0, 3.7, 2.0]]) {
+        const L = Math.hypot(x1r - x0r, z1r - z0r); S(B(L, 0.035, 0.035), 0xa0141e, sx + (x0r + x1r) / 2, 0.84, sz + (z0r + z1r) / 2, { ry: Math.atan2(-(z1r - z0r), x1r - x0r) });
+      }
+      for (const ddx of [-2.2, 0, 2.2]) Li(CY(0.2, 0.2, 0.05, 16), 0xfff6e0, sx + ddx, LH - 0.58, sz);         // spotlights over it
+      const car = buildF1Car({ base: team.c[0], accent: team.c[1], style: team.style, helmet: team.helmet, number: team.drivers[0][2], wheels: 'fixed' });
+      car.rotation.y = Math.PI / 2; car.position.set(sx, PH, sz); A.group.add(car);
+      sign(A.group, team.name.toUpperCase() + ' ' + team.car, '#' + team.c[0].toString(16).padStart(6, '0'), '#ffffff', 1.9, 0.42, sx + 2.4, 0.5, sz + 2.15, 0, { lit: true, sub: 'FORMULA 1 SHOW CAR' });   // (low, under the rope, so it does not hide the car)
+      blk(sx, sz, 3.75, 2.05, -Infinity, 1.0);
+      show = { at: f.w(sx, sz + 2.6), team };
+    }
     // the mailboxes on the west wall and the parcel lockers on the east wall
     for (let r = 0; r < 6; r++) for (let c = 0; c < 10; c++) S(B(0.06, 0.32, 0.42), c % 2 ? 0xc9a352 : 0xb89242, -w / 2 + 0.42, 0.45 + r * 0.36, -2.3 + c * 0.46);
     blk(-w / 2 + 0.5, 0, 0.2, 2.5, -Infinity, 2.6);
@@ -424,7 +446,7 @@ export function createApartments(scene, env = {}) {
     // the stops
     const levelY = { lobby: Y0 + 0.07, flat: Y0 + FY, roof: Y0 + top };
     const spots = { lobby: f.w(0, lz + 1.4), flat: f.w(cx, zc + 1.0), roof: f.w(0, hz + od / 2 + 1.2) };
-    const W = { rec, levelY, spots, fl, floorNo: fl + 2, bal, site: null, desk: f.w(dx, dz + 1.2), lounge: f.w(ox, oz), bed: f.w(bx - 1.3, bz), lockers: f.w(w / 2 - 1.3, 0), mail: f.w(-w / 2 + 1.3, 0), balcony: bal ? f.w(bal.x, d / 2 + 0.6) : null };
+    const W = { rec, levelY, spots, fl, floorNo: fl + 2, bal, site: null, desk: f.w(dx, dz + 1.2), lounge: f.w(ox, oz), bed: f.w(bx - 1.3, bz), lockers: f.w(w / 2 - 1.3, 0), mail: f.w(-w / 2 + 1.3, 0), show, balcony: bal ? f.w(bal.x, d / 2 + 0.6) : null };
     return W;
   }
 
@@ -469,6 +491,7 @@ export function createApartments(scene, env = {}) {
     A(W.desk, W.levelY.lobby, 2.4, '🛎️ Press E — the front desk', () => say(`🛎️ "Welcome to ${title}! ${b.floors} floors of homes, ${b.floors * Math.max(2, Math.round(b.w / 7))} apartments. The show apartment on floor ${W.floorNo} is open today: take the lift behind you. The roof garden is open to everyone."`, 8000));
     A(W.mail, W.levelY.lobby, 2.0, '📬 Press E — the mailboxes', () => say('📬 Sixty little brass doors, one for every home on this side of the building. The mail carrier comes at 11 every morning.', 6000));
     A(W.lockers, W.levelY.lobby, 2.0, '📦 Press E — the parcel lockers', () => say('📦 The parcel lockers: when a delivery van brings a box for someone who lives here, it goes in a locker and the app sends them the code.', 6500));
+    if (W.show) A(W.show.at, W.levelY.lobby, 2.4, `🏎️ Press E — the ${W.show.team.name} show car`, () => say(`🏎️ The ${W.show.team.name} ${W.show.team.car}, the real-size Formula 1 car of ${W.show.team.drivers.map((d) => d[0]).join(' and ')}, on loan to ${title} for race season. Look, don't touch!`, 7000));
     A(W.lounge, W.levelY.lobby, 2.6, '🛋️ Press E — the lounge', () => say('🛋️ The lobby lounge: comfy sofas, the morning paper and a neighbour who says hello.', 5000));
     A(W.bed, W.levelY.flat, 1.8, '🛏️ Press E — rest a while', () => {
       const h = hour(), hrs = (7 - h + 24) % 24;
