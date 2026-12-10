@@ -4723,6 +4723,84 @@ river some hills by New Braunfels, and other things."
   on the step. Alaska towns are served from DSA1 (no station up there). Houston and San Antonio have no house or shop
   doors on the list yet; the apartments and neighbourhoods thread will add its doors to the same list.
 
+## Apartments in Austin, Houston and San Antonio; neighbourhoods in New Braunfels, Aspen and Las Vegas (9 Dec 2026, Michael's ask)
+
+- **Shared builders**: `src/gfx/apartment.js` `buildApartment({ w, d, floors, style, tint, accent, balconies, roof, hollow })`
+  (a mid/high-rise on the city facade: stone lobby storey with a glass front and canopy, balconies with glass rails,
+  roof garden or plant room; `hollow` leaves the inside empty for a walk-in). New facade style `'flats'` in `gfx/city.js`.
+  `palmGeometry()` in `gfx/trees.js`; a golden retriever (`dog`) in `gfx/animals.js`.
+- **Apartments** (`src/apartments.js`, `TCNM.apartmentsFx`): Bluebonnet Residences in Austin (north of the railroad at
+  1565, 55: two towers and a brick block round a pool, car park), Bayfront Lofts and Bayou City Residences in Houston (either
+  side of the station pad at 2626 and 2828, 1509), Alamo Plaza Residences and Mission Lofts on two downtown San Antonio blocks
+  (`SA_SITES.aptNorth/aptSouth`, in `OPEN` so the filler towers skip them). One walk-in tower in each city: lobby with front
+  desk and concierge, lounge, mailboxes, parcel lockers; the lift (E, keys 1-3) goes to an open-house show apartment near the
+  top (kitchen, dining, sofa and TV, bedroom, walk-out balcony; the bed sleeps you to 7 AM at night) and the roof garden.
+  Pool, benches, lamps, trees, parked cars, residents walking.
+- **Neighbourhoods** (`src/neighborhoods.js`, `TCNM.neighborhoodsFx`): Guadalupe Hills in **New Braunfels** (the third town:
+  a flat Hill Country valley near Michael's own area; Durango's only flat land is a cliff-top bench), Aspen Meadows by Aspen,
+  Desert Rose in Las Vegas. Each is a street loop with a cross street, 23 houses from `gfx/house.js` (`planHouse`, designs and
+  colours per town), sidewalks, kerbs, street names, stop signs, lamps, street and yard trees (oaks / aspens and spruces /
+  palms), cars in drives, a park with a playground, a stone sign at the way in, residents and kids, two walkers with a dog.
+  Houses build within 800 m (one every other frame, nearest first) and are dropped past 1100 m; `buildAll()` for tests.
+- **Land**: FIELD_LEVELS atx_apts, hou_apts_w, hou_apts_e, nb_homes (1130, 870), aspen_homes (-1500, 1900), vegas_homes
+  (-10660, 1300) in `route.js`.
+- **Addresses** for Amazon's NPC deliveries (`globalThis.__tcnmAddresses`): `apt_<site>_<key>` per block's street door (with
+  `apts`), `home_<hood>_<no>` per house (78 in all).
+- **Tested** headless (`docs/img/apartments/`): no page errors; all 69 houses build (1.7 s for all three at once, 1.6 M
+  triangles, only one neighbourhood is near at a time); checkClear empty for both; lobby, show flat, balcony and roof via
+  `goFloor`; pictures of every site. Fixed while looking: the stone bands of the lobby storey were solid slabs through a
+  walk-in lobby; ceilings drew olive (now lit). Overlap check: 0 between places; the walk-in tower's own stacked walls are
+  allowed in `dev/overlap/allow.json`. Preload list re-run.
+- **Not done / known**: not played by hand; walking through every door of the show flat not tried; the neighbourhoods'
+  way in is a short road stub that does not join a highway (the nearest roads are 200 m to 1.4 km away); Las Vegas showed
+  snow on the ground in December pictures (the game's weather, not the neighbourhood).
+## Buy a Porsche, a Lamborghini or a McLaren (10 Dec 2026, Michael's ask)
+
+Michael: "add Porsche cars that I can buy. Whenever I buy a Porsche car, one of them gets delivered to a mansion, and then I
+can spawn as many as I want from the car menu." Then: "Please make it so that I can also drive a Lamborghini or a McLaren.
+These work just like the Porsche."
+
+- **Built**: eleven new road-car types in the shared builder (`src/gfx/roadcar.js`), each at its real size with its own
+  kit: Porsche 911 Carrera S (`p911`: the round lamps stand up out of the wings as pods, slatted engine grille, light bar
+  across the tail), 911 GT3 RS (`gt3rs`: bonnet vents, louvres, swan-neck wing), 918 Spyder (`p918`: top-exit pipes),
+  Taycan Turbo S (`taycan`), Cayenne (`cayenne`); Lamborghini Temerario, Revuelto (`kitLambo`: Y lamps, six-sided
+  intakes and exhaust, open louvred tail), Urus SE (`kitUrus`); McLaren Artura, 750S, W1 (`kitMcLaren`: lamp sockets,
+  door intakes, air brake or the W1's big wing). New rims `porsche`, `porscheGT`, `lambo`, `mclaren`. All are in
+  `MODELS` in `src/cars.js` (so friends in multiplayer see them too).
+- **Buying**: one phone app per make (🏁 Porsche, 🐂 Lamborghini, 🟠 McLaren Cars; the lounge's own 🧡 McLaren app is
+  untouched): pick a car, one of eight factory paints and the home; pay with Apple Pay. A car is made like any shop thing
+  (`look: 'car'`, the die-cast works' metal and rubber), so it can be out of stock under the supply chain rule.
+  Prices: Porsche 18,000 to 75,000, Lamborghini 30,000 to 70,000, McLaren 30,000 to 90,000 coins (promo code: free).
+- **Delivery** (`src/cardealers.js`): every mansion the parcel service knows except the hotel mail room (Jack's, the
+  Collection Mansion, Aspen Lodge, the Sky Mansion, the twelve glass mansions). Where cars stand is worked out the first
+  time from the home's anchor (where the parcel van stops; the F1 garage's apron on the two mountain tops): the nearest
+  spot clear of blockers, platforms and kerbs, rails and slopes, with a 45 m straight run the flatbed fits along; up to
+  four cars side by side, kept off the parcel van's lane and off every F1 garage apron. If you are within 420 m the
+  flatbed (in the make's colours) backs down the run, tips its deck, lets the car roll off and drives away; further off
+  the car is simply there. A fifth car at one home takes the oldest one's place. Cars stand as real drivable cars (E to
+  drive) and are saved (`tcnm_dealer_cars_v1`).
+- **Drive menu**: every model delivered at least once is in the 🚗 Drive picker (gold edged), in the last paint you
+  bought it in, and can be spawned as many times as you like.
+- **Tested**: `node dev/test-cardealers.mjs` (50 checks: the pure garage, the three apps, all 11 models build, room at all
+  16 homes with a flatbed run, a 911 delivered at Jack's with the flatbed on the ground all the way, the Drive menu and
+  two spawns, a far Revuelto just there, a fifth car replacing the oldest, everything back after a reload, no page
+  errors). Lab pictures and the delivery at Jack's are in `docs/img/cardealers/`. `node dev/overlap-check.mjs`: nothing
+  new (the one listed clash is at COTA, `cota.js` x `cotafans.js`, untouched by this work).
+- **Not done / known**: not played by hand. The doors do not open (scissor and dihedral doors are just door lines). The
+  cars drive with the same arcade physics as every street car. The spots at most homes were checked by the planner's
+  tests and by picture only at Jack's Mansion; at a glass mansion a car may stand on the lawn beside the terrace.
+
+
+## Alpine F1 show car in the Bluebonnet Tower lobby (10 Dec 2026, Michael's ask)
+
+- **Built** (`apartments.js` fitOut, building option `showCar: '<team name>'`): the Alpine A526 (`buildF1Car` with the
+  team's colours from `cotarace.js` TEAMS, Gasly's No. 10, fixed wheels) on a lit black plinth with a blue edge by the west
+  wall of the Austin walk-in tower's lobby, brass posts and red ropes, three spotlights, a low "ALPINE A526 · FORMULA 1
+  SHOW CAR" sign, one blocker; E by the ropes tells you about it.
+- **Tested** headless: pictures (`docs/img/apartments/alpine-show-car.png`), the E prompt is found next to it,
+  `apartmentsFx.checkClear()` empty, no page errors; overlap check: nothing new (the one listed is cota.js x cotafans.js,
+  already on main).
+- **Not done**: not walked round by hand.
 ## Amazon vans drive to the door (10 Dec 2026)
 
 - **What**: "make the Amazon vans actually drive to drop everything off". When a parcel goes out for delivery, an Amazon

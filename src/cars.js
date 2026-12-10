@@ -153,6 +153,12 @@ const MODELS = {
   sedan: car('sedan'),
   ferrari: () => buildFerrariF1(),
   f1: (color) => buildF1('Ferrari', 16, color || 0xdc0000, 0xfff200),
+  // the cars you can buy in the Porsche, Lamborghini and McLaren apps (cardealers.js): bought once, delivered to a mansion,
+  // then in the Drive menu as often as you like
+  p911: car('p911'), gt3rs: (color) => buildRoadCar({ type: 'gt3rs', color, accent: lum(color) > 0.55 ? 0x111214 : 0xf2efe6 }),
+  p918: car('p918'), taycan: car('taycan'), cayenne: car('cayenne'),
+  temerario: car('temerario'), revuelto: car('revuelto'), urus: car('urus'),
+  artura: car('artura'), m750s: car('m750s'), w1: car('w1'),
 };
 
 // Export builders so multiplayer can spawn matching ghost cars for friends.
@@ -375,10 +381,18 @@ export function buildCars(scene, roadTables) {
     for (const t of extra) tables.push(t);
   }
 
-  /** Park one or more driveable cars (used by New York Phase 4). */
+  /** Park one or more driveable cars (used by New York Phase 4). Returns the cars. */
   function parkCars(specs) {
-    if (!specs) return;
-    for (const s of specs) parkSpec(s);
+    if (!specs) return [];
+    return specs.map((s) => parkSpec(s));
+  }
+  /** Take a car off the map (a delivered car whose place is taken by a newer one). Not the one you are driving. */
+  function removeCar(car) {
+    const i = cars.indexOf(car);
+    if (i < 0) return false;
+    cars.splice(i, 1);
+    if (car.group.parent) car.group.parent.remove(car.group);
+    return true;
   }
 
   function update() { /* parked cars sit still; the live one runs in createGame */ }
@@ -389,6 +403,7 @@ export function buildCars(scene, roadTables) {
     spawnCarNear,
     registerRoads,
     parkCars,
+    removeCar,
     nearestRoad: (x, z, maxR) => nearestRoad(tables, x, z, maxR),
     places: [
       { name: 'Tesla Roadster', x: 1380, z: 400, kind: 'place' },
@@ -737,5 +752,6 @@ function createGame(ctx, env) {
   return {
     start, exit, update, updateCamera, onKeyDown, state, summonAndStart, shove,
     get active() { return g.active; },
+    get parked() { return g.active ? g.parked : null; },   // the car you are driving (its cars.js entry)
   };
 }

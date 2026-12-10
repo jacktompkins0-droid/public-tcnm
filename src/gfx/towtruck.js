@@ -2,7 +2,7 @@
 // The cab and chassis are the road-car builder's 'flatbed' type (an Isuzu NRR cab on the long chassis); this file adds
 // the moving part: a 6.4 m polished aluminium deck with a headboard, rails, tie-down slots, lamps and a winch, which
 // slides back and tips until its tail is on the road (setDeck), and a mount on it that carries the race car.
-//   buildTowTruck({ color, accent, name }) -> { group, truck, deck, mount, wheels, setDeck(t), seat, deckLen }
+//   buildTowTruck({ color, accent, name, deckSign }) -> { group, truck, deck, mount, wheels, setDeck(t), seat, deckLen }
 //     group  front toward +z, y = 0 at the road;  mount  child of the deck: put the car in it, its front toward +z
 //     setDeck(t)  0 = stowed flat on the chassis, 1 = slid back and tipped down onto the road
 //     seat   where a rider sits in the cab (the passenger seat), in the group's frame
@@ -50,7 +50,7 @@ function deckParts(accent) {
   return { p, lamps };
 }
 
-export function buildTowTruck({ color = 0xb3121b, accent = 0xf2c64b, name = 'GRAND PRIX DELIVERY' } = {}) {
+export function buildTowTruck({ color = 0xb3121b, accent = 0xf2c64b, name = 'GRAND PRIX DELIVERY', deckSign = 'TCNM GRAND PRIX COLLECTION' } = {}) {
   const group = new THREE.Group();
   const truck = buildRoadCar({ type: 'flatbed', color, accent });
   group.add(truck);
@@ -60,7 +60,7 @@ export function buildTowTruck({ color = 0xb3121b, accent = 0xf2c64b, name = 'GRA
   const { p, lamps } = deckParts(accent);
   const m = new THREE.Mesh(mergeParts(p), DECK_MAT); m.castShadow = true; m.receiveShadow = true; deck.add(m);
   deck.add(new THREE.Mesh(mergeParts(lamps), LAMP_MAT));
-  sign(deck, 'TCNM GRAND PRIX COLLECTION', '#16171a', '#f2c64b', 2.2, 0.26, 0, 0.98, DECK_LEN - 0.12, Math.PI, { px: 1024 });
+  sign(deck, deckSign, '#16171a', '#f2c64b', 2.2, 0.26, 0, 0.98, DECK_LEN - 0.12, Math.PI, { px: 1024 });
   group.add(deck);
   // the race car rides in the middle of the deck, its wheels on the floor
   const mount = new THREE.Group();

@@ -138,6 +138,102 @@ export const ROADCAR_TYPES = {
     win: [[-0.4, 0.78]], screenF: [0.1, 0.92], screenR: [-1.5, -0.6], doors: [-0.5, 0.82], mirror: 0.95,
     front: plainEnd, rear: plainEnd, kit: 'lmp2', flush: true, rows: 1, seat: { x: 0.3, y: 0.3, z: 0.15 },
   },
+  // Porsche 911 Carrera S (992): 4.52 m long, 1.85 m wide, 1.30 m high, 2.45 m between the axles. The engine hangs out
+  // behind the back wheels, so the roof runs on in one long curve down to a short tail with a slatted grille and a light
+  // bar right across it; round lamps stand up on the front wings; wide hips over bigger back wheels (kitPorsche911)
+  p911: {
+    L: 4.52, W: 1.85, H: 1.3, clear: 0.12, belt: 0.84, wr: 0.34, wrs: [0.34, 0.355], ww: 0.245, wws: [0.245, 0.3], tumble: 0.44, crown: 0.04, axles: [1.29, -1.16], wheel: 'porsche',
+    taperF: 0.2, endF: 0.7, bowF: 0.17, liftF: 0.03, taperR: 0.12, endR: 0.55, bowR: 0.09, liftR: 0.13, hips: [-1.16, 0.05, 0.75], waist: [0.15, 0.025, 0.6],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92], round: 0.08,
+    top: [[-2.26, 0.86], [-2.1, 0.96], [-1.7, 1.01], [-1.0, 1.19], [-0.45, 1.29], [0.05, 1.3], [0.42, 1.26], [1.02, 0.88], [1.55, 0.8], [2.0, 0.71], [2.26, 0.55]],
+    win: [[-0.88, -0.27], [-0.2, 0.96]], pillars: [[-0.27, -0.2]], screenF: [0.42, 1.02], screenR: [-1.62, -0.55], doors: [-0.22, 0.98], mirror: 0.86,
+    front: plainEnd, rear: plainEnd, kit: 'p911', flush: true, rows: 1, seat: { x: 0.37, y: 0.36, z: 0.02 },
+  },
+  // Porsche 918 Spyder: 4.64 m long, 1.94 m wide, 1.17 m high; a low mid-engined hybrid with its targa roof on, the
+  // exhausts coming out of the top of the engine deck, a thin light bar across the tail (kitP918)
+  p918: {
+    L: 4.64, W: 1.94, H: 1.17, clear: 0.1, belt: 0.76, wr: 0.345, wrs: [0.345, 0.36], ww: 0.265, wws: [0.265, 0.325], tumble: 0.5, crown: 0.03, axles: [1.39, -1.34], wheel: 'porscheGT',
+    taperF: 0.24, endF: 0.75, bowF: 0.15, liftF: 0.02, taperR: 0.06, bowR: 0.04, liftR: 0.14, hips: [-1.34, 0.04, 0.7], waist: [0.1, 0.04, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.32, 0.88], [-1.9, 0.95], [-1.1, 1.1], [-0.45, 1.17], [0.05, 1.15], [0.95, 0.78], [1.7, 0.64], [2.32, 0.46]],
+    win: [[-0.4, 0.9]], screenF: [0.05, 0.95], screenR: [-1.6, -0.6], doors: [-0.42, 0.92], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'p918', flush: true, rows: 1, seat: { x: 0.37, y: 0.32, z: 0.15 },
+  },
+  // Porsche Taycan: 4.96 m long, 1.97 m wide, 1.38 m high, 2.90 m wheelbase. A low electric four-door: no grille, four
+  // dots of light in each lamp, tall air intakes at the corners, the light bar across the tail with PORSCHE in it
+  taycan: {
+    L: 4.96, W: 1.97, H: 1.38, clear: 0.13, belt: 0.9, wr: 0.35, ww: 0.25, wws: [0.25, 0.28], tumble: 0.38, axles: [1.48, -1.42], wheel: 'porsche',
+    taperF: 0.2, endF: 0.62, bowF: 0.15, liftF: 0.03, taperR: 0.1, bowR: 0.07, liftR: 0.12, hips: [-1.42, 0.035, 0.8],
+    top: [[-2.48, 0.86], [-2.25, 0.98], [-1.6, 1.12], [-0.7, 1.36], [0.0, 1.38], [0.55, 1.32], [1.25, 0.9], [1.95, 0.8], [2.48, 0.6]],
+    win: [[-1.45, -0.3], [-0.22, 1.15]], pillars: [[-0.3, -0.22]], screenF: [0.55, 1.25], screenR: [-1.75, -0.75], doors: [-1.3, -0.26, 1.12], mirror: 1.08,
+    front: plainEnd, rear: plainEnd, kit: 'taycan', flush: true, rows: 2, seat: { x: 0.38, y: 0.42, z: 0.25 },
+  },
+  // Porsche Cayenne: 4.93 m long, 1.98 m wide, 1.70 m high, 2.895 m wheelbase. The big SUV with the 911's face: wide
+  // intakes low down, four-dot lamps, a sloping tailgate with the light bar across it, roof rails
+  cayenne: {
+    L: 4.93, W: 1.98, H: 1.7, clear: 0.21, belt: 1.06, wr: 0.375, ww: 0.255, wws: [0.255, 0.285], tumble: 0.24, axles: [1.5, -1.395], wheel: 'porsche',
+    taperF: 0.13, taperR: 0.1, bowF: 0.1, bowR: 0.05, liftF: 0.06, liftR: 0.08, hips: [-1.395, 0.025, 0.8],
+    top: [[-2.465, 1.0], [-2.38, 1.25], [-2.2, 1.55], [-1.7, 1.66], [0.0, 1.7], [0.4, 1.66], [1.25, 1.1], [2.0, 0.98], [2.465, 0.82]], round: 0.06,
+    win: [[-1.8, -1.3], [-1.2, -0.2], [-0.12, 1.1]], pillars: [[-1.3, -1.2], [-0.2, -0.12]], screenF: [0.4, 1.25], screenR: [-2.3, -1.72],
+    doors: [-1.25, -0.16, 1.16], mirror: 1.05, front: plainEnd, rear: plainEnd, kit: 'cayenne', rows: 2, seat: { x: 0.4, y: 0.68, z: 0.3 },
+  },
+  // Lamborghini Temerario: 4.71 m long, 2.0 m wide, 1.2 m high, 2.66 m wheelbase. A sharp wedge: the nose a blade, a flat
+  // windscreen, hexagon lamps and intakes, a big intake behind each door, the tail open over the engine (kitLambo)
+  temerario: {
+    L: 4.71, W: 2.0, H: 1.2, clear: 0.11, belt: 0.78, wr: 0.345, wrs: [0.345, 0.36], ww: 0.265, wws: [0.265, 0.335], tumble: 0.52, crown: 0.02, axles: [1.29, -1.37], wheel: 'lambo',
+    taperF: 0.3, endF: 0.85, bowF: 0.06, liftF: 0.01, taperR: 0.05, bowR: 0.02, liftR: 0.15, hips: [-1.37, 0.035, 0.75], waist: [0.05, 0.05, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.355, 0.95], [-1.9, 1.0], [-1.1, 1.14], [-0.4, 1.2], [0.15, 1.19], [0.95, 0.82], [1.75, 0.64], [2.355, 0.43]],
+    win: [[-0.42, 0.9]], screenF: [0.15, 0.95], screenR: [-1.7, -0.55], doors: [-0.45, 0.95], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'lambo', flush: true, rows: 1, seat: { x: 0.38, y: 0.32, z: 0.2 },
+  },
+  // Lamborghini Revuelto: 4.95 m long, 2.03 m wide, 1.16 m high, 2.78 m wheelbase. The V12 flagship: lower and longer
+  revuelto: {
+    L: 4.95, W: 2.03, H: 1.16, clear: 0.11, belt: 0.76, wr: 0.35, wrs: [0.35, 0.37], ww: 0.27, wws: [0.27, 0.345], tumble: 0.55, crown: 0.02, axles: [1.36, -1.42], wheel: 'lambo',
+    taperF: 0.32, endF: 0.95, bowF: 0.05, liftF: 0.01, taperR: 0.05, bowR: 0.02, liftR: 0.15, hips: [-1.42, 0.035, 0.8], waist: [0.05, 0.05, 0.75],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.475, 0.94], [-2.0, 0.99], [-1.2, 1.1], [-0.45, 1.16], [0.1, 1.15], [0.98, 0.78], [1.85, 0.6], [2.475, 0.41]],
+    win: [[-0.45, 0.93]], screenF: [0.1, 0.98], screenR: [-1.75, -0.55], doors: [-0.5, 0.98], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'lambo', flush: true, rows: 1, seat: { x: 0.38, y: 0.3, z: 0.2 }, wing: 'lip',
+  },
+  // Lamborghini Urus SE: 5.12 m long, 2.02 m wide, 1.64 m high, 3.0 m wheelbase. The super SUV: a coupe roof, a wide
+  // black mouth, hexagon intakes, the Y lamps (kitUrus)
+  urus: {
+    L: 5.12, W: 2.02, H: 1.64, clear: 0.19, belt: 1.02, wr: 0.38, ww: 0.27, wws: [0.27, 0.3], tumble: 0.3, axles: [1.55, -1.45], wheel: 'lambo',
+    taperF: 0.16, endF: 0.6, bowF: 0.06, liftF: 0.05, taperR: 0.1, bowR: 0.04, liftR: 0.1, hips: [-1.45, 0.03, 0.8],
+    top: [[-2.56, 0.98], [-2.48, 1.12], [-2.2, 1.3], [-1.6, 1.5], [-0.9, 1.61], [0.0, 1.64], [0.35, 1.6], [1.3, 1.1], [2.1, 0.97], [2.56, 0.8]], round: 0.05,
+    win: [[-1.4, -1.05], [-0.95, -0.1], [-0.02, 1.15]], pillars: [[-1.05, -0.95], [-0.1, -0.02]], screenF: [0.35, 1.3], screenR: [-2.25, -1.45],
+    doors: [-1.2, -0.06, 1.2], mirror: 1.1, front: plainEnd, rear: plainEnd, kit: 'urus', rows: 2, seat: { x: 0.4, y: 0.62, z: 0.3 },
+  },
+  // McLaren 750S: 4.57 m long, 1.93 m wide, 1.2 m high, 2.67 m wheelbase. A smooth teardrop cabin, lamps in deep sockets
+  // over the nose intakes, flying buttresses behind the doors, an air brake across the tail (kitMcLaren)
+  m750s: {
+    L: 4.57, W: 1.93, H: 1.2, clear: 0.11, belt: 0.8, wr: 0.34, wrs: [0.34, 0.355], ww: 0.245, wws: [0.245, 0.305], tumble: 0.5, crown: 0.035, axles: [1.31, -1.36], wheel: 'mclaren',
+    taperF: 0.24, endF: 0.75, bowF: 0.18, liftF: 0.02, taperR: 0.07, bowR: 0.05, liftR: 0.14, hips: [-1.36, 0.04, 0.7], waist: [0.1, 0.045, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.285, 0.92], [-1.9, 0.98], [-1.1, 1.12], [-0.4, 1.2], [0.15, 1.19], [1.0, 0.8], [1.7, 0.62], [2.285, 0.44]],
+    win: [[-0.42, 0.95]], screenF: [0.15, 1.0], screenR: [-1.7, -0.55], doors: [-0.45, 1.0], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'mclaren', flush: true, rows: 1, seat: { x: 0.37, y: 0.32, z: 0.2 }, wing: 'lip',
+  },
+  // McLaren Artura: 4.54 m long, 1.91 m wide, 1.19 m high, 2.64 m wheelbase. The hybrid, a little smaller and softer
+  artura: {
+    L: 4.54, W: 1.91, H: 1.19, clear: 0.11, belt: 0.8, wr: 0.34, wrs: [0.34, 0.35], ww: 0.235, wws: [0.235, 0.295], tumble: 0.48, crown: 0.035, axles: [1.3, -1.34], wheel: 'mclaren',
+    taperF: 0.24, endF: 0.72, bowF: 0.2, liftF: 0.02, taperR: 0.08, bowR: 0.06, liftR: 0.14, hips: [-1.34, 0.035, 0.7], waist: [0.1, 0.04, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.27, 0.93], [-1.9, 0.99], [-1.1, 1.12], [-0.4, 1.19], [0.15, 1.18], [1.0, 0.8], [1.7, 0.63], [2.27, 0.45]],
+    win: [[-0.42, 0.95]], screenF: [0.15, 1.0], screenR: [-1.7, -0.55], doors: [-0.45, 1.0], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'mclaren', flush: true, rows: 1, seat: { x: 0.37, y: 0.32, z: 0.2 },
+  },
+  // McLaren W1: 4.64 m long, 2.04 m wide, 1.18 m high, 2.68 m wheelbase. The hypercar: a long tail and a big wing on two
+  // tall pylons
+  w1: {
+    L: 4.64, W: 2.04, H: 1.18, clear: 0.09, belt: 0.76, wr: 0.345, wrs: [0.345, 0.36], ww: 0.27, wws: [0.27, 0.34], tumble: 0.55, crown: 0.03, axles: [1.36, -1.32], wheel: 'mclaren',
+    taperF: 0.28, endF: 0.8, bowF: 0.14, liftF: 0.01, taperR: 0.05, bowR: 0.03, liftR: 0.14, hips: [-1.32, 0.045, 0.75], waist: [0.1, 0.06, 0.7],
+    lowT: [0, 0.3, 0.55, 0.8, 0.92],
+    top: [[-2.32, 0.88], [-1.9, 0.94], [-1.1, 1.1], [-0.4, 1.18], [0.15, 1.17], [1.0, 0.76], [1.75, 0.58], [2.32, 0.4]],
+    win: [[-0.42, 0.95]], screenF: [0.15, 1.0], screenR: [-1.7, -0.55], doors: [-0.45, 1.0], mirror: 0.68,
+    front: plainEnd, rear: plainEnd, kit: 'mclaren', flush: true, rows: 1, seat: { x: 0.37, y: 0.3, z: 0.2 }, wing: 'big',
+  },
   electric: {
     L: 4.72, W: 1.85, H: 1.44, axles: [1.44, -1.435], wheel: 'aero', taperF: 0.19, wr: 0.335,
     top: [[-2.36, 0.95], [-2.0, 1.04], [-0.75, 1.42], [0.2, 1.44], [1.05, 1.0], [2.0, 0.86], [2.36, 0.7]],
@@ -217,6 +313,8 @@ export const ROADCAR_TYPES = {
     front: plainEnd, rear: plainEnd, kit: 'bus', rows: 0, seat: { x: 0.7, y: 1.0, z: 4.2 },
   },
 };
+// Porsche 911 GT3 RS: the 911's shape a little wider and lower, with the big wing (kitGT3RS)
+ROADCAR_TYPES.gt3rs = { ...ROADCAR_TYPES.p911, W: 1.9, H: 1.32, clear: 0.1, wheel: 'porscheGT', kit: 'gt3rs', hips: [-1.16, 0.055, 0.75], wws: [0.275, 0.335] };
 for (const k in ROADCAR_TYPES) { const t = ROADCAR_TYPES[k] = { ...BASE, ...ROADCAR_TYPES[k] }; t.z0 = t.z0 ?? -t.L / 2; t.z1 = t.L / 2; t.name = k; }
 
 // ---- the shell ----
@@ -443,6 +541,10 @@ const WHEELS = {
   six: { rim: 0.62, n: 6, sw: 0.18, col: 0xc9ccd2, cap: 0xc9ccd2 },                                    // F-150: six broad bright spokes
   steel: { rim: 0.6, disc: 0xb4b7bc, holes: 8, cap: 0x8d9096 },                                        // van: pressed steel
   cop: { rim: 0.6, disc: 0x1d1f23, holes: 8, cap: 0xc9ccd2 },                                          // black steel, bright centre cap
+  porsche: { rim: 0.76, n: 5, twin: 0.26, sw: 0.055, col: 0xc6c9ce, cap: 0x17181b, caliper: 0xc8161c },          // Porsche: five split spokes, red calipers
+  porscheGT: { rim: 0.78, n: 10, sw: 0.05, col: 0x2a2c31, cap: 0x17181b, caliper: 0xf2c300 },                // GT and 918: dark ten-spoke, yellow ceramic-brake calipers
+  lambo: { rim: 0.78, n: 5, twin: 0.36, sw: 0.07, col: 0x2a2c31, cap: 0xd8b54a, caliper: 0xf2c300 },                // Lamborghini: dark Y-spokes, gold centre, yellow calipers
+  mclaren: { rim: 0.77, n: 10, sw: 0.05, col: 0xb8bbc0, cap: 0x17181b, caliper: 0xff8000 },                   // McLaren: ten thin spokes, papaya calipers
   truck: { rim: 0.56, disc: 0xf0f0ea, holes: 6, cap: 0x8d9096, nuts: 8, hub: 0.2 },
   bus: { rim: 0.56, disc: 0xc4c7cc, holes: 8, cap: 0x8d9096, nuts: 10, hub: 0.16 },
 };
@@ -867,6 +969,212 @@ function kitSuv(K) {
   for (const s of [1, -1]) { t.rod([s * 0.72, S.H + 0.045, -1.9], [s * 0.72, S.H + 0.045, 0.1], 0.02, 0x1d1f23, 6); for (const z of [-1.8, 0]) t.box(0.04, 0.05, 0.06, DARK, s * 0.72, S.H + 0.02, z); }
   t.box(0.05, 0.035, 0.16, BLK, 0, S.H + 0.03, -1.6, 0.2);
 }
+// ---- Porsche: one face for the family (the 911, 918, Taycan, Cayenne): lamps with four dots of light, the crest on the
+// bonnet, a light bar right across the tail with PORSCHE under it
+const CREST = 0xc9a227;
+// a Porsche lamp: a dark lens, a bright rim at the top, four dots of light in a square (the daytime running lights)
+function porscheLamp(F, x, y, rx, ry, lod) {
+  for (const s of [1, -1]) {
+    F.oval('trim', 0x9a9da2, s * x, y, rx, ry, 0.009); F.oval('trim', 0x23262b, s * x, y, rx * 0.86, ry * 0.86, 0.011);
+    if (!lod) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) F.rect('trim', HEAD, s * x + a * rx * 0.34, y + b * ry * 0.34, rx * 0.36, ry * 0.2, 0.014);
+    else F.rect('trim', HEAD, s * x, y, rx * 0.9, ry * 0.5, 0.014);
+  }
+}
+// the round lamps that stand up out of the front wings (the 911's frog eyes): a pod in the body colour lying along the
+// wing top, a bright rim and a dark lens at its front end with the four dots of light. xf: how far out (part of the half
+// width), r: lamp radius, zb / zf: the pod from and to (from the nose)
+function porschePods(K, xf, r, zb, zf, sink = 0.35) {
+  const { S, P, t, p, lod } = K, z0 = S.z1 - zb, z1 = S.z1 - zf, seg = lod ? 10 : 18;
+  for (const s of [1, -1]) {
+    const x = s * K.hwAt(z1) * xf, ya = topY(S, z0) + r * (1 - 2 * sink) - 0.02, yb = topY(S, z1) + r * (1 - 2 * sink);
+    p.rod([x, ya, z0], [x, yb, z1], r, P.paint, seg);
+    const dz = z1 - z0, dy = yb - ya, L = Math.hypot(dz, dy), uz = dz / L, uy = dy / L;
+    const at = (k) => [x, yb + uy * k, z1 + uz * k];
+    t.rod(at(0), at(0.012), r * 0.98, 0x9a9da2, seg); t.rod(at(0.01), at(0.016), r * 0.84, 0x23262b, seg);
+    if (!lod) for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = at(0.018); t.box(r * 0.34, r * 0.16, 0.006, HEAD, c[0] + a * r * 0.32, c[1] + b * r * 0.32, c[2], -Math.atan2(uy, uz)); }
+    else { const c = at(0.018); t.box(r, r * 0.5, 0.006, HEAD, c[0], c[1], c[2]); }
+  }
+}
+function porscheTail(K, y0, y1, words = true) {
+  const { R, t, lod } = K, v = R.hw;
+  R.strip('trim', 0x3a0a0c, -0.985 * v, 0.985 * v, [y0 - 0.012, y1 + 0.012], undefined, 0.008);
+  R.strip('trim', TAIL, -0.975 * v, 0.975 * v, [y0, y1], undefined, 0.011); K.wrap(-1, TAIL, 0.28, y0, y1);
+  if (words && !lod) R.text('PORSCHE', 0, y0 - 0.06, 0.045, 0x1b1d22, 0.012, 'trim');
+  void t;
+}
+function porscheCrest(K, z) { if (!K.lod) { K.top('trim', CREST, -0.045, 0.045, z, z + 0.09, 0.009); K.top('trim', 0xb3121b, -0.02, 0.02, z + 0.02, z + 0.05, 0.011); } }
+// Porsche 911: round lamps standing up on the wings, three intakes low in the nose with a slim light over each side one,
+// the slatted engine grille on the tail deck, the light bar, twin pipes, a spoiler that lies flush in the deck
+function kitPorsche911(K) {
+  const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, CARB = 0x111214;
+  porschePods(K, 0.7, 0.115, 0.62, 0.2);
+  F.strip('trim', GRILLE, -0.36 * w, 0.36 * w, [fy(0.08), fy(0.3)], undefined, 0.006);
+  F.sym('trim', GRILLE, 0.48 * w, 0.9 * w, [fy(0.06), fy(0.42)], [fy(0.14), fy(0.36)], 0.006);
+  F.bars(0x26282c, 0.5 * w, 0.88 * w, fy(0.1), fy(0.38), 3, 0.008);
+  F.sym('trim', HEAD, 0.52 * w, 0.86 * w, [fy(0.45), fy(0.48)], undefined, 0.011);
+  F.plate(0, fy(0.42), K.plate);
+  porscheCrest(K, S.z1 - 0.5);
+  for (let k = 0; k < 6; k++) { const z = S.z0 + 0.32 + k * 0.075; K.top('trim', 0x0a0b0c, -0.42, 0.42, z, z + 0.035, 0.008); }     // the engine grille
+  K.top('trim', 0x0a0b0c, -0.04, 0.04, S.z0 + 0.3, S.z0 + 0.78, 0.009);
+  p.box(K.hwAt(S.z0 + 0.14) * 2 - 0.12, 0.025, 0.2, P.paint, 0, topY(S, S.z0 + 0.14) + 0.02, S.z0 + 0.14, 0.12);     // the spoiler lip
+  porscheTail(K, ry(0.78), ry(0.82));
+  R.plate(0, ry(0.42), K.plate);
+  R.strip('trim', CARB, -0.82 * R.hw, 0.82 * R.hw, [ry(0.0), ry(0.22)], undefined, 0.006);
+  for (const x of [-0.45, 0.45]) pipe(K, x, S.clear + 0.09, 0.055);
+  for (const s of [1, -1]) t.box(0.05, 0.05, 1.7, CARB, s * K.hwAt(0), S.clear + 0.03, 0.1);
+  if (!K.lod) K.text('PORSCHE', 0.4, S.clear + 0.2, 0.06, P.accent ?? 0x1b1d22, 'trim', 0.012);
+  void sk;
+}
+// Porsche 911 GT3 RS: the 911 with vents in the bonnet, louvres over the front wheels, a big wing on swan necks
+function kitGT3RS(K) {
+  kitPorsche911(K);
+  const { S, P, t, p } = K, CARB = 0x111214, acc = P.accent ?? 0x111214;
+  K.top('trim', 0x050506, -0.34, 0.34, S.z1 - 1.05, S.z1 - 0.7, 0.008);                                    // the radiator outlet in the bonnet
+  for (const s of [1, -1]) for (let k = 0; k < 5; k++) { const x0 = s * (0.52 + k * 0.07); K.top('trim', 0x050506, Math.min(x0, x0 + s * 0.035), Math.max(x0, x0 + s * 0.035), 1.0, 1.55, 0.009); }   // louvres
+  const zW = S.z0 + 0.42, yW = topY(S, S.z0 + 0.5) + 0.36;
+  t.box(S.W - 0.22, 0.045, 0.42, CARB, 0, yW, zW, 0.1); p.box(S.W - 0.24, 0.014, 0.08, acc, 0, yW + 0.03, zW + 0.16, 0.1);
+  for (const s of [1, -1]) { t.box(0.02, 0.34, 0.5, CARB, s * (S.W / 2 - 0.11), yW - 0.04, zW); t.box(0.03, 0.4, 0.07, CARB, s * 0.36, yW - 0.18, zW - 0.04, -0.45); }
+  t.box(S.W - 0.06, 0.03, 0.3, CARB, 0, 0.09, S.z1 - 0.1);                                                    // splitter
+  if (!K.lod) K.text('GT3 RS', 0.4, S.clear + 0.32, 0.12, acc, 'trim', 0.013);
+}
+// Porsche 918 Spyder: slim four-dot lamps, a big intake each side, the pipes out of the top of the engine deck, a wing
+// lying across the tail
+function kitP918(K) {
+  const { S, P, F, R, fy, ry, t, p } = K, w = F.hw, CARB = 0x111214;
+  porschePods(K, 0.72, 0.1, 0.7, 0.22, 0.42);
+  F.sym('trim', GRILLE, 0.3 * w, 0.95 * w, [fy(0.06), fy(0.55)], [fy(0.2), fy(0.5)], 0.006);
+  F.strip('trim', GRILLE, -0.24 * w, 0.24 * w, [fy(0.06), fy(0.24)], undefined, 0.006);
+  F.plate(0, fy(0.38), K.plate);
+  porscheCrest(K, S.z1 - 0.48);
+  t.box(S.W * 0.84, 0.03, 0.34, CARB, 0, S.clear - 0.01, S.z1 - 0.12);
+  for (const s of [1, -1]) { const x = s * 0.2, z = -1.25, y = topY(S, z); t.rod([x, y - 0.05, z - 0.05], [x, y + 0.1, z + 0.05], 0.06, 0x2a2c31, 12); t.rod([x, y + 0.08, z + 0.04], [x, y + 0.11, z + 0.06], 0.045, 0x050506, 12); }   // the top pipes
+  for (let k = 0; k < 4; k++) { const z = -1.65 - k * 0.12; K.top('trim', 0x0a0b0c, -0.5, 0.5, z, z + 0.05, 0.008); }
+  const zW = S.z0 + 0.16; t.box(S.W - 0.3, 0.025, 0.26, CARB, 0, topY(S, zW) + 0.06, zW, 0.1); p.box(S.W - 0.34, 0.012, 0.06, P.accent ?? P.paint, 0, topY(S, zW) + 0.08, zW + 0.1, 0.1);
+  porscheTail(K, ry(0.74), ry(0.78));
+  R.plate(0, ry(0.46), K.plate);
+  R.strip('trim', CARB, -0.88 * R.hw, 0.88 * R.hw, [ry(0.0), ry(0.3)], undefined, 0.006);
+  for (let x = -0.6; x <= 0.61; x += 0.3) t.box(0.02, 0.12, 0.32, CARB, x, 0.15, S.z0 + 0.2);
+  sideStrip(S, K.sk, 'trim', 0x050506, -1.0, -0.5, 0.36, 0.62, 0.006, 3);                                     // the intake behind each door
+  for (const s of [1, -1]) t.box(0.06, 0.06, 1.9, CARB, s * K.hwAt(0), S.clear + 0.03, 0);
+}
+// Porsche Taycan: no grille, four-dot lamps over tall air curtains, the light bar with PORSCHE in it, a black sill line
+function kitTaycan(K) {
+  const { S, P, F, R, fy, ry, t } = K, w = F.hw, CARB = 0x111214;
+  porschePods(K, 0.72, 0.11, 0.66, 0.22, 0.4);
+  F.sym('trim', HEAD, 0.66 * w, 0.88 * w, [fy(0.6), fy(0.64)], undefined, 0.011);
+  F.sym('trim', GRILLE, 0.78 * w, 0.95 * w, [fy(0.12), fy(0.56)], [fy(0.18), fy(0.52)], 0.007);           // the air curtains
+  F.strip('trim', GRILLE, -0.62 * w, 0.62 * w, [fy(0.04), fy(0.22)], undefined, 0.006);
+  F.plate(0, fy(0.36), K.plate);
+  porscheCrest(K, S.z1 - 0.46);
+  R.strip('trim', 0x3a0a0c, -0.985 * R.hw, 0.985 * R.hw, [ry(0.76), ry(0.84)], undefined, 0.008);
+  R.strip('trim', TAIL, -0.975 * R.hw, 0.975 * R.hw, [ry(0.77), ry(0.83)], undefined, 0.011); K.wrap(-1, TAIL, 0.3, ry(0.77), ry(0.83));
+  if (!K.lod) R.text('PORSCHE', 0, ry(0.8), 0.04, 0x2a0608, 0.014);
+  R.plate(0, ry(0.5), K.plate);
+  R.strip('trim', CARB, -0.86 * R.hw, 0.86 * R.hw, [ry(0.0), ry(0.24)], undefined, 0.006);
+  K.side('trim', CARB, S.z0 + 0.5, S.z1 - 0.55, S.clear + 0.02, S.clear + 0.12, 0.009, 2);
+  t.box(0.05, 0.035, 0.14, BLK, 0, S.H + 0.025, -1.2, 0.2);
+  if (!K.lod) K.text('TAYCAN', (S.doors[1] + S.doors[2]) / 2, S.clear + 0.2, 0.055, P.accent ?? 0x1b1d22, 'trim', 0.012);
+}
+// Porsche Cayenne: big intakes with bars, four-dot lamps, roof rails, the light bar across the tailgate
+function kitCayenne(K) {
+  const { S, F, R, fy, ry, t } = K, w = F.hw;
+  porscheLamp(F, 0.72 * w, fy(0.76), 0.16, 0.11, K.lod);
+  F.strip('trim', GRILLE, -0.42 * w, 0.42 * w, [fy(0.1), fy(0.46)], undefined, 0.006); F.bars(0x2a2d31, -0.42 * w, 0.42 * w, fy(0.12), fy(0.44), 4, 0.01);
+  F.sym('trim', GRILLE, 0.56 * w, 0.94 * w, [fy(0.08), fy(0.5)], [fy(0.12), fy(0.44)], 0.006); F.bars(0x2a2d31, 0.58 * w, 0.92 * w, fy(0.12), fy(0.44), 3, 0.009);
+  F.sym('trim', HEAD, 0.6 * w, 0.88 * w, [fy(0.52), fy(0.55)], undefined, 0.011);
+  F.strip('trim', 0xb4b7bc, -0.4 * w, 0.4 * w, [fy(0.0), fy(0.06)], undefined, 0.009);
+  F.plate(0, fy(0.3), K.plate);
+  porscheCrest(K, S.z1 - 0.55);
+  porscheTail(K, ry(0.82), ry(0.86));
+  R.plate(0, ry(0.5), K.plate);
+  R.strip('trim', DARK, -0.99 * R.hw, 0.99 * R.hw, [ry(0.0), ry(0.24)], undefined, 0.006); R.strip('trim', 0xb4b7bc, -0.36 * R.hw, 0.36 * R.hw, [ry(0.02), ry(0.08)], undefined, 0.009);
+  for (const x of [-0.6, -0.48, 0.48, 0.6]) pipe(K, x, S.clear + 0.08, 0.04);
+  for (const s of [1, -1]) { t.rod([s * 0.7, S.H + 0.045, -1.9], [s * 0.7, S.H + 0.045, 0.3], 0.02, 0x1d1f23, 6); for (const z of [-1.8, 0.2]) t.box(0.04, 0.05, 0.06, DARK, s * 0.7, S.H + 0.02, z); }
+  t.box(0.05, 0.035, 0.16, BLK, 0, S.H + 0.03, -1.6, 0.2);
+}
+// ---- Lamborghini: hexagons and Y shapes. The lamps are thin Y-shaped lines in dark sockets, the intakes are big
+// six-sided holes, the shield is gold and black, the tail is open with a six-sided exhaust in the middle
+const LAMBO_GOLD = 0xd8b54a;
+function lamboY(T, x0, x1, ym, h, color, off = 0.012) {          // a Y lying on its side across x0..x1 (both sides)
+  const xm = x0 + (x1 - x0) * 0.45;
+  T.sym('trim', color, xm, x1, [ym - h / 2, ym + h / 2], [ym - h / 2 + h * 1.6, ym + h / 2 + h * 1.6], off);
+  T.sym('trim', color, xm, x1, [ym - h / 2, ym + h / 2], [ym - h / 2 - h * 1.6, ym + h / 2 - h * 1.6], off);
+  T.sym('trim', color, x0, xm, [ym - h / 2, ym + h / 2], undefined, off);
+}
+function kitLambo(K) {
+  const { S, P, F, R, fy, ry, t, p } = K, w = F.hw, v = R.hw, CARB = 0x111214;
+  F.sym('trim', 0x1c1e22, 0.56 * w, 0.97 * w, [fy(0.6), fy(0.82)], [fy(0.7), fy(0.96)], 0.008);                     // the lamp sockets
+  lamboY(F, 0.62 * w, 0.95 * w, fy(0.74), 0.018, HEAD);
+  F.sym('trim', GRILLE, 0.42 * w, 0.99 * w, [fy(0.04), fy(0.52)], [fy(0.16), fy(0.44)], 0.006);                    // the big six-sided intakes
+  F.bars(0x26282c, 0.46 * w, 0.95 * w, fy(0.08), fy(0.46), 3, 0.008);
+  F.strip('trim', GRILLE, -0.34 * w, 0.34 * w, [fy(0.04), fy(0.26)], undefined, 0.006);
+  F.plate(0, fy(0.38), K.plate);
+  if (!K.lod) { K.top('trim', 0x0c0d0f, -0.055, 0.055, S.z1 - 0.5, S.z1 - 0.38, 0.009); K.top('trim', LAMBO_GOLD, -0.04, 0.04, S.z1 - 0.49, S.z1 - 0.39, 0.011); }   // the shield
+  t.box(S.W * 0.86, 0.025, 0.36, CARB, 0, S.clear - 0.02, S.z1 - 0.12);                                             // splitter
+  for (const s of [1, -1]) topStrip(S, K.sk, 'trim', 0x050506, s > 0 ? 0.28 : -0.62, s > 0 ? 0.62 : -0.28, S.z1 - 1.15, S.z1 - 0.75, 0.008);   // bonnet vents
+  // the big intake behind each door, and the engine under louvres
+  sideStrip(S, K.sk, 'trim', 0x050506, -1.05, -0.48, 0.3, 0.66, 0.006, 3);
+  for (let k = 0; k < 6; k++) { const z = -0.75 - k * 0.17; K.top('trim', 0x0a0b0c, -0.46, 0.46, z, z + 0.08, 0.008); }
+  // the tail: dark mesh, Y lamps, the six-sided exhaust high in the middle
+  R.strip('trim', GRILLE, -0.98 * v, 0.98 * v, [ry(0.36), ry(0.9)], undefined, 0.006);
+  lamboY(R, 0.58 * v, 0.96 * v, ry(0.74), 0.02, TAIL);
+  R.oval('trim', 0x3a3d42, 0, ry(0.6), 0.2, 0.13, 0.011); R.oval('trim', 0x050506, 0, ry(0.6), 0.15, 0.09, 0.014);
+  R.plate(0, ry(0.24), K.plate);
+  R.strip('trim', CARB, -0.88 * v, 0.88 * v, [ry(0.0), ry(0.16)], undefined, 0.006);
+  for (let x = -0.6; x <= 0.61; x += 0.3) t.box(0.02, 0.12, 0.34, CARB, x, 0.15, S.z0 + 0.2);
+  if (!K.lod) R.text('LAMBORGHINI', 0, ry(0.95), 0.032, 0xd9dbe0, 0.012);
+  if (S.wing === 'lip') p.box(K.hwAt(S.z0 + 0.1) * 2 - 0.2, 0.025, 0.22, P.paint, 0, topY(S, S.z0 + 0.1) + 0.03, S.z0 + 0.12, 0.18);
+  for (const s of [1, -1]) t.box(0.06, 0.06, 1.9, CARB, s * K.hwAt(0), S.clear + 0.03, 0);
+}
+// Lamborghini Urus: a wide black mouth with bars, hexagon side intakes, Y lamps, a roof spoiler, four pipes
+function kitUrus(K) {
+  const { S, F, R, fy, ry, t } = K, w = F.hw, v = R.hw, CARB = 0x111214;
+  F.strip('trim', GRILLE, -0.52 * w, 0.52 * w, [fy(0.1), fy(0.62)], undefined, 0.006); F.bars(0x2a2d31, -0.5 * w, 0.5 * w, fy(0.14), fy(0.58), 5, 0.01);
+  F.sym('trim', GRILLE, 0.6 * w, 0.97 * w, [fy(0.06), fy(0.5)], [fy(0.14), fy(0.42)], 0.006);
+  F.sym('trim', 0x1c1e22, 0.58 * w, 0.97 * w, [fy(0.68), fy(0.86)], [fy(0.74), fy(0.94)], 0.008);
+  lamboY(F, 0.62 * w, 0.95 * w, fy(0.79), 0.02, HEAD);
+  F.plate(0, fy(0.3), K.plate);
+  if (!K.lod) { K.top('trim', 0x0c0d0f, -0.06, 0.06, S.z1 - 0.62, S.z1 - 0.48, 0.009); K.top('trim', LAMBO_GOLD, -0.045, 0.045, S.z1 - 0.61, S.z1 - 0.49, 0.011); }
+  R.strip('trim', 0x2a0608, -0.98 * v, 0.98 * v, [ry(0.8), ry(0.84)], undefined, 0.009); lamboY(R, 0.6 * v, 0.97 * v, ry(0.82), 0.022, TAIL);
+  if (!K.lod) R.text('LAMBORGHINI', 0, ry(0.72), 0.04, 0xd9dbe0, 0.012);
+  R.plate(0, ry(0.5), K.plate);
+  R.strip('trim', CARB, -0.99 * v, 0.99 * v, [ry(0.0), ry(0.26)], undefined, 0.006);
+  for (const x of [-0.62, -0.5, 0.5, 0.62]) pipe(K, x, S.clear + 0.1, 0.045);
+  t.box(1.4, 0.025, 0.26, CARB, 0, topY(S, -2.3) + 0.02, -2.32, 0.35);                                                 // spoiler over the tailgate
+  K.side('trim', CARB, S.z0 + 0.3, S.z1 - 0.4, S.clear + 0.02, S.clear + 0.16, 0.009, 2);
+  t.box(0.05, 0.035, 0.16, BLK, 0, S.H + 0.03, -1.4, 0.2);
+}
+// McLaren: lamps in deep sockets that run down into the nose intakes, a low splitter, thin lamps along the top of a
+// dark tail, the pipes high in the middle, an air brake (lip) or a big wing (W1), the intake carved behind each door
+function kitMcLaren(K) {
+  const { S, P, F, R, fy, ry, t, p } = K, w = F.hw, v = R.hw, CARB = 0x111214;
+  F.sym('trim', 0x1c1e22, 0.52 * w, 0.95 * w, [fy(0.38), fy(0.86)], [fy(0.5), fy(0.94)], 0.008);                    // the sockets
+  F.sym('trim', HEAD, 0.58 * w, 0.9 * w, [fy(0.8), fy(0.84)], [fy(0.86), fy(0.9)], 0.012);                         // the L of light
+  F.sym('trim', HEAD, 0.58 * w, 0.62 * w, [fy(0.6), fy(0.84)], undefined, 0.012);
+  F.sym('trim', GRILLE, 0.55 * w, 0.92 * w, [fy(0.1), fy(0.42)], [fy(0.16), fy(0.5)], 0.006);
+  F.strip('trim', GRILLE, -0.4 * w, 0.4 * w, [fy(0.04), fy(0.22)], undefined, 0.006);
+  F.plate(0, fy(0.32), K.plate);
+  if (!K.lod) K.top('trim', 0xff8000, -0.06, 0.06, S.z1 - 0.32, S.z1 - 0.27, 0.01);                                  // the speedmark
+  t.box(S.W * 0.86, 0.025, 0.34, CARB, 0, S.clear - 0.02, S.z1 - 0.12);
+  sideStrip(S, K.sk, 'trim', 0x050506, -0.98, -0.46, 0.32, 0.7, 0.006, 3);                                           // the intake behind each door
+  sideStrip(S, K.sk, 'paint', P.paint, -0.98, -0.46, 0.7, 0.74, 0.012, 1);
+  for (let k = 0; k < 4; k++) { const z = -1.0 - k * 0.2; K.top('trim', 0x0a0b0c, -0.42, 0.42, z, z + 0.08, 0.008); }   // the engine cover louvres
+  R.strip('trim', GRILLE, -0.97 * v, 0.97 * v, [ry(0.3), ry(0.84)], undefined, 0.006);
+  for (const s of [1, -1]) R.strip('trim', TAIL, s > 0 ? 0.5 * v : -0.97 * v, s > 0 ? 0.97 * v : -0.5 * v, [ry(0.86), ry(0.9)], undefined, 0.011);
+  K.wrap(-1, TAIL, 0.24, ry(0.86), ry(0.9));
+  for (const x of [-0.14, 0.14]) { R.oval('trim', 0x3a3d42, x, ry(0.62), 0.08, 0.08, 0.011); R.oval('trim', 0x050506, x, ry(0.62), 0.06, 0.06, 0.014); }
+  if (!K.lod) R.text('McLAREN', 0, ry(0.44), 0.04, 0xd9dbe0, 0.012);
+  R.plate(0, ry(0.2), K.plate);
+  for (let x = -0.6; x <= 0.61; x += 0.3) t.box(0.02, 0.12, 0.32, CARB, x, 0.14, S.z0 + 0.2);
+  if (S.wing === 'big') {
+    const zW = S.z0 + 0.3, yW = topY(S, S.z0 + 0.35) + 0.34;
+    t.box(S.W - 0.2, 0.04, 0.4, CARB, 0, yW, zW, 0.12); p.box(S.W - 0.22, 0.014, 0.08, P.accent ?? P.paint, 0, yW + 0.028, zW + 0.15, 0.12);
+    for (const s of [1, -1]) { t.box(0.02, 0.3, 0.48, CARB, s * (S.W / 2 - 0.1), yW - 0.05, zW); t.box(0.035, 0.36, 0.1, CARB, s * 0.42, yW - 0.18, zW + 0.05, 0.15); }
+  } else if (S.wing === 'lip') {
+    p.box(K.hwAt(S.z0 + 0.12) * 2 - 0.14, 0.03, 0.3, P.paint, 0, topY(S, S.z0 + 0.12) + 0.035, S.z0 + 0.15, 0.2);    // the air brake, folded down
+  }
+  for (const s of [1, -1]) t.box(0.06, 0.06, 1.9, CARB, s * K.hwAt(0), S.clear + 0.03, 0);
+}
 // Ford F-150: a tall square grille with two bars and the blue oval, lamps like a C each side, a bright bumper, tall tail lamps
 function kitPickup(K) {
   const { S, F, R, fy, ry, t, g } = K, w = F.hw, v = R.hw;
@@ -1011,7 +1319,7 @@ function kitBus(K) {
   R.plate(0, 1.72, K.plate);
   R.strip('trim', 0x14100a, -0.4 * v, 0.4 * v, [2.5, 2.74], undefined, 0.01); if (!K.lod) R.text((K.P.dest && K.P.dest[0]) || '16', 0, 2.62, 0.15, AMBER, 0.014);
 }
-const KITS = { hypercar: kitHypercar, gt3: kitGT3, lmp2: kitLmp2, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
+const KITS = { lambo: kitLambo, urus: kitUrus, mclaren: kitMcLaren, p911: kitPorsche911, gt3rs: kitGT3RS, p918: kitP918, taycan: kitTaycan, cayenne: kitCayenne, hypercar: kitHypercar, gt3: kitGT3, lmp2: kitLmp2, cybercab: kitCybercab, sedan: kitSedan, taxi: kitTaxi, police: kitPolice, coupe: kitCoupe, super: kitSuper, electric: kitElectric, roadster: kitRoadster, suv: kitSuv, pickup: kitPickup, angular: kitAngular, van: kitVan, truck: kitTruck, bus: kitBus };
 
 // ---- putting it together, with a cache ----
 const _parts = new Map();
