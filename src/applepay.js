@@ -116,6 +116,11 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
       other: () => shopping.openCheckout(def, cardList || cards()),
     });
   }
+  // a cart of things in one payment (the Amazon app): lines [{ label, amount }]
+  function chargeLines(merchant, lines, onPaid) {
+    const total = lines.reduce((a, l) => a + (l.amount || 0), 0);
+    return show({ merchant, lines, total, shortMsg: 'Take something out of your cart, earn some on a freight job or a work shift, or turn on the promo code.', onPaid: () => { if (!promoOn() && total) addCoins(-total); if (onPaid) onPaid(); } });
+  }
   function charge(merchant, amount, onPaid, label) {
     return show({ merchant, lines: [{ label: label || merchant, amount }], total: amount, shortMsg: 'Earn some on a freight job or a work shift, or turn on the promo code.', onPaid: () => { if (!promoOn() && amount) addCoins(-amount); if (onPaid) onPaid(); } });
   }
@@ -174,7 +179,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
   }
 
   return {
-    checkout, charge, show, close, begin, end, noteSpend, paintApp, wallet, card, setCard, record,
+    checkout, charge, chargeLines, show, close, begin, end, noteSpend, paintApp, wallet, card, setCard, record,
     get open() { return !!sheet; }, get log() { return log; }, get coins() { return getCoins(); },
   };
 }

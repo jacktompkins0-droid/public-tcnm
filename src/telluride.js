@@ -11,6 +11,8 @@ import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { heightAt, addWalkable, addBlocker, pushOffRails } from './world.js';
 import { taperBoxGeo, roofGeo, domeGeo, wedgeGeo } from './shapes.js';
+import { addressFacing } from './addresses.js';
+const TSHOP = { kind: 'shop', name: 'Shop in Telluride' };
 
 // --- module-level shared materials (never create materials in loops) ---------
 const GLOW_MAT = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -111,9 +113,10 @@ function fenceRun(parts, x0, z0, x1, z1) {
 }
 
 // place a finished building mesh on the ground and register its blocker
-function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH) {
+function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH, addr = null) {
   const p = pushOffRails(x, z, 8);
   x = p.x; z = p.z;
+  if (addr) addressFacing(addr.kind, addr.name, x, z, yaw, halfL);     // (a front door a parcel can come to: addresses.js)
   const g = heightAt(x, z);
   mesh.position.set(x, g, z);
   mesh.rotation.y = yaw;
@@ -237,7 +240,7 @@ function buildMainStreet(scene) {
     parts.push({ geo: new THREE.CylinderGeometry(0.42, 0.38, 0.95, 9), color: WOOD, x: -2.3, y: 0.92, z: d / 2 + 1.5 });
     parts.push({ geo: new THREE.CylinderGeometry(0.42, 0.38, 0.95, 9), color: WOOD_DARK, x: -1.55, y: 0.92, z: d / 2 + 1.7 });
     parts.push({ geo: new THREE.BoxGeometry(0.9, 0.6, 0.7), color: 0xc9b08a, x: 2.3, y: 0.74, z: d / 2 + 1.5 }); // crate
-    const g = placeBuilding(scene, staticMesh(parts), -3531.7, -1237.1, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, staticMesh(parts), -3531.7, -1237.1, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
     const sign = paintedSign(['GENERAL STORE'], { w: 4.6, h: 0.95, bg: '#9c2f24', fg: '#f0e6c8', sizes: [50], canvasH: 96 });
     const [sx, sz] = lw(-3531.7, -1237.1, YAW_A, 0, d / 2 + 0.36);
     sign.position.set(sx, g + 3.95, sz);
@@ -255,7 +258,7 @@ function buildMainStreet(scene) {
     // tin star above the door (two rotated boxes)
     parts.push({ geo: new THREE.BoxGeometry(0.5, 0.5, 0.08), color: TRIM, x: -1.2, y: 2.5, z: d / 2 + 0.36 });
     parts.push({ geo: new THREE.BoxGeometry(0.5, 0.5, 0.08), color: TRIM, x: -1.2, y: 2.5, z: d / 2 + 0.36, rz: Math.PI / 4 });
-    const g = placeBuilding(scene, staticMesh(parts), -3509.8, -1231.7, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, staticMesh(parts), -3509.8, -1231.7, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
     const sign = paintedSign(['SHERIFF'], { w: 3.2, h: 0.85, bg: '#3a3a3e', fg: '#e8e0cc', sizes: [52], canvasH: 96 });
     const [sx, sz] = lw(-3509.8, -1231.7, YAW_A, 0, d / 2 + 0.36);
     sign.position.set(sx, g + 3.55, sz);
@@ -296,7 +299,7 @@ function buildMainStreet(scene) {
       { geo: new THREE.BoxGeometry(1.0, 0.9, 0.1), color: WARM, x: -2.5, y: 1.75, z: d / 2 + 0.34 },
       { geo: new THREE.BoxGeometry(0.9, 0.8, 0.1), color: WARM, x: 2.6, y: 4.5, z: d / 2 + 0.34 },
     ]), GLOW_MAT));
-    const g = placeBuilding(scene, hotel, -3490.9, -1227.3, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, hotel, -3490.9, -1227.3, YAW_A, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, { kind: 'shop', name: 'Hotel, Telluride' });
     const sign = paintedSign(['GRAND HOTEL'], { w: 4.4, h: 0.95, bg: '#6b2d52', fg: '#f0e6c8', sizes: [48], canvasH: 96 });
     const [sx, sz] = lw(-3490.9, -1227.3, YAW_A, 0, d / 2 + 0.38);
     sign.position.set(sx, g + 6.85, sz);
@@ -318,7 +321,7 @@ function buildMainStreet(scene) {
       { geo: new THREE.BoxGeometry(1.35, 1.0, 0.1), color: WARM, x: -w * 0.27, y: 1.7, z: d / 2 + 0.34 },
       { geo: new THREE.BoxGeometry(1.35, 1.0, 0.1), color: WARM, x: w * 0.27, y: 1.7, z: d / 2 + 0.34 },
     ]), GLOW_MAT));
-    const g = placeBuilding(scene, saloon, -3537.4, -1255.9, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, saloon, -3537.4, -1255.9, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
     const sign = paintedSign(['SALOON'], { w: 3.6, h: 1.0, bg: '#4a2418', fg: '#e8c96a', sizes: [58], canvasH: 96 });
     const [sx, sz] = lw(-3537.4, -1255.9, YAW_B, 0, d / 2 + 0.36);
     sign.position.set(sx, g + 4.1, sz);
@@ -333,7 +336,7 @@ function buildMainStreet(scene) {
     // gold scale emblem over the door
     parts.push({ geo: new THREE.BoxGeometry(0.7, 0.1, 0.1), color: 0xe8c96a, y: 2.55, z: d / 2 + 0.36 });
     parts.push({ geo: new THREE.BoxGeometry(0.1, 0.32, 0.1), color: 0xe8c96a, y: 2.4, z: d / 2 + 0.36 });
-    const g = placeBuilding(scene, staticMesh(parts), -3518.0, -1251.2, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    const g = placeBuilding(scene, staticMesh(parts), -3518.0, -1251.2, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
     const sign = paintedSign(['ASSAY OFFICE'], { w: 3.6, h: 0.85, bg: '#1f4a47', fg: '#f0e6c8', sizes: [44], canvasH: 96 });
     const [sx, sz] = lw(-3518.0, -1251.2, YAW_B, 0, d / 2 + 0.36);
     sign.position.set(sx, g + 3.45, sz);
@@ -350,7 +353,7 @@ function buildMainStreet(scene) {
     for (let i = 0; i < 5; i++)
       parts.push({ geo: new THREE.BoxGeometry(0.3, 0.19, 0.3), color: i % 2 ? WHITE : RED, x: 1.6, y: 1.3 + i * 0.19, z: d / 2 + 0.4, ry: i * 0.5 });
     parts.push({ geo: new THREE.BoxGeometry(0.34, 0.12, 0.34), color: 0xe8c96a, x: 1.6, y: 2.32, z: d / 2 + 0.4 });
-    placeBuilding(scene, staticMesh(parts), -3498.6, -1246.6, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+    placeBuilding(scene, staticMesh(parts), -3498.6, -1246.6, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
   }
 
   // --- gas lamps down both sides of the street
@@ -761,7 +764,7 @@ function buildTruffleShop(scene) {
     { geo: new THREE.BoxGeometry(w * 0.24, 1.25, 0.1), color: WARM, x: -w * 0.27, y: 1.7, z: d / 2 + 0.31 },
     { geo: new THREE.BoxGeometry(w * 0.24, 1.25, 0.1), color: WARM, x: w * 0.27, y: 1.7, z: d / 2 + 0.31 },
   ]), GLOW_MAT));
-  const g = placeBuilding(scene, shop, TX, TZ, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4);
+  const g = placeBuilding(scene, shop, TX, TZ, YAW_B, w / 2 + 0.3, d / 2 + 0.3, ffH + 0.4, TSHOP);
   const sign = paintedSign(['TELLURIDE TRUFFLE'], { w: 4.8, h: 0.95, bg: '#3a2114', fg: '#e8c96a', sizes: [40], canvasH: 96 });
   const [sx, sz] = lw(TX, TZ, YAW_B, 0, d / 2 + 0.36);
   sign.position.set(sx, g + 4.05, sz);

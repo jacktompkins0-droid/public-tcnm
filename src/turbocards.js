@@ -71,11 +71,21 @@ export function drawCard(g, x, W, H, pic) {
   // the inside: the team's colour fading to dark, speed lines
   const bg = g.createLinearGradient(0, m, 0, m + ih); bg.addColorStop(0, hex(x.c)); bg.addColorStop(0.62, hex(x.c)); bg.addColorStop(1, '#0b0c0f');
   g.save(); rr(m, m, iw, ih, r * 0.6); g.clip(); g.fillStyle = bg; g.fillRect(m, m, iw, ih);
-  g.strokeStyle = lum(x.c) > 0.6 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.09)'; g.lineWidth = W * 0.02;
-  for (let i = -6; i < 14; i++) { g.beginPath(); g.moveTo(m + i * W * 0.12, m + ih); g.lineTo(m + i * W * 0.12 + W * 0.5, m); g.stroke(); }
+  // layout-specific backgrounds inspired by Topps-style cards (portrait, helmet, rays, graphic)
+  if (x.layout === 'rays') {
+    g.strokeStyle = lum(x.c) > 0.6 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.15)'; g.lineWidth = W * 0.015;
+    for (let i = 0; i < 20; i++) { g.beginPath(); g.moveTo(W / 2, m + ih * 0.45); g.lineTo(m + Math.cos(i / 20 * Math.PI * 2) * iw * 0.8, m + Math.sin(i / 20 * Math.PI * 2) * ih * 0.5); g.stroke(); }
+  } else if (x.layout === 'graphic') {
+    g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 8; i++) g.fillRect(m + i * iw / 8, m, iw / 16, ih);
+  } else {
+    g.strokeStyle = lum(x.c) > 0.6 ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.09)'; g.lineWidth = W * 0.02;
+    for (let i = -6; i < 14; i++) { g.beginPath(); g.moveTo(m + i * W * 0.12, m + ih); g.lineTo(m + i * W * 0.12 + W * 0.5, m); g.stroke(); }
+  }
   g.fillStyle = hex(x.a); g.fillRect(m, m + ih * 0.66, iw, ih * 0.018);
-  // the picture
-  const py = m + ih * 0.12, ph = ih * 0.54;
+  // the picture — framed differently by layout
+  let py = m + ih * 0.12, ph = ih * 0.54;
+  if (x.layout === 'helmet') { py = m + ih * 0.08; ph = ih * 0.62; }
+  else if (x.layout === 'portrait') { py = m + ih * 0.15; ph = ih * 0.48; }
   if (pic) { const k = Math.min(iw / pic.width, ph / pic.height), dw = pic.width * k, dh = pic.height * k; g.save(); g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = W * 0.04; g.drawImage(pic, m + (iw - dw) / 2, py + (ph - dh) / 2, dw, dh); g.restore(); }
   else { g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `${W * 0.32}px "Segoe UI Emoji", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(x.kind === 'pit' ? '⏱️' : x.kind === 'head' ? '🎙️' : x.kind === 'driver' || x.kind === 'stat' ? '⛑️' : '🏎️', W / 2, py + ph / 2); }
   // holo shine over the whole card

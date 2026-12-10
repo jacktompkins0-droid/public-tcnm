@@ -139,6 +139,8 @@ import { buildLegoland } from './legoland.js';
 import { buildFourSeasons } from './fourseasons.js';
 import { buildFerrariLounge } from './ferrarilounge.js';
 import { buildMcLarenLounge } from './mclarenlounge.js';
+import { buildAmazonSites } from './amazonsites.js';
+import { createAmazonApp } from './amazon.js';
 import { buildChurch } from './church.js';
 import { buildBigBoxStores } from './bigbox.js';
 import { createHomeDepot } from './homedepot.js';
@@ -1282,6 +1284,9 @@ function escortWhen() { const st = driverRidesFx.state; return st && (st.leg ===
 const ferrariFx = buildFerrariLounge(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, cycle: DAY_CYCLE });
 // 🧡 the McLaren Papaya Lounge, Houston: members' lounge, cinema, quick bites, Papaya Store, the Papaya Grill and its kitchen (mclarenlounge.js)
 const mclarenFx = buildMcLarenLounge(scene, { heightAt, roadY: roadsFx.overY, cycle: DAY_CYCLE, feed: raceFeed });
+// 📦 Amazon: the SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers and the DAU1 (Austin) and DSA1 (San Antonio)
+// delivery stations where the vans live (amazonsites.js); the app itself is made with the supply chain below (amazon.js)
+const amazonSitesFx = buildAmazonSites(scene, { now: () => supplyFx.now() });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
 // the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
 const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
@@ -1651,7 +1656,7 @@ const discoverSpots = [
   ...glassMansionsFx.places,
   ...mineFx.places, ...tellurideFx.places, ...militaryFx.places,
   ...scuderiaFx.places, ...driveInFx.places, ...movieSetFx.places, ...farmFx.places,
-  ...houstonFx.places, ...apartmentsFx.places, ...neighborhoodsFx.places, ...legolandFx.places, ...bigBoxFx.places, ...monsterStandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })), ...garageFx.places, ...ferrariFx.places.map((p) => ({ ...p, always: true })), ...mclarenFx.places,   // your home: always on the G list, visited or not
+  ...amazonSitesFx.places, ...houstonFx.places, ...apartmentsFx.places, ...neighborhoodsFx.places, ...legolandFx.places, ...bigBoxFx.places, ...monsterStandFx.places, ...fourSeasonsFx.places.map((p) => ({ ...p, always: true })), ...garageFx.places, ...ferrariFx.places.map((p) => ({ ...p, always: true })), ...mclarenFx.places,   // your home: always on the G list, visited or not
   ...lamyFx.places, austinFanFx.place, ...galvestonFx.places, ...aspenFx.places, ...golfFx.places, ...kartFx.places,
   ...constructionFx.places,
   ...arenaFx.places, ...spaceFx.places, ...wimberleyFx.places,
@@ -4189,6 +4194,11 @@ stockRule.supply = supplyFx;                                   // the pay button
 const stockTagsFx = createStockTags({ scene, inStock: (item) => supplyFx.inStock(item) });
 const nightVansFx = createNightVans({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
 fourSeasonsFx.env.supply = supplyFx;
+// 📦 the Amazon app (amazon.js): stock in the fulfillment centers, the cart paid in one go with Apple Pay, Amazon vans to
+// the Four Seasons Mail Room or (homedelivery.js, when it is there) to the porch of the home picked in "Deliver to"
+const amazonFx = createAmazonApp({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t),
+  chargeLines: (m, lines, onPaid) => applePayFx.chargeLines(m, lines.map((l) => ({ ...l, amount: shopPrice(l.amount) })), onPaid),
+  fourSeasons: fourSeasonsFx, homeDelivery: () => (window.TCNM && window.TCNM.homeDeliveryFx) || null });
 Object.assign(churchFx.env, { toast: (m, t) => toast(m, t), clockT: () => weatherFx.state.clockT, dayCycle: DAY_CYCLE, goTo: (name) => teleportPick(name) });
 Object.assign(fourSeasonsFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
@@ -12481,7 +12491,7 @@ function frame() {
   }
   f1Fx.update(dt, camera.position.x, camera.position.z);
   homeDepotFx.update(dt, camera.position.x, camera.position.z);
-  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); }
+  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); amazonSitesFx.update(dt, pp.x, pp.z); amazonFx.update(dt, pp.x, pp.z); }
   f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
@@ -13068,7 +13078,7 @@ window.TCNM = {
   get screened() { return screened; }, setScreened: (v) => { screened = v; }, suitcase, ownedShirts, packShirt, unpackSuitcase,
   getNearest: () => nearestAction && nearestAction.label,
   buildFlightPath, buildAirlinerPath, gateOps, nyAirport: newYorkFx.airport,   // (New York's airport, for dev/airport)
-  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, paddockBusFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, saFx, apartmentsFx, neighborhoodsFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, mclarenLounge: mclarenFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
+  attractionsFx, boardRide, exitRide, taxiFx, escortFx, escortWhen, driverRidesFx, paddockBusFx, taxiMap, taxiKey, houstonFx, legolandFx, bigBoxFx, monsterStandFx, gingerFx, fourSeasons: fourSeasonsFx, saFx, apartmentsFx, neighborhoodsFx, amazonFx, amazonSitesFx, robotaxiGarage: garageFx, ferrariLounge: ferrariFx, mclarenLounge: mclarenFx, austinShops: austinShopsFx, austinFanFx, lamyFx, getFairRide: () => fairRide, badges: () => badgesFx, cotaFx, mtnRoadFx,
   mp: { sync: (list) => syncRemotePlayers(list), update: (dt) => updateRemoteAvatars(dt), avatars: remoteAvatars, myPose: () => mpMyPose(), stats: () => getNetStats() },
   getLook: () => look, applyLook: (l) => { Object.assign(look, l); player.applyLook(look); saveLook(); }, openCharacterMenu,
   placeConsist, makeTaggedCars, autopilotFor,   // (trailer and test rig)

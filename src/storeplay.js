@@ -163,10 +163,32 @@ export function posterTexture(name) {
   if (posterCache.has(key)) return posterCache.get(key);
   const p = POSTERS[key] || { kind: 'skyline', bg: ['#333', '#777'], line: '' };
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 768;
-  paintPoster(cv.getContext('2d'), 512, 768, key, p, null);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   posterCache.set(key, t);
-  if (p.kind !== 'skyline') waiting.push({ key, p, t, cv });
+  if (p.kind === 'photo' && p.url) {
+    const img = new Image();
+    img.onload = () => {
+      const g = cv.getContext('2d');
+      g.fillStyle = p.bg ? p.bg[0] : '#111'; g.fillRect(0, 0, 512, 768);
+      // draw image covering most of the canvas, preserving aspect
+      const iw = img.width, ih = img.height;
+      const scale = Math.min(512 / iw, 560 / ih);
+      const dw = iw * scale, dh = ih * scale;
+      g.drawImage(img, (512 - dw) / 2, 40, dw, dh);
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(0, 600, 512, 168);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 36px "Segoe UI", Verdana, sans-serif';
+      g.fillText(key.toUpperCase(), 256, 650);
+      g.font = '600 20px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)';
+      g.fillText(p.line || '', 256, 690);
+      g.font = '700 14px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)';
+      g.fillText(p.foot || 'COTA · ARTWORK', 256, 730);
+      t.needsUpdate = true;
+    };
+    img.src = p.url;
+  } else {
+    paintPoster(cv.getContext('2d'), 512, 768, key, p, null);
+    if (p.kind !== 'skyline') waiting.push({ key, p, t, cv });
+  }
   return t;
 }
 // Drawing a picture builds a whole model, renders it and reads the pixels back: a stutter of its own. Posters, LEGO

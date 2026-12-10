@@ -8,6 +8,7 @@ import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addWalkable, addBlocker, addRoomWalls, pushOffRails } from './world.js';
 import { domeGeo } from './shapes.js';
 import { addBuildingLights } from './nightlife.js';
+import { addressFacing } from './addresses.js';
 
 // --- shared helpers ----------------------------------------------------------
 function staticMesh(parts) {
@@ -66,9 +67,10 @@ function paintedSign(lines, opt = {}) {
 }
 
 // place a finished building mesh on the ground and register its blocker
-function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH) {
+function placeBuilding(scene, mesh, x, z, yaw, halfW, halfL, topH, addr = null) {
   const p = pushOffRails(x, z, 8);
   x = p.x; z = p.z;
+  if (addr) addressFacing(addr.kind, addr.name, x, z, yaw, halfL);     // (a front door a parcel can come to: addresses.js)
   const g = heightAt(x, z);
   mesh.position.set(x, g, z);
   mesh.rotation.y = yaw;
@@ -156,7 +158,7 @@ function buildCanyonGate(scene, rng) {
   ];
   for (const [hx, hz, yaw] of houseSpots) {
     const h = houseMesh(rng);
-    const g = placeBuilding(scene, h.mesh, hx, hz, yaw, h.halfW, h.halfL, h.topH);
+    const g = placeBuilding(scene, h.mesh, hx, hz, yaw, h.halfW, h.halfL, h.topH, { kind: 'house', name: 'House in Canyon Gate' });
     addBuildingLights(hx, hz, g, yaw, { w: h.halfW * 2 - 0.4, d: h.halfL * 2 - 0.4, h: 3 });
   }
 
