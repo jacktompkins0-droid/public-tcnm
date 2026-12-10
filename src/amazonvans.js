@@ -190,7 +190,7 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
   // ---- the van models: made once, lent to the nearest vans in sight
   function free(t) { const s = pool[t.mesh]; if (s) { s.trip = null; s.van.visible = false; } t.mesh = -1; }
   function lend(t) {
-    let i = pool.findIndex((s) => !s.trip);
+    let i = -1; for (let k = 0; k < pool.length; k++) if (!pool[k].trip) { i = k; break; }
     if (i < 0) { if (pool.length >= POOL) return; const van = buildAmazonVan({ fixed: false }); van.name = 'amazon-van-driving'; van.rotation.order = 'YXZ'; root.add(van); pool.push({ van, trip: null }); i = pool.length - 1; }
     pool[i].trip = t; pool[i].van.visible = true; t.mesh = i;
   }
@@ -224,16 +224,17 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
       let best = null;
       for (let i = 0; i < live.length; i++) { const t = live[i]; if (t.mesh < 0 && t.d2 < V2 && (!best || t.d2 < best.d2)) best = t; }
       if (!best) break;
-      if (pool.length >= POOL && !pool.some((s) => !s.trip)) {
+      let spare = pool.length < POOL; for (let j = 0; j < pool.length; j++) if (!pool[j].trip) spare = true;
+      if (!spare) {
         // all lent: take one back from a van further away
-        let far = null; for (const s of pool) if (!far || s.trip.d2 > far.trip.d2) far = s;
+        let far = null; for (let j = 0; j < pool.length; j++) if (!far || pool[j].trip.d2 > far.trip.d2) far = pool[j];
         if (far.trip.d2 <= best.d2) break;
         free(far.trip);
       }
       lend(best);
     }
-    for (const s of pool) {
-      const t = s.trip; if (!t) continue;
+    for (let j = 0; j < pool.length; j++) {
+      const s = pool[j], t = s.trip; if (!t) continue;
       if (!trips.has(t.key) || t.hide) { free(t); continue; }
       s.van.position.set(t.x, t.y + 0.02, t.z); s.van.rotation.set(-t.pitch, t.yaw, 0);
       const w = s.van.userData.wheels;
