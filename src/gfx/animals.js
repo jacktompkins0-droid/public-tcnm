@@ -66,13 +66,14 @@ const SPEC = {
   wolf: { h: 0.8, len: 1.0, g: 0.22, hump: 0.04, col: 0x8a8580, leg: 0xb8b2aa, legR: 0.03, neck: 0.3, rise: 0.45, neckR: 0.75, hl: 0.3, hr: 0.11, muzzle: 0.75, pitch: 0.45, ear: 0.07, tail: 0.06, noseCol: 0xd9d4cc },
   goat: { h: 1.0, len: 1.2, g: 0.29, hump: 0.04, col: 0xf2efe6, leg: 0xe8e4da, legR: 0.045, neck: 0.32, rise: 0.55, neckR: 0.7, hl: 0.33, hr: 0.11, muzzle: 0.75, pitch: 0.5, ear: 0.06, tail: 0.04 },
   camel: { h: 1.9, len: 1.7, g: 0.42, hump: 0.05, col: 0xc9a46a, leg: 0xc29c62, legR: 0.06, neck: 1.0, rise: 0.35, neckR: 0.5, hl: 0.5, hr: 0.13, muzzle: 0.9, pitch: 0.4, ear: 0.05, tail: 0.04 },
+  dog: { h: 0.58, len: 0.72, g: 0.16, hump: 0.02, col: 0xd9a45a, leg: 0xcf9a50, legR: 0.03, neck: 0.24, rise: 0.6, neckR: 0.75, hl: 0.24, hr: 0.1, muzzle: 0.8, pitch: 0.35, ear: 0.075, tail: 0.05, hoof: 0xb8884a },   // (Dec 2026) a golden retriever, for the neighbourhoods
   armadillo: { h: 0.22, len: 0.45, g: 0.13, hump: 0.25, col: 0x9a8a78, leg: 0x7a6a58, legR: 0.018, neck: 0.06, rise: 0.0, neckR: 0.6, hl: 0.13, hr: 0.045, muzzle: 0.6, pitch: 0.6, ear: 0.03, tail: 0.02, bands: 0x7d6e5e },
 };
 export const ANIMALS = {
   longhorn: { name: 'Texas Longhorn' }, bison: { name: 'American Bison' }, horse: { name: 'Quarter Horse' }, zebra: { name: 'Zebra' },
   elephant: { name: 'African Elephant' }, giraffe: { name: 'Giraffe' }, lion: { name: 'Lion' }, tiger: { name: 'Tiger' }, grizzly: { name: 'Grizzly Bear' },
   polar: { name: 'Polar Bear' }, moose: { name: 'Moose' }, deer: { name: 'White-Tailed Deer' }, rhino: { name: 'Rhino' }, hippo: { name: 'Hippo' },
-  wolf: { name: 'Grey Wolf' }, goat: { name: 'Mountain Goat' }, camel: { name: 'Camel' }, armadillo: { name: 'Armadillo' },
+  wolf: { name: 'Grey Wolf' }, goat: { name: 'Mountain Goat' }, camel: { name: 'Camel' }, armadillo: { name: 'Armadillo' }, dog: { name: 'Golden Retriever' },
 };
 for (const [k, a] of Object.entries(ANIMALS)) a.h = SPEC[k].h;
 

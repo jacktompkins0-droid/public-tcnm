@@ -96,6 +96,10 @@ export const SA_SITES = {
   diecast: { x0: 221, z0: 1146, x1: 247, z1: 1166, name: 'Alamo City Die-Cast' },
   towerLife: { x0: 289, z0: 1145, x1: 341, z1: 1195, name: 'Tower Life Building' },
   hemisfair: { x0: 499, z0: 1145, x1: 551, z1: 1195, name: 'Hemisfair and the Tower of the Americas' },
+  // (Dec 2026) two blocks of homes, built by apartments.js: a walk-in tower on the street north of the Hyatt, brick lofts
+  // south of the Alamo
+  aptNorth: { x0: 499, z0: 1009, x1: 551, z1: 1059, name: 'Alamo Plaza Residences (apartments.js)' },
+  aptSouth: { x0: 569, z0: 1145, x1: 621, z1: 1195, name: 'Mission Lofts (apartments.js)' },
 };
 const inSite = (x0, z0, x1, z1) => Object.values(SA_SITES).some((s) => x0 < s.x1 && x1 > s.x0 && z0 < s.z1 && z1 > s.z0);
 // the open railway near a lot (not the Daylight Tunnel, 19 m down)
@@ -458,7 +462,7 @@ export function buildSanAntonio(scene) {
   // Each block is cut into four lots; a lot that hits a landmark, the River Walk or an open place is cut in two, then in
   // four, and the pieces that fit are built on (so the towers stand right up to the landmarks, as downtown does).
   let made = 0;
-  const OPEN = ['mainPlaza', 'hemisfair', 'alamo', 'hyatt', 'hyattTerrace', 'marketSquare', 'island'].map((k) => SA_SITES[k]);
+  const OPEN = ['mainPlaza', 'hemisfair', 'alamo', 'hyatt', 'hyattTerrace', 'marketSquare', 'island', 'aptNorth', 'aptSouth'].map((k) => SA_SITES[k]);
   const hits = (x0, z0, x1, z1, m) => foot.some((f) => !f[0].startsWith('bridge') && x0 < f[3] + m && x1 > f[1] - m && z0 < f[4] + m && z1 > f[2] - m);
   const fits = (x0, z0, x1, z1) => {
     if (OPEN.some((s) => x0 < s.x1 && x1 > s.x0 && z0 < s.z1 && z1 > s.z0)) return false;

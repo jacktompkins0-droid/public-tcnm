@@ -4722,3 +4722,35 @@ river some hills by New Braunfels, and other things."
 - **Known**: 39 doors have no clear van spot (Canyon Gate's hillside houses, Gruene's main street): the box still appears
   on the step. Alaska towns are served from DSA1 (no station up there). Houston and San Antonio have no house or shop
   doors on the list yet; the apartments and neighbourhoods thread will add its doors to the same list.
+
+## Apartments in Austin, Houston and San Antonio; neighbourhoods in New Braunfels, Aspen and Las Vegas (9 Dec 2026, Michael's ask)
+
+- **Shared builders**: `src/gfx/apartment.js` `buildApartment({ w, d, floors, style, tint, accent, balconies, roof, hollow })`
+  (a mid/high-rise on the city facade: stone lobby storey with a glass front and canopy, balconies with glass rails,
+  roof garden or plant room; `hollow` leaves the inside empty for a walk-in). New facade style `'flats'` in `gfx/city.js`.
+  `palmGeometry()` in `gfx/trees.js`; a golden retriever (`dog`) in `gfx/animals.js`.
+- **Apartments** (`src/apartments.js`, `TCNM.apartmentsFx`): Bluebonnet Residences in Austin (north of the railroad at
+  1565, 55: two towers and a brick block round a pool, car park), Bayfront Lofts and Bayou City Residences in Houston (either
+  side of the station pad at 2626 and 2828, 1509), Alamo Plaza Residences and Mission Lofts on two downtown San Antonio blocks
+  (`SA_SITES.aptNorth/aptSouth`, in `OPEN` so the filler towers skip them). One walk-in tower in each city: lobby with front
+  desk and concierge, lounge, mailboxes, parcel lockers; the lift (E, keys 1-3) goes to an open-house show apartment near the
+  top (kitchen, dining, sofa and TV, bedroom, walk-out balcony; the bed sleeps you to 7 AM at night) and the roof garden.
+  Pool, benches, lamps, trees, parked cars, residents walking.
+- **Neighbourhoods** (`src/neighborhoods.js`, `TCNM.neighborhoodsFx`): Guadalupe Hills in **New Braunfels** (the third town:
+  a flat Hill Country valley near Michael's own area; Durango's only flat land is a cliff-top bench), Aspen Meadows by Aspen,
+  Desert Rose in Las Vegas. Each is a street loop with a cross street, 23 houses from `gfx/house.js` (`planHouse`, designs and
+  colours per town), sidewalks, kerbs, street names, stop signs, lamps, street and yard trees (oaks / aspens and spruces /
+  palms), cars in drives, a park with a playground, a stone sign at the way in, residents and kids, two walkers with a dog.
+  Houses build within 800 m (one every other frame, nearest first) and are dropped past 1100 m; `buildAll()` for tests.
+- **Land**: FIELD_LEVELS atx_apts, hou_apts_w, hou_apts_e, nb_homes (1130, 870), aspen_homes (-1500, 1900), vegas_homes
+  (-10660, 1300) in `route.js`.
+- **Addresses** for Amazon's NPC deliveries (`globalThis.__tcnmAddresses`): `apt_<site>_<key>` per block's street door (with
+  `apts`), `home_<hood>_<no>` per house (78 in all).
+- **Tested** headless (`docs/img/apartments/`): no page errors; all 69 houses build (1.7 s for all three at once, 1.6 M
+  triangles, only one neighbourhood is near at a time); checkClear empty for both; lobby, show flat, balcony and roof via
+  `goFloor`; pictures of every site. Fixed while looking: the stone bands of the lobby storey were solid slabs through a
+  walk-in lobby; ceilings drew olive (now lit). Overlap check: 0 between places; the walk-in tower's own stacked walls are
+  allowed in `dev/overlap/allow.json`. Preload list re-run.
+- **Not done / known**: not played by hand; walking through every door of the show flat not tried; the neighbourhoods'
+  way in is a short road stub that does not join a highway (the nearest roads are 200 m to 1.4 km away); Las Vegas showed
+  snow on the ground in December pictures (the game's weather, not the neighbourhood).

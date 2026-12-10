@@ -159,6 +159,40 @@ export function broadleafGeometry(seed = 1, { height = 3.2, spread = 3.4, dark =
   return merge(geos);
 }
 
+// --- a palm (Dec 2026, the desert neighbourhoods): a slightly curved, ringed trunk 7 to 9 m tall and a crown of
+// drooping fronds, each a strip of leaflets bent down along its length. lo: the same in about a third of the triangles.
+export function palmGeometry(seed = 1, { height = 8, lo = false } = {}) {
+  const rng = mulberry32(seed);
+  const geos = [], lean = 0.25 + rng() * 0.35, la = rng() * Math.PI * 2, N = lo ? 4 : 8;
+  const at = (t) => [Math.cos(la) * lean * height * t * t * 0.35, height * t, Math.sin(la) * lean * height * t * t * 0.35];
+  for (let i = 0; i < N; i++) {
+    const t0 = i / N, t1 = (i + 1) / N, a = at(t0), b = at(t1), L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const g = new THREE.CylinderGeometry(0.2 - 0.06 * t1, 0.24 - 0.06 * t0, L * 1.02, lo ? 5 : 9, 1);
+    g.deleteAttribute('uv');
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3((b[0] - a[0]) / L, (b[1] - a[1]) / L, (b[2] - a[2]) / L));
+    g.applyQuaternion(q); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    geos.push(paint(g, (x, y) => _c.set(0x8a7458).multiplyScalar(0.72 + 0.3 * (0.5 + 0.5 * Math.sin(y * 9)))));   // the rings
+  }
+  const top = at(1), F = lo ? 7 : 11;
+  { const g = new THREE.SphereGeometry(0.42, lo ? 6 : 10, lo ? 4 : 7); g.deleteAttribute('uv'); g.translate(top[0], top[1] + 0.1, top[2]); geos.push(paint(g, () => _c.set(0x6a7a3a))); }
+  for (let f = 0; f < F; f++) {
+    const a = (f / F) * Math.PI * 2 + rng() * 0.3, up = 0.55 - rng() * 0.5, len = 3.0 + rng() * 1.2, S = lo ? 3 : 6;
+    let px = top[0], py = top[1] + 0.2, pz = top[2], pitch = up;
+    for (let k = 0; k < S; k++) {
+      const seg = len / S, w = (lo ? 0.9 : 1.0) * Math.sin(Math.PI * (k + 0.6) / (S + 0.4)) + 0.15;
+      const g = new THREE.BoxGeometry(seg * 1.05, 0.03, w);
+      g.deleteAttribute('uv');
+      g.rotateZ(pitch); g.rotateY(-a);
+      const dx = Math.cos(a) * Math.cos(pitch) * seg, dy = Math.sin(pitch) * seg, dz = Math.sin(a) * Math.cos(pitch) * seg;
+      g.translate(px + dx / 2, py + dy / 2, pz + dz / 2);
+      geos.push(paint(g, (x, y, z, nx, ny) => _c.set(k < 2 ? 0x4f7a2a : 0x5f8f32).multiplyScalar(0.8 + 0.25 * ny)));
+      px += dx; py += dy; pz += dz; pitch -= 0.28 + rng() * 0.08;
+    }
+  }
+  const g = merge(geos); g.computeBoundingSphere();
+  return g;
+}
+
 // --- a stone for the ground cover (gfx/groundcover.js): half a metre across, lumpy, sunk a little ---
 export function rockGeometry(seed = 5) {
   const g = blob(0.5, 1, seed, 0.62, 0.36);

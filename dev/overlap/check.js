@@ -20,6 +20,7 @@ for (const id in T.bigAirportsFx.byId) { try { T.bigAirportsFx.byId[id].terminal
 if (T.lowerFx) for (const L of [].concat(T.lowerFx)) { try { L && L.ensure && L.ensure(); } catch (e) {} }
 // (the supply chain's cargo dock and the four station freight yards are built when you come near)
 try { T.cargoDockFx && T.cargoDockFx.build(); T.freightYardsFx && T.freightYardsFx.buildAll(); } catch (e) { out.solids.push('could not build the cargo dock / freight yards: ' + e.message); }
+try { T.neighborhoodsFx && T.neighborhoodsFx.buildAll(); } catch (e) { out.solids.push('could not build the neighbourhoods: ' + e.message); }
 
 // who made a blocker: "file:line" of the call that described it (helpers inside the same file are looked through)
 const owner = (src) => {
