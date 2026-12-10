@@ -4722,3 +4722,28 @@ river some hills by New Braunfels, and other things."
 - **Known**: 39 doors have no clear van spot (Canyon Gate's hillside houses, Gruene's main street): the box still appears
   on the step. Alaska towns are served from DSA1 (no station up there). Houston and San Antonio have no house or shop
   doors on the list yet; the apartments and neighbourhoods thread will add its doors to the same list.
+
+## Amazon vans drive to the door (10 Dec 2026)
+
+- **What**: "make the Amazon vans actually drive to drop everything off". When a parcel goes out for delivery, an Amazon
+  van backs out of its bay at DAU1 Austin or DSA1 San Antonio, drives out of the gate and along the real roads, keeping
+  right, to the address (your Four Seasons, a "Deliver to" home, or a townsperson's house or shop), stands at the kerb while
+  the courier takes the parcel in, and drives back into its bay. The station's parked fleet is one van short while it is
+  out. Its place comes from the order clock (steps.out .. delivered, the stop, the same time back), so time-warp and saves
+  agree. The phone's Maps app shows every van out as a small van icon (yours blue, "📦 your parcel"), redrawn twice a second.
+- `src/amazonroads.js` (pure): joins route.js ROADS, the divided highways' centre lines, the truck roads, the Austin and San
+  Antonio grids and the San Antonio retail park drive into one network (junctions where they meet or cross), Dijkstra, the
+  right-lane line through the corners, the yards (bays, aisle, gate) and the fleet's hours. `src/amazonvans.js`: the trips,
+  planned only near you (2 a second), at most 6 van models lent to the nearest vans within 520 m, heights (bridges, level
+  crossings) and timing worked out once per way. amazon.js, amazonnpc.js and homedelivery.js now do only the courier when
+  the road van is standing there (the old pull-up stays for a van the road vans do not know).
+- **Tested**: `node dev/test-amazonvans.mjs` 12/12 (DAU1 to the Four Seasons all on roads, keeps right, backs out and
+  drives back in nose first, all of downtown Austin reached, DSA1 leaves by its drive); `dev/test-amazon.mjs` 52/52. Route
+  check over the 338 addresses: all 195 Austin shops on the roads (700 m on average, 1.1 km at most: 9..14 m/s in the 0.25
+  h last mile, so no timing was changed). Headless: an order to the Four Seasons: the van left its bay at 11:00, was on
+  1740 Avenue in the right lane at 11:07, stood at the hotel kerb at 11:16, drove back and was gone at 11:37; no page errors.
+- **Known**: Gruene, the Hill Country, Wimberley, Telluride and the old-west towns are not joined to these roads: the van
+  drives as far as the roads go, is not drawn across the gap (it makes up time there; at most 15 m/s where seen), and comes
+  back into sight about 24 m before the door. A townsperson's kerb spot is checked against blockers (planStop) only within
+  450 m of you when the way is planned; further off it stops straight out from the door. Vans do not stop for other
+  traffic or at level crossings. The headless test machine was too slow for a good picture of a van on the street.
