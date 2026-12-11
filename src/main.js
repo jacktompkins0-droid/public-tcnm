@@ -1071,6 +1071,7 @@ const raceScreens = createRaceScreens({ feed: raceFeed, renderer, getRace: () =>
 registerPhoneApp(raceScreens.phoneApp);
 setLiveShow((g, W, H) => raceScreens.paint(g, W, H, { title: 'IN-FLIGHT · COTA RACE TV' }));
 cotaFx.paddock3.setFeed(raceFeed);                        // (the Turn 15 Paddock's lounge TV)
+cotaFx.alpineSuite.setFeed(raceFeed);                     // (the Alpine suite's View Bar TV)
 buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -4263,6 +4264,13 @@ Object.assign(apartmentsFx.env, {                 // the apartments' lifts, fron
 fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
 fourSeasonsFx.env.raceScreen = ferrariFx.env.raceScreen = raceScreens;   // 📺 the race live on the hotel room TV, the F1 Lounge screen and the Ferrari Lounge's dining room screens
 ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Ferrari app's shop delivers to the Four Seasons Mail Room     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
+// the Alpine Hospitality Suite at COTA Turns 19-20 (cota-alpinesuite.js): the 300-coin suite pass, the Alpine app and its 10%-off shop
+Object.assign(cotaFx.alpineSuite.env, {
+  toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
+  charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
+  openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
+  order: (id, opt) => fourSeasonsFx.order(id, opt), homes: homeDeliveryFx,
+});
 // the McLaren Papaya Lounge: the supply chain's clock and its food shortages, Apple Pay, the backpack, the race feed
 Object.assign(mclarenFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
@@ -9876,6 +9884,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
     { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
     { name: '🐎 COTA Ferrari Cool-Down Room', state: 'Turn 15 Fan Village · the Prancing Horse' },
+    { name: '🏔️ COTA Alpine Hospitality Suite', state: 'Turns 19-20 · Alpine app + suite pass' },
     { name: '🏁 COTA Turn 15 Paddock', state: 'the third paddock · shuttle from the main paddock' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
@@ -10210,6 +10219,12 @@ const teleportPick = (name) => {
     toast('🏁 The Turn 15 Paddock: the Mercedes, the trophy, the cinema, the play zone and the rooftop deck. Paddock pass, Bono or the All-Lounge Pass opens the doors.', 8000);
     return;
   }
+  if (name === '🏔️ COTA Alpine Hospitality Suite' && cotaFx.alpineSuite) {
+    const sp = cotaFx.alpineSuite.spot;
+    hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
+    toast('🏔️ The Alpine Hospitality Suite: the display car, the Peaks livery car, the Alpine store and the view of Turns 19 and 20. Entry: the Alpine app and a 300-coin suite pass (Bono or the All-Lounge Pass opens it too).', 9000);
+    return;
+  }
   if (name === '🐎 COTA Ferrari Cool-Down Room' && cotaFx.ferrariRoom) {
     const sp = cotaFx.ferrariRoom.spot;
     hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
@@ -10339,6 +10354,7 @@ function teleportCoords() {
   tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
   tryPut('🏎️ COTA Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
   tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
+  tryPut('🏔️ COTA Alpine Hospitality Suite', () => cotaFx.alpineSuite.spot);
   tryPut('🏁 COTA Turn 15 Paddock', () => cotaFx.paddock3.spot);
   tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
   tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
@@ -12508,6 +12524,7 @@ function frame() {
     if (ar) { exitRide(); toast(ar.at === 1 ? '🚌 Turn 15 Paddock! In through the back door: the Mercedes, the trophy, the cinema, the play zone and the rooftop deck.' : '🚌 Main paddock. The team motorhomes and the garages are this way.', 6000); }
     if (fairRide && paddockBusFx.riding(fairRide.ride)) raceFeed.want();
     else if (player.group.parent === scene && cotaFx.paddock3.wantsFeed(player.group.position.x, player.group.position.z)) raceFeed.want();
+    else if (player.group.parent === scene && cotaFx.alpineSuite.wantsFeed(player.group.position.x, player.group.position.z)) raceFeed.want();
     paddockBusFx.tv(raceFeed.texture);
     const nw = cotaFx.paddock3.takeNews(); if (nw) toast(nw, 6000);
   }

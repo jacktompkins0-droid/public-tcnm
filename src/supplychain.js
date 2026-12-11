@@ -11,7 +11,7 @@
 // This file is pure: no three.js, no DOM, no clock of its own. Times are game hours since day 0, 0:00 (T = day * 24 +
 // hour). supplyworks.js draws it and keeps the clock; dev/test-supplychain.mjs tests it with node.
 //
-//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub }   hub: 'ferrari' or null (HUBS)
+//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub }   hub: 'ferrari', 'alpine' or null (HUBS)
 //   createSupplyChain({ seed }) -> { ship(m, d), ships(T), shortage(m, T), itemStatus(item, T, bought), orderPlan(item, T),
 //                                    hauls(T), nightRun(T), board(T) }
 
@@ -61,13 +61,20 @@ export const WORK_IDS = Object.keys(WORKS);
 // the hubs: a warehouse that one family of goods goes through after it is made and before it is delivered. All Ferrari
 // merch goes by Ferrari's own 18-wheeler to the Ferrari Warehouse near San Antonio (the owner, 9 Dec 2026). Only things
 // that are made in a works of goods go there: not fresh food, sweets or passes.
+// All Alpine merch goes the same way through the Alpine Warehouse near Aspen, on the Alpine 18-wheeler (the owner, 11 Dec 2026:
+// "The Alpine warehouse works just like the Ferrari warehouse. Everything Alpine passes through there").
 export const HUBS = {
   ferrari: { name: 'Ferrari Warehouse', city: 'San Antonio', emoji: '🏎️', color: 0xdc0000, truck: 'the Ferrari 18-wheeler', blurb: 'every Ferrari shirt, cap, model, poster and helmet, on its way to the shops' },
+  alpine: { name: 'Alpine Warehouse', city: 'Aspen', emoji: '🏔️', color: 0x0090ff, truck: 'the Alpine 18-wheeler', blurb: 'every Alpine jacket, water bottle, cap, model and helmet, on its way to the shops' },
 };
 const FERRARI_WORDS = /ferrari|scuderia|maranello|prancing horse/i, HUB_WORKS = /^(threads|diecast|toys|print)$/;
+// (the F1 team, its Le Mans cars and its suite: not "Alpine Air", the little airline whose jets the model shops sell)
+const ALPINE_WORDS = /\balpine\b(?! air)/i;
 export function hubOf(item, works) {
   if (!item || item.card || item.pass || !HUB_WORKS.test(works || '')) return null;
-  return FERRARI_WORDS.test(item.name || '') || FERRARI_WORDS.test(item.sub || '') || /ferrari/i.test(item.store || '') || item.ferrari ? 'ferrari' : null;
+  if (FERRARI_WORDS.test(item.name || '') || FERRARI_WORDS.test(item.sub || '') || /ferrari/i.test(item.store || '') || item.ferrari) return 'ferrari';
+  if (ALPINE_WORDS.test(item.name || '') || ALPINE_WORDS.test(item.sub || '') || /alpine/i.test(item.store || '') || item.alpine || (item.o && item.o.model === 'alpinepeaks')) return 'alpine';
+  return null;
 }
 export const CARRIERS = {
   gofo:  { name: 'GoFo',  emoji: '🚐', body: 0xffffff, accent: 0x00b140, css: '#00b140' },
@@ -113,7 +120,7 @@ function recipe0(item) {
     return { works: 'candy', needs: candyNeeds(item), carrier: WORKS.candy.carrier, exempt };
   let r = BY_LOOK[item.look];
   if (!r || /^(bag|bottle|can|jar|box)$/.test(item.look || '')) {
-    const food = FOODISH.test(item.emoji || '') || FOOD_WORD.test(item.name || '');
+    const food = !item.notFood && (FOODISH.test(item.emoji || '') || FOOD_WORD.test(item.name || ''));   // (notFood: a water bottle sold empty, to drink from)
     r = food ? BY_LOOK.pack : item.look === 'can' ? T_('diecast', 'metal') : BY_LOOK.toy;
   }
   return { works: r.works, needs: r.needs.slice(), carrier: WORKS[r.works].carrier, exempt };

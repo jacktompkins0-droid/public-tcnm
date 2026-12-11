@@ -20,6 +20,7 @@ import { buildExtraFanZones } from './cota-fanzone-extra.js';
 import { buildTurn15Village } from './cota-turn15.js';
 import { buildFerrariCooldown } from './cota-ferrari-cooldown.js';
 import { buildPaddock3 } from './cota-paddock3.js';
+import { buildAlpineSuite, alpinePeaksWeekend } from './cota-alpinesuite.js';
 import { buildCotaPark } from './cotapark.js';
 import { buildCotaPaddock } from './cotapaddock.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
@@ -398,6 +399,7 @@ export function buildCota(scene) {
   // the Prancing Horse statue and the Ferrari Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
   const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
   const paddock3 = buildPaddock3(group, { weekend: () => weekend, labels });   // the Turn 15 Paddock (cota-paddock3.js)
+  const alpineSuite = buildAlpineSuite(group, { weekend: () => weekend, labels });   // the Alpine Hospitality Suite at Turns 19-20 (cota-alpinesuite.js)
   // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -426,6 +428,11 @@ export function buildCota(scene) {
   TEAMS.forEach((tm, t) => { if (tm.name !== 'Racing Bulls') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
     const g = addVisaGoldDecals(buildF1Car({ model: 'vcarbgold', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null })); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
     g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); goldBodies.set(i, g); }); });
+  // Alpine in the one-in-ten 'Peaks' livery (snow white over blue mountain ridges): races in it every 10th weekend, 5 weekends after the gold Visa one
+  const peaksBodies = new Map();
+  TEAMS.forEach((tm, t) => { if (tm.name !== 'Alpine') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
+    const g = buildF1Car({ model: 'alpinepeaks', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
+    g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); peaksBodies.set(i, g); }); });
   // the show car in the fan zone: the red one
   const FER = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;
@@ -572,9 +579,9 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans, pitWalk, ferrariRoom, paddock3,
+    support, turn15, extraFans, pitWalk, ferrariRoom, paddock3, alpineSuite,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...paddock3.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
+    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...paddock3.near(px, pz), ...alpineSuite.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
     safety,                                                         // the Safety Car, marshals, crane trucks (cotasafety.js)
     y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
@@ -585,11 +592,12 @@ export function buildCota(scene) {
       y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
       ferrariRoom.update(dt);
       paddock3.update(dt, cam);
+      alpineSuite.update(dt, cam);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
-      const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo);
+      const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo), peaksNow = alpinePeaksWeekend(wkNo);
       if (sponsor) sponsor.setWeekend(wkNo);
       race.cars.forEach((c, k) => {
-        const gb = goldBodies.get(k), b = gb && goldNow ? gb : bodies[k], vis = !c.gone;
+        const gb = goldBodies.get(k) || peaksBodies.get(k), alt = goldBodies.has(k) ? goldNow : peaksNow, b = gb && alt ? gb : bodies[k], vis = !c.gone;
         if (gb) (b === gb ? bodies[k] : gb).visible = false;
         b.visible = vis;
         if (!vis) { _m.makeScale(0, 0, 0); for (let w = 0; w < 4; w++) { wheelMesh.setMatrixAt(k * 4 + w, _m); stripeMesh.setMatrixAt(k * 4 + w, _m); } return; }

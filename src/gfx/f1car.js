@@ -339,6 +339,18 @@ export const F1_MODELS = {
   vcarbgold: { era: 'r26', lv: lv(0xd4a62a, { tip: 0x1a1f71, body: (x, y, z, a) => (lower(a) ? 0x1a1f71 : 0xd4a62a), airbox: (x, y, z, a) => (onTop(a, 0.35) ? 0x1a1f71 : 0xd4a62a), pod: (x, y, z) => (z < -1.0 ? 0x1a1f71 : 0xd4a62a), fwFlap: 0xd4a62a, fwEnd: 0x1a1f71, rwFlap: 0x1a1f71, rwEnd: 0xd4a62a, rwBand: 0x1a1f71, halo: 0x1a1f71, mirror: 0xd4a62a, fin: 0x1a1f71 }) },
   cashapp: { era: 'r26', lv: lv(0x00d64f, { tip: 0x111214, body: (x, y, z, a) => (lower(a) ? 0x111214 : 0x00d64f), airbox: (x, y, z, a) => (onTop(a, 0.4) ? WHT : 0x111214), pod: (x, y, z) => (z < -0.9 ? 0x111214 : 0x00d64f), fwFlap: 0x00d64f, fwEnd: 0x111214, rwFlap: 0x111214, rwEnd: 0x00d64f, rwBand: WHT, halo: 0x111214, mirror: 0x00d64f }) },
   redbullcan: { era: 'r26', lv: lv(0xc9ced6, { tip: 0xdb0a40, body: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), airbox: (x, y, z, a) => (onTop(a, 0.4) ? 0xffc906 : 0x1e3c8c), pod: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), fwFlap: 0xc9ced6, fwEnd: 0xdb0a40, rwFlap: 0xdb0a40, rwEnd: 0x1e3c8c, rwBand: 0xffc906, halo: 0x1e3c8c, mirror: 0xdb0a40 }) },
+  // the Alpine A526 in the game's own ALPINE PEAKS special livery (designed for the game, not copied from a real car; the
+  // Alpine Hospitality Suite at COTA shows it, cota-alpinesuite.js, and the Alpines race in it one race weekend in ten):
+  // snow white on top, the team's blue rising from below in a jagged line of mountain peaks edged in pink, pink wing flaps,
+  // nose tip and halo
+  alpinepeaks: { era: 'r26', lv: (() => {
+    const SNOW = 0xf6f8fc, BLU = 0x0090ff, PNK = 0xff87bc, NVY = 0x0b1f45;
+    const tri = (t) => 1 - 2 * Math.abs(t - Math.floor(t) - 0.5);                      // 0..1..0 every unit
+    const ridge = (z, y0) => y0 + 0.17 * tri(z * 0.95 + 0.3);                          // the peaks: one every ~1.05 m
+    const paint = (y0) => (x, y, z, a) => (lower(a) && y < y0 + 0.05 ? NVY : y < ridge(z, y0) ? BLU : y < ridge(z, y0) + 0.035 ? PNK : SNOW);
+    return lv(SNOW, { tip: PNK, body: paint(0.33), pod: paint(0.2), airbox: (x, y, z, a) => (onTop(a, 0.28) ? BLU : SNOW), fwMain: NVY, fwFlap: PNK, fwEnd: BLU,
+      rwMain: NVY, rwFlap: PNK, rwEnd: SNOW, rwBand: BLU, halo: PNK, mirror: BLU, fin: BLU, numCol: '#0b1f45' });
+  })() },
   rb19: { era: 'e22', lv: lv(NAVY, { tip: YEL, body: (x, y, z, a) => (z > 1.85 && onTop(a, 0.6) ? YEL : NAVY), airbox: (x, y, z) => (z < -0.75 && z > -1.6 ? 0xdb0a40 : NAVY), pod: (x, y, z, a) => (z < -0.1 && z > -0.9 && a > 0.3 && a < 1.3 ? YEL : NAVY), fwEnd: NAVY, fwFlap: NAVY, rwFlap: 0xdb0a40, rwEnd: NAVY, rwBand: 0xdb0a40, halo: NAVY }) },
   rb9: { era: 'e09', lv: lv(NAVY, { tip: YEL, body: (x, y, z, a) => (z > 1.7 && onTop(a, 0.6) ? YEL : NAVY), airbox: (x, y, z) => (z < -0.75 && z > -1.5 ? 0xdb0a40 : NAVY), pod: (x, y, z, a) => (z < 0.3 && z > -1.0 && a > 0.2 && a < PI - 0.2 ? 0x7a3fb0 : NAVY), fwEnd: NAVY, fwFlap: NAVY, rwFlap: NAVY, rwEnd: 0x7a3fb0, fwMain: NAVY }) },
   w11: { era: 'e17', lv: lv(BLK, { body: (x, y, z, a) => (Math.abs(a - 0.35) < 0.1 || Math.abs(a - PI + 0.35) < 0.1 ? TEAL : BLK), airbox: (x, y, z, a) => (z < -1.1 && !onTop(a, 0.5) ? SILVER : BLK), pod: (x, y, z, a) => (Math.abs(a - 0.5) < 0.12 || Math.abs(a - PI + 0.5) < 0.12 ? TEAL : BLK), fwFlap: BLK, fwEnd: TEAL, rwFlap: BLK, rwEnd: BLK, rwBand: TEAL, halo: BLK, fin: BLK }), e: { halo: true } },
