@@ -510,6 +510,30 @@ export function buildFlatCar({ deck = 0x6b4f2e, load = null, loadColor = 0x88888
   return { group, wheels, length, bogieSpacing, topY: top };
 }
 
+// A coil car: a flat car with steel coils in timber cradles, eye to the side, each held down by two steel bands. The coils
+// are one mesh of their own, so a train can show the car loaded or empty: car.setLoaded(true | false).
+export function buildCoilCar({ deck = 0x3a3d42, length = 9, coils = 3, steel = 0x9aa2aa } = {}) {
+  const car = buildFlatCar({ deck, length, bogieSpacing: Math.min(6, length - 3) });
+  const parts = [], yD = 1.3, Z = (length - 0.4) / 2, R = 0.82, W = 1.25;
+  for (let i = 0; i < coils; i++) {
+    const z = -Z + (i + 0.5) * (2 * Z / coils);
+    parts.push({ geo: B(2.3, 0.2, 1.5), color: 0x8a6a3a, y: yD + 0.1, z });                                          // the cradle's sill
+    for (const s of [-1, 1]) parts.push({ geo: B(0.34, 0.3, 1.5), color: 0x7a5a2e, x: s * 0.6, y: yD + 0.3, z, rz: s * 0.62 });   // its two wedges
+    const yc = yD + 0.2 + R * 0.86;
+    parts.push({ geo: new THREE.CylinderGeometry(R, R, W, 28), color: steel, y: yc, z, rz: Math.PI / 2 });           // the coil, its eye across the car
+    for (const s of [-1, 1]) {
+      parts.push({ geo: new THREE.CylinderGeometry(R * 0.38, R * 0.38, 0.02, 20), color: 0x3b3f44, x: s * (W / 2 + 0.005), y: yc, z, rz: Math.PI / 2 });   // the dark eye
+      parts.push({ geo: new THREE.TorusGeometry(R * 0.68, 0.025, 6, 28), color: mix(steel, 0x000000, 0.25), x: s * (W / 2 + 0.006), y: yc, z, ry: Math.PI / 2 });   // a wrap line on the face
+    }
+    for (const dx of [-0.36, 0.36]) parts.push({ geo: new THREE.TorusGeometry(R + 0.012, 0.018, 4, 28), color: 0x2a2d31, x: dx, y: yc, z, ry: Math.PI / 2 });   // the bands round it
+  }
+  const m = new THREE.Mesh(mergeParts(parts), TRAIN_MAT); m.castShadow = true; m.name = 'coil-load';
+  car.group.add(m);
+  car.load = m; car.setLoaded = (b) => { m.visible = !!b; };
+  car.topY = yD + 0.2 + R * 1.86;
+  return car;
+}
+
 // =============================== well car with two containers ===============================
 // A double-stack car: the lower container sits down in a well between the trucks, the
 // upper one is locked on top of it. Containers are ribbed steel boxes with doors at one end.

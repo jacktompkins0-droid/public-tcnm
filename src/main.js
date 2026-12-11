@@ -152,6 +152,7 @@ import { createNightVans } from './nightvans.js';
 import { createHomeDelivery, deliveryHomes } from './homedelivery.js';
 import { LIFT as F1_LIFT } from './f1lift.js';
 import { createFreightYards } from './freightyards.js';
+import { createFreightTrains } from './freighttrains.js';
 import { createSupplyWorks } from './supplyworks.js';
 import { WAREHOUSE_PASS } from './supplychain.js';
 import { buildMonsterStand } from './monsterstand.js';
@@ -6066,6 +6067,8 @@ for (const ln of arkansasFx.lines) {
     def: { id: 'gulfflyer', name: 'Gulf Coast Flyer', desc: 'Houston ⇄ Galveston tourist train', color: '#3a8c9e', cruise: 14 },
   });
 }
+// the freight trains that carry the ships' steel, zinc and candy ingredients to the works (freighttrains.js): you can watch them
+const freightTrainsFx = createFreightTrains({ scene, tables: { gulf2: tableGulf2, pacific: tablePacific }, chain: supplyFx.chain, now: () => supplyFx.now(), trains, toast: (m, t) => toast(m, t) });
 // the Galveston Island Trolley: a little streetcar forever looping the beach town
 {
   const cars = [buildSubwayCar(true), buildSubwayCar(false)];
@@ -9893,6 +9896,7 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...supplyFx.teleports(),
     ...cargoDockFx.teleports(),
     ...freightYardsFx.teleports(),
+    ...freightTrainsFx.teleports(),
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
     { name: 'Las Vegas', state: 'NV · Neon Limited' },
     { name: 'San Francisco', state: 'CA' },
@@ -10189,6 +10193,7 @@ const teleportPick = (name) => {
   if (cruiseFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (homeDepotFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (freightYardsFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (freightTrainsFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (cargoDockFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (supplyFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (churchFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
@@ -13081,7 +13086,7 @@ window.TCNM = {
   cruiseFx, raceTv, raceFeed, raceScreens,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, freightTrainsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   roadsFx,                            // the roads and their traffic (roads.js): .roads[i] = { id, table, vehicles, crossings, divided }

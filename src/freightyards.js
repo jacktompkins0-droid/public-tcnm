@@ -174,7 +174,9 @@ export function createFreightYards(env) {
     for (const y of yards) {
       let busy = false;
       for (const d of [D - 1, D]) { if (d < 0 || !y.cfg.rail.length) continue; const s = chain.ship(y.cfg.rail[0], d); if (T >= s.leaveDock + (s.atWorks - s.leaveDock) * 0.6 && T < s.atWorks + 2) busy = true; }
-      y.cars.forEach((c, i) => { c.visible = i < 2 || busy; });
+      // (the cut on the siding always stands there now: cars do not pop in or out. The freight that comes and goes is the
+      //  real train on the main line, freighttrains.js)
+      y.busy = busy; y.cars.forEach((c) => { c.visible = true; });
     }
   }
 

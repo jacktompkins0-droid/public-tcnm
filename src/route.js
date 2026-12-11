@@ -1539,6 +1539,9 @@ for (const [id, P] of Object.entries(SUPPLY_ROADS)) {
   ROADS.push(road);
 }
 
+// Downtown Houston's street grid (houstoncity.js draws it): avenues run north-south at x, streets east-west at z.
+export const HOUSTON_GRID = { avenues: [2552, 2628, 2704, 2780, 2856], streets: [1350, 1406, 1462], roadHalf: 4, walk: 3 };
+
 // Downtown Austin's street grid. Avenues run north–south (x), streets east–west
 // (z). `rail` are the two railroad corridors (x ranges kept clear of buildings);
 // streets listed in `cross` go over the tracks at gated crossings, the others

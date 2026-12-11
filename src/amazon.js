@@ -19,6 +19,7 @@ import { registerPhoneApp } from './phone.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { carton } from './gfx/warehousekit.js';
 import { buildAmazonVan, amazonCourierLook } from './gfx/amazonvan.js';
+import { stopLegs, placeStop, runSecs, easeRun } from './roadleg.js';
 import { createAmazon, CATALOG, MYSTERY_CARS, BY_ID, CATS, FCS, STATIONS, SELLERS, stationFor, fmtHour, fmtWhen } from './amazonrules.js';
 import { NIGHT_DROPS } from './nightvans.js';
 import { addresses } from './addresses.js';
@@ -186,20 +187,21 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
       const van = buildAmazonVan({ fixed: true }); van.rotation.y = Math.PI / 2; g.add(van);
       const person = makeRig(); dressRig(person, amazonCourierLook(3)); person.root.scale.setScalar(0.63);
       const man = new THREE.Group(); man.add(person.root); const box = carton(0); box.position.set(0, 0.62, 0.3); man.add(box); g.add(man);
-      run = { g, van, man, person, box, t: 0, n: 0 };
+      // in along the roads from out of sight, and away along them out of sight (roadleg.js)
+      const legs = stopLegs({ x: FS.x + 3, z: FS.z, fx: 1, fz: 0, y: FS.y });
+      run = { g, van, man, person, box, t: 0, n: 0, legs, IN: runSecs(legs.inP.L), OUT: runSecs(legs.outP.L) };
     }
-    run.t = noVan ? V_IN : 0; run.n = n; run.g.visible = true; run.van.visible = !noVan;
+    run.t = noVan ? run.IN : 0; run.n = n; run.g.visible = true; run.van.visible = !noVan;
   }
-  const V_IN = 8, V_STOP = 4, WALK = 6;                       // seconds: drive in, stand, walk each way
+  const V_STOP = 4, WALK = 6;                                 // seconds: stand, walk each way
   function updateRun(dt, px, pz) {
     if (!run || !run.g.visible) return;
     run.t += dt;
-    const t = run.t, x0 = FS.x - 4, xP = FS.x + 3, y = FS.y, total = V_IN + 2 * WALK + V_STOP * 2 + V_IN;
-    const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
-    let vx = xP, walking = false, wk = 0;
-    if (t < V_IN) vx = x0 + (xP - x0) * ease(t / V_IN);
-    else if (t > total - V_IN) vx = xP + (x0 - 6 - xP) * ease((t - (total - V_IN)) / V_IN);
-    run.van.position.set(vx, y, FS.z);
+    const V_IN = run.IN, xP = FS.x + 3, y = FS.y, total = V_IN + 2 * WALK + V_STOP * 2 + run.OUT, t = run.t;
+    let walking = false, wk = 0;
+    if (t < V_IN) placeStop(run.van, run.legs, 'in', easeRun(t, V_IN));
+    else if (t > total - run.OUT) placeStop(run.van, run.legs, 'out', easeRun(t - (total - run.OUT), run.OUT));
+    else placeStop(run.van, run.legs, 'in', 1);
     const back = [xP - 3.4, FS.z], door = FS.door, t1 = t - V_IN - V_STOP;
     if (t1 >= 0 && t1 < 2 * WALK) { walking = true; wk = t1 < WALK ? t1 / WALK : 2 - t1 / WALK; }
     run.man.visible = t1 >= 0 && t1 < 2 * WALK;

@@ -20,6 +20,7 @@ import { carton } from './gfx/warehousekit.js';
 import { buildAmazonVan, amazonCourierLook } from './gfx/amazonvan.js';
 import { addresses } from './addresses.js';
 import { npcKey } from './amazonrules.js';
+import { stopLegs, placeStop, runSecs, easeRun } from './roadleg.js';
 
 const SEE = 320, MAX = 3, KEEP_BOX = 4;            // m: how near you must be; vans at once; game hours a box stays on a step
 const VAN = { hw: 1.3, hl: 3.3 }, DRIVE = 30;       // van footprint with a margin (half sizes); m driven in and out
@@ -92,23 +93,30 @@ export function createAmazonNpcRuns({ scene, rules, now = () => 0, vans = null }
     if (!stop) { noSpot++; if (a.kind !== 'shop') doorstepBox(a, T); return; }
     const g = new THREE.Group(); root.add(g);
     let van = null;
-    if (!road) { van = buildAmazonVan({ fixed: true }); van.rotation.y = Math.atan2(stop.fx, stop.fz); g.add(van); }
+    let legs = null;
+    if (!road) {
+      van = buildAmazonVan({ fixed: true }); van.rotation.y = Math.atan2(stop.fx, stop.fz); g.add(van);
+      // it drives in from out of sight and away out of sight again (roadleg.js: along the roads, or the longest clear run)
+      legs = stopLegs({ x: stop.x, z: stop.z, fx: stop.fx, fz: stop.fz });
+    }
     const person = makeRig(); dressRig(person, amazonCourierLook(runs.length + shown)); person.root.scale.setScalar(0.63);
     const man = new THREE.Group(); man.add(person.root); const box = carton(0); box.position.set(0, 0.62, 0.3); man.add(box); g.add(man); man.visible = false;
     const walkL = Math.hypot(stop.walk[1][0] - stop.walk[0][0], stop.walk[1][1] - stop.walk[0][1]);
-    runs.push({ p, a, stop, g, van, man, person, box, t: 0, W: Math.max(2, walkL / 1.4), vy: meshHeightAt(stop.x, stop.z), T, road: !!road });
+    runs.push({ p, a, stop, g, van, man, person, box, t: 0, W: Math.max(2, walkL / 1.4), vy: meshHeightAt(stop.x, stop.z), T, road: !!road, legs,
+      IN: legs ? runSecs(legs.inP.L) : 0, OUT: legs ? runSecs(legs.outP.L) : 0 });
     shown++;
   }
   const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
   function step(r, dt) {
     r.t += dt;
-    const { stop: s } = r, IN = s.inOk && !r.road ? 7 : 0, STAND = 1.5, OUT = r.road ? 0 : 7, t = r.t;
+    const { stop: s } = r, IN = r.IN, STAND = 1.5, OUT = r.OUT, t = r.t;
     const tw = t - IN - STAND, walking = tw >= 0 && tw < 2 * r.W, end = IN + STAND + 2 * r.W + STAND + OUT;
-    let d = 0;
-    if (t < IN) d = -DRIVE * (1 - ease(t / IN));
-    else if (t > end - OUT) d = s.outOk ? DRIVE * ease((t - (end - OUT)) / OUT) : 0;
-    const vx = s.x + s.fx * d, vz = s.z + s.fz * d;
-    if (r.van) r.van.position.set(vx, meshHeightAt(vx, vz) + 0.02, vz);
+    if (r.van) {
+      if (t < IN) placeStop(r.van, r.legs, 'in', easeRun(t, IN));
+      else if (t > end - OUT) placeStop(r.van, r.legs, 'out', easeRun(t - (end - OUT), OUT));
+      else placeStop(r.van, r.legs, 'in', 1);
+      const w = r.van.userData.wheels; if (w && (t < IN || t > end - OUT)) for (const q of w) q.rotation.x += dt * 25;
+    }
     r.man.visible = walking;
     if (walking) {
       const go = tw < r.W, k = go ? tw / r.W : 2 - tw / r.W, [w0, w1] = s.walk;
@@ -118,7 +126,7 @@ export function createAmazonNpcRuns({ scene, rules, now = () => 0, vans = null }
       r.box.visible = go; animateHuman(r.person, { speed: 1.3 }, dt);
       if (!go && !r.left) { r.left = true; if (r.a.kind !== 'shop') doorstepBox(r.a, r.T); }
     }
-    if (t >= end) r.done = true;                         // (a van with no clear way on is gone when you look again)
+    if (t >= end) r.done = true;                         // (by then it is out of sight down the road)
   }
   let tick = 0;
   function update(dt, px = 0, pz = 0) {

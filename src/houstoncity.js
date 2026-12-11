@@ -15,7 +15,8 @@ import { addLamp } from './gfx/nightlights.js';
 import { mergeParts, PART_MAT, mulberry32, clamp } from './util.js';
 import { heightAt, meshHeightAt, addBlocker } from './world.js';
 
-export const HOUSTON_GRID = { avenues: [2552, 2628, 2704, 2780, 2856], streets: [1350, 1406, 1462], roadHalf: 4, walk: 3 };
+import { HOUSTON_GRID } from './route.js';
+export { HOUSTON_GRID };
 const { avenues: AV, streets: ST, roadHalf: RH, walk: SW } = HOUSTON_GRID;
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const gy = (x, z) => Math.max(heightAt(x, z), meshHeightAt(x, z));
