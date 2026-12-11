@@ -16,9 +16,9 @@
 //   planWay(from, to)                 -> [{ x, z, lane, hide, rev }]  from/to: { x, z, f: [fx, fz] | null, exact: [[x, z]...] }
 //   drivePath(points)                 -> { xs, zs, s, rev, hide, L }   the van's own line, with the distance along it
 //   sampleDrive(P, d, out)            -> out { x, z, yaw, hide }
-import { ROADS, AUSTIN_GRID, SA_GRID, SUPPLY_ROADS, LANE_W, DIVIDED, RIGHT_LANE } from './route.js';
+import { ROADS, AUSTIN_GRID, SA_GRID, HOUSTON_GRID, SUPPLY_ROADS, LANE_W, DIVIDED, RIGHT_LANE } from './route.js';
 
-const SNAP = 9;                     // m: a road end this near another road joins it
+const SNAP = 12;                    // m: a road end this near another road joins it (12: the Gulf Freeway meets the Airport Boulevard 11 m off its centre line)
 const MERGE = 1.5;                  // m: two junctions this near are one
 const LINK = 45;                    // m: further than this from the network, a place is "off the roads" (a jump)
 
@@ -40,6 +40,11 @@ function lines() {
   const sLane = SA_GRID.roadHalf / 2;
   for (const [x, z0, z1] of SA_GRID.avenues) L.push({ pts: [[x, z0], [x, z1]], lane: sLane });
   for (const [z, x0, x1] of SA_GRID.streets) L.push({ pts: [[x0, z], [x1, z]], lane: sLane });
+  // downtown Houston (houstoncity.js): every avenue and street, kerb to kerb (the Gulf Freeway ends on its west avenue)
+  { const H = HOUSTON_GRID, AVH = H.avenues, STH = H.streets, hLane = H.roadHalf / 2;
+    // (the west avenue runs on to the Gulf Freeway's end in the north and the Galveston Causeway's in the south)
+    for (const x of AVH) L.push({ pts: [[x, x === AVH[0] ? 1330 : STH[0]], [x, x === AVH[0] ? 1482 : STH[STH.length - 1]]], lane: hLane });
+    for (const z of STH) L.push({ pts: [[AVH[0], z], [AVH[AVH.length - 1], z]], lane: hLane }); }
   // the San Antonio retail park's drive (sanantonio.js: one drive joining the three car parks; DSA1's lot opens on it)
   L.push({ pts: [[588, 1377], [760, 1377]], lane: 2.5 }, { pts: [[605, 1357], [605, 1377]], lane: 2.5 }, { pts: [[705, 1377], [705, 1422]], lane: 2.5 });
   return L;
@@ -138,6 +143,8 @@ function shortest(N, from) {
   }
   return { dist, prev };
 }
+// the distance along the roads from the given start nodes ([[node, metres]...]) to every junction (roadleg.js)
+export function shortestFrom(from) { return shortest(roadNet(), from); }
 function walkBack(N, sp, to) {
   const out = []; let k = to;
   while (k >= 0) { const e = sp.prev[k]; out.push({ k, lane: e >= 0 ? N.edges[e].lane : null }); if (e < 0) break; const E = N.edges[e]; k = E.a === k ? E.b : E.a; }

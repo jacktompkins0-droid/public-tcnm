@@ -19,6 +19,7 @@
 import * as THREE from 'three';
 import { BLOCKERS, meshHeightAt, heightAt, groundHeightAt, railsNear } from './world.js';
 import { buildTowTruck } from './gfx/towtruck.js';
+import { leg, legHeights, placeOnLeg, runSecs, easeRun } from './roadleg.js';
 import { registerPhoneApp } from './phone.js';
 import { stockRefusal, stockBought } from './stockrule.js';
 import { BRANDS, BRAND_IDS, CAR_BY_ID, PAINT_BY_ID, SLOTS_PER_HOME, carsOf, paintsOf, createGarage } from './dealercat.js';
@@ -166,7 +167,11 @@ export function createCarDealers({ scene, cars, buildCar, homes = [], toast = ()
     tt.mount.add(cargo);
     tt.setDeck(0);
     const C = [sp.x + sp.fx * BACK, sp.z + sp.fz * BACK];
-    return { o, slot, sp, tt, cargo, C, t: 0, rollFrom: null };
+    // beyond the run: the way it comes from out of sight and goes back out of sight (roadleg.js: the roads, or the longest
+    // clear run on along the run's line). It comes down that way nose first, turns at the top of the run and backs down.
+    const end = { x: C[0] + sp.fx * (RUN + 8), z: C[1] + sp.fz * (RUN + 8), fx: sp.fx, fz: sp.fz };
+    const away = leg(end, 'out', { hw: 1.6 }), awayH = legHeights(away);
+    return { o, slot, sp, tt, cargo, C, t: 0, rollFrom: null, away, awayH, T_COME: runSecs(away.L, 11), T_GO: runSecs(away.L, 11) };
   }
   const _p = new THREE.Vector3();
   function placeTruck(r, s) {                 // s: metres out along the run from the stop
@@ -178,10 +183,23 @@ export function createCarDealers({ scene, cars, buildCar, homes = [], toast = ()
     r.lastS = s;
   }
   const T_IN = 10, T_DOWN = 4, T_ROLL = 6, T_UP = 4, T_OUT = 11;
+  const sst = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
   function step(r, dt) {
     r.t += dt;
-    const t = r.t;
-    if (t < T_IN) placeTruck(r, RUN * (1 - ease(t / T_IN)));
+    if (r.t < r.T_COME) {                                 // down the road to the top of the run, turning round over its last 12 m
+      const d = (1 - easeRun(r.t, r.T_COME)) * r.away.L;
+      placeOnLeg(r.tt.group, r.away, r.awayH, d); r.tt.group.rotation.y += Math.PI * sst(4, 16, d);
+      for (const w of r.tt.wheels || []) w.rotation.x -= dt * 22;
+      return false;
+    }
+    const t = r.t - r.T_COME, TEND = T_IN + T_DOWN + T_ROLL + T_UP + T_OUT;
+    if (t >= TEND) {                                      // and away up the road, out of sight
+      if (t >= TEND + r.T_GO) return true;
+      placeOnLeg(r.tt.group, r.away, r.awayH, easeRun(t - TEND, r.T_GO) * r.away.L);
+      for (const w of r.tt.wheels || []) w.rotation.x -= dt * 22;
+      return false;
+    }
+    if (t < T_IN) placeTruck(r, (RUN + 8) * (1 - ease(t / T_IN)));          // (backs down from the top of the run)
     else if (t < T_IN + T_DOWN) { placeTruck(r, 0); r.tt.setDeck((t - T_IN) / T_DOWN); }
     else if (t < T_IN + T_DOWN + T_ROLL) {
       if (!r.rollFrom) { r.tt.mount.updateMatrixWorld(true); r.tt.mount.getWorldPosition(_p); r.cargo.removeFromParent(); root.add(r.cargo); r.rollFrom = _p.clone(); }
@@ -193,7 +211,6 @@ export function createCarDealers({ scene, cars, buildCar, homes = [], toast = ()
       if (r.cargo.parent) { root.remove(r.cargo); land(r.o, r.slot); arrived(r.o); }
       r.tt.setDeck(1 - (t - T_IN - T_DOWN - T_ROLL) / T_UP);
     } else if (t < T_IN + T_DOWN + T_ROLL + T_UP + T_OUT) { r.tt.setDeck(0); placeTruck(r, (RUN + 8) * ease((t - T_IN - T_DOWN - T_ROLL - T_UP) / T_OUT)); }
-    else return true;
     return false;
   }
   function endRun(r) {

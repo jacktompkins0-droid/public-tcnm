@@ -4825,3 +4825,54 @@ These work just like the Porsche."
   back into sight about 24 m before the door. A townsperson's kerb spot is checked against blockers (planStop) only within
   450 m of you when the way is planned; further off it stops straight out from the door. Vans do not stop for other
   traffic or at level crossings. The headless test machine was too slow for a good picture of a van on the street.
+
+## Deliveries you can watch: freight trains, and vans that drive in and away (11 Dec 2026, Michael's ask)
+
+Michael: "Please make it so that the player can see the item get delivered, I want them to be able to see the train that
+takes stuff to warehouses or the amazon trucks. The trucks should not just disappear."
+
+- **Freight trains** (`src/freighttrains.js`, `FREIGHT_RUNS`): two automatic freight trains (npc.js, so they keep their
+  distance and you can hop on), on loops that already reach the yards:
+  - **Gulf Freight**: a six-axle road diesel, five coil cars of steel, two gondolas of zinc and a caboose, round the
+    Houston–Galveston loop (the Gulf Coast Flyer's loop, the same way round). It calls at the Galveston Freight Yard
+    (loads when the steel and zinc ship's cargo is going on by rail, from `chain.ship('metal', d)`: one hour before it
+    leaves the dock until it is at the works) and at the Houston Freight Yard at Union Station (unloads). The coils show
+    when it is loaded (`buildCoilCar` in `freightcars.js`: a flat car with coils in timber cradles, `setLoaded(b)`).
+  - **Sweetwater Candy Freight**: two pink diesels, syrup tank cars and covered hoppers of sugar, milk powder and cocoa,
+    round the California & Nevada loop, calling at the Las Vegas Freight Yard for Sweetwater Candy Works.
+  - G menu: "Watch the Gulf Freight" / "Watch the Sweetwater Candy Freight" puts you at the yard it is going to next and
+    says what it carries. Hook: `TCNM.freightTrainsFx` (`state()`, `words(id)`, `runs`).
+  - The cuts of cars standing on the freight yards' sidings and the dock's rail siding no longer pop in and out with the
+    clock: they always stand there; the moving freight is the real train.
+- **Vehicles drive in and away** (`src/roadleg.js`, shared): `leg(stop, 'in' | 'out')` is a way along the road network
+  (amazonroads.js) from or to a junction at least 460 m away in a straight line, or, where the stop is off the roads, the
+  longest clear straight run along the stop's own line (up to 260 m, checked against blockers, steep ground, water and
+  railways). `stopLegs`/`placeStop` give a vehicle both runs and put it on them (where one way is blocked it comes or
+  goes the other way and turns round). `softenJumps(P)` makes a route's hidden jumps (where the road network does not
+  reach) start and end out on such runs, so a van drives on out of sight before it is hidden and comes back into sight far
+  down the kerb line, not beside the door. Used by:
+  - the parcel vans at the mansions (`homedelivery.js`, was 14 m in and out), the Amazon pull-up van at a townsperson's
+    door (`amazonnpc.js`, was 30 m), the Amazon van at the Four Seasons when no road van is planned (`amazon.js`), the
+    Amazon road vans' jumps (`amazonvans.js`), the 2 AM night vans and 18-wheelers (`nightvans.js`, used to appear on their
+    strip: now in along the roads and up the strip; the front van and the big rigs drive on out, the van behind backs out
+    and turns round), and the car dealers' flatbed (`cardealers.js`: it comes down the road, turns at the top of its run,
+    backs down, and drives away up the road).
+  - `amazonroads.js` now has downtown Houston's street grid (`HOUSTON_GRID` moved to `route.js`), joined to the Gulf
+    Freeway and the Galveston Causeway, and `SNAP` 12 m so the Gulf Freeway meets the Airport Boulevard: Houston is on
+    the same network as Austin now (Walmart, The Home Depot and LEGOLAND's night drops are within reach of it).
+
+**Tested:** `node dev/test-deliveries.mjs` 10 passed, 0 failed (both freight trains in the game, the Candy Freight moves,
+the Gulf Freight calls at the Houston Freight Yard; the parcel van at Jack's comes from 237 m away, leaves along a 69 m
+kerb run and stops at its place; a townsperson's Amazon van in Austin comes from 473 m and leaves to 473 m; the Target
+night 18-wheeler comes from 452 m and leaves to 483 m; no page errors). `test-amazonvans` 12/12, `test-amazon` 52/52,
+`test-supplychain` all pass, `test-cardealers` and `test-homedelivery` pass. `node dev/overlap-check.mjs`: only the
+known cota.js / cotafans.js clash, nothing on rails, roads or airports. Full bug bot: every node test passed; the game
+visit ran out of memory at The Home Depot Design Center after ~32 places (the known heap problem, not from this work),
+so the freight places were not visited by the bot. The Gulf Freight's coil cars were looked at in a picture
+(`docs/img/deliveries/gulf-freight.jpg`).
+
+**Not done / known:** Amazon line-haul trucks (fulfillment center to delivery station) were not added, because the road
+network has gaps they would have to jump: SAT1's truck road is a 70 m stub ~500 m from the highway, the San Antonio retail
+park drive and downtown grid are islands, and the Galveston Causeway's end does not meet Dock Road. Those need new roads
+first. Where a stop is off the roads and its kerb line is blocked, the run in or out can be short (Jack's van leaves along
+69 m). The night 18-wheelers were checked by numbers, not looked at in a picture. Not played by hand.

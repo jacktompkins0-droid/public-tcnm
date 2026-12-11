@@ -26,6 +26,7 @@
 //   how }. `way` runs from the van's back doors to the door; a point with its own y is held at that height (a lift or a
 // helicopter ride is two points at the same x, z), the rest stand on what is walkable there (groundHeightAt).
 import * as THREE from 'three';
+import { stopLegs, placeStop, runSecs, easeRun } from './roadleg.js';
 import { groundHeightAt, meshHeightAt } from './world.js';
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { buildCarrierVan, courierLook } from './gfx/carriervan.js';
@@ -148,7 +149,11 @@ export function createHomeDelivery({ scene, homes, toast = () => {}, give = () =
     const dolly = buildHandTruck(3); dolly.group.position.set(0, 0, 0.62); man.add(dolly.group);
     if (h.van && van) { van.rotation.y = h.van.yaw; g.add(van); }
     const { legs, L } = legsOf(h);
-    return { h, job, g, van, rig, man, dolly, legs, oneWay: L, t: 0, y: yOf(h), landed: false, vanY: h.van ? meshHeightAt(h.van.x, h.van.z) : 0 };
+    // the van drives in from out of sight and away out of sight again (roadleg.js: along the roads where they reach, or the
+    // longest clear run along its own line), not just 14 m in and out
+    const road = h.van && van ? stopLegs({ x: h.van.x, z: h.van.z, fx: Math.sin(h.van.yaw), fz: Math.cos(h.van.yaw) }) : null;
+    return { h, job, g, van, rig, man, dolly, legs, oneWay: L, t: 0, y: yOf(h), landed: false, vanY: h.van ? meshHeightAt(h.van.x, h.van.z) : 0,
+      road, IN: road ? runSecs(road.inP.L) : PULL, OUT: road ? runSecs(road.outP.L) : PULL };
   }
   // the way as legs: walk, or ride (lift, gondola, helicopter: the courier is carried, then gets off)
   function legsOf(h) {
@@ -173,13 +178,13 @@ export function createHomeDelivery({ scene, homes, toast = () => {}, give = () =
   const _p = { x: 0, z: 0, yaw: 0, ride: null, k: 0 };
   function step(run, dt) {
     run.t += dt;
-    const h = run.h, T1 = PULL, T2 = T1 + run.oneWay, T3 = T2 + PAUSE, T4 = T3 + run.oneWay, T5 = T4 + PULL;
+    const h = run.h, T1 = run.IN, T2 = T1 + run.oneWay, T3 = T2 + PAUSE, T4 = T3 + run.oneWay, T5 = T4 + run.OUT;
     const t = run.t;
-    if (h.van && run.van) {                              // in along its own line, stop, and out again backwards
-      const s = t < T1 ? -PULL_S * (1 - ease(t / T1)) : t < T4 ? 0 : -PULL_S * ease((t - T4) / PULL);
-      const fx = Math.sin(h.van.yaw), fz = Math.cos(h.van.yaw);
-      run.van.position.set(h.van.x + fx * s, run.vanY + 0.03, h.van.z + fz * s);
-      const w = run.van.userData.wheels; if (w && t < T1) for (const q of w) q.rotation.x += dt * 2.4;
+    if (h.van && run.van && run.road) {                  // in from out of sight, stop, and away out of sight
+      if (t < T1) placeStop(run.van, run.road, 'in', easeRun(t, T1));
+      else if (t < T4) placeStop(run.van, run.road, 'in', 1);
+      else placeStop(run.van, run.road, 'out', easeRun(t - T4, run.OUT));
+      const w = run.van.userData.wheels; if (w && (t < T1 || t >= T4)) for (const q of w) q.rotation.x += dt * 25;
     }
     let moving = false, loaded = true;
     if (t < T1) { run.man.visible = false; }

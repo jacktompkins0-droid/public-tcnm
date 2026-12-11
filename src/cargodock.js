@@ -289,7 +289,8 @@ export function createCargoDock(env) {
       pl.base.visible = !dry; pl.load.visible = landed;
     }
     const rail = built && chain.hauls(T).some((h) => h.mode === 'train' && h.k < 0.4);
-    for (const c of siding.cars) c.visible = rail;
+    for (const c of siding.cars) c.visible = built;          // (the cut always stands at the siding: cars no longer pop in and out)
+    void rail;
   }
 
   // ------------------------------------------------------------------ words

@@ -11,6 +11,8 @@ import { buildForklift, cartonPallet, buildHandTruck, carton } from './gfx/wareh
 import { makeRig, dressRig, animateHuman } from './gfx/human.js';
 import { buildCarrierVan, courierLook } from './gfx/carriervan.js';
 import { CARRIERS, MATERIALS, MATERIAL_IDS, HOURS } from './supplychain.js';
+import { leg, legHeights, legY, runSecs, easeRun, MIN_RUN } from './roadleg.js';
+import { drivePath, sampleDrive } from './amazonroads.js';
 
 // x, z: the middle of the strip; dir: the way the vans point ('x', 'z', '-x', '-z'); y: the paving there
 // door: where the goods go in (the worker walks or drives there and comes back empty; a path is planned round whatever
@@ -37,7 +39,9 @@ const BOXES = 6, SEE = 420;
 const DIRS = { x: [1, 0], z: [0, 1], '-x': [-1, 0], '-z': [0, -1] };
 const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
-const STAY_S = STAY * 320;                              // the half hour at the kerb, in seconds of play
+const STAY_S = STAY * 320;
+const LEAD = 0.3;                                      // hours: the longest drive in or away (roadleg.js runs are up to ~70 s)
+const PARK_KING = 0;                                   // (a big rig's kingpin stands at the strip's KING mark: its path ends there)                              // the half hour at the kerb, in seconds of play
 const KING = 5;                                        // a big store's rig: its kingpin this far along the strip (the rig is 20.7 m)
 
 // ---- a way from a to b that keeps r metres off everything solid: straight, or with one or two square corners ----
@@ -84,15 +88,22 @@ export function createNightVans({ scene, chain, now, toast = () => {} }) {
   const spots = NIGHT_DROPS.map((d) => ({ ...d, ux: DIRS[d.dir][0], uz: DIRS[d.dir][1], yaw: Math.atan2(DIRS[d.dir][0], DIRS[d.dir][1]),
     sIn: d.big ? KING - 6 : d.vans.length > 1 ? S_IN : S_IN_1, park: d.big ? [KING] : d.vans.length > 1 ? PARK : PARK_1, built: null, told: -1 }));
   const amen = [], _p = { x: 0, z: 0, yaw: 0 };
-  // where vehicle i of a drop is at hour h of the night: -> null (not here) or { s, parked, k }
+  // where vehicle i of a drop is at hour h of the night: -> null (not here) or { phase: 'in' | 'park' | 'out', k, parked }.
+  // It drives in from out of sight (roadleg.js: along the roads, or the longest clear run) and up the strip to its place,
+  // and away out of sight again: on along the strip and its road (the van in front, a big store's rig), or back down the
+  // strip and the way it came, turning round (the van behind).
   function vanAt(sp, i, h) {
-    const S_IN = sp.sIn, PARK = sp.park;
+    const v = sp.built && sp.built.vans[i], inH = v ? v.inT : DRIVE, outH = v ? v.outT : DRIVE;
     const a = ARRIVE + i * GAP, l = ARRIVE + STAY + (i === 0 ? GAP : 0);       // (the van at the back leaves first)
-    if (h < a - DRIVE || h >= l + DRIVE) return null;
-    if (h < a) return { s: S_IN + (PARK[i] - S_IN) * ease((h - (a - DRIVE)) / DRIVE), parked: false, k: 0 };
-    if (h < l) return { s: PARK[i], parked: true, k: (h - a) / (l - a) };
-    return { s: PARK[i] + (S_IN - PARK[i]) * ease((h - l) / DRIVE), parked: false, k: 1 };
+    if (h < a - inH || h >= l + outH) return null;
+    if (h < a) return { phase: 'in', k: (h - (a - inH)) / inH, parked: false };
+    if (h < l) return { phase: 'park', k: (h - a) / (l - a), parked: true };
+    return { phase: 'out', k: (h - l) / outH, parked: false };
   }
+  // a drive path through points (x, z), all in sight
+  const pathOf = (pts) => drivePath(pts.map(([x, z]) => ({ x, z, lane: 0 })));
+  const ptsOf = (P) => { const o = []; for (let k = 0; k < P.n; k++) o.push([P.xs[k], P.zs[k]]); return o; };
+  const revPath = (P) => pathOf(ptsOf(P).reverse());
   const missingOn = (D) => MATERIAL_IDS.filter((m) => chain.shortage(m, D * 24 + ARRIVE));
   function words(sp, carrier) {
     const T = now(), miss = missingOn(Math.floor(T / 24)), C = CARRIERS[carrier], how = sp.big ? 'Pallets go in by fork-lift' : 'The boxes go in on the dolly';
@@ -116,7 +127,21 @@ export function createNightVans({ scene, chain, now, toast = () => {} }) {
         van = buildCarrierVan(carrier, { fixed: true }); const [bx, bz] = at(PARK[i]);
         blocker = addBlocker(bx, bz, sp.yaw, 1.1, 2.9, -Infinity);
       }
-      van.rotation.y = sp.yaw; van.visible = false; g.add(van);
+      van.rotation.y = sp.yaw; van.visible = false; g.add(van); van.rotation.order = 'YXZ';
+      // its ways in and out (worked out once, when you are near and the place's blockers are built)
+      const half = big || sp.vans.length > 1 ? 13 : 6.5, [ex, ez] = at(sp.sIn), [px, pz] = at(PARK[i]), [fx2, fz2] = at(half);
+      const inLeg = leg({ x: ex, z: ez, fx: sp.ux, fz: sp.uz, y: sp.y }, 'in', { hw: big ? 1.6 : 1.3 });
+      // (a big rig's path runs on 12 m past its kingpin's mark, and its way out starts 14 m behind it: the nose and the
+      //  trailer's wheels need path to stand on)
+      const pin = pathOf([...ptsOf(inLeg), [px, pz], ...(big ? [at(PARK[i] + 12)] : [])]);
+      let pout, back = false;
+      if (i === 0) {
+        const outLeg = leg({ x: fx2, z: fz2, fx: sp.ux, fz: sp.uz, y: sp.y }, 'out', { hw: big ? 1.6 : 1.3 });
+        if (outLeg.L >= MIN_RUN || big) pout = pathOf([...(big ? [at(PARK[i] - 14)] : []), [px, pz], ...ptsOf(outLeg)]);
+      }
+      if (!pout) { pout = revPath(pin); back = true; }
+      const hOf = (P) => { const H = legHeights(P), o = {}; for (let k = 0; k < H.length; k++) { sampleDrive(P, k * 4, o); const ls = (o.x - sp.x) * sp.ux + (o.z - sp.z) * sp.uz, lt = -(o.x - sp.x) * sp.uz + (o.z - sp.z) * sp.ux; if (Math.abs(ls) < half + 3 && Math.abs(lt) < 4) H[k] = sp.y; } return H; };
+      const ways = { pin, pout, back, inH: hOf(pin), outH: hOf(pout), sPark: big ? pin.L - 12 : pin.L, sOut0: big ? 14 : 0, inT: runSecs(pin.L) / 320, outT: runSecs(pout.L) / 320 };
       // the worker: a courier with a dolly, or (a big store) a fork-lift with a pallet
       const person = makeRig(); dressRig(person, courierLook(carrier, i + sp.id.length)); person.root.scale.setScalar(0.63);
       const man = new THREE.Group(); man.add(person.root); man.visible = false; g.add(man);
@@ -141,9 +166,28 @@ export function createNightVans({ scene, chain, now, toast = () => {} }) {
       const [ax, az] = big ? at(PARK[i] + 3.5, doorSide * 2.6) : at(PARK[i] - 4.6, doorSide * 1.2);
       const a = { x: ax, z: az, y: sp.y, r: 2.6, on: false, label: `${CARRIERS[carrier].emoji} Press E — ask the ${CARRIERS[carrier].name} driver what came tonight`, use: () => toast(words(sp, carrier), 10000) };
       amen.push(a);
-      return { carrier, van, rig, blocker, person, man, dolly, lift, pallet, set, a, way, L, speed, pause, cycle, toDoor: !!sp.door && !set.length, standAt: [ax, az] };
+      return { carrier, van, rig, blocker, person, man, dolly, lift, pallet, set, a, way, L, speed, pause, cycle, toDoor: !!sp.door && !set.length, standAt: [ax, az], ...ways };
     });
     sp.built = { g, vans };
+  }
+  const _w = { x: 0, z: 0, yaw: 0, hide: false, i: 0 };
+  const sst = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function placeVan(sp, v, p, big) {
+    let P, H, d, turn = 0;
+    if (p.phase === 'park') { P = v.pin; H = v.inH; d = v.sPark; }
+    else if (p.phase === 'in') { P = v.pin; H = v.inH; d = easeRun(p.k * v.inT * 320, v.inT * 320) * v.sPark; }
+    else { P = v.pout; H = v.outH; d = v.sOut0 + easeRun(p.k * v.outT * 320, v.outT * 320) * (P.L - v.sOut0); if (v.back) turn = 1 - sst(6, 16, d); }   // (backing out, then turning round)
+    if (big) {
+      // the rig: its kingpin rides the path, the trailer follows it round the corners
+      const at = (q) => { sampleDrive(P, Math.min(P.L, Math.max(0, q)), _w); const y = legY(H, Math.min(P.L, Math.max(0, q))); return { x: _w.x, y: (y === y ? y : sp.y) + 0.03, z: _w.z }; };
+      v.rig.place(at, Math.min(P.L - v.rig.hitch, Math.max(v.rig.axle, d)));
+      return;
+    }
+    sampleDrive(P, d, _w);
+    const y = legY(H, d), ya = legY(H, Math.max(0, d - 2.5)), yb = legY(H, Math.min(P.L, d + 2.5));
+    v.van.position.set(_w.x, (y === y ? y : sp.y) + 0.03, _w.z);
+    v.van.rotation.set(ya === ya && yb === yb ? -Math.atan2(yb - ya, 5) : 0, _w.yaw + Math.PI * turn, 0);
+    const wl = v.van.userData.wheels; if (wl && p.phase !== 'park') for (const q of wl) q.rotation.x += 0.4;
   }
   function place(sp, h, dt) {
     const B = sp.built, big = !!sp.big; let any = false;
@@ -155,8 +199,7 @@ export function createNightVans({ scene, chain, now, toast = () => {} }) {
       v.trips = 0;
       if (!p) { for (const m of v.set) m.visible = false; return; }
       any = true;
-      const s0 = big ? p.s : p.s;
-      v.van.position.set(sp.x + sp.ux * s0, sp.y + 0.03, sp.z + sp.uz * s0);
+      placeVan(sp, v, p, big);
       if (!working) { for (const m of v.set) m.visible = p.parked && p.k >= 0.97; return; }
       // the round trip, from the clock: out with a load, a pause at the door, back empty, a pause at the van
       const t = p.k * STAY_S, n = Math.floor(t / v.cycle), f = t - n * v.cycle, out = v.L / v.speed;
@@ -186,7 +229,7 @@ export function createNightVans({ scene, chain, now, toast = () => {} }) {
   let hNow = 0, live = 0;
   function update(dt, x, z) {
     const T = now(), D = Math.floor(T / 24); hNow = T - D * 24; live = 0;
-    const inWindow = hNow >= ARRIVE - DRIVE - 0.01 && hNow < ARRIVE + STAY + GAP + DRIVE + 0.01;
+    const inWindow = hNow >= ARRIVE - LEAD && hNow < ARRIVE + STAY + GAP + LEAD;      // (LEAD: room for the drive in from out of sight and away)
     for (const sp of spots) {
       const d = Math.hypot(sp.x - x, sp.z - z);
       if (!sp.built) { if (!inWindow || d > SEE) continue; build(sp); }

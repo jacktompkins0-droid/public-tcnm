@@ -27,6 +27,7 @@ import { STATIONS, AMAZON_SITES, npcKey } from './amazonrules.js';
 import { planWay, drivePath, sampleDrive, yardBays, bayOrder, vansHomeAt, yardWay } from './amazonroads.js';
 import { addresses } from './addresses.js';
 import { planStop } from './amazonnpc.js';
+import { softenJumps } from './roadleg.js';
 import { CYCLE } from './weather.js';
 
 const HOUR = CYCLE / 24;                 // real seconds in a game hour
@@ -150,7 +151,9 @@ export function createAmazonVans({ scene, rules, now = () => 0, homeDelivery = (
     const S = AMAZON_SITES[t.sid]; if (!S || !S.lot) return;
     const stop = destOf(t, px, pz); if (!stop) { failed++; return; }
     const bay = bayFor(t);
-    const P = drivePath(planWay(yardWay(S, bay), stop.inn)), Q = drivePath(planWay(stop.on, yardWay(S, bay, true)));
+    // (softenJumps, roadleg.js: where the roads do not reach, the van drives on out of sight down the road's line before it
+    //  is hidden, and comes back into sight far down the kerb line it is going to, not right by the door)
+    const P = softenJumps(drivePath(planWay(yardWay(S, bay), stop.inn))), Q = softenJumps(drivePath(planWay(stop.on, yardWay(S, bay, true))));
     t.stop = stop; t.leave = t.arr + stop.dwell; t.back = t.leave + (t.arr - t.out);
     t.P = P; t.PH = heightsOf(P); t.Pt = timesOf(P, (t.arr - t.out) * HOUR);
     t.Q = Q; t.QH = heightsOf(Q); t.Qt = timesOf(Q, (t.back - t.leave) * HOUR);
