@@ -4860,3 +4860,19 @@ takes stuff to warehouses or the amazon trucks. The trucks should not just disap
   - `amazonroads.js` now has downtown Houston's street grid (`HOUSTON_GRID` moved to `route.js`), joined to the Gulf
     Freeway and the Galveston Causeway, and `SNAP` 12 m so the Gulf Freeway meets the Airport Boulevard: Houston is on
     the same network as Austin now (Walmart, The Home Depot and LEGOLAND's night drops are within reach of it).
+
+**Tested:** `node dev/test-deliveries.mjs` 10 passed, 0 failed (both freight trains in the game, the Candy Freight moves,
+the Gulf Freight calls at the Houston Freight Yard; the parcel van at Jack's comes from 237 m away, leaves along a 69 m
+kerb run and stops at its place; a townsperson's Amazon van in Austin comes from 473 m and leaves to 473 m; the Target
+night 18-wheeler comes from 452 m and leaves to 483 m; no page errors). `test-amazonvans` 12/12, `test-amazon` 52/52,
+`test-supplychain` all pass, `test-cardealers` and `test-homedelivery` pass. `node dev/overlap-check.mjs`: only the
+known cota.js / cotafans.js clash, nothing on rails, roads or airports. Full bug bot: every node test passed; the game
+visit ran out of memory at The Home Depot Design Center after ~32 places (the known heap problem, not from this work),
+so the freight places were not visited by the bot. The Gulf Freight's coil cars were looked at in a picture
+(`docs/img/deliveries/gulf-freight.jpg`).
+
+**Not done / known:** Amazon line-haul trucks (fulfillment center to delivery station) were not added, because the road
+network has gaps they would have to jump: SAT1's truck road is a 70 m stub ~500 m from the highway, the San Antonio retail
+park drive and downtown grid are islands, and the Galveston Causeway's end does not meet Dock Road. Those need new roads
+first. Where a stop is off the roads and its kerb line is blocked, the run in or out can be short (Jack's van leaves along
+69 m). The night 18-wheelers were checked by numbers, not looked at in a picture. Not played by hand.
