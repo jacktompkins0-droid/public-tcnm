@@ -1,6 +1,7 @@
-// gfx/carriervan.js — the delivery vans of the three carriers that bring things to doors and shops: GoFo, FedEx and USPS
-// (the owner, 9 Dec 2026). Each is the shared road-car builder's 'van' (a 5.5 m high-roof panel van) in the carrier's
-// white with its coloured band, and the carrier's name drawn on both sides, the back doors and above the screen.
+// gfx/carriervan.js — the delivery vans of the carriers that bring things to doors and shops: GoFo, FedEx and USPS
+// (the owner, 9 Dec 2026), and DHL for things flown in from other countries (11 Dec 2026). Each is the shared road-car
+// builder's 'van' (a 5.5 m high-roof panel van) in the carrier's colours with its band, and the carrier's name drawn on
+// both sides, the back doors and above the screen.
 //
 //   buildCarrierVan(carrier, { fixed }) -> THREE.Group (front +z, wheels on y = 0; userData.wheels turn; userData.carrier)
 //   carrierLivery(carrier) -> a livery for a trailer of gfx/semitruck.js in the same colours
@@ -16,6 +17,7 @@ const MARK = {
   gofo: { parts: [['Go', '#00b140'], ['Fo', '#0b2545']], sub: 'EXPRESS DELIVERY', subFg: '#0b2545', stripe: ['#00b140'] },
   fedex: { parts: [['Fed', '#4d148c'], ['Ex', '#ff6600']], sub: 'Ground', subFg: '#4d148c', stripe: [] },
   usps: { parts: [['USPS', '#004b87']], sub: 'UNITED STATES POSTAL SERVICE', subFg: '#004b87', stripe: ['#da291c', '#004b87'] },
+  dhl: { parts: [['DHL', '#d40511']], sub: 'EXPRESS', subFg: '#d40511', stripe: ['#d40511'] },
 };
 const _mat = new Map();
 function markMat(id, wide) {
@@ -56,5 +58,6 @@ export function courierLook(carrier, i = 0) {
   const base = { skin: SK[i % 4], hair: HR[(i + 1) % 4], shoes: 0x1b1c1f, shortSleeve: true, hatStyle: 'cap' };
   if (carrier === 'usps') return { ...base, shirt: 0xa9c4e4, pants: 0x1f2f55, hatColor: 0x1f2f55 };
   if (carrier === 'gofo') return { ...base, shirt: 0x00b140, pants: 0x17181b, hatColor: 0x00b140 };
+  if (carrier === 'dhl') return { ...base, shirt: 0xffcc00, pants: 0x3a3b3f, hatColor: 0xd40511 };
   return { ...base, shirt: 0x4d148c, pants: 0x17181b, hatColor: 0x4d148c };
 }

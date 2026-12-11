@@ -8,7 +8,7 @@ import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
 import { SA_RIVER, saRiverDist, GRUENE_RIVER, grueneRiverDist } from './route.js';
-import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, FIELD_LEVELS, AIR_ISLAND, airIslandDist } from './route.js';
+import { MESAS, SOUTH_MESAS, AZ_MESAS, LAKES, WORLD, SITES, FLAT_PADS, TRESTLES, TUNNELS, DS_POINTS, PUBLIC_AIRPORTS, CARGO_AIRPORTS, FIELD_LEVELS, AIR_ISLAND, airIslandDist } from './route.js';
 
 
 // squared distance from a point to a segment (for tunnel bores)
@@ -638,6 +638,7 @@ export function heightRaw(x, z) {
   {
     let bw = 0, by = 0;                               // where two fields' edges meet, the nearer one wins
     for (const a of PUBLIC_AIRPORTS) { const w = airfieldBlend(x, z, a); if (w > bw) { bw = w; by = a.y; } }
+    for (const a of CARGO_AIRPORTS) { const w = airfieldBlend(x, z, a); if (w > bw) { bw = w; by = a.y; } }     // (and the three cargo airports, cargoairports.js)
     if (bw > 0) h = lerp(h, by - 0.02, bw);
   }
   // a country airfield's apron side, where the round pad under its runway is not enough (route.js FIELD_LEVELS)
@@ -1832,6 +1833,7 @@ function siteClear(x, z) {
   }
   if (Math.hypot(x - 1162, z + 116) < 46) return false;       // the turntable pit and the roundhouse beyond it (end of the Turntable Lead)
   for (const a of PUBLIC_AIRPORTS) if (airfieldBlend(x, z, a) > 0.5) return false;
+  for (const a of CARGO_AIRPORTS) if (airfieldBlend(x, z, a) > 0.5) return false;
   for (const f of FIELD_LEVELS) if (fieldLevelBlend(x, z, f) > 0.5) return false;
   if (river) {
     const rn = river.nearest(x, z, 20);

@@ -129,13 +129,18 @@ try {
 } catch (e) { out.roads.push('road check failed: ' + e.message); }
 
 // ---- 4. airports clear of each other ----
-// A big airport is its own rectangle (in its frame: x -60 runway side .. 540 past the curb road, z +-460); a small field is a
+// A big airport (and a cargo airport) is its own rectangle (in its frame: x -60 runway side .. 540 past the curb road, z +-460); a small field is a
 // circle of 45 * S + 20 m (S = 3 or 4, as airports.js builds it). Two fields may not come within 60 m of each other.
 {
   const big = [];
   for (const id in T.bigAirportsFx.byId) {
     const h = T.bigAirportsFx.byId[id], W2 = h.toWorld, [ox, oz] = W2(0, 0), [ax, az] = W2(1, 0), [bx, bz] = W2(0, 1);
     big.push({ name: h.name, ox, oz, ux: [ax - ox, az - oz], uz: [bx - ox, bz - oz], x0: -60, x1: 540, z0: -460, z1: 460 });
+  }
+  // the three cargo airports (cargoairports.js): the same frame, x -80 (the tower) .. 560 (the truck gate), z +-440
+  for (const A of (await import('/src/route.js')).CARGO_AIRPORTS || []) {
+    const c = Math.cos(A.yaw), sn = Math.sin(A.yaw);
+    big.push({ name: A.name, ox: A.x, oz: A.z, ux: [c, -sn], uz: [sn, c], x0: -90, x1: 560, z0: -446, z1: 446 });
   }
   const gap = (f, x, z) => {                              // metres from (x, z) to the rectangle (0 inside)
     const dx = x - f.ox, dz = z - f.oz, lx = dx * f.ux[0] + dz * f.ux[1], lz = dx * f.uz[0] + dz * f.uz[1];
