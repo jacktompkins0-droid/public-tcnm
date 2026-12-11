@@ -4904,6 +4904,7 @@ Club, pitch 0.9, the camera was at 28.05 m (4.25 m above the garage ceiling, the
 under the 23.8 m ceiling, looking at the car and crew. In the Paddock Club upstairs it stays in the club; on the
 paddock street and outside it is unchanged (9 m out). No page errors. Pictures: `docs/img/paddock-fixes/`.
 **Not tested**: other buildings' rooms by eye (the camera rule now applies to all of them); not played by hand.
+
 ## Cargo airports, things from other countries, delivery centers (11 Dec 2026)
 
 Asked by Michael: some things come from "other countries" by plane, through brand-new cargo airports (mainly DHL, a few
