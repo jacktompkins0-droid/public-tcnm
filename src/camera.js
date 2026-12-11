@@ -281,27 +281,20 @@ export class CameraRig {
         _desired.y = lerp(_target.y, _desired.y, k);
         _desired.z = lerp(_target.z, _desired.z, k);
       }
-      let gy = groundHeightAt(_desired.x, _desired.z) + 0.6;
+      // (the ground under the camera at the level of the feet it follows: a floor overhead, such as the upper storey
+      // over a garage, is not the ground for a camera down in the garage, and used to lift it up over the roof)
+      let gy = groundHeightAt(_desired.x, _desired.z, focus.y) + 0.6;
       if (VESSELS.length) { const vf = vesselFloorAt(_desired.x, _desired.z, Math.max(_desired.y, _target.y + 0.3)) + 0.6; if (vf > gy) gy = vf; }   // (a ship's deck under it)
       if (_desired.y < gy) _desired.y = gy;
+      // Indoors (a room: addInterior) the camera stays in the room, under its ceiling, the same way as underground, so a
+      // low ceiling never leaves it looking down on the roof.
+      // (asked at about waist height: right at the feet, the room below, whose ceiling is this floor, can also answer)
+      const room = interiorAt(_target.x, _target.z, focus.y + 1.2);
+      if (room) this._inRoom(room);
     } else {
       const cell = interiorAt(_target.x, _target.z, _target.y);
-      if (cell) {
-        let f = 1;
-        for (let i = 1; i <= 16; i++) {
-          const t = i / 16;
-          const iy = lerp(_target.y, _desired.y, t);
-          if (!interiorAt(lerp(_target.x, _desired.x, t), lerp(_target.z, _desired.z, t), iy)) {
-            f = Math.max(0, (i - 1) / 16);
-            break;
-          }
-        }
-        _desired.x = lerp(_target.x, _desired.x, f);
-        _desired.y = lerp(_target.y, _desired.y, f);
-        _desired.z = lerp(_target.z, _desired.z, f);
-        const band = interiorAt(_desired.x, _desired.z, _desired.y) || cell;
-        _desired.y = clamp(_desired.y, band.floorY + 0.55, band.ceilY - 0.45);
-      } else {
+      if (cell) this._inRoom(cell);
+      else {
         _desired.copy(_target);
         if (_desired.y > surf - 1.2) _desired.y = surf - 1.2;
       }
@@ -312,5 +305,26 @@ export class CameraRig {
     else this.smoothPos.lerp(_desired, k);
     this.camera.position.copy(this.smoothPos);
     this.camera.lookAt(_target);
+  }
+
+  // keep the camera inside the room (interiorAt) its target is in: slide it in along the line of sight to where the line
+  // leaves the rooms, then hold it between the floor and the ceiling
+  _inRoom(cell) {
+    // (a room on the same storey: the room upstairs, over the ceiling, does not count)
+    const same = (r) => r && r.floorY < cell.ceilY - 1 && r.ceilY > cell.floorY + 1;
+    let f = 1;
+    for (let i = 1; i <= 16; i++) {
+      const t = i / 16;
+      const iy = lerp(_target.y, _desired.y, t);
+      if (!same(interiorAt(lerp(_target.x, _desired.x, t), lerp(_target.z, _desired.z, t), iy))) {
+        f = Math.max(0, (i - 1) / 16);
+        break;
+      }
+    }
+    _desired.x = lerp(_target.x, _desired.x, f);
+    _desired.y = lerp(_target.y, _desired.y, f);
+    _desired.z = lerp(_target.z, _desired.z, f);
+    const near = interiorAt(_desired.x, _desired.z, _desired.y), band = same(near) ? near : cell;
+    _desired.y = clamp(_desired.y, band.floorY + 0.55, band.ceilY - 0.45);
   }
 }

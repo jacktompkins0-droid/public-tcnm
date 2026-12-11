@@ -4876,3 +4876,31 @@ network has gaps they would have to jump: SAT1's truck road is a 70 m stub ~500 
 park drive and downtown grid are islands, and the Galveston Causeway's end does not meet Dock Road. Those need new roads
 first. Where a stop is off the roads and its kerb line is blocked, the run in or out can be short (Jack's van leaves along
 69 m). The night 18-wheelers were checked by numbers, not looked at in a picture. Not played by hand.
+
+## Turn 15 Paddock doors and the camera indoors (11 Dec 2026, Michael's bug report)
+
+Michael: "At the Turn 15 paddock it will not let me in the lower floor no matter what I try. I also have a hard time at
+the bottom of the Turn 1 paddock building because it puts the camera so it only sees the roof."
+
+- **Turn 15 Paddock (`src/cota-paddock3.js`)**: everything on the roof deck reached down to the ground. The deck's glass
+  rail along the front edge (x 0.1) and along the back edge (x 49.9) were blockers from the ground up, so they stood
+  across both doors even when the doors were open; the tables, the lemonade bar and the stair house were invisible walls
+  on the floor below; and the deck's walkable counted as the ground everywhere inside (so a jump inside landed you on the
+  roof, and a spawn there stood you on it). Now the roof's blockers start at the deck (`S.block(…, top, bot)`) and the
+  deck and the landing at the top of the stairs are floors only for feet up there (`S.walk(…, top, under)`). Both are new
+  optional arguments in `siteXY` (`src/cotafans.js`); nothing else that uses it changes.
+- **The camera indoors (`src/camera.js`)**: above ground the camera only kept off walls and off the ground, and it asked
+  the ground height with no feet height, so a floor overhead (the Paddock Club over the COTA team garages) counted as the
+  ground and lifted the camera above it: you saw the club's floor or the roof. Now it asks the ground at the level of
+  the feet it follows, and when you are in a room (`addInterior`) it keeps to that room the same way it does
+  underground (slides in along the line of sight to where the line leaves the rooms on that storey, then stays between
+  floor and ceiling). The room upstairs does not count as "the same room" (`_inRoom`, `same`). This applies to every room
+  in the game that is an `addInterior`, not only COTA.
+
+**Tested** (headless, `dev/peek.mjs --serve`): Turn 15 Paddock: walked in through the front doors to x 22 inside at floor
+height (was stopped at x -0.5), a jump inside lands on the floor (0.3 m), the stairs still go up to the deck (6.2 m) and
+out of the stair house onto it, walked in through the back door from the bus stop. Camera: in a garage under the Paddock
+Club, pitch 0.9, the camera was at 28.05 m (4.25 m above the garage ceiling, the picture all dark floor); now 23.35 m,
+under the 23.8 m ceiling, looking at the car and crew. In the Paddock Club upstairs it stays in the club; on the
+paddock street and outside it is unchanged (9 m out). No page errors. Pictures: `docs/img/paddock-fixes/`.
+**Not tested**: other buildings' rooms by eye (the camera rule now applies to all of them); not played by hand.

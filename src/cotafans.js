@@ -55,8 +55,10 @@ export function siteXY(root, gx, gy, gz, ry) {
   const parts = [], glass = [], lights = [], ceil = [], floor = [];
   const P = (geo, color, x, y, z, ryy = 0) => parts.push({ geo, color, x, y, z, ry: ryy });
   const box = (w, h, d, color, x, y, z) => parts.push({ geo: B(w, h, d), color, x, y, z });
-  const block = (x, z, hx, hz, top) => { const [wx, wz] = W(x, z); addBlocker(wx, wz, ry, hx, hz, gy + top); };
-  const walk = (x, z, hx, hz, top) => { const [wx, wz] = W(x, z); addWalkable(wx, wz, ry, hx, hz, gy + top); };
+  // bot: a blocker that starts this high (a roof deck's rail is not a wall on the floor below); under: a floor you only
+  // stand on when your feet are at least this high (a roof deck is not the ground for someone on the floor below it)
+  const block = (x, z, hx, hz, top, bot) => { const [wx, wz] = W(x, z); return addBlocker(wx, wz, ry, hx, hz, gy + top, bot == null ? -Infinity : gy + bot); };
+  const walk = (x, z, hx, hz, top, under) => { const [wx, wz] = W(x, z); addWalkable(wx, wz, ry, hx, hz, gy + top, under == null ? null : gy + under); };
   const finish = () => {
     const m = new THREE.Mesh(mergeParts(parts), PART_MAT); m.castShadow = true; m.receiveShadow = true; group.add(m);
     if (glass.length) { const gm = new THREE.Mesh(mergeParts(glass), GLASS_MAT); gm.renderOrder = 2; gm.userData.noAO = true; group.add(gm); }
