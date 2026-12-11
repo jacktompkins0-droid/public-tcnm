@@ -466,7 +466,7 @@ export function buildPaddock3(root, env = {}) {
       P(B(tread + 0.01, 0.05, z1 - z0), 0x8a8f96, x, top - 0.025, zc); P(B(0.02, rise, z1 - z0), 0x5a5f66, x - tread / 2, top - rise / 2, zc);
       S.walk(x, zc, tread / 2, hz, top);
     }
-    P(B(49.85 - x1, 0.12, z1 - z0), 0x8a8f96, (x1 + 49.85) / 2, RT - 0.06, zc); S.walk((x1 + 49.85) / 2, zc, (49.85 - x1) / 2, hz, RT);   // the landing at the top
+    P(B(49.85 - x1, 0.12, z1 - z0), 0x8a8f96, (x1 + 49.85) / 2, RT - 0.06, zc); S.walk((x1 + 49.85) / 2, zc, (49.85 - x1) / 2, hz, RT, RT - 1.5);   // the landing at the top
     // the side under the stair, closed in white, with a steel handrail along the top; blockers along it a step at a time
     for (let k = 0; k < 6; k++) {
       const a = x0 + (x1 - x0) * k / 6, b = x0 + (x1 - x0) * (k + 1) / 6, topB = FLOOR + rise * n * (k + 1) / 6;
@@ -498,18 +498,22 @@ export function buildPaddock3(root, env = {}) {
 
   // ================================================================ the ROOFTOP DECK
   {
+    // everything up here stands on the roof: its rails, tables and bar are no walls on the floor below, and the deck is
+    // no floor for anyone down there (it used to be both, so the doors would not let you in: the rail along the front edge
+    // stood across them, and the deck counted as the ground everywhere inside)
+    const RB = (x, z, hx, hz, top) => S.block(x, z, hx, hz, top, RT - 0.1), RW = (x, z, hx, hz, top) => S.walk(x, z, hx, hz, top, RT - 1.5);
     const y = RT, hole = { x0: 43.3, z0: 25.1 };
-    S.walk(D / 2, (-W / 2 + hole.z0) / 2, D / 2, (hole.z0 + W / 2) / 2, y);
-    S.walk(hole.x0 / 2, (hole.z0 + W / 2) / 2, hole.x0 / 2, (W / 2 - hole.z0) / 2, y);
+    RW(D / 2, (-W / 2 + hole.z0) / 2, D / 2, (hole.z0 + W / 2) / 2, y);
+    RW(hole.x0 / 2, (hole.z0 + W / 2) / 2, hole.x0 / 2, (W / 2 - hole.z0) / 2, y);
     S.floor.push({ geo: B(D - 0.4, 0.04, W - 0.4), color: 0x8a6e52, x: D / 2, y: y - 0.01, z: 0 });
     for (let x = 1; x < D; x += 1.2) P(B(0.03, 0.005, W - 0.6), 0x6e563f, x, y + 0.012, 0);
     // the glass balustrade round the edge (and round the top of the stairs)
-    const rail = (x, z, w, d) => { S.glass.push({ geo: B(Math.max(w, 0.04), 1.0, Math.max(d, 0.04)), color: 0xffffff, x, y: y + 0.52, z }); P(B(Math.max(w, 0.08), 0.06, Math.max(d, 0.08)), 0x9aa1aa, x, y + 1.05, z); S.block(x, z, Math.max(w, 0.1) / 2, Math.max(d, 0.1) / 2, y + 1.1); };
+    const rail = (x, z, w, d) => { S.glass.push({ geo: B(Math.max(w, 0.04), 1.0, Math.max(d, 0.04)), color: 0xffffff, x, y: y + 0.52, z }); P(B(Math.max(w, 0.08), 0.06, Math.max(d, 0.08)), 0x9aa1aa, x, y + 1.05, z); RB(x, z, Math.max(w, 0.1) / 2, Math.max(d, 0.1) / 2, y + 1.1); };
     rail(D / 2, -W / 2 + 0.1, D, 0); rail(D / 2, W / 2 - 0.1, D, 0); rail(0.1, 0, 0, W); rail(D - 0.1, 0, 0, W);
     // the stair house over the top of the stairs: glass, a roof, its door facing the deck (x 47..49.6)
     const sh = { x0: hole.x0, x1: D - 0.1, z0: hole.z0 - 0.3, z1: W / 2 - 0.1 }, shH = 2.7;
-    S.glass.push({ geo: B(0.05, shH, sh.z1 - sh.z0), color: 0xffffff, x: sh.x0, y: y + shH / 2, z: (sh.z0 + sh.z1) / 2 }); S.block(sh.x0, (sh.z0 + sh.z1) / 2, 0.1, (sh.z1 - sh.z0) / 2, y + shH);
-    S.glass.push({ geo: B(47 - sh.x0, shH, 0.05), color: 0xffffff, x: (sh.x0 + 47) / 2, y: y + shH / 2, z: sh.z0 }); S.block((sh.x0 + 47) / 2, sh.z0, (47 - sh.x0) / 2, 0.1, y + shH);
+    S.glass.push({ geo: B(0.05, shH, sh.z1 - sh.z0), color: 0xffffff, x: sh.x0, y: y + shH / 2, z: (sh.z0 + sh.z1) / 2 }); RB(sh.x0, (sh.z0 + sh.z1) / 2, 0.1, (sh.z1 - sh.z0) / 2, y + shH);
+    S.glass.push({ geo: B(47 - sh.x0, shH, 0.05), color: 0xffffff, x: (sh.x0 + 47) / 2, y: y + shH / 2, z: sh.z0 }); RB((sh.x0 + 47) / 2, sh.z0, (47 - sh.x0) / 2, 0.1, y + shH);
     P(B(sh.x1 - sh.x0 + 0.4, 0.15, sh.z1 - sh.z0 + 0.4), BASE, (sh.x0 + sh.x1) / 2, y + shH + 0.07, (sh.z0 + sh.z1) / 2);
     for (const [x, z] of [[sh.x0, sh.z0], [47, sh.z0], [sh.x1, sh.z0]]) P(B(0.12, shH, 0.12), BASE, x, y + shH / 2, z);
     sign(S.group, 'STAIRS DOWN', '#17181b', '#ffffff', 2.0, 0.36, 48.3, y + shH - 0.35, sh.z0 - 0.04, Math.PI, { lit: true });
@@ -517,7 +521,7 @@ export function buildPaddock3(root, env = {}) {
     const BL = { x0: 3, x1: 36 };
     for (let r = 0; r < 3; r++) {
       const z = -W / 2 + 1.6 + r * 1.3, top = 0.42 * (r + 1);
-      P(B(BL.x1 - BL.x0, top, 1.3), 0x9aa1aa, (BL.x0 + BL.x1) / 2, y + top / 2, z); S.walk((BL.x0 + BL.x1) / 2, z, (BL.x1 - BL.x0) / 2, 0.65, y + top);
+      P(B(BL.x1 - BL.x0, top, 1.3), 0x9aa1aa, (BL.x0 + BL.x1) / 2, y + top / 2, z); RW((BL.x0 + BL.x1) / 2, z, (BL.x1 - BL.x0) / 2, 0.65, y + top);
       for (let x = BL.x0 + 0.5; x < BL.x1 - 0.3; x += 0.6) P(B(0.46, 0.08, 0.42), COTA, x, y + top + 0.04, z + 0.15);
     }
     sitSpot(18.0, y + 0.42 * 2 + 0.05, -W / 2 + 1.6 + 1.3 + 0.1, Math.PI, 'bleachers', 'sit on the bleachers and watch Turn 15', 1.05);
@@ -528,11 +532,11 @@ export function buildPaddock3(root, env = {}) {
       P(CY(0.55, 0.55, 0.05, 28), WHT, x, y + 0.75, z); P(CY(0.04, 0.05, 0.75, 10), 0x8a8f96, x, y + 0.37, z); P(CY(0.04, 0.04, 2.4, 10), 0xe8e8e8, x, y + 1.2, z);
       P(new THREE.ConeGeometry(1.5, 0.55, 16, 1, true), k % 2 ? COTA : WHT, x, y + 2.55, z);
       for (let a = 0; a < 4; a++) { const ca = Math.cos(a * Math.PI / 2 + 0.4), sa = Math.sin(a * Math.PI / 2 + 0.4); P(B(0.44, 0.05, 0.44), BLK, x + ca * 0.9, y + 0.45, z + sa * 0.9); P(B(0.05, 0.45, 0.05), 0x8a8f96, x + ca * 0.9, y + 0.22, z + sa * 0.9); }
-      S.block(x, z, 0.55, 0.55, y + 0.8);
+      RB(x, z, 0.55, 0.55, y + 0.8);
     }
     const BX = 24, BZ = 20;
-    P(B(1.0, 1.1, 6), COTA, BX, y + 0.55, BZ); P(B(1.1, 0.06, 6.1), WHT, BX, y + 1.13, BZ); S.block(BX, BZ, 0.55, 3.0, y + 1.2);
-    P(B(0.6, 2.4, 6), 0xe8e4da, BX + 1.6, y + 1.2, BZ); S.block(BX + 1.6, BZ, 0.3, 3.0, y + 2.4);
+    P(B(1.0, 1.1, 6), COTA, BX, y + 0.55, BZ); P(B(1.1, 0.06, 6.1), WHT, BX, y + 1.13, BZ); RB(BX, BZ, 0.55, 3.0, y + 1.2);
+    P(B(0.6, 2.4, 6), 0xe8e4da, BX + 1.6, y + 1.2, BZ); RB(BX + 1.6, BZ, 0.3, 3.0, y + 2.4);
     for (let k = 0; k < 6; k++) P(CY(0.07, 0.07, 0.24, 10), [0xffe04a, 0xff8a3a, 0xff5b7a][k % 3], BX + 1.25, y + 1.42, BZ - 2.4 + k * 0.95);
     { const r = person(S, { shirt: WHT, pants: BLK, skin: SKIN[1], hair: 0x6b3a1e, shoes: BLK }, BX + 0.9, BZ, -Math.PI / 2, 0.64); r.root.parent.position.y = y; }
     sign(S.group, 'LEMONADE BAR', '#c8102e', '#ffffff', 3.2, 0.5, BX - 0.52, y + 2.0, BZ, -Math.PI / 2, { lit: true });
@@ -540,7 +544,7 @@ export function buildPaddock3(root, env = {}) {
     amenAt(BX - 1.2, BZ, 1.8, 't15p3bar', '🍋 Press E — a free lemonade', (c) => { lem++; c.toast(['🍋 An ice-cold Texas lemonade. Cheers!', '🍓 A strawberry lemonade this time, with a red straw.', '🧊 Iced water with a slice of lemon. Stay cool in the sun!'][lem % 3], 4000); }, y);
     amenAt(18, -W / 2 + 4.5, 3.0, 't15p3view', '👀 Press E — look out over Turn 15', (c) => c.toast('👀 From up here you can see the cars brake hard for the Turn 15 hairpin, then power away toward Turn 16. Sit on the bleachers to watch!', 6000), y);
     sign(S.group, 'ROOFTOP DECK', '#c8102e', '#ffffff', 4.4, 0.55, -0.22, y + 1.55, 12, -Math.PI / 2, { lit: true, sub: 'THE BEST VIEW OF TURN 15' });
-    P(B(0.12, 1.2, 4.6), BLK, -0.12, y + 1.55, 12); S.block(-0.12, 12, 0.1, 2.3, y + 2.2);
+    P(B(0.12, 1.2, 4.6), BLK, -0.12, y + 1.55, 12); RB(-0.12, 12, 0.1, 2.3, y + 2.2);
   }
 
   S.finish();
