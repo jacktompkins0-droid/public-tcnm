@@ -1,9 +1,11 @@
-# Bug bot report (2026-12-11 18:09 UTC)
+# Bug bot report (2026-12-12 05:32 UTC)
 
-0 bugs, 143 warnings, 23 checks passed.
+3 bugs, 143 warnings, 53 checks passed.
 
 ## Bugs
-None.
+- **node-test** `dev/test-cardealers.mjs` failed (exit 1, 303s): FAIL page.evaluate: Target crashed  | 21 passed, 1 failed
+- **node-test** `dev/test-deliveries.mjs` failed (exit 1, 74s): FAIL page.waitForFunction: Target crashed  | 0 passed, 1 failed
+- **node-test** `dev/test-homedelivery.mjs` failed (exit 1, 180s): FAIL page.waitForFunction: Timeout 60000ms exceeded. | 0 passed, 1 failed
 
 ## Warnings (look at these; not all are wrong)
 - **random** `src/america250.js:505` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -27,9 +29,9 @@ None.
 - **random** `src/cota-cooldowns.js:97` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cota-cooldowns.js:206` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cota-cooldowns.js:207` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:256` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:267` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/cota.js:612` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:257` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:268` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/cota.js:620` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:72` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:89` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/cotagames.js:197` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -48,18 +50,18 @@ None.
 - **random** `src/jobs.js:74` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/jobs.js:75` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/legofactory.js:330` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5231` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5241` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:5279` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6225` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6227` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6254` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6791` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:6908` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10970` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:10976` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:11006` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
-- **random** `src/main.js:11029` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5265` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5275` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:5313` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6259` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6261` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6288` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6825` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:6942` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:11014` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:11020` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:11050` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
+- **random** `src/main.js:11073` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:151` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:152` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
 - **random** `src/nightlife.js:153` Math.random() (use a seeded random: mulberry32 / fxRand in util.js)
@@ -152,20 +154,20 @@ None.
 
 ## Passed
 - **node-test** `dev/test-agentjob.mjs` passed in 0s
+- **node-test** `dev/test-alaska-ops.mjs` passed in 2s
 - **node-test** `dev/test-alaska-port-board.mjs` passed in 0s
+- **node-test** `dev/test-alaska-port.mjs` passed in 16s
+- **node-test** `dev/test-alaska-whittier.mjs` passed in 1s
 - **node-test** `dev/test-alaska.mjs` passed in 0s
 - **node-test** `dev/test-amazon.mjs` passed in 0s
 - **node-test** `dev/test-amazonvans.mjs` passed in 0s
-- **node-test** `dev/test-cardealers.mjs` passed in 240s
 - **node-test** `dev/test-cargo.mjs` passed in 0s
-- **node-test** `dev/test-cotarace.mjs` passed in 11s
-- **node-test** `dev/test-cotasafety.mjs` passed in 8s
-- **node-test** `dev/test-cotasupport.mjs` passed in 15s
-- **node-test** `dev/test-cotaweekend.mjs` passed in 21s
-- **node-test** `dev/test-deliveries.mjs` passed in 345s
+- **node-test** `dev/test-cotarace.mjs` passed in 14s
+- **node-test** `dev/test-cotasafety.mjs` passed in 10s
+- **node-test** `dev/test-cotasupport.mjs` passed in 18s
+- **node-test** `dev/test-cotaweekend.mjs` passed in 24s
 - **node-test** `dev/test-f1collection.mjs` passed in 0s
-- **node-test** `dev/test-homedelivery.mjs` passed in 152s
-- **node-test** `dev/test-missions.mjs` passed in 139s
+- **node-test** `dev/test-missions.mjs` passed in 158s
 - **node-test** `dev/test-mpsync.mjs` passed in 0s
 - **node-test** `dev/test-music.mjs` passed in 0s
 - **node-test** `dev/test-subway.mjs` passed in 0s
@@ -174,3 +176,33 @@ None.
 - **node-test** `dev/test-train-couple.mjs` passed in 0s
 - **node-test** `dev/test-trainphysics.mjs` passed in 0s
 - **node-test** `dev/test-turboattacks.mjs` passed in 1s
+- **game** `first frames at the start` ok
+- **game** `teleport: Acela Display Hall` {"mode":"walk","at":[1910,2,257]}
+- **game** `phone: open home screen` ok
+- **game** `phone app: airport` "Leaving from\nGALVESTON\nAUSTIN\nSAN ANTONIO\nTELLURIDE\nASPEN\nNE"
+- **game** `phone app: pay` "Pay\nYou have 0🪙\nTCNM Coin Card\n🪙\n•••• 0016\n0🪙\n\nGet a cred"
+- **game** `phone app: work` "Work a shift at the airport and get paid in coins. Go to one"
+- **game** `phone app: orders` "FOUR SEASONS · AUSTIN\nOrder here; it is delivered in about 2"
+- **game** `phone app: appstore` "Apps\n🏔️\nAlpine\nThe Alpine Hospitality Suite at COTA, and 10"
+- **game** `phone app: racetv` "Nothing on track right now. The screen comes on when the car"
+- **game** `phone app: hyatt` "HYATT REGENCY\nSan Antonio · on the River Walk\n123 Losoya Str"
+- **game** `phone app: church` "Hill Country Fellowship\nDowntown Austin, by the lake · morni"
+- **game** `phone app: homebuilder` "My houses\nOrder a house at the Design Center inside The Home"
+- **game** `phone app: supply` "Galveston cargo dock\nDay 1, 12:51 AM. Everything in the shop"
+- **game** `phone app: aircargo` "Air cargo from other countries\nSome posters, die-casts and m"
+- **game** `phone app: amazon` "amazon\n🛒 0\n📍 Deliver to Four Seasons · by Amazon van from "
+- **game** `phone app: porsche` "PORSCHE\nPorsche Centre Texas · delivered to your door on a f"
+- **game** `phone app: lamborghini` "LAMBORGHINI\nLamborghini Texas · delivered to your door on a "
+- **game** `phone app: mclarencars` "MCLAREN\nMcLaren Texas · delivered to your door on a flatbed\n"
+- **game** `phone app: trainstore` "Special trains\n🚄 NextGen Acela\nAmtrak's new high-speed trai"
+- **game** `phone app: cruise` "Icon of the Seas\nGalveston ⇄ Seward, Alaska · alongside in G"
+- **game** `phone app: maps` "+\n−\n◎\n\nDrag to move the map, scroll or + − to zoom. Tap a re"
+- **game** `phone app: trains` "Railway time 6:51 AM\n🚆 Main lines · 57 trains running\n7 Flu"
+- **game** `phone app: music` "🏁\nNOW PLAYING\nLights Out\nTCNM Railway Orchestra\n0:00\n1:31\n⏮"
+- **game** `phone app: missions` "0 missions done · 0 🪙 earned▶️ On a mission🚆 Timetable run"
+- **game** `phone: close with Escape` ok
+- **game** `music: play, pause` ok
+- **game** `keys while walking` ok
+- **game** `apple pay: buy one shop item` {"item":"shop_paddock_ferrari_team_shirt","r":"undefined","coinsBefore":500,"coinsAfter":500,"owns":false}
+- **game** `save round trip (localStorage JSON)` "15 keys"
+- **game** `one game minute of frames` ok

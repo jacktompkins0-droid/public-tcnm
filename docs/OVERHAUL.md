@@ -3833,7 +3833,7 @@ ever; a shop is out of a thing until the late material has really come in; Tesla
 - **Hooks**: `shop.js` `setSupply({ stock, onBought })` (the cart refuses a thing that is out, with the reason);
   `fourseasons.js` orders carry where they are made and who brings them, and wait (`until`) while the works is out of a
   material; phone app 🚢 Supply; teleports; localStorage `tcnm_supply_v1`.
-- **Tested** (headless, `dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
+- **Tested**: `node dev/test-acela.mjs` 13 passed (app, buying, delivery, consoles, fill all, taking one out, not in station menus, a reload keeps the hall, no page errors). The bug bot (`--only Acela`): its teleport and the Train Store app open; three older headless tests crashed only because two browser runs shared memory and passed when re-run alone (test-cardealers 50, test-deliveries 10, test-homedelivery 21). Also headless (`dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
   buying the pass (Apple Pay sheet) they stay inside; `checkClear()` empty; on the day after a late plastic ship the toy
   works is empty, 182 items are refused in the cart until 1:15 PM and none after; an order for one of them did not count
   down until the ship's load reached the works. `node dev/overlap-check.mjs`: nothing of this file inside anything else
