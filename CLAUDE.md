@@ -25,7 +25,15 @@ answers your own question is fine as it is.
 **Exception:** a message that starts with `Michael:` comes from Michael (Jack's dad). Skip the check
 for it and build as normal.
 
-## Rule 2: how to build
+## Rule 2: record the request
+
+Every pull request records the request it came from, word for word, in `docs/requests/` and at the top
+of the pull request description. The full rule is in [AGENTS.md](AGENTS.md) under "Record the request".
+
+Also write down how the writing check went: passed first time, sent back (with each earlier version,
+word for word), or skipped because the message started with `Michael:`.
+
+## Rule 3: how to build
 
 Then follow [AGENTS.md](AGENTS.md), the rule book for how things are built in this game:
 

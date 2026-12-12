@@ -7,6 +7,32 @@ what was tested and what is still wrong; read the end of it too.
 The goal the owner set: **"more GTA feel, not Roblox."** Things should have real shapes, real sizes,
 real colours and small details, and they should not glitch.
 
+## Record the request (every pull request)
+
+Jack's dad reads what was asked for, not only what was built. So every pull request records the
+request it came from, in two places:
+
+1. **A file in `docs/requests/`**, one per pull request, named `YYYY-MM-DD-HHMM-short-title.md` in
+   Central time (run `TZ=America/Chicago date '+%Y-%m-%d-%H%M'`). Use the layout in
+   [docs/requests/README.md](docs/requests/README.md).
+2. **The top of the pull request description**, under a `## Request` heading, with the same words.
+
+Rules for both:
+
+- **Copy the request word for word.** Keep the spelling, capitals and punctuation exactly as typed,
+  including a `Michael:` at the start if it had one. Do not tidy, shorten or summarize it, and do not
+  guess who typed it.
+- **Include every message that shaped the work**, in order, with its time if you know it: the first
+  request, any earlier versions that were sent back to be rewritten, and follow-ups that changed what
+  was built. One-word answers to your own questions can share one line.
+- **Say what was attached** (for example "3 pictures") instead of leaving it out.
+- **Say which tool did the work** (a Claude Code project thread, Grok, a session on Michael's Mac, or
+  another tool by name) and link the thread if it has a link.
+- **Leave out secrets.** Replace a password, key, phone number or home address with `[removed]`.
+
+A request that changes no files (a question, "merge", "deploy") needs no file. `docs/OVERHAUL.md` stays
+the log of what was built and tested.
+
 ## The six rules
 
 1. **Real size, in metres.** One unit is one metre. A coach is about 2.9 m wide and 3.9 m tall, a door
