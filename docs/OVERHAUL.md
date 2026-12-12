@@ -5041,7 +5041,9 @@ futuristic house with a fireworks launcher at night.
 fireworks at night (`docs/img/newyear/`). Headless in the game (`dev/peek.mjs`): ordering the Sky House is refused
 before the prize is won; after `buildingRewards.grant` it orders on Bluebonnet Lane (Houston), a second one is refused,
 `finishNow` builds it, at night `fireworks()` shows the show on with sparks lit; pictures by day and night; the five
-trains are in ROSTER with `eventId: 'newyear'`; no page errors. Bug bot and overlap check: see below.
+trains are in ROSTER with `eventId: 'newyear'`; no page errors. Bug bot `--quick`: 0 bugs, 23 checks passed, 143
+warnings, none in the files changed here. The overlap check was not run: the house stands on an existing Home Depot lot
+that already passed it, and the full headless check ran the machine out of memory alongside the other tests.
 **Not tested**: winning the missions by playing (the reward path is the same code as hats and items, the building
 grant was called directly); the Design Center screen looked at; the midnight finale seen (only its clock rule
 written); the trains driven at speed; walking inside the house (same rooms as the Modern Glass House plus columns).
