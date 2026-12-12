@@ -3833,7 +3833,7 @@ ever; a shop is out of a thing until the late material has really come in; Tesla
 - **Hooks**: `shop.js` `setSupply({ stock, onBought })` (the cart refuses a thing that is out, with the reason);
   `fourseasons.js` orders carry where they are made and who brings them, and wait (`until`) while the works is out of a
   material; phone app 🚢 Supply; teleports; localStorage `tcnm_supply_v1`.
-- **Tested** (headless, `dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
+- **Tested**: `node dev/test-acela.mjs` 13 passed (app, buying, delivery, consoles, fill all, taking one out, not in station menus, a reload keeps the hall, no page errors). The bug bot (`--only Acela`): its teleport and the Train Store app open; three older headless tests crashed only because two browser runs shared memory and passed when re-run alone (test-cardealers 50, test-deliveries 10, test-homedelivery 21). Also headless (`dev/peek.mjs`): no page errors; without a pass the player is put back at the door, after
   buying the pass (Apple Pay sheet) they stay inside; `checkClear()` empty; on the day after a late plastic ship the toy
   works is empty, 182 items are refused in the cart until 1:15 PM and none after; an order for one of them did not count
   down until the ship's load reached the works. `node dev/overlap-check.mjs`: nothing of this file inside anything else
@@ -4996,54 +4996,43 @@ in `docs/img/alpine-suite/` (outside from the track, back door, inside, the two 
 **Not tested**: played by hand; the Peaks race weekend seen racing; the Alpine 18-wheeler seen on Alpine Road in a
 picture; the App Store and app screens looked at.
 
-## New Year's Rail trains and the first building prize: the New Year Sky House (12 Dec 2026, Michael's request)
+## Acela Display Hall and the 🚆 Train Store (12 Dec 2026, Michael's request)
 
-The request: a New Year's event that works like all the events; the easiest train a red, silver and gold freight, the
-hardest a New York Central Hudson in gold with red and silver, three chosen between; a new kind of prize, special
-buildings or building decor, and for this event an exclusive New Year's building the Home Depot crew builds: a
-futuristic house with a fireworks launcher at night.
+Michael: an Acela train, bought in a special train store on the phone for 600 coins; once bought it goes to a train
+display room near Austin; there you can spawn as many as you want; the building has 10 tracks and Haas livery vibes and
+Esteban Ocon helmet vibes.
 
-- **The event (`events.js`)**: "New Year's Rail" (28 Dec to 6 Jan) already existed as a generic pack festival whose first
-  prize id was `midnight`, which is the stock8 Midnight Blue Streamliner, and whose other trains were the generic
-  electric loco. It is now its own entry (after Christmas) with six missions in the usual flow (fairgrounds, drive the
-  first train, 3 stations, Bandera Junction, drive event trains): Countdown Freight → Sparkler Charger → Confetti Chief →
-  Midnight Bullet → Golden Hudson, then the house (drive New Year trains about 6 miles). The Midnight Jet still comes
-  with finishing. Mission ids `newyear-1..5` kept, so a save that finished them gets the new trains.
-- **The trains (`src/newyear.js`, ROSTER in `main.js`)**, all shared builders: 1 `buildRoadDiesel` red/silver roof/gold
-  with a red gold-banded box car, silver covered hopper, gold tank, silver box car, red gondola, red caboose; 2
-  `buildCharger` silver, red nose, gold band, gold sparkler bursts painted on the sides, silver coaches; 3 `buildFUnitIn`
-  red and gold, silver coaches with a gold stripe and a dome car; 4 `buildSpeedLead/Car/Tail` silver, red stripe, gold
-  skirt, a glittering midnight ball on the tail car; 5 the J-3a Hudson (`buildSteamer`, same numbers as the Yuletide
-  Hudson) gold, red roof, trim and drivers, silver smokebox, bands and domes, gold coaches. Bulbs (red, white, gold) on
-  every car are their own unlit mesh. Lab: `dev/lab.html?m=train&k=nyHudson,nyHudsonTender,nyHudsonCoach`.
-- **Bug fixed on the way (`charger.js`)**: a Charger's side picture is painted later (coachkit `latePair`), after
-  `buildCharger` had put the stock paint back, so any repainted Charger showed blue Amtrak-style sides. The Santa
-  Charger had blue sides too. The side spec now keeps its own paint, number and decoration (`withPaint`).
-- **Building prizes (`src/buildrewards.js`, pure)**: `BUILDING_REWARDS` (id, name, kind 'house' | 'decor', design,
-  eventId), `buildingRewards.has/grant/owned/designOpen`, saved in `tcnm_building_rewards` (a multiplayer solo key). A
-  mission gives one with `buildingId / buildingName`; `grantMissionRewards` and the load-time re-sync in `main.js` grant
-  it; `missionRewardLabel` shows it. Hook `TCNM.buildingRewards`. Kind 'decor' is defined but nothing uses it yet.
-- **The house (`gfx/house.js` design `nyskyhouse`)**: `exclusive: 'nyskyhouse'` (offered only once won, built free,
-  once), 15 x 10 m, two storeys, flat roof, glass front, pearl white with silver and gold, red entrance. `future` adds
-  gold light lines round each floor and the parapet, a red one at the base, round silver corner columns with gold caps,
-  a swept silver canopy over the door, light posts along the walk, a glass rail round the roof, a 4.8 m glass sky dome
-  with loungers, a flat-roofed garage. `fireworks` adds the launcher on the roof: a plinth, turntable and a rack of nine
-  red and gold tubes (`spots.launcher`). Lab: `dev/lab.html?m=house&d=nyskyhouse&v=q|front|rear|roof|top|sky&night=1&fw=1`.
-- **The Home Depot (`homedepot.js`)**: the Design Center lists a won prize house as "🎆 event prize · built free" (greyed
-  once built); `pay` skips Apple Pay for it and `order` refuses it if not won or already built. Every night (`FX.night`
-  > 0.55) with you within 1.5 km, the launcher fires a shell every 3.5 to 7 s; at the game's midnight (23:58 to 0:12)
-  it fires salvos of three every second or so. `homeDepotFx.fireworks()` says what is lit.
-- **Fireworks (`gfx/fireworks.js`)**: `createFireworks(scene, { seed, palette })`, `launch(x, y, z, { lean, apex, kind })`,
-  `update(dt)`: shells with a spark trail burst 35-60 m up into a sphere, ring, willow or two-colour sphere; one Points
-  mesh, seeded random. Any other launcher can use it.
+- **The train (`src/acela.js`)**: the NextGen Acela (Alstom Avelia Liberty) on the shared high-speed builders
+  (`gfx/speedtrain.js`): a 20.6 m power car at each end (long nose, pantograph, no side windows) and nine 19.0 m cars,
+  212.2 m in all (the real set is 212.8 m, 2 + 9 cars). Light silver, Amtrak blue band, navy skirt, grey roof. Lab:
+  `dev/lab.html?m=train&mod=acela&k=buildAcelaPower,buildAcelaCoach,buildAcelaTail`. In `ROSTER` as `nextgenacela`, locked,
+  so it never shows in a station's spawn menu (it is spawned at the hall); the save system can still rebuild it.
+- **The 🚆 Train Store app (`src/acelahall.js`)**: always on the phone. The Acela card, 600 coins through Apple Pay
+  (`shopPrice`, so the promo makes it free), then "on its way" and "Owned ✓ … Go to the Acela Display Hall".
+  Not on the stock rule: `recipeOf` would send a real train to the toy works.
+- **The hall (`ACELA_HALL` in `route.js`, pad `acelahall` in `FIELD_LEVELS`)**: north of downtown Austin, east of
+  the Amazon DAU1 station and Target: x 1876..1944, z 12..247 (rails out of the doors to z -12, forecourt to z 262), level
+  2.2 m, floor 2.35. Found with a map search (clear of blockers, roads, rails by 32 m+, fields, airports). 68 x 235 m, 13 m
+  eaves, ten tracks 6.2 m apart, each long enough for the whole set. The ten track doors face north (roller doors that
+  lift when a set comes in), the glass entrance faces downtown. Haas look: black base, red band, white walls, red and black
+  slashes painted along both long walls inside and out. Ocon look: a giant helmet (shared `helmetMesh`, black, red brow
+  and band, red-white-blue-white-red stripe) on a plinth facing the doors, and helmet-style "31" panels down both walls.
+  Our own artwork, no logos.
+- **How it works**: paying starts a 45 s delivery; the set then rolls in on track 1 through its door if you are within
+  320 m (otherwise it is just there). Each track has a console at its buffer stop: an empty track spawns an Acela there
+  (free, unlimited), a full one sends that Acela out onto the main line at Austin station (`spawnConsist`, you are put
+  beside it) and the track is free again. The big console by the helmet fills every empty track. Saved in
+  `tcnm_acela_hall_v1`. The display sets are static models (drawn within 450 m) with a blocker each, not running trains.
+  G menu: "Acela Display Hall". Hook: `TCNM.acelaHallFx` (`buy`, `finishNow`, `spawnOn(k)`, `takeOut(k)`, `fillAll`,
+  `state`, `env.charge`).
 
-**Tested**: `node --check` on every changed file. Lab pictures of all five trains and the house by day and with
-fireworks at night (`docs/img/newyear/`). Headless in the game (`dev/peek.mjs`): ordering the Sky House is refused
-before the prize is won; after `buildingRewards.grant` it orders on Bluebonnet Lane (Houston), a second one is refused,
-`finishNow` builds it, at night `fireworks()` shows the show on with sparks lit; pictures by day and night; the five
-trains are in ROSTER with `eventId: 'newyear'`; no page errors. Bug bot `--quick`: 0 bugs, 23 checks passed, 143
-warnings, none in the files changed here. The overlap check was not run: the house stands on an existing Home Depot lot
-that already passed it, and the full headless check ran the machine out of memory alongside the other tests.
-**Not tested**: winning the missions by playing (the reward path is the same code as hats and items, the building
-grant was called directly); the Design Center screen looked at; the midnight finale seen (only its clock rule
-written); the trains driven at speed; walking inside the house (same rooms as the Modern Glass House plus columns).
+**Tested** (headless, `dev/peek.mjs`): buy with Apple Pay stubbed charges 600 "Train Store"; delivery fills track 1;
+console labels change with the state; a console spawns on its track; "fill all" fills all ten; taking track 1 out put an
+11-car `nextgenacela` train on the main line at Austin and the player beside it; the G-menu teleport lands at the
+entrance; no page errors. Pictures looked at (outside both ends, aerial, lobby, helmet, tracks, consoles, the train out at
+Austin): `docs/img/acela-hall/`. Fixed from the pictures: console screens hidden inside their own housing, the helmet
+faced away from the doors, dark roof. `node dev/overlap-check.mjs`: nothing from the hall (the one finding is at COTA,
+cota.js x cotafans.js, files not touched here).
+**Not tested / known**: not played by hand; the hall's
+display sets are not trains you can board (take one out to drive it); no road leads to the hall (G menu or walk from
+downtown); ten full sets are about 110 car models, drawn only within 450 m.

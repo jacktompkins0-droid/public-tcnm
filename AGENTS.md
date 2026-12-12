@@ -39,6 +39,7 @@ All in `src/`. A car builder returns
 | Streamlined coach, dome, observation | `buildCoachIn(o)`, `buildChiefObservation()` | `superchief.js` |
 | Steam engine and tender, any wheel layout, plain or streamlined | `buildSteamer(o)`, `buildSteamTender(o)`, `buildSteamIn`, `buildTenderIn` | `steamer.js` |
 | High-speed nose car, middle car, tail, electric engine | `buildSpeedLead`, `buildSpeedCar`, `buildSpeedTail`, `buildSpeedElectric` | `gfx/speedtrain.js` |
+| NextGen Acela (two power cars, nine cars, 212 m), the 🚆 Train Store's train | `buildAcelaPower`, `buildAcelaCoach`, `buildAcelaTail`, `buildAcelaSet` | `acela.js` |
 | Wooden coach, open-air car | `buildWoodCoach(o)`, `buildOpenAirCar(o)` | `woodcoach.js` |
 | Geared logging engine, rail motor car, rotary snowplow | `buildShay`, `buildGoose`, `buildPlow` | `shay.js`, `goose.js`, `rotary.js` |
 | Box car, gondola, hoppers, tank, log, flat, well car, caboose | `buildBoxcar` … | `freightcars.js` |
