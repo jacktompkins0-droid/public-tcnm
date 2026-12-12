@@ -175,6 +175,9 @@ export class Player {
     this._tmp = new THREE.Vector3();
     this.heldItemId = null; // inventory item currently in hand
     this.heldMesh = null;   // THREE mesh parented to right arm
+    // something you stand on and ride while walking (the paddock e-scooter, cota-paddocklife.js):
+    // { speed, fast (m/s, walk and run), pose(rig, speed, dt) } — it sets the pace and poses the body; no jumping
+    this.mount = null;
   }
 
   /** Equip / clear a hand-held item mesh (items.js makeHeldItem). */
@@ -212,6 +215,7 @@ export class Player {
   // Run the body animation for this frame. speed is in world units per second.
   animate(dt, speed, { onGround = true, vy = 0, vyLand, turn = 0, accel = 0 } = {}) {
     const sc = this.scale || 1;
+    if (this.mount && this.mount.pose) { this.mount.pose(this.rig, speed / sc, dt, { turn }); this._animated = true; return; }
     animateHuman(this.rig, { speed: speed / sc, onGround, vy: vy / Math.sqrt(sc), vyLand, turn, accel: accel / sc, held: !!this.heldMesh }, dt);
     this._animated = true;
   }
@@ -243,7 +247,9 @@ export class Player {
   // dx, dz: input direction in world space (already camera-relative), len <= 1
   updateWalk(dt, dx, dz, jump, run) {
     const pos = this.group.position;
-    const speed = (run ? RUN : WALK) * this.scale * (this.speedMul || 1);   // little legs → little steps (speedMul: the agent job's Jet Sneakers)
+    const speed = this.mount ? (run ? this.mount.fast : this.mount.speed)          // riding something: its own pace
+      : (run ? RUN : WALK) * this.scale * (this.speedMul || 1);   // little legs → little steps (speedMul: the agent job's Jet Sneakers)
+    if (this.mount) jump = false;
     const moving = Math.hypot(dx, dz) > 0.01;
 
     // momentum: ease toward the wanted velocity (quicker to stop than to start,

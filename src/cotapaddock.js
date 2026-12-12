@@ -18,7 +18,7 @@
 //     TYRE & WING, the TCNM PADDOCK TRAIN SHOP), the MAKER GARAGE (four double containers, each a room with its own
 //     effect: smoke, a light tunnel, the spark shop where you build a front wing, a wind tunnel), the DRIVER PREP ROOM
 //     (reaction wall), the VIP SUITE, a paddock fan zone (helmet wall, trophy photo, pit board), team trucks, the
-//     media pen, tyre carts and scooters.
+//     media pen and tyre carts (the scooter racks, the live media pen and more paddock life: cota-paddocklife.js).
 //
 // Everything is placed in cotalayout.js's measure (a along the straight, n across it), so it moves with the circuit.
 // The paddock: a -492..86, n 42..196 (the garages' back wall and the pit lane fence close the track side).
@@ -446,11 +446,7 @@ export function buildCotaPaddock(root, o) {
         for (let k = 0; k < 4; k++) for (const da of [-0.36, 0.36]) P(CY(0.33, 0.33, 0.36, 22), k % 2 ? col : 0x17181b, a + da, 66.0, 0.55 + k * 0.37);
         block(a, 66.0, 0.55, 0.8, 2.1);
       }
-      // a team scooter by the motorhome
-      { const a = mid + 8.5, n = 87.4;
-        P(B(0.12, 0.1, 1.5), col, a, n, 0.3); P(CY(0.18, 0.18, 0.08, 18), 0x17181b, a + 0.65, n, 0.18, 0, { rz: Math.PI / 2 }); P(CY(0.18, 0.18, 0.08, 18), 0x17181b, a - 0.65, n, 0.18, 0, { rz: Math.PI / 2 });
-        P(B(0.08, 0.9, 0.08), 0x5a5f66, a + 0.62, n, 0.75, 0, { rx: -0.2 }); P(B(0.5, 0.05, 0.05), 0x2b2d31, a + 0.55, n, 1.2); P(B(0.3, 0.12, 0.5), 0x17181b, a - 0.3, n, 0.55);
-        block(a, n, 0.3, 0.8, 1.2); }
+      // (the team's scooters by the motorhome are a rack you can ride from: cota-paddocklife.js)
     }
     // the media pen: barriers, a backdrop, microphones on stands
     { const a = -130, n = 119;
