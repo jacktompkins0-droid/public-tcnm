@@ -11,9 +11,13 @@
 // This file is pure: no three.js, no DOM, no clock of its own. Times are game hours since day 0, 0:00 (T = day * 24 +
 // hour). supplyworks.js draws it and keeps the clock; dev/test-supplychain.mjs tests it with node.
 //
-//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub }   hub: 'ferrari', 'alpine' or null (HUBS)
+//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub, import }   hub: 'ferrari', 'alpine' or null (HUBS)
+//                                import: set when the thing is flown in finished from another country (cargorules.js): it
+//                                needs no material, and comes through a cargo airport and a delivery center
 //   createSupplyChain({ seed }) -> { ship(m, d), ships(T), shortage(m, T), itemStatus(item, T, bought), orderPlan(item, T),
 //                                    hauls(T), nightRun(T), board(T) }
+
+import { importOf, importPlan } from './cargorules.js';
 
 export const HOURS = { unload: 1.5, make: 0.5, van: 1, nightLeave: 1, nightArrive: 2, berth: 2.5, approach: 0.75, orderMake: 1 / 6, orderTrip: 1 / 6, hub: 0.5, orderHub: 1 / 6 };
 
@@ -80,6 +84,8 @@ export const CARRIERS = {
   gofo:  { name: 'GoFo',  emoji: '🚐', body: 0xffffff, accent: 0x00b140, css: '#00b140' },
   fedex: { name: 'FedEx', emoji: '🚚', body: 0xffffff, accent: 0x4d148c, accent2: 0xff6600, css: '#4d148c' },
   usps:  { name: 'USPS',  emoji: '📬', body: 0xffffff, accent: 0x004b87, accent2: 0xda291c, css: '#004b87' },
+  // (11 Dec 2026) DHL brings most of what is flown in from other countries (cargorules.js) to the door
+  dhl:   { name: 'DHL',   emoji: '🚚', body: 0xffcc00, accent: 0xd40511, css: '#d40511' },
 };
 export const WAREHOUSE_PASS = 'supply_warehouse_pass';
 export const WAREHOUSE_PASS_PRICE = 1000;
@@ -111,7 +117,13 @@ const FOOD_WORD = /candy|jelly|juice|water|milk|cola|coffee|soda|snack|gum|mix\b
 // things nobody sells: prizes, autographs, sponsor gifts, what you baked yourself
 const NOT_SOLD = /^(cota_autographs|cota_prize|cota_sponsor_free|gingerbread_made)$/;
 
-export function recipeOf(item) { const r = recipe0(item); r.hub = r.exempt && !(item && item.price > 0) ? null : hubOf(item, r.works); return r; }
+export function recipeOf(item) {
+  const r = recipe0(item); r.hub = r.exempt && !(item && item.price > 0) ? null : hubOf(item, r.works);
+  // some posters, die-casts and model trains are made abroad and flown in finished (cargorules.js): no material from the ships
+  const im = r.exempt ? null : importOf(item);
+  if (im) { r.import = im; r.needs = []; r.hub = null; r.carrier = im.carrier; }      // (DHL, FedEx or GOFO bring it on from the delivery center)
+  return r;
+}
 function recipe0(item) {
   if (!item) return { works: 'toys', needs: ['plastic'], carrier: 'fedex', exempt: true };
   if (item.id === PADDOCK_PASS_ID) return { works: 'passes', needs: [], carrier: 'usps', exempt: false };
@@ -213,6 +225,10 @@ export function createSupplyChain({ seed = 20261209, lateChance = 0.7, calmDays 
   // an online order placed at T: when the works can start it, when it leaves, when it is at the door
   function orderPlan(item, T) {
     const r = recipeOf(item);
+    if (r.import) {                                               // flown in: off the next freighter, through the cargo hall and the delivery center
+      const ip = importPlan(item, T);
+      return { recipe: r, start: T, leave: ip.hallOut, hubAt: null, arrive: ip.arrive, wait: 0, waitFor: null, imported: ip };
+    }
     let start = T, waitFor = null;
     for (const m of r.needs) { const s = shortage(m, T, 'works'); if (s && s.atWorks > start) { start = s.atWorks; waitFor = { material: m, ship: s }; } }
     const hub = r.hub ? HOURS.orderHub : 0;                       // (the hub's leg: works -> hub's truck -> hub -> carrier)
