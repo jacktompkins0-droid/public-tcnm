@@ -4904,3 +4904,56 @@ Club, pitch 0.9, the camera was at 28.05 m (4.25 m above the garage ceiling, the
 under the 23.8 m ceiling, looking at the car and crew. In the Paddock Club upstairs it stays in the club; on the
 paddock street and outside it is unchanged (9 m out). No page errors. Pictures: `docs/img/paddock-fixes/`.
 **Not tested**: other buildings' rooms by eye (the camera rule now applies to all of them); not played by hand.
+
+## Cargo airports, things from other countries, delivery centers (11 Dec 2026)
+
+Asked by Michael: some things come from "other countries" by plane, through brand-new cargo airports (mainly DHL, a few
+GOFO and FedEx), three of them, near Las Vegas, Austin and Houston, the size of the passenger airports, busy with trucks
+being loaded and conveyor belts, about 150 planes a day each; posters, die-casts, trains and base materials (plastic,
+metal and so on) come this way; loaded trucks go on to the works, the shipping centers and new delivery centers outside
+all the big cities; a finished thing goes to a delivery center and is delivered from there.
+
+- **The rules** (`src/cargorules.js`, pure, tested by `dev/test-cargo.mjs`): 150 freighters a day land at each airport,
+  9.6 game minutes apart (72% DHL, 14% FedEx, 14% GOFO; Boeing 777F, 767F, 757F, 747-8F, A330F and MD-11F at their real
+  sizes), from 18 real cities abroad. Each turns round on one of nine stands (about 70 game minutes of unloading and
+  loading); the timing keeps take-offs halfway between landings and a stand empty until the plane before has been pushed
+  back and is on its way. About one flight in three also brings base materials (rubber and plastic at Austin, plastic and
+  metal at Houston, cocoa and sugar at Las Vegas). 24 truck docks per airport with a truck coming in, loading and leaving
+  every 1.2 hours each, to the delivery centers, the works and the Amazon centers. `importOf(item)` picks some posters,
+  paintings and prints, some die-casts (F1, road cars, GT3, monster trucks, planes, ships, trophies) and some model
+  trains (a fixed share of each, by a hash of the id: always the same ones); never Ferrari things (they keep going through
+  the Ferrari Warehouse), cards, passes, food or free things. An imported thing needs no material (`recipeOf(item).import`);
+  its order (`orderPlan`) is: next freighter of its carrier to land, a quarter of an hour in the cargo hall, the truck to
+  the delivery center, then the van. The phone order screen says where it was made and which flight brings it.
+- **The airports** (`src/cargoairports.js`, places in `route.js CARGO_AIRPORTS`, ground levelled by `airfieldBlend` like
+  the passenger airports): Austin Air Cargo Center (x 3400, z -120), Houston Air Cargo Center (x 1420, z 3030) and Las
+  Vegas Air Cargo Center (x -9330, z 1840, turned round). Each: an 880 m runway with markings and lights, a taxiway, a
+  226 m apron with nine stands, the DHL hub hall and the FedEx & GOFO hall (`buildShed`, roller doors on the apron, 24 live
+  dock doors and parked rigs behind), a loading shed between them where conveyors run out of both halls into seven
+  trailers, a truck yard with a gate, a control tower, a fire station, floodlights. Freighters (`src/gfx/cargolivery.js`:
+  the shared `buildJetliner` with `freighter: true`, the carrier's paint and name) fly in, roll out, taxi in, are unloaded
+  by a main-deck loader and a belt loader with parcels on the belt, a tug and three ULD dollies run between the plane and
+  the hall, then they are pushed back onto the apron lane, taxi out and take off. 18-wheelers in DHL, FedEx and GOFO colours
+  come in along the real roads, back onto their dock and drive away again (`roadleg.js farLeg`). Only the airport you are
+  near moves. New truck roads (`SUPPLY_ROADS cargo_*`): Austin's north and west to the COTA road, Houston's up the coast
+  and over the Galveston line on a bridge to the Galveston Causeway's island end, Las Vegas's up to Sweetwater Road.
+  ✈️ Air Cargo phone app (the next landings at all three), a board at each gate, teleports in the G menu.
+- **Delivery centers** (`src/deliverycenters.js`, `route.js DELIVERY_CENTERS`, each on its own levelled yard): Austin
+  (x 2253, z -220), Houston (x 1973, z 2453, on the cargo road), San Antonio (x 440, z 649) and Las Vegas (x -10061,
+  z 1835). A sorting hall with six van doors and three truck docks, a van park, a fenced yard. Trucks from the cargo
+  airport come in along the roads, back onto a dock, unload and leave; a DHL, FedEx or GOFO van leaves out of the hall
+  about every three game minutes and one comes back. Board at the gate; teleports in the G menu.
+- DHL is a carrier now (`supplychain.js CARRIERS`, `gfx/carriervan.js` van and courier).
+- `dev/overlap/check.js` also checks the cargo airports against the other airports.
+
+**Tested:** `node dev/test-cargo.mjs` 118 passed (150 a day, mainly DHL, no two planes on a stand, take-offs between
+landings, one truck per dock, which things are imported, the order runs in order, the centers' trucks and vans);
+`test-supplychain` 3034 passed. The game loads headless with no page errors; pictures of all three airports (overview,
+apron, yard, loading shed, a plane being unloaded, runway) and all four delivery centers were looked at
+(`/mnt/project-files/cargo-airports/`). Fixed from the pictures: the freighter's name read backwards on one side; the
+first San Antonio site was on a small airfield, so it moved.
+
+**Not done / known:** the trucks leave the airports along the roads to a far junction, not all the way to the works or
+center they are going to (the delivery centers' own trucks are timed separately). Air-freighted materials do not change
+the ships' shortages in the supply chain. Nothing was played by hand; a landing freighter and a taxiing one could come
+close on the apron lane when one is late (checked by timing, not by measuring clearance every step).

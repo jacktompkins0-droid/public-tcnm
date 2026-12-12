@@ -31,6 +31,7 @@ import { createForkliftRun, cartonPallet, rackGeometry, rackPalletGeometry } fro
 import { buildF1Car } from './gfx/f1car.js';
 import { TRUCK_DEPOT } from './cargodock.js';
 import { buildCarrierVan, carrierLivery, courierLook } from './gfx/carriervan.js';
+import { CARGO_CARRIERS, DESTS, airportName } from './cargorules.js';
 import { createSupplyChain, recipeOf, refusalWords, fmtHour, fmtWhen, MATERIALS, WORKS, HUBS, CARRIERS, HOURS, WAREHOUSE_PASS, WAREHOUSE_PASS_PRICE } from './supplychain.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
@@ -526,6 +527,12 @@ export function createSupplyWorks(env) {
   // an online order: seconds to wait before the usual delivery time starts, and the words for the phone
   function orderPlan(item) {
     const p = chain.orderPlan(item, T), Wk = WORKS[p.recipe.works], car = CARRIERS[p.recipe.carrier], hub = p.recipe.hub ? HUBS[p.recipe.hub] : null;
+    if (p.imported) {                                   // flown in finished from another country (cargorules.js)
+      const ip = p.imported, C = CARGO_CARRIERS[ip.carrier], A = airportName(ip.airport), D = DESTS[ip.center], f = ip.flight;
+      return { ...p, works: Wk, carrier: car, hub: null, until: ip.atCenter, via: `Made in ${ip.origin.country} ${ip.origin.flag} · ${C.name} to ${A} · ${D.name}`,
+        why: `${f ? `on ${C.name} ${f.num.replace(/^\S+ /, '')} from ${ip.origin.city}, landing ${fmtWhen(ip.land, T)}` : 'on the next freighter'}, then through the cargo hall and the ${D.name}`,
+        words: `It is made in ${ip.origin.country} ${ip.origin.flag}. It comes on the next ${C.name} freighter from ${ip.origin.city}${f ? `, landing at the ${A} about ${fmtWhen(ip.land, T)}` : ''}, goes through the cargo hall, then by truck to the ${D.name}. A van brings it to you from there.` };
+    }
     const mat = p.waitFor ? MATERIALS[p.waitFor.material].name.toLowerCase() : '';
     // (what goes through a hub waits there for the hub's leg before the usual delivery time starts)
     const until = hub ? p.start + HOURS.orderHub : p.waitFor ? p.start : 0, thru = hub ? `, then ${hub.truck} takes it through the ${hub.name} at ${hub.city}` : '';

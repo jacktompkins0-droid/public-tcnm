@@ -146,6 +146,8 @@ import { buildChurch } from './church.js';
 import { buildBigBoxStores } from './bigbox.js';
 import { createHomeDepot } from './homedepot.js';
 import { createCargoDock } from './cargodock.js';
+import { createCargoAirports } from './cargoairports.js';
+import { createDeliveryCenters } from './deliverycenters.js';
 import { stockRule } from './stockrule.js';
 import { createStockTags } from './stocktags.js';
 import { createNightVans } from './nightvans.js';
@@ -4190,6 +4192,10 @@ const supplyFx = createSupplyWorks({
   charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
 });
 const cargoDockFx = createCargoDock({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
+// the three cargo airports (Austin, Houston, Las Vegas): DHL, FedEx and GOFO freighters bring things from other countries
+const cargoAirFx = createCargoAirports({ scene, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
+// and the delivery centers outside Austin, Houston, San Antonio and Las Vegas, where their trucks go and the vans leave from
+const deliveryCentersFx = createDeliveryCenters({ scene, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
 const freightYardsFx = createFreightYards({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
 shopping.setSupply({ stock: (item, cart) => supplyFx.itemRefusal(item, cart), onBought: (cart) => supplyFx.bought(cart) });
 stockRule.supply = supplyFx;                                   // the pay buttons outside the shop cart ask the same rule (stockrule.js)
@@ -9895,6 +9901,8 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...churchFx.teleports(),
     ...supplyFx.teleports(),
     ...cargoDockFx.teleports(),
+    ...cargoAirFx.teleports(),
+    ...deliveryCentersFx.teleports(),
     ...freightYardsFx.teleports(),
     ...freightTrainsFx.teleports(),
     { name: 'Las Vegas Grand Prix', state: '🏎 grandstand — watch the race' },
@@ -10195,6 +10203,8 @@ const teleportPick = (name) => {
   if (freightYardsFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (freightTrainsFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (cargoDockFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (cargoAirFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
+  if (deliveryCentersFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (supplyFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }
   if (churchFx.teleport(name, (x, z) => { warmTerrain(x, z); player.spawn(x, z); })) { hideTeleportMenu(); return; }      // Alaska is built the first time you go (alaska-boot.js)
   if (name === 'Montana') {
@@ -10922,7 +10932,7 @@ function scanInteractions() {
   }
   stockTagsFx.begin();
   // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
-  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...homeDeliveryFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...apartmentsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...mclarenFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : []), ...paddockBusFx.near(_pw.x, _pw.z)]) {
+  for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...cargoAirFx.near(_pw.x, _pw.z), ...deliveryCentersFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...homeDeliveryFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...apartmentsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...mclarenFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : []), ...paddockBusFx.near(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (a.kind === 'shopitem' && d < 15) stockTagsFx.see(a, _pw.y, d);      // a red tag over what is out of stock
@@ -12523,7 +12533,7 @@ function frame() {
   }
   f1Fx.update(dt, camera.position.x, camera.position.z);
   homeDepotFx.update(dt, camera.position.x, camera.position.z);
-  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); dealersFx.update(dt, pp.x, pp.z); amazonSitesFx.update(dt, pp.x, pp.z); amazonFx.update(dt, pp.x, pp.z); }
+  { const pp = player.group.position; supplyFx.update(dt, pp.x, pp.z, player); cargoDockFx.update(dt, pp.x, pp.z); cargoAirFx.update(dt, pp.x, pp.z); deliveryCentersFx.update(dt, pp.x, pp.z); freightYardsFx.update(dt, pp.x, pp.z); nightVansFx.update(dt, pp.x, pp.z); homeDeliveryFx.update(dt, pp.x, pp.y, pp.z); dealersFx.update(dt, pp.x, pp.z); amazonSitesFx.update(dt, pp.x, pp.z); amazonFx.update(dt, pp.x, pp.z); }
   f1ShowFx.update(dt, camera.position.x, camera.position.z);
   if (nearPlaces(gameHideoutFx)) gameHideoutFx.update(dt);
   BB('military');
@@ -13086,7 +13096,7 @@ window.TCNM = {
   cruiseFx, raceTv, raceFeed, raceScreens,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
-  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, freightYardsFx, freightTrainsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
+  f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, cargoAirFx, deliveryCentersFx, freightYardsFx, freightTrainsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,
   places: { items: () => teleportItems(), go: (name) => teleportPick(name), coords: teleportCoords }, trainTimes,
   roadsFx,                            // the roads and their traffic (roads.js): .roads[i] = { id, table, vehicles, crossings, divided }

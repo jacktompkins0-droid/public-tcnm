@@ -770,6 +770,20 @@ export const AIRPORTS = [
 // RIDE along as a passenger. Kept apart from the little private fields above
 // (different network). Big runway is a third bigger than the old ≈ 90×660 m.
 // The three Texas hubs stay split: San Antonio by that city, Austin–Bergstrom east of Austin, Houston west of the bay.
+
+// The delivery centers "outside of all major cities" (the owner, 11 Dec 2026; deliverycenters.js): where the trucks from
+// the cargo airports bring the things flown in, and the carriers' vans take them on to the door. Each stands beside a road
+// of the network (found with a map search: clear of every building, blocker, road, track, airport, airfield, levelled
+// field and the sea). Local
+// frame: x across (the road is at x = f * 58, f the side the road is on), z along the road; y the level of its yard.
+export const DELIVERY_CENTERS = [
+  { id: 'austin', name: 'Austin Delivery Center', city: 'Austin', x: 2253, z: -220, yaw: 2.82, f: 1, y: 2.0 },
+  { id: 'houston', name: 'Houston Delivery Center', city: 'Houston', x: 1973, z: 2453, yaw: 2.913, f: -1, y: 8.8 },
+  { id: 'sanantonio', name: 'San Antonio Delivery Center', city: 'San Antonio', x: 440, z: 649, yaw: -1.429, f: -1, y: 6.9 },
+  { id: 'vegas', name: 'Las Vegas Delivery Center', city: 'Las Vegas', x: -10061, z: 1835, yaw: 3.055, f: 1, y: 26.8 },
+];
+const DC_PADS = DELIVERY_CENTERS.map((c) => ({ id: 'dc_' + c.id, x: c.x, z: c.z, yaw: c.yaw, y: c.y, x0: c.f > 0 ? -44 : -40, x1: c.f > 0 ? 40 : 44, z0: -62, z1: 62, fade: 14 }));
+
 // Country airfields whose land is levelled beyond the round pad under the runway (FLAT_PADS): the apron, hangar,
 // tower and terminal side. In the airfield's own frame (x across toward the apron, z along the runway), level at y
 // inside the box and fading out over `fade` metres. Aspen's box stops 30 m short of the railway on the hill behind
@@ -824,6 +838,8 @@ export const FIELD_LEVELS = [
   { id: 'nb_homes', x: 1130, z: 870, yaw: 0, y: 5.0, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
   { id: 'aspen_homes', x: -1500, z: 1900, yaw: 0, y: 72, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
   { id: 'vegas_homes', x: -10660, z: 1300, yaw: 0, y: 46.5, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
+  // (11 Dec 2026) the delivery centers outside the big cities (deliverycenters.js; DELIVERY_CENTERS below)
+  ...DC_PADS,
 ];
 export const PUBLIC_AIRPORTS = [
   // (1 Dec 2026, at the owner's wish: this was 'Houston Gulf Gateway' at x 1580 z 1980, 620 m from San Antonio
@@ -846,6 +862,19 @@ export const PUBLIC_AIRPORTS = [
   // (30 Nov 2026: moved 1.4 km south, off the mesa and down onto the plain, at the owner's wish. It stood against the
   //  town's south edge at z 2070, y 72. The little Snowmass Railway, aspenline.js, climbs from here up to Aspen.)
   { id: 'hub_aspen',     name: 'Aspen Mountain Regional',  city: 'ASPEN',       x: -1300, z: 3500,  yaw: 0.0,    y: 14.0 },
+];
+
+// (11 Dec 2026, the owner's ask) The three CARGO AIRPORTS (cargoairports.js): where things from other countries come in by
+// air, on DHL freighters mostly and a few GOFO and FedEx ones, about 150 a day at each. Each is the size of a big
+// passenger airport and is laid out in the same frame (x from the far side of the runway to past the truck yard, z along
+// the runway), so world.js levels it with the same airfieldBlend. Found clear of every railway, road, town, field and
+// airport by a scan of the whole map (11 Dec 2026): Austin's on the open land north of Austin–Bergstrom and east of the
+// Gulf inlet, Houston's on the high ground south-west of the city between San Antonio International and the Gulf, Las
+// Vegas's on the plain east of the city across the railway. y is the level they are made at (the ground's middle).
+export const CARGO_AIRPORTS = [
+  { id: 'cargo_austin',  name: 'Austin Air Cargo Center',   short: 'Austin Air Cargo',   city: 'Austin',    x: 3400,  z: -120, yaw: 0,       y: 2.35 },
+  { id: 'cargo_houston', name: 'Houston Air Cargo Center',  short: 'Houston Air Cargo',  city: 'Houston',   x: 1420,  z: 3030, yaw: 0,       y: 9.85 },
+  { id: 'cargo_vegas',   name: 'Las Vegas Air Cargo Center', short: 'Las Vegas Air Cargo', city: 'Las Vegas', x: -9330, z: 1840, yaw: Math.PI, y: 17.9 },
 ];
 
 // The island Galveston Island International stands on: a rounded rectangle of level ground in the open Gulf (world.js
@@ -1471,6 +1500,7 @@ export const COTA_ROAD = [[2120, 340], [2124, 300], [2150, 200], [2165, 60], [21
   [2340, -800], [2370, -1200], [2390, -1600], [2410, -1950], [2448, -2210], [2479, -2262], [2505, -2324], [2488, -2342]];   // ends at the drop-off's east edge, cotalayout at(553, -166)
 ROADS.push({
   id: 'cota-road', closed: true, speed: 17, divided: true, median: COTA_ROAD,
+  gaps: [[2325.5, -700, 16]],                    // (where the Austin cargo road comes in from the east: trucks turn across)
   points: dividedLoop(COTA_ROAD, true),
   // the bridge over the creek and the Gulf Coast line north of downtown (it runs north, so it is given its direction)
   over: [{ x: 2176, z: -75, dir: [0.0767, -0.9971], half: 52, ramp: 85, width: DIVIDED_WIDTH }],
@@ -1526,12 +1556,23 @@ export const SUPPLY_ROADS = {
   amazon_las1: [[-10164, 1932], [-10140, 1932]],
   vegas: [[-10125, 2002], [-10125, 1900], [-10112, 1750], [-10080, 1640], [-10068, 1585], [-10067.7, 1547.2], [-10071.7, 1531.7], [-10082.7, 1520.1],
     [-10098, 1515.2], [-10113.8, 1518.5], [-10190, 1555.9], [-10280, 1600.1], [-10474.8, 1695.7]],   // (a 32 m bend at the top of the viaduct)
+  // the cargo airports' truck roads (cargoairports.js), from the end of each truck yard's road onto the road network:
+  //   cargo_austin   north from the yard, then west along z -700 (north of the Gulf inlet) to the COTA road
+  //   cargo_houston  north along the coast past San Antonio International, then east over the Galveston line on a
+  //                  bridge (CARGO_OVERS) and down onto the island end of the Galveston Causeway
+  //   cargo_vegas    west from the yard's gate (its south end) up the slope to Sweetwater Road at the hill top
+  cargo_austin: [[3940, -470], [3940, -700], [2336, -700]],
+  cargo_houston: [[1980, 2680], [2045, 2400], [2060, 1990], [2110, 1915], [2300, 1898], [2543, 1906]],
+  cargo_vegas: [[-9870, 1490], [-10060, 1566]],
 };
 // the Sweetwater Viaduct: its line (from the hill top down to the floor of the cutting) and where its deck leaves the hill
 export const SWEETWATER_VIADUCT = { from: [-10095.8, 1509.7], dir: [-0.898, 0.4407], at: 190 };
 const truckLoop = (P) => [...sidePath(P, DIVIDED.half), ...sidePath(P, -DIVIDED.half).reverse()];
+// the bridge that carries the Houston cargo road over the Galveston line where it runs along the bay shore below the hill
+const CARGO_OVERS = { cargo_houston: [{ x: 2452, z: 1902, dir: [0.9995, 0.033], half: 26, ramp: 90, rampB: 62, width: 4 * DIVIDED.half + 1.2 }] };
 for (const [id, P] of Object.entries(SUPPLY_ROADS)) {
   const road = { id: 'supply-' + id, closed: true, speed: 13, divided: true, points: truckLoop(P) };
+  if (CARGO_OVERS[id]) road.over = CARGO_OVERS[id];
   if (id === 'vegas') {
     const V = SWEETWATER_VIADUCT;
     road.over = [{ x: V.from[0] + V.dir[0] * V.at, z: V.from[1] + V.dir[1] * V.at, dir: V.dir, half: 6, ramp: 80, rampB: 225, width: 4 * DIVIDED.half + 1.2, deck: 38 }];
