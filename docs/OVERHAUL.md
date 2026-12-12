@@ -4996,57 +4996,54 @@ in `docs/img/alpine-suite/` (outside from the track, back door, inside, the two 
 **Not tested**: played by hand; the Peaks race weekend seen racing; the Alpine 18-wheeler seen on Alpine Road in a
 picture; the App Store and app screens looked at.
 
-## Real paddock life in all three COTA paddocks (12 Dec 2026, Michael's request)
+## New Year's Rail trains and the first building prize: the New Year Sky House (12 Dec 2026, Michael's request)
 
-Michael: "Please add more items in the paddock like in the real paddock. I would like you to go watch some youtube videos
-of people in the paddock first. Then i would like you to add the things you see. I would like you to do this to all
-paddock buildings. The player should be able to do as much as possible with the new features."
+The request: a New Year's event that works like all the events; the easiest train a red, silver and gold freight, the
+hardest a New York Central Hudson in gold with red and silver, three chosen between; a new kind of prize, special
+buildings or building decor, and for this event an exclusive New Year's building the Home Depot crew builds: a
+futuristic house with a fireworks launcher at night.
 
-**Research first.** Videos cannot be watched from here, so the paddock was looked at through what the walk-throughs and
-team pages describe: Formula 1's motorhome and driver-arrival videos (pages and descriptions), McLaren's "Paddock life:
-working a Formula 1 Grand Prix" and "Spotted in the paddock" (Austin), F1 Experiences' guided paddock tour, the Drive's
-2026 motorhome tour, ESPN on how teams feed 1,000 people, Jalopnik on Pirelli's fitting area, F1's piece on its TV crew.
-What they show, and what was already in the game:
+- **The event (`events.js`)**: "New Year's Rail" (28 Dec to 6 Jan) already existed as a generic pack festival whose first
+  prize id was `midnight`, which is the stock8 Midnight Blue Streamliner, and whose other trains were the generic
+  electric loco. It is now its own entry (after Christmas) with six missions in the usual flow (fairgrounds, drive the
+  first train, 3 stations, Bandera Junction, drive event trains): Countdown Freight → Sparkler Charger → Confetti Chief →
+  Midnight Bullet → Golden Hudson, then the house (drive New Year trains about 6 miles). The Midnight Jet still comes
+  with finishing. Mission ids `newyear-1..5` kept, so a save that finished them gets the new trains.
+- **The trains (`src/newyear.js`, ROSTER in `main.js`)**, all shared builders: 1 `buildRoadDiesel` red/silver roof/gold
+  with a red gold-banded box car, silver covered hopper, gold tank, silver box car, red gondola, red caboose; 2
+  `buildCharger` silver, red nose, gold band, gold sparkler bursts painted on the sides, silver coaches; 3 `buildFUnitIn`
+  red and gold, silver coaches with a gold stripe and a dome car; 4 `buildSpeedLead/Car/Tail` silver, red stripe, gold
+  skirt, a glittering midnight ball on the tail car; 5 the J-3a Hudson (`buildSteamer`, same numbers as the Yuletide
+  Hudson) gold, red roof, trim and drivers, silver smokebox, bands and domes, gold coaches. Bulbs (red, white, gold) on
+  every car are their own unlit mesh. Lab: `dev/lab.html?m=train&k=nyHudson,nyHudsonTender,nyHudsonCoach`.
+- **Bug fixed on the way (`charger.js`)**: a Charger's side picture is painted later (coachkit `latePair`), after
+  `buildCharger` had put the stock paint back, so any repainted Charger showed blue Amtrak-style sides. The Santa
+  Charger had blue sides too. The side spec now keeps its own paint, number and decoration (`withPaint`).
+- **Building prizes (`src/buildrewards.js`, pure)**: `BUILDING_REWARDS` (id, name, kind 'house' | 'decor', design,
+  eventId), `buildingRewards.has/grant/owned/designOpen`, saved in `tcnm_building_rewards` (a multiplayer solo key). A
+  mission gives one with `buildingId / buildingName`; `grantMissionRewards` and the load-time re-sync in `main.js` grant
+  it; `missionRewardLabel` shows it. Hook `TCNM.buildingRewards`. Kind 'decor' is defined but nothing uses it yet.
+- **The house (`gfx/house.js` design `nyskyhouse`)**: `exclusive: 'nyskyhouse'` (offered only once won, built free,
+  once), 15 x 10 m, two storeys, flat roof, glass front, pearl white with silver and gold, red entrance. `future` adds
+  gold light lines round each floor and the parapet, a red one at the base, round silver corner columns with gold caps,
+  a swept silver canopy over the door, light posts along the walk, a glass rail round the roof, a 4.8 m glass sky dome
+  with loungers, a flat-roofed garage. `fireworks` adds the launcher on the roof: a plinth, turntable and a rack of nine
+  red and gold tubes (`spots.launcher`). Lab: `dev/lab.html?m=house&d=nyskyhouse&v=q|front|rear|roof|top|sky&night=1&fw=1`.
+- **The Home Depot (`homedepot.js`)**: the Design Center lists a won prize house as "🎆 event prize · built free" (greyed
+  once built); `pay` skips Apple Pay for it and `order` refuses it if not won or already built. Every night (`FX.night`
+  > 0.55) with you within 1.5 km, the launcher fires a shell every 3.5 to 7 s; at the game's midnight (23:58 to 0:12)
+  it fires salvos of three every second or so. `homeDepotFx.fireworks()` says what is lit.
+- **Fireworks (`gfx/fireworks.js`)**: `createFireworks(scene, { seed, palette })`, `launch(x, y, z, { lean, apex, kind })`,
+  `update(dt)`: shells with a spark trail burst 35-60 m up into a sphere, ring, willow or two-colour sphere; one Points
+  mesh, seeded random. Any other launcher can use it.
 
-| Seen in the real paddock | Already in the game | Added now |
-|---|---|---|
-| team motorhomes / hospitality, multi-storey | yes (walk-in motorhomes, Paddock Club, Le Mans units, Turn 15 building) | – |
-| staff and drivers on electric scooters and bikes | 11 static box-built scooters | scooter racks in all three paddocks; **ride one** (E at a rack, E again to get off); crew riding scooters on the paddock roads; a team bike |
-| Pirelli's tyre fitting area (machines, racks, fitters, ~1,800 tyres, barcodes) | nothing | a Pirelli tent in the F1 paddock and one in the support paddock; **fit a tyre** in 5 steps (Pirelli Tyre Fitter Badge); ask the engineer (5 facts) |
-| the media pen: backdrop, TV cameras, reporters, drivers in turn | static backdrop and barriers | two broadcast cameras, four reporters with microphones, a driver interviewed in turn while the drivers are at the circuit; **ask the driver** any of the 10 questions (driverchat.js answers); wave to the camera; a small pen in the support paddock (our own invented F2, F3 and Le Mans drivers); an **F1 TV live position** on the Turn 15 Paddock's forecourt |
-| drivers' arrivals with photographers ("Thursday threads") | nothing | 12 photographers behind a rope inside the gate, flashing in the mornings; **do your arrival walk** (Paddock Arrival Photo) |
-| freight: flight cases, fork-lifts, trucks | trucks | a freight yard in the F1 and support paddocks: stacks of team flight cases, a working fork-lift (mornings and the night pack-down); read a case's label; **help load six cases** (10 coins once a game day, Freight Crew Lanyard) |
-| hospitality food and coffee | motorhome bars | a coffee cart in each paddock (hot chocolate, lemonade, papaya smoothie, babyccino) through the stock rule and Apple Pay |
-| drivers warming up with their physio (reaction ball), keepy-uppies | the indoor reaction wall | a warm-up corner in the F1 and support paddocks: **reaction catch with the physio** (5 throws), **keepy-uppies** |
-
-Left out on purpose: celebrities and real guests (real people), anything not family-friendly.
-
-**Files.** `src/gfx/paddockkit.js` (new shared builders, real sizes: `scooterParts` / `buildScooter` e-scooter 1.17 m,
-`bikeParts`, `tvCameraParts`, `handCameraParts`, `tyreParts`, `tyreMachineParts`, `tyreRackParts`, `flightCaseParts`,
-`coffeeCartParts`, `COMPOUND`). `src/cota-paddocklife.js` (`buildPaddockLife`, `cotaFx.paddockLife`: `near`, `update`,
-`state()`, `ride`, `racks`, `endRide`). `src/player.js`: `player.mount = { speed, fast, pose }` (something you stand on
-and ride while walking: its own pace, its own body pose, no jumping). `cotasupport.js` returns `frame` (fr, P, ground,
-closestS, g0, g1). `cotapaddock.js`: the old box scooters are gone (the racks stand there now). New earned items in the
-store `cota_paddocklife_prize`, drinks in `cota_paddock_coffee`.
-
-**Areas taken.** F1 paddock (a, n): Pirelli tent a -264..-238 n 154..168; freight yard a -223..-193 n 150..174; coffee
-cart a -301..-299 n 119..121; warm-up corner a -171..-163 n 131..137; photographers a 51..65 n 92..98 (with a paved
-pad); media pen cameras and reporters n 115.6..118 a -133..-127; riders' loop n 114..116.2 a -455..-160; scooter racks
-at each garage middle + 8.5, n 86.6..88.2. Support paddock: a paved apron lat -133..-181 from s g0+20 to g1-4, racks at
-s 4440 / 4720 / 4990 lat -146, Pirelli s 4549..4571, coffee s 4660, freight s 4767..4793, warm-up s 4880, media pen
-s 4940 (lat -147..-155), riders lat -139.5 / -141.5. Turn 15 Paddock forecourt (its building frame): coffee cart
-x -8 z 20, scooter rack x -3.2 z 24.5, F1 TV riser x -8.5 z -18.
-
-**Tested.** Game loads headless with no page errors. Scripted in the game (dev/peek.mjs): took a scooter, rode 10.9 m in
-2 s (5.4 m/s), the get-off prompt follows you, getting off puts it back on its rack (rack counts 3 → 2 → 3); leaving the
-paddock on it ends the ride; tyre fitting gives the badge on step 5; coffee charges 3 and hands it over; arrival photo,
-freight job (10 coins + lanyard), keepy-uppies, physio game start, TV live all answer. Pictures looked at: rider on the
-scooter, racks, Pirelli tent (both), freight yard and fork-lift, coffee carts, photographers, media pen (both), warm-up
-corner, the support apron, Turn 15 forecourt. Fixed from the pictures: photographers' arms and cameras, the support
-stations stood on grass (paved apron now, on meshHeightAt), a buried apron, the main media pen's reporters stood on the
-barrier line. `node dev/overlap-check.mjs`: the only clash listed (cota.js x cotafans.js at 2287, -2430) is already on
-main; nothing from this work.
-**Not tested / known.** Not played by hand. The physio catch game's timing was not played through to the end; the media pen
-driver was only seen absent (the test clock was outside the drivers' hours). The ground cover showed on new paving in
-headless pictures (its mask was not redrawn in the few frames stepped; seen before on other paved places). Scooters can
-only be ridden inside each paddock (by design).
+**Tested**: `node --check` on every changed file. Lab pictures of all five trains and the house by day and with
+fireworks at night (`docs/img/newyear/`). Headless in the game (`dev/peek.mjs`): ordering the Sky House is refused
+before the prize is won; after `buildingRewards.grant` it orders on Bluebonnet Lane (Houston), a second one is refused,
+`finishNow` builds it, at night `fireworks()` shows the show on with sparks lit; pictures by day and night; the five
+trains are in ROSTER with `eventId: 'newyear'`; no page errors. Bug bot `--quick`: 0 bugs, 23 checks passed, 143
+warnings, none in the files changed here. The overlap check was not run: the house stands on an existing Home Depot lot
+that already passed it, and the full headless check ran the machine out of memory alongside the other tests.
+**Not tested**: winning the missions by playing (the reward path is the same code as hats and items, the building
+grant was called directly); the Design Center screen looked at; the midnight finale seen (only its clock rule
+written); the trains driven at speed; walking inside the house (same rooms as the Modern Glass House plus columns).

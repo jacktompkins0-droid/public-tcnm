@@ -98,7 +98,7 @@ if (m === 'human') {
     renderer.render(scene, cam);
   }
 } else if (m === 'train') {
-  const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'christmas', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
+  const mods = await Promise.all(['luxury', 'gfx/grandcar', 'superchief', 'superliner', 'gfx/speedtrain', 'stock', 'stock2', 'stock3', 'stock4', 'stock5', 'stock6', 'stock7', 'stock8', 'legostock', 'christmas', 'newyear', 'farmstock', 'military', 'vegas', 'birthday', 'america250', 'brassshop', 'constructiontrain', 'freightcars', 'woodcoach', 'steamer', 'roaddiesel', 'centercab', 'speeder'].map((n) => import(`../src/${n}.js`).catch(() => ({}))));
   // mod=<file,file> adds more modules from src/ to look for builders in (e.g. mod=alaska-stock)
   if (Q.get('mod')) mods.push(...await Promise.all(Q.get('mod').split(',').map((n) => import(`../src/${n}.js`))));
   const names = (Q.get('k') || 'buildGenesis').split(',');
@@ -466,6 +466,37 @@ if (m === 'ship') {
   ({ q: () => at(95, 40, 120, 0, 8, 0), side: () => at(170, 12, 0, 0, 10, 0), bow: () => at(40, 14, 95, 0, 9, 10), stern: () => at(-45, 22, -100, 0, 10, -10), top: () => at(0.01, 190, 0, 0, 0, 0) }[v] || (() => {}))();
   sun.position.set(40, 60, 50); Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 60, bottom: -60, far: 220 }); sun.shadow.camera.updateProjectionMatrix();
   ground.scale.set(4, 6, 1); scene.fog = null;
+  renderer.render(scene, cam);
+  window.__labReady = true;
+}
+
+if (m === 'house') {
+  // the Home Depot's houses (src/gfx/house.js). d=<design id> p=<build point 0..6> v=q|front|rear|top|roof night=1 fw=1 (fireworks)
+  const { planHouse, partShows } = await import('../src/gfx/house.js');
+  const { mergeParts, PART_MAT } = await import('../src/util.js');
+  const plan = planHouse({ design: Q.get('d') || 'nyskyhouse', extras: { garage: true, garden: true, fence: !!Q.get('fence'), pool: !!Q.get('pool') }, groundY: () => -0.35 });
+  const vis = plan.parts.filter((q) => partShows(q, +(Q.get('p') ?? 6)));
+  const solid = vis.filter((q) => !q.m), glass = vis.filter((q) => q.m === 'glass'), light = vis.filter((q) => q.m === 'light');
+  const add = (list, mat) => { if (!list.length) return; const mm = new THREE.Mesh(mergeParts(list), mat); mm.castShadow = mm.receiveShadow = mat === PART_MAT; scene.add(mm); };
+  add(solid, PART_MAT);
+  add(glass, new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.3, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false }));
+  add(light, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+  ground.position.y = -0.35; ground.scale.set(1, 3, 1);
+  let tris = 0; scene.traverse((q) => { if (q.isMesh) { const g = q.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+  window.LABSTATS = { tris: Math.round(tris), launcher: plan.spots.launcher };
+  const v = Q.get('v') || 'q';
+  cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.2, 900);
+  const at = (x, y, z, lx, ly, lz) => { cam.position.set(x, y, z); cam.lookAt(lx, ly, lz); };
+  ({ q: () => at(30, 14, 38, 0, 3, -1), front: () => at(2, 3, 36, 0, 3.5, 0), rear: () => at(-28, 12, -32, 0, 3, -2), top: () => at(0.01, 70, 0, 0, 0, 0), roof: () => at(18, 16, 14, -2, 6.5, -2), sky: () => at(40, 6, 90, 0, 30, -5) }[v] || (() => {}))();
+  Object.assign(sun.shadow.camera, { left: -25, right: 25, top: 25, bottom: -25 }); sun.position.set(-14, 22, 18); sun.shadow.camera.updateProjectionMatrix();
+  if (Q.get('night')) { scene.background = new THREE.Color(0x070b18); sun.intensity = 0.12; scene.children.find((o) => o.isHemisphereLight).intensity = 0.22; scene.environment = null; }
+  if (Q.get('fw') && plan.spots.launcher) {
+    const { createFireworks } = await import('../src/gfx/fireworks.js');
+    const L = plan.spots.launcher, fw = createFireworks(scene, { seed: 7 });
+    for (let i = 0; i < 4; i++) fw.launch(L.x, L.y, L.z, { lean: [(i - 1.5) * 8, 10], apex: 34 + i * 6, kind: ['sphere', 'ring', 'willow', 'double'][i] });
+    for (let t = 0; t < +(Q.get('t') || 3.6); t += 1 / 60) fw.update(1 / 60);
+    window.LABSTATS.lit = fw.alive();
+  }
   renderer.render(scene, cam);
   window.__labReady = true;
 }

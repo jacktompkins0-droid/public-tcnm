@@ -25,6 +25,8 @@ export const EVENT_GROUNDS = { x: 1780, z: -220, r: 52, name: 'Event Fairgrounds
 //   trainId / trainName     — permanent roster unlock
 //   accessoryId / accessoryName — permanent Character hat style unlock
 //   itemId / itemName       — permanent inventory item (hold while walking)
+//   buildingId / buildingName — a building prize (buildrewards.js): an exclusive house or building decor that
+//                             The Home Depot crew builds for you, free, on a lot you pick
 
 export const EVENTS = [
   {
@@ -446,14 +448,6 @@ function packFestival(s) {
 
 const MORE_FESTIVALS = [
   {
-    id: 'newyear', name: "New Year's Rail", emoji: '🎆', theme: 'winter',
-    start: { m: 12, d: 28 }, end: { m: 1, d: 6 },
-    planeId: 'midnightjet', planeName: 'Midnight Jet',
-    desc: 'Countdown at the Bandera fairgrounds! Finish missions for midnight trains and the Midnight Jet.',
-    station: 'Bandera Junction',
-    trains: [['midnight', 'Midnight Special'], ['countdown', 'Countdown Local'], ['sparkler', 'Sparkler Flyer'], ['balldrop', 'Ball Drop Express'], ['newyearlim', 'New Year Limited']],
-  },
-  {
     id: 'winter', name: 'Hill Country Winter', emoji: '❄️', theme: 'winter',
     start: { m: 1, d: 10 }, end: { m: 1, d: 19 },
     desc: 'Cold mornings and warm trains. Visit the fairgrounds for snowy Hill Country stock.',
@@ -619,6 +613,25 @@ EVENTS.push({
     { id: 'christmas-2', trainId: 'yulehudson', trainName: 'Yuletide Hudson', type: 'drive', goal: 400, goalText: 'Drive the Jingle Shunter about 1 mile' },
     { id: 'christmas-3', trainId: 'santacharger', trainName: 'Santa Charger', type: 'stations', goal: 3, goalText: 'Stop at 3 different stations' },
     { id: 'christmas-4', trainId: 'dasher', trainName: 'Dasher Express', type: 'drive_event', goal: 1500, goalText: 'Drive any Christmas train about 3 miles' },
+  ],
+});
+
+// New Year's Rail (28 December to 6 January): five trains made for it (newyear.js), from the red, silver and gold
+// Countdown Freight up to the Golden Hudson, and the first building prize: the New Year Sky House, a futuristic house
+// with a fireworks launcher on its roof that the Home Depot crew builds for free on a lot you pick (buildrewards.js).
+// Building prizes are a new kind of reward: a mission's buildingId / buildingName (see BUILDING_REWARDS).
+EVENTS.push({
+  id: 'newyear', name: "New Year's Rail", emoji: '🎆', theme: 'winter',
+  start: { m: 12, d: 28 }, end: { m: 1, d: 6 },
+  planeId: 'midnightjet', planeName: 'Midnight Jet',
+  desc: 'Countdown at the Bandera fairgrounds! Win five red, silver and gold trains, from the Countdown Freight up to the Golden Hudson, and the New Year Sky House, a futuristic house with its own fireworks that The Home Depot builds for you.',
+  missions: [
+    { id: 'newyear-1', trainId: 'nyfreight', trainName: 'Countdown Freight', type: 'grounds', goal: 1, goalText: 'Visit the fairgrounds near Bandera' },
+    { id: 'newyear-2', trainId: 'nysparkler', trainName: 'Sparkler Charger', type: 'drive', goal: 400, goalText: 'Drive the Countdown Freight about 1 mile' },
+    { id: 'newyear-3', trainId: 'nychief', trainName: 'Confetti Chief', type: 'stations', goal: 3, goalText: 'Stop at 3 different stations' },
+    { id: 'newyear-4', trainId: 'nybullet', trainName: 'Midnight Bullet', type: 'station', stationName: 'Bandera Junction', goal: 1, goalText: 'Arrive at Bandera Junction by train' },
+    { id: 'newyear-5', trainId: 'nyhudson', trainName: 'Golden Hudson', type: 'drive_event', goal: 1500, goalText: "Drive any New Year's train about 4 miles" },
+    { id: 'newyear-6', buildingId: 'nyskyhouse', buildingName: 'New Year Sky House', type: 'drive_event', goal: 2600, goalText: "Drive New Year's trains about 6 miles in all" },
   ],
 });
 
@@ -835,5 +848,6 @@ export function missionRewardLabel(mission) {
   if (mission.keys) bits.push(`${mission.keys} keys`);
   if (mission.accessoryName || mission.accessoryId) bits.push(mission.accessoryName || mission.accessoryId);
   if (mission.itemName || mission.itemId) bits.push(mission.itemName || mission.itemId);
+  if (mission.buildingName || mission.buildingId) bits.push(`🏡 ${mission.buildingName || mission.buildingId}`);
   return bits.length ? bits.join(' + ') : 'a reward';
 }
