@@ -33,6 +33,8 @@ import { buildSteamer, buildSteamTender } from './steamer.js';
 import { ASPEN_LINE_POINTS, ASPEN_LINE, buildAspenLine } from './aspenline.js';
 import { xmasDasherConsist, xmasSantaConsist, xmasGingerConsist, xmasPoleConsist, xmasHudsonConsist, xmasShunterConsist } from './christmas.js';
 import { buildXmasPlaces } from './xmasplaces.js';
+import { nyFreightConsist, nySparklerConsist, nyChiefConsist, nyBulletConsist, nyHudsonConsist } from './newyear.js';
+import { buildingRewards, rewardById } from './buildrewards.js';
 import { TELLURIDE_LINE_POINTS, TELLURIDE_LINE, buildTellurideLine } from './tellurideline.js';
 import { buildJetFlat, buildF1Loco, buildF1Carrier, buildCandyLoco, buildCandyCar, buildCrusherLoco, buildMonsterFlat } from './stock4.js';
 import { buildCandyFactory } from './candyfactory.js';
@@ -285,7 +287,7 @@ const IS_MP = MP_SESSION.mode === 'multiplayer' && !!MP_SESSION.code;
 // Cosmetic prefs (look/scale) stay allowed. Profile lives under tcnm_mp_*.
 if (IS_MP) {
   // Also block tcnm_save_v1 so multiplayer never overwrites your Private Game railway.
-  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana|tcnm_agent|tcnm_missionboard)/;
+  const SOLO_KEYS = /^(tcnm_coins|tcnm_keys|tcnm_unlocks|tcnm_scale2|tcnm_planes|tcnm_discovered|tcnm_birthday|tcnm_kart|tcnm_sky|tcnm_save|tcnm_events_done|tcnm_event_progress|tcnm_event_missions|tcnm_event_stations|tcnm_accessories|tcnm_items|tcnm_held|tcnm_sidefun|tcnm_montana|tcnm_agent|tcnm_missionboard|tcnm_building_rewards)/;
   const _get = localStorage.getItem.bind(localStorage);
   const _set = localStorage.setItem.bind(localStorage);
   localStorage.getItem = (k) => (SOLO_KEYS.test(String(k)) ? null : _get(k));
@@ -1598,6 +1600,8 @@ const homeDepotFx = createHomeDepot({
   removeTrain: (train) => { for (const c of train.cars) scene.remove(c.group); const i = trains.findIndex((e) => e.train === train); if (i >= 0) trains.splice(i, 1); },
   followCap: (train) => followCap(traffic.lookAhead(train), 14),
   goTo: (name) => teleportPick(name),
+  rewards: buildingRewards,                       // building prizes from events: their exclusive houses are built free
+  clockHour: () => weatherFx.state.timeOfDay,     // (the Sky House's midnight fireworks finale; weatherFx is made below, read later)
 });
 const crossingsFx = buildRealCrossings(scene, roadsFx.crossingSpots);
 // Level crossings: the gates come down for a train that is on the crossing, or moving and coming toward it
@@ -3013,6 +3017,17 @@ const ROSTER = [
     make: () => xmasPoleConsist(), opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 22 }, cruise: 16 },
   { id: 'yulehudson', name: 'Yuletide Hudson', desc: '🎄 A New York Central Hudson dressed for Christmas', color: '#14532d', locked: true, eventId: 'christmas',
     make: () => xmasHudsonConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 26 }, cruise: 20 },
+  // --- New Year's Rail (5): newyear.js. Red, silver and gold, from the easy freight up to the Golden Hudson ---
+  { id: 'nyfreight', name: 'Countdown Freight', desc: '🎆 Red, silver and gold freight: the first New Year prize', color: '#c8102e', locked: true, eventId: 'newyear',
+    make: () => nyFreightConsist(), opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 22 }, cruise: 16 },
+  { id: 'nysparkler', name: 'Sparkler Charger', desc: '🎆 A silver Charger with a red nose and gold sparklers', color: '#c3c8cf', locked: true, eventId: 'newyear',
+    make: () => nySparklerConsist(), opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: 26 }, cruise: 22 },
+  { id: 'nychief', name: 'Confetti Chief', desc: '🎆 A red and gold streamliner with silver coaches and a dome car', color: '#c8102e', locked: true, eventId: 'newyear',
+    make: () => nyChiefConsist(), opts: { maxAccel: 0.75, maxBrake: 1.8, maxSpeed: 26 }, cruise: 22 },
+  { id: 'nybullet', name: 'Midnight Bullet', desc: '🎆 A silver high-speed set carrying the midnight ball', color: '#c3c8cf', locked: true, eventId: 'newyear',
+    make: () => nyBulletConsist(), opts: { maxAccel: 1.0, maxBrake: 2.0, maxSpeed: 34 }, cruise: 28 },
+  { id: 'nyhudson', name: 'Golden Hudson', desc: '🎆 The hardest prize: a New York Central Hudson in gold, red and silver', color: '#c9962b', locked: true, eventId: 'newyear',
+    make: () => nyHudsonConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 27 }, cruise: 21 },
   { id: 'jingleshunter', name: 'Jingle Shunter', desc: '🔔 The little red shunter and its presents', color: '#c8102e', locked: true, eventId: 'christmas',
     make: () => xmasShunterConsist(), opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 14 }, cruise: 10 },
   // --- Nova Futures Festival (10) ---
@@ -3713,6 +3728,11 @@ function grantMissionRewards(mission) {
     giveItem(mission.itemId, true);
   }
   if (mission.keys) addKeys(mission.keys);
+  // a building prize (buildrewards.js): The Home Depot builds it for free on a lot you pick
+  if (mission.buildingId && buildingRewards.grant(mission.buildingId)) {
+    const bz = rewardById(mission.buildingId);
+    setTimeout(() => toast(`${bz.emoji} You won the ${bz.name}! Go to the Design Center in The Home Depot, Houston, pick a lot, and the crew builds it for free.`, 10000), 7500);
+  }
 }
 
 function completeMission(ev, mission) {
@@ -4013,6 +4033,7 @@ for (const ev of SEASONAL_EVENTS) {
     if (missionsDone.has(m.id) && m.itemId && !inventory.includes(m.itemId)) {
       inventory.push(m.itemId);
     }
+    if ((missionsDone.has(m.id) || eventsDone.has(ev.id)) && m.buildingId) buildingRewards.grant(m.buildingId);
   }
   // legacy: whole-event done → every train + accessory + item
   if (eventsDone.has(ev.id)) {
@@ -13140,6 +13161,7 @@ gfx.night.wire({ trains, groundAt: groundHeightAt, headlight });   // lamp pools
 window.TCNM = {
   cruiseFx, raceTv, raceFeed, raceScreens,
   get nearestAction() { return nearestAction; },   // (test hook: what E would do now)
+  buildingRewards,                    // 🏡 building prizes won from events (buildrewards.js): has(id), grant(id), owned()
   missions: missionBoard,             // 🎯 the mission board (missions.js); registerAgent(def) for the secret agent job
   f1Fx, f1Cars, f1ShowFx, homeDepotFx, supplyFx, cargoDockFx, cargoAirFx, deliveryCentersFx, freightYardsFx, freightTrainsFx, nightVansFx, homeDeliveryFx, stockTagsFx, church: churchFx,
   tag: tagGame, alaska: alaskaFx, newYorkFx,

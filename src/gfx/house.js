@@ -39,6 +39,9 @@ export const HOUSE_DESIGNS = [
   { id: 'farmhouse', name: 'Modern Farmhouse', blurb: 'Board and batten under a steep standing-seam metal roof, black windows and a porch along the whole front.', w: 14, d: 10, storeys: 2, wall: 'board', roof: 'metal', pitch: 0.8, porch: 'full', garage: true, price: 36000, colors: { wall: 0xf4f4f0, roof: 0x2b2d31, trim: 0x1c1d20, door: 0xb8864f } },
   { id: 'modern', name: 'Modern Glass House', blurb: 'Smooth white walls, a flat roof and floor-to-ceiling glass on the front, with a wood-clad entrance.', w: 14, d: 10, storeys: 2, wall: 'stucco', roof: 'flat', bigGlass: true, garage: true, price: 45000, colors: { wall: 0xf4f4f0, roof: 0x5b6068, trim: 0x2b2d31, door: 0xa87a4c } },
   { id: 'victorian', name: 'Victorian', blurb: 'A painted lady from the 1890s: steep gables, a round tower with a pointed roof, and a porch that wraps the corner.', w: 12, d: 11, storeys: 2, wall: 'siding', roof: 'steep', pitch: 1.0, porch: 'wrap', turret: true, shutters: false, old: true, price: 42000, colors: { wall: 0x8fb3c4, roof: 0x5a3e4a, trim: 0xf2efe6, door: 0xa0303a } },
+  // an event prize (buildrewards.js): offered only to a player who won it, built free. `future` adds the glowing light
+  // lines, silver corner columns, the glass rail and sky dome on the roof; `fireworks` the launcher (homedepot.js fires it)
+  { id: 'nyskyhouse', name: 'New Year Sky House', exclusive: 'nyskyhouse', blurb: 'The New Year prize: a futuristic house in pearl white, silver and gold. Glass all round, gold light lines that glow at night, a glass sky dome on the roof, and a fireworks launcher that puts on a show every night.', w: 15, d: 10, storeys: 2, wall: 'stucco', roof: 'flat', bigGlass: true, future: true, fireworks: true, garage: true, price: 0, colors: { wall: 0xf2f3f5, roof: 0x9aa0a6, trim: 0xc9962b, door: 0xc8102e } },
   { id: 'cabin', name: 'Log Cabin', blurb: 'Round logs notched at the corners, a big stone chimney and a porch for rocking chairs. Old-fashioned and snug.', w: 10, d: 8, storeys: 1, wall: 'logs', roof: 'gable', pitch: 0.75, porch: 'front', chimney: true, stone: true, old: true, price: 14000, colors: { wall: 0xa8743e, roof: 0x4f4a3e, trim: 0x6e4a2f, door: 0x6e2e1e } },
 ];
 export const designById = (id) => HOUSE_DESIGNS.find((d) => d.id === id) || HOUSE_DESIGNS[0];
@@ -53,7 +56,7 @@ export const EXTRAS = [
   { id: 'fence', name: 'White picket fence', price: 1000, emoji: '🪵' },
   { id: 'garden', name: 'Trees and flower beds', price: 800, emoji: '🌳' },
 ];
-export const priceOf = (design, extras) => designById(design).price + EXTRAS.reduce((s, e) => s + (extras && extras[e.id] && (e.id !== 'garage' || designById(design).garage) ? e.price : 0), 0);
+export const priceOf = (design, extras) => designById(design).exclusive ? 0 : designById(design).price + EXTRAS.reduce((s, e) => s + (extras && extras[e.id] && (e.id !== 'garage' || designById(design).garage) ? e.price : 0), 0);
 
 // ---------------------------------------------------------------------------------------------------- the plan
 const shade = (c, k) => { const r = Math.min(255, Math.round(((c >> 16) & 255) * k)), g = Math.min(255, Math.round(((c >> 8) & 255) * k)), b = Math.min(255, Math.round((c & 255) * k)); return (r << 16) | (g << 8) | b; };
@@ -438,15 +441,88 @@ export function planHouse({ design, colors = {}, extras = {}, groundY = () => -0
     run(gx1, gz1, gx1, gz0, gy, gh, 1, 0, [win(gd / 2)], { k: 0.3, kc: 0.3, noShutter: true });
     run(gx1, gz0, gx0, gz0, gy, gh, 0, -1, [], { k: 0.35, kc: 0.35 });
     box(gw - T, 0.03, gd - T, CEIL, (gx0 + gx1) / 2, gy + gh, (gz0 + gz1) / 2, 4, 0.5);
+    if (D.future) {
+      // the future house's garage: a flat roof with a thin silver edge and a gold light line, like the house
+      box(gw + 0.5, 0.28, gd + 0.5, C.roof, (gx0 + gx1) / 2, gy + gh + 0.14, (gz0 + gz1) / 2, 3, 0.6);
+      box(gw + 0.56, 0.08, gd + 0.56, 0xc3c8cf, (gx0 + gx1) / 2, gy + gh + 0.3, (gz0 + gz1) / 2, 3, 0.9);
+      box(gw + 0.5, 0.05, 0.04, 0xffc94a, (gx0 + gx1) / 2, gy + gh + 0.05, gz1 + 0.27, 5, 0.6, { m: 'light' });
+    }
     // its own gable roof, the ridge running front to back
+    if (!D.future) {
     const pitch = 0.45, ang = Math.atan(pitch), rise = (gw / 2 + 0.4) * pitch, sl = (gw / 2 + 0.4) / Math.cos(ang), cx = (gx0 + gx1) / 2, cz = (gz0 + gz1) / 2 + 0.2;
     for (let z = gz0 + 0.1; z <= gz1 + 0.01; z += 0.6) P({ geo: gableTri(gw + 0.8, rise, 0.045), color: TIMBER, x: cx, y: gy + gh, z, st: 3, k: 0.05 + 0.3 * (z - gz0) / gd, end: 4 });
     for (const s of [-1, 1]) P({ geo: B(sl, 0.06, gd + 0.9), color: C.roof, x: cx + s * (gw / 2 + 0.4) / 2, y: gy + gh + rise / 2 + 0.03, z: cz, rz: -s * ang, st: 3, k: 0.9 });
     P({ geo: gableTri(gw, gw / 2 * pitch, T), color: wallC, x: cx, y: gy + gh, z: gz1 - T / 2, st: 4, k: 0.9 });
     box(0.2, 0.1, gd + 0.9, shade(C.roof, 0.8), cx, gy + gh + rise + 0.03, cz, 3, 0.99);
+    }
+    const cx = (gx0 + gx1) / 2;
     // a workbench and shelves inside
     box(2.4, 0.9, 0.7, TIMBER2, cx, gy + 0.45, gz0 + 0.6, 5, 0.6); solids.push({ x: cx, z: gz0 + 0.6, hx: 1.2, hz: 0.35, ry: 0, top: gy + 0.9, st: 5 });
     floors.push({ x: cx, z: (gz0 + gz1) / 2, hx: gw / 2 - 0.15, hz: gd / 2 - 0.15, y: gy, ceil: gy + gh, st: 1 });
+  }
+
+  // ---- the future house: light lines, silver columns, a glass rail and sky dome on the roof, the fireworks launcher ----
+  let launcher = null;
+  if (D.future) {
+    const deckY = eave + 0.5, para = eave + 0.9, GOLDL = 0xffc94a, REDL = 0xff3048, SILV = 0xc3c8cf;
+    // gold light lines round the house between the storeys and along the top of the parapet, a red one along the base
+    const ring = (y, color, k, out = 0.03) => {
+      box(w + 2 * out, 0.06, 0.05, color, X0, y, bz1 + out, 5, k, { m: 'light' }); box(w + 2 * out, 0.06, 0.05, color, X0, y, bz0 - out, 5, k, { m: 'light' });
+      box(0.05, 0.06, d + 2 * out, color, bx0 - out, y, Z0, 5, k, { m: 'light' }); box(0.05, 0.06, d + 2 * out, color, bx1 + out, y, Z0, 5, k, { m: 'light' });
+    };
+    for (let s2 = 1; s2 < n; s2++) ring(s2 * SH - 0.12, GOLDL, 0.6);
+    ring(para - 0.1, GOLDL, 0.62, 0.32);
+    ring(0.12, REDL, 0.64);
+    // round silver columns standing proud of the four corners, from the ground to above the parapet, with a gold cap
+    for (const [x, z] of [[bx0, bz0], [bx1, bz0], [bx0, bz1], [bx1, bz1]]) {
+      const g0 = Math.min(0, groundY(x, z)), h = para + 0.4 - g0;
+      P({ geo: CY(0.32, 0.32, h, 20), color: SILV, x, y: g0 + h / 2, z, st: 4, k: 0.7 });
+      P({ geo: CY(0.36, 0.36, 0.12, 20), color: C.trim, x, y: g0 + h + 0.06, z, st: 5, k: 0.7 });
+      P({ geo: CY(0.05, 0.05, h - 0.4, 8), color: GOLDL, x: x + Math.sign(x - X0) * 0.24, y: g0 + h / 2, z: z + Math.sign(z - Z0) * 0.24, st: 5, k: 0.71, m: 'light' });
+      solids.push({ x, z, hx: 0.34, hz: 0.34, ry: 0, top: g0 + h, st: 4 });
+    }
+    // a swept canopy over the front door: a curved silver shell (an arc swept across the door) with a gold edge light
+    {
+      const sh = new THREE.Shape(), R = 4.0, a0 = Math.PI / 2 - 0.6, a1 = Math.PI / 2, t = 0.1;   // 2.3 m out, dropping 0.7 m
+      for (let i = 0; i <= 16; i++) { const a = a0 + (a1 - a0) * i / 16; const px = Math.cos(a) * R, py = Math.sin(a) * R; if (i) sh.lineTo(px, py); else sh.moveTo(px, py); }
+      for (let i = 16; i >= 0; i--) { const a = a0 + (a1 - a0) * i / 16; sh.lineTo(Math.cos(a) * (R - t), Math.sin(a) * (R - t)); }
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: 4.2, bevelEnabled: false, curveSegments: 1 });
+      geo.translate(-Math.cos(a1) * R, -Math.sin(a1) * R, -2.1);                       // the shell's inner (house) end at the origin
+      P({ geo, color: SILV, x: X0 + frontDoorX, y: 3.05, z: bz1 + 0.3, ry: -Math.PI / 2, st: 4, k: 0.95 });
+      box(4.2, 0.05, 0.06, GOLDL, X0 + frontDoorX, 3.05 + Math.sin(a0) * R - Math.sin(a1) * R - 0.02, bz1 + 0.3 + Math.cos(a0) * R - Math.cos(a1) * R, 5, 0.75, { m: 'light' });
+    }
+    // light posts along the front walk
+    for (let z = bz1 + 3; z < LOT_HALF - 1; z += 3) for (const s2 of [-1, 1]) { const x = X0 + frontDoorX + s2 * 1.0, g = groundY(x, z); P({ geo: CY(0.06, 0.08, 0.7, 12), color: SILV, x, y: g + 0.35, z, st: 5, k: 0.2 }); P({ geo: CY(0.09, 0.09, 0.12, 12), color: GOLDL, x, y: g + 0.76, z, st: 5, k: 0.21, m: 'light' }); }
+    // the roof deck: a glass rail on the parapet, the sky dome over the back right, the launcher at the front left
+    for (const s2 of [-1, 1]) {
+      box(w + 0.6, 0.9, 0.03, 0xffffff, X0, para + 0.45, Z0 + s2 * (d / 2 + 0.2), 5, 0.66, { m: 'glass' });
+      box(0.03, 0.9, d + 0.6, 0xffffff, X0 + s2 * (w / 2 + 0.2), para + 0.45, Z0, 5, 0.66, { m: 'glass' });
+      box(w + 0.66, 0.06, 0.08, SILV, X0, para + 0.92, Z0 + s2 * (d / 2 + 0.2), 5, 0.67); box(0.08, 0.06, d + 0.66, SILV, X0 + s2 * (w / 2 + 0.2), para + 0.92, Z0, 5, 0.67);
+    }
+    {
+      const dx = bx1 - 3.4, dz = Z0 - 0.6, R = 2.4;
+      P({ geo: CY(R + 0.2, R + 0.3, 0.3, 32), color: SILV, x: dx, y: deckY + 0.15, z: dz, st: 3, k: 0.9 });
+      P({ geo: new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), color: 0xffffff, x: dx, y: deckY + 0.3, z: dz, st: 4, k: 0.9, m: 'glass' });
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; P({ geo: new THREE.TorusGeometry(R + 0.01, 0.035, 6, 32, Math.PI / 2), color: SILV, x: dx, y: deckY + 0.3, z: dz, ry: a, rz: 0, rx: 0, st: 4, k: 0.91 }); }
+      P({ geo: new THREE.TorusGeometry(R + 0.22, 0.05, 6, 40), color: GOLDL, x: dx, y: deckY + 0.32, z: dz, rx: Math.PI / 2, st: 5, k: 0.68, m: 'light' });
+      // inside the dome: two loungers and a little table
+      for (const s2 of [-1, 1]) box(0.7, 0.35, 1.8, 0xf4f4f0, dx + s2 * 0.8, deckY + 0.48, dz, 5, 0.69);
+      P({ geo: CY(0.3, 0.3, 0.5, 16), color: C.trim, x: dx, y: deckY + 0.55, z: dz + 0.9, st: 5, k: 0.69 });
+    }
+    {
+      // the fireworks launcher: a round silver plinth, a turntable, and a tilted rack of nine red and gold tubes
+      const lx = bx0 + 2.2, lz = bz1 - 2.0, y0 = deckY + 0.3;
+      P({ geo: CY(0.9, 1.0, 0.3, 24), color: SILV, x: lx, y: deckY + 0.15, z: lz, st: 4, k: 0.95 });
+      P({ geo: CY(0.75, 0.75, 0.18, 24), color: 0x3a3d42, x: lx, y: y0 + 0.09, z: lz, st: 5, k: 0.8 });
+      box(1.1, 0.5, 0.8, C.trim, lx, y0 + 0.43, lz, 5, 0.8);
+      const tilt = 0.26;
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+        const ox = (i - 1) * 0.3, oz = (j - 1) * 0.3, L = 1.1, cy = y0 + 0.68 + L / 2 * Math.cos(tilt), cz = lz + oz + L / 2 * Math.sin(tilt);
+        P({ geo: CY(0.12, 0.12, L, 16), color: (i + j) % 2 ? 0xc8102e : C.trim, x: lx + ox, y: cy, z: cz, rx: tilt, st: 5, k: 0.82 });
+        P({ geo: CY(0.09, 0.09, 0.02, 16), color: 0x15161a, x: lx + ox + 0, y: y0 + 0.68 + L * Math.cos(tilt) + 0.005, z: lz + oz + L * Math.sin(tilt), rx: tilt, st: 5, k: 0.83 });
+      }
+      launcher = { x: lx, y: y0 + 0.68 + 1.1 * Math.cos(tilt), z: lz + 1.1 * Math.sin(tilt), tilt };
+    }
   }
 
   // ---- the furniture and the kitchen (finishing) ----
@@ -539,6 +615,7 @@ export function planHouse({ design, colors = {}, extras = {}, groundY = () => -0
     car: { x: drive.x, z: garage ? bz1 + 3.5 : bz1 - 2.5 },
     drive,
     body: { x0: bx0, x1: bx1 + (garage ? gw : 0), z0: bz0, z1: bz1, X0, Z0, top: roofTop },
+    launcher,
   };
   return { parts, solids, floors: floors.filter((f) => f.hx > 0), slabs, spots, design: D, colors: C, extras: { ...extras, garage }, top: roofTop };
 }

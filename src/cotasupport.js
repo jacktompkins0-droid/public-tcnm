@@ -491,6 +491,8 @@ export function buildCotaSupport(root, o) {
   let screenT = 0;
   return {
     races, center, detail, cars, village,
+    // the paddock's own measure, for things placed along it (cota-paddocklife.js)
+    frame: { fr, P, ground, closestS: (x, z) => track.closestS(x, z), g0, g1 },
     near: (px, pz) => village.near(px, pz),                         // the fan village's E prompts (the store, the pit stop game)
     // where to stand to look at it (the teleport menu): the paddock road at the Le Mans end
     spot: (() => { const s = SUPPORT_BAYS.lemans.s0 + 20, [x, z] = P(s, -73); return { x, z }; })(),

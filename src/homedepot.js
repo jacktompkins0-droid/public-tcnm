@@ -32,6 +32,9 @@ import { shelfUnit, kioskParts, addDisplayRoom, fillOrder } from './displayroom.
 import { broadleafGeometry, TREE_MAT } from './gfx/trees.js';
 import { registerPhoneApp } from './phone.js';
 import { HOME_PLOTS } from './homeplots.js';
+import { createFireworks } from './gfx/fireworks.js';
+import { FX } from './gfx/particles.js';
+import { buildingRewards } from './buildrewards.js';
 
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const KEY = 'tcnm_homedepot_v1';
@@ -84,6 +87,10 @@ function script(start, legs) {
 // ---------------------------------------------------------------------------------------------- the service
 export function createHomeDepot(env) {
   const { scene, store, toast, applePay, promoOn } = env;
+  const rewards = env.rewards || buildingRewards;               // building prizes won from events (buildrewards.js)
+  // a prize house is offered once its prize is won, and built once
+  const prizeBuilt = (d) => !!d.exclusive && saved.builds.some((r) => r.design === d.id);
+  const offered = () => HOUSE_DESIGNS.filter((d) => rewards.designOpen(d));
   let saved = { builds: [] };
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null') || saved; } catch (e) { /* new */ }
   if (!Array.isArray(saved.builds)) saved.builds = [];
@@ -499,11 +506,12 @@ export function createHomeDepot(env) {
       const okPlot = (p) => !taken.has(p.id) && (!D || !p.old || D.old);
       if (plot && !okPlot(plot)) o.plot = null;
       if (plot && !plot.rail) o.mode = 'truck';
+      if (D && (!rewards.designOpen(D) || prizeBuilt(D))) { o.design = null; draw(); return; }
       const ready = D && o.plot;
       const regions = [...new Set(HOME_PLOTS.map((p) => p.region))];
       box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:800 20px inherit">🏡 The Home Depot · Design Center</div><div style="color:#9a9da3;font-size:12px">Pick a house, make it yours, choose where it goes. We bring the supplies and the machines and build it in about 30 minutes.${free ? ' · <b style="color:#4cd964">Promo: houses are free</b>' : ''}</div></div><button data-x style="background:#2a2c30;border:0;color:#fff;border-radius:10px;padding:6px 12px;cursor:pointer">Close</button></div>
       <div style="margin:12px 0 6px;color:#9a9da3;font-size:12px">1 · PICK A HOUSE</div>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">${HOUSE_DESIGNS.map((d) => card(o.design === d.id, `<div style="font-weight:700">${esc(d.name)}</div><div style="font-size:11px;color:${o.design === d.id ? '#ffe' : '#9a9da3'}">${d.storeys} storey${d.storeys > 1 ? 's' : ''} · ${free ? 'free' : d.price.toLocaleString() + ' 🪙'}${d.old ? ' · old-fashioned' : ''}</div>`, `data-d="${d.id}"`)).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">${offered().map((d) => card(o.design === d.id, `<div style="font-weight:700">${d.exclusive ? '🎆 ' : ''}${esc(d.name)}</div><div style="font-size:11px;color:${o.design === d.id ? '#ffe' : d.exclusive ? '#ffd166' : '#9a9da3'}">${d.storeys} storey${d.storeys > 1 ? 's' : ''} · ${d.exclusive ? (prizeBuilt(d) ? 'event prize · already built' : 'event prize · built free') : free ? 'free' : d.price.toLocaleString() + ' 🪙'}${d.old ? ' · old-fashioned' : ''}</div>`, `data-d="${d.id}"`, prizeBuilt(d))).join('')}</div>
       ${D ? `<div style="margin:8px 0;color:#cfd2d6;font-size:13px">${esc(D.blurb)}</div>
       <div style="margin:12px 0 6px;color:#9a9da3;font-size:12px">2 · MAKE IT YOURS</div>
       <div style="display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center">
@@ -517,9 +525,9 @@ export function createHomeDepot(env) {
       ${regions.map((rg) => `<div style="margin:6px 0 2px;font-size:12px;color:#cfd2d6">${esc(rg)}</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${HOME_PLOTS.filter((p) => p.region === rg).map((p) => { const off = !okPlot(p); return card(o.plot === p.id, `<div style="font-weight:700">${esc(p.name)}</div><div style="font-size:11px;color:${o.plot === p.id ? '#ffe' : '#9a9da3'}">${taken.has(p.id) ? 'built on' : p.old && D && !D.old ? 'old-fashioned houses only' : (p.rail ? '🚚 truck or 🚂 train' : '🚚 truck') + (p.old ? ' · old-fashioned' : '')}</div>`, `data-p="${p.id}"`, off); }).join('')}</div>`).join('')}
       ${plot ? `<div style="margin:14px 0 6px;color:#9a9da3;font-size:12px">4 · HOW DO THE SUPPLIES GO?</div>
       <div style="display:flex;gap:8px">${card(o.mode === 'truck', '<b>🚚 By truck</b><div style="font-size:11px">three orange trucks with the machines and the pallets</div>', 'data-m="truck"')}${card(o.mode === 'train', `<b>🚂 By train</b><div style="font-size:11px">${plot.rail ? 'a supply train stops on the line beside the lot' : 'no railroad near this lot'}</div>`, 'data-m="train"', !plot.rail)}</div>` : ''}
-      <button data-buy ${ready ? '' : 'disabled'} style="width:100%;margin-top:14px;background:${ready ? HD_CSS : '#3a3a3c'};color:${ready ? '#fff' : '#8e8e93'};border:0;border-radius:12px;padding:12px 0;font:800 16px inherit;cursor:${ready ? 'pointer' : 'default'}">${ready ? `Build my ${esc(D.name)} at ${esc(plot.name)} · ${free ? 'FREE' : price.toLocaleString() + ' 🪙'}` : 'Pick a house and a lot'}</button>`;
+      <button data-buy ${ready ? '' : 'disabled'} style="width:100%;margin-top:14px;background:${ready ? HD_CSS : '#3a3a3c'};color:${ready ? '#fff' : '#8e8e93'};border:0;border-radius:12px;padding:12px 0;font:800 16px inherit;cursor:${ready ? 'pointer' : 'default'}">${ready ? `Build my ${esc(D.name)} at ${esc(plot.name)} · ${free || D.exclusive ? 'FREE' : price.toLocaleString() + ' 🪙'}` : 'Pick a house and a lot'}</button>`;
       box.querySelector('[data-x]').onclick = close;
-      box.querySelectorAll('[data-d]').forEach((el) => { el.onclick = () => { o.design = el.dataset.d; o.colors = {}; if (!designById(o.design).garage) o.extras.garage = false; draw(); }; });
+      box.querySelectorAll('[data-d]').forEach((el) => { if (!el.disabled) el.onclick = () => { o.design = el.dataset.d; o.colors = {}; if (!designById(o.design).garage) o.extras.garage = false; draw(); }; });
       box.querySelectorAll('[data-col]').forEach((el) => { el.onclick = () => { o.colors[el.dataset.col] = +el.dataset.v; draw(); }; });
       box.querySelectorAll('[data-ex]').forEach((el) => { el.onchange = () => { o.extras[el.dataset.ex] = el.checked; draw(); }; });
       box.querySelectorAll('[data-p]').forEach((el) => { if (!el.disabled) el.onclick = () => { o.plot = el.dataset.p; draw(); }; });
@@ -538,15 +546,43 @@ export function createHomeDepot(env) {
       const plot = plotById[o.plot];
       toast(`🏡 Ordered! Your ${D.name} at ${plot.name}. The ${o.mode === 'train' ? 'supply train leaves' : 'trucks leave'} Houston now and the crew starts when it all arrives. Track it on your phone (🏡 Home Builder) or teleport there (G).`, 9000);
     };
+    if (D.exclusive) { if (!rewards.has(D.exclusive) || prizeBuilt(D)) { toast('🎆 That house is an event prize: win it first.', 4500); return; } go(); return; }   // a prize: built free
     if (applePay) applePay.charge('The Home Depot', price, go, `${D.name} (built for you)`);
     else go();
   }
   function order(o) {
     if (!plotById[o.plot] || saved.builds.some((r) => r.plot === o.plot)) return null;
+    { const D = designById(o.design); if (D.id !== o.design || (D.exclusive && (!rewards.has(D.exclusive) || prizeBuilt(D)))) return null; }
     const r = { id: 'b' + Date.now().toString(36) + saved.builds.length, plot: o.plot, design: o.design, colors: o.colors || {}, extras: o.extras || {}, mode: o.mode === 'train' && plotById[o.plot].rail ? 'train' : 'truck', age: 0, delay: 0, saved: Date.now() };
     saved.builds.push(r); save();
     const b = makeBuild(r); builds.push(b);
     return r;
+  }
+
+  // ---- the New Year Sky House's fireworks: a show from the roof launcher every night, and a finale at midnight ----
+  // (game hour: weatherFx's timeOfDay 0 is 6 AM; env.clockHour gives it). Only while you are within 1.5 km.
+  const FW_R = 1500;
+  function fireworksFor(b, st, dt, dist) {
+    if (st.phase !== 'done' || !b.plan || !b.plan.spots.launcher) { if (b.fw) b.fw.update(dt); return; }
+    if (!b.fw && dist < FW_R) { b.fw = createFireworks(scene, { seed: [...b.plot.id].reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0 }); b.fwT = 2; b.fwK = 0; }
+    if (!b.fw) return;
+    const t = env.clockHour ? env.clockHour() : null, hour = t == null ? null : (6 + ((t % 1) + 1) % 1 * 24) % 24;
+    const finale = hour != null && (hour >= 23.97 || hour < 0.2);                // midnight: about a minute of it
+    b.fwShow = dist < FW_R && FX.night > 0.55;
+    if (b.fwShow) {
+      b.fwT -= dt;
+      if (b.fwT <= 0) {
+        const L = b.plan.spots.launcher, n = finale ? 3 : 1;
+        for (let i = 0; i < n; i++) {
+          const k = b.fwK++, side = ((k * 7) % 5 - 2) * 3, out = 6 + (k * 3) % 7;       // the tubes lean forward, the rack turns a little
+          const [wx, wz] = b.toWorld(L.x + (i - 1) * 0.3, L.z), [ox, oz] = [side * b.c + out * b.s, -side * b.s + out * b.c];
+          b.fw.launch(wx, b.Y + L.y, wz, { lean: [ox, oz], apex: finale ? 40 + (k % 4) * 6 : undefined });
+        }
+        b.fwT = finale ? 0.7 + (b.fwK % 3) * 0.25 : 3.5 + (b.fwK % 5) * 0.9;
+      }
+    }
+    b.fw.update(dt);
+    if (dist > FW_R * 1.5 && !b.fw.alive()) { b.fw.dispose(); b.fw = null; }
   }
 
   // ---- every frame ----
@@ -574,6 +610,7 @@ export function createHomeDepot(env) {
         b.group.visible = d < FAR_R;
       }
       if (b.group && d < FAR_R) b.group.visible = true;
+      if (designById(r.design).fireworks) fireworksFor(b, st, dt, d);
     }
     saveT += dt;
     if (saveT > 5) { saveT = 0; if (builds.length) save(); }
@@ -625,6 +662,7 @@ export function createHomeDepot(env) {
 
   function info() { return builds.map((b) => ({ id: b.rec.id, plot: b.plot.id, design: b.rec.design, mode: b.rec.mode, age: Math.round(b.rec.age), delay: Math.round(b.rec.delay || 0), state: stateOf(b), train: b.train ? { stopped: b.train.stopped, free: b.train.free, v: +b.train.t.v.toFixed(1) } : null, shown: b.shown })); }
   return {
+    fireworks: () => builds.filter((b) => b.fw).map((b) => ({ id: b.rec.id, show: !!b.fwShow, lit: b.fw.alive(), shells: b.fwK })),
     update, builds, open, close, order, info, teleports, teleport, desk, plots: HOME_PLOTS, stateOf,
     amenities: () => (desk ? [desk.am] : []),
     skip(id, s) { const b = builds.find((q) => q.rec.id === id) || builds[builds.length - 1]; if (b) b.rec.age += s; },

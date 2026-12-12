@@ -36,7 +36,19 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const C = (r, h, seg = 14) => new THREE.CylinderGeometry(r, r, h, seg);
 
 // ---------- the painted sides (one picture per side, so the number reads right on both) ----------
-const sidesFor = (key) => ({
+// The side picture is painted later (coachkit's latePair), after buildCharger has put the stock paint back, so the
+// spec keeps this train's own paint, number and decoration and puts them back in place while it paints.
+const sidesFor = (key) => withPaint(sidesSpec(key));
+function withPaint(spec) {
+  const own = { BLUE, MIDNIGHT, RED, WHITE, NUMBER, DECOR }, draw = spec.paint;
+  spec.paint = (...a) => {
+    const was = { BLUE, MIDNIGHT, RED, WHITE, NUMBER, DECOR };
+    ({ BLUE, MIDNIGHT, RED, WHITE, NUMBER, DECOR } = own);
+    try { return draw(...a); } finally { ({ BLUE, MIDNIGHT, RED, WHITE, NUMBER, DECOR } = was); }
+  };
+  return spec;
+}
+const sidesSpec = (key) => ({
   key: 'charger-alc42' + key, z0: ZR, z1: ZC, y0: Y_SIDE0, y1: Y_SIDE1, px: 2048, noLining: true,
   paint(g, { X, Y, M, W, H, rect }) {
     g.fillStyle = hex(BLUE); g.fillRect(0, 0, W, H);
