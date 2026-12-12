@@ -22,7 +22,8 @@ import { buildFerrariCooldown } from './cota-ferrari-cooldown.js';
 import { buildPaddock3 } from './cota-paddock3.js';
 import { buildAlpineSuite, alpinePeaksWeekend } from './cota-alpinesuite.js';
 import { buildCotaPark } from './cotapark.js';
-import { buildCotaPaddock } from './cotapaddock.js';
+import { buildCotaPaddock, toAN, inPaddock } from './cotapaddock.js';
+import { buildPaddockLife } from './cota-paddocklife.js';
 import { GARAGE_DOORS, GARAGE_DOOR_W, GARAGE_DOOR_H } from './cotagarages.js';
 import { buildCotaTrackside } from './cotatrackside.js';
 import { buildMoreCota } from './cota-more.js';
@@ -520,6 +521,11 @@ export function buildCota(scene) {
 
   // ---- the paddock (cotapaddock.js): its fence and pass gate, walk-in motorhomes, the Paddock Club over the garages, demos, stores ----
   const paddock = buildCotaPaddock(group, { amenities, labels, footprints, race, mapPts, GPITCH, garage: { a0: G0, a1: G1, n0: GN0, n1: GN1 } });
+  // ---- paddock life in all three paddocks (cota-paddocklife.js): scooters to ride, Pirelli tyre fitting, the live media pen,
+  //      arrival photographers, freight and a fork-lift, coffee carts, the physio's warm-up corner, F1 TV at Turn 15
+  const paddockLife = buildPaddockLife(group, { weekend: () => weekend, sites: {
+    main: { A, gy: (a) => trackY(Math.max(-560, Math.min(520, a))) - 0.06, toA: (x, z) => toAN(x, z)[0], inside: inPaddock },
+    support: support.frame, t15: paddock3.frame } });
 
   // ---- the big screen: the running order, the lap, the flag, the last news ----
   const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -579,9 +585,9 @@ export function buildCota(scene) {
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
     setClock(fn, cycle) { gameClock = fn; weekend = createWeekend(race, { cycle, store: dayStore, support: supportRaces }); },
-    support, turn15, extraFans, pitWalk, ferrariRoom, paddock3, alpineSuite,
+    support, turn15, extraFans, pitWalk, ferrariRoom, paddock3, alpineSuite, paddockLife,
     // E prompts away from the fan zone: the Turn 15 village, the corner pop-ups, the support paddock's fan village
-    farAmenities: (px, pz) => [...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...paddock3.near(px, pz), ...alpineSuite.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
+    farAmenities: (px, pz) => [...paddockLife.near(px, pz), ...turn15.near(px, pz), ...ferrariRoom.near(px, pz), ...paddock3.near(px, pz), ...alpineSuite.near(px, pz), ...extraFans.near(px, pz), ...support.near(px, pz), ...y26.near(px, pz), ...safety.amenities(px, pz)],
     safety,                                                         // the Safety Car, marshals, crane trucks (cotasafety.js)
     y26,
     // what the race board shows: the F1 session, or (the F1 cars all in) the support session on now
@@ -592,6 +598,7 @@ export function buildCota(scene) {
       y26.update(dt, cam, gameClock ? (6 + gameClock() * 24) % 24 : 12);
       ferrariRoom.update(dt);
       paddock3.update(dt, cam);
+      paddockLife.update(dt, cam);
       alpineSuite.update(dt, cam);
       for (let k = 0; k < 5; k++) { const m = race.state === 'lights' && race.lights > k ? lamps.mats.on : lamps.mats.off; for (const l of lamps[k]) if (l.material !== m) l.material = m; }
       const wkNo = weekend ? weekend.weekendNo : 0, goldNow = visaGoldWeekend(wkNo), peaksNow = alpinePeaksWeekend(wkNo);
