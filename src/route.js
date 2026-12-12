@@ -843,7 +843,14 @@ export const FIELD_LEVELS = [
   { id: 'vegas_homes', x: -10660, z: 1300, yaw: 0, y: 46.5, x0: -126, x1: 126, z0: -90, z1: 90, fade: 30 },
   // (11 Dec 2026) the delivery centers outside the big cities (deliverycenters.js; DELIVERY_CENTERS below)
   ...DC_PADS,
+  // (12 Dec 2026) the Acela Display Hall north of downtown Austin (acelahall.js, ACELA_HALL below): the hall x 1876..1944,
+  // z 12..247, the rails out of its doors to z -12 and the forecourt to z 262. Found with a map search: clear of every
+  // building, blocker, road, track (32 m+), airport and levelled field; east of the Amazon DAU1 station and Target.
+  { id: 'acelahall', x: 1910, z: 125, yaw: 0, y: 2.2, x0: -38, x1: 38, z0: -140, z1: 140, fade: 14 },
 ];
+// The Acela Display Hall (acelahall.js): turned round (yaw PI) so the ten track doors face north and the glass entrance
+// faces downtown Austin. floor: the hall's floor, 0.15 m over the levelled ground.
+export const ACELA_HALL = { x: 1910, z: 130, yaw: Math.PI, floor: 2.35 };
 export const PUBLIC_AIRPORTS = [
   // (1 Dec 2026, at the owner's wish: this was 'Houston Gulf Gateway' at x 1580 z 1980, 620 m from San Antonio
   //  International, whose terminal stood on its south gates. It is now Galveston's airport, on its own island in the

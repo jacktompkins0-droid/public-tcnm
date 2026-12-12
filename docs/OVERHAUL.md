@@ -4995,3 +4995,44 @@ diecast works → hub 'alpine'; hubs list has ferrari and alpine; `cotaFx.checkC
 in `docs/img/alpine-suite/` (outside from the track, back door, inside, the two cars, store, roof deck, warehouse).
 **Not tested**: played by hand; the Peaks race weekend seen racing; the Alpine 18-wheeler seen on Alpine Road in a
 picture; the App Store and app screens looked at.
+
+## Acela Display Hall and the 🚆 Train Store (12 Dec 2026, Michael's request)
+
+Michael: an Acela train, bought in a special train store on the phone for 600 coins; once bought it goes to a train
+display room near Austin; there you can spawn as many as you want; the building has 10 tracks and Haas livery vibes and
+Esteban Ocon helmet vibes.
+
+- **The train (`src/acela.js`)**: the NextGen Acela (Alstom Avelia Liberty) on the shared high-speed builders
+  (`gfx/speedtrain.js`): a 20.6 m power car at each end (long nose, pantograph, no side windows) and nine 19.0 m cars,
+  212.2 m in all (the real set is 212.8 m, 2 + 9 cars). Light silver, Amtrak blue band, navy skirt, grey roof. Lab:
+  `dev/lab.html?m=train&mod=acela&k=buildAcelaPower,buildAcelaCoach,buildAcelaTail`. In `ROSTER` as `nextgenacela`, locked,
+  so it never shows in a station's spawn menu (it is spawned at the hall); the save system can still rebuild it.
+- **The 🚆 Train Store app (`src/acelahall.js`)**: always on the phone. The Acela card, 600 coins through Apple Pay
+  (`shopPrice`, so the promo makes it free), then "on its way" and "Owned ✓ … Go to the Acela Display Hall".
+  Not on the stock rule: `recipeOf` would send a real train to the toy works.
+- **The hall (`ACELA_HALL` in `route.js`, pad `acelahall` in `FIELD_LEVELS`)**: north of downtown Austin, east of
+  the Amazon DAU1 station and Target: x 1876..1944, z 12..247 (rails out of the doors to z -12, forecourt to z 262), level
+  2.2 m, floor 2.35. Found with a map search (clear of blockers, roads, rails by 32 m+, fields, airports). 68 x 235 m, 13 m
+  eaves, ten tracks 6.2 m apart, each long enough for the whole set. The ten track doors face north (roller doors that
+  lift when a set comes in), the glass entrance faces downtown. Haas look: black base, red band, white walls, red and black
+  slashes painted along both long walls inside and out. Ocon look: a giant helmet (shared `helmetMesh`, black, red brow
+  and band, red-white-blue-white-red stripe) on a plinth facing the doors, and helmet-style "31" panels down both walls.
+  Our own artwork, no logos.
+- **How it works**: paying starts a 45 s delivery; the set then rolls in on track 1 through its door if you are within
+  320 m (otherwise it is just there). Each track has a console at its buffer stop: an empty track spawns an Acela there
+  (free, unlimited), a full one sends that Acela out onto the main line at Austin station (`spawnConsist`, you are put
+  beside it) and the track is free again. The big console by the helmet fills every empty track. Saved in
+  `tcnm_acela_hall_v1`. The display sets are static models (drawn within 450 m) with a blocker each, not running trains.
+  G menu: "Acela Display Hall". Hook: `TCNM.acelaHallFx` (`buy`, `finishNow`, `spawnOn(k)`, `takeOut(k)`, `fillAll`,
+  `state`, `env.charge`).
+
+**Tested** (headless, `dev/peek.mjs`): buy with Apple Pay stubbed charges 600 "Train Store"; delivery fills track 1;
+console labels change with the state; a console spawns on its track; "fill all" fills all ten; taking track 1 out put an
+11-car `nextgenacela` train on the main line at Austin and the player beside it; the G-menu teleport lands at the
+entrance; no page errors. Pictures looked at (outside both ends, aerial, lobby, helmet, tracks, consoles, the train out at
+Austin): `docs/img/acela-hall/`. Fixed from the pictures: console screens hidden inside their own housing, the helmet
+faced away from the doors, dark roof. `node dev/overlap-check.mjs`: nothing from the hall (the one finding is at COTA,
+cota.js x cotafans.js, files not touched here).
+**Not tested / known**: not played by hand; the hall's
+display sets are not trains you can board (take one out to drive it); no road leads to the hall (G menu or walk from
+downtown); ten full sets are about 110 car models, drawn only within 450 m.
