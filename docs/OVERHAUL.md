@@ -4995,3 +4995,53 @@ diecast works → hub 'alpine'; hubs list has ferrari and alpine; `cotaFx.checkC
 in `docs/img/alpine-suite/` (outside from the track, back door, inside, the two cars, store, roof deck, warehouse).
 **Not tested**: played by hand; the Peaks race weekend seen racing; the Alpine 18-wheeler seen on Alpine Road in a
 picture; the App Store and app screens looked at.
+
+## New Year's Rail trains and the first building prize: the New Year Sky House (12 Dec 2026, Michael's request)
+
+The request: a New Year's event that works like all the events; the easiest train a red, silver and gold freight, the
+hardest a New York Central Hudson in gold with red and silver, three chosen between; a new kind of prize, special
+buildings or building decor, and for this event an exclusive New Year's building the Home Depot crew builds: a
+futuristic house with a fireworks launcher at night.
+
+- **The event (`events.js`)**: "New Year's Rail" (28 Dec to 6 Jan) already existed as a generic pack festival whose first
+  prize id was `midnight`, which is the stock8 Midnight Blue Streamliner, and whose other trains were the generic
+  electric loco. It is now its own entry (after Christmas) with six missions in the usual flow (fairgrounds, drive the
+  first train, 3 stations, Bandera Junction, drive event trains): Countdown Freight → Sparkler Charger → Confetti Chief →
+  Midnight Bullet → Golden Hudson, then the house (drive New Year trains about 6 miles). The Midnight Jet still comes
+  with finishing. Mission ids `newyear-1..5` kept, so a save that finished them gets the new trains.
+- **The trains (`src/newyear.js`, ROSTER in `main.js`)**, all shared builders: 1 `buildRoadDiesel` red/silver roof/gold
+  with a red gold-banded box car, silver covered hopper, gold tank, silver box car, red gondola, red caboose; 2
+  `buildCharger` silver, red nose, gold band, gold sparkler bursts painted on the sides, silver coaches; 3 `buildFUnitIn`
+  red and gold, silver coaches with a gold stripe and a dome car; 4 `buildSpeedLead/Car/Tail` silver, red stripe, gold
+  skirt, a glittering midnight ball on the tail car; 5 the J-3a Hudson (`buildSteamer`, same numbers as the Yuletide
+  Hudson) gold, red roof, trim and drivers, silver smokebox, bands and domes, gold coaches. Bulbs (red, white, gold) on
+  every car are their own unlit mesh. Lab: `dev/lab.html?m=train&k=nyHudson,nyHudsonTender,nyHudsonCoach`.
+- **Bug fixed on the way (`charger.js`)**: a Charger's side picture is painted later (coachkit `latePair`), after
+  `buildCharger` had put the stock paint back, so any repainted Charger showed blue Amtrak-style sides. The Santa
+  Charger had blue sides too. The side spec now keeps its own paint, number and decoration (`withPaint`).
+- **Building prizes (`src/buildrewards.js`, pure)**: `BUILDING_REWARDS` (id, name, kind 'house' | 'decor', design,
+  eventId), `buildingRewards.has/grant/owned/designOpen`, saved in `tcnm_building_rewards` (a multiplayer solo key). A
+  mission gives one with `buildingId / buildingName`; `grantMissionRewards` and the load-time re-sync in `main.js` grant
+  it; `missionRewardLabel` shows it. Hook `TCNM.buildingRewards`. Kind 'decor' is defined but nothing uses it yet.
+- **The house (`gfx/house.js` design `nyskyhouse`)**: `exclusive: 'nyskyhouse'` (offered only once won, built free,
+  once), 15 x 10 m, two storeys, flat roof, glass front, pearl white with silver and gold, red entrance. `future` adds
+  gold light lines round each floor and the parapet, a red one at the base, round silver corner columns with gold caps,
+  a swept silver canopy over the door, light posts along the walk, a glass rail round the roof, a 4.8 m glass sky dome
+  with loungers, a flat-roofed garage. `fireworks` adds the launcher on the roof: a plinth, turntable and a rack of nine
+  red and gold tubes (`spots.launcher`). Lab: `dev/lab.html?m=house&d=nyskyhouse&v=q|front|rear|roof|top|sky&night=1&fw=1`.
+- **The Home Depot (`homedepot.js`)**: the Design Center lists a won prize house as "🎆 event prize · built free" (greyed
+  once built); `pay` skips Apple Pay for it and `order` refuses it if not won or already built. Every night (`FX.night`
+  > 0.55) with you within 1.5 km, the launcher fires a shell every 3.5 to 7 s; at the game's midnight (23:58 to 0:12)
+  it fires salvos of three every second or so. `homeDepotFx.fireworks()` says what is lit.
+- **Fireworks (`gfx/fireworks.js`)**: `createFireworks(scene, { seed, palette })`, `launch(x, y, z, { lean, apex, kind })`,
+  `update(dt)`: shells with a spark trail burst 35-60 m up into a sphere, ring, willow or two-colour sphere; one Points
+  mesh, seeded random. Any other launcher can use it.
+
+**Tested**: `node --check` on every changed file. Lab pictures of all five trains and the house by day and with
+fireworks at night (`docs/img/newyear/`). Headless in the game (`dev/peek.mjs`): ordering the Sky House is refused
+before the prize is won; after `buildingRewards.grant` it orders on Bluebonnet Lane (Houston), a second one is refused,
+`finishNow` builds it, at night `fireworks()` shows the show on with sparks lit; pictures by day and night; the five
+trains are in ROSTER with `eventId: 'newyear'`; no page errors. Bug bot and overlap check: see below.
+**Not tested**: winning the missions by playing (the reward path is the same code as hats and items, the building
+grant was called directly); the Design Center screen looked at; the midnight finale seen (only its clock rule
+written); the trains driven at speed; walking inside the house (same rooms as the Modern Glass House plus columns).
