@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, lerp, smoothstep, fbm, mulberry32, mergeParts, PART_MAT } from './util.js';
 import { makeTerrainMaterial } from './gfx/terrain.js';
 import { GFX_HOLES, HOLE_N } from './gfx/settings.js';
-import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supportFlatAt as cotaSupportFlatAt, turn15FlatAt as cotaTurn15FlatAt, sponsorPadAt as cotaSponsorPadAt } from './cotalayout.js';
+import { flatAt as cotaFlatAt, SHIFT as COTA_SHIFT, lapNear as cotaLapNear, supportFlatAt as cotaSupportFlatAt, turn15FlatAt as cotaTurn15FlatAt, sponsorPadAt as cotaSponsorPadAt, alpineSuitePadAt as cotaAlpinePadAt } from './cotalayout.js';
 import { buildSoftClouds } from './gfx/clouds.js';
 import { pineGeometry, broadleafGeometry, pineGeometryLow, broadleafGeometryLow, TREE_MAT, tintInstances, registerTreeLod, unregisterTreeLod } from './gfx/trees.js';
 import { isInAlaska, alaskaTerrainHeight } from './alaska-filters.js';
@@ -664,6 +664,8 @@ export function heightRaw(x, z) {
   { const f = cotaTurn15FlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the Amex and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
   { const f = cotaSponsorPadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
+  // the Alpine Hospitality Suite between Turns 19 and 20 (cota-alpinesuite.js): level
+  { const f = cotaAlpinePadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // downtown San Antonio (sanantonio.js): dead level, and the River Walk's channel cut down into it
   { const sa = SITES.sanantonio;
     if (x > sa.x0 && x < sa.x1 && z > sa.z0 && z < sa.z1) { const w = rectBlend(x, z, sa, sa.feather); if (w > 0) h = lerp(h, sa.ground, w); h = saRiverCarve(h, x, z); } }

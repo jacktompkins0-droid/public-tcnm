@@ -10,7 +10,7 @@
 // a reefer (the cooling unit on its nose) or a skeleton chassis carrying a 40 ft container.
 //
 //   buildSemi({ kind: 'tesla' | 'diesel', color, accent, trailer: 'van' | 'reefer' | 'container' | null,
-//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'ferrari' = the Ferrari truck (FERRARI_RIG)
+//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'ferrari' = the Ferrari truck (FERRARI_RIG), 'alpine' = the Alpine truck (ALPINE_RIG)
 //     -> { group, tractor, trailer, wheels, hitch, axle, length, setBend(a), place(at, s) }
 //   group: front toward +z, y = 0 at the road, the ORIGIN IS THE KINGPIN (where the trailer pivots on the tractor).
 //   tractor, trailer: the two parts, both children of group; setBend(a) turns the trailer about the kingpin (radians).
@@ -282,7 +282,24 @@ function ferrariSide(g, L) {
   g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', X(1725), 240);
   g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'RACE TEAM LOGISTICS', X(1725), 370);
 }
+// the Alpine 18-wheeler's side (the owner, 11 Dec 2026: the Alpine Warehouse "works just like the Ferrari warehouse"): deep
+// blue, a band of white snowy peaks along the bottom edged in pink, the blue Alpine car on a white panel, the name in white
+function alpineSide(g, L) {
+  const X = (v) => (L.flip ? 2048 - v : v), navy = L.bg || '#0b1f45';
+  g.fillStyle = navy; g.fillRect(0, 0, 2048, 512);
+  // the mountains: white peaks with a pink edge along the bottom of the box
+  const peaks = (y0, amp, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(0, 512); for (let x = 0; x <= 2048; x += 128) g.lineTo(x, y0 - (Math.floor(x / 128) % 2 ? amp : 0)); g.lineTo(2048, 512); g.closePath(); g.fill(); };
+  peaks(470, 70, '#ff87bc'); peaks(482, 64, '#f6f8fc'); g.fillStyle = '#0090ff'; g.fillRect(0, 496, 2048, 16);
+  g.fillStyle = '#f6f8fc'; g.beginPath(); for (const [px, py] of [[70, 36], [1420, 36], [1350, 400], [30, 400]]) g.lineTo(X(px), py); g.closePath(); g.fill();
+  g.fillStyle = '#ff87bc'; g.beginPath(); for (const [px, py] of [[1420, 36], [1446, 36], [1376, 400], [1350, 400]]) g.lineTo(X(px), py); g.closePath(); g.fill();
+  drawF1Side(g, L.flip ? 2048 - 80 - 1240 : 80, 380, 1240, { flip: !!L.flip, body: '#0090ff', dark: '#0b1f45', trim: '#ff87bc', number: '10' });
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#ff87bc'; g.font = 'italic 700 64px "Segoe UI", Verdana, sans-serif'; g.fillText('BWT', X(1725), 110);
+  g.fillStyle = '#ffffff'; g.font = 'italic 900 140px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('ALPINE', X(1725), 225);
+  g.font = '700 38px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'F1 TEAM LOGISTICS', X(1725), 340);
+}
 export const AMAZON_RIG = { kind: 'tesla', color: 0xf1f2f3, trailer: 'van', livery: { color: 0xf4f5f6, bg: '#f4f5f6', text: 'amazon', art: 'amazon' } };
+export const ALPINE_RIG = { kind: 'diesel', color: 0x0090ff, accent: 0x0b1f45, trailer: 'van', livery: { color: 0x0b1f45, bg: '#0b1f45', text: 'ALPINE', fg: '#ffffff', art: 'alpine', sub: 'ASPEN WAREHOUSE' } };
 export const FERRARI_RIG = { kind: 'diesel', color: 0xdc0000, accent: 0x1a1b1e, trailer: 'van', livery: { color: 0xdc0000, bg: '#dc0000', text: 'FERRARI', fg: '#ffffff', art: 'ferrari', sub: 'SAN ANTONIO WAREHOUSE' } };
 function liveryTex(L) {
   const key = [L.text, L.fg, L.bg, L.stripe, L.sub, L.art, L.flip ? 1 : 0].join('|');
@@ -293,6 +310,7 @@ function liveryTex(L) {
     drawAmazonMark(g, 740, 250, 1100, { color: AMZ.ink, prime: true });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t;
   }
+  if (L.art === 'alpine') { alpineSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
   if (L.art === 'ferrari') { ferrariSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
   g.fillStyle = L.bg || '#ffffff'; g.fillRect(0, 0, 2048, 512);
   if (L.stripe) { g.fillStyle = L.stripe; g.fillRect(0, 430, 2048, 46); }

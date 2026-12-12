@@ -122,6 +122,19 @@ ok(C.itemStatus(made, s.out[1] + 0.01).ok, 'it is back the moment the goods arri
   ok(C.itemStatus(fcap, sc.out[0] - 0.01).ok && near(C.itemStatus(fcap, end).backAt, end + HOURS.hub), 'and not out a minute early');
   ok(/Ferrari Warehouse at San Antonio/.test(refusalWords(fcap, C.itemStatus(fcap, end - 0.01), end - 0.01)) && !/Ferrari Warehouse/.test(refusalWords(tee, C.itemStatus(tee, end - 0.01), end - 0.01)), 'the shop says it comes through the Ferrari Warehouse'); }
 
+// ---- the Alpine Warehouse near Aspen: all Alpine merch goes through it (the owner, 11 Dec 2026)
+{ const ajk = { id: 'aj', name: 'Alpine Suite Jacket', emoji: '🧥', look: 'teamjacket', price: 95, store: 'alpine_suite' }, abtl = { id: 'ab', name: 'Alpine Suite Water Bottle', emoji: '🧴', look: 'bottle', price: 18, store: 'alpine_suite', notFood: true };
+  const apk = { id: 'ap', name: 'A526 Alpine Peaks 1:18', emoji: '🏎️', look: 'f1', price: 90, store: 'x', o: { model: 'alpinepeaks' } }, ahat = { id: 'ah', name: 'Alpine Cowboy Hat', emoji: '🤠', look: 'cowboy', price: 40, store: 'x', sub: 'Alpine' };
+  const air = { id: 'aa', name: 'Alpine Air jet', emoji: '✈️', look: 'plane', price: 40, store: 'planes_aspen' }, water = { id: 'aw', name: 'Bottle of water', emoji: '💧', look: 'bottle', price: 3, store: 'x' };
+  ok([ajk, abtl, apk, ahat].every((x) => recipeOf(x).hub === 'alpine') && recipeOf({ ...tee, store: 'alpine_online' }).hub === 'alpine', 'Alpine merch (by name, note, store or the Peaks model) goes through the Alpine Warehouse');
+  ok(recipeOf(abtl).works === 'toys' && recipeOf(water).works === 'food', 'an empty water bottle is made at the toy works; a bottle of water is still food');
+  ok(recipeOf(air).hub === null && recipeOf({ ...ajk, name: 'Scuderia Ferrari Jacket', store: 'x' }).hub === 'ferrari', 'Alpine Air jets do not, and Ferrari stays Ferrari');
+  ok(S.HUBS.alpine.city === 'Aspen', 'the Alpine Warehouse is at Aspen');
+  const p = C.orderPlan(ajk, 5), q = C.orderPlan(tee, 5); ok(near(p.arrive - q.arrive, HOURS.orderHub), 'an Alpine order takes the hub\'s leg longer');
+  let dd = 1; while (!C.ship('cotton', dd).late) dd += 2;
+  const end = C.ship('cotton', dd).out[1];
+  ok(/Alpine Warehouse at Aspen/.test(refusalWords(ajk, C.itemStatus(ajk, end - 0.01), end - 0.01)), 'the shop says it comes through the Alpine Warehouse'); }
+
 ok(fmtHour(15.5) === '3:30 PM' && fmtHour(24) === '12:00 AM' && fmtWhen(24 + 9.25, 20) === 'tomorrow at 9:15 AM' && fmtWhen(21, 20) === '9:00 PM', 'times read as a clock');
 
 console.log(`${passed} passed, ${failed} failed`);

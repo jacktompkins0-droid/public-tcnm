@@ -586,11 +586,13 @@ export function buildRoads(scene) {
       // (the Ferrari 18-wheelers, mod.FERRARI_RIG: the two on Ferrari Road to the Ferrari Warehouse near San Antonio, and
       // one more out on the highway that passes it; they take no numbers from the seed, so the other trucks stay as they were)
       const L = road.table.L, n0 = road.divided ? Math.max(2, Math.round(L / 650)) : (L > 1500 ? 1 : 0);
-      const ferAll = road.id === 'supply-ferrari' && mod.FERRARI_RIG, n = n0 + (road.id === 'highway' && mod.FERRARI_RIG ? 1 : 0);
+      // (the same for the Alpine 18-wheelers, mod.ALPINE_RIG, on Alpine Road between the Aspen Freight Yard and the Alpine Warehouse)
+      const team = road.id === 'supply-alpine' ? mod.ALPINE_RIG : mod.FERRARI_RIG;
+      const ferAll = (road.id === 'supply-ferrari' || road.id === 'supply-alpine') && team, n = n0 + (road.id === 'highway' && mod.FERRARI_RIG ? 1 : 0);
       for (let i = 0; i < n; i++) {
         const fer = ferAll || i >= n0;
         const kind = fer ? 'diesel' : mod.SEMI_KINDS[Math.floor(rng() * mod.SEMI_KINDS.length)];
-        const rig = fer ? mod.buildSemi({ ...mod.FERRARI_RIG, lod: true, fixed: true }) : mod.buildSemi({ kind, color: SEMI_COLORS[Math.floor(rng() * SEMI_COLORS.length)], trailer: mod.TRAILER_KINDS[Math.floor(rng() * mod.TRAILER_KINDS.length)], lod: true, fixed: true });
+        const rig = fer ? mod.buildSemi({ ...team, lod: true, fixed: true }) : mod.buildSemi({ kind, color: SEMI_COLORS[Math.floor(rng() * SEMI_COLORS.length)], trailer: mod.TRAILER_KINDS[Math.floor(rng() * mod.TRAILER_KINDS.length)], lod: true, fixed: true });
         rig.group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });
         group.add(rig.group);
         const v = { mesh: rig.group, rig, s: wrap(((i + 0.55) / n) * L + 40, L), v: 0, baseSpeed: road.speed * 0.8, len: rig.length, c: (rig.front + rig.rear) / 2, big: true, ln: 0, lnX: 0 };

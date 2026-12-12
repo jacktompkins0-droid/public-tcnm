@@ -206,6 +206,11 @@ A new store must be on the chain. It takes four small steps:
    it is made at its works, goes on the Ferrari 18-wheeler to the Ferrari Warehouse west of San Antonio (`FERRARI_HUB`
    in `supplyworks.js`), and only then to the shop or the door (half an hour later back in stock; an order takes ten
    game minutes longer). Fresh food, sweets, cards and passes do not. Another hub is a new entry in `HUBS`.
+   **Alpine things go through the Alpine Warehouse south of Aspen** the same way (`ALPINE_HUB`, `hub === 'alpine'`): the word
+   Alpine in the name or note (not "Alpine Air"), a store id with `alpine`, `alpine: true`, or a model car of `alpinepeaks`.
+   Both hubs are in `HUB_SITES` (`supplyworks.js`); a third is one more entry there plus its `HUBS` line.
+6. **A phone app with its own shop goes on the App Store** (`src/appstore.js`): `addStoreApp({ id, name, icon, bg, blurb,
+   installed, install, open })`. The Ferrari and Alpine apps are the worked examples.
 
 Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) go through the chain by themselves.
 **Amazon** is its own chain on top (`src/amazonrules.js`, pure, `dev/test-amazon.mjs`): sellers truck stock to the

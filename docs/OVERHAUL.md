@@ -4957,3 +4957,41 @@ first San Antonio site was on a small airfield, so it moved.
 center they are going to (the delivery centers' own trucks are timed separately). Air-freighted materials do not change
 the ships' shortages in the supply chain. Nothing was played by hand; a landing freighter and a taxiing one could come
 close on the apron lane when one is late (checked by timing, not by measuring clearance every step).
+
+## Alpine Hospitality Suite at COTA and the Alpine Warehouse at Aspen (11 Dec 2026, Michael's request)
+
+Michael: an Alpine hospitality suite at COTA; to get in you need the Alpine app on your phone and a 300-coin suite pass;
+inside a display car, a store with exclusive water bottles and jackets, a special look at a one-in-ten-races Alpine
+livery (like the Racing Bulls' gold Visa cars) and a good view of Turns 19-20; the Alpine app gives 10% off all merch
+ordered in it; an Alpine warehouse near Aspen that works like the Ferrari Warehouse, and everything Alpine passes through it.
+
+- **The suite (`src/cota-alpinesuite.js`, `cotaFx.alpineSuite`)**: outside the circuit between Turns 19 and 20, lap
+  s 8710, its glass front 48 m out from the racing line (pad `ALPINE_SUITE` in `cotalayout.js`, levelled by
+  `alpineSuitePadAt` in `world.js`: lap s 8680..8740, lat -42..-86). 40 x 22 m, one storey with a roof deck (bleachers,
+  umbrella tables) up the stairs. Inside: the View Bar along the glass with sofas, a live race TV (`raceFeed`), the
+  A526 #10 on a plinth behind ropes, the "Alpine Peaks" car on a turntable with a board that says when the next Peaks
+  weekend is, the Suite Store (shared cart, 3 water bottles + 3 jackets, all exclusive, jackets wearable as layers),
+  the welcome desk and a Peaks jacket on a mannequin. Sliding doors at the back with a host and the pass reader.
+- **Entry**: `allLoungeAccess` (Bono / All-Lounge Pass), or the Alpine app AND the suite pass (`tcnm_alpine_app`,
+  `tcnm_alpine_suite_pass`). No app: the host sends you to the App Store. App but no pass: Apple Pay 300 coins at the
+  door. The pass lasts for good (Michael was asked on a card; `PASS_ONE_WEEKEND` switches it to one race weekend).
+- **The Alpine app** (phone, from the App Store): Suite tab (pass, the next Peaks weekend, a button that takes you there)
+  and Shop tab, 10% off everything (`priceOf`), delivered through `fourSeasons.order` to the address picked. App-only:
+  A526 Gasly / Colapinto / Peaks 1:18 models, cap, tee, mini helmet, flag.
+- **The shared App Store (`src/appstore.js`)**: `addStoreApp(...)`. The Ferrari app moved onto it.
+- **Alpine Peaks livery**: `F1_MODELS.alpinepeaks` in `gfx/f1car.js` (snow white over blue mountain ridges, a pink edge,
+  navy below; invented). The real Alpine race cars swap to it on race weekends 5, 15, 25… (`alpinePeaksWeekend`, the
+  gold Visa ones are 10, 20, 30; `?alpinepeaks` in the address forces it). Swapped in `cota.js` beside `goldBodies`.
+- **The Alpine Warehouse (`ALPINE_HUB` in `supplyworks.js`, both hubs in `HUB_SITES`)**: south of Aspen at
+  `ALPINE_HUB_AT` (-1075, 1700), pad `alpinehub` in `FIELD_LEVELS` (x -1111..-1039, z 1650..1716 at 72 m), the same
+  warehouse hall, racks, forklifts and show car (the Peaks car) as the Ferrari one, Alpine Road `SUPPLY_ROADS.alpine`
+  to the railway below Aspen station. The Alpine 18-wheeler `ALPINE_RIG` (`gfx/semitruck.js`, trailer art with the car)
+  drives it. Rule (`supplychain.js`): `HUBS.alpine`, `hubOf` gives `'alpine'` for the word Alpine (not "Alpine Air"),
+  a store id with `alpine`, `alpine: true` or an `alpinepeaks` model. Ferrari stays first.
+
+**Tested**: `dev/test-supplychain.mjs` 3040 passed (new Alpine block). Headless in the game: no app → no entry; app
+only → no entry; 300 coins charged → in; app prices 10% off (90 → 81); an app order ships; the app's models go
+diecast works → hub 'alpine'; hubs list has ferrari and alpine; `cotaFx.checkClear()` empty; no page errors. Pictures
+in `docs/img/alpine-suite/` (outside from the track, back door, inside, the two cars, store, roof deck, warehouse).
+**Not tested**: played by hand; the Peaks race weekend seen racing; the Alpine 18-wheeler seen on Alpine Road in a
+picture; the App Store and app screens looked at.

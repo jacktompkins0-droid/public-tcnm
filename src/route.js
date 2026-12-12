@@ -814,6 +814,9 @@ export const FIELD_LEVELS = [
   { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
   // the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB): the hall x -190..-150, z 962..988 and its truck yard north of it to z 928
   { id: 'ferrarihub', x: -170, z: 957, yaw: 0, y: 10.8, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
+  // the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB): the hall x -1095..-1055, z 1687..1713 and its truck
+  // yard north of it to z 1653; at Aspen's own level, 72 m
+  { id: 'alpinehub', x: -1075, z: 1682, yaw: 0, y: 72, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
   // AMAZON (amazonsites.js, Dec 2026): the SAT1 fulfillment center south-east of New Braunfels (x 870..1070, z 1230..1370,
   // the land ran from 6.5 to 10.6 m), LAS1 west of the Sweetwater candy works by Las Vegas (x -10340..-10175, z 1870..1995,
   // 27.5 to 35 m), and the DAU1 delivery station north of Target Austin (x 1752..1840, z 92..166). DSA1 stands on the San
@@ -1543,14 +1546,19 @@ ROADS.push({
 //              (the Houston works reach it by Works Street, the Port Freeway, the Airport Boulevard and the Gulf Freeway)
 //   bayport    Kitchen Road: from the Port Freeway to the truck yard of Texas Pantry Kitchens
 //   ferrari    Ferrari Road: from the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB) north to the highway
+//   alpine     Alpine Road: from the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB) north-west to the railway below
+//              Aspen station, across the tracks from the Aspen Freight Yard
 //   amazon_*   the Amazon fulfillment centers' truck roads (amazonsites.js): SAT1 to New Braunfels station, LAS1 to Sweetwater Road
 //   vegas      Sweetwater Road: from the candy works north along the hill, then down the Sweetwater Viaduct into the
 //              railway's cutting and along its floor to the yard beside Las Vegas station
+// the Alpine Warehouse's hall: its middle, its turn (doors facing north, to Alpine Road) and its floor level
+export const ALPINE_HUB_AT = { x: -1075, z: 1700, ry: Math.PI, y: 72 };
 export const SUPPLY_ROADS = {
   galveston: [[3243, 1796], [3246, 1840], [3236, 1900], [3190, 1944], [3100, 1953], [3000, 1953], [2904, 1953]],   // (north of the seawall, z 1970..1974)
   houston: [[2536, 1322], [2450, 1322], [2374, 1322]],
   bayport: [[3232, 1507], [3338, 1507]],
   ferrari: [[-170, 925], [-170, 870], [-170, 815]],
+  alpine: [[-1075, 1650], [-1092, 1622], [-1118, 1603], [-1150, 1590]],
   // Amazon's truck roads (amazonsites.js): SAT1's yard to New Braunfels station; LAS1's yard east to Sweetwater Road
   amazon_sat1: [[884, 1246], [858, 1220], [838, 1192]],
   amazon_las1: [[-10164, 1932], [-10140, 1932]],

@@ -50,6 +50,7 @@ import { buildRoadCar } from './gfx/roadcar.js';
 import { lowBall } from './gfx/animals.js';
 import { allLoungeAccess, accessWords } from './loungepass.js';
 import { registerPhoneApp } from './phone.js';
+import { addStoreApp } from './appstore.js';
 import { registerLayerPrint, layerOf, layerDecals } from './teamwear.js';
 
 // ---------------------------------------------------------------- where it stands
@@ -942,21 +943,8 @@ export function buildFerrariLounge(scene, env = {}) {
 
   // ================================================================ the phone: the App Store and the Ferrari app
   const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  registerPhoneApp({
-    id: 'appstore', name: 'App Store', icon: '📲', bg: 'linear-gradient(160deg,#1a8cff,#0a4fd1)', title: '📲 App Store',
-    paint(content, repaint) {
-      const have = appInstalled();
-      content.innerHTML = `<div style="padding:14px 16px;">
-        <div style="font:800 22px sans-serif;">Apps</div>
-        <div style="display:flex;align-items:center;gap:12px;margin:14px 0;padding:12px;border-radius:14px;background:#2c2c2e;">
-          <span style="width:56px;height:56px;border-radius:13px;background:linear-gradient(160deg,#dc0000,#8a0a12);display:flex;align-items:center;justify-content:center;font-size:30px;">🏎️</span>
-          <div style="flex:1;"><b>Ferrari</b><br><span style="color:#c7c7cc;font-size:13px;">Reserve a table at the Ferrari Lounge, Austin</span></div>
-          <button type="button" data-get style="padding:8px 16px;border-radius:16px;border:none;background:${have ? '#3a3a3c' : '#0a84ff'};color:#fff;font:700 14px sans-serif;cursor:pointer;">${have ? 'OPEN' : 'GET'}</button>
-        </div>
-        <p style="color:#8e8e93;font-size:12px;">Free. The Ferrari Lounge is reservations only: book in the app.</p></div>`;
-      content.querySelector('[data-get]').addEventListener('click', () => { if (!appInstalled()) { installApp(); repaint(); } else if (env.openApp) env.openApp('ferrari'); });
-    },
-  });
+  addStoreApp({ id: 'ferrari', name: 'Ferrari', icon: '🏎️', bg: 'linear-gradient(160deg,#dc0000,#8a0a12)', blurb: 'Reserve a table at the Ferrari Lounge, Austin',
+    note: 'Free. The Ferrari Lounge is reservations only: book in the app.', installed: appInstalled, install: installApp, open: () => env.openApp && env.openApp('ferrari') });
   let ferrariAppOn = false;
   // the app's shop: order for delivery to the Four Seasons Mail Room or a mansion (the Orders app's address, homedelivery.js)
   let appTab = 'lounge';

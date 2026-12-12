@@ -120,3 +120,17 @@ export function sponsorPadAt(x, z) {
   const w = Math.min(k(X, -P.hx - e, P.hx + e), k(Z, P.z0 - e, P.z1 + e));
   return w > 0 ? [w, P.y] : null;
 }
+
+// the ALPINE HOSPITALITY SUITE (cota-alpinesuite.js, 11 Dec 2026): outside the circuit on the run from Turn 19 to Turn 20,
+// its glass front 48 m out from the lap (the outer fence is ~37 m out), facing both corners. In the lap's measure: the
+// middle s along the lap, lat across (negative is outside). The ground is levelled under it and its forecourt.
+export const ALPINE_SUITE = { s: 8710, lat: -48, W: 40, D: 22, pad: { s0: 8710 - 30, s1: 8710 + 30, lat0: -86, lat1: -42 }, feather: 18, y: 17.8 };
+export function alpineSuitePadAt(x, z) {
+  const P = ALPINE_SUITE.pad, e = ALPINE_SUITE.feather;
+  if (Math.abs(x - 1735) > 160 || Math.abs(z + 3500) > 160) return null;          // (a quick box round it first)
+  const q = lapNear(x, z);
+  if (!q || q.s < P.s0 - e || q.s > P.s1 + e || q.lat < P.lat0 - e || q.lat > P.lat1 + e) return null;
+  const k = (v, lo, hi) => { const t = Math.min(v - lo, hi - v) / e; return t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t); };
+  const w = Math.min(k(q.s, P.s0 - e, P.s1 + e), k(q.lat, P.lat0 - e, P.lat1 + e));
+  return w > 0 ? [w, ALPINE_SUITE.y] : null;
+}
