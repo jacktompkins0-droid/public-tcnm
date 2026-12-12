@@ -1,7 +1,7 @@
 // musictracks.js — the songs in the phone's 🎵 Music app (phonemusic.js). All of them are TCNM Railway's own
 // music, written for the game: two racing themes in the style of a big film score (driving strings, low brass,
 // big drums, a ticking clock) and two solo piano pieces in the style of a racing driver's piano music. None of
-// them copies a real recording or melody. Two Italian songs ("Scuderia") were added for the Ferrari Lounge.
+// them copies a real recording or melody. Two Italian songs ("racing team") were added for the Rosso Racing Lounge.
 //
 // Pure data and maths, no browser: `node dev/test-music.mjs` checks every track.
 // trackEvents(track) -> { beats, seconds, events: [{ t (beats), inst, m (midi note), d (beats), v (0..1) }] }
@@ -72,7 +72,7 @@ const RAIN_B_MEL = [
   'D6:1 C6:1 Bb5:1 G5:1', 'E5:1 G5:1 C6:2', 'A5:1.5 G5:.5 F5:1 C5:1', 'E5:2 C#5:2'
 ];
 
-// Scuderia: our own Italian songs for the Ferrari Lounge (mandolin, accordion, guitar), not copies of any real tune
+// racing team: our own Italian songs for the Rosso Racing Lounge (mandolin, accordion, guitar), not copies of any real tune
 const SCU_A = ['Am', 'Dm', 'G', 'C', 'F', 'Dm', 'E', 'Am'];
 const SCU_A_MEL = [
   'E5:.5 A5:.5 A5:.5 B5:.5 C6:1 B5:.5 A5:.5', 'F5:.5 A5:.5 D6:1 C6:.5 B5:.5 A5:1', 'G5:.5 B5:.5 D6:.5 B5:.5 G5:1 F5:.5 G5:.5', 'E5:1.5 D5:.5 C5:1 r:1',
@@ -194,8 +194,8 @@ export const TRACKS = [
     ],
   },
   {
-    id: 'scuderia', title: 'Scuderia', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 132,
-    note: 'Our own happy Italian song for the Ferrari Lounge: mandolin, accordion and guitar.',
+    id: 'racing team', title: 'racing team', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 132,
+    note: 'Our own happy Italian song for the Rosso Racing Lounge: mandolin, accordion and guitar.',
     sections: [
       { bars: ['Am', 'Dm', 'E', 'Am'], parts: ['oompah'] },
       { bars: SCU_A, mel: SCU_A_MEL, parts: ['oompah', 'accMel'] },
@@ -207,7 +207,7 @@ export const TRACKS = [
     ],
   },
   {
-    id: 'sera-a-maranello', title: 'Sera a Maranello', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 84,
+    id: 'sera-a-home base', title: 'Sera a home base', artist: 'Orchestra Rossa (TCNM Railway)', style: 'italian', bpm: 84,
     note: 'Our own slow Italian evening song: a mandolin over soft accordion.',
     sections: [
       { bars: ['D', 'A'], parts: ['mandoArp'] },

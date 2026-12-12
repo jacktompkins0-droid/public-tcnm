@@ -135,7 +135,7 @@ export function makeCenterline(wp) {
 const TRACK = makeCenterline(LOCAL.map(([x, z]) => [CX + x, CZ + z]));
 
 // a venue: where its track is and how high its surface is at any point. New Braunfels is indoors on one level;
-// an outdoor track (COTA Karting, cotapark.js) gives its own centreline and follows the ground with y(x, z).
+// an outdoor track (TX Speedway Karting, cotapark.js) gives its own centreline and follows the ground with y(x, z).
 //   { name, track, y(x, z), box: { x0, x1, z0, z1 } | null (keep the kart / camera inside), roof (camera ceiling)
 //     | null, exit: { x, z } (where you stand after), bestKey (localStorage), thanks, colors }
 const NB = { name: 'New Braunfels Speedway', track: TRACK, y: () => FLOOR, box: { x0: CX - HX, x1: CX + HX, z0: CZ - HZ, z1: CZ + HZ }, roof: FLOOR + WALL_H,

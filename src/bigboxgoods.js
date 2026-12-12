@@ -7,7 +7,7 @@
 //
 // New looks (about real size; +z is the front, the base on y = 0):
 //   pack      a box, bag or blister card with its own printed front (brand, name) from one shared label atlas, so a
-//             whole store's packets draw with one material: cereal, LEGO sets, games, electronics, snacks
+//             whole store's packets draw with one material: cereal, Brick Blocks sets, games, electronics, snacks
 //   ship      a die-cast ship on a wooden stand: cruise ships, ocean liners, container ships, a tanker, an aircraft
 //             carrier, battleships, a tug, a ferry, a Coast Guard cutter (o.kind), o.len metres long
 //   gt3       a GT3 race car die-cast: shopmore.js's road car model (roadmodel) with the GT3 rear wing and splitter
@@ -302,13 +302,13 @@ const SZ = { cereal: [0.19, 0.29, 0.07], snack: [0.17, 0.24, 0.07], lego: [0.38,
 // GT3 die-casts: [car, team or livery, number, type, paint, stripe, accent, wing colour]
 const GT3 = [
   ['Porsche 911 GT3 R', 'Manthey "Grello"', 911, 'super', 0x2e9e4f, 0xf2d000, BLK, BLK],
-  ['Ferrari 296 GT3', 'AF Corse', 71, 'super', 0xd40000, 0xf2d000, BLK, BLK],
-  ['Mercedes-AMG GT3 Evo', 'Mercedes-AMG Team', 48, 'coupe', 0xc8ccd0, 0x00a19b, BLK, BLK],
+  ['Rosso Racing 296 GT3', 'AF Corse', 71, 'super', 0xd40000, 0xf2d000, BLK, BLK],
+  ['Silver Arrow-AMG GT3 Evo', 'Silver Arrow-AMG Team', 48, 'coupe', 0xc8ccd0, 0x00a19b, BLK, BLK],
   ['BMW M4 GT3 Evo', 'BMW M Motorsport', 1, 'coupe', WHT, 0x1c69d4, 0xe6002b, BLK],
   ['Lamborghini Huracán GT3 EVO2', 'Squadra Corse', 63, 'super', 0x7ac143, 0xf28c28, BLK, BLK],
   ['Corvette Z06 GT3.R', 'Corvette Racing', 3, 'coupe', 0xf2c400, BLK, BLK, BLK],
   ['Aston Martin Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcfe600, BLK, BLK],
-  ['McLaren 720S GT3 EVO', 'Papaya', 59, 'super', 0xff8000, 0x1f78d1, BLK, BLK],
+  ['Papaya Racing 720S GT3 EVO', 'Papaya', 59, 'super', 0xff8000, 0x1f78d1, BLK, BLK],
   ['Audi R8 LMS GT3 evo II', 'Audi Sport', 25, 'super', WHT, 0xe6002b, BLK, BLK],
   ['Ford Mustang GT3', 'Ford Performance', 64, 'coupe', 0x1c3d82, WHT, 0xe6002b, BLK],
   ['Lexus RC F GT3', 'Vasser Sullivan', 14, 'coupe', 0x1c3d82, 0xf28c28, BLK, BLK],
@@ -327,8 +327,8 @@ const SHIPS = [
   ['RMS Queen Mary', 'liner', 0.249, '1:1250', BLK, 0xd9531e, { funnels: 3, funnelTop: BLK, band: WHT }, 40, 'Cunard · 1936 · now in Long Beach'],
   ['Queen Mary 2', 'liner', 0.276, '1:1250', BLK, 0xd9531e, { funnels: 1, funnelH: 0.06, funnelTop: BLK, band: WHT, decks: 5 }, 45, 'Cunard · the ocean liner of today'],
   ['SS United States', 'liner', 0.241, '1:1250', BLK, 0xe6002b, { funnels: 2, funnelH: 0.08, funnelTop: 0x1c3d82, band: WHT }, 40, 'United States Lines · fastest liner ever'],
-  ['Ever Given', 'container', 0.32, '1:1250', 0x2e7d46, 0x2e7d46, { band: WHT }, 40, 'Evergreen · 400 m long'],
-  ['Maersk Triple-E', 'container', 0.32, '1:1250', 0x1c6fb8, 0x1c6fb8, { boxes: [0x1c6fb8, 0x1c6fb8, 0x6e7177, 0xc8102e, 0x2e7d46, WHT], band: WHT }, 40, 'Maersk Line'],
+  ['Ever Given', 'container', 0.32, '1:1250', 0x2e7d46, 0x2e7d46, { band: WHT }, 40, 'Green Line · 400 m long'],
+  ['Blue Star Line Triple-E', 'container', 0.32, '1:1250', 0x1c6fb8, 0x1c6fb8, { boxes: [0x1c6fb8, 0x1c6fb8, 0x6e7177, 0xc8102e, 0x2e7d46, WHT], band: WHT }, 40, 'Blue Star Line Line'],
   ['Texas Star Tanker', 'tanker', 0.2, '1:1250', BLK, 0xe6002b, { deck: 0x9e2a22 }, 30, 'Port of Houston oil tanker'],
   ['USS Nimitz (CVN-68)', 'carrier', 0.266, '1:1250', 0x6e7177, 0x6e7177, { band: 0x6e7177, deck: 0x5b6068 }, 45, 'US Navy aircraft carrier'],
   ['USS Texas (BB-35)', 'battleship', 0.24, '1:700', 0x7d8a96, 0x7d8a96, { band: 0x7d8a96, deck: 0xb58a5a }, 40, 'Battleship Texas · San Jacinto, Houston'],
@@ -377,9 +377,9 @@ export const WALMART_DEPTS = [
     it('Simply Orange Juice', '🍊', 4, 'jug', 0xf28c28, 0x2e9e4f), pk('Kool-Aid', 'Jammers', '🧃', 3, 0x7a3fb0, 0xd40000, [0.2, 0.12, 0.08]),
   ] },
   { name: 'Toys', col: 0xe6002b, items: [
-    pk('LEGO City', 'Fire Station', '🚒', 60, 0xd40000, 0xf2c400, SZ.legoL), pk('LEGO City', 'Police Station', '🚓', 60, 0x1f4fa8, 0xf2c400, SZ.legoL), pk('LEGO City', 'Passenger Train', '🚂', 90, 0x1f78d1, 0xf2c400, SZ.legoL),
-    pk('LEGO Technic', 'Bugatti Bolide', '🏎️', 50, BLK, 0x1f78d1, SZ.lego), pk('LEGO Minecraft', 'The Bee Farm', '🐝', 20, 0x2e7d46, 0x6e4a2f, SZ.legoS), pk('LEGO Friends', 'Heartlake City School', '🏫', 50, 0xff6fb5, 0x7a3fb0, SZ.lego),
-    pk('LEGO Star Wars', 'X-wing Starfighter', '🚀', 50, 0x1c2440, 0xf2c400, SZ.lego), pk('LEGO Speed Champions', 'Ferrari 812', '🏎️', 25, 0xd40000, BLK, SZ.legoS),
+    pk('Brick Blocks City', 'Fire Station', '🚒', 60, 0xd40000, 0xf2c400, SZ.legoL), pk('Brick Blocks City', 'Police Station', '🚓', 60, 0x1f4fa8, 0xf2c400, SZ.legoL), pk('Brick Blocks City', 'Passenger Train', '🚂', 90, 0x1f78d1, 0xf2c400, SZ.legoL),
+    pk('Brick Blocks Technic', 'Bugatti Bolide', '🏎️', 50, BLK, 0x1f78d1, SZ.lego), pk('Brick Blocks Minecraft', 'The Bee Farm', '🐝', 20, 0x2e7d46, 0x6e4a2f, SZ.legoS), pk('Brick Blocks Friends', 'Heartlake City School', '🏫', 50, 0xff6fb5, 0x7a3fb0, SZ.lego),
+    pk('Brick Blocks Star Wars', 'X-wing Starfighter', '🚀', 50, 0x1c2440, 0xf2c400, SZ.lego), pk('Brick Blocks Speed Champions', 'Rosso Racing 812', '🏎️', 25, 0xd40000, BLK, SZ.legoS),
     pk('Hot Wheels', '5-Car Pack', '🚗', 6, 0xf28c28, 0x1f4fa8, SZ.hw5, 'card'), pk('Hot Wheels', 'Track Builder Loop', '🌀', 25, 0xf28c28, 0x1f4fa8, SZ.toy), pk('Hot Wheels', 'Monster Trucks', '🛻', 8, 0xf28c28, BLK, SZ.hw5, 'card'),
     pk('Matchbox', 'City Fire Truck', '🚒', 3, 0x1f4fa8, 0xf2c400, SZ.card, 'card'), pk('Barbie', 'Dreamhouse Doll', '👩', 15, 0xff6fb5, WHT, [0.12, 0.33, 0.06]),
     pk('Nerf', 'Elite 2.0 Blaster', '🎯', 20, 0xf28c28, 0x1f78d1, [0.45, 0.25, 0.08]), pk('PAW Patrol', 'Lookout Tower', '🐶', 45, 0x1f4fa8, 0xd40000, SZ.toy), pk('Bluey', 'Family Home', '🏡', 40, 0x6cb4e4, 0xf2c400, SZ.toy),
@@ -452,8 +452,8 @@ export const TARGET_DEPTS = [
     pk('Bai', 'Antioxidant Drink', '🧃', 2, 0xff6fb5, WHT, [0.07, 0.2, 0.07], 'tub'), pk('Blue Bell', 'Cookies n Cream', '🍦', 6, 0xf4efe4, 0x1c3d82, [0.15, 0.13, 0.15], 'tub'),
   ] },
   { name: 'Toys', col: TR, items: [
-    pk('LEGO', 'Target Exclusive Race Car', '🏎️', 30, TR, WHT, SZ.lego), pk('LEGO City', 'Cargo Train', '🚂', 120, 0x1f78d1, 0xf2c400, SZ.legoL), pk('LEGO Technic', 'McLaren F1 Car', '🏎️', 60, 0xff8000, BLK, SZ.lego),
-    pk('LEGO DUPLO', 'Town Train', '🚂', 30, 0xd40000, 0xf2c400, SZ.lego), pk('LEGO Icons', 'Bonsai Tree', '🌳', 50, BLK, 0x2e7d46, SZ.lego), pk('LEGO Speed Champions', 'Porsche 963', '🏎️', 25, WHT, 0xd40000, SZ.legoS),
+    pk('Brick Blocks', 'Target Exclusive Race Car', '🏎️', 30, TR, WHT, SZ.lego), pk('Brick Blocks City', 'Cargo Train', '🚂', 120, 0x1f78d1, 0xf2c400, SZ.legoL), pk('Brick Blocks Technic', 'Papaya Racing F1 Car', '🏎️', 60, 0xff8000, BLK, SZ.lego),
+    pk('Brick Blocks DUPLO', 'Town Train', '🚂', 30, 0xd40000, 0xf2c400, SZ.lego), pk('Brick Blocks Icons', 'Bonsai Tree', '🌳', 50, BLK, 0x2e7d46, SZ.lego), pk('Brick Blocks Speed Champions', 'Porsche 963', '🏎️', 25, WHT, 0xd40000, SZ.legoS),
     pk('Hot Wheels', 'City Mega Garage', '🏢', 60, 0xf28c28, 0x1f4fa8, SZ.toy), pk('Hot Wheels', '20-Car Gift Pack', '🚗', 22, 0xf28c28, 0x1f4fa8, [0.4, 0.3, 0.05], 'card'),
     pk('Bluey', 'Beach Cabin Playset', '🏖️', 30, 0x6cb4e4, 0xf2c400, SZ.toy), pk('Melissa & Doug', 'Wooden Train Set', '🚂', 40, 0xd40000, 0x2e7d46, SZ.board), pk('Brio', 'World Railway Set', '🚂', 60, 0x1f78d1, 0xd40000, SZ.board),
     pk('Nerf', 'Super Soaker', '💦', 20, 0x1f78d1, 0xf28c28, [0.45, 0.25, 0.08]), pk('Pokémon TCG', 'Elite Trainer Box', '🃏', 50, 0x7a3fb0, 0xf2c400, [0.24, 0.24, 0.1]),

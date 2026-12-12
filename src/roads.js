@@ -576,14 +576,14 @@ export function buildRoads(scene) {
     v.mesh.rotation.x = -Math.atan2(_p2.y - _p.y, l);
   }
 
-  // 18-wheelers on the open roads: the shared semi builder (gfx/semitruck.js, Tesla Semis and long-nose diesels with
+  // 18-wheelers on the open roads: the shared semi builder (gfx/semitruck.js, Volt Motors Semis and long-nose diesels with
   // dry vans, reefers and containers). The kingpin rides the lane at v.s, the trailer's wheels follow behind; v.c is how
   // far the rig's middle is ahead of its kingpin. Loaded on its own, so the roads still work without it.
   import('./gfx/semitruck.js').then((mod) => {
     const SEMI_COLORS = [0xf1f2f3, 0x8c1c1c, 0x1d3f8a, 0x16181c, 0xe7e4dc, 0x2b6b3a, 0xc9a227];
     for (const road of roads) {
       if (road.city) continue;
-      // (the Ferrari 18-wheelers, mod.FERRARI_RIG: the two on Ferrari Road to the Ferrari Warehouse near San Antonio, and
+      // (the Rosso Racing 18-wheelers, mod.FERRARI_RIG: the two on Rosso Racing Road to the Rosso Racing Warehouse near San Antonio, and
       // one more out on the highway that passes it; they take no numbers from the seed, so the other trucks stay as they were)
       const L = road.table.L, n0 = road.divided ? Math.max(2, Math.round(L / 650)) : (L > 1500 ? 1 : 0);
       // (the same for the Alpine 18-wheelers, mod.ALPINE_RIG, on Alpine Road between the Aspen Freight Yard and the Alpine Warehouse)

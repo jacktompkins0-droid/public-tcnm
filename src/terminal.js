@@ -66,7 +66,7 @@ export function shirtPrintTex(kind, text, sub) {
     g.fillStyle = '#b8121c'; g.fillRect(0, 0, 512, 320);
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'italic 900 190px "Segoe UI", Verdana, sans-serif'; g.fillText(text, 256, 150);
-    g.font = 'bold 40px "Segoe UI", Verdana, sans-serif'; g.fillText(sub || 'SCUDERIA', 256, 280);
+    g.font = 'bold 40px "Segoe UI", Verdana, sans-serif'; g.fillText(sub || 'racing team', 256, 280);
     g.fillRect(96, 244, 320, 6);
   } else {
     g.fillStyle = '#f4f2ec'; g.fillRect(0, 0, 512, 320);
@@ -384,9 +384,9 @@ export function buildTerminal(o) {
     if (inside) inside((dx) => x0 - side * dx, zc, w, face);
     spots.amenities.push({ x: x0 - side * 2.4, z: zc, kind, label });
   };
-  const team = o.team || { name: 'SCUDERIA', c: [0xb8121c, 0xf2f2f2], style: 0, helmet: 0xf5d000, number: 16 };
+  const team = o.team || { name: 'racing team', c: [0xb8121c, 0xf2f2f2], style: 0, helmet: 0xf5d000, number: 16 };
   // the two shops you get free shirts from are on the landside, so you pack them in your suitcase before bag drop
-  shop(14, 30, 'SCUDERIA  STORE', 0xb8121c, '#ffffff', 'scuderia', '🏁 Press E — Scuderia Store: take a free 16 or 44 shirt', (ins, zc, w, face) => {
+  shop(14, 30, 'racing team  STORE', 0xb8121c, '#ffffff', 'racing team', '🏁 Press E — racing team Store: take a free 16 or 44 shirt', (ins, zc, w, face) => {
     for (const [dz, num] of [[-3.5, '16'], [3.5, '44']]) {                     // two mannequins in the window wearing the shirts
       const z = zc + dz, mx = ins(1.4);
       box(0.5, 0.06, 0.5, 0x2b2f36, mx, FLOOR + 0.03, z); P(CYL(0.04, 0.04, 1.0, 8), CHROME, mx, FLOOR + 0.5, z);
@@ -483,12 +483,12 @@ export function buildTerminal(o) {
   box(0.8, 0.4, 0.08, 0x2a2a30, SX - 0.5, FLOOR + 0.4, -57.5);
   box(0.2, 0.1, 0.04, 0x3ddc84, SX - 0.2, FLOOR + 0.55, -57.45);
   spots.amenities.push({ x: SX - 2.2, z: -58, kind: 'carvend', label: '🚗 Press E — car vending machine' });
-  // high-quality LEGO vending machine
+  // high-quality Brick Blocks vending machine
   box(1.9, 2.7, 1.05, 0xc8102e, SX - 0.5, FLOOR + 1.35, -52);
   box(1.7, 0.1, 1.1, 0xf2c12e, SX - 0.5, FLOOR + 2.7, -52);
   box(1.5, 1.4, 0.06, 0xf2c12e, SX - 1.05, FLOOR + 1.6, -52);
   box(1.3, 1.2, 0.04, 0x7fd4ff, SX - 1.08, FLOOR + 1.6, -52);
-  spots.amenities.push({ x: SX - 2.2, z: -52, kind: 'legovend', label: '🧱 Press E — LEGO vending machine' });
+  spots.amenities.push({ x: SX - 2.2, z: -52, kind: 'legovend', label: '🧱 Press E — Brick Blocks vending machine' });
   for (let k = 0; k < 3; k++) { box(0.9, 1.8, 0.9, 0x2b2f36, SX - 0.6, FLOOR + 0.9, -70 - k * 1.3); lights.push({ geo: B(0.04, 0.5, 0.7), color: [0xff4fd8, 0x3de0ff, 0xffd23b][k], x: SX - 1.07, y: FLOOR + 1.3, z: -70 - k * 1.3 }); }
   spots.amenities.push({ x: SX - 2.6, z: -71.3, kind: 'arcade', label: '🕹 Press E — airport arcade' });
   box(7, 0.08, 7, 0x6fc3df, AX + 12, FLOOR + 0.04, 70); for (let k = 0; k < 6; k++) box(0.8, 0.8, 0.8, [0xff6fb5, 0xf2c12e, 0x3de0ff][k % 3], AX + 10 + (k % 3) * 1.6, FLOOR + 0.48, 68 + (k > 2) * 2.6);
@@ -749,7 +749,7 @@ export function buildTerminal(o) {
   const folkMesh = new THREE.Mesh(mergeColored(folkGeos), CHAR_MAT); folkMesh.castShadow = true; detail.add(folkMesh);
   // ---- the lounge level over the concourse and the train playground (lounges.js) ----
   const lounges = buildLounges({ group, detail, AX, SX, FLOOR, city, team, sign, personParts, mergeColored, blockers, interiors, spots });
-  // ---- the Ferrari Lounge (free) and the Sky Playground at the north end of the airside hall (terminalextras.js) ----
+  // ---- the Rosso Racing Lounge (free) and the Sky Playground at the north end of the airside hall (terminalextras.js) ----
   const extras = buildTerminalExtras({ group, detail, AX, SX, ZL, FLOOR, sign, personParts, mergeColored, blockers, interiors, spots });
   // the things on the floor that have no blocker of their own, for the crowd to walk round: [x0, x1, z0, z1, soft]
   const avoid = [

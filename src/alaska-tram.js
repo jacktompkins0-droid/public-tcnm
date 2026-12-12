@@ -6,7 +6,7 @@
 // onto the avenue the track is crossed on the level: a yellow box on the road and a warning sign each side.
 // It is nowhere near the railway (72 m from the main line) and no road crosses it anywhere else.
 //
-// The car is built from the shared kit like the Alaska Railroad's coaches (alaska-stock.js): painted sides with
+// The car is built from the shared kit like the Frontier Railroad's coaches (alaska-stock.js): painted sides with
 // real window openings (coachkit.js), trucks and couplers from gfx/trainkit.js. It is 0.85 of real size like
 // the rest of the stock: 12.4 m long, 2.24 m wide, 3.1 m to the roof, the wire 4.8 m over the rails.
 // It runs as one of the game's own trains (a Train on a route table that is not drawn or graded as railway),

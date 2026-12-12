@@ -1,9 +1,9 @@
 // terminalextras.js — two more things at the north end of every big terminal's airside hall (terminal.js calls it):
 //
 //   FERRARI LOUNGE   free for everybody, no pass, no badge, no coins. A glass-fronted room against the security wall
-//                    (x SX-18..SX, the last 35 m before the north end wall): a Ferrari grand prix car turning slowly on
-//                    a turntable, a red Ferrari road car on a plinth, a bar with free drinks, a cabinet with a free
-//                    Ferrari cap and model car, red armchairs along the glass, the race on a big screen.
+//                    (x SX-18..SX, the last 35 m before the north end wall): a Rosso Racing grand prix car turning slowly on
+//                    a turntable, a red Rosso Racing road car on a plinth, a bar with free drinks, a cabinet with a free
+//                    Rosso Racing cap and model car, red armchairs along the glass, the race on a big screen.
 //   SKY PLAYGROUND   a smaller playground than the train one, about aeroplanes, just south of the lounge (x SX-18..SX,
 //                    30 m long): a kid-size jet you walk into up its cargo ramp (seats, a cockpit with a yoke: E to
 //                    "fly"), a little control tower with steps up and a slide down, three spring-rocker planes, a runway
@@ -12,7 +12,7 @@
 // In the terminal's own frame (metres): +x toward the landside, z along the building, the airside floor's top at FLOOR.
 // The gate lounges' carpets end at AX+19.5 and the tree columns stand at AX+20, so both start at SX-18 (= AX+26) and
 // leave a 6 m walk along the gates. Everything static is merged; people, signs and the moving bits go in `detail`.
-// The Ferrari Lounge and Sky Playground are at every big terminal (the five hubs), never at the small airfields.
+// The Rosso Racing Lounge and Sky Playground are at every big terminal (the five hubs), never at the small airfields.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { CHAR_MAT } from './gfx/human.js';
@@ -28,10 +28,10 @@ const HALF = Math.PI / 2;
 const GLASS_MAT = new THREE.MeshPhysicalMaterial({ color: 0xbcd8e6, transparent: true, opacity: 0.24, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
 const LIGHT_MAT = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
 const CEIL_MAT = new THREE.MeshBasicMaterial({ color: 0xc9c7c0 });
-const FERRARI = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0];
+const FERRARI = TEAMS.find((t) => t.name === 'Rosso Racing') || TEAMS[0];
 const ROSSO = 0xd40000, GIALLO = 0xfff200, NERO = 0x17181b, WHITE = 0xf1f0ec, STEEL = 0x4a4f57, CHROME = 0xc9ced4;
 
-// the Scuderia's yellow shield with the Italian colours along its top and the letters S F, and the name under it
+// the racing team's yellow shield with the Italian colours along its top and the letters S F, and the name under it
 function shieldTex() {
   return canvasTex('ferrari-shield', 512, 640, (g, W, H) => {
     g.fillStyle = '#d40000'; g.fillRect(0, 0, W, H);
@@ -44,7 +44,7 @@ function shieldTex() {
     g.restore();
     g.fillStyle = '#17181b'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'italic 900 150px "Segoe UI", Verdana, sans-serif'; g.fillText('S F', W / 2, sy + sh * 0.6);
-    g.fillStyle = '#ffffff'; g.font = 'italic 800 92px "Segoe UI", Verdana, sans-serif'; g.fillText('Ferrari', W / 2, 560);
+    g.fillStyle = '#ffffff'; g.font = 'italic 800 92px "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', W / 2, 560);
   });
 }
 
@@ -122,8 +122,8 @@ export function buildTerminalExtras(o) {
     solid(U(1.2), U(2.0), DOOR - 3.25, DOOR - 1.55, FLOOR + 1.1);
     person(U(2.3), FLOOR, DOOR - 2.4, -HALF, { shirt: NERO, pants: NERO, skin: 0xe0b184, hair: 0x2b1d14, long: true });
     placeParts(parts, plant(0x2b2d31), U(0.7), FLOOR, DOOR + DW / 2 + 0.9); solid(U(0.3), U(1.1), DOOR + DW / 2 + 0.5, DOOR + DW / 2 + 1.3, FLOOR + 1.6);
-    spots.amenities.push({ x: FX0 - 1.4, z: DOOR, r: 2.0, kind: 'ferrarilounge', label: '🏎️ The Ferrari Lounge: free for everyone. Walk in!',
-      use: (ctx) => { playerRef = ctx.player || playerRef; ctx.toast('🏎️ "Benvenuti! Welcome to the Ferrari Lounge." It is free for everyone: free drinks at the bar, a free Ferrari cap and model car from the cabinet, and two Ferraris to look at.', 7500); } });
+    spots.amenities.push({ x: FX0 - 1.4, z: DOOR, r: 2.0, kind: 'ferrarilounge', label: '🏎️ The Rosso Racing Lounge: free for everyone. Walk in!',
+      use: (ctx) => { playerRef = ctx.player || playerRef; ctx.toast('🏎️ "Benvenuti! Welcome to the Rosso Racing Lounge." It is free for everyone: free drinks at the bar, a free Rosso Racing cap and model car from the cabinet, and two Ferraris to look at.', 7500); } });
 
     // ---- the bar along the back wall at the south end, stools, the bartender ----
     const bU = 14.6, b0 = fz(1.6), b1 = fz(9.6), bz = (b0 + b1) / 2;
@@ -137,30 +137,30 @@ export function buildTerminalExtras(o) {
     solid(U(bU) - 1.08, U(bU) - 0.62, b0 + 0.3, b1 - 0.3, FLOOR + 0.8);
     person(U(15.9), FLOOR, bz + 0.6, -HALF, { shirt: 0xf4f4f4, pants: NERO, skin: 0xc68a5a, hair: 0x111111 });
     let drinkNext = 0;
-    spots.amenities.push({ x: U(bU) - 1.5, z: bz, r: 2.4, kind: 'ferraribar', label: '🥤 Press E — the Ferrari bar: a free drink', use: (ctx) => {
+    spots.amenities.push({ x: U(bU) - 1.5, z: bz, r: 2.4, kind: 'ferraribar', label: '🥤 Press E — the Rosso Racing bar: a free drink', use: (ctx) => {
       playerRef = ctx.player || playerRef;
       const id = LOUNGE_DRINKS[drinkNext++ % LOUNGE_DRINKS.length]; ctx.give(id);
       ctx.toast(`${LOUNGE_ITEMS[id].emoji} "Ecco: a ${LOUNGE_ITEMS[id].name.toLowerCase()}, on the house." It is in your backpack. Press E again for a different one.`, 5500);
     } });
 
-    // ---- the Ferrari grand prix car on a turntable in the middle of the room, roped off ----
+    // ---- the Rosso Racing grand prix car on a turntable in the middle of the room, roped off ----
     const cU = 9.8, cz = fz(15.2), R = 3.3;
     P(CYL(R + 0.2, R + 0.3, 0.12, 48), NERO, U(cU), FLOOR + 0.06, cz);
     const table = new THREE.Group(); table.position.set(U(cU), FLOOR + 0.12, cz); detail.add(table);
     const disc = new THREE.Mesh(mergeParts([{ geo: CYL(R, R, 0.1, 48), color: 0x2b2d31, y: 0.05 }, { geo: CYL(R - 0.15, R - 0.15, 0.012, 48), color: ROSSO, y: 0.104 }]), PART_MAT); disc.receiveShadow = true; table.add(disc);
-    const f1 = buildF1Car({ base: FERRARI.c[0], accent: FERRARI.c[1], style: FERRARI.style, helmet: FERRARI.helmet, number: 16, team: 'Ferrari', wheels: 0xe8322b });
+    const f1 = buildF1Car({ base: FERRARI.c[0], accent: FERRARI.c[1], style: FERRARI.style, helmet: FERRARI.helmet, number: 16, team: 'Rosso Racing', wheels: 0xe8322b });
     f1.position.y = 0.11; f1.traverse((m) => { if (m.isMesh) m.castShadow = true; }); table.add(f1);
     moving.push({ obj: table, kind: 'turn', speed: 0.12 });
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, x = U(cU) + Math.cos(a) * (R + 0.75), z = cz + Math.sin(a) * (R + 0.75); P(CYL(0.035, 0.035, 0.95, 10), CHROME, x, FLOOR + 0.475, z); P(CYL(0.16, 0.16, 0.03, 16), CHROME, x, FLOOR + 0.015, z); P(new THREE.SphereGeometry(0.06, 12, 8), CHROME, x, FLOOR + 0.97, z); }
     for (let k = 0; k < 12; k++) { const a0 = k / 12 * Math.PI * 2, a1 = (k + 1) / 12 * Math.PI * 2, r = R + 0.75; const x0 = Math.cos(a0) * r, z0 = Math.sin(a0) * r, x1 = Math.cos(a1) * r, z1 = Math.sin(a1) * r; P(CYL(0.025, 0.025, Math.hypot(x1 - x0, z1 - z0), 8), 0x8a0000, U(cU) + (x0 + x1) / 2, FLOOR + 0.82, cz + (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0), HALF); }
     solid(U(cU) - R - 0.85, U(cU) + R + 0.85, cz - R - 0.85, cz + R + 0.85, FLOOR + 1.1);
-    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75), new THREE.MeshLambertMaterial({ map: plaqueTex(['FERRARI SF-26', 'Charles Leclerc  ·  no. 16', 'Scuderia Ferrari', 'Formula One, 2026'], '#17181b', '#f1f0ec', '#fff200') }));
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75), new THREE.MeshLambertMaterial({ map: plaqueTex(['FERRARI SF-26', 'Charles Driver One  ·  no. 16', 'racing team Rosso Racing', 'Formula One, 2026'], '#17181b', '#f1f0ec', '#fff200') }));
     pl.position.set(U(cU) - R - 0.95, FLOOR + 0.95, cz - 2.2); pl.rotation.set(-0.4, -HALF, 0, 'YXZ'); detail.add(pl);
     P(B(0.06, 0.9, 0.06), CHROME, U(cU) - R - 1.0, FLOOR + 0.45, cz - 2.2); solid(U(cU) - R - 1.15, U(cU) - R - 0.85, cz - 2.55, cz - 1.85, FLOOR + 1.0);
-    spots.amenities.push({ x: U(cU) - R - 1.5, z: cz, r: 2.0, kind: 'ferrarif1', label: '🏎️ Ferrari SF-26 (no. 16): a real grand prix car on the turntable',
-      use: (ctx) => ctx.toast('🏎️ The Ferrari SF-26 turns slowly on its turntable. It is about 5.6 m long and weighs about 800 kg with its driver. Look, but please do not touch!', 6500) });
+    spots.amenities.push({ x: U(cU) - R - 1.5, z: cz, r: 2.0, kind: 'ferrarif1', label: '🏎️ Rosso Racing SF-26 (no. 16): a real grand prix car on the turntable',
+      use: (ctx) => ctx.toast('🏎️ The Rosso Racing SF-26 turns slowly on its turntable. It is about 5.6 m long and weighs about 800 kg with its driver. Look, but please do not touch!', 6500) });
 
-    // ---- a red Ferrari road car on a low plinth at the north end ----
+    // ---- a red Rosso Racing road car on a low plinth at the north end ----
     const rU = 9.8, rz = fz(26.6);
     box(3.0, 0.16, 5.6, 0xe9e7e2, U(rU), FLOOR + 0.08, rz); box(3.04, 0.02, 5.64, NERO, U(rU), FLOOR + 0.17, rz);
     const gt = buildRoadCar({ type: 'super', color: ROSSO, accent: NERO, static: true }); gt.position.set(U(rU), FLOOR + 0.18, rz); gt.rotation.y = Math.PI * 0.92; detail.add(gt);
@@ -176,10 +176,10 @@ export function buildTerminalExtras(o) {
       const spec = LOUNGE_ITEMS[id]; if (!spec) continue;
       const m = spec.make(); m.position.set(U(mU), FLOOR + 0.92, mz + dz); m.rotation.y = id.startsWith('minicar') ? -HALF + 0.5 : -HALF; m.scale.setScalar(sc); detail.add(m);
     }
-    spots.amenities.push({ x: U(mU) - 1.4, z: mz, r: 1.8, kind: 'ferrarimerch', label: '🧢 Press E — a free Ferrari cap and model car from the cabinet', use: (ctx) => {
+    spots.amenities.push({ x: U(mU) - 1.4, z: mz, r: 1.8, kind: 'ferrarimerch', label: '🧢 Press E — a free Rosso Racing cap and model car from the cabinet', use: (ctx) => {
       playerRef = ctx.player || playerRef;
       const id = ['cap_ferrari', 'minicar_ferrari'].find((m) => LOUNGE_ITEMS[m] && !(ctx.owns && ctx.owns(m)));
-      if (!id) { ctx.toast('🏁 You already have the Ferrari cap and the model car. They are in your backpack.', 4500); return; }
+      if (!id) { ctx.toast('🏁 You already have the Rosso Racing cap and the model car. They are in your backpack.', 4500); return; }
       ctx.give(id); ctx.toast(`${LOUNGE_ITEMS[id].emoji} The ${LOUNGE_ITEMS[id].name}, free! It is in your backpack.${id === 'cap_ferrari' ? ' Press E again for the model car.' : ''}`, 6000);
     } });
 

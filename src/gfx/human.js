@@ -157,7 +157,7 @@ const HATS = {
     { geo: dome(0.23, 0.5), color: c, y: HY + 0.45, sx: 0.92, sy: 0.35 },
     { geo: cyl(0.292, 0.292, 0.06), color: 0x2a221a, y: HY + 0.2, sx: 0.92 },                        // band
   ],
-  // the Duracell x Williams hat at COTA's Turn 15 (owner's ask, 9 Dec 2026): a cowboy hat with a brown battery standing on top
+  // the Duracell x Blue Team hat at TX Speedway's Turn 15 (owner's ask, 9 Dec 2026): a cowboy hat with a brown battery standing on top
   batterycowboy: (c) => [
     ...HATS.cowboy(c),
     { geo: cyl(0.085, 0.085, 0.2, 20), color: 0x6b3f1f, y: HY + 0.6 },                              // the battery's brown body
@@ -165,7 +165,7 @@ const HATS = {
     { geo: cyl(0.087, 0.087, 0.02, 20), color: 0xc98a4a, y: HY + 0.69 },                              // the copper ring at the top
     { geo: cyl(0.03, 0.03, 0.03, 14), color: 0xc8ccd0, y: HY + 0.715 },                               // the + terminal
   ],
-  // a chef's toque (the McLaren Papaya Lounge kitchen, mclarenlounge.js): a pleated white band and a puffed top
+  // a chef's toque (the Papaya Racing Papaya Lounge kitchen, mclarenlounge.js): a pleated white band and a puffed top
   chef: (c) => [
     { geo: cyl(0.29, 0.28, 0.2, 26), color: c, y: HY + 0.2 },                                        // band
     { geo: cyl(0.33, 0.3, 0.2, 26), color: c, y: HY + 0.4 },                                         // the tall part

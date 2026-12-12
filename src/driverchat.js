@@ -1,4 +1,4 @@
-// driverchat.js — what you can ask the F1 drivers when you ride with them to COTA (driverrides.js), and what they say.
+// driverchat.js — what you can ask the F1 drivers when you ride with them to TX Speedway (driverrides.js), and what they say.
 // Asked for by the owner (Michael, 9 Dec 2026): "about 10 preset questions ... each answer should be based off the
 // driver's real personality". The answers are OUR OWN words, written in each driver's public style (calm, funny, chatty,
 // serious) and around well-known parts of their story (where they grew up, how they started, what they love doing).
@@ -7,19 +7,19 @@
 
 export const QUESTIONS = [
   'How did you start racing?',
-  'What is your favourite track, apart from COTA?',
+  'What is your favourite track, apart from TX Speedway?',
   'What do you do to get ready before you drive?',
   'What is the best thing about driving an F1 car?',
   'Who are your friends on the grid?',
   'What do you do on a day off?',
   'What is your favourite food?',
-  'Which corner at COTA is the hardest?',
+  'Which corner at TX Speedway is the hardest?',
   'Do you have a lucky routine?',
   'What advice do you have for a kid who wants to race?',
 ];
 
 export const ANSWERS = {
-  // ---- McLaren
+  // ---- Papaya Racing
   NOR: [
     'I saw karts going round a track near home when I was seven and I just had to try it. I was not even very good at first, honestly!',
     'Silverstone. When the whole crowd waves orange at you, it is the best feeling in the world. Suzuka is a close second.',
@@ -44,7 +44,7 @@ export const ANSWERS = {
     'Not really lucky things. I just do the same routine every time so my head is calm.',
     'Stay calm and learn from every mistake. Nobody remembers a bad lap if you fix it next time. And do your homework at school!',
   ],
-  // ---- Ferrari
+  // ---- Rosso Racing
   LEC: [
     'I started karting in Brignoles, at a track run by the family of my godfather, Jules Bianchi. He taught me so much. I think of him often.',
     'Monaco, of course. It is my home, I grew up on those streets. Winning there was a dream come true for me.',
@@ -69,7 +69,7 @@ export const ANSWERS = {
     'I always put my right glove on first. Little routines help your mind feel ready.',
     'Never let anyone tell you that you cannot do it. Work hard, stay kind, and believe in yourself. Still we rise!',
   ],
-  // ---- Red Bull
+  // ---- Blue Bull Racing
   VER: [
     'My dad raced in F1 and my mum raced karts. I was in a kart when I was four. So it was always going to be racing, I think.',
     'Suzuka. It is fast, it is old school, and if you get it wrong you are punished. I like that.',
@@ -94,7 +94,7 @@ export const ANSWERS = {
     'I talk to myself in the car. Quietly! "Calm, Isack, calm." It works most of the time.',
     'Show your passion. If you love it, people will see it. And when you make a mistake, say sorry and go again.',
   ],
-  // ---- Mercedes
+  // ---- Silver Arrow
   RUS: [
     'I followed my big brother Ben into karting when I was seven. I was always trying to catch him.',
     'Silverstone, the home race, and Spa. Both are fast and flowing, real driver\'s tracks.',
@@ -144,7 +144,7 @@ export const ANSWERS = {
     'I do the same things in the same order before every session. Then I don\'t have to think about them.',
     'Try lots of sports, not only racing. Skiing made me a better driver. And never give up on a bad day.',
   ],
-  // ---- Williams
+  // ---- Blue Team
   ALB: [
     'My dad raced touring cars, so I went to the track a lot as a kid. I raced karts for Thailand, the country my mum is from.',
     'Silverstone, my team\'s home. And I love going to Asia, where the Thai fans come to cheer.',
@@ -162,7 +162,7 @@ export const ANSWERS = {
     'Monza and Singapore. I have had some great days at both. And of course Madrid, now that it has a race!',
     'I prepare a lot. I am a "Smooth Operator", so I like everything planned: the car, the tyres, the strategy.',
     'Finding the perfect balance in the car. When it feels smooth and fast at the same time, it is beautiful.',
-    'Lando is like a brother to me, we had so much fun at McLaren. And Charles, we were teammates at Ferrari. Good guys.',
+    'Lando is like a brother to me, we had so much fun at Papaya Racing. And Charles, we were teammates at Rosso Racing. Good guys.',
     'Golf, padel with friends, and watching Real Madrid play football. Hala Madrid!',
     'Spanish jamón, and my mum\'s tortilla de patatas. The best food in the world, no discussion.',
     'Turn 1. The braking point moves because it is uphill, and on lap one there are twenty cars wanting the same space.',
@@ -209,7 +209,7 @@ export const ANSWERS = {
   ],
   BEA: [
     'I grew up in Essex, in England. I started in karts when I was eight and I just loved going sideways!',
-    'Jeddah. My first ever F1 race was there, for Ferrari, with almost no warning. I scored points! Crazy day.',
+    'Jeddah. My first ever F1 race was there, for Rosso Racing, with almost no warning. I scored points! Crazy day.',
     'A bit of music, a bit of stretching, and some chat with the team so I don\'t get too nervous.',
     'Getting the call that you are racing in F1 tomorrow. And then actually doing it. Best feeling ever.',
     'Kimi, Isack, Gabriel, all of us young guys. We raced together in F2 and F3, so we know each other well.',
@@ -247,7 +247,7 @@ export const ANSWERS = {
   // ---- Audi
   HUL: [
     'In Germany, in karts, like most of us. I was a bit of a late starter but I was quick from the start.',
-    'Silverstone, because I finally got my first F1 podium there after a very, very long wait. And the trophy was made of LEGO bricks. Cool, no?',
+    'Silverstone, because I finally got my first F1 podium there after a very, very long wait. And the trophy was made of Brick Blocks bricks. Cool, no?',
     'Very calm. I have done this a long time. A coffee, a chat with the team, and I am ready.',
     'Being one of only twenty-two people who get to do this. I never forget how lucky that is.',
     'Gabriel is a great teammate, young and fast. I like the drivers who don\'t take themselves too seriously.',
@@ -287,7 +287,7 @@ export const ANSWERS = {
     'Suzuka, a beautiful track, and the fans in Japan are so kind. They make the best gifts.',
     'Calm, calm, calm. Finns don\'t panic. I breathe, I focus, I drive.',
     'The fast corners. And the quiet in your head when everything is going right.',
-    'Checo is a great teammate. And I am friends with lots of the guys from my years at Mercedes and Williams.',
+    'Checo is a great teammate. And I am friends with lots of the guys from my years at Silver Arrow and Blue Team.',
     'Cycling! Long rides on gravel roads. And a sauna afterwards. Very Finnish.',
     'Good coffee and Finnish cinnamon buns. And fresh fish from the lakes back home.',
     'Turn 16, 17, 18. The long right-hander. The car leans and leans and you hope the tyres hold on.',

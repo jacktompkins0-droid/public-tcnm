@@ -1,4 +1,4 @@
-// alaska-integration.js — the Alaska Railroad's tracks and the glue between the dispatcher and the game.
+// alaska-integration.js — the Frontier Railroad's tracks and the glue between the dispatcher and the game.
 // Builds the track tables from alaska.js's points (offset applied here so route.js stays unchanged), the
 // sidings, and the routes the three trains run over; then starts the dispatcher (alaskaops.js).
 // Fetched lazily by alaska-boot.js the first time the player goes to Alaska.
@@ -51,7 +51,7 @@ const openTrack = (line, name, route = false) => {
 // the same rails, measured the other way
 const reversed = (line) => ({ x: line.x.slice().reverse(), y: line.y.slice().reverse(), z: line.z.slice().reverse() });
 
-// Every rail of the Alaska Railroad. Returns
+// Every rail of the Frontier Railroad. Returns
 //   lay     the tracks to DRAW: the main line, the Whittier branch, the sidings, the turning loops
 //   carve   the tracks that cut their own bed into the land (main, branch, loops; sidings lie on the main's shelf)
 //   cycles  what the dispatcher runs trains round: each a CLOSED table (out along the line, round a loop, back,
@@ -374,7 +374,7 @@ export function setupAlaska(host) {
       train.addToScene(scene);
       const entry = {
         train, controller: null, permanent: true, dsAi: true, alaska: true, noLights: !!info.standing,
-        def: { id: 'arr-' + (info.id || 'train'), name, desc: 'Alaska Railroad', color: '#f2c12e', cruise: 16 },
+        def: { id: 'arr-' + (info.id || 'train'), name, desc: 'Frontier Railroad', color: '#f2c12e', cruise: 16 },
       };
       trains.push(entry);
       return entry;
@@ -391,7 +391,7 @@ export function setupAlaska(host) {
     makeARRFreight: freight,
     random: mulberry32(1923),            // (the year the line was finished) — never Math.random
     onRadio: host.onRadio || null,
-    warn: (t) => console.warn('[Alaska Railroad]', t),
+    warn: (t) => console.warn('[Frontier Railroad]', t),
   });
 
   // cars standing in the yards, as in any working yard. They never move, carry no lights, and each rake is alone
@@ -403,7 +403,7 @@ export function setupAlaska(host) {
     if (len + 30 > tab.L) continue;
     const train = new Train('ARR yard cars (' + key + ')', tab, cars, far ? tab.L - 14 : 14 + len, { maxSpeed: 0 });
     train.addToScene(scene); train.place();
-    trains.push({ train, controller: null, permanent: true, dsAi: true, alaska: true, noLights: true, standing: true, def: { id: 'arr-yard-' + key, name: train.name, desc: 'Alaska Railroad', color: '#f2c12e', cruise: 0 } });
+    trains.push({ train, controller: null, permanent: true, dsAi: true, alaska: true, noLights: true, standing: true, def: { id: 'arr-yard-' + key, name: train.name, desc: 'Frontier Railroad', color: '#f2c12e', cruise: 0 } });
   }
 
   const rail = {

@@ -19,7 +19,7 @@ import { drivePath, sampleDrive } from './amazonroads.js';
 //       is solid, and without a door or a clear path the goods are stacked behind the van instead)
 // big:  a big store: one 18-wheeler in place of the vans, and a fork-lift that carries pallets to the door
 export const NIGHT_DROPS = [
-  { id: 'cota',        name: 'the COTA fan zone shops',  x: 2292.3, z: -2498.2, dir: 'x', y: 20.05, vans: ['fedex', 'gofo'], door: [2271.5, -2468.5] },
+  { id: 'cota',        name: 'the TX Speedway fan zone shops',  x: 2292.3, z: -2498.2, dir: 'x', y: 20.05, vans: ['fedex', 'gofo'], door: [2271.5, -2468.5] },
   { id: 'walmart',     name: 'Walmart Houston',          x: 2684,   z: 1306,    dir: 'z', y: 2.36,  vans: ['fedex'], big: { text: 'WALMART', color: 0x0053e2 }, door: [2645, 1325] },
   { id: 'target',      name: 'Target Austin',            x: 1758,   z: 233,     dir: 'z', y: 2.0,   vans: ['gofo'], big: { text: 'TARGET', color: 0xcc0000 }, door: [1797, 210] },
   { id: 'homedepot',   name: 'The Home Depot',           x: 2892.5, z: 1390,    dir: 'z', y: 2.68,  vans: ['fedex'], big: { text: 'THE HOME DEPOT', color: 0xf96302 }, door: [2915, 1372] },   // the car park's drive aisle

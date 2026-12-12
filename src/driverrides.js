@@ -1,8 +1,8 @@
-// driverrides.js — the F1 drivers' rides between the Four Seasons Hotel Austin and COTA, and the Driver Ride Pass.
+// driverrides.js — the F1 drivers' rides between the Four Seasons Hotel Austin and TX Speedway, and the Driver Ride Pass.
 //
 // Asked for by the owner (Michael, 9 Dec 2026): the drivers walk to a black car (or their team's car in its colours)
-// from wherever the schedule says they leave (the Four Seasons in the morning, the COTA paddock in the evening) and are
-// driven to COTA; with a special ride pass you can ride in any team's bus or car with the drivers and ask them about
+// from wherever the schedule says they leave (the Four Seasons in the morning, the TX Speedway paddock in the evening) and are
+// driven to TX Speedway; with a special ride pass you can ride in any team's bus or car with the drivers and ask them about
 // ten questions, each driver answering in their own way (driverchat.js).
 //
 // The convoy (it replaces the three plain black SUVs of PR #63's escort): two Austin police cars in front, a car or bus
@@ -10,11 +10,11 @@
 // weekend clock (cotaweekend.js DRIVE):
 //   D - 0.55 h   the cars come down the street and line up in front of the Four Seasons (north side, westbound lane)
 //   D - 0.38 h   the drivers come out of the lobby, each walks to their own team's car and gets in
-//   D .. D + T   the convoy drives to COTA: up the COTA road to the drop-off, into the drivers' tunnel under the main
+//   D .. D + T   the convoy drives to TX Speedway: up the TX Speedway road to the drop-off, into the drivers' tunnel under the main
 //                straight, out in the infield, round the drivers' car park and stops in a line outside the paddock gate
 //   D + T        the drivers get out and walk through the paddock gate to their team's motorhome (cota.js takes over)
 //   Lv - walk    the drivers come out of their motorhome and walk out of the gate to the car
-//   Lv .. Lv + T back through the tunnel, down the COTA road and into Austin, lining up in front of the hotel again
+//   Lv .. Lv + T back through the tunnel, down the TX Speedway road and into Austin, lining up in front of the hotel again
 //   Lv + T       the drivers get out and walk into the lobby; a little later the cars drive off for the night
 // Everything is placed from the clock (not stepped), so a time jump, a nap or a reload finds everyone where they should be.
 //
@@ -33,14 +33,14 @@ import { groundMaterial, GROUND_TILE } from './gfx/city.js';
 import { sign } from './terminal.js';
 
 // ---------------------------------------------------------------- the vehicles
-// black, or the team's colours; McLaren and Red Bull bring a team bus
+// black, or the team's colours; Papaya Racing and Blue Bull Racing bring a team bus
 export const TEAM_RIDES = {
-  McLaren: { type: 'bus', color: 0xff8000, stripe: 0x17181b, what: 'team bus' },
-  Ferrari: { type: 'suv', color: 0xc8000a, stripe: 0xf2c12e, what: 'team car' },
-  'Red Bull': { type: 'bus', color: 0x1e2a5a, stripe: 0xdb0a40, what: 'team bus' },
-  Mercedes: { type: 'suv', color: 0x111214, what: 'black car' },
+  Papaya Racing: { type: 'bus', color: 0xff8000, stripe: 0x17181b, what: 'team bus' },
+  Rosso Racing: { type: 'suv', color: 0xc8000a, stripe: 0xf2c12e, what: 'team car' },
+  'Blue Bull Racing': { type: 'bus', color: 0x1e2a5a, stripe: 0xdb0a40, what: 'team bus' },
+  Silver Arrow: { type: 'suv', color: 0x111214, what: 'black car' },
   'Aston Martin': { type: 'suv', color: 0x00594f, stripe: 0xcedc00, what: 'team car' },
-  Williams: { type: 'suv', color: 0x0a3fb5, stripe: 0xf2f2f2, what: 'team car' },
+  Blue Team: { type: 'suv', color: 0x0a3fb5, stripe: 0xf2f2f2, what: 'team car' },
   Alpine: { type: 'suv', color: 0x0090ff, stripe: 0xff87bc, what: 'team car' },
   Haas: { type: 'suv', color: 0x111214, what: 'black car' },
   'Racing Bulls': { type: 'suv', color: 0xf4f4f4, stripe: 0x1634cb, what: 'team car' },
@@ -70,7 +70,7 @@ function convoyList() {
 }
 
 // ---------------------------------------------------------------- the day, from the clock (pure; tested in node)
-// legs: A (cars arrive at the hotel), B (to COTA), C (back to the hotel), E (cars leave for the night)
+// legs: A (cars arrive at the hotel), B (to TX Speedway), C (back to the hotel), E (cars leave for the night)
 export function rideDay(day) {
   const D = DRIVE.depart[day] ?? 7.5, T = DRIVE.trip, Lv = DRIVE.leave[day] ?? 18;
   return { D, T, Lv, legs: { A: [D - 0.55, D - 0.42], B: [D, D + T], C: [Lv, Lv + T], E: [Lv + T + 0.3, Lv + T + 0.42] } };
@@ -86,7 +86,7 @@ export function convoyAt(day, h) {
 }
 // the timetable, for boards and the phone: where the drivers leave from on each day
 export function rideTimetable() {
-  return [1, 2, 3].map((day) => { const r = rideDay(day); return { day, out: { from: 'Four Seasons Hotel Austin', to: 'COTA paddock', at: r.D }, back: { from: 'COTA paddock', to: 'Four Seasons Hotel Austin', at: r.Lv } }; });
+  return [1, 2, 3].map((day) => { const r = rideDay(day); return { day, out: { from: 'Four Seasons Hotel Austin', to: 'TX Speedway paddock', at: r.D }, back: { from: 'TX Speedway paddock', to: 'Four Seasons Hotel Austin', at: r.Lv } }; });
 }
 
 export { RIDE_BUSY };
@@ -518,7 +518,7 @@ export function buildDriverRides(scene, { heightAt, roadY = () => null, path, dr
     return {
       d: bd, label: soon ? `${c.ride.emoji} Press E — ride with ${names} in the ${c.team.name} ${c.what}` : `${c.ride.emoji} Press E — the ${c.team.name} ${c.what}`,
       go: () => {
-        if (!soon) { env.toast && env.toast(`${c.ride.emoji} The ${c.team.name} ${c.what} for ${names}. ${state.next === 'B' ? `It leaves the Four Seasons for COTA at ${fmt(r.D)}.` : state.next === 'C' ? `It leaves the COTA paddock for the Four Seasons at ${fmt(r.Lv)}.` : 'Its drivers are done for the day.'} Ride along with a 🎫 Driver Ride Pass.`, 7000); return; }
+        if (!soon) { env.toast && env.toast(`${c.ride.emoji} The ${c.team.name} ${c.what} for ${names}. ${state.next === 'B' ? `It leaves the Four Seasons for TX Speedway at ${fmt(r.D)}.` : state.next === 'C' ? `It leaves the TX Speedway paddock for the Four Seasons at ${fmt(r.Lv)}.` : 'Its drivers are done for the day.'} Ride along with a 🎫 Driver Ride Pass.`, 7000); return; }
         if (!(env.hasPass && env.hasPass())) { env.toast && env.toast(env.passRefusal ? env.passRefusal() : '🎫 You need a Driver Ride Pass. Order one in the 📦 Orders app on your phone.', 8000); return; }
         riding = c; lastQ = -1; c.rodeLeg = null; c.wasMoving = false;
         env.boardRide(c.ride);

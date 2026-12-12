@@ -10,7 +10,7 @@
 //   buildMonorailCar(o)  one car; o:
 //     cab      true: a nose at +z (a cab car; turn it round for the other end of the train), false: a middle car
 //     base, accent        the wrap's two colours          team, model  lettering for the side (team, car name)
-//     number              the car number                  lego         { base, accent, helmet }: the LEGO F1 car drawn
+//     number              the car number                  lego         { base, accent, helmet }: the Brick Blocks F1 car drawn
 //                                                                       on the wrap and built in the display case inside
 //     line                lettering under the name ('FAN ZONE ⇄ SUPPORT PADDOCK')
 //     -> { group, length, floorY, eye (cab only), interior: { floorY, halfW }, nose (cab only) }
@@ -128,13 +128,13 @@ function sideSpec(o, z0, z1, doors) {
       const zt = (doors[0] + doors[1]) / 2, [tx] = rect(zt, zt, 0, 0);
       const fit = (text, size, maxW, y, col, style = 'bold') => { g.font = `${style} ${Math.round(size * M)}px "Arial Black", Helvetica, Arial, sans-serif`; let k = 1; const w = g.measureText(text).width; if (w > maxW * M) k = maxW * M / w; g.save(); g.translate(tx, Y(y)); g.scale(k, 1); g.lineJoin = 'round'; g.lineWidth = size * M * 0.16; g.strokeStyle = 'rgba(12,13,16,0.85)'; g.strokeText(text, 0, 0); g.fillStyle = col; g.fillText(text, 0, 0); g.restore(); };
       const room = Math.abs(doors[1] - doors[0]) - 1.8;
-      fit(o.cab ? 'COTA EXPRESS' : o.team.toUpperCase(), 0.5, room, 0.42, '#ffffff', '900 italic');
+      fit(o.cab ? 'TX Speedway EXPRESS' : o.team.toUpperCase(), 0.5, room, 0.42, '#ffffff', '900 italic');
       fit(o.cab ? o.line : 'FORMULA 1 · UNITED STATES GRAND PRIX', 0.15, room, 0.05, '#ffffff');
-      // a LEGO F1 car built of bricks on the skirt, nose forward, with its caption
+      // a Brick Blocks F1 car built of bricks on the skirt, nose forward, with its caption
       const zl = (z0 + z1) / 2, [lx] = rect(zl, zl, 0, 0);
       drawLegoCar(g, lx + nose * 0.3 * M, Y(-0.86), 4.4 * M, nose, o.lego);
       g.font = `bold ${Math.round(0.11 * M)}px Helvetica, Arial, sans-serif`; g.fillStyle = 'rgba(255,255,255,0.9)';
-      g.fillText(`${o.team.toUpperCase()} ${o.model} · BUILT FROM LEGO BRICKS`, lx + nose * 0.3 * M, Y(-0.25));
+      g.fillText(`${o.team.toUpperCase()} ${o.model} · BUILT FROM Brick Blocks BRICKS`, lx + nose * 0.3 * M, Y(-0.25));
       // the car number by the back door
       g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = `bold ${Math.round(0.11 * M)}px Helvetica, Arial, sans-serif`;
       const [nx] = rect(z0 + 0.6, z0 + 0.6, 0, 0); g.fillText(o.number, frontRight ? nx + 0.1 * M : W - 0.6 * M, Y(2.58));
@@ -357,7 +357,7 @@ function legoModel(o, unit) {
 }
 
 export function buildMonorailCar(opts = {}) {
-  const o = { cab: false, base: 0xff8000, accent: 0x17181b, team: 'McLaren', model: 'MCL40', number: '101', line: 'FAN ZONE ⇄ SUPPORT PADDOCK', ...opts };
+  const o = { cab: false, base: 0xff8000, accent: 0x17181b, team: 'Papaya Racing', model: 'MCL40', number: '101', line: 'FAN ZONE ⇄ SUPPORT PADDOCK', ...opts };
   o.lego = o.lego || { base: o.base, accent: o.accent, helmet: 0xf2cd37 };
   o.key = o.key || [o.cab ? 'c' : 'm', o.base, o.accent, o.team, o.number].join('-');
   const len = o.cab ? MONO.CAB_BODY : MONO.MID_BODY;
@@ -381,8 +381,8 @@ export function buildMonorailCar(opts = {}) {
       const n = new THREE.Vector3().subVectors(q, p).cross(new THREE.Vector3().subVectors(r, p)).normalize(); if (n.z < 0) n.negate();
       const l = new THREE.Mesh(new THREE.CircleGeometry(0.075, 18), LAMP); l.position.copy(p).addScaledVector(n, 0.012); l.lookAt(p.clone().add(n)); group.add(l);
     }
-    { const p = nosePoint(ZB, MONO.NOSE, 0, 2.95, 0.55); const m = sign(group, 'COTA EXPRESS', '#050607', '#ffb21e', 1.2, 0.2, p.x, p.y - 0.06, p.z - 0.02, 0, { lit: true }); if (m) m.rotation.x = -0.55; }
-    // a LEGO F1 car on the dashboard ledge, looking out of the windscreen
+    { const p = nosePoint(ZB, MONO.NOSE, 0, 2.95, 0.55); const m = sign(group, 'TX Speedway EXPRESS', '#050607', '#ffb21e', 1.2, 0.2, p.x, p.y - 0.06, p.z - 0.02, 0, { lit: true }); if (m) m.rotation.x = -0.55; }
+    // a Brick Blocks F1 car on the dashboard ledge, looking out of the windscreen
     const dl = legoModel(o.lego, 0.0085); dl.position.set(0, FLOOR + 0.83, ZB + 0.55); group.add(dl);
     out.eye = new THREE.Vector3(0, FLOOR + 1.4, ZB - 0.95);     // at the front, in the middle: the whole windscreen
     // the race TV hanging from the ceiling at the front, tipped down to the front seats (over the windscreen's top)
@@ -390,7 +390,7 @@ export function buildMonorailCar(opts = {}) {
     group.add(new THREE.Mesh(mergeParts([{ geo: B(0.06, 0.3, 0.06), color: 0x2a2d31, y: TOP - 0.25, z: ZB - 0.25 }]), INTERIOR_MAT));
     out.nose = { z: ZB + MONO.NOSE };
   } else {
-    // the display case in the middle of the car: a LEGO F1 car on a turntable plinth under glass
+    // the display case in the middle of the car: a Brick Blocks F1 car on a turntable plinth under glass
     const parts = [
       { geo: B(0.72, 0.8, 1.44), color: 0x17181b, y: FLOOR + 0.4 },
       { geo: B(0.76, 0.04, 1.48), color: 0xc9a227, y: FLOOR + 0.82 },
@@ -402,7 +402,7 @@ export function buildMonorailCar(opts = {}) {
     out.display = car;
     // a race TV hanging from the ceiling near each end, facing the middle of the car
     out.tv = [-1, 1].map((e) => raceScreen(group, 0, EAVE - 0.1, e * (ZB - 1.1), e > 0 ? Math.PI : 0, 0.12));
-    sign(group, `${o.team.toUpperCase()} ${o.model} · LEGO`, '#17181b', '#ffd500', 0.66, 0.11, 0.37, FLOOR + 0.6, 0, Math.PI / 2, { lit: true });
+    sign(group, `${o.team.toUpperCase()} ${o.model} · Brick Blocks`, '#17181b', '#ffd500', 0.66, 0.11, 0.37, FLOOR + 0.6, 0, Math.PI / 2, { lit: true });
   }
   group.traverse((m) => { if (m.isMesh) { m.userData.noCull = true; m.__noCull = true; } });
   return out;
@@ -457,7 +457,7 @@ export function pierParts(parts, x, z, gy, topY, yaw, spread = 2.0) {
 // ground at the station's middle. o: { len, spread, beamY (beam top over the ground), name, sub, color, ads: [] }
 // -> { group, parts (merged already), blockers: [[x, z, halfW, halfL, topY]], entrance: { x, z }, platformY, legoAt }
 export function buildMonorailStation(o) {
-  const { len = 52, spread = 2.0, beamY = 9.6, name = 'COTA EXPRESS', sub = '', color = 0xc8102e } = o;
+  const { len = 52, spread = 2.0, beamY = 9.6, name = 'TX Speedway EXPRESS', sub = '', color = 0xc8102e } = o;
   const group = new THREE.Group(), parts = [], glass = [], glow = [], blockers = [], walks = [];
   const PY = beamY + FLOOR;                                        // the platform floor
   const E0 = spread + HW + 0.08, E1 = E0 + 4.2;                    // a platform from its edge out
@@ -514,7 +514,7 @@ export function buildMonorailStation(o) {
     blockers.push([(xa + xb) / 2, CZ0 + 0.05, (xb - xa) / 2, 0.12, PY + 4.2, PY - 0.6]);
   }
   }
-  departureBoard(group, [['NOW', o.dest || 'SUPPORT PADDOCK', 'BOARDING'], ['+3 MIN', o.dest || 'SUPPORT PADDOCK', 'ON TIME']], 4.2, 0, PY + 3.2, TH ? Z0 + 0.6 : Z0 - 0.6, 0, 'COTA EXPRESS');
+  departureBoard(group, [['NOW', o.dest || 'SUPPORT PADDOCK', 'BOARDING'], ['+3 MIN', o.dest || 'SUPPORT PADDOCK', 'ON TIME']], 4.2, 0, PY + 3.2, TH ? Z0 + 0.6 : Z0 - 0.6, 0, 'TX Speedway EXPRESS');
   clock(group, 0.45, E0 + 1.6, PY + 3.4, TH ? Z0 + 0.7 : Z0 - 0.5, 0);
   // the roof: a shallow white vault over everything, on arched ribs, with a lit strip along the middle
   const RW = E1 + 0.6, RISE = 2.4, RY = PY + 4.2;
@@ -672,14 +672,14 @@ export function buildMonorailStation(o) {
     platforms: TH ? [{ side: -1, x: -(E0 + E1) / 2, z: 0 }, { side: 1, x: (E0 + E1) / 2, z: 0 }] : [{ side: 0, x: 0, z: Z0 - 4 }, { side: -1, x: -(E0 + E1) / 2, z: 0 }, { side: 1, x: (E0 + E1) / 2, z: 0 }],
     halls,                                                    // [{ side, entrance (inside, past the gates), door (outside its front) }]
     entrance: halls[halls.length - 1].entrance, door: halls[halls.length - 1].door,
-    legoAt: TH ? null : { x: -6 - 6, z: halls[0].entrance.z - 3.5 },   // where the life-size LEGO car stands, beside the hall
+    legoAt: TH ? null : { x: -6 - 6, z: halls[0].entrance.z - 3.5 },   // where the life-size Brick Blocks car stands, beside the hall
   };
 }
 
 // ---------------------------------------------------------------- the die-cast
 // A die-cast model of a train (or two, on the twin beams) at 1:100 on a black base with a gold plate, as parts for
 // mergeParts / shopMesh. trains: [[{ c, a }, …four cars, front first], …]; front along +z, sitting on y = 0.
-// o.scale: 0.01 is 1:100 (a 0.47 m model); o.lego: a little LEGO-yellow brick car on each middle car's roof sign.
+// o.scale: 0.01 is 1:100 (a 0.47 m model); o.lego: a little Brick Blocks-yellow brick car on each middle car's roof sign.
 export function miniMonorailParts(trains, o = {}) {
   const S = o.scale ?? 0.01, parts = [];
   const { CAB_BODY: CB, MID_BODY: MB, NOSE, GAP, BEAM_W, BEAM_D } = MONO;

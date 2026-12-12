@@ -5,7 +5,7 @@
 //     🚆 Timetable run   get any train (drive it or ride it) to a named station before the clock runs out. On time pays a
 //                        bonus. The station is picked from the ones 1 to 6 km from where you are.
 //     📦 Delivery run    a freight job from the dispatchers (jobs.js / main.js activeJob) with a mission bonus on top.
-//     🏁 Race day        finish in the top three of a 3-lap kart race at COTA Karting or New Braunfels Speedway (press R in
+//     🏁 Race day        finish in the top three of a 3-lap kart race at TX Speedway Karting or New Braunfels Speedway (press R in
 //                        the kart). 1st 60, 2nd 40, 3rd 25 coins.
 //     🚕 Taxi shift      drive a street car (one is brought to you), pick up three passengers waiting at the kerb and drop
 //                        each one where they ask. The fare grows with the distance; a quick drop earns a tip.
@@ -61,7 +61,7 @@ const DAILY_POOL = [
   { kind: 'fare', n: 2, text: 'Drive 2 taxi fares', coins: 50 },
   { kind: 'photo', n: 2, text: 'Take 2 photo hunt pictures', coins: 40 },
   { kind: 'mission', n: 2, text: 'Finish 2 missions', coins: 60 },
-  { kind: 'sim', n: 1, text: 'Play the F1 Sim or Pit Stop Sim at COTA', coins: 30 },
+  { kind: 'sim', n: 1, text: 'Play the F1 Sim or Pit Stop Sim at TX Speedway', coins: 30 },
   { kind: 'flight', n: 1, text: 'Fly somewhere', coins: 40 },
   { kind: 'ontime', n: 1, text: 'Finish a timetable run on time', coins: 50 },
 ];
@@ -79,7 +79,7 @@ export const KINDS = {
 // places the photo hunt likes (matched against the G teleport list); anything else on the list can still come up
 const PHOTO_LIKE = /cota|circuit|mansion|legoland|four seasons|galveston|durango|silverton|aspen|telluride|cookie|statue|empire|times square|central park|brooklyn|lamy|space|vegas|hangar|airfield|six flags|golf|alamo|capitol|crayola|candy|lego|ski|beach|wimberley|bandera|houston|austin/i;
 const RACES = [
-  { id: 'cota', name: 'COTA Karting', place: 'COTA Karting' },
+  { id: 'cota', name: 'TX Speedway Karting', place: 'TX Speedway Karting' },
   { id: 'nb', name: 'New Braunfels Speedway', place: 'New Braunfels Speedway' },
 ];
 

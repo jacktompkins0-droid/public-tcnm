@@ -559,10 +559,10 @@ const MORE_FESTIVALS = [
     trains: [['corndog', 'Corny Dog Local'], ['midway', 'Midway Express'], ['bigtex', 'Big Tex Flyer'], ['ferris', 'Ferris Special'], ['fairlim', 'Fair Limited']],
   },
   {
-    id: 'cota', name: 'COTA Grand Prix', emoji: '🏎️', theme: 'racing',
+    id: 'cota', name: 'TX Speedway Grand Prix', emoji: '🏎️', theme: 'racing',
     start: { m: 10, d: 16 }, end: { m: 10, d: 26 },
     planeId: 'racejet', planeName: 'Race Jet',
-    desc: 'Race week at Circuit of the Americas! Practice, qualifying, and the Race Jet in Ferrari red.',
+    desc: 'Race week at Texas Speedway! Practice, qualifying, and the Race Jet in Rosso Racing red.',
     station: 'San Antonio',
     trains: [['gridwalk', 'Grid Walk Local'], ['practice', 'Practice Flyer'], ['qualifying', 'Qualifying Express'], ['polepos', 'Pole Position'], ['checkered', 'Checkered Limited']],
   },

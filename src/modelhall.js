@@ -4,7 +4,7 @@
 // own train shop and aeroplane shop sell (shop.js HUB_STORES), so you can see them running before you buy.
 //
 //   AUSTIN       train: Texas Hill Country. The Colorado River under two steel truss bridges, the Capitol and downtown,
-//                a little grand prix circuit with its red tower and three cars racing. Daylight and Tesla Car Train.
+//                a little grand prix circuit with its red tower and three cars racing. Daylight and Volt Motors Car Train.
 //                air:   Capitol City model airport: the river and the skyline behind it, a hot-air balloon drifting.
 //   SAN ANTONIO  train: South Texas brush country. The Alamo, the River Walk with tour boats going round, a windmill
 //                turning, a red mesa with the tunnel. Desert Runner and H-E-B Grocery Express.
@@ -455,7 +455,7 @@ const AUSTIN_RAIL = {
   lines: [{ r: 1.8, gauge: 1.435 / 48, tie: 1.3 / 48, train: 'daylight', cars: 4, v: 0.42, dir: 1 }, { r: 1.69, gauge: 1.435 / 48, tie: 1.3 / 48, train: 'tesla', cars: 4, v: 0.3, dir: -1 }],
   station: { z: -1.7, wall: 0xd8c3a0, roof: 0x7a3a2a },
   label: '🚂 Capitol Limited model railroad: the Hill Country in O scale. Press E.',
-  toast: '🚂 The Daylight and the Tesla Car Train run all day: over the Colorado River on two steel bridges, past the Capitol and round the little race track. Both are for sale in the CAPITOL LIMITED train shop past security.',
+  toast: '🚂 The Daylight and the Volt Motors Car Train run all day: over the Colorado River on two steel bridges, past the Capitol and round the little race track. Both are for sale in the CAPITOL LIMITED train shop past security.',
   tree: (S, x, z, s) => oak(S, x, 0, z, s),
   build(c) {
     const { S, P, L, hx, A } = c;
@@ -827,7 +827,7 @@ export function buildModelHall(hubId, room, host) {
   };
 }
 
-// one working model airport on its own, for a room that is not an airport's model shop (the Turn 15 Paddock at COTA,
+// one working model airport on its own, for a room that is not an airport's model shop (the Turn 15 Paddock at TX Speedway,
 // cota-paddock3.js). rect { x0, x1, z0, z1 } in the host's frame (about 5.6 m across x and up to 15.3 m along z);
 // face -1: you stand on the x0 side, +1: on the x1 side. host: { detail, block(x, z, hx, hz, top), FLOOR }.
 // -> { spot, group, update(dt, near) }

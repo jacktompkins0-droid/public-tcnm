@@ -1,7 +1,7 @@
-// dealercat.js — the road cars you can buy (Porsche, Lamborghini, McLaren), and what you own. Pure: no three.js, tested
+// dealercat.js — the road cars you can buy (Porsche, Lamborghini, Papaya Racing), and what you own. Pure: no three.js, tested
 // by dev/test-cardealers.mjs. Asked for by Michael on 10 Dec 2026: "add Porsche cars that I can buy. Whenever I buy a
 // Porsche car, one of them gets delivered to a mansion, and then I can spawn as many as I want from the car menu." and
-// then "Please make it so that I can also drive a Lamborghini or a McLaren. These work just like the Porsche."
+// then "Please make it so that I can also drive a Lamborghini or a Papaya Racing. These work just like the Porsche."
 //
 //   BRANDS                   { porsche, lamborghini, mclaren }: { id, name, app, icon, bg, accent, ink, dealer, truck, deck, paints }
 //   DEALER_CARS              every car: { id, brand, model (cars.js MODELS key = roadcar type), name, short, price, blurb, specs }
@@ -21,8 +21,8 @@ export const BRANDS = {
     dealer: 'Lamborghini Texas', truck: 0x141414, trim: 0xd8b54a, deck: 'AUTOMOBILI LAMBORGHINI', door: 'LAMBORGHINI DELIVERY',
     paints: [['mantis', 'Verde Mantis', 0x7ccf1f], ['orion', 'Giallo Orion', 0xf2c500], ['borealis', 'Arancio Borealis', 0xff6a00], ['pasifae', 'Viola Pasifae', 0x6b2f9e],
       ['cepheus', 'Blu Cepheus', 0x1f4fbf], ['mars', 'Rosso Mars', 0xc4161c], ['monocerus', 'Bianco Monocerus', 0xf0f0ec], ['noctis', 'Nero Noctis', 0x0f1012]] },
-  mclaren: { id: 'mclaren', name: 'McLaren', app: 'mclarencars', icon: '🟠', bg: 'linear-gradient(160deg,#ff8000,#7a3a00)', accent: '#ff8000', ink: '#17181b',
-    dealer: 'McLaren Texas', truck: 0x2b2d31, trim: 0xff8000, deck: 'McLAREN · TEXAS', door: 'McLAREN DELIVERY',
+  mclaren: { id: 'mclaren', name: 'Papaya Racing', app: 'mclarencars', icon: '🟠', bg: 'linear-gradient(160deg,#ff8000,#7a3a00)', accent: '#ff8000', ink: '#17181b',
+    dealer: 'Papaya Racing Texas', truck: 0x2b2d31, trim: 0xff8000, deck: 'McLAREN · TEXAS', door: 'McLAREN DELIVERY',
     paints: [['papaya', 'Papaya Spark', 0xff8000], ['volcano', 'Volcano Yellow', 0xf3d100], ['ludus', 'Ludus Blue', 0x2b6ccf], ['amaranth', 'Amaranth Red', 0xa3122a],
       ['flux', 'Flux Green', 0x0e7a5a], ['silica', 'Silica White', 0xeeeeea], ['silver', 'Supernova Silver', 0xa9adb2], ['onyx', 'Onyx Black', 0x141518]] },
 };
@@ -39,9 +39,9 @@ export const DEALER_CARS = [
   car('lamborghini', 'temerario', 'Lamborghini Temerario', 'Temerario', 35000, '🐂', 'A twin-turbo V8 hybrid that revs to 10,000.', '907 hp · 0-62 mph in 2.7 s · 213 mph'),
   car('lamborghini', 'revuelto', 'Lamborghini Revuelto', 'Revuelto', 70000, '👑', 'The flagship: a V12 and three electric motors, doors that open upwards.', '1,001 hp · 0-62 mph in 2.5 s · 217 mph'),
   car('lamborghini', 'urus', 'Lamborghini Urus SE', 'Urus SE', 30000, '🚙', 'The super SUV: room for four and a hybrid V8.', '789 hp · 0-62 mph in 3.4 s · 194 mph'),
-  car('mclaren', 'artura', 'McLaren Artura', 'Artura', 30000, '🔋', 'A light hybrid supercar with a V6.', '690 hp · 0-62 mph in 3.0 s · 205 mph'),
-  car('mclaren', 'm750s', 'McLaren 750S', '750S', 45000, '🟠', 'Doors that swing up and forward, and an air brake on the tail.', '740 hp · 0-62 mph in 2.8 s · 206 mph'),
-  car('mclaren', 'w1', 'McLaren W1', 'W1', 90000, '🏆', 'The hypercar with a wing that slides out at speed.', '1,258 hp · 0-62 mph in 2.7 s · 217 mph'),
+  car('mclaren', 'artura', 'Papaya Racing Artura', 'Artura', 30000, '🔋', 'A light hybrid supercar with a V6.', '690 hp · 0-62 mph in 3.0 s · 205 mph'),
+  car('mclaren', 'm750s', 'Papaya Racing 750S', '750S', 45000, '🟠', 'Doors that swing up and forward, and an air brake on the tail.', '740 hp · 0-62 mph in 2.8 s · 206 mph'),
+  car('mclaren', 'w1', 'Papaya Racing W1', 'W1', 90000, '🏆', 'The hypercar with a wing that slides out at speed.', '1,258 hp · 0-62 mph in 2.7 s · 217 mph'),
 ];
 export const CAR_BY_ID = Object.fromEntries(DEALER_CARS.map((c) => [c.id, c]));
 export const carsOf = (brand) => DEALER_CARS.filter((c) => c.brand === brand);

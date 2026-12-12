@@ -67,17 +67,17 @@ export const WORKS_SITES = {
   passes:  { gx: -1123, gz: 1372, ry: 0, G: 71.95, W: 16, D: 12, H: 5.2, apron: 9, place: 'Aspen Pass Office' },
 };
 const HALL = { W: 40, D: 26, H: 8.5 };
-// The FERRARI WAREHOUSE, west of San Antonio beside the highway (the owner, 9 Dec 2026: "a special Ferrari warehouse out
-// near San Antonio. All Ferrari merch moves through here before delivery"). The same hall as a works, fitted out as a
+// The FERRARI WAREHOUSE, west of San Antonio beside the highway (the owner, 9 Dec 2026: "a special Rosso Racing warehouse out
+// near San Antonio. All Rosso Racing merch moves through here before delivery"). The same hall as a works, fitted out as a
 // warehouse (fit: 'warehouse'): pallet racking, two fork-lifts at work, the SF-26 on show. Its doors face north to the
-// highway; Ferrari Road (route.js SUPPLY_ROADS.ferrari) runs from its yard to the highway. Level 10.8 m (FIELD_LEVELS 'ferrarihub').
-export const FERRARI_HUB = { gx: -170, gz: 975, ry: Math.PI, G: 10.8, rig: 'full', apron: 34, fit: 'warehouse', hub: 'ferrari', semi: FERRARI_RIG, place: 'Ferrari Warehouse (San Antonio)',
-  word: 'Ferrari', hello: 'Benvenuti!', via: 'then here on the Ferrari 18-wheeler', truckFrom: 'Ferrari truck from Houston', colour: 'red',
+// highway; Rosso Racing Road (route.js SUPPLY_ROADS.ferrari) runs from its yard to the highway. Level 10.8 m (FIELD_LEVELS 'ferrarihub').
+export const FERRARI_HUB = { gx: -170, gz: 975, ry: Math.PI, G: 10.8, rig: 'full', apron: 34, fit: 'warehouse', hub: 'Rosso Racing', semi: FERRARI_RIG, place: 'Rosso Racing Warehouse (San Antonio)',
+  word: 'Rosso Racing', hello: 'Benvenuti!', via: 'then here on the Rosso Racing 18-wheeler', truckFrom: 'Rosso Racing truck from Houston', colour: 'red',
   show: { make: () => buildF1Car({ base: 0xdc0000, accent: 0xf4f4f4, number: 16, wheels: 'fixed' }), label: '🏎️ Press E — the SF-26',
-    words: '🏎️ The Ferrari SF-26, number 16. This is the car pictured on the side of every Ferrari 18-wheeler. The trucks bring the merch here from the works in Houston, and it leaves again for the shops.' },
-  def: { name: 'Ferrari Warehouse', blurb: 'all Ferrari merch comes through here before it is delivered', emoji: '🏎️', needs: [], carrier: 'fedex', city: 'San Antonio', color: 0xdc0000, hub: 'ferrari' } };
+    words: '🏎️ The Rosso Racing SF-26, number 16. This is the car pictured on the side of every Rosso Racing 18-wheeler. The trucks bring the merch here from the works in Houston, and it leaves again for the shops.' },
+  def: { name: 'Rosso Racing Warehouse', blurb: 'all Rosso Racing merch comes through here before it is delivered', emoji: '🏎️', needs: [], carrier: 'fedex', city: 'San Antonio', color: 0xdc0000, hub: 'Rosso Racing' } };
 // The ALPINE WAREHOUSE, south of Aspen beside the railway (the owner, 11 Dec 2026: "There should also be an Alpine warehouse
-// near Aspen. The Alpine warehouse works just like the Ferrari warehouse. Everything Alpine passes through there"). The same
+// near Aspen. The Alpine warehouse works just like the Rosso Racing warehouse. Everything Alpine passes through there"). The same
 // hall fitted out as a warehouse, in Alpine blue, with the A526 in the Alpine Peaks livery on show. Alpine merch is made at
 // the works in Houston, comes up to Aspen station by train, and the Alpine 18-wheeler brings it from the Aspen Freight Yard
 // down Alpine Road (route.js SUPPLY_ROADS.alpine) to the warehouse. Level 72 m (FIELD_LEVELS 'alpinehub', Aspen's own level).
@@ -85,7 +85,7 @@ export const ALPINE_HUB = { gx: ALPINE_HUB_AT.x, gz: ALPINE_HUB_AT.z, ry: ALPINE
   place: 'Alpine Warehouse (Aspen)', word: 'Alpine', hello: 'Bienvenue!', via: 'then by train to Aspen and here on the Alpine 18-wheeler', truckFrom: 'Alpine truck from Aspen Freight Yard', colour: 'blue',
   kinds: 'jackets, water bottles, caps, hoodies, models and helmets',
   show: { make: () => buildF1Car({ model: 'alpinepeaks', number: 10, code: 'GAS', helmet: 0x1f55c8, wheels: 'fixed' }), label: '🏔️ Press E — the A526 in Alpine Peaks',
-    words: '🏔️ The Alpine A526 in the Alpine Peaks livery: snow white with blue mountains along the sides. Alpine races in it one race weekend in ten. It is the car pictured on the side of every Alpine 18-wheeler. See it at the Alpine Hospitality Suite at COTA, by Turns 19 and 20.' },
+    words: '🏔️ The Alpine A526 in the Alpine Peaks livery: snow white with blue mountains along the sides. Alpine races in it one race weekend in ten. It is the car pictured on the side of every Alpine 18-wheeler. See it at the Alpine Hospitality Suite at TX Speedway, by Turns 19 and 20.' },
   def: { name: 'Alpine Warehouse', blurb: 'all Alpine merch comes through here before it is delivered', emoji: '🏔️', needs: [], carrier: 'fedex', city: 'Aspen', color: 0x0090ff, hub: 'alpine' } };
 export const HUB_SITES = [FERRARI_HUB, ALPINE_HUB];
 
@@ -385,13 +385,13 @@ function buildWorks(scene, id, sp, api) {
   }
   function bayWords(mat) {
     const M = MATERIALS[mat], T = api.now(), s = api.chain.shortage(mat, T, 'works'), r = api.chain.board(T).find((x) => x.m === mat);
-    if (s) return `${M.emoji} The ${M.name.toLowerCase()} bay is EMPTY. The ${s.name} is late (${s.why}): it docks at Galveston ${fmtWhen(s.arr, T)} and the ${M.haul === 'train' ? 'train' : M.haul === 'tesla' ? 'Tesla Semi' : 'diesel truck'} gets here about ${fmtWhen(s.atWorks, T)}. Until then nothing made of it can be made.`;
-    return `${M.emoji} ${M.name}: in stock. It came on the ${M.ship} to the Galveston cargo dock and on here by ${M.haul === 'train' ? 'freight train' : M.haul === 'tesla' ? 'Tesla Semi' : 'diesel truck'}. Next ship: ${r ? r.state + (r.state === 'delivered' ? '' : ', ' + fmtWhen(r.when, T)) : 'tomorrow'}.`;
+    if (s) return `${M.emoji} The ${M.name.toLowerCase()} bay is EMPTY. The ${s.name} is late (${s.why}): it docks at Galveston ${fmtWhen(s.arr, T)} and the ${M.haul === 'train' ? 'train' : M.haul === 'tesla' ? 'Volt Motors Semi' : 'diesel truck'} gets here about ${fmtWhen(s.atWorks, T)}. Until then nothing made of it can be made.`;
+    return `${M.emoji} ${M.name}: in stock. It came on the ${M.ship} to the Galveston cargo dock and on here by ${M.haul === 'train' ? 'freight train' : M.haul === 'tesla' ? 'Volt Motors Semi' : 'diesel truck'}. Next ship: ${r ? r.state + (r.state === 'delivered' ? '' : ', ' + fmtWhen(r.when, T)) : 'tomorrow'}.`;
   }
   function foremanWords() {
     const dry = dryNow();
     if (sp.words) return sp.words(api.now(), api);
-    if (!Wk.needs.length) return `💬 "Welcome to the ${Wk.name}! Every COTA Paddock Pass is printed and laminated right here. A pass needs no material from the ships, so we never run out. USPS takes them to the Four Seasons mail room."`;
+    if (!Wk.needs.length) return `💬 "Welcome to the ${Wk.name}! Every TX Speedway Paddock Pass is printed and laminated right here. A pass needs no material from the ships, so we never run out. USPS takes them to the Four Seasons mail room."`;
     if (dry.length) return `💬 "Bad day: the line has stopped. We are out of ${dry.map((m) => MATERIALS[m].name.toLowerCase()).join(' and ')} because the ship is late. The shops will be out of our things until it comes in. Read the board for the times."`;
     return `💬 "Welcome to ${Wk.name}! We make ${Wk.blurb}. The ${Wk.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ')} come${Wk.needs.length > 1 ? '' : 's'} in at Receiving, the line makes the goods, and ${car.name} takes them to every shop at 1 AM. Order online and we make yours straight away."`;
   }
@@ -479,7 +479,7 @@ function buildDistrict(scene) {
   }
   // waiting in the yard: one of each kind of truck, nose to the east, and the three carriers' vans
   const yard = [];
-  const t1 = buildSemi({ kind: 'tesla', trailer: 'container', fixed: true, lod: true, livery: { color: 0x1f4e79, text: 'GULF LINES', fg: '#ffffff', bg: '#1f4e79' } }); t1.group.position.set(3036.5, G + 0.07, 1240.3); t1.group.rotation.y = Math.PI / 2; scene.add(t1.group); yard.push(['Tesla Semi', 3033, 1240.3, 11.6, 1.4]);
+  const t1 = buildSemi({ kind: 'tesla', trailer: 'container', fixed: true, lod: true, livery: { color: 0x1f4e79, text: 'GULF LINES', fg: '#ffffff', bg: '#1f4e79' } }); t1.group.position.set(3036.5, G + 0.07, 1240.3); t1.group.rotation.y = Math.PI / 2; scene.add(t1.group); yard.push(['Volt Motors Semi', 3033, 1240.3, 11.6, 1.4]);
   const t2 = buildSemi({ kind: 'diesel', trailer: 'van', fixed: true, lod: true, color: 0x1f4e79, accent: 0xf2f2f2, livery: { color: 0xf4f4f2, text: 'TEXAS FREIGHT', fg: '#b3121b', stripe: '#b3121b' } }); t2.group.position.set(3036.2, G + 0.07, 1244.5); t2.group.rotation.y = Math.PI / 2; scene.add(t2.group); yard.push(['diesel truck', 3033, 1244.5, 12.0, 1.4]);
   ['gofo', 'fedex', 'usps'].forEach((c, i) => { const v = buildCarrierVan(c, { fixed: true }); v.position.set(3075.8 + i * 7.2, G + 0.07, 1241.5); v.rotation.y = Math.PI; scene.add(v); yard.push([c + ' van', 3075.8 + i * 7.2, 1241.5, 1.1, 2.9]); });
   for (const [, x, z, hx, hz] of yard) addBlocker(x, z, 0, hx, hz, G + 4.1);
@@ -512,7 +512,7 @@ export function createSupplyWorks(env) {
   buildDistrict(scene);
   const works = {};
   for (const [id, sp] of Object.entries({ ...WORKS_SITES, ...(env.sites || {}) })) works[id] = buildWorks(scene, id, sp, api);
-  // the Ferrari Warehouse near San Antonio and the Alpine Warehouse near Aspen: hubs, not works (not in WORKS, so no ship or
+  // the Rosso Racing Warehouse near San Antonio and the Alpine Warehouse near Aspen: hubs, not works (not in WORKS, so no ship or
   // freight yard is tied to them). Each says what of its team's merch is short.
   for (const H of HUB_SITES) {
     let _hm = null, _hmN = -1;
@@ -598,7 +598,7 @@ export function createSupplyWorks(env) {
         <div style="color:#8e8e93;font-size:13px;margin-top:4px">Day ${Math.floor(T / 24) + 1}, ${fmtHour(T)}. Everything in the shops is made from what the ships bring. ${short.length ? `<b style="color:#ff453a">${short.length} material${short.length > 1 ? 's are' : ' is'} short: things made of ${short.length > 1 ? 'them' : 'it'} are out of stock until the ship comes in.</b>` : 'Every material is in stock today.'}</div></div>
         ${rows.map(row).join('')}
         <h4 style="margin:14px 14px 4px;color:#c7c7cc">The works</h4>
-        ${list.map((w) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#1c1c1e;font:600 14px sans-serif">${w.def.emoji} ${esc(w.def.name)} · ${esc(w.def.city)}<br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(w.def.blurb)} · ${w.def.hub ? 'the red Ferrari 18-wheelers bring it from the works' : w.def.needs.length ? 'needs ' + w.def.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ') : 'needs no material'} · sent with ${esc(CARRIERS[w.def.carrier].name)}</span></div>`).join('')}
+        ${list.map((w) => `<div style="padding:8px 12px;margin:6px 12px;border-radius:12px;background:#1c1c1e;font:600 14px sans-serif">${w.def.emoji} ${esc(w.def.name)} · ${esc(w.def.city)}<br><span style="color:#aeaeb2;font-weight:500;font-size:12px">${esc(w.def.blurb)} · ${w.def.hub ? 'the red Rosso Racing 18-wheelers bring it from the works' : w.def.needs.length ? 'needs ' + w.def.needs.map((m) => MATERIALS[m].name.toLowerCase()).join(', ') : 'needs no material'} · sent with ${esc(CARRIERS[w.def.carrier].name)}</span></div>`).join('')}
         <div style="padding:10px 14px 18px;color:#8e8e93;font-size:13px">🪪 ${access() ? 'You can walk into every works.' : `Walk in with the Warehouse Pass: ${WAREHOUSE_PASS_PRICE} coins at any works door, once, for ever.`} Press G to travel to one.</div>`;
     },
   });

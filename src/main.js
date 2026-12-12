@@ -61,7 +61,7 @@ import { buildJacksRailway } from './jacksrail.js';
 import { buildGlassMansions } from './glassmansions.js';
 import { buildRealCrossings } from './crossings.js';
 import { buildMilitaryBase, buildArmyLoco, buildTankFlat, buildMissileCar } from './military.js';
-import { buildScuderia } from './scuderia.js';
+import { buildScuderia } from './racing team.js';
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
 import { PADDOCK_EXPRESS } from './cotapaddock.js';
 const AGENT_MIDNIGHT = { body: 0x101218, stripe: 0xd8b24a, skirt: 0x08090b, roof: 0x22252b };   // the Secret Agent job's level-4 train
@@ -1056,12 +1056,12 @@ status('Paving roads and crossings…'); await breathe();
 const roadsFx = buildRoads(scene);
 status('Building the city, the mines and Six Flags…'); await breathe();
 const attractionsFx = buildAttractions(scene);
-status('Paving Circuit of the Americas…'); await breathe();
+status('Paving Texas Speedway…'); await breathe();
 const cotaFx = buildCota(scene);
 // 📺 Race TV: from a grandstand seat during the Grand Prix, C follows the battles (cotatv.js)
 const raceTv = createRaceTv(() => cotaFx.race);
 const inGrandstand = () => mode === 'fairride' && fairRide && fairRide.ride.emoji === '🏟';
-// 📺 the live race picture for screens anywhere (the COTA Express monorail's cars; racefeed.js): the F1 race, or a support
+// 📺 the live race picture for screens anywhere (the TX Speedway Express monorail's cars; racefeed.js): the F1 race, or a support
 // race (F2, F3, GT3, Le Mans) when that is the one on track
 const raceFeed = createRaceFeed({ renderer, scene,
   getRace: () => { const l = cotaFx.live ? cotaFx.live() : null; return l && l.race && l.race.state !== 'idle' ? l.race : cotaFx.race; },
@@ -1069,16 +1069,16 @@ const raceFeed = createRaceFeed({ renderer, scene,
   before: (cam) => { if (cotaFx.support) cotaFx.support.update(0, cam.position, cotaFx.weekend); },
   after: () => { if (cotaFx.support) cotaFx.support.update(0, camera.position, cotaFx.weekend); } });
 // 📺 the race on flat screens (racescreen.js): the phone's Race TV app, the aeroplane seat-back show, the hotel and
-// restaurant TVs. The TV pictures near COTA, live timing farther away: the land is only loaded within 2800 m of the
+// restaurant TVs. The TV pictures near TX Speedway, live timing farther away: the land is only loaded within 2800 m of the
 // player (world.js LOAD_R2), and the cameras can be 800 m from the middle of the circuit.
 const RACE_VIDEO_R = 2000;
 const raceScreens = createRaceScreens({ feed: raceFeed, renderer, getRace: () => { const l = cotaFx.live ? cotaFx.live() : null; return l && l.race && l.race.state !== 'idle' ? l.race : cotaFx.race; },
   near: () => nearSpot(cotaFx.center.x, cotaFx.center.z, RACE_VIDEO_R * RACE_VIDEO_R) && mode !== 'cabin' });
 registerPhoneApp(raceScreens.phoneApp);
-setLiveShow((g, W, H) => raceScreens.paint(g, W, H, { title: 'IN-FLIGHT · COTA RACE TV' }));
+setLiveShow((g, W, H) => raceScreens.paint(g, W, H, { title: 'IN-FLIGHT · TX Speedway RACE TV' }));
 cotaFx.paddock3.setFeed(raceFeed);                        // (the Turn 15 Paddock's lounge TV)
 cotaFx.alpineSuite.setFeed(raceFeed);                     // (the Alpine suite's View Bar TV)
-buildCotaDropoff(scene);                                  // where the COTA road ends, by the fan zone's gate (cotadropoff.js)
+buildCotaDropoff(scene);                                  // where the TX Speedway road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
   const st = document.createElement('style');
@@ -1110,7 +1110,7 @@ function cotaBoard(show) {
   const q = R.isTimed() || R.state === 'togrid' || R.state === 'idle';
   const hl = live.headline, W = cotaFx.weekend;
   const tyre = { S: '#e8322b', M: '#f2c12e', H: '#e9e9e9' };
-  let html = `<div class="h"><span>🏁 ${hl.title.replace(/^COTA /, '')}</span><span>${hl.status}</span></div>`;
+  let html = `<div class="h"><span>🏁 ${hl.title.replace(/^TX Speedway /, '')}</span><span>${hl.status}</span></div>`;
   if (W && R.state === 'idle') html += `<div class="e">${W.dayName} ${W.fmtHour(W.hour)}. ${W.drivers === 'circuit' ? 'The drivers are in the paddock.' : W.drivers === 'hotel' ? 'The drivers are at the Four Seasons in Austin.' : 'The drivers are on the road with their police escort.'}</div>`;
   if (R.state === 'lights' || R.state === 'grid') html += `<div class="lights">${[0, 1, 2, 3, 4].map((k) => `<i class="${R.state === 'lights' && R.lights > k ? 'on' : ''}"></i>`).join('')}</div>`;
   html += R.order().slice(0, 22).map((c, k) => `<div class="r"><span class="p">${k + 1}</span><span class="c" style="background:${hexc(c.colors[0] === 0x17181b ? c.colors[1] : c.colors[0])}"></span><span class="n">${c.code}</span><span class="g" style="color:${c.out ? '#ff6b5e' : c.inPit || (q && c.qbest == null) ? '#f2c12e' : '#fff'}">${q ? (c.qbest != null && c.gap != null || (c.qbest != null && k === 0) ? (k === 0 ? R.fmt(c.qbest) : '+' + c.gap.toFixed(3)) : cotaFx.carWhere(c)) : c.out ? 'OUT' : c.inPit ? 'PIT' : c.finished ? (c.gar ? 'GARAGE' : 'FINISHED') : k === 0 ? (R.state === 'race' ? 'LEADER' : '') : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span><span class="t" style="background:${tyre[c.tyre]}">${c.tyre}</span></div>`).join('');
@@ -1134,7 +1134,7 @@ let cotaNewsAt = 0;
 let cotaRail = null;
 const COTA_JUNCTION = [3147, -1529];      // on the westbound Utah main, north of Austin
 {
-  // COTA now stands just north of Austin (cotalayout.js SHIFT): the line leaves the westbound Utah main north of the
+  // TX Speedway now stands just north of Austin (cotalayout.js SHIFT): the line leaves the westbound Utah main north of the
   // city and curves up to the circuit's station, about 600 m
   const sJ = tableUtahMain.closestS(COTA_JUNCTION[0], COTA_JUNCTION[1]);
   const hold = new THREE.Vector3();
@@ -1249,7 +1249,7 @@ status('Raising the Chapel at Wimberley…'); await breathe();
 const wimberleyFx = buildWimberley(scene);
 status('Building Houston and Galveston…'); await breathe();
 const houstonFx = buildHouston(scene);
-const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park, the LEGO Express, the build tables (legoland.js)
+const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park, the Brick Blocks Express, the build tables (legoland.js)
 const bigBoxFx = buildBigBoxStores(scene);       // the Walmart Supercenter in Houston and the Target in Austin (bigbox.js)
 const monsterStandFx = buildMonsterStand(scene);  // the monster truck merch stand at the Houston Monster Arena (monsterstand.js)
 const fourSeasonsFx = buildFourSeasons(scene);
@@ -1272,12 +1272,12 @@ status('Mowing the fairways at Maroon Creek…'); await breathe();
 const golfFx = buildGolf(scene);
 status('Waxing the karts at New Braunfels Speedway…'); await breathe();
 const kartFx = buildKarting(scene);
-status('Parking the supercars at Scuderia Ferrari…'); await breathe();
+status('Parking the supercars at racing team Rosso Racing…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
 const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker, garage: garageFx,
   pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
-// 🚓 the F1 drivers' rides between the Four Seasons and COTA (driverrides.js): the police escort and a car or bus for each
+// 🚓 the F1 drivers' rides between the Four Seasons and TX Speedway (driverrides.js): the police escort and a car or bus for each
 // team, the drivers walking out to them from the hotel or the paddock, and the 🎫 Driver Ride Pass to ride along
 const driverRidesFx = buildDriverRides(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, dropEnd: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] },
   env: { addBlocker, dayCycle: DAY_CYCLE, weekend: () => cotaFx.weekend, clockT: () => weatherFx.state.clockT ?? weatherFx.state.timeOfDay,
@@ -1289,16 +1289,16 @@ escortFx = driverRidesFx;                      // (the Cybercabs keep back from 
 const paddockBusFx = buildPaddockBus(scene, { cota: cotaFx, heightAt, addBlocker,
   access: (owns) => !!cotaFx.paddock3.access(owns), refuse: (owns) => paddockRefusal(owns).replace('the paddock', 'the Paddock Shuttle') });
 function escortWhen() { const st = driverRidesFx.state; return st && (st.leg === 'B' || st.leg === 'C') ? { which: st.leg === 'B' ? 'toCircuit' : 'toHotel', k: st.k } : null; }
-// 🏎️ the Ferrari Lounge, downtown Austin: boutique, three-course dinners, Leclerc and Hamilton driving over every night (ferrarilounge.js)
+// 🏎️ the Rosso Racing Lounge, downtown Austin: boutique, three-course dinners, Driver One and Driver Two driving over every night (ferrarilounge.js)
 const ferrariFx = buildFerrariLounge(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, cycle: DAY_CYCLE });
-// 🧡 the McLaren Papaya Lounge, Houston: members' lounge, cinema, quick bites, Papaya Store, the Papaya Grill and its kitchen (mclarenlounge.js)
+// 🧡 the Papaya Racing Papaya Lounge, Houston: members' lounge, cinema, quick bites, Papaya Store, the Papaya Grill and its kitchen (mclarenlounge.js)
 const mclarenFx = buildMcLarenLounge(scene, { heightAt, roadY: roadsFx.overY, cycle: DAY_CYCLE, feed: raceFeed });
 // 📦 Amazon: the SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers and the DAU1 (Austin) and DSA1 (San Antonio)
 // delivery stations where the vans live (amazonsites.js); the app itself is made with the supply chain below (amazon.js)
 const amazonSitesFx = buildAmazonSites(scene, { now: () => supplyFx.now() });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
-// the Scuderia fan zone on Republic Square, downtown Austin (the red and white team)
-const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'SCUDERIA', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Ferrari') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
+// the racing team fan zone on Republic Square, downtown Austin (the red and white team)
+const austinFanFx = buildFanZone(scene, { x0: 1687, z0: 619, x1: 1733, z1: 657, name: 'racing team', city: 'AUSTIN', team: COTA_TEAMS.find((t) => t.name === 'Rosso Racing') || COTA_TEAMS[0], number: 16, suit: 0xb8121c, helmet: 0xf2f2f2, lift: 0.22 });
 roadsFx.tables.push(mtnRoadFx.table);          // you can drive it like any other road
 const carsFx = buildCars(scene, roadsFx.tables);
 // Phase 4: New York street grid + yellow cabs join the driveable car system
@@ -1322,14 +1322,14 @@ status('Baking the cookies…'); await breathe();
 const cookieFx = buildCookieFactory(scene);
 status('Sharpening the crayons…'); await breathe();
 const crayolaFx = buildCrayolaFactory(scene);
-status('Clicking the LEGO bricks together…'); await breathe();
+status('Clicking the Brick Blocks bricks together…'); await breathe();
 const legoFx = buildLegoFactory(scene);
 status('Paving the runways…'); await breathe();
 const airportsFx = buildAirports(scene, AIRPORTS);
 const bigAirportsFx = buildPublicAirports(scene, PUBLIC_AIRPORTS);
 const airIslandFx = buildAirIsland(scene);                           // Galveston Island International's ferry, subway and plaza (airisland.js)
 bigAirportsFx.amenities.push(...airIslandFx.amenities);
-// the Lower Level under the terminal: shops, the F1 Sim Centre, Tesla and its test track (lowerlevel.js). Built when you come near.
+// the Lower Level under the terminal: shops, the F1 Sim Centre, Volt Motors and its test track (lowerlevel.js). Built when you come near.
 const lowerFx = [
   buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_houston') }),
   buildLowerLevel({ scene, hub: PUBLIC_AIRPORTS.find((h) => h.id === 'hub_austin') }),
@@ -1581,7 +1581,7 @@ const f1Fx = buildF1Delivery(scene, f1Plan, {
   followCap: (train) => followCap(traffic.lookAhead(train), 14),
   isRiding: (ride) => !!(fairRide && fairRide.ride === ride), boardRide: (r) => boardRide(r), exitRide: () => exitRide(),
 });
-// the Grand Prix Collection showroom and the life-size F2004 in the COTA paddock (f1showroom.js)
+// the Grand Prix Collection showroom and the life-size F2004 in the TX Speedway paddock (f1showroom.js)
 const f1ShowFx = buildF1Showroom(scene, {
   at: cotaAtF1, yawN: Math.atan2(-COTA_STRAIGHT_F1.uz, COTA_STRAIGHT_F1.ux), heightAt, addBlocker, addWalkable, addInterior,
   collection: f1Cars, delivery: f1Fx, toast: (m, t) => toast(m, t), promoOn: () => promoFree,
@@ -1653,7 +1653,7 @@ spyFx.setTargets([
   { name: 'Lone Star Farm', x: 1190, z: -310, kind: 'place' },
 ]);
 const weatherFx = buildWeather(scene, { sun });
-cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE);   // the COTA race weekend runs on the game's days (cotaweekend.js)
+cotaFx.setClock(() => weatherFx.state.clockT, DAY_CYCLE);   // the TX Speedway race weekend runs on the game's days (cotaweekend.js)
 weatherFx.setSummer(dsBand);
 weatherFx.setRoads(roadsFx.roads);                 // dust behind road traffic in the desert
 gfx.attachWeather(weatherFx);
@@ -1816,7 +1816,7 @@ const photoMode = initPhotoMode(() => {
   gfx.render(0);
   return renderer.domElement.toDataURL('image/png');
 });
-// an automatic photo from a camera of its own (the COTA letters at Turn 15): drawn plainly, then made a postcard
+// an automatic photo from a camera of its own (the TX Speedway letters at Turn 15): drawn plainly, then made a postcard
 photoMode.shootFrom = (cam, caption) => photoMode.snap(() => { renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png'); }, caption);
 // Clean walk: strip the sidebar + HUD chrome so you can just wander the world
 const hideUi = initHideUi();
@@ -2079,13 +2079,13 @@ for (const sp of spurs) {
   const stand = buildSwitchStand(scene, home, sp.sJMain);
   junctions.push({ name: sp.name, branchLabel: sp.name, x: sp.junction[0], z: sp.junction[1], state: 'main', entries, stand, kind: 'spur' });
 }
-// COTA line: throw the switch on the Utah main north of Austin
+// TX Speedway line: throw the switch on the Utah main north of Austin
 {
   const sFrom = tableUtahMain.closestS(COTA_JUNCTION[0], COTA_JUNCTION[1]);
   const sGo = Math.min(cotaRail.L - 40, 36);
   const stand = buildSwitchStand(scene, tableUtahMain, sFrom);
   junctions.push({
-    name: 'COTA Line', branchLabel: 'Circuit of the Americas',
+    name: 'TX Speedway Line', branchLabel: 'Texas Speedway',
     x: COTA_JUNCTION[0], z: COTA_JUNCTION[1], state: 'main', stand,
     entries: [{ table: tableUtahMain, s: sFrom, branch: { table: cotaRail, s: sGo }, straight: null }],
   });
@@ -2794,12 +2794,12 @@ const ROSTER = [
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 24 }, cruise: 20,
   },
   {
-    id: 'scuderia', name: 'Scuderia Switcher', desc: 'The red and white team engine — earn it at the COTA fan zone', color: '#b8121c', locked: true,
+    id: 'racing team', name: 'racing team Switcher', desc: 'The red and white team engine — earn it at the TX Speedway fan zone', color: '#b8121c', locked: true,
     make: () => [buildScuderiaSwitcher(), buildF1Carrier(0), buildF1Carrier(1), buildBoxcar(0xb8121c), buildCaboose(0xb8121c)],
     opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 20 }, cruise: 16,
   },
   {
-    id: 'paddockexpress', name: 'Paddock Express', desc: 'The TCNM demonstration train in its racing black and red — earn it in the COTA paddock', color: '#e10600', locked: true,
+    id: 'paddockexpress', name: 'Paddock Express', desc: 'The TCNM demonstration train in its racing black and red — earn it in the TX Speedway paddock', color: '#e10600', locked: true,
     make: () => [buildSpeedLead(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedCar(PADDOCK_EXPRESS), buildSpeedTail(PADDOCK_EXPRESS)],
     opts: { maxAccel: 1.1, maxBrake: 2.2, maxSpeed: 38 }, cruise: 32,
   },
@@ -2940,7 +2940,7 @@ const ROSTER = [
     opts: { maxAccel: 0.9, maxBrake: 1.8, maxSpeed: 14 }, cruise: 13,
   },
   {
-    id: 'tesla', name: 'Tesla Car Train', desc: 'Brand new cars from the factory', color: '#e82127',
+    id: 'tesla', name: 'Volt Motors Car Train', desc: 'Brand new cars from the factory', color: '#e82127',
     make: () => [buildElectricLoco(), buildAutorack(0), buildAutorack(1), buildAutorack(2), buildAutorack(3)],
     opts: { maxAccel: 0.9, maxBrake: 1.9, maxSpeed: 24 }, cruise: 21,
   },
@@ -2959,7 +2959,7 @@ const ROSTER = [
     opts: { maxAccel: 0.55, maxBrake: 1.4, maxSpeed: 16 }, cruise: 13,
   },
   {
-    id: 'lego', name: 'LEGO Train', desc: 'Studded brick diesel from the LEGO Factory', color: '#c8102e', locked: true,
+    id: 'lego', name: 'Brick Blocks Train', desc: 'Studded brick diesel from the Brick Blocks Factory', color: '#c8102e', locked: true,
     make: () => buildLegoConsist(),
     opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 16 }, cruise: 13,
   },
@@ -2976,7 +2976,7 @@ const ROSTER = [
     opts: { maxAccel: 0.95, maxBrake: 2.2, maxSpeed: 44 }, cruise: 36,
   },
   {
-    id: 'evergreen', name: 'Evergreen Express', desc: 'Bright green freight — bought at the 🛒 Store', color: '#2e9e4f', locked: true,
+    id: 'evergreen', name: 'Green Line Express', desc: 'Bright green freight — bought at the 🛒 Store', color: '#2e9e4f', locked: true,
     make: () => [buildGreenLoco(), buildBoxcar(0x2e9e4f), buildGreenHopper(), buildGondola(), buildCaboose()],
     opts: { maxAccel: 0.6, maxBrake: 1.6, maxSpeed: 20 }, cruise: 16,
   },
@@ -3479,7 +3479,7 @@ const ENGINES = [
   { id: 'e-electric', name: 'Electric Loco', desc: 'Sleek & futuristic', color: '#e82127', make: () => [buildElectricLoco()] },
   { id: 'e-ore', name: 'Mine Switcher', desc: 'Tiny but mighty', color: '#7a5c3a', make: () => [buildOreLoco()] },
   { id: 'e-carnival', name: 'Carnival Engine', desc: 'Cherry red showman', color: '#ff6fb5', make: () => [buildCarnivalLoco()] },
-  { id: 'e-lego', name: 'LEGO Diesel', desc: 'Brick red road switcher', color: '#c8102e', make: () => [buildLegoLoco()] },
+  { id: 'e-lego', name: 'Brick Blocks Diesel', desc: 'Brick red road switcher', color: '#c8102e', make: () => [buildLegoLoco()] },
   { id: 'e-goose', name: 'Galloping Goose', desc: 'Drives itself around', color: '#c9cdd4', make: () => [buildGoose()] },
   { id: 'e-jupiter', name: 'Jupiter 4-4-0', desc: 'With its wood tender', color: '#d4af37', make: () => [buildJupiter(), buildJupiterTender()] },
   { id: 'e-shay', name: 'Shay Logger', desc: 'Geared mountain goat', color: '#6e5236', make: () => [buildShay()] },
@@ -3525,11 +3525,11 @@ const CARS = [
   { id: 'c-rpo', name: 'Mail Car', color: '#2e5d3e', make: () => buildRPOCar() },
   { id: 'c-well', name: 'Container Stack', color: '#2d6dbb', make: () => buildWellCar(carVariant++) },
   { id: 'c-orehopper', name: 'Gold Ore Hopper', color: '#ffd700', make: () => buildOreHopper(carVariant++) },
-  { id: 'c-autorack', name: 'Tesla Auto Carrier', color: '#e82127', make: () => buildAutorack(carVariant++) },
+  { id: 'c-autorack', name: 'Volt Motors Auto Carrier', color: '#e82127', make: () => buildAutorack(carVariant++) },
   { id: 'c-carnival', name: 'Carnival Car', color: '#ff6fb5', make: () => buildCarnivalCar(carVariant++) },
-  { id: 'c-legobrick', name: 'LEGO Brick Car', color: '#c8102e', make: () => buildLegoBrickCar(carVariant++) },
-  { id: 'c-legocoach', name: 'LEGO Coach', color: '#f2c12e', make: () => buildLegoCoach(carVariant++) },
-  { id: 'c-legocaboose', name: 'LEGO Caboose', color: '#c8102e', make: () => buildLegoCaboose() },
+  { id: 'c-legobrick', name: 'Brick Blocks Brick Car', color: '#c8102e', make: () => buildLegoBrickCar(carVariant++) },
+  { id: 'c-legocoach', name: 'Brick Blocks Coach', color: '#f2c12e', make: () => buildLegoCoach(carVariant++) },
+  { id: 'c-legocaboose', name: 'Brick Blocks Caboose', color: '#c8102e', make: () => buildLegoCaboose() },
   { id: 'c-plow', name: 'Rotary Snowplow', color: '#c9d4dd', make: () => buildPlow() },
   { id: 'c-logload', name: 'Loaded Log Car', color: '#6e5236', make: () => buildLogDisconnect(carVariant++) },
   { id: 'c-skicoach', name: 'Ski Coach', color: '#9fd8f0', make: () => buildSkiCoach() },
@@ -4002,7 +4002,7 @@ let coins = +(localStorage.getItem('tcnm_coins') || 0);
 let applePayFx = null;                       // (applepay.js, made with the shops below: a kiosk's spend is paid by tapping the phone)
 function addCoins(n) {
   if (n < 0 && applePayFx) applePayFx.noteSpend(Math.min(coins, -n));
-  if (n < 0 && coins > 0) { try { localStorage.setItem('tcnm_total_spent', String(+(localStorage.getItem('tcnm_total_spent') || 0) + Math.min(coins, -n))); } catch (e) { /* this visit only */ } }   // (the Amex and VCARB zones: 500 spent to get in)
+  if (n < 0 && coins > 0) { try { localStorage.setItem('tcnm_total_spent', String(+(localStorage.getItem('tcnm_total_spent') || 0) + Math.min(coins, -n))); } catch (e) { /* this visit only */ } }   // (the Green Card and VCARB zones: 500 spent to get in)
   coins = Math.max(0, coins + n);
   try { localStorage.setItem('tcnm_coins', coins); } catch (e) {}
   setCoins(coins);
@@ -4052,8 +4052,8 @@ airportsFx.addBoughtPlanes([...boughtPlanes]);
 
 // what the Store sells: trains unlock the spawn menu; planes go to the Air Depot
 const SHOP = [
-  { kind: 'train', id: 'evergreen', name: 'Evergreen Express', desc: 'Bright green freight diesel', color: '#2e9e4f', cost: 60 },
-  { kind: 'train', id: 'tesla', name: 'Tesla Car Train', desc: 'Brand-new cars from the factory', color: '#e82127', cost: 180 },
+  { kind: 'train', id: 'evergreen', name: 'Green Line Express', desc: 'Bright green freight diesel', color: '#2e9e4f', cost: 60 },
+  { kind: 'train', id: 'tesla', name: 'Volt Motors Car Train', desc: 'Brand-new cars from the factory', color: '#e82127', cost: 180 },
   { kind: 'train', id: 'carnival', name: 'Carnival Train', desc: 'The circus is coming to town!', color: '#ff6fb5', cost: 240 },
   { kind: 'plane', id: 'goldjet', name: 'Gold Star Jet', desc: 'A golden jet, parked at the Air Depot', color: '#f2c12e', cost: 300 },
   { kind: 'plane', id: 'bluejet', name: 'Blue Sky Jet', desc: 'A shiny blue private jet for the Air Depot', color: '#1f78d1', cost: 220 },
@@ -4155,11 +4155,11 @@ const shopping = createShopping({
   buyTrain: (id) => { if (unlocked.has(id)) return false; unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); return true; },
 });
 applePayFx = createApplePay({ toast, getCoins: () => coins, addCoins, cards: () => ownedCards(), promoOn: () => promoFree });
-cotaFx.ferrariRoom.env.charge = (...a) => applePayFx.charge(...a);   // the Ferrari Cool-Down Room's 30-coin pass (cota-ferrari-cooldown.js)
+cotaFx.ferrariRoom.env.charge = (...a) => applePayFx.charge(...a);   // the Rosso Racing Cool-Down Room's 30-coin pass (cota-ferrari-cooldown.js)
 setStoreHooks({ owns: ownsItem, toast, trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); return d ? d.make() : null; } });   // (trainMake: the model layouts run the real trains, modelhall.js)
 initSnapshot(renderer, scene, { trainMake: (id) => { const d = ROSTER.find((r) => r.id === id); try { return d ? d.make() : null; } catch (e) { return null; } } });
 // 🔍 X with something in your hand: hold it up in front of you and turn it round (storeplay.js); E puts on a shirt or hat
-const isWearable = (id) => !!(SHOP_ITEMS[id] && (WEAR[SHOP_ITEMS[id].look] || (SHOP_ITEMS[id].wear && SHIRTS[SHOP_ITEMS[id].wear])));   // (a COTA tee wears as its own print)
+const isWearable = (id) => !!(SHOP_ITEMS[id] && (WEAR[SHOP_ITEMS[id].look] || (SHOP_ITEMS[id].wear && SHIRTS[SHOP_ITEMS[id].wear])));   // (a TX Speedway tee wears as its own print)
 // a bought model train or model jet is the real thing small on a shelf and when you look at it (collectmodels.js)
 const collectorModel = (x) => {
   if (!x) return null;
@@ -4248,12 +4248,12 @@ Object.assign(fourSeasonsFx.env, {
   openOrders: () => window.__tcnm_openApp && window.__tcnm_openApp('orders'),
   take: (id) => { takeFromBackpack((x) => x === id); dropItem(id); },   // hand an old pass back
 });
-// the Ferrari Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
+// the Rosso Racing Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
 Object.assign(ferrariFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
-  // (the Ferrari UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
-  charge: (m, n, onPaid, label) => { const d = ferrariPrice(n); applePayFx.charge(m, shopPrice(d), onPaid, d < n ? `${label || m} · 10% off, Ferrari UniCredit Card` : label); },
-  discount: () => (hasFerrariCard() ? FERRARI_OFF : 0),   // the Ferrari app's shop
+  // (the Rosso Racing UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
+  charge: (m, n, onPaid, label) => { const d = ferrariPrice(n); applePayFx.charge(m, shopPrice(d), onPaid, d < n ? `${label || m} · 10% off, Rosso Racing UniCredit Card` : label); },
+  discount: () => (hasFerrariCard() ? FERRARI_OFF : 0),   // the Rosso Racing app's shop
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
   hold: (x, y, z, face) => {
@@ -4298,16 +4298,16 @@ Object.assign(apartmentsFx.env, {                 // the apartments' lifts, fron
   moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
 });
 fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
-fourSeasonsFx.env.raceScreen = ferrariFx.env.raceScreen = raceScreens;   // 📺 the race live on the hotel room TV, the F1 Lounge screen and the Ferrari Lounge's dining room screens
-ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Ferrari app's shop delivers to the Four Seasons Mail Room     // Leclerc and Hamilton are out to dinner, not in the hotel's F1 Lounge
-// the Alpine Hospitality Suite at COTA Turns 19-20 (cota-alpinesuite.js): the 300-coin suite pass, the Alpine app and its 10%-off shop
+fourSeasonsFx.env.raceScreen = ferrariFx.env.raceScreen = raceScreens;   // 📺 the race live on the hotel room TV, the F1 Lounge screen and the Rosso Racing Lounge's dining room screens
+ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Rosso Racing app's shop delivers to the Four Seasons Mail Room     // Driver One and Driver Two are out to dinner, not in the hotel's F1 Lounge
+// the Alpine Hospitality Suite at TX Speedway Turns 19-20 (cota-alpinesuite.js): the 300-coin suite pass, the Alpine app and its 10%-off shop
 Object.assign(cotaFx.alpineSuite.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   order: (id, opt) => fourSeasonsFx.order(id, opt), homes: homeDeliveryFx,
 });
-// the McLaren Papaya Lounge: the supply chain's clock and its food shortages, Apple Pay, the backpack, the race feed
+// the Papaya Racing Papaya Lounge: the supply chain's clock and its food shortages, Apple Pay, the backpack, the race feed
 Object.assign(mclarenFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   now: () => supplyFx.now(), chain: supplyFx.chain, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
@@ -4318,7 +4318,7 @@ Object.assign(mclarenFx.env, {
   hold: (x, y, z, face) => ferrariFx.env.hold(x, y, z, face),
 });
 Object.assign(legolandFx.env, { toast: (m, t) => toast(m, t), exitRide: () => exitRide(), getRide: () => (fairRide ? fairRide.ride : null) });
-// 🏁 Porsche, 🐂 Lamborghini and 🟠 McLaren (cardealers.js): buy one in that make's phone app, a flatbed brings it to the home
+// 🏁 Porsche, 🐂 Lamborghini and 🟠 Papaya Racing (cardealers.js): buy one in that make's phone app, a flatbed brings it to the home
 // you pick, then the model is in the 🚗 Drive menu for good. A home's anchor is where parcel vans already stop (homedelivery.js); on the two mountain tops (Aspen
 // Lodge, the Sky Mansion) it is the apron of the F1 garage, where the Grand Prix flatbed already turns.
 const dealersFx = (() => {
@@ -4832,7 +4832,7 @@ function makeTaggedCars(def) {
 }
 
 function spawnConsist(def, dir, station, pad) {
-  if (shouldBlockNonARR(station.x, station.z, def.name)) { toast('Only Alaska Railroad trains run in Alaska.'); return; }
+  if (shouldBlockNonARR(station.x, station.z, def.name)) { toast('Only Frontier Railroad trains run in Alaska.'); return; }
   if (trains.filter(e => !e.permanent).length >= MAX_TRAINS) {
     toast('Too many trains! Remove one first.');
     return;
@@ -6038,13 +6038,13 @@ for (const ln of arkansasFx.lines) {
   });
 }
 // the Grand Canyon Railway: a K-36 steam excursion forever working the rim,
-// Williams ↔ Grand Canyon Village, thundering across the high bridge each lap
+// Blue Team ↔ Grand Canyon Village, thundering across the high bridge each lap
 {
   const cars = [buildK36(), buildK36Tender(), buildDSCoach(), buildDSCoach(), buildDSCoach()];
   const train = new Train('Grand Canyon Railway', tableArizona, cars, 40, { maxSpeed: 12 });
   train.addToScene(scene);
   const stops = [
-    { name: 'Williams', s: tableArizona.closestS(-2880, 925) + train.length / 2 },
+    { name: 'Blue Team', s: tableArizona.closestS(-2880, 925) + train.length / 2 },
     { name: 'Grand Canyon Village', s: tableArizona.closestS(-3700, 1430) + train.length / 2 },
   ];
   const controller = new NpcController(train, stops, { cruise: 10, dwell: 14 });
@@ -7504,7 +7504,7 @@ function openCharacterMenu() {
     () => { charPosing = false; rig.wantDist = 8; });
 }
 initCharacterMenu();
-// 👕 the shirt from the Lights Out Shop at COTA: black, with the words printed on the front
+// 👕 the shirt from the Lights Out Shop at TX Speedway: black, with the words printed on the front
 let _shirtDecal = null;
 let _lightsOutTex = null;
 function lightsOutTex() {
@@ -7538,15 +7538,15 @@ if (look.lightsOut) setLightsOutShirt(true);
 
 // 👕 souvenir shirts from the airport shops: a print on the chest, kept in your wardrobe (Character menu)
 const SHIRTS = {
-  sc16: { label: '🏁 Scuderia 16', color: 0xb8121c, tex: () => shirtPrintTex('team', '16') },
-  sc44: { label: '🏁 Scuderia 44', color: 0xb8121c, tex: () => shirtPrintTex('team', '44') },
+  sc16: { label: '🏁 racing team 16', color: 0xb8121c, tex: () => shirtPrintTex('team', '16') },
+  sc44: { label: '🏁 racing team 44', color: 0xb8121c, tex: () => shirtPrintTex('team', '44') },
 };
 for (const h of PUBLIC_AIRPORTS) SHIRTS['city:' + h.city] = { label: '✈ ' + h.city, color: 0xf4f2ec, tex: () => shirtPrintTex('city', h.city) };
 SHIRTS['city:HOUSTON'] = SHIRTS['city:HOUSTON'] || { label: '✈ HOUSTON', color: 0xf4f2ec, tex: () => shirtPrintTex('city', 'HOUSTON') };   // (the airport's old name: a shirt bought there is kept)
 // shirts bought in the shops: worn from your hand (X, then E), the backpack, or the Character menu once you own one
 for (const x of Object.values(SHOP_ITEMS)) if (x.look === 'shirt') SHIRTS['shop:' + x.id] = { label: `${x.emoji} ${x.name.replace(/ (Team Shirt|Tee)$/, '')}`, color: x.c, shop: x.id, tex: () => { if (!x._tex) { x._tex = new THREE.CanvasTexture(shirtPrintCanvas(x)); x._tex.colorSpace = THREE.SRGBColorSpace; } return x._tex; } };
-// the COTA store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
-for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 COTA ' + t.name.replace('COTA × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
+// the TX Speedway store's tees (shop.js COTA_TEES): bought at the circuit, so they go straight into the wardrobe and on
+for (const t of COTA_TEES) SHIRTS[t.wear] = { label: '🏁 TX Speedway ' + t.name.replace('TX Speedway × ', '').replace(' Car Tee', ''), color: t.shirt, tex: t.o.print };
 function wearBought(id) {
   if (SHOP_ITEMS[id] && WEAR[SHOP_ITEMS[id].look] === 'layer') { if (mode === 'walk' && !look.layerItem) wearItem(id); return; }   // a team jacket or hoodie: on, unless you already wear one
   const x = SHOP_ITEMS[id]; if (!x || !x.wear || !SHIRTS[x.wear]) return;
@@ -7593,7 +7593,7 @@ function wearItem(id) {
     return;
   }
   if (look.tKit || look.lightsOut) { setLightsOutShirt(false); look.lightsOut = false; look.tKit = false; }
-  if (as === 'cota') {                                     // a COTA store tee (shop.js COTA_TEES): its own print, kept in the wardrobe
+  if (as === 'cota') {                                     // a TX Speedway store tee (shop.js COTA_TEES): its own print, kept in the wardrobe
     ownedShirts.add(x.wear); saveSuitcase();
     if (!look.print) look.shirtBeforePrint = look.shirt;
     look.print = x.wear; look.shirt = SHIRTS[x.wear].color;
@@ -7903,7 +7903,7 @@ function boardRide(ride) {
   player.group.rotation.set(0, 0, 0);
   player.group.visible = !ride.eye;                                 // (a ride you look out of from your seat: you are the camera)
   if (ride.pose === 'tpose') {
-    // standing tall with both arms straight out (the COTA letters at Turn 15: you are the T)
+    // standing tall with both arms straight out (the TX Speedway letters at Turn 15: you are the T)
     player.legL.rotation.x = 0; player.legR.rotation.x = 0;
     player.armL.rotation.set(0, 0, -1.5); player.armR.rotation.set(0, 0, 1.5); player.rig.tpose = true;   // (settleHuman holds it)
   } else if (ride.pose === 'lie') {
@@ -7955,7 +7955,7 @@ function taxiKey() {
   if (fairRide && fairRide.ride === taxiFx.ride) { taxiDropoff(); return; }
   if (mode !== 'walk') { toast('🚕 Hop off first, then press Z downtown in Austin for a driverless taxi.'); return; }
   player.worldPos(_v1);
-  if (!inTaxiArea(_v1.x, _v1.z)) { toast('🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the COTA road. Go there and press Z.', 5000); return; }
+  if (!inTaxiArea(_v1.x, _v1.z)) { toast('🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the TX Speedway road. Go there and press Z.', 5000); return; }
   if (taxiFx.state === 'coming' || taxiFx.state === 'waiting') { toast('🚕 Your Cybercab is already on its way. Watch the map (Z) for it.', 4500); return; }
   taxiMap.show('pickup', { x: _v1.x, z: _v1.z }, (p) => {
     const r = taxiFx.call(p.x, p.z);
@@ -7963,12 +7963,12 @@ function taxiKey() {
   });
 }
 function cabCallWords(r, where) {
-  return r === 'ok' ? `🚕 A Tesla Cybercab is on its way ${where}.`
+  return r === 'ok' ? `🚕 A Volt Motors Cybercab is on its way ${where}.`
     : r === 'garage' ? `🚕 Every Cybercab on the streets has a rider, so one is leaving the Robotaxi Garage for you. It is coming up in the car lift, then on its way ${where}.`
       : r === 'busy' ? '🚕 All the Cybercabs have riders. The first one to drop off is coming for you.'
         : r === 'already' ? '🚕 Your Cybercab is already on its way.'
           : r === 'aboard' ? '🚕 You are in a Cybercab now.'
-            : r === 'outside' ? '🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the COTA road.'
+            : r === 'outside' ? '🚕 The Cybercabs run in downtown Austin, on the Airport Boulevard and on the TX Speedway road.'
               : '🚕 The Cybercab could not come just now. Try again in a moment.';
 }
 
@@ -8203,15 +8203,15 @@ initGolfHud(golfGame.handlers);
 
 // --- 🏁 New Braunfels Speedway: the drivable go-kart controller ----------------
 const nbKartGame = kartFx.createGame({ scene, player, camera, setMode, toast, keys });
-// COTA Karting (cotapark.js) is the same game on another track; kartGame is whichever one you are driving
+// TX Speedway Karting (cotapark.js) is the same game on another track; kartGame is whichever one you are driving
 const cotaKartGame = cotaFx.park.kart.createGame({ scene, player, camera, setMode, toast, keys });
 let kartGame = nbKartGame;
-cotaFx.park.kartVenue.onFinish = (pos) => {                // win a race against the house karts: the COTA Karting Trophy
+cotaFx.park.kartVenue.onFinish = (pos) => {                // win a race against the house karts: the TX Speedway Karting Trophy
   if (missionBoard) missionBoard.note('kart', 1, { pos, venue: 'cota' });
   if (pos !== 1) return;
   addCoins(25);
-  if (!ownsItem('cota_prize_kart')) { if (addToBackpack('cota_prize_kart', true) < 0) giveItem('cota_prize_kart', false); toast('🏆 You won at COTA Karting! The COTA Karting Trophy is in your backpack, and +25 🪙', 7000); }
-  else toast('🏆 Another win at COTA Karting! +25 🪙', 5000);
+  if (!ownsItem('cota_prize_kart')) { if (addToBackpack('cota_prize_kart', true) < 0) giveItem('cota_prize_kart', false); toast('🏆 You won at TX Speedway Karting! The TX Speedway Karting Trophy is in your backpack, and +25 🪙', 7000); }
+  else toast('🏆 Another win at TX Speedway Karting! +25 🪙', 5000);
 };
 
 // --- 🚗 Drivable street cars: hop into a parked car and drive the roads --------
@@ -8265,7 +8265,7 @@ function tickMissionBoard(dt) {
 
 function enterRoadster() {
   const car = carsFx.cars.find((c) => c.model === 'roadster');
-  if (!car) { toast('The Tesla Roadster is not out right now.'); return; }
+  if (!car) { toast('The Volt Motors Roadster is not out right now.'); return; }
   carGame.start(car);
 }
 // HUD shortcut: always grab a car near you (or on the nearest road)
@@ -8288,7 +8288,7 @@ function enterRoadster() {
       return;
     }
     player.worldPos(_pw);
-    // Build picker: nearby parked + special Ferrari F1 + a few others
+    // Build picker: nearby parked + special Rosso Racing F1 + a few others
     const options = [];
     // nearby parked cars
     for (const car of carsFx.cars) {
@@ -8296,12 +8296,12 @@ function enterRoadster() {
       const d = Math.hypot(p.x - _pw.x, p.z - _pw.z);
       if (d < 25) options.push({ kind: 'parked', car, label: car.name || 'Parked car', dist: d });
     }
-    // always offer Ferrari F1 and a couple others
-    options.push({ kind: 'summon', spec: { model: 'ferrari', color: 0xdc0000, name: 'Ferrari F1 Car' }, label: '🏎️ Ferrari F1 Car' });
+    // always offer Rosso Racing F1 and a couple others
+    options.push({ kind: 'summon', spec: { model: 'Rosso Racing', color: 0xdc0000, name: 'Rosso Racing F1 Car' }, label: '🏎️ Rosso Racing F1 Car' });
     options.push({ kind: 'summon', spec: { model: 'super', color: 0xd0241c, name: 'a Rosso supercar' }, label: '🚗 Rosso Supercar' });
-    options.push({ kind: 'summon', spec: { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' }, label: '⚡ Red Tesla' });
-    options.push({ kind: 'summon', spec: { model: 'roadster', color: 0xf3f4f6, name: 'the Tesla Roadster' }, label: '🚀 Tesla Roadster' });
-    // your own cars (cardealers.js): every Porsche, Lamborghini and McLaren model delivered to you, as many times as you like
+    options.push({ kind: 'summon', spec: { model: 'tesla', color: 0xe82127, name: 'a Red Volt Motors' }, label: '⚡ Red Volt Motors' });
+    options.push({ kind: 'summon', spec: { model: 'roadster', color: 0xf3f4f6, name: 'the Volt Motors Roadster' }, label: '🚀 Volt Motors Roadster' });
+    // your own cars (cardealers.js): every Porsche, Lamborghini and Papaya Racing model delivered to you, as many times as you like
     for (const o of dealersFx.driveOptions()) options.push({ kind: 'summon', spec: { model: o.model, color: o.color, name: o.name }, label: o.label, owned: true });
 
     // simple overlay picker
@@ -8313,7 +8313,7 @@ function enterRoadster() {
     const btns = options.map((o, i) => `<button data-i="${i}" style="display:block;width:100%;margin:7px 0;padding:14px;border-radius:12px;border:none;background:${o.kind==='parked'?'#2e7d46':o.owned?'#2a2c31':'#c8102e'};${o.owned?'box-shadow:inset 0 0 0 2px #c9a227;':''}color:#fff;font:700 16px inherit;cursor:pointer;text-align:left">${o.label}${o.dist?` <span style="opacity:.7;float:right">${Math.round(o.dist)}m</span>`:''}</button>`).join('');
     panel.innerHTML = `<div style="background:#1c1c1e;padding:26px 30px;border-radius:20px;min-width:340px;max-width:90vw;max-height:88vh;overflow-y:auto;text-align:center;border:1px solid rgba(255,255,255,.1)">
       <div style="font-size:22px;font-weight:700;margin-bottom:8px">🚗 Pick a car to drive</div>
-      <div style="opacity:.65;margin-bottom:14px;font-size:14px">Ferrari F1, nearby cars${dealersFx.driveOptions().length ? ' and your own cars' : ''}</div>
+      <div style="opacity:.65;margin-bottom:14px;font-size:14px">Rosso Racing F1, nearby cars${dealersFx.driveOptions().length ? ' and your own cars' : ''}</div>
       ${btns}
       <button data-cancel style="margin-top:12px;padding:8px 18px;border-radius:8px;border:none;background:#333;color:#fff;cursor:pointer">Cancel</button>
     </div>`;
@@ -9934,11 +9934,11 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     { name: '🚁 The Helicopter', state: 'go fly to the peak!' },
     // always listed so you can reach the secret base / navy ships (they
     // used to sit past the world edge and were impossible to find)
-    { name: 'Circuit of the Americas', state: '🏎 real COTA layout · walk the paddock' },
-    { name: '💳 COTA Amex Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
-    { name: '🐎 COTA Ferrari Cool-Down Room', state: 'Turn 15 Fan Village · the Prancing Horse' },
-    { name: '🏔️ COTA Alpine Hospitality Suite', state: 'Turns 19-20 · Alpine app + suite pass' },
-    { name: '🏁 COTA Turn 15 Paddock', state: 'the third paddock · shuttle from the main paddock' },
+    { name: 'Texas Speedway', state: '🏎 real TX Speedway layout · walk the paddock' },
+    { name: '💳 TX Speedway Green Card Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
+    { name: '🐎 TX Speedway Rosso Racing Cool-Down Room', state: 'Turn 15 Fan Village · the fast horse' },
+    { name: '🏔️ TX Speedway Alpine Hospitality Suite', state: 'Turns 19-20 · Alpine app + suite pass' },
+    { name: '🏁 TX Speedway Turn 15 Paddock', state: 'the third paddock · shuttle from the main paddock' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
     { name: 'New York City', state: '🗽 Broadway Local subway' },
@@ -9946,8 +9946,8 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     { name: 'Gold Tunnel', state: '🏔 rare train under the plains' },
     { name: 'Daylight Tunnel', state: '🏔 rare train under the hill country' },
     { name: 'Big Boy Tunnel', state: '🏔 rare train under the Pecos' },
-    { name: 'Tesla Roadster', state: '🚀 fly it · kickflip the ramp' },
-    { name: 'Cybertruck', state: '🛻 stainless truck at the Tesla lot' },
+    { name: 'Volt Motors Roadster', state: '🚀 fly it · kickflip the ramp' },
+    { name: 'Cybertruck', state: '🛻 stainless truck at the Volt Motors lot' },
     { name: 'Big Mine', state: '⛏ caverns, gold vault, crystals' },
     { name: 'Wyoming', state: 'WY · Devils Tower and a geyser' },
     { name: 'Montana', state: 'MT · Billings' },
@@ -10211,11 +10211,11 @@ const teleportPick = (name) => {
     boardUsgp();
     return;
   }
-  if (name === 'Tesla Roadster') {
+  if (name === 'Volt Motors Roadster') {
     hideTeleportMenu();
     warmTerrain(1372, 408);
     player.spawn(1372, 408);
-    toast('🚀 Tesla Roadster is the red convertible. Press E to drive, F to fly. Aim at the ramp and go fast for a kickflip.', 8000);
+    toast('🚀 Volt Motors Roadster is the red convertible. Press E to drive, F to fly. Aim at the ramp and go fast for a kickflip.', 8000);
     return;
   }
   if (name === 'Cybertruck') {
@@ -10272,36 +10272,36 @@ const teleportPick = (name) => {
     toast('🏔 Billings, Montana. Walk into the hotel and the mercantile. A steam train stops at the depot.', 7000);
     return;
   }
-  if (name === '🏁 COTA Turn 15 Paddock' && cotaFx.paddock3) {
+  if (name === '🏁 TX Speedway Turn 15 Paddock' && cotaFx.paddock3) {
     const sp = cotaFx.paddock3.spot;
     hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
-    toast('🏁 The Turn 15 Paddock: the Mercedes, the trophy, the cinema, the play zone and the rooftop deck. Paddock pass, Bono or the All-Lounge Pass opens the doors.', 8000);
+    toast('🏁 The Turn 15 Paddock: the Silver Arrow, the trophy, the cinema, the play zone and the rooftop deck. Paddock pass, Bono or the All-Lounge Pass opens the doors.', 8000);
     return;
   }
-  if (name === '🏔️ COTA Alpine Hospitality Suite' && cotaFx.alpineSuite) {
+  if (name === '🏔️ TX Speedway Alpine Hospitality Suite' && cotaFx.alpineSuite) {
     const sp = cotaFx.alpineSuite.spot;
     hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
     toast('🏔️ The Alpine Hospitality Suite: the display car, the Peaks livery car, the Alpine store and the view of Turns 19 and 20. Entry: the Alpine app and a 300-coin suite pass (Bono or the All-Lounge Pass opens it too).', 9000);
     return;
   }
-  if (name === '🐎 COTA Ferrari Cool-Down Room' && cotaFx.ferrariRoom) {
+  if (name === '🐎 TX Speedway Rosso Racing Cool-Down Room' && cotaFx.ferrariRoom) {
     const sp = cotaFx.ferrariRoom.spot;
     hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
-    toast('🐎 The Prancing Horse and the Ferrari Cool-Down Room. Entry: your Ferrari Lounge dinner reservation, or 30 coins at the door.', 8000);
+    toast('🐎 The fast horse and the Rosso Racing Cool-Down Room. Entry: your Rosso Racing Lounge dinner reservation, or 30 coins at the door.', 8000);
     return;
   }
-  if (name === '💳 COTA Amex Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
+  if (name === '💳 TX Speedway Green Card Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
     hideTeleportMenu();
     warmTerrain(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
     player.spawn(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
-    toast('💳 Behind the Turn 15 grandstand: the Amex Racing Club and the VCARB Fan Zone. Entry: 500 coins spent or the promo code.', 8000);
+    toast('💳 Behind the Turn 15 grandstand: the Green Card Racing Club and the VCARB Fan Zone. Entry: 500 coins spent or the promo code.', 8000);
     return;
   }
-  if (name === 'Circuit of the Americas') {
+  if (name === 'Texas Speedway') {
     hideTeleportMenu();
     warmTerrain(cotaFx.spawn.x, cotaFx.spawn.z);
     player.spawn(cotaFx.spawn.x, cotaFx.spawn.z);
-    toast('🏎 Circuit of the Americas. Walk the paddock and press E to talk to a driver. The red track on the map is the lap.', 8000);
+    toast('🏎 Texas Speedway. Walk the paddock and press E to talk to a driver. The red track on the map is the lap.', 8000);
     return;
   }
   if (name === 'Las Vegas Grand Prix') {
@@ -10408,17 +10408,17 @@ function teleportCoords() {
   tryPut('New York City', () => newYorkFx.spawn);
   tryPut('Austin Amtrak', () => amtrakFx.spawn);
   tryPut('Austin–Bergstrom (NY flights)', () => bigAirportsFx.byId.hub_austin.terminalFront);
-  tryPut('Circuit of the Americas', () => cotaFx.spawn);
-  tryPut('🏁 COTA GT3 & Le Mans Paddock', () => cotaFx.support.spot);
-  tryPut('🔋 COTA Turn 15 Fan Village', () => cotaFx.turn15.spot);
-  tryPut('🏎️ COTA Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
-  tryPut('🐎 COTA Ferrari Cool-Down Room', () => cotaFx.ferrariRoom.spot);
-  tryPut('🏔️ COTA Alpine Hospitality Suite', () => cotaFx.alpineSuite.spot);
-  tryPut('🏁 COTA Turn 15 Paddock', () => cotaFx.paddock3.spot);
-  tryPut('🏆 COTA Le Mans Fan Village', () => cotaFx.support.village.spot);
-  tryPut('💳 COTA Amex Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
+  tryPut('Texas Speedway', () => cotaFx.spawn);
+  tryPut('🏁 TX Speedway GT3 & Le Mans Paddock', () => cotaFx.support.spot);
+  tryPut('🔋 TX Speedway Turn 15 Fan Village', () => cotaFx.turn15.spot);
+  tryPut('🏎️ TX Speedway Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
+  tryPut('🐎 TX Speedway Rosso Racing Cool-Down Room', () => cotaFx.ferrariRoom.spot);
+  tryPut('🏔️ TX Speedway Alpine Hospitality Suite', () => cotaFx.alpineSuite.spot);
+  tryPut('🏁 TX Speedway Turn 15 Paddock', () => cotaFx.paddock3.spot);
+  tryPut('🏆 TX Speedway Le Mans Fan Village', () => cotaFx.support.village.spot);
+  tryPut('💳 TX Speedway Green Card Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
-  tryPut('Tesla Roadster', () => ({ x: 1372, z: 408 }));
+  tryPut('Volt Motors Roadster', () => ({ x: 1372, z: 408 }));
   tryPut('Cybertruck', () => ({ x: 1410, z: 378 }));
   tryPut('Big Mine', () => ({ x: -1038, z: -588 }));
   tryPut('Wyoming', () => ({ x: 6448, z: 3725 }));
@@ -10507,7 +10507,7 @@ function scanInteractions() {
   }
   { const d = mtnRoadFx.near(_pw.x, _pw.z);
     if (d != null && d < 7 && d < bestD) { bestD = d; nearestAction = { label: `🚌 Press E — take the electric bus to ${mtnRoadFx.next}`, go: () => { boardRide(mtnRoadFx.ride); mtnRoadFx.leaveSoon(5); } }; } }
-  for (const sh of [{ ...houstonFx.city.shop, team: 'T Racing' }, { ...austinFanFx.shop, team: 'Scuderia' }]) {      // team shops: race helmet and suit
+  for (const sh of [{ ...houstonFx.city.shop, team: 'T Racing' }, { ...austinFanFx.shop, team: 'racing team' }]) {      // team shops: race helmet and suit
     const d = Math.hypot(sh.x - _pw.x, sh.z - _pw.z);
     if (d < 6 && d < bestD) {
       bestD = d;
@@ -10613,10 +10613,10 @@ function scanInteractions() {
     }
   }
 
-  // 🏁 COTA Karting (COTA Park, behind the main grandstand): the desk in front of the pit building
+  // 🏁 TX Speedway Karting (TX Speedway Park, behind the main grandstand): the desk in front of the pit building
   {
     const s = cotaFx.park.kartDesk, d = Math.hypot(s.x - _pw.x, s.z - _pw.z);
-    if (d < 3.2 && d < bestD) { bestD = d; nearestAction = { label: '🏎 Press E — drive a kart at COTA Karting (R in the kart for a race)', go: () => { kartGame = cotaKartGame; kartGame.start(); } }; }
+    if (d < 3.2 && d < bestD) { bestD = d; nearestAction = { label: '🏎 Press E — drive a kart at TX Speedway Karting (R in the kart for a race)', go: () => { kartGame = cotaKartGame; kartGame.start(); } }; }
   }
   // 🏁 New Braunfels Speedway: walk up to the reception desk to grab a kart
   {
@@ -10989,14 +10989,14 @@ function scanInteractions() {
     }
   }
 
-  // round the COTA lap: the Observation Tower's lifts, and sitting down in a grandstand
+  // round the TX Speedway lap: the Observation Tower's lifts, and sitting down in a grandstand
   if (Math.hypot(cotaFx.center.x - _pw.x, cotaFx.center.z - _pw.z) < 2400) for (const a of cotaFx.trackAmenities(_pw.x, _pw.z, _pw.y)) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
     if (d < a.r && d < bestD) { bestD = d; nearestAction = { label: a.label, go: () => a.use({ toast, boardRide, player, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); } }) }; }
   }
   stockTagsFx.begin();
-  // airport terminal shops (LEGO store, vending, arcade, café) — private fields + hubs
+  // airport terminal shops (Brick Blocks store, vending, arcade, café) — private fields + hubs
   for (const a of [...(airportsFx.amenities || []), ...supplyFx.near(_pw.x, _pw.z), ...cargoDockFx.near(_pw.x, _pw.z), ...cargoAirFx.near(_pw.x, _pw.z), ...deliveryCentersFx.near(_pw.x, _pw.z), ...freightYardsFx.near(_pw.x, _pw.z), ...nightVansFx.near(_pw.x, _pw.z), ...homeDeliveryFx.near(_pw.x, _pw.z), ...(bigAirportsFx.amenities || []), ...lowerFx.flatMap((l) => l.amenities), ...(Math.hypot(cotaFx.spawn.x - _pw.x, cotaFx.spawn.z - _pw.z) < 1000 ? cotaFx.amenities : []), ...cotaFx.farAmenities(_pw.x, _pw.z), ...xmasFx.amenities, ...legolandFx.near(_pw.x, _pw.z), ...bigBoxFx.near(_pw.x, _pw.z), ...monsterStandFx.near(_pw.x, _pw.z), ...fourSeasonsFx.near(_pw.x, _pw.z), ...saFx.near(_pw.x, _pw.z), ...apartmentsFx.near(_pw.x, _pw.z), ...garageFx.near(_pw.x, _pw.z), ...churchFx.near(_pw.x, _pw.z), ...austinShopsFx.near(_pw.x, _pw.z), ...ferrariFx.near(_pw.x, _pw.z), ...mclarenFx.near(_pw.x, _pw.z), ...f1Fx.amenities(_pw.x, _pw.z), ...f1ShowFx.amenities(_pw.x, _pw.z), ...(cotaFx.monorail ? cotaFx.monorail.near(_pw.x, _pw.z) : []), ...paddockBusFx.near(_pw.x, _pw.z), ...acelaHallFx.near(_pw.x, _pw.z)]) {
     if (a.y != null && Math.abs(a.y - _pw.y) > 2.6) continue;      // (a thing on another floor of the building)
     const d = Math.hypot(a.x - _pw.x, a.z - _pw.z);
@@ -11009,9 +11009,9 @@ function scanInteractions() {
           if (a.use) {                                              // an amenity that does its own thing (the Skyway, lifts, shops)
             a.use({ toast, boardRide, player, addCoins, applePay: { charge: (...q) => (applePayFx ? applePayFx.charge(...q) : null) }, note: (k, n, i) => missionBoard.note(k, n, i), coins: () => coins, hasBadge: (id) => !!(badgesFx && badgesFx.earned(id)), unlockTrain: (id, name) => { if (unlocked.has(id)) { toast(`🎄 You already have the ${name}. It is in your trains.`, 4000); return; } unlocked.add(id); try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) { /* this visit only */ } refreshMenus(); toast(`🎁 The ${name} is yours! Find it in your trains.`, 6500); }, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); }, owns: ownsItem, moveTo: (x, y, z) => { player.group.position.set(x, y, z); player.vel.set(0, 0, 0); },
               shop: { add: (item, def, where) => { shopWhere = where; shopping.add(item, def); }, checkout: (def, where) => { shopWhere = where; if (!applePayFx.checkout(def, shopping, ownedCards())) shopping.openCheckout(def, ownedCards()); } } });
-          } else if (a.kind === 'scuderia') {
+          } else if (a.kind === 'racing team') {
             const id = !ownedShirts.has('sc16') && !suitcase.items.includes('sc16') ? 'sc16' : 'sc44';
-            if (packShirt(id) === false) toast('🏁 You already have both Scuderia shirts, the 16 and the 44!', 4500);
+            if (packShirt(id) === false) toast('🏁 You already have both racing team shirts, the 16 and the 44!', 4500);
           } else if (a.kind === 'souvenir') {
             if (packShirt('city:' + a.city) === false) toast(`🎁 You already have the ${a.city} shirt. Every big airport has its own!`, 4500);
           } else if (a.kind === 'f1') {
@@ -11045,11 +11045,11 @@ function scanInteractions() {
               unlocked.add('lego');
               try { localStorage.setItem('tcnm_unlocks', JSON.stringify([...unlocked])); } catch (e) {}
               refreshMenus();
-              toast('🧱 The LEGO machine unlocks the brick train in the spawn menu!', 6000);
+              toast('🧱 The Brick Blocks machine unlocks the brick train in the spawn menu!', 6000);
             } else if (coins >= shopPrice(2)) {
               addCoins(-shopPrice(2));
               toast(promoFree ? '🧱 A bag of bricks drops out. Free with the promo.' : '🧱 A bag of bricks drops out. (−2🪙)', 4000);
-            } else toast('🧱 The LEGO machine wants 2🪙.', 3500);
+            } else toast('🧱 The Brick Blocks machine wants 2🪙.', 3500);
           } else if (a.kind === 'arcade') {
             // open the Aspen lodge Pac-Man mini-game from the airport arcade
             aspenArcade.open();
@@ -12016,7 +12016,7 @@ function frame() {
   try {
 
   if (mode === 'walk' && (ferrariFx.seated || mclarenFx.seated)) {
-    // 🏎️ sitting at a table in the Ferrari Lounge: held in the chair (ferrarilounge.js env.hold); E opens the table menu
+    // 🏎️ sitting at a table in the Rosso Racing Lounge: held in the chair (ferrarilounge.js env.hold); E opens the table menu
     player.onTrainCar = null;
   } else if (mode === 'walk' && charPosing) {
     // Character Creator open: stand still and turn slowly so you can see every side
@@ -12566,10 +12566,10 @@ function frame() {
   }
   raceFeed.update(dt);                                             // 📺 the live race picture (only drawn while a screen wants it)
   raceScreens.update(dt);                                          // 📺 the phone's Race TV app, while it is open
-  if (cotaFx.monorail) {                                           // 🚝 the COTA Express monorail (cotamonorail.js): runs on its timetable
+  if (cotaFx.monorail) {                                           // 🚝 the TX Speedway Express monorail (cotamonorail.js): runs on its timetable
     cotaFx.monorail.update(dt);
     const tr = fairRide ? cotaFx.monorail.takeArrived(fairRide.ride) : null;
-    if (tr) { exitRide(); toast(tr.at === 1 ? '🚝 Support Paddock. F3, F2, GT3 and Le Mans are this way. No pass needed.' : '🚝 Fan Zone. The shops, the LEGO Store and the grandstand are this way.', 5000); }
+    if (tr) { exitRide(); toast(tr.at === 1 ? '🚝 Support Paddock. F3, F2, GT3 and Le Mans are this way. No pass needed.' : '🚝 Fan Zone. The shops, the Brick Blocks Store and the grandstand are this way.', 5000); }
     const stop = fairRide ? cotaFx.monorail.takeStop(fairRide.ride) : null;   // the Turn 15 stop: E gets off, or stay on
     // 📺 the race TVs in the cars: the live race while you ride (drawn only then), else the still card
     const onMono = !!(fairRide && cotaFx.monorail.trains.some((t) => t.ride === fairRide.ride));
@@ -12580,7 +12580,7 @@ function frame() {
   {                                                                // 🚌 the Paddock Shuttle and the Turn 15 Paddock (paddockbus.js, cota-paddock3.js)
     paddockBusFx.update(dt, camera.position);
     const ar = fairRide ? paddockBusFx.takeArrived(fairRide.ride) : null;
-    if (ar) { exitRide(); toast(ar.at === 1 ? '🚌 Turn 15 Paddock! In through the back door: the Mercedes, the trophy, the cinema, the play zone and the rooftop deck.' : '🚌 Main paddock. The team motorhomes and the garages are this way.', 6000); }
+    if (ar) { exitRide(); toast(ar.at === 1 ? '🚌 Turn 15 Paddock! In through the back door: the Silver Arrow, the trophy, the cinema, the play zone and the rooftop deck.' : '🚌 Main paddock. The team motorhomes and the garages are this way.', 6000); }
     if (fairRide && paddockBusFx.riding(fairRide.ride)) raceFeed.want();
     else if (player.group.parent === scene && cotaFx.paddock3.wantsFeed(player.group.position.x, player.group.position.z)) raceFeed.want();
     else if (player.group.parent === scene && cotaFx.alpineSuite.wantsFeed(player.group.position.x, player.group.position.z)) raceFeed.want();
@@ -12607,7 +12607,7 @@ function frame() {
   BB('crossings');
   crossingsFx.update(dt, crossingTrainFn, _pw.x, _pw.z);
   autoSpawner.update(dt);
-  BB('scuderia');
+  BB('racing team');
   if (nearPlaces(scuderiaFx)) scuderiaFx.update(dt);
   BB('drivein');
   if (nearPlaces(driveInFx)) driveInFx.update(dt);

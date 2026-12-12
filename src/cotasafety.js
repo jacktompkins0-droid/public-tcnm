@@ -1,4 +1,4 @@
-// cotasafety.js — safety at the COTA Grand Prix (the owner's ask, 9 Dec 2026): the Safety Car and its bay at the end of
+// cotasafety.js — safety at the TX Speedway Grand Prix (the owner's ask, 9 Dec 2026): the Safety Car and its bay at the end of
 // the pit lane, the marshals' walkway inside the catch fence all round the lap with its three gates (Turn 1, Turn 15 and
 // the back straight) and their compounds outside, the marshals at their posts, the crane truck that lifts a crashed car
 // away, the debris a hit car leaves on the track, and a ride in the Safety Car (10,000 coins, race weekend, if you are
@@ -330,7 +330,7 @@ export function buildCotaSafety(group, o) {
       if (!ready) { ctx.toast('🚨 Too late: the Safety Car is already out. It comes back to this bay at the end of the pit lane.', 4500); return; }
       const go = () => { ridePaid.weekend = wk; ctx.boardRide(ride); ctx.toast('🚨 You are in the Safety Car! Buckle up: when a crash brings it out, you go too. E gets out while it is parked.', 7000); };
       if (paid) { go(); return; }
-      if (ctx.applePay) ctx.applePay.charge('COTA Safety Car', SC_RIDE_PRICE, go, 'A ride in the Safety Car this race weekend');
+      if (ctx.applePay) ctx.applePay.charge('TX Speedway Safety Car', SC_RIDE_PRICE, go, 'A ride in the Safety Car this race weekend');
       else if (ctx.coins && ctx.coins() >= SC_RIDE_PRICE) { ctx.addCoins(-SC_RIDE_PRICE); go(); }
       else ctx.toast(`🚨 A Safety Car ride is ${SC_RIDE_PRICE.toLocaleString()} coins.`, 4000);
     } }];

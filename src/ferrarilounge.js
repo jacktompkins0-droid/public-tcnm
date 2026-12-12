@@ -1,9 +1,9 @@
 // ferrarilounge.js — the FERRARI LOUNGE, downtown Austin (asked for by the owner, 9 Dec 2026): "There you can buy
-// exclusive Ferrari diecasts, eat special 3 course meals and even sit by Charles Leclerc. Every night Charles Leclerc
-// (and or) Lewis Hamilton will go and drive to the lounge and enjoy a dinner." And: "a white and red Ferrari hoodie, 50
-// dollars. In order to enter you must have the Ferrari app on your phone and have spent 2,000 dollars on a reservation."
+// exclusive Rosso Racing diecasts, eat special 3 course meals and even sit by Charles Driver One. Every night Charles Driver One
+// (and or) Lewis Driver Two will go and drive to the lounge and enjoy a dinner." And: "a white and red Rosso Racing hoodie, 50
+// dollars. In order to enter you must have the Rosso Racing app on your phone and have spent 2,000 dollars on a reservation."
 //
-// Where: its own block west of Congress Avenue, across the avenue from Republic Square (the Scuderia fan zone), x 1747
+// Where: its own block west of Congress Avenue, across the avenue from Republic Square (the racing team fan zone), x 1747
 // .. 1829, z 619 .. 657 (austin.js OWN_BLOCKS: the town's lots there are worked out but not built). One storey, 7.4 m,
 // glass on the street sides under a Rosso Corsa band with the name lit, a black canopy and a red carpet at the door
 // on the avenue.
@@ -11,17 +11,17 @@
 // Inside, from the door:
 //   THE FOYER         reception (the host checks you in), the SF-26 on a turntable plinth, sofas. A dark wood screen
 //                     with one opening closes it off: past it you need to be let in.
-//   THE BOUTIQUE      (north-west) Ferrari Lounge exclusives: grand prix die-casts from the 312T to the SF-26, road
+//   THE BOUTIQUE      (north-west) Rosso Racing Lounge exclusives: grand prix die-casts from the 312T to the SF-26, road
 //                     cars, the 499P, and the white and red hoodie (also on a mannequin at the front). Paid at the till
 //                     like any store; die-casts go on your display shelves at home like any other die-cast.
 //   THE BAR           (north) Italian lemonade and sodas, free.
 //   THE KITCHEN       (north-east) behind glass, three chefs.
 //   THE DINING ROOM   (south) 21 tables for four, the window seats over the street, and THE DRIVERS' TABLE at the
-//                     east end on a low dais with the team's red wall behind: Leclerc's and Hamilton's places, and the
-//                     chair right next to Leclerc's, which is yours if you want it.
+//                     east end on a low dais with the team's red wall behind: Driver One's and Driver Two's places, and the
+//                     chair right next to Driver One's, which is yours if you want it.
 //
 // Getting in: BONO or the All-Lounge Pass (loungepass.js) open it with nothing else asked (the owner's lounge rule). Or:
-// the Ferrari app on your phone (free, from the 📲 App Store app) and a reservation made in it: 2,000 coins, good for
+// the Rosso Racing app on your phone (free, from the 📲 App Store app) and a reservation made in it: 2,000 coins, good for
 // one race weekend, Friday to Sunday (the owner's choice, 9 Dec 2026), like the Paddock Pass; then book again.
 //
 // Dinner: sit at any free chair (E), E again for the table menu: order the three-course menu (a starter, a main, a
@@ -29,7 +29,7 @@
 // while you stay seated (stand up and the meal waits).
 //
 // The drivers: every night at 9 PM (after the race weekend's evening convoy and walk-in are over: the "Let drivers
-// ride to COTA" thread, cotaweekend.js DRIVE) Leclerc and/or Hamilton (which one is seeded by the day) walk out of the
+// ride to TX Speedway" thread, cotaweekend.js DRIVE) Driver One and/or Driver Two (which one is seeded by the day) walk out of the
 // Four Seasons' front door to their Ferraris, which the valet has brought round to the kerb, drive through downtown
 // on the taxis' street graph, park at the lounge's red carpet, walk in to the Drivers' Table and have dinner until
 // 10:36 PM, then drive back. Everything is placed from the clock, so a time jump puts them where the clock says.
@@ -54,7 +54,7 @@ import { addStoreApp } from './appstore.js';
 import { registerLayerPrint, layerOf, layerDecals } from './teamwear.js';
 
 // ---------------------------------------------------------------- where it stands
-export const SITE = OWN_BLOCKS.find((b) => b.name === 'Ferrari Lounge');      // x 1747..1829, z 619..657
+export const SITE = OWN_BLOCKS.find((b) => b.name === 'Rosso Racing Lounge');      // x 1747..1829, z 619..657
 const G = SITES.austin.ground;                                                 // street level (2.0)
 const FY = G + 0.3;                                                            // the floor
 const HIN = 4.6;                                                               // floor to ceiling
@@ -88,60 +88,60 @@ registerLayerPrint('ferrari_white', {
   front(g, W, H) {
     drawShield(g, W * 0.73, H * 0.4, 86, 112);                                    // the wearer's left chest
     g.fillStyle = '#dc0000'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 900 50px "Segoe UI", Verdana, sans-serif'; g.fillText('Scuderia', W * 0.32, H * 0.33);
-    g.font = 'italic 900 62px "Segoe UI", Verdana, sans-serif'; g.fillText('Ferrari', W * 0.32, H * 0.52);
+    g.font = 'italic 900 50px "Segoe UI", Verdana, sans-serif'; g.fillText('racing team', W * 0.32, H * 0.33);
+    g.font = 'italic 900 62px "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', W * 0.32, H * 0.52);
     g.fillRect(W * 0.1, H * 0.66, W * 0.44, 7);
     g.font = 'bold 26px "Segoe UI", Verdana, sans-serif'; g.fillText('HP · AUSTIN', W * 0.32, H * 0.76);
   },
   back(g, W, H) {
     g.fillStyle = '#dc0000'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', W / 2, H * 0.4);
+    g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', W / 2, H * 0.4);
     ['#009246', '#ffffff', '#ce2b37'].forEach((c, i) => { g.fillStyle = c; g.fillRect(W * 0.18 + i * W * 0.213, H * 0.62, W * 0.213, 12); });
     g.strokeStyle = '#dc0000'; g.lineWidth = 2; g.strokeRect(W * 0.18, H * 0.62, W * 0.64, 12);
-    g.fillStyle = '#dc0000'; g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText('SCUDERIA FERRARI HP', W / 2, H * 0.8);
+    g.fillStyle = '#dc0000'; g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText('racing team FERRARI HP', W / 2, H * 0.8);
   },
 });
 export const HOODIE = {
-  id: 'ferrari_lounge_hoodie', name: 'Scuderia Ferrari Hoodie · White & Red', emoji: '👕', price: HOODIE_PRICE, look: 'teamhoodie', c: WHT, a: RED,
-  o: { team: 'Ferrari', print: 'ferrari_white', sleeve: RED, hoodIn: RED, rib: RED }, team: 'Ferrari', print: 'ferrari_white',
+  id: 'ferrari_lounge_hoodie', name: 'racing team Rosso Racing Hoodie · White & Red', emoji: '👕', price: HOODIE_PRICE, look: 'teamhoodie', c: WHT, a: RED,
+  o: { team: 'Rosso Racing', print: 'ferrari_white', sleeve: RED, hoodIn: RED, rib: RED }, team: 'Rosso Racing', print: 'ferrari_white',
   layer: { kind: 'hoodie', body: WHT, panel: RED, trim: RED, sleeve: RED, hoodIn: RED, rib: RED },
-  sub: 'Ferrari Lounge exclusive · white body, red sleeves, hood and cuffs, the shield on the chest · wear it over any shirt', exclusive: true,
+  sub: 'Rosso Racing Lounge exclusive · white body, red sleeves, hood and cuffs, the shield on the chest · wear it over any shirt', exclusive: true,
 };
-// (exclusive: true = sold only in the lounge; the rest can also be ordered in the Ferrari app's shop, delivered to the Four Seasons)
-const f1 = (name, model, number, c, a, price, sub, helmet = 0xffd200, ex = false) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 0 }, sub: `${ex ? 'Ferrari Lounge exclusive' : 'Ferrari Lounge · Ferrari app'} · ${sub}`, exclusive: ex });
-const road = (name, type, c, a, price, sub, extra = {}, ex = false) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type, k: 1 / 18, base: 0x17181b, ...extra }, sub: `${ex ? 'Ferrari Lounge exclusive' : 'Ferrari Lounge · Ferrari app'} · 1:18 · ${sub}`, stockLook: 'box', exclusive: ex });
+// (exclusive: true = sold only in the lounge; the rest can also be ordered in the Rosso Racing app's shop, delivered to the Four Seasons)
+const f1 = (name, model, number, c, a, price, sub, helmet = 0xffd200, ex = false) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 0 }, sub: `${ex ? 'Rosso Racing Lounge exclusive' : 'Rosso Racing Lounge · Rosso Racing app'} · ${sub}`, exclusive: ex });
+const road = (name, type, c, a, price, sub, extra = {}, ex = false) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type, k: 1 / 18, base: 0x17181b, ...extra }, sub: `${ex ? 'Rosso Racing Lounge exclusive' : 'Rosso Racing Lounge · Rosso Racing app'} · 1:18 · ${sub}`, stockLook: 'box', exclusive: ex });
 export const FERRARI_STORE = {
   id: 'ferrari_lounge', name: 'FERRARI LOUNGE BOUTIQUE', col: ROSSO, fg: '#ffd200', clerk: BLK,
   blurb: 'Lounge exclusives: grand prix die-casts, road car models, the white and red hoodie.',
   items: [
-    f1('SF-26 Charles Leclerc #16 · Lounge Edition', null, 16, RED, WHT, 180, '2026 · Charles Leclerc', 0xd40000, true),
-    f1('SF-26 Lewis Hamilton #44 · Lounge Edition', null, 44, RED, WHT, 180, '2026 · Lewis Hamilton', 0xf2d000, true),
+    f1('SF-26 Charles Driver One #16 · Lounge Edition', null, 16, RED, WHT, 180, '2026 · Charles Driver One', 0xd40000, true),
+    f1('SF-26 Lewis Driver Two #44 · Lounge Edition', null, 44, RED, WHT, 180, '2026 · Lewis Driver Two', 0xf2d000, true),
     f1('312T · Niki Lauda #12', '312t', 12, RED, WHT, 140, '1975 world champion car'),
     f1('641 · Alain Prost #1', '641', 1, RED, BLK, 140, '1990'),
-    f1('F2002 · Michael Schumacher #1', 'f2002', 1, RED, WHT, 150, '2002 world champion car', 0xd40000),
-    f1('F2004 · Michael Schumacher #1', 'f2004', 1, RED, WHT, 150, '2004 world champion car', 0xd40000),
+    f1('F2002 · Michael Champion Driver #1', 'f2002', 1, RED, WHT, 150, '2002 world champion car', 0xd40000),
+    f1('F2004 · Michael Champion Driver #1', 'f2004', 1, RED, WHT, 150, '2004 world champion car', 0xd40000),
     f1('F2007 · Kimi Räikkönen #6', 'f2007', 6, RED, WHT, 150, '2007 world champion car', 0xd8d8d8),
     f1('F138 · Fernando Alonso #3', 'f138', 3, RED, WHT, 130, '2013'),
     f1('SF70H · Sebastian Vettel #5', 'sf70h', 5, RED, WHT, 130, '2017', 0xf4f4f4),
-    f1('SF90 · Charles Leclerc #16', 'sf90', 16, RED, BLK, 140, '2019 · his first wins', 0xd40000),
-    f1('SF-25 · Charles Leclerc #16', 'sf25', 16, RED, WHT, 150, '2025', 0xd40000),
+    f1('SF90 · Charles Driver One #16', 'sf90', 16, RED, BLK, 140, '2019 · his first wins', 0xd40000),
+    f1('SF-25 · Charles Driver One #16', 'sf25', 16, RED, WHT, 150, '2025', 0xd40000),
     road('499P #51 · Le Mans Gold Edition', 'hypercar', 0xd40000, null, 160, 'Le Mans 24 Hours winner', { stripe: 0xf2d000, number: 51, base: 0xc9a23a }, true),
-    road('Ferrari F40', 'super', 0xc8102e, null, 120, 'the 1987 legend'),
-    road('Ferrari SF90 Stradale', 'super', 0xd40000, 0x17181b, 120, 'Rosso Corsa'),
-    road('Ferrari 296 GTB · Blu Pozzi', 'super', 0x1c3d82, null, 110, 'blue, with a yellow shield'),
-    road('Ferrari Daytona SP3 · Giallo', 'super', 0xf2c300, 0x17181b, 130, 'Icona series'),
+    road('Rosso Racing F40', 'super', 0xc8102e, null, 120, 'the 1987 legend'),
+    road('Rosso Racing SF90 Stradale', 'super', 0xd40000, 0x17181b, 120, 'Rosso Corsa'),
+    road('Rosso Racing 296 GTB · Blu Pozzi', 'super', 0x1c3d82, null, 110, 'blue, with a yellow shield'),
+    road('Rosso Racing Daytona SP3 · Giallo', 'super', 0xf2c300, 0x17181b, 130, 'Icona series'),
     HOODIE,
-    { name: 'Scuderia Ferrari Lounge Cap', emoji: '🧢', price: 25, look: 'f1cap', c: RED, a: WHT, sub: 'Ferrari Lounge, Austin' },
-    { name: 'Ferrari Lounge Espresso Cup', emoji: '☕', price: 12, look: 'mug', c: WHT, a: RED, sub: 'A souvenir from the bar (hot chocolate only for us!)' },
+    { name: 'racing team Rosso Racing Lounge Cap', emoji: '🧢', price: 25, look: 'f1cap', c: RED, a: WHT, sub: 'Rosso Racing Lounge, Austin' },
+    { name: 'Rosso Racing Lounge Espresso Cup', emoji: '☕', price: 12, look: 'mug', c: WHT, a: RED, sub: 'A souvenir from the bar (hot chocolate only for us!)' },
   ],
 };
 extendShop({ stores: [FERRARI_STORE] });
 
-// ---------------------------------------------------------------- the Ferrari app's online shop (Michael, 9 Dec)
-// Everything from the boutique that is not a lounge exclusive, plus five things sold only online: the Ferrari cup, the
-// #16 and #44 cups, a Charles Leclerc hoodie, and a shirt in the colours of a Lewis Hamilton style helmet (our own design).
+// ---------------------------------------------------------------- the Rosso Racing app's online shop (Michael, 9 Dec)
+// Everything from the boutique that is not a lounge exclusive, plus five things sold only online: the Rosso Racing cup, the
+// #16 and #44 cups, a Charles Driver One hoodie, and a shirt in the colours of a Lewis Driver Two style helmet (our own design).
 // Orders come to the Four Seasons Mail Room (fourseasons.js order()). env.discount() (0..1) takes a share off, for
-// a card another file may add (a Ferrari credit card: 10% off Ferrari things).
+// a card another file may add (a Rosso Racing credit card: 10% off Rosso Racing things).
 const cupTex = {};
 function cupCanvas(kind) {
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 192; const g = cv.getContext('2d');
@@ -190,20 +190,20 @@ function hamShirtCanvas() {                                          // yellow l
   return cv;
 }
 export const LEC_HOODIE = {
-  id: 'ferrari_lec_hoodie', name: 'Charles Leclerc #16 Hoodie', emoji: '👕', price: 55, look: 'teamhoodie', c: RED, a: WHT,
-  o: { team: 'Ferrari', print: 'ferrari_lec', sleeve: RED, hoodIn: WHT, rib: BLK }, team: 'Ferrari', print: 'ferrari_lec',
+  id: 'ferrari_lec_hoodie', name: 'Charles Driver One #16 Hoodie', emoji: '👕', price: 55, look: 'teamhoodie', c: RED, a: WHT,
+  o: { team: 'Rosso Racing', print: 'ferrari_lec', sleeve: RED, hoodIn: WHT, rib: BLK }, team: 'Rosso Racing', print: 'ferrari_lec',
   layer: { kind: 'hoodie', body: RED, panel: RED, trim: BLK, sleeve: RED, hoodIn: WHT, rib: BLK },
-  sub: 'Ferrari app · Ferrari red, 16 and his name on the front, LECLERC 16 on the back',
+  sub: 'Rosso Racing app · Rosso Racing red, 16 and his name on the front, LECLERC 16 on the back',
 };
 export const FERRARI_ONLINE = {
   id: 'ferrari_online', name: 'FERRARI APP SHOP', col: ROSSO, fg: '#ffd200', clerk: BLK,
-  blurb: 'Ordered in the Ferrari app, delivered to the Four Seasons Mail Room.',
+  blurb: 'Ordered in the Rosso Racing app, delivered to the Four Seasons Mail Room.',
   items: [
-    { id: 'ferrari_cup_special', name: 'Scuderia Ferrari Special Cup', emoji: '☕', price: 18, look: 'ferraricup', c: ROSSO, a: GIALLO, o: { cup: 'shield' }, sub: 'Ferrari app only · Rosso with the yellow shield' },
-    { id: 'ferrari_cup_16', name: 'Number 16 Cup · Charles Leclerc', emoji: '☕', price: 16, look: 'ferraricup', c: RED, a: WHT, o: { cup: '16' }, sub: 'Ferrari app only · red with a big 16' },
-    { id: 'ferrari_cup_44', name: 'Number 44 Cup · Lewis Hamilton', emoji: '☕', price: 16, look: 'ferraricup', c: 0xf2d000, a: RED, o: { cup: '44' }, sub: 'Ferrari app only · yellow with a red 44' },
+    { id: 'ferrari_cup_special', name: 'racing team Rosso Racing Special Cup', emoji: '☕', price: 18, look: 'ferraricup', c: ROSSO, a: GIALLO, o: { cup: 'shield' }, sub: 'Rosso Racing app only · Rosso with the yellow shield' },
+    { id: 'ferrari_cup_16', name: 'Number 16 Cup · Charles Driver One', emoji: '☕', price: 16, look: 'ferraricup', c: RED, a: WHT, o: { cup: '16' }, sub: 'Rosso Racing app only · red with a big 16' },
+    { id: 'ferrari_cup_44', name: 'Number 44 Cup · Lewis Driver Two', emoji: '☕', price: 16, look: 'ferraricup', c: 0xf2d000, a: RED, o: { cup: '44' }, sub: 'Rosso Racing app only · yellow with a red 44' },
     LEC_HOODIE,
-    { id: 'ferrari_ham_helmet_tee', name: 'Hamilton 44 Helmet Shirt', emoji: '👕', price: 30, look: 'shirt', c: 0xf2d000, a: RED, printCanvas: hamShirtCanvas, sub: 'Ferrari app only · in the colours of a Hamilton style helmet: yellow, red and black stripes, 44' },
+    { id: 'ferrari_ham_helmet_tee', name: 'Driver Two 44 Helmet Shirt', emoji: '👕', price: 30, look: 'shirt', c: 0xf2d000, a: RED, printCanvas: hamShirtCanvas, sub: 'Rosso Racing app only · in the colours of a Driver Two style helmet: yellow, red and black stripes, 44' },
   ],
 };
 extendShop({ looks: { ferraricup: ferrariCup }, stores: [FERRARI_ONLINE] });
@@ -215,7 +215,7 @@ export const MENU = {
   starter: [
     { id: 'bruschetta', name: 'Bruschetta al Pomodoro', desc: 'toasted bread, tomatoes and basil' },
     { id: 'caprese', name: 'Caprese Salad', desc: 'mozzarella, tomato and basil' },
-    { id: 'minestrone', name: 'Minestrone', desc: 'vegetable soup from Maranello' },
+    { id: 'minestrone', name: 'Minestrone', desc: 'vegetable soup from home base' },
     { id: 'arancini', name: 'Arancini', desc: 'three crispy rice balls' },
   ],
   main: [
@@ -381,7 +381,7 @@ export function buildFerrariLounge(scene, env = {}) {
   nameBoard(16, 1770, bandY + bandH / 2 + 0.1, BLD.z0 - 0.23, Math.PI);
   sign(root, 'FERRARI LOUNGE · AUSTIN', '#17181b', '#ffd200', 6.2, 0.36, KERB.x + 0.58, FY + 3.7, DOOR.zc, -Math.PI / 2, { lit: true, px: 1024 });
   // a sign by the door: how you get in
-  sign(root, 'RESERVATIONS ONLY', '#b8121c', '#ffffff', 1.6, 0.5, BLD.x0 - 0.3, FY + 1.6, DOOR.z0 - 1.2, -Math.PI / 2, { lit: true, px: 512, sub: 'get the Ferrari app · 📲 App Store' });
+  sign(root, 'RESERVATIONS ONLY', '#b8121c', '#ffffff', 1.6, 0.5, BLD.x0 - 0.3, FY + 1.6, DOOR.z0 - 1.2, -Math.PI / 2, { lit: true, px: 512, sub: 'get the Rosso Racing app · 📲 App Store' });
   P(parts, B(0.1, 1.4, 0.1), C.black, BLD.x0 - 0.3, FY + 0.7, DOOR.z0 - 1.2);
 
   // ---- the floor, ceiling and the room the camera keeps to
@@ -430,7 +430,7 @@ export function buildFerrariLounge(scene, env = {}) {
     solid('show car', plx, plz, 2.9, 2.9, FY + 1.4);
     const car = buildF1Car({ base: RED, accent: WHT, style: 0, number: 16, helmet: 0xd40000, wheels: 'fixed' });
     const turn = new THREE.Group(); turn.position.set(plx, FY + 0.35, plz); turn.add(car); inside.add(turn); env.showCar = turn;
-    amenities.push({ x: plx + 3.4, z: plz - 2, y: FY, r: 2.0, label: '🏎️ Press E — the SF-26', use: () => say('🏎️ The SF-26, Charles Leclerc\'s car number 16, exactly as it raced. It turns round slowly so you can see every side.', 5500) });
+    amenities.push({ x: plx + 3.4, z: plz - 2, y: FY, r: 2.0, label: '🏎️ Press E — the SF-26', use: () => say('🏎️ The SF-26, Charles Driver One\'s car number 16, exactly as it raced. It turns round slowly so you can see every side.', 5500) });
     // sofas and a low table on the south side of the foyer; plants
     for (const [x, z, ry] of [[1752, 642.6, Math.PI / 2], [1757.6, 642.6, -Math.PI / 2]]) sofa(x, z, ry);
     P(parts, B(1.2, 0.4, 2.0), C.black, 1754.8, FY + 0.2, 642.6); solid('foyer table', 1754.8, 642.6, 0.6, 1.0, FY + 0.45);
@@ -597,8 +597,8 @@ export function buildFerrariLounge(scene, env = {}) {
     for (const [k, txt] of [['LEC', 'CHARLES LECLERC'], ['HAM', 'LEWIS HAMILTON']]) {
       const s = driverSeat[k]; sign(inside, txt, '#ffffff', '#b8121c', 0.34, 0.07, s.x, FY + dy + 0.84, DT.z - 0.12, Math.PI, { px: 512 });
     }
-    // the lounge corner north of the dais: sofas round a low table, a screen with COTA on it
-    // (Michael, 9 Dec: more Ferrari things inside) the sofa now watches the simulator corner (built below)
+    // the lounge corner north of the dais: sofas round a low table, a screen with TX Speedway on it
+    // (Michael, 9 Dec: more Rosso Racing things inside) the sofa now watches the simulator corner (built below)
     sofa(1817.5, 639.2, Math.PI / 2);
     plant(1812.2, 636.2); plant(1825.6, 643.8);
   }
@@ -611,7 +611,7 @@ export function buildFerrariLounge(scene, env = {}) {
   }
 
 
-  // ---- FERRARI LIFE (Michael, 9 Dec: "more Ferrari themed things happening", inside only): race replays on three
+  // ---- FERRARI LIFE (Michael, 9 Dec: "more Rosso Racing themed things happening", inside only): race replays on three
   // screens, a simulator corner with two rigs, and pit stop practice on the show car every minute
   const life = { screens: [], sims: [], crew: [], pit: null };
   const liveTex = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; return { cv, g: cv.getContext('2d'), tx }; };
@@ -645,7 +645,7 @@ export function buildFerrariLounge(scene, env = {}) {
       const sim = { i, seat, guest: null, best: null };
       if (i === 0) { const g = rigPerson(inside, { shirt: RED, pants: 0x23262a, skin: SKIN[1], hair: HAIR[1], shoes: 0x111111, shortSleeve: true, hatStyle: 'cap', hatColor: RED }, seat.x - 0.06, FY, z, Math.PI / 2, null, 0.64); seatPose(g.rig, 0.35, 0.64); g.rig.armL.rotation.x = g.rig.armR.rotation.x = -1.1; sim.guest = g; }
       life.sims.push(sim);
-      amenities.push({ x: x - 1.35, z, y: FY, r: 1.5, get label() { return seated === seat ? '🎮 Driving a lap…' : '🎮 Press E — drive a lap in the Ferrari simulator'; }, use: () => simDrive(sim) });
+      amenities.push({ x: x - 1.35, z, y: FY, r: 1.5, get label() { return seated === seat ? '🎮 Driving a lap…' : '🎮 Press E — drive a lap in the Rosso Racing simulator'; }, use: () => simDrive(sim) });
     }
     // the pit stop practice: a lit timer over the show car and six crew in red overalls and helmets
     const plx = 1755.2, plz = 648.2;
@@ -661,7 +661,7 @@ export function buildFerrariLounge(scene, env = {}) {
       life.crew.push({ ...p, st, home, tyre });
     });
     life.pit = { plx, plz, t: 0, last: '', stopTime: 0 };
-    amenities.push({ x: 1761.0, z: 643.6, y: FY, r: 1.6, label: '🔧 Press E — the pit crew', use: () => say(`🔧 "Ciao! We are the Scuderia's practice crew. Every minute we stop the SF-26 and change all four tyres as fast as we can.${life.pit.best ? ` Our best tonight is ${life.pit.best.toFixed(2)} seconds!` : ''}"`, 6000) });
+    amenities.push({ x: 1761.0, z: 643.6, y: FY, r: 1.6, label: '🔧 Press E — the pit crew', use: () => say(`🔧 "Ciao! We are the racing team's practice crew. Every minute we stop the SF-26 and change all four tyres as fast as we can.${life.pit.best ? ` Our best tonight is ${life.pit.best.toFixed(2)} seconds!` : ''}"`, 6000) });
   }
 
   // ---- merge it all
@@ -684,10 +684,10 @@ export function buildFerrariLounge(scene, env = {}) {
   // why you may go past the screen: 'promo' | 'pass' (the owner's lounge rule: nothing else asked) | 'resv' | null
   function access() { return allLoungeAccess(owns) || (appInstalled() && reservationValid() ? 'resv' : null); }
   function whyNot() {
-    if (!appInstalled()) return '🏎️ "Welcome to the Ferrari Lounge! We are reservations only. Download the Ferrari app from the 📲 App Store on your phone, then reserve a table in it (2,000 coins, good for this race weekend)."';
+    if (!appInstalled()) return '🏎️ "Welcome to the Rosso Racing Lounge! We are reservations only. Download the Rosso Racing app from the 📲 App Store on your phone, then reserve a table in it (2,000 coins, good for this race weekend)."';
     const r = resvWeekend();
-    if (r != null && !reservationValid()) return `🏎️ "Your reservation was for Race Weekend ${r}, which is over. Book this weekend in the Ferrari app on your phone (2,000 coins)."`;
-    return '🏎️ "You have the Ferrari app, wonderful! Now reserve a table in it (2,000 coins, good Friday to Sunday of this race weekend) and come straight in."';
+    if (r != null && !reservationValid()) return `🏎️ "Your reservation was for Race Weekend ${r}, which is over. Book this weekend in the Rosso Racing app on your phone (2,000 coins)."`;
+    return '🏎️ "You have the Rosso Racing app, wonderful! Now reserve a table in it (2,000 coins, good Friday to Sunday of this race weekend) and come straight in."';
   }
   let refusedAt = -1e9;
   function refuse() { const t = performance.now(); if (t - refusedAt > 3500) { refusedAt = t; say(whyNot(), 8000); } return false; }
@@ -696,19 +696,19 @@ export function buildFerrariLounge(scene, env = {}) {
     if (a === 'promo' || a === 'pass') return say(`🛎️ "Benvenuti! ${accessWords(a)[0].toUpperCase() + accessWords(a).slice(1)} opens every lounge. Come in: the boutique is on the left, the dining room straight ahead.${tonightWords(true)}"`, 8000);
     if (a === 'resv') return say(`🛎️ "Welcome back! Your reservation is good for ${weekendNow() != null ? 'Race Weekend ' + resvWeekend() : 'this weekend'}. Sit anywhere you like and the menu comes to you.${tonightWords(true)}"`, 8000);
     say(whyNot(), 9000);
-    if (env.openApp) env.openApp(appInstalled() ? 'ferrari' : 'appstore');
+    if (env.openApp) env.openApp(appInstalled() ? 'Rosso Racing' : 'appstore');
   }
   function reserve() {
-    if (!appInstalled()) { say('📲 Get the Ferrari app from the App Store first.', 4000); return false; }
+    if (!appInstalled()) { say('📲 Get the Rosso Racing app from the App Store first.', 4000); return false; }
     if (reservationValid()) { say(`🏎️ You already have a table for ${weekendNow() != null ? 'Race Weekend ' + resvWeekend() : 'this race weekend'}.`, 4000); return false; }
-    const done = () => { try { localStorage.setItem(RESV_KEY, String(weekendNow() ?? 0)); } catch (e) { /* this visit only */ } say(`🏎️ Reservation confirmed: the Ferrari Lounge, Austin, ${weekendNow() != null ? 'Race Weekend ' + weekendNow() + ', Friday to Sunday' : 'this race weekend'}. Show the app at the door. Grazie!`, 7000); if (env.onChange) env.onChange(); };
-    if (env.charge) env.charge('Ferrari Lounge Austin', RESERVATION_PRICE, done, '🏎️ Ferrari Lounge reservation'); else done();
+    const done = () => { try { localStorage.setItem(RESV_KEY, String(weekendNow() ?? 0)); } catch (e) { /* this visit only */ } say(`🏎️ Reservation confirmed: the Rosso Racing Lounge, Austin, ${weekendNow() != null ? 'Race Weekend ' + weekendNow() + ', Friday to Sunday' : 'this race weekend'}. Show the app at the door. Grazie!`, 7000); if (env.onChange) env.onChange(); };
+    if (env.charge) env.charge('Rosso Racing Lounge Austin', RESERVATION_PRICE, done, '🏎️ Rosso Racing Lounge reservation'); else done();
     return true;
   }
   function installApp() {
     try { localStorage.setItem(APP_KEY, '1'); } catch (e) { /* this visit only */ }
     registerFerrariApp();
-    say('📲 The Ferrari app is on your phone. Open it to reserve a table at the Ferrari Lounge.', 5000);
+    say('📲 The Rosso Racing app is on your phone. Open it to reserve a table at the Rosso Racing Lounge.', 5000);
   }
   // keep anyone without a way in on the foyer side of the screen
   function guard(px, py, pz, moveTo) {
@@ -722,11 +722,11 @@ export function buildFerrariLounge(scene, env = {}) {
   const weekend = () => (env.weekend ? env.weekend() : null);
   function hourNow() { const w = weekend(); if (w && Number.isFinite(w.hour)) return w.hour; const t = env.clockHour ? env.clockHour() : 0; const h = ((6 + t * 24) % 24 + 24) % 24; return h < 6 ? h + 24 : h; }
   function dayNo() { const w = weekend(); return w && Number.isFinite(w.weekendNo) ? w.weekendNo * 3 + (w.day || 1) : (env.dayNo ? env.dayNo() : 1); }
-  // Leclerc and/or Hamilton: half the nights both, then Leclerc alone, then Hamilton alone (seeded by the day)
+  // Driver One and/or Driver Two: half the nights both, then Driver One alone, then Driver Two alone (seeded by the day)
   function tonight(d = dayNo()) { const r = mulberry32(d * 7919 + 211)(); return r < 0.5 ? { LEC: true, HAM: true } : r < 0.8 ? { LEC: true, HAM: false } : { LEC: false, HAM: true }; }
   const fmtH = (h) => { h = ((h % 24) + 24) % 24; const hh = Math.floor(h), mm = Math.round((h - hh) * 60); return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'PM' : 'AM'}`; };
   function tonightWords(lead = false) {
-    const t = tonight(), who = t.LEC && t.HAM ? 'Charles Leclerc and Lewis Hamilton' : t.LEC ? 'Charles Leclerc' : 'Lewis Hamilton';
+    const t = tonight(), who = t.LEC && t.HAM ? 'Charles Driver One and Lewis Driver Two' : t.LEC ? 'Charles Driver One' : 'Lewis Driver Two';
     const h = hourNow(), st = driverState();
     const at = (st.LEC && st.LEC.where === 'table') || (st.HAM && st.HAM.where === 'table');
     return (lead ? ' ' : '') + (at ? `${who} ${t.LEC && t.HAM ? 'are' : 'is'} at the Drivers' Table right now!` : h < T.walkOut ? `Tonight ${who} ${t.LEC && t.HAM ? 'come' : 'comes'} for dinner at about ${fmtH(T.seated)}.` : h < T.home ? `${who} ${t.LEC && t.HAM ? 'are' : 'is'} on the way.` : `${who} had dinner here tonight. Tomorrow at about ${fmtH(T.seated)} again.`);
@@ -741,8 +741,8 @@ export function buildFerrariLounge(scene, env = {}) {
   const PARK_FS = { LEC: { x: 1952.5, z: 661.9 }, HAM: { x: 1962, z: 661.9 } };   // the westbound lane in front of the Four Seasons (free after the evening convoy has gone)
   const PARK_FL = { LEC: { x: 1742.2, z: 641.5 }, HAM: { x: 1742.2, z: 650.0 } };  // the avenue's kerb lane by the red carpet
   const LOOK = {
-    LEC: { name: 'Charles Leclerc', look: { shirt: RED, pants: 0x23262a, skin: 0xf0c8a0, hair: 0x3a2a1c, shoes: WHT, hatStyle: 'none', shortSleeve: true }, car: 0xc8102e },
-    HAM: { name: 'Lewis Hamilton', look: { shirt: BLK, pants: 0x17181b, skin: 0x8d5a3b, hair: 0x1a1a1e, shoes: WHT, hatStyle: 'none', shortSleeve: false }, car: 0x17181b },
+    LEC: { name: 'Charles Driver One', look: { shirt: RED, pants: 0x23262a, skin: 0xf0c8a0, hair: 0x3a2a1c, shoes: WHT, hatStyle: 'none', shortSleeve: true }, car: 0xc8102e },
+    HAM: { name: 'Lewis Driver Two', look: { shirt: BLK, pants: 0x17181b, skin: 0x8d5a3b, hair: 0x1a1a1e, shoes: WHT, hatStyle: 'none', shortSleeve: false }, car: 0x17181b },
   };
   const DRV = {};
   for (const k of ['LEC', 'HAM']) {
@@ -827,7 +827,7 @@ export function buildFerrariLounge(scene, env = {}) {
     if (s.guest) return say('🪑 Somebody is sitting there.', 2500);
     if (s.who === 'LEC' || s.who === 'HAM') return say(`🪑 That is ${LOOK[s.who].name}'s place. Sit in the chair next to it!`, 4000);
     seated = s;
-    const near = s.who === 'YOU' ? (driverState().LEC && driverState().LEC.where === 'table' ? ' You are sitting right next to Charles Leclerc!' : ' This is the chair next to Charles Leclerc\'s place.') : '';
+    const near = s.who === 'YOU' ? (driverState().LEC && driverState().LEC.where === 'table' ? ' You are sitting right next to Charles Driver One!' : ' This is the chair next to Charles Driver One\'s place.') : '';
     say(`🪑 You sit down.${near} Press E for the table menu: order dinner, talk, or stand up.`, 6000);
   }
   function standUp() {
@@ -875,10 +875,10 @@ export function buildFerrariLounge(scene, env = {}) {
   function order(ids) {
     const s = seated; if (!s) return;
     if (meal && meal.phase !== 'done') return say('🍽️ Your dinner is already coming!', 3000);
-    const thing = { id: 'ferrari_dinner', name: 'Ferrari Lounge three-course dinner', emoji: '🍽️', look: 'plate', price: MEAL_PRICE }, no = stockRefusal(thing);
+    const thing = { id: 'ferrari_dinner', name: 'Rosso Racing Lounge three-course dinner', emoji: '🍽️', look: 'plate', price: MEAL_PRICE }, no = stockRefusal(thing);
     if (no) return say(no, 9000);
     const go = () => { stockBought(thing); meal = { seat: s, dishes: ids, k: 0, phase: 'wait', t: 0 }; say(`🍽️ "Perfetto!" ${ids.map((i) => dishOf(i).name).join(', then ')}. The starter is on its way.`, 6000); if (env.note) env.note('ferrari_dinner'); };
-    if (env.charge) env.charge('Ferrari Lounge Austin', MEAL_PRICE, go, '🍽️ Ferrari Lounge three-course dinner'); else go();
+    if (env.charge) env.charge('Rosso Racing Lounge Austin', MEAL_PRICE, go, '🍽️ Rosso Racing Lounge three-course dinner'); else go();
   }
   const WAIT_S = 6, EAT_S = 26, CLEAR_S = 4;
   function mealWords() {
@@ -896,7 +896,7 @@ export function buildFerrariLounge(scene, env = {}) {
     else if (meal.phase === 'eat' && meal.t >= EAT_S) { meal.phase = 'clear'; meal.t = 0; }
     else if (meal.phase === 'clear' && meal.t >= CLEAR_S) {
       meal.k++; meal.t = 0;
-      if (meal.k >= 3) { meal.phase = 'done'; say('🍽️ "Grazie mille!" Three courses at the Ferrari Lounge: you are full. Come back any night of the race weekend.', 7000); if (env.note) env.note('ferrari_meal_done'); }
+      if (meal.k >= 3) { meal.phase = 'done'; say('🍽️ "Grazie mille!" Three courses at the Rosso Racing Lounge: you are full. Come back any night of the race weekend.', 7000); if (env.note) env.note('ferrari_meal_done'); }
       else { meal.phase = 'wait'; say(`🍽️ Next: the ${['starter', 'main course', 'dessert'][meal.k]}.`, 3000); }
     }
     // what is on your plate
@@ -914,7 +914,7 @@ export function buildFerrariLounge(scene, env = {}) {
 
   // talking to the drivers (our own words, in a friendly way)
   const LINES = {
-    LEC: ['"Ciao! Pull up a chair. The pasta here is almost as good as my mum\'s in Monaco."', '"I play the piano when I want to relax. Do you play anything?"', '"Turn 1 at COTA is so steep, you cannot see the apex until the very last moment."', '"Forza Ferrari! Are you coming to watch on Sunday?"', '"Spaghetti al pomodoro, every time. Simple is best."'],
+    LEC: ['"Ciao! Pull up a chair. The pasta here is almost as good as my mum\'s in Monaco."', '"I play the piano when I want to relax. Do you play anything?"', '"Turn 1 at TX Speedway is so steep, you cannot see the apex until the very last moment."', '"Forza Rosso Racing! Are you coming to watch on Sunday?"', '"Spaghetti al pomodoro, every time. Simple is best."'],
     HAM: ['"Hey! Great to see you. Whatever you love doing, keep working at it."', '"I love Austin. The fans here are incredible."', '"The mushroom risotto here is all plants and so good. Try it!"', '"Still learning Italian. Grazie mille is my favourite so far."', '"Red suits me, right?"'],
   };
   const lineK = { LEC: 0, HAM: 0 };
@@ -928,7 +928,7 @@ export function buildFerrariLounge(scene, env = {}) {
       get label() {
         if (seated === s) return `🍽️ Press E — the table menu${meal && meal.seat === s && meal.phase !== 'done' ? ' (' + mealWords().replace(/\.$/, '') + ')' : ''}`;
         if (s.who === 'LEC' || s.who === 'HAM') { const st = driverState()[s.who]; return st && st.where === 'table' ? `🏎️ ${LOOK[s.who].name} is sitting here` : `🪑 ${LOOK[s.who].name}'s place (dinner at about ${fmtH(T.seated)})`; }
-        if (s.who === 'YOU') { const st = driverState().LEC; return st && st.where === 'table' ? '🪑 Press E — sit next to Charles Leclerc!' : '🪑 Press E — sit in the chair next to Charles Leclerc\'s place'; }
+        if (s.who === 'YOU') { const st = driverState().LEC; return st && st.where === 'table' ? '🪑 Press E — sit next to Charles Driver One!' : '🪑 Press E — sit in the chair next to Charles Driver One\'s place'; }
         return '🪑 Press E — sit down';
       },
       use: () => { if (seated === s) openPanel(); else sitDown(s); },
@@ -941,10 +941,10 @@ export function buildFerrariLounge(scene, env = {}) {
     });
   }
 
-  // ================================================================ the phone: the App Store and the Ferrari app
+  // ================================================================ the phone: the App Store and the Rosso Racing app
   const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-  addStoreApp({ id: 'ferrari', name: 'Ferrari', icon: '🏎️', bg: 'linear-gradient(160deg,#dc0000,#8a0a12)', blurb: 'Reserve a table at the Ferrari Lounge, Austin',
-    note: 'Free. The Ferrari Lounge is reservations only: book in the app.', installed: appInstalled, install: installApp, open: () => env.openApp && env.openApp('ferrari') });
+  addStoreApp({ id: 'Rosso Racing', name: 'Rosso Racing', icon: '🏎️', bg: 'linear-gradient(160deg,#dc0000,#8a0a12)', blurb: 'Reserve a table at the Rosso Racing Lounge, Austin',
+    note: 'Free. The Rosso Racing Lounge is reservations only: book in the app.', installed: appInstalled, install: installApp, open: () => env.openApp && env.openApp('Rosso Racing') });
   let ferrariAppOn = false;
   // the app's shop: order for delivery to the Four Seasons Mail Room or a mansion (the Orders app's address, homedelivery.js)
   let appTab = 'lounge';
@@ -954,23 +954,23 @@ export function buildFerrariLounge(scene, env = {}) {
     const d = off(), list = FERRARI_APP_ITEMS(), own = (id) => !!(env.owns && env.owns(id));
     const row = (x) => `<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border-radius:14px;background:#1c1c1e;">
         <div style="font-size:26px;width:34px;text-align:center;">${x.emoji}</div>
-        <div style="flex:1;min-width:0;"><div style="font:700 14px sans-serif;">${esc(x.name)}</div><div style="color:#8e8e93;font-size:12px;">${esc(String(x.sub || '').replace(/^Ferrari (app only|Lounge · Ferrari app) · /, ''))}</div></div>
+        <div style="flex:1;min-width:0;"><div style="font:700 14px sans-serif;">${esc(x.name)}</div><div style="color:#8e8e93;font-size:12px;">${esc(String(x.sub || '').replace(/^Rosso Racing (app only|Lounge · Rosso Racing app) · /, ''))}</div></div>
         <button type="button" data-buy="${x.id}" style="flex:none;padding:8px 10px;border-radius:10px;border:none;background:#dc0000;color:#fff;font:800 13px sans-serif;cursor:pointer;">${d ? `<s style="opacity:.6;">${x.price}</s> ` : ''}${priceOf(x)} 🪙</button></div>${own(x.id) ? '' : ''}`;
     const only = list.filter((x) => x.store === 'ferrari_online'), rest = list.filter((x) => x.store !== 'ferrari_online');
     return `<div style="padding:12px 16px 16px;">
-      ${env.homes ? `<div style="margin:0 -12px 8px;">${env.homes.pickerHTML()}</div>` : ''}<div style="padding:12px;border-radius:14px;background:#1c1c1e;color:#c7c7cc;font-size:13px;">📦 ${env.homes && !env.homes.home(env.homes.address()).mailRoom ? `Delivered to <b style="color:#fff;">${esc(env.homes.home(env.homes.address()).name)}</b> in about 20 minutes. It waits by the front door.` : 'Delivered to the <b style="color:#fff;">Four Seasons Mail Room</b> in about 20 minutes. Pick it up at the counter in the lobby.'}${d ? `<br><b style="color:#30d158;">${Math.round(d * 100)}% off with your Ferrari card.</b>` : ''} Lounge exclusives are only sold in the lounge.</div>
+      ${env.homes ? `<div style="margin:0 -12px 8px;">${env.homes.pickerHTML()}</div>` : ''}<div style="padding:12px;border-radius:14px;background:#1c1c1e;color:#c7c7cc;font-size:13px;">📦 ${env.homes && !env.homes.home(env.homes.address()).mailRoom ? `Delivered to <b style="color:#fff;">${esc(env.homes.home(env.homes.address()).name)}</b> in about 20 minutes. It waits by the front door.` : 'Delivered to the <b style="color:#fff;">Four Seasons Mail Room</b> in about 20 minutes. Pick it up at the counter in the lobby.'}${d ? `<br><b style="color:#30d158;">${Math.round(d * 100)}% off with your Rosso Racing card.</b>` : ''} Lounge exclusives are only sold in the lounge.</div>
       <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">ONLY IN THE APP</div>${only.map(row).join('')}
       <div style="margin-top:14px;font:800 15px sans-serif;color:#ffd200;">FROM THE BOUTIQUE</div>${rest.map(row).join('')}</div>`;
   }
   function shipOrder(id) {
     const x = FERRARI_APP_ITEMS().find((i) => i.id === id); if (!x) return false;
     if (!env.order) { say('📦 The Four Seasons cannot take deliveries right now.', 3000); return false; }
-    return env.order(id, { merchant: 'Ferrari Store (app)', price: priceOf(x) });
+    return env.order(id, { merchant: 'Rosso Racing Store (app)', price: priceOf(x) });
   }
   function registerFerrariApp() {
     if (ferrariAppOn) return; ferrariAppOn = true;
     registerPhoneApp({
-      id: 'ferrari', name: 'Ferrari', icon: '🏎️', bg: 'linear-gradient(160deg,#dc0000,#8a0a12)', title: '🏎️ Ferrari', live: true,
+      id: 'Rosso Racing', name: 'Rosso Racing', icon: '🏎️', bg: 'linear-gradient(160deg,#dc0000,#8a0a12)', title: '🏎️ Rosso Racing', live: true,
       paint(content, repaint) {
         const ok = reservationValid(), why = allLoungeAccess(owns), wk = weekendNow();
         content.style.background = '#111';
@@ -986,18 +986,18 @@ export function buildFerrariLounge(scene, env = {}) {
           <div style="padding:12px;border-radius:14px;background:#1c1c1e;"><b>🏁 Tonight</b><br><span style="color:#c7c7cc;font-size:13px;">${esc(tonightWords())}</span></div>
           <div style="margin-top:12px;padding:12px;border-radius:14px;background:#1c1c1e;"><b>🍝 The three-course menu · ${MEAL_PRICE} coins</b>
             ${COURSES.map((c) => `<div style="color:#ffd200;font:700 12px sans-serif;margin-top:8px;">${c.toUpperCase()}</div>` + MENU[c].map((d) => `<div style="font-size:13px;color:#e5e5ea;">${esc(d.name)} <span style="color:#8e8e93;">· ${esc(d.desc)}</span></div>`).join('')).join('')}</div>
-          <button type="button" data-go style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:none;background:#2c2c2e;color:#fff;font:700 15px sans-serif;cursor:pointer;">Go to the Ferrari Lounge</button>
-          <button type="button" data-scu style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,#009246,#f4f5f0 50%,#ce2b37);color:#17181b;font:800 15px sans-serif;cursor:pointer;">🎵 Play "Scuderia", the lounge's music</button>
+          <button type="button" data-go style="display:block;width:100%;margin-top:12px;padding:12px;border-radius:12px;border:none;background:#2c2c2e;color:#fff;font:700 15px sans-serif;cursor:pointer;">Go to the Rosso Racing Lounge</button>
+          <button type="button" data-scu style="display:block;width:100%;margin-top:8px;padding:12px;border-radius:12px;border:none;background:linear-gradient(90deg,#009246,#f4f5f0 50%,#ce2b37);color:#17181b;font:800 15px sans-serif;cursor:pointer;">🎵 Play "racing team", the lounge's music</button>
         </div>`;
         const r = content.querySelector('[data-resv]'); if (r) r.addEventListener('click', () => { reserve(); setTimeout(repaint, 50); });
         content.querySelector('[data-go]').addEventListener('click', () => { if (env.goTo) env.goTo(PLACE.name); });
         wire();
-        content.querySelector('[data-scu]').addEventListener('click', () => { const mu = window.__tcnm_music; if (mu) { mu.play('scuderia'); say('🎵 Playing "Scuderia" by Orchestra Rossa. Find it any time in 🎵 Music.', 4000); } });
+        content.querySelector('[data-scu]').addEventListener('click', () => { const mu = window.__tcnm_music; if (mu) { mu.play('racing team'); say('🎵 Playing "racing team" by Orchestra Rossa. Find it any time in 🎵 Music.', 4000); } });
       },
     });
   }
   if (appInstalled()) registerFerrariApp();
-  const PLACE = { name: 'Ferrari Lounge, Austin', x: KERB.x - 1, z: DOOR.zc - 4, kind: 'stop' };
+  const PLACE = { name: 'Rosso Racing Lounge, Austin', x: KERB.x - 1, z: DOOR.zc - 4, kind: 'stop' };
 
   // ================================================================ every frame
   let lastNear = false, tick = 0;
@@ -1035,16 +1035,16 @@ export function buildFerrariLounge(scene, env = {}) {
     void insideNow; void lastNear;
   }
 
-  // ================================================================ Ferrari life: replays, simulators, pit stops, music
+  // ================================================================ Rosso Racing life: replays, simulators, pit stops, music
   let lifeT = 0, drawT = 0, simRun = null, ourMusic = false, wasIn = false, simCount = 0;
   const RCARS = [[RED, '16'], [RED, '44'], [0xff8000, ''], [0x1e41ff, ''], [0x00a19c, ''], [0xf4f4f2, ''], [0x2b2d31, ''], [0x37bedd, '']];
   const trackPt = (a) => [Math.cos(a) + 0.32 * Math.cos(2 * a), 0.56 * Math.sin(a) + 0.14 * Math.sin(3 * a)];
   function drawReplay(t) {
     const { g, tx } = replay, W = 512, H = 288;
-    // a race on track at COTA: the dining room screens show it live (racescreen.js) instead of the replay
-    if (env.raceScreen && env.raceScreen.live()) { env.raceScreen.paint(g, W, H, { title: 'SCUDERIA FERRARI LOUNGE · LIVE' }); tx.needsUpdate = true; return; }
+    // a race on track at TX Speedway: the dining room screens show it live (racescreen.js) instead of the replay
+    if (env.raceScreen && env.raceScreen.live()) { env.raceScreen.paint(g, W, H, { title: 'racing team FERRARI LOUNGE · LIVE' }); tx.needsUpdate = true; return; }
     g.fillStyle = '#0d0f14'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#b8121c'; g.fillRect(0, 0, W, 34); g.fillStyle = '#ffd200'; g.font = 'bold 20px sans-serif'; g.fillText('SCUDERIA FERRARI · RACE REPLAY', 12, 24);
+    g.fillStyle = '#b8121c'; g.fillRect(0, 0, W, 34); g.fillStyle = '#ffd200'; g.font = 'bold 20px sans-serif'; g.fillText('racing team FERRARI · RACE REPLAY', 12, 24);
     const lap = 1 + Math.floor(t / 22) % 56; g.fillStyle = '#fff'; g.font = 'bold 18px sans-serif'; g.fillText(`LAP ${lap}/56`, W - 112, 24);
     const cx = 182, cy = 160, sx = 118, sy = 165;
     g.strokeStyle = '#4b4f58'; g.lineWidth = 14; g.beginPath();
@@ -1089,7 +1089,7 @@ export function buildFerrariLounge(scene, env = {}) {
     if (seated || simRun) return say('🎮 One lap at a time!', 2500);
     if (sim.guest) sim.guest.g.visible = false;
     seated = sim.seat; simRun = { sim, t: 0 };
-    say('🎮 You climb into the Ferrari simulator. Lights out… go! (One flying lap of our own test track.)', 5000);
+    say('🎮 You climb into the Rosso Racing simulator. Lights out… go! (One flying lap of our own test track.)', 5000);
   }
   function simFinish() {
     const { sim } = simRun; simRun = null; simCount++;
@@ -1099,17 +1099,17 @@ export function buildFerrariLounge(scene, env = {}) {
     const pb = !(best > 0) || lap < best; if (pb) try { localStorage.setItem(key, lap.toFixed(3)); } catch (e) { /* this visit only */ }
     const f = (x) => `${Math.floor(x / 60)}:${(x % 60).toFixed(3).padStart(6, '0')}`;
     standUp(); if (sim.guest) sim.guest.g.visible = true;
-    say(`🏁 Lap time ${f(lap)}!${pb ? ' That is your best ever on the Ferrari simulator! 🎉' : ` Your best is ${f(best)}.`} ${lap < 80 ? '"Fantastico," says the engineer.' : 'Press E to try again.'}`, 7000);
+    say(`🏁 Lap time ${f(lap)}!${pb ? ' That is your best ever on the Rosso Racing simulator! 🎉' : ` Your best is ${f(best)}.`} ${lap < 80 ? '"Fantastico," says the engineer.' : 'Press E to try again.'}`, 7000);
   }
   function updateLife(dt, px, py, pz, near) {
     const inNow = py > FY - 1 && py < TOP && px > BLD.x0 && px < BLD.x1 && pz > BLD.z0 && pz < BLD.z1;
-    // the Scuderia music: starts when you walk in (unless you are playing your own), stops when you leave
+    // the racing team music: starts when you walk in (unless you are playing your own), stops when you leave
     const mu = typeof window !== 'undefined' && window.__tcnm_music;
     if (mu && inNow !== wasIn) {
-      if (inNow) { const st = mu.state(); if (!st.playing) { mu.play('scuderia'); ourMusic = true; say('🎵 Now playing in the lounge: "Scuderia" by Orchestra Rossa. It is in 🎵 Music on your phone too.', 5000); } }
-      else if (ourMusic) { const st = mu.state(); if (st.playing && /scuderia|maranello/.test(st.id)) mu.pause(); ourMusic = false; }
+      if (inNow) { const st = mu.state(); if (!st.playing) { mu.play('racing team'); ourMusic = true; say('🎵 Now playing in the lounge: "racing team" by Orchestra Rossa. It is in 🎵 Music on your phone too.', 5000); } }
+      else if (ourMusic) { const st = mu.state(); if (st.playing && /racing team|home base/.test(st.id)) mu.pause(); ourMusic = false; }
     }
-    if (mu && ourMusic && inNow) { const st = mu.state(); if (!st.playing) ourMusic = false; else if (!/scuderia|maranello/.test(st.id)) mu.play('scuderia'); }
+    if (mu && ourMusic && inNow) { const st = mu.state(); if (!st.playing) ourMusic = false; else if (!/racing team|home base/.test(st.id)) mu.play('racing team'); }
     wasIn = inNow;
     if (simRun) { simRun.t += dt; if (simRun.t > 14) simFinish(); }
     if (!near) return;
@@ -1150,7 +1150,7 @@ export function buildFerrariLounge(scene, env = {}) {
   function standPose(rig) { if (rig.root.position.y !== 0) { for (const l of [rig.legL, rig.legR]) { l.rotation.x = 0; l.userData.knee.rotation.x = 0; } rig.armL.rotation.x = rig.armR.rotation.x = 0; rig.root.position.y = 0; } }
 
   // is a driver out tonight (for the Four Seasons' F1 Lounge)?
-  function away(name) { const k = name === 'Charles Leclerc' ? 'LEC' : name === 'Lewis Hamilton' ? 'HAM' : null; if (!k) return false; const h = hourNow(); return !!(tonight()[k] && h >= T.walkOut && h < T.home + 0.05); }
+  function away(name) { const k = name === 'Charles Driver One' ? 'LEC' : name === 'Lewis Driver Two' ? 'HAM' : null; if (!k) return false; const h = hourNow(); return !!(tonight()[k] && h >= T.walkOut && h < T.home + 0.05); }
 
   function near(x, z) {
     if (x < SITE.x0 - 12 || x > SITE.x1 + 4 || z < SITE.z0 - 4 || z > SITE.z1 + 4) return [];

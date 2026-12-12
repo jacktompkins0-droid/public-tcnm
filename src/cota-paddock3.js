@@ -1,13 +1,13 @@
-// cota-paddock3.js — the TURN 15 PADDOCK: COTA's third paddock building, beside the Turn 15 Fan Village.
+// cota-paddock3.js — the TURN 15 PADDOCK: TX Speedway's third paddock building, beside the Turn 15 Fan Village.
 //
 // The owner asked for it on 9 Dec 2026: "Around turn 15 I would like to build a 3rd paddock building. This building has an
 // entrance of its own on the fan zone side. You are able to take a bus from the main paddock to here. At this paddock they
-// have rooftop viewing, a Mercedes car on display, a special Q and A between one of the sessions with Valtteri Bottas, a
-// display trophy, and a special gold and red Ferrari jacket. The bus runs in the Marshall's area to get across COTA. In this
+// have rooftop viewing, a Silver Arrow car on display, a special Q and A between one of the sessions with Valtteri Bottas, a
+// display trophy, and a special gold and red Rosso Racing jacket. The bus runs in the Marshall's area to get across TX Speedway. In this
 // building I would like to also be able to look at a model of one of the airports. They should have a couch as well as a
 // play area (F-1 themed), and a movie theater."
 //
-// Where: west of the Ferrari Cool-Down Room (cota-ferrari-cooldown.js), in the Turn 15 frame (cotalayout.js TURN15: k out
+// Where: west of the Rosso Racing Cool-Down Room (cota-ferrari-cooldown.js), in the Turn 15 frame (cotalayout.js TURN15: k out
 // from the apex, j along the village row). The building is k 56..112, j -152..-202; its glass front (the entrance) faces
 // the village's plaza at j -152, with a paved forecourt joining the two; the Paddock Shuttle's stop and turning loop
 // (paddockbus.js) are behind it, j -205..-234. The ground is levelled there (cotalayout.js PADDOCK3). Nothing is near the
@@ -18,13 +18,13 @@
 //
 //   front (x 0..9):    the entrance doors with the pass check (a paddock pass, BONO, or the All-Lounge Pass), the welcome
 //                      desk, the race weekend board (with the Bottas Q&A on it)
-//   track side:        the Mercedes W17 on a turntable · the United States Grand Prix trophy in a glass case · the PIT LANE
+//   track side:        the Silver Arrow W17 on a turntable · the United States Grand Prix trophy in a glass case · the PIT LANE
 //                      PLAY ZONE (a mini F1 car to sit in, a podium, a wheel-change game, a ball pit, foam tyres) · the
-//                      HAIRPIN CINEMA (the live race on the big screen; a film about COTA's races when nothing is on)
+//                      HAIRPIN CINEMA (the live race on the big screen; a film about TX Speedway's races when nothing is on)
 //   middle:            the model of Austin's airport (modelhall.js), planes taking off and landing on it
 //   far side:          the lounge (sofas, the race on TV) · the Q&A stage (Valtteri Bottas, Saturday 1:15 to 1:50 PM,
 //                      cotaweekend.js BOTTAS_QA) · the stairs to the roof · the TURN 15 PADDOCK SHOP (the gold and red
-//                      Ferrari jacket on a mannequin and on the shelf)
+//                      Rosso Racing jacket on a mannequin and on the shelf)
 //   back (x 50):       the door to the Paddock Shuttle's stop
 //   roof:              the viewing deck: bleachers facing the hairpin, tables under umbrellas, a lemonade bar
 import * as THREE from 'three';
@@ -49,50 +49,50 @@ import { mulberry32 } from './util.js';
 const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const CY = (rt, rb, h, seg = 24) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const it = (name, emoji, price, look, c, a, extra) => ({ name, emoji, price, look, c, a, ...extra });
-const RED = 0xdc0000, GOLD = 0xd4a62a, BLK = 0x17181b, WHT = 0xf4f4f2, COTA = 0xc8102e, TEAL = 0x00a19b;
+const RED = 0xdc0000, GOLD = 0xd4a62a, BLK = 0x17181b, WHT = 0xf4f4f2, TX Speedway = 0xc8102e, TEAL = 0x00a19b;
 const team = (n) => TEAMS.find((t) => t.name === n);
-const MERC = team('Mercedes'), CAD = team('Cadillac');
+const MERC = team('Silver Arrow'), CAD = team('Cadillac');
 // the frame: k_c, the middle of the front across; j of the glass front
 const KC = 84, JF = -152, D = 50, W = 56, H = 5.5;
 const RT = FLOOR + H + 0.4;                                   // the roof deck's top
 
-// ---------------------------------------------------------------- the gold and red Ferrari jacket (only sold here)
+// ---------------------------------------------------------------- the gold and red Rosso Racing jacket (only sold here)
 registerLayerPrint('ferrari_gold', {
   front(g, Wd, Hd) {
     drawShield(g, Wd * 0.73, Hd * 0.38, 92, 118);                                 // the wearer's left chest
     g.fillStyle = '#dc0000'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 900 48px "Segoe UI", Verdana, sans-serif'; g.fillText('Scuderia', Wd * 0.3, Hd * 0.32);
-    g.font = 'italic 900 62px "Segoe UI", Verdana, sans-serif'; g.fillText('Ferrari', Wd * 0.3, Hd * 0.52);
+    g.font = 'italic 900 48px "Segoe UI", Verdana, sans-serif'; g.fillText('racing team', Wd * 0.3, Hd * 0.32);
+    g.font = 'italic 900 62px "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', Wd * 0.3, Hd * 0.52);
     g.fillRect(Wd * 0.08, Hd * 0.66, Wd * 0.44, 7);
     g.font = 'bold 24px "Segoe UI", Verdana, sans-serif'; g.fillText('TURN 15 · GOLD EDITION', Wd * 0.3, Hd * 0.77);
   },
   back(g, Wd, Hd) {
     g.fillStyle = '#dc0000'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', Wd / 2, Hd * 0.36);
+    g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', Wd / 2, Hd * 0.36);
     g.fillStyle = '#17181b'; g.font = 'bold 32px "Segoe UI", Verdana, sans-serif'; g.fillText('TURN 15 PADDOCK · AUSTIN', Wd / 2, Hd * 0.62);
     g.fillStyle = '#dc0000'; for (let k = 0; k < 7; k++) { g.beginPath(); const cx = Wd * 0.26 + k * Wd * 0.08; g.moveTo(cx, Hd * 0.76); g.lineTo(cx + 12, Hd * 0.82); g.lineTo(cx, Hd * 0.88); g.lineTo(cx - 12, Hd * 0.82); g.closePath(); g.fill(); }
   },
 });
 export const GOLD_JACKET = {
-  id: 't15p3_ferrari_gold_jacket', name: 'Scuderia Ferrari Gold & Red Jacket', emoji: '🧥', price: 120, look: 'teamjacket', c: GOLD, a: RED,
-  o: { team: 'Ferrari', print: 'ferrari_gold' }, team: 'Ferrari', print: 'ferrari_gold',
+  id: 't15p3_ferrari_gold_jacket', name: 'racing team Rosso Racing Gold & Red Jacket', emoji: '🧥', price: 120, look: 'teamjacket', c: GOLD, a: RED,
+  o: { team: 'Rosso Racing', print: 'ferrari_gold' }, team: 'Rosso Racing', print: 'ferrari_gold',
   layer: { kind: 'jacket', body: GOLD, panel: RED, trim: BLK },
-  sub: 'Only at the Turn 15 Paddock · gold with Ferrari red shoulders and sleeves · wear it over any shirt',
+  sub: 'Only at the Turn 15 Paddock · gold with Rosso Racing red shoulders and sleeves · wear it over any shirt',
 };
 export const P3_SHOP = {
-  id: 't15p3_shop', name: 'TURN 15 PADDOCK SHOP', col: COTA, fg: '#ffffff', clerk: BLK,
-  blurb: 'The special gold and red Ferrari jacket, only sold here, and the things from the Turn 15 Paddock.',
+  id: 't15p3_shop', name: 'TURN 15 PADDOCK SHOP', col: TX Speedway, fg: '#ffffff', clerk: BLK,
+  blurb: 'The special gold and red Rosso Racing jacket, only sold here, and the things from the Turn 15 Paddock.',
   items: [
     GOLD_JACKET,
-    it('Mercedes W17 1:14', '🏎️', 45, 'f1', MERC.c[0], MERC.c[1], { o: { style: MERC.style, number: MERC.drivers[0][2], helmet: MERC.helmet }, sub: 'The car in the Turn 15 Paddock, at 1:14' }),
-    it('Mercedes-AMG Team Cap', '🧢', 18, 'cap', BLK, TEAL, { sub: 'Mercedes-AMG PETRONAS F1 Team' }),
+    it('Silver Arrow W17 1:14', '🏎️', 45, 'f1', MERC.c[0], MERC.c[1], { o: { style: MERC.style, number: MERC.drivers[0][2], helmet: MERC.helmet }, sub: 'The car in the Turn 15 Paddock, at 1:14' }),
+    it('Silver Arrow-AMG Team Cap', '🧢', 18, 'cap', BLK, TEAL, { sub: 'Silver Arrow-AMG PETRONAS F1 Team' }),
     it('Valtteri Bottas #77 Cap', '🧢', 18, 'cap', CAD.c[0], 0xc9a227, { sub: 'Cadillac F1 Team · Valtteri Bottas, 77' }),
-    it('Turn 15 Paddock Tee', '👕', 22, 'shirt', COTA, WHT, { sub: 'COTA · the third paddock, at the hairpin' }),
-    it('Hairpin Cinema Popcorn', '🍿', 4, 'cup', 0xfff1c8, COTA, { sub: 'Butter or salt' }),
+    it('Turn 15 Paddock Tee', '👕', 22, 'shirt', TX Speedway, WHT, { sub: 'TX Speedway · the third paddock, at the hairpin' }),
+    it('Hairpin Cinema Popcorn', '🍿', 4, 'cup', 0xfff1c8, TX Speedway, { sub: 'Butter or salt' }),
   ],
 };
 export const BOTTAS_ITEM = { id: 't15p3_sig_bottas', name: 'Signed Photo · Valtteri Bottas', emoji: '🖊️', price: 0, look: 'photo', c: CAD.c[0], a: 0xc9a227, sub: 'Cadillac #77 · signed at the Turn 15 Paddock Q&A' };
-export const P3_GIFTS = { id: 't15p3_gifts', name: 'TURN 15 PADDOCK', col: COTA, fg: '#ffffff', clerk: COTA, items: [BOTTAS_ITEM] };
+export const P3_GIFTS = { id: 't15p3_gifts', name: 'TURN 15 PADDOCK', col: TX Speedway, fg: '#ffffff', clerk: TX Speedway, items: [BOTTAS_ITEM] };
 extendShop({ stores: [P3_SHOP, P3_GIFTS] });
 
 // a soft-edged cushion: a rounded rectangle w x d, h thick, bevelled (sofas, the play area's pads)
@@ -116,11 +116,11 @@ function makeFilm() {
   const seg = [0]; for (let i = 1; i <= pt.length; i++) { const a = pt[i - 1], b = pt[i % pt.length]; seg.push(seg[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
   const LEN = seg[pt.length];
   const on = (u) => { u = ((u % 1) + 1) % 1 * LEN; let i = 0; while (seg[i + 1] < u) i++; const a = pt[i], b = pt[(i + 1) % pt.length], k = (u - seg[i]) / (seg[i + 1] - seg[i] || 1); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
-  const CARS = [['RUS', TEAMS[3]], ['LEC', TEAMS[1]], ['NOR', TEAMS[0]], ['VER', TEAMS[2]], ['BOT', CAD], ['ALB', team('Williams')]].map(([code, t], i) => ({ code, col: '#' + t.c[0].toString(16).padStart(6, '0'), edge: '#' + t.c[1].toString(16).padStart(6, '0'), v: 0.0115 + i * 0.0002, ph: -i * 0.012, wob: 0.0016 + 0.0004 * (i % 3) }));
-  const STORY = ['The lights go out at the Circuit of the Americas!', 'Up the hill to Turn 1: everyone squeezes through side by side.', 'Through the Esses, left, right, left: so fast!',
+  const CARS = [['RUS', TEAMS[3]], ['LEC', TEAMS[1]], ['NOR', TEAMS[0]], ['VER', TEAMS[2]], ['BOT', CAD], ['ALB', team('Blue Team')]].map(([code, t], i) => ({ code, col: '#' + t.c[0].toString(16).padStart(6, '0'), edge: '#' + t.c[1].toString(16).padStart(6, '0'), v: 0.0115 + i * 0.0002, ph: -i * 0.012, wob: 0.0016 + 0.0004 * (i % 3) }));
+  const STORY = ['The lights go out at the Texas Speedway!', 'Up the hill to Turn 1: everyone squeezes through side by side.', 'Through the Esses, left, right, left: so fast!',
     'Down the long back straight: DRS open, slipstream, here comes a pass!', 'Into the Turn 12 hairpin: brakes glowing orange.', 'Round Turn 15, right outside this building!',
     'Last lap! The crowd in the grandstands are on their feet.', 'The chequered flag! What a race. Everybody gives the marshals a wave.'];
-  const TITLE = 'COTA CLASSICS · "HAIRPIN HEROES"';
+  const TITLE = 'TX Speedway CLASSICS · "HAIRPIN HEROES"';
   let t = 0;
   function draw(dt) {
     t += dt;
@@ -129,7 +129,7 @@ function makeFilm() {
     if (title) {
       g.fillStyle = '#c8102e'; g.fillRect(0, 150, 768, 132); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = '900 40px "Segoe UI", Verdana, sans-serif'; g.fillText('THE HAIRPIN CINEMA PRESENTS', 384, 190); g.font = 'italic 900 46px "Segoe UI", Verdana, sans-serif'; g.fillText('"HAIRPIN HEROES"', 384, 246);
-      g.globalAlpha = 0.5; g.font = '20px "Segoe UI", sans-serif'; g.fillText('a COTA Race TV cartoon · showing all day, every day', 384, 316); g.globalAlpha = 1;
+      g.globalAlpha = 0.5; g.font = '20px "Segoe UI", sans-serif'; g.fillText('a TX Speedway Race TV cartoon · showing all day, every day', 384, 316); g.globalAlpha = 1;
     } else {
       g.lineCap = 'round'; g.lineJoin = 'round';
       for (const [w, col] of [[16, '#2b3a52'], [9, '#55617a'], [2, '#c9d3e6']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pt.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke(); }
@@ -140,7 +140,7 @@ function makeFilm() {
       order.forEach((o, i) => { g.fillStyle = o.k.col; g.fillRect(22, 32 + i * 22, 6, 16); g.fillStyle = '#ffffff'; g.fillText(`${i + 1}  ${o.k.code}`, 34, 46 + i * 22); });
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 384, 768, 48); g.fillStyle = '#ffd23b'; g.font = 'bold 22px "Segoe UI", sans-serif'; g.textAlign = 'center';
       g.fillText(STORY[Math.min(STORY.length - 1, Math.floor(tt / ((96 - 6) / STORY.length)))], 384, 410);
-      g.fillStyle = '#c8102e'; g.fillRect(620, 14, 134, 30); g.fillStyle = '#ffffff'; g.font = 'bold 16px "Segoe UI", sans-serif'; g.fillText('COTA CLASSICS', 687, 30);
+      g.fillStyle = '#c8102e'; g.fillRect(620, 14, 134, 30); g.fillStyle = '#ffffff'; g.font = 'bold 16px "Segoe UI", sans-serif'; g.fillText('TX Speedway CLASSICS', 687, 30);
     }
     tex.needsUpdate = true;
   }
@@ -197,10 +197,10 @@ export function buildPaddock3(root, env = {}) {
   solid(D, -16.75, 0.3, 22.5); solid(D, 12.75, 0.3, 30.5);                       // the back wall either side of its door (z -5.5..-2.5)
   P(B(0.3, H - 3.0, 3.2), WALL, D, FLOOR + 3.0 + (H - 3.0) / 2, -4);                 // over the back door
   P(B(D + 0.6, 0.4, W + 0.6), 0xb9bcc2, D / 2, FLOOR + H + 0.2, 0);                  // the roof slab
-  for (const [x, z, w, d] of [[D / 2, -W / 2, D + 0.7, 0.32], [D / 2, W / 2, D + 0.7, 0.32], [0, 0, 0.32, W + 0.7], [D, 0, 0.32, W + 0.7]]) P(B(w, 0.55, d), COTA, x, FLOOR + H + 0.12, z);   // the red band
+  for (const [x, z, w, d] of [[D / 2, -W / 2, D + 0.7, 0.32], [D / 2, W / 2, D + 0.7, 0.32], [0, 0, 0.32, W + 0.7], [D, 0, 0.32, W + 0.7]]) P(B(w, 0.55, d), TX Speedway, x, FLOOR + H + 0.12, z);   // the red band
   for (const [x, z, w, d] of [[D / 2, -W / 2, D, 0.34], [D / 2, W / 2, D, 0.34], [D, 0, 0.34, W]]) P(B(w, 0.3, d), BASE, x, 0.15, z);
   // the canopy over the doors, and the name on it
-  P(B(5.0, 0.3, 14), 0x2b2d31, -2.3, FLOOR + 4.3, 0); P(B(0.3, 0.55, 14.2), COTA, -4.8, FLOOR + 4.3, 0);
+  P(B(5.0, 0.3, 14), 0x2b2d31, -2.3, FLOOR + 4.3, 0); P(B(0.3, 0.55, 14.2), TX Speedway, -4.8, FLOOR + 4.3, 0);
   for (const z of [-6.6, 6.6]) { P(CY(0.12, 0.12, 4.3, 16), BASE, -4.4, FLOOR + 2.15, z); S.block(-4.4, z, 0.15, 0.15, FLOOR + 4.3); }
   sign(S.group, 'TURN 15 PADDOCK', '#c8102e', '#ffffff', 13.6, 0.52, -4.97, FLOOR + 4.3, 0, -Math.PI / 2, { lit: true, px: 2048 });
   sign(S.group, 'TURN 15 PADDOCK', '#17181b', '#ffffff', 16, 1.3, -0.25, FLOOR + H + 1.15, -12, -Math.PI / 2, { lit: true, px: 2048, sub: 'CIRCUIT OF THE AMERICAS · PADDOCK 3' });
@@ -237,7 +237,7 @@ export function buildPaddock3(root, env = {}) {
   amenAt(D + 1.6, -4, 2.0, 't15p3door', '🎫 Press E — show your paddock pass (back door)', checkIn(back), 0.18);
   amenAt(D - 1.5, -4, 1.3, 't15p3door', '🚪 Press E — open the door to the Paddock Shuttle', (c) => { openDoor(back, 4); c.toast('🚪 The Paddock Shuttle stops right outside.', 2500); });
   // the pass reader and a host at the front, the sign on two posts
-  P(B(0.6, 1.05, 0.9), BLK, -2.4, 0.18 + 0.525, 3.4); P(B(0.66, 0.05, 0.96), COTA, -2.4, 0.18 + 1.07, 3.4); S.block(-2.4, 3.4, 0.35, 0.5, 1.3);
+  P(B(0.6, 1.05, 0.9), BLK, -2.4, 0.18 + 0.525, 3.4); P(B(0.66, 0.05, 0.96), TX Speedway, -2.4, 0.18 + 1.07, 3.4); S.block(-2.4, 3.4, 0.35, 0.5, 1.3);
   S.lights.push({ geo: B(0.02, 0.18, 0.26), color: 0x9fe6ff, x: -2.72, y: 1.2, z: 3.4 });
   { const r = person(S, { shirt: BLK, pants: BLK, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x111111, shortSleeve: false }, -1.7, 3.6, -Math.PI / 2, 0.64); r.root.parent.position.y = 0.18; }
   for (const sd of [-1, 1]) P(B(0.12, 2.6, 0.12), BASE, -8, 1.3, -6 + sd * 2.1);
@@ -246,17 +246,17 @@ export function buildPaddock3(root, env = {}) {
 
   // ================================================================ the front: welcome desk and the weekend board
   {
-    P(B(1.0, 1.05, 5.2), BLK, 4.4, FLOOR + 0.525, 11.5); P(B(1.06, 0.06, 5.26), COTA, 4.4, FLOOR + 1.08, 11.5); S.block(4.4, 11.5, 0.55, 2.65, FLOOR + 1.1);
-    person(S, { shirt: COTA, pants: BLK, skin: SKIN[1], hair: 0x6b3a1e, shoes: 0x1c1c20, shortSleeve: false }, 5.4, 11.5, -Math.PI / 2, 0.64);
+    P(B(1.0, 1.05, 5.2), BLK, 4.4, FLOOR + 0.525, 11.5); P(B(1.06, 0.06, 5.26), TX Speedway, 4.4, FLOOR + 1.08, 11.5); S.block(4.4, 11.5, 0.55, 2.65, FLOOR + 1.1);
+    person(S, { shirt: TX Speedway, pants: BLK, skin: SKIN[1], hair: 0x6b3a1e, shoes: 0x1c1c20, shortSleeve: false }, 5.4, 11.5, -Math.PI / 2, 0.64);
     sign(S.group, 'WELCOME', '#17181b', '#ffffff', 3.2, 0.5, 3.86, FLOOR + 0.62, 11.5, -Math.PI / 2, { lit: true, sub: 'TURN 15 PADDOCK' });
-    amenAt(3.2, 11.5, 1.6, 't15p3desk', '💁 Press E — ask at the welcome desk', (c) => c.toast('💁 "Welcome! The Mercedes and the trophy are on your left, the cinema at the back, the play zone for younger fans, the lounge and the shop on your right, and the stairs up to the rooftop deck. The Paddock Shuttle back to the main paddock leaves from the back door."', 9000));
+    amenAt(3.2, 11.5, 1.6, 't15p3desk', '💁 Press E — ask at the welcome desk', (c) => c.toast('💁 "Welcome! The Silver Arrow and the trophy are on your left, the cinema at the back, the play zone for younger fans, the lounge and the shop on your right, and the stairs up to the rooftop deck. The Paddock Shuttle back to the main paddock leaves from the back door."', 9000));
   }
   // the race weekend board: every session, the pit walk and the Q&A here
   const boardC = document.createElement('canvas'); boardC.width = 1024; boardC.height = 640; const boardT = new THREE.CanvasTexture(boardC); boardT.colorSpace = THREE.SRGBColorSpace;
   {
     const g = boardC.getContext('2d');
     g.fillStyle = '#0b0d10'; g.fillRect(0, 0, 1024, 640); g.fillStyle = '#c8102e'; g.fillRect(0, 0, 1024, 84);
-    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 46px "Segoe UI", Verdana, sans-serif'; g.fillText('RACE WEEKEND AT COTA', 512, 44);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 46px "Segoe UI", Verdana, sans-serif'; g.fillText('RACE WEEKEND AT TX Speedway', 512, 44);
     const rows = [...SCHEDULE.map((e) => ({ day: e.day, from: e.from, name: e.name })), ...PIT_WALK.map((e) => ({ day: e.day, from: e.from, name: e.name })), { day: BOTTAS_QA.day, from: BOTTAS_QA.from, name: '⭐ ' + BOTTAS_QA.name + ' · HERE', star: true }]
       .sort((a, b) => a.day - b.day || a.from - b.from);
     g.textAlign = 'left'; let y = 128, lastDay = 0;
@@ -272,7 +272,7 @@ export function buildPaddock3(root, env = {}) {
     S.block(8.2, -7, 0.12, 2.7, FLOOR + 4.4);
   }
 
-  // ================================================================ the Mercedes W17 on a turntable
+  // ================================================================ the Silver Arrow W17 on a turntable
   const turn = new THREE.Group();
   {
     const CX = 15.5, CZ = -18.5;
@@ -285,7 +285,7 @@ export function buildPaddock3(root, env = {}) {
     sign(S.group, 'MERCEDES-AMG PETRONAS F1 TEAM', '#101214', '#00d2be', 5.4, 0.62, CX, FLOOR + 0.55, -12.13, 0, { lit: true, px: 2048, sub: `${MERC.car} · ${MERC.drivers[0][0].toUpperCase()} #${MERC.drivers[0][2]} · ${MERC.drivers[1][0].toUpperCase()} #${MERC.drivers[1][2]}` });
     S.lights.push({ geo: CY(2.2, 2.2, 0.04, 40), color: 0xe8fffb, x: CX, y: FLOOR + H - 0.09, z: CZ });
     let shots = 0;
-    amenAt(CX, -11.2, 1.6, 't15p3merc', '📸 Press E — your photo with the Mercedes', (c) => { shots++; c.toast(['📸 Click! You and the Mercedes W17, turning slowly on its stand.', '📸 Flash! Thumbs up beside the silver arrow.', '📸 Another one, from the front wing this time!'][shots % 3], 4500); });
+    amenAt(CX, -11.2, 1.6, 't15p3merc', '📸 Press E — your photo with the Silver Arrow', (c) => { shots++; c.toast(['📸 Click! You and the Silver Arrow W17, turning slowly on its stand.', '📸 Flash! Thumbs up beside the silver arrow.', '📸 Another one, from the front wing this time!'][shots % 3], 4500); });
   }
   // ================================================================ the trophy in its glass case
   {
@@ -305,7 +305,7 @@ export function buildPaddock3(root, env = {}) {
     const { x0, x1, z0, z1 } = play, xc = (x0 + x1) / 2, zc = (z0 + z1) / 2;
     for (let i = 0; x0 + i < x1 - 0.01; i++) for (let j = 0; z0 + j < z1 - 0.01; j++) S.floor.push({ geo: B(Math.min(1, x1 - x0 - i), 0.05, Math.min(1, z1 - z0 - j)), color: (i + j) % 2 ? 0x2b2d31 : 0xe8e8e8, x: x0 + i + Math.min(1, x1 - x0 - i) / 2, y: FLOOR + 0.025, z: z0 + j + Math.min(1, z1 - z0 - j) / 2 });
     // low padded walls, kerb-striped red and white, with a way in at x 30.5..32.5 on the aisle side
-    const pad = (x, z, w, d) => { const n = Math.max(1, Math.round(Math.max(w, d) / 1)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; P(B(w > d ? w / n : w, 0.7, d > w ? d / n : d), k % 2 ? 0xffffff : COTA, w > d ? x - w / 2 + w * t : x, FLOOR + 0.35, d > w ? z - d / 2 + d * t : z); } S.block(x, z, w / 2, d / 2, FLOOR + 0.7); };
+    const pad = (x, z, w, d) => { const n = Math.max(1, Math.round(Math.max(w, d) / 1)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; P(B(w > d ? w / n : w, 0.7, d > w ? d / n : d), k % 2 ? 0xffffff : TX Speedway, w > d ? x - w / 2 + w * t : x, FLOOR + 0.35, d > w ? z - d / 2 + d * t : z); } S.block(x, z, w / 2, d / 2, FLOOR + 0.7); };
     pad(x0, zc, 0.3, z1 - z0); pad((x0 + 30.5) / 2, z1, 30.5 - x0, 0.3); pad((32.5 + x1) / 2, z1, x1 - 32.5, 0.3); pad(x1, zc, 0.3, z1 - z0);
     sign(S.group, 'PIT LANE PLAY ZONE', '#c8102e', '#ffffff', 5, 0.7, 31.5, FLOOR + 2.4, z1 + 0.02, 0, { lit: true, sub: 'FOR YOUNGER RACE FANS · SHOES OFF!' });
     for (const sd of [-1, 1]) P(B(0.1, 2.8, 0.1), BASE, 31.5 + sd * 2.6, FLOOR + 1.4, z1); S.block(29, z1, 0.06, 0.06, FLOOR + 2.8);
@@ -329,12 +329,12 @@ export function buildPaddock3(root, env = {}) {
     P(B(0.18, 0.16, 0.5), 0xff8000, WX + 0.6, FLOOR + 0.9, WZ + 0.6); S.block(WX, WZ, 0.5, 0.5, FLOOR + 1.5);
     let tries = 0; const rnd = mulberry32(1515);
     amenAt(WX + 1.0, WZ, 1.4, 't15p3wheel', '🔧 Press E — change the wheel as fast as you can', (c) => { tries++; const t = (1.9 + rnd() * 1.6).toFixed(1); c.toast(`🔧 Bzzzt, off! New wheel on! Bzzzt! ${t} seconds. ${+t < 2.4 ? 'Pit crew speed, amazing!' : 'Great job! Try again to beat it.'}`, 5000); });
-    // a ball pit in COTA red, white and black, and stacks of soft tyres
+    // a ball pit in TX Speedway red, white and black, and stacks of soft tyres
     const BPX = 33.6, BPZ = -26;
     for (const [x, z, w, d] of [[BPX, BPZ - 1.4, 5.2, 0.25], [BPX, BPZ + 1.4, 5.2, 0.25], [BPX - 2.6, BPZ, 0.25, 3.0], [BPX + 2.6, BPZ, 0.25, 3.0]]) { P(B(w, 0.6, d), 0x1b3fa0, x, FLOOR + 0.3, z); }
     S.block(BPX, BPZ, 2.7, 1.55, FLOOR + 0.6);
     { const n = 360, inst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshStandardMaterial({ roughness: 0.4 }), n), r = mulberry32(77), m = new THREE.Matrix4(), col = new THREE.Color();
-      for (let k = 0; k < n; k++) { m.makeTranslation(BPX - 2.35 + r() * 4.7, FLOOR + 0.1 + r() * 0.38, BPZ - 1.15 + r() * 2.3); inst.setMatrixAt(k, m); inst.setColorAt(k, col.setHex([COTA, 0xffffff, BLK, 0xffd23b][k % 4])); }
+      for (let k = 0; k < n; k++) { m.makeTranslation(BPX - 2.35 + r() * 4.7, FLOOR + 0.1 + r() * 0.38, BPZ - 1.15 + r() * 2.3); inst.setMatrixAt(k, m); inst.setColorAt(k, col.setHex([TX Speedway, 0xffffff, BLK, 0xffd23b][k % 4])); }
       inst.castShadow = false; S.detail.add(inst); }
     amenAt(BPX, BPZ + 2.0, 1.6, 't15p3balls', '🔴 Press E — jump in the ball pit', (c) => c.toast('🔴⚪⚫ Splash! Hundreds of red, white and black balls. You dig your way out laughing.', 4500));
     for (const [x, z, n, cc] of [[27.8, -26.8, 3, 0xff8000], [28.6, -26.8, 2, 0x1b3fa0], [35.8, -10, 3, 0x3ce07a], [27.8, -19, 2, 0xffd23b]]) { tyres(S, x, z, n, cc); S.block(x, z, 0.38, 0.38, FLOOR + n * 0.31); }
@@ -373,8 +373,8 @@ export function buildPaddock3(root, env = {}) {
     }
     sitSpot(42.8 + 0.25, FLOOR + 0.64 + 0.04, zc + 0.9, Math.PI / 2, 'Hairpin Cinema seat', 'take a seat in the Hairpin Cinema', 1.15);
     // outside the door: the name, NOW SHOWING, and the popcorn stand
-    sign(S.group, 'HAIRPIN CINEMA', '#17181b', '#ffd23b', 4.2, 0.6, 44.6, FLOOR + 3.6, z1 + 0.15, 0, { lit: true, sub: 'LIVE RACES · COTA CLASSICS' });
-    P(B(1.4, 1.0, 0.7), COTA, 45.0, FLOOR + 0.5, -6.9); P(B(1.0, 0.7, 0.6), 0xfff1c8, 45.0, FLOOR + 1.35, -6.9); S.glass.push({ geo: B(1.04, 0.74, 0.64), color: 0xffffff, x: 45.0, y: FLOOR + 1.35, z: -6.9 }); S.block(45, -6.9, 0.7, 0.36, FLOOR + 1.8);
+    sign(S.group, 'HAIRPIN CINEMA', '#17181b', '#ffd23b', 4.2, 0.6, 44.6, FLOOR + 3.6, z1 + 0.15, 0, { lit: true, sub: 'LIVE RACES · TX Speedway CLASSICS' });
+    P(B(1.4, 1.0, 0.7), TX Speedway, 45.0, FLOOR + 0.5, -6.9); P(B(1.0, 0.7, 0.6), 0xfff1c8, 45.0, FLOOR + 1.35, -6.9); S.glass.push({ geo: B(1.04, 0.74, 0.64), color: 0xffffff, x: 45.0, y: FLOOR + 1.35, z: -6.9 }); S.block(45, -6.9, 0.7, 0.36, FLOOR + 1.8);
     amenAt(45.0, -5.9, 1.3, 't15p3popcorn', '🍿 Press E — a free box of popcorn', (c) => c.toast('🍿 A warm box of popcorn, on the house. The film is on in the Hairpin Cinema!', 4000));
   }
   const inCinema = (px, pz) => { const [lx, lz] = toLocal(px, pz); return lx > cine.x0 && lx < cine.x1 && lz > cine.z0 && lz < cine.z1; };
@@ -382,7 +382,7 @@ export function buildPaddock3(root, env = {}) {
 
   // ================================================================ the model airport (Austin's, 1:150) in the middle
   const air = buildModelAirport('hub_austin', { x0: 25.2, x1: 30.8, z0: -7.4, z1: 7.9 }, { detail: S.detail, block: (x, z, hx, hz, top) => S.block(x, z, hx, hz, top), FLOOR }, -1);
-  if (air) { const [x, z] = S.W(air.spot.x, air.spot.z); amen.push({ x, z, y: gy + FLOOR, r: 3.0, kind: 't15p3air', label: '✈️ Press E — the model of Austin\'s airport', use: (c) => c.toast('✈️ Austin\'s airport at 1:150: the runway, the terminal and the jets taking off and landing. Look for the jet with the COTA red tail!', 6500) }); }
+  if (air) { const [x, z] = S.W(air.spot.x, air.spot.z); amen.push({ x, z, y: gy + FLOOR, r: 3.0, kind: 't15p3air', label: '✈️ Press E — the model of Austin\'s airport', use: (c) => c.toast('✈️ Austin\'s airport at 1:150: the runway, the terminal and the jets taking off and landing. Look for the jet with the TX Speedway red tail!', 6500) }); }
 
   // ================================================================ the lounge (far side, x 10..21): sofas round a TV
   const TV_MAT = new THREE.MeshBasicMaterial({ map: film.tex, toneMapped: false });
@@ -395,13 +395,13 @@ export function buildPaddock3(root, env = {}) {
       S.parts.push({ geo: cushion(w, 0.42, d, 0.06), color: 0x2b2f38, x, y: FLOOR + 0.21, z });
       S.parts.push({ geo: cushion(along ? 0.26 : len, 0.55, along ? len : 0.26, 0.08), color: 0x2b2f38, x: x - s * 0.36, y: FLOOR + 0.66, z: z - c * 0.36 });
       const n = Math.max(1, Math.round(len / 0.9));
-      for (let k = 0; k < n; k++) { const t = -len / 2 + len * (k + 0.5) / n; S.parts.push({ geo: cushion(along ? 0.6 : len / n - 0.04, 0.12, along ? len / n - 0.04 : 0.6, 0.05), color: k % 2 ? COTA : 0x3a404c, x: x + (along ? s * 0.05 : t), y: FLOOR + 0.48, z: z + (along ? t : c * 0.05) }); }
+      for (let k = 0; k < n; k++) { const t = -len / 2 + len * (k + 0.5) / n; S.parts.push({ geo: cushion(along ? 0.6 : len / n - 0.04, 0.12, along ? len / n - 0.04 : 0.6, 0.05), color: k % 2 ? TX Speedway : 0x3a404c, x: x + (along ? s * 0.05 : t), y: FLOOR + 0.48, z: z + (along ? t : c * 0.05) }); }
       S.block(x, z, w / 2, d / 2, FLOOR + 0.95);
       return sitSpot(x + s * 0.1, FLOOR + 0.48, z + c * 0.1, face, 'sofa', 'sit on the sofa', 1.0);
     };
     sofa(LX, 15.6, 0, 4.6); sofa(11.6, 21.4, Math.PI / 2, 3.6); sofa(19.6, 21.4, -Math.PI / 2, 3.6);
     P(B(2.2, 0.4, 1.2), 0x8a6a4a, LX, FLOOR + 0.2, 20.6); S.block(LX, 20.6, 1.1, 0.6, FLOOR + 0.45);
-    P(B(0.5, 0.05, 0.36), COTA, LX - 0.4, FLOOR + 0.43, 20.6); P(B(0.36, 0.08, 0.28), 0x1b3fa0, LX + 0.5, FLOOR + 0.44, 20.4);   // books on the table
+    P(B(0.5, 0.05, 0.36), TX Speedway, LX - 0.4, FLOOR + 0.43, 20.6); P(B(0.36, 0.08, 0.28), 0x1b3fa0, LX + 0.5, FLOOR + 0.44, 20.4);   // books on the table
     // the TV on the far wall, the race on it (or the film)
     const tv = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.92), TV_MAT); tv.position.set(LX, FLOOR + 2.0, W / 2 - 0.22); tv.rotation.y = Math.PI; S.group.add(tv);
     P(B(3.56, 2.06, 0.08), BLK, LX, FLOOR + 2.0, W / 2 - 0.18);
@@ -412,7 +412,7 @@ export function buildPaddock3(root, env = {}) {
   // ================================================================ the Q&A stage (far side, x 22..36)
   const qa = (() => {
     const QX = 29, y0 = FLOOR + 0.6;
-    P(B(13, 0.6, 3.8), 0x2b2d31, QX, FLOOR + 0.3, 25.8); P(B(13.04, 0.06, 0.06), COTA, QX, FLOOR + 0.6, 23.9); S.walk(QX, 25.8, 6.5, 1.9, FLOOR + 0.6); S.block(QX, 24.0, 6.5, 0.05, FLOOR + 0.25);
+    P(B(13, 0.6, 3.8), 0x2b2d31, QX, FLOOR + 0.3, 25.8); P(B(13.04, 0.06, 0.06), TX Speedway, QX, FLOOR + 0.6, 23.9); S.walk(QX, 25.8, 6.5, 1.9, FLOOR + 0.6); S.block(QX, 24.0, 6.5, 0.05, FLOOR + 0.25);
     // the backdrop: Cadillac black, white and gold, and when
     const c = document.createElement('canvas'); c.width = 1024; c.height = 320; const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#0b0c0e'); gr.addColorStop(1, '#25272b'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 320);
@@ -431,10 +431,10 @@ export function buildPaddock3(root, env = {}) {
     // live: Bottas and the host on the stools, fans in the chairs
     const live = new THREE.Group(); live.visible = false; S.detail.add(live);
     live.add(seated({ shirt: BLK, pants: BLK, skin: SKIN[0], hair: 0xc8a060, shoes: BLK, hatStyle: 'cap', hatColor: BLK, shortSleeve: false }, QX + 1.2, y0 + 0.36, 26.0, Math.PI, 0.66));
-    live.add(seated({ shirt: COTA, pants: 0x2b2f38, skin: SKIN[3], hair: 0x1a1a1e, shoes: BLK, shortSleeve: false }, QX - 1.2, y0 + 0.36, 26.0, Math.PI, 0.64));
+    live.add(seated({ shirt: TX Speedway, pants: 0x2b2f38, skin: SKIN[3], hair: 0x1a1a1e, shoes: BLK, shortSleeve: false }, QX - 1.2, y0 + 0.36, 26.0, Math.PI, 0.64));
     const fans = mulberry32(915);
     for (let k = 0; k < 18; k++) { if (k === 8) continue; const row = Math.floor(k / 6), x = 24.5 + (k % 6) * 1.8, z = 20.6 - row * 1.9;
-      live.add(seated({ shirt: [COTA, BLK, 0x00a19b, 0xff8000, 0x1b3fa0, 0xc9a227][Math.floor(fans() * 6)], pants: 0x35415c, skin: SKIN[Math.floor(fans() * 4)], hair: [0x3a2a1c, 0x6b3a1e, 0x1a1a1e, 0xb8860b][Math.floor(fans() * 4)], shoes: 0x2b2b30, hatStyle: fans() < 0.3 ? 'cap' : undefined, hatColor: BLK }, x, FLOOR + 0.02, z, 0, 0.6)); }
+      live.add(seated({ shirt: [TX Speedway, BLK, 0x00a19b, 0xff8000, 0x1b3fa0, 0xc9a227][Math.floor(fans() * 6)], pants: 0x35415c, skin: SKIN[Math.floor(fans() * 4)], hair: [0x3a2a1c, 0x6b3a1e, 0x1a1a1e, 0xb8860b][Math.floor(fans() * 4)], shoes: 0x2b2b30, hatStyle: fans() < 0.3 ? 'cap' : undefined, hatColor: BLK }, x, FLOOR + 0.02, z, 0, 0.6)); }
     sign(S.group, 'Q&A STAGE', '#17181b', '#c9a227', 2.8, 0.45, 23.1, FLOOR + 3.6, 24.6, -Math.PI / 2, { lit: true });
     let on = null, asked = 0;
     const wk = () => (env.weekend ? env.weekend() : null);
@@ -493,7 +493,7 @@ export function buildPaddock3(root, env = {}) {
     S.lights.push({ geo: CY(0.3, 0.3, 0.04, 24), color: 0xfff1c8, x: MX, y: FLOOR + H - 0.09, z: MZ });
     sign(S.group, 'GOLD & RED · FERRARI', '#dc0000', '#ffd23b', 2.4, 0.42, MX - 0.85, FLOOR + 0.62, MZ, -Math.PI / 2, { lit: true, sub: 'ONLY AT THE TURN 15 PADDOCK · 120' });
     P(B(0.4, 0.9, 2.5), BLK, MX - 0.85, FLOOR + 0.45, MZ); S.block(MX - 0.85, MZ, 0.22, 1.25, FLOOR + 1.0);
-    amenAt(MX - 1.5, MZ, 1.4, 't15p3jacket', '🧥 Press E — the gold and red Ferrari jacket', (c) => c.shop.add(GOLD_JACKET, P3_SHOP, where));
+    amenAt(MX - 1.5, MZ, 1.4, 't15p3jacket', '🧥 Press E — the gold and red Rosso Racing jacket', (c) => c.shop.add(GOLD_JACKET, P3_SHOP, where));
   }
 
   // ================================================================ the ROOFTOP DECK
@@ -522,7 +522,7 @@ export function buildPaddock3(root, env = {}) {
     for (let r = 0; r < 3; r++) {
       const z = -W / 2 + 1.6 + r * 1.3, top = 0.42 * (r + 1);
       P(B(BL.x1 - BL.x0, top, 1.3), 0x9aa1aa, (BL.x0 + BL.x1) / 2, y + top / 2, z); RW((BL.x0 + BL.x1) / 2, z, (BL.x1 - BL.x0) / 2, 0.65, y + top);
-      for (let x = BL.x0 + 0.5; x < BL.x1 - 0.3; x += 0.6) P(B(0.46, 0.08, 0.42), COTA, x, y + top + 0.04, z + 0.15);
+      for (let x = BL.x0 + 0.5; x < BL.x1 - 0.3; x += 0.6) P(B(0.46, 0.08, 0.42), TX Speedway, x, y + top + 0.04, z + 0.15);
     }
     sitSpot(18.0, y + 0.42 * 2 + 0.05, -W / 2 + 1.6 + 1.3 + 0.1, Math.PI, 'bleachers', 'sit on the bleachers and watch Turn 15', 1.05);
     // tables under red umbrellas, and the lemonade bar
@@ -530,12 +530,12 @@ export function buildPaddock3(root, env = {}) {
     for (let k = 0; k < 6; k++) {
       const x = 6 + (k % 3) * 9 + rT() * 1.2, z = -8 + Math.floor(k / 3) * 11 + rT() * 1.2;
       P(CY(0.55, 0.55, 0.05, 28), WHT, x, y + 0.75, z); P(CY(0.04, 0.05, 0.75, 10), 0x8a8f96, x, y + 0.37, z); P(CY(0.04, 0.04, 2.4, 10), 0xe8e8e8, x, y + 1.2, z);
-      P(new THREE.ConeGeometry(1.5, 0.55, 16, 1, true), k % 2 ? COTA : WHT, x, y + 2.55, z);
+      P(new THREE.ConeGeometry(1.5, 0.55, 16, 1, true), k % 2 ? TX Speedway : WHT, x, y + 2.55, z);
       for (let a = 0; a < 4; a++) { const ca = Math.cos(a * Math.PI / 2 + 0.4), sa = Math.sin(a * Math.PI / 2 + 0.4); P(B(0.44, 0.05, 0.44), BLK, x + ca * 0.9, y + 0.45, z + sa * 0.9); P(B(0.05, 0.45, 0.05), 0x8a8f96, x + ca * 0.9, y + 0.22, z + sa * 0.9); }
       RB(x, z, 0.55, 0.55, y + 0.8);
     }
     const BX = 24, BZ = 20;
-    P(B(1.0, 1.1, 6), COTA, BX, y + 0.55, BZ); P(B(1.1, 0.06, 6.1), WHT, BX, y + 1.13, BZ); RB(BX, BZ, 0.55, 3.0, y + 1.2);
+    P(B(1.0, 1.1, 6), TX Speedway, BX, y + 0.55, BZ); P(B(1.1, 0.06, 6.1), WHT, BX, y + 1.13, BZ); RB(BX, BZ, 0.55, 3.0, y + 1.2);
     P(B(0.6, 2.4, 6), 0xe8e4da, BX + 1.6, y + 1.2, BZ); RB(BX + 1.6, BZ, 0.3, 3.0, y + 2.4);
     for (let k = 0; k < 6; k++) P(CY(0.07, 0.07, 0.24, 10), [0xffe04a, 0xff8a3a, 0xff5b7a][k % 3], BX + 1.25, y + 1.42, BZ - 2.4 + k * 0.95);
     { const r = person(S, { shirt: WHT, pants: BLK, skin: SKIN[1], hair: 0x6b3a1e, shoes: BLK }, BX + 0.9, BZ, -Math.PI / 2, 0.64); r.root.parent.position.y = y; }

@@ -1,4 +1,4 @@
-// alaska-wildlife.js — the animals beside the Alaska Railroad, and the northern lights.
+// alaska-wildlife.js — the animals beside the Frontier Railroad, and the northern lights.
 //
 //   moose      alone or a cow with a calf, in the open valley floors the whole length of the line
 //   brown bear alone, or a sow with two cubs: the Kenai, the Susitna valley, Denali

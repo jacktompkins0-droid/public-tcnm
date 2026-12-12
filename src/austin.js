@@ -54,7 +54,7 @@ const KEEP = [
 // shop lot in one stays in AUSTIN_SHOP_LOTS marked `gone` (so every other shop keeps the store it had) and is not built.
 export const OWN_BLOCKS = [
   { x0: 1843, z0: 671, x1: 1909, z1: 713, name: 'Hill Country Fellowship (church.js)' },
-  { x0: 1747, z0: 619, x1: 1829, z1: 657, name: 'Ferrari Lounge' },   // west of Congress, facing Republic Square (ferrarilounge.js)
+  { x0: 1747, z0: 619, x1: 1829, z1: 657, name: 'Rosso Racing Lounge' },   // west of Congress, facing Republic Square (ferrarilounge.js)
   { x0: 1923, z0: 347, x1: 1987, z1: 433, name: 'Robotaxi Garage (robotaxigarage.js)' },   // east of the Capitol grounds
   // the one lot (x 1939.8..1960.6, z 639..657) where the Four Seasons subway entrance comes up, across the street from
   // the hotel: paved as a little square (plaza: true)
@@ -64,7 +64,7 @@ export const OWN_BLOCKS = [
 export const AUSTIN_LOTS = [];
 const ownBlock = (x, z) => OWN_BLOCKS.find((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
 // spots kept free of street lamps (a building's front door): a lamp that would stand there moves 6 m along the kerb
-export const LAMP_CLEAR = [{ x0: 1742, z0: 634, x1: 1750, z1: 642, name: 'Ferrari Lounge red carpet' }];
+export const LAMP_CLEAR = [{ x0: 1742, z0: 634, x1: 1750, z1: 642, name: 'Rosso Racing Lounge red carpet' }];
 const lampClear = (x, z) => LAMP_CLEAR.some((k) => x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1);
 
 // (5 Dec 2026) walk-in shops: chosen street-front lots get a real ground floor you can walk into (austinshops.js builds
@@ -627,7 +627,7 @@ function buildPlazas(B, trees) {
   streetLamp(B, 1652, 392, 0, 1); streetLamp(B, 1666, 414, 0, -1);   // (the south lamp moved 14 m east, Dec 2026: Union Station's subway stair comes up at x 1653)
 
   // Republic Square: lawn, crossing paths, a round pond
-  // (the square is the Scuderia fan zone now: a paved plaza; fanzone.js stands the show car, shop and gates on it)
+  // (the square is the racing team fan zone now: a paved plaza; fanzone.js stands the show car, shop and gates on it)
   B.box('paving', 46, 0.2, 38, 1710, G + 0.1, 638, { color: 0xa9a59c });
   const rng = mulberry32(606);
   for (let i = 0; i < 0; i++) {

@@ -85,14 +85,14 @@ not add more of it.
 
 ## Race cars
 
-`src/gfx/f1car.js`: `buildF1Car({ base, accent, style, number, wheels, helmet })`. One model for COTA,
+`src/gfx/f1car.js`: `buildF1Car({ base, accent, style, number, wheels, helmet })`. One model for TX Speedway,
 Vegas, show cars and the carrier train. `loft()` in that file makes a smooth body through
 cross-sections and paints each small panel one flat colour, so two colours meet on a clean line.
-A live picture of the COTA race for any screen (phone, seat-back, TV): `TCNM.raceFeed` (`src/racefeed.js`): call
+A live picture of the TX Speedway race for any screen (phone, seat-back, TV): `TCNM.raceFeed` (`src/racefeed.js`): call
 `want()` each frame the screen is in view and use `raceFeed.texture` (only drawn while wanted) and `caption()`.
 The junior cars are the same builder with `era: 'f2' | 'f3' | 'f4'`. Teams and drivers are in `src/cotarace.js` (`TEAMS`, `DRIVERS`); the race itself (tyres, pit plans,
 lock-ups, crashes) is a pure module tested with node.
-A LEGO-brick F1 car at any size (a dashboard toy or a life-size one): `legoF1Car({ base, accent, helmet, unit })` in
+A Brick Blocks-brick F1 car at any size (a dashboard toy or a life-size one): `legoF1Car({ base, accent, helmet, unit })` in
 `src/gfx/legof1.js` (built from `gfx/brick.js`).
 
 ## Road vehicles
@@ -101,10 +101,10 @@ A LEGO-brick F1 car at any size (a dashboard toy or a life-size one): `legoF1Car
 `roadCarFleet(type, [{ x, y, z, yaw, color }])` for any number of parked ones in two draw calls, `roadCarGeometry(type, color)`
 for traffic. Types are in `ROADCAR_TYPES` (sedan, taxi, police, coupe, super, electric, roadster, suv, pickup, angular, van,
 truck, bus, cybercab, hypercar: a Le Mans Hypercar with a wing, fin and its race number, `number` option); the cars you can buy are
-there too: Porsche `p911`, `gt3rs`, `p918`, `taycan`, `cayenne`; Lamborghini `temerario`, `revuelto`, `urus`; McLaren `artura`, `m750s`, `w1`; a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
+there too: Porsche `p911`, `gt3rs`, `p918`, `taycan`, `cayenne`; Lamborghini `temerario`, `revuelto`, `urus`; Papaya Racing `artura`, `m750s`, `w1`; a new type is a new entry there (sizes, the side outline of the top, windows, the two end faces). Lamps follow
 `setRoadCarNight`. Look at it in `dev/lab.html?m=car&k=<types>&v=q|side|front|rear|top&night=1`. Never build a car from boxes.
 
-## Road cars you buy (Porsche, Lamborghini, McLaren)
+## Road cars you buy (Porsche, Lamborghini, Papaya Racing)
 
 `src/dealercat.js` (pure, `dev/test-cardealers.mjs`) lists the makes, cars, prices and paints and keeps what you own;
 `src/cardealers.js` is one phone app per make, the flatbed delivery to the home picked (it plans where cars stand at each
@@ -185,7 +185,7 @@ person from boxes. Crowds use the merged crowd parts, not one rig each.
   line, placed from the track's own position and direction) are the newest worked examples.
 - **How to lay a city out** (see `src/austin.js`, `src/cota.js`):
   1. Work in the place's own measure, not raw x and z. For a town on a railroad use distance along
-     the track and distance to the side (for example `rail.place.silverton.town(x, z)`); for COTA use
+     the track and distance to the side (for example `rail.place.silverton.town(x, z)`); for TX Speedway use
      `at(a, n)` in `src/cotalayout.js`. Then nothing ends up across the rails when the line bends.
   2. Streets first (real widths, kerbs, crossings), then blocks, then buildings facing the street.
   3. Vary height, style, tint and set-back with a seeded random (`mulberry32(seed)`), never `Math.random()`.
@@ -228,16 +228,16 @@ A new store must be on the chain. It takes four small steps:
    grass or on a street corner. Give it `door: [x, z]` (just outside the store's door) and the courier wheels the boxes
    in on a dolly; add `big: { text, color }` for a big store and it gets an 18-wheeler in the store's colours and a
    fork-lift that carries pallets to the door. The way to the door is planned round whatever is solid (`planWay`).
-5. **Ferrari things go through the Ferrari Warehouse by themselves.** Anything with Ferrari, Scuderia or Maranello in
+5. **Rosso Racing things go through the Rosso Racing Warehouse by themselves.** Anything with Rosso Racing, Scuderia or Maranello in
    its name or note, or a store id with `ferrari` in it, or `ferrari: true`, gets `recipeOf(item).hub === 'ferrari'`:
-   it is made at its works, goes on the Ferrari 18-wheeler to the Ferrari Warehouse west of San Antonio (`FERRARI_HUB`
+   it is made at its works, goes on the Rosso Racing 18-wheeler to the Rosso Racing Warehouse west of San Antonio (`FERRARI_HUB`
    in `supplyworks.js`), and only then to the shop or the door (half an hour later back in stock; an order takes ten
    game minutes longer). Fresh food, sweets, cards and passes do not. Another hub is a new entry in `HUBS`.
    **Alpine things go through the Alpine Warehouse south of Aspen** the same way (`ALPINE_HUB`, `hub === 'alpine'`): the word
    Alpine in the name or note (not "Alpine Air"), a store id with `alpine`, `alpine: true`, or a model car of `alpinepeaks`.
    Both hubs are in `HUB_SITES` (`supplyworks.js`); a third is one more entry there plus its `HUBS` line.
 6. **A phone app with its own shop goes on the App Store** (`src/appstore.js`): `addStoreApp({ id, name, icon, bg, blurb,
-   installed, install, open })`. The Ferrari and Alpine apps are the worked examples.
+   installed, install, open })`. The Rosso Racing and Alpine apps are the worked examples.
 
 Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) go through the chain by themselves.
 **Amazon** is its own chain on top (`src/amazonrules.js`, pure, `dev/test-amazon.mjs`): sellers truck stock to the
@@ -252,7 +252,7 @@ materials that are short, `TCNM.nightVansFx.state()` and `TCNM.stockTagsFx.state
 home between runs is the Houston Truck Depot (`TRUCK_DEPOT` in `src/cargodock.js`).
 Things that move goods are in `src/gfx/warehousekit.js`: `buildForklift`, `addOperator` (a seated driver),
 `createForkliftRun` (a fork-lift that works a round of steps and blocks the way), `cartonPallet`, `rackGeometry`,
-`buildHandTruck` (the courier's dolly). The Ferrari truck is `buildSemi({ ...FERRARI_RIG })` (`gfx/semitruck.js`);
+`buildHandTruck` (the courier's dolly). The Rosso Racing truck is `buildSemi({ ...FERRARI_RIG })` (`gfx/semitruck.js`);
 `drawF1Side` there draws a Formula 1 car's side on any canvas.
 
 ## Animals and mountain plants
@@ -277,7 +277,7 @@ All in `src/world.js`.
   sinks). `groundHeightAt(x, z, feetY)` is what a walking person stands on (ground, decks, floors).
 - **To change the land, add a shaping rule, not a mesh on top.** Tracks carve their own bed from
   their height tables. Flat pads for stations and towns are listed in `src/route.js`. A place can pass
-  its own leveller into `initWorld` (COTA does with `flatAt`). Roads are height tables flagged
+  its own leveller into `initWorld` (TX Speedway does with `flatAt`). Roads are height tables flagged
   `table.__road = true`, which cut a narrow shelf (`src/mtnroad.js`).
 - **Tunnels:** `addBore` / `autoBores` for the tube, `addTerrainHole` for the opening in the drawn
   ground, and `mouthWorks` in `src/structures.js` for the stone portal and cutting walls. A tunnel

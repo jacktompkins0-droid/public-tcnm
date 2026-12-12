@@ -1,7 +1,7 @@
 // supplychain.js — the rules of the supply chain behind everything you can buy (the owner, 9 Dec 2026).
 //
 // The story: eight cargo ships a day bring the raw materials to the cargo dock at Galveston. Each is unloaded and hauled
-// to Houston (Tesla Semi, diesel truck or freight train), where five works make nearly everything the shops sell (candy is made near Las Vegas, from three or four
+// to Houston (Volt Motors Semi, diesel truck or freight train), where five works make nearly everything the shops sell (candy is made near Las Vegas, from three or four
 // ingredients a piece); the Pass Office in Aspen makes the Paddock Passes, the only thing that needs no material. Every night the carriers'
 // vans (GoFo, FedEx, USPS) take the day's goods to every shop. Now and then a ship is late: the works run dry, the
 // night vans come without that family of goods, and the shops are OUT OF STOCK of it until the late material has
@@ -11,7 +11,7 @@
 // This file is pure: no three.js, no DOM, no clock of its own. Times are game hours since day 0, 0:00 (T = day * 24 +
 // hour). supplyworks.js draws it and keeps the clock; dev/test-supplychain.mjs tests it with node.
 //
-//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub, import }   hub: 'ferrari', 'alpine' or null (HUBS)
+//   recipeOf(item)            -> { works, needs: [material...], carrier, exempt, hub, import }   hub: 'Rosso Racing', 'alpine' or null (HUBS)
 //                                import: set when the thing is flown in finished from another country (cargorules.js): it
 //                                needs no material, and comes through a cargo airport and a delivery center
 //   createSupplyChain({ seed }) -> { ship(m, d), ships(T), shortage(m, T), itemStatus(item, T, bought), orderPlan(item, T),
@@ -59,24 +59,24 @@ export const WORKS = {
   print:   { name: 'Bluebonnet Print House', blurb: 'posters, trading cards, books, photos and paintings', emoji: '🖼️', needs: ['paper'],        carrier: 'usps',  city: 'Houston', color: 0x3a8f5a },
   food:    { name: 'Texas Pantry Kitchens', blurb: 'groceries, drinks, sweets and fresh food',          emoji: '🥨', needs: ['food'],            carrier: 'gofo',  city: 'Houston', color: 0xe07b2a },
   candy:   { name: 'Sweetwater Candy Works', blurb: 'every sweet, chocolate bar, lollipop and gummy',     emoji: '🍬', needs: ['sugar', 'syrup', 'cocoa', 'milk', 'fruit'], carrier: 'gofo', city: 'Las Vegas', color: 0xe0489a },
-  passes:  { name: 'Aspen Pass Office',   blurb: 'COTA Paddock Passes',                                 emoji: '🎟️', needs: [],                  carrier: 'usps',  city: 'Aspen',   color: 0x7b2d8e },
+  passes:  { name: 'Aspen Pass Office',   blurb: 'TX Speedway Paddock Passes',                                 emoji: '🎟️', needs: [],                  carrier: 'usps',  city: 'Aspen',   color: 0x7b2d8e },
 };
 export const WORK_IDS = Object.keys(WORKS);
-// the hubs: a warehouse that one family of goods goes through after it is made and before it is delivered. All Ferrari
-// merch goes by Ferrari's own 18-wheeler to the Ferrari Warehouse near San Antonio (the owner, 9 Dec 2026). Only things
+// the hubs: a warehouse that one family of goods goes through after it is made and before it is delivered. All Rosso Racing
+// merch goes by Rosso Racing's own 18-wheeler to the Rosso Racing Warehouse near San Antonio (the owner, 9 Dec 2026). Only things
 // that are made in a works of goods go there: not fresh food, sweets or passes.
 // All Alpine merch goes the same way through the Alpine Warehouse near Aspen, on the Alpine 18-wheeler (the owner, 11 Dec 2026:
-// "The Alpine warehouse works just like the Ferrari warehouse. Everything Alpine passes through there").
+// "The Alpine warehouse works just like the Rosso Racing warehouse. Everything Alpine passes through there").
 export const HUBS = {
-  ferrari: { name: 'Ferrari Warehouse', city: 'San Antonio', emoji: '🏎️', color: 0xdc0000, truck: 'the Ferrari 18-wheeler', blurb: 'every Ferrari shirt, cap, model, poster and helmet, on its way to the shops' },
+  ferrari: { name: 'Rosso Racing Warehouse', city: 'San Antonio', emoji: '🏎️', color: 0xdc0000, truck: 'the Rosso Racing 18-wheeler', blurb: 'every Rosso Racing shirt, cap, model, poster and helmet, on its way to the shops' },
   alpine: { name: 'Alpine Warehouse', city: 'Aspen', emoji: '🏔️', color: 0x0090ff, truck: 'the Alpine 18-wheeler', blurb: 'every Alpine jacket, water bottle, cap, model and helmet, on its way to the shops' },
 };
-const FERRARI_WORDS = /ferrari|scuderia|maranello|prancing horse/i, HUB_WORKS = /^(threads|diecast|toys|print)$/;
+const FERRARI_WORDS = /ferrari|racing team|home base|fast horse/i, HUB_WORKS = /^(threads|diecast|toys|print)$/;
 // (the F1 team, its Le Mans cars and its suite: not "Alpine Air", the little airline whose jets the model shops sell)
 const ALPINE_WORDS = /\balpine\b(?! air)/i;
 export function hubOf(item, works) {
   if (!item || item.card || item.pass || !HUB_WORKS.test(works || '')) return null;
-  if (FERRARI_WORDS.test(item.name || '') || FERRARI_WORDS.test(item.sub || '') || /ferrari/i.test(item.store || '') || item.ferrari) return 'ferrari';
+  if (FERRARI_WORDS.test(item.name || '') || FERRARI_WORDS.test(item.sub || '') || /ferrari/i.test(item.store || '') || item.ferrari) return 'Rosso Racing';
   if (ALPINE_WORDS.test(item.name || '') || ALPINE_WORDS.test(item.sub || '') || /alpine/i.test(item.store || '') || item.alpine || (item.o && item.o.model === 'alpinepeaks')) return 'alpine';
   return null;
 }

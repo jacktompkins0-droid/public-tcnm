@@ -18,7 +18,7 @@ export function createTaxiMap({ snap, getPlayer, getTaxi, getCabs = () => [] }) 
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.style.cssText = 'display:block;border-radius:10px;cursor:crosshair;max-width:92vw;height:auto;touch-action:none';
   const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;margin-top:10px';
   const mk = (t, primary) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = `font:600 14px "Segoe UI",Verdana,sans-serif;padding:8px 16px;border-radius:9px;border:1px solid ${primary ? '#2fd0c4' : '#3a4658'};background:${primary ? '#2fd0c4' : '#1b2330'};color:${primary ? '#06201e' : '#e8edf3'};cursor:pointer`; return b; };
-  const cancel = mk('Cancel (Esc)'), ok = mk('Send the taxi (Enter)', true), air = mk('✈ Pin the airport'), cota = mk('🏁 Pin COTA');
+  const cancel = mk('Cancel (Esc)'), ok = mk('Send the taxi (Enter)', true), air = mk('✈ Pin the airport'), cota = mk('🏁 Pin TX Speedway');
   cota.style.marginRight = 'auto';
   row.append(air, cota, cancel, ok); card.append(title, sub, cv, row); wrap.append(card); document.body.append(wrap);
   const g = cv.getContext('2d');
@@ -51,8 +51,8 @@ export function createTaxiMap({ snap, getPlayer, getTaxi, getCabs = () => [] }) 
     dot(getPlayer(), '#4aa3ff', 'You');
     const t = getTaxi(); if (t) dot(t, '#f4f5f6', 'Your Cybercab', 6);
     g.fillStyle = '#c9d3df'; g.textAlign = 'right'; g.fillText('AIRPORT BLVD  →  ✈', W - 8, sz(724) + 16);
-    g.fillStyle = '#c9d3df'; g.textAlign = 'right'; g.fillText('🏁 COTA ROAD  ↑', sx(2120) - 6, 14);
-    if (pin && pin.z < Z0) { g.fillStyle = '#ff5a4d'; g.textAlign = 'left'; g.font = '700 14px "Segoe UI",Verdana,sans-serif'; g.fillText('📍 Pin: ' + (Math.hypot(pin.x - COTA_END[0], pin.z - COTA_END[1]) < 80 ? 'at COTA' : 'on the COTA road'), 8, 20); g.font = '600 12px "Segoe UI",Verdana,sans-serif'; }
+    g.fillStyle = '#c9d3df'; g.textAlign = 'right'; g.fillText('🏁 TX Speedway ROAD  ↑', sx(2120) - 6, 14);
+    if (pin && pin.z < Z0) { g.fillStyle = '#ff5a4d'; g.textAlign = 'left'; g.font = '700 14px "Segoe UI",Verdana,sans-serif'; g.fillText('📍 Pin: ' + (Math.hypot(pin.x - COTA_END[0], pin.z - COTA_END[1]) < 80 ? 'at TX Speedway' : 'on the TX Speedway road'), 8, 20); g.font = '600 12px "Segoe UI",Verdana,sans-serif'; }
     if (pin && pin.x > X1) { g.fillStyle = '#ff5a4d'; g.textAlign = 'right'; g.font = '700 14px "Segoe UI",Verdana,sans-serif'; g.fillText('📍 Pin: at the airport', W - 8, 20); g.font = '600 12px "Segoe UI",Verdana,sans-serif'; }
     if (pin) {                                                                                        // the pin
       const px = sx(pin.x), pz = sz(pin.z);

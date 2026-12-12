@@ -54,5 +54,5 @@ export const HOME_PLOTS = [
   {id: 'p47', name: 'Canyon View', region: 'Telluride, CO', x: -3780, z: -1590, y: 15.26, a: 3.142, old: false, rail: null},
   {id: 'p48', name: 'Pine Hill', region: 'Telluride, CO', x: -2655, z: -2265, y: 14.21, a: 0, old: false, rail: {table: 'utahmain', s: 21584.9, x: -2668.1, z: -2172.3, y: 20.48}},
   {id: 'p49', name: 'Cottonwood Lane', region: 'Telluride, CO', x: -3015, z: -2940, y: 15.83, a: 0, old: false, rail: null},
-  {id: 'p50', name: 'Hickory Lane', region: 'Williams, AZ', x: -2925, z: 1065, y: 14.93, a: 1.571, old: false, rail: {table: 'arizona', s: 2697.2, x: -2851.8, z: 1068.3, y: 14.97}},
+  {id: 'p50', name: 'Hickory Lane', region: 'Blue Team, AZ', x: -2925, z: 1065, y: 14.93, a: 1.571, old: false, rail: {table: 'arizona', s: 2697.2, x: -2851.8, z: 1068.3, y: 14.97}},
 ];

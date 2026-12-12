@@ -1,4 +1,4 @@
-// cotatv.js — Race TV: watch the COTA Grand Prix's battles from your grandstand seat (the owner's ask, 9 Dec 2026: "I want
+// cotatv.js — Race TV: watch the TX Speedway Grand Prix's battles from your grandstand seat (the owner's ask, 9 Dec 2026: "I want
 // there to be some crazy battles that you can watch happen").
 //
 // Sitting in a grandstand during the race, C switches the TV on and steps through its cameras:

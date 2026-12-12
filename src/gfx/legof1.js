@@ -1,6 +1,6 @@
 // gfx/legof1.js — a Formula 1 car built from toy bricks, at any size (the shared builder for brick F1 cars).
 //
-// The real LEGO show cars at the Grands Prix are life-size cars built from bricks; the Speed Champions sets are the
+// The real Brick Blocks show cars at the Grands Prix are life-size cars built from bricks; the Speed Champions sets are the
 // same idea at 1:30. This is one model, written the way a brick model is built (gfx/brick.js: x, z, w, d in studs,
 // y, h in plates), so it can stand life-size on a plinth (unit 0.08: 70 studs = 5.6 m, as long as the real car) or sit
 // in a display case (unit 0.01: 70 cm).

@@ -1,6 +1,6 @@
-// cotagames.js — the two games in the COTA fan zone's new buildings (cotafans.js puts the rigs and the garage there):
+// cotagames.js — the two games in the TX Speedway fan zone's new buildings (cotafans.js puts the rigs and the garage there):
 //
-//   simLap(ctx)      the F1 SIM CENTRE: one flying lap of the Circuit of the Americas at its real length, from the
+//   simLap(ctx)      the F1 SIM CENTRE: one flying lap of the Texas Speedway at its real length, from the
 //                    cockpit. Hold ↑ / W for throttle, ↓ / S / Space to brake; the car steers itself, so the whole game
 //                    is where you brake and when you get back on the power. Each bend has the most speed it can be
 //                    taken at (from how sharply it turns); arrive faster and you run wide over the kerb, much faster
@@ -66,7 +66,7 @@ export const simTrackInfo = () => { const t = track(); return { L: t.L, ideal: t
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, '0')}`;
 
 // ------------------------------------------------------------------ the F1 sim
-export function simLap(ctx, rigName = 'COTA F1 SIM', test = null) {      // (test: { s, v } starts mid-lap, for checks)
+export function simLap(ctx, rigName = 'TX Speedway F1 SIM', test = null) {      // (test: { s, v } starts mid-lap, for checks)
   const T = track(), { N, L, ds, K, VMAX } = T;
   let best = 0; try { best = +(localStorage.getItem('tcnm_cota_sim_best') || 0); } catch (e) { /* none */ }
   const st = { s: 0, v: 0, t: 0, phase: 'lights', lightT: 0, outAt: 2.6 + Math.random() * 1.2, msg: '', msgT: 0, offs: 0, done: false, thr: false, brk: false, wide: 0 };

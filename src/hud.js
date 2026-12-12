@@ -1224,7 +1224,7 @@ const HOWTO = [
   },
   {
     title: 'More to do',
-    body: '<b>F</b> flashlight<br><b>R</b> Tesla Roadster<br>Walk to a road car and press <b>E</b> to drive<br>Walk into a train to climb on top<br><b>P</b> plane map<br><b>[ ]</b> resize you',
+    body: '<b>F</b> flashlight<br><b>R</b> Volt Motors Roadster<br>Walk to a road car and press <b>E</b> to drive<br>Walk into a train to climb on top<br><b>P</b> plane map<br><b>[ ]</b> resize you',
   },
   {
     title: 'Ready',
@@ -1275,7 +1275,7 @@ export function howToOpen() { return !!(howtoEl && howtoEl.style.display !== 'no
 export function setHelp(mode) {
   const common = `<b>M</b> map · <b>P</b> plane map · <b>B</b> 📷 photo · <b>U</b> hide UI · <b>V</b> 🎬 movie cameras · <b>G</b> teleport · <b>Mouse</b> look (click or drag) · <b>Scroll</b> zoom`;
   if (mode === 'walk') {
-    helpEl.innerHTML = `<b>WASD</b> walk · <b>tap S</b> arrivals · <b>tap D</b> Durango schedule · <b>H</b> at night calls the repair train · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Tesla Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · <b>N</b> 🚦 train control (send out lots of trains, rest them in a yard, wake them up) · ${common}`;
+    helpEl.innerHTML = `<b>WASD</b> walk · <b>tap S</b> arrivals · <b>tap D</b> Durango schedule · <b>H</b> at night calls the repair train · <b>Shift</b> sprint · <b>Space</b> jump · <b>R</b> Volt Motors Roadster · <b>F</b> flashlight · <b>E</b> board / drive · <b>🚗 cars on roads</b> (or E near a street to grab one) · walk into a train to <b>climb on top</b> · <b>[ / ]</b> resize you · step on a <b>yellow circle</b> to spawn trains · <b>N</b> 🚦 train control (send out lots of trains, rest them in a yard, wake them up) · ${common}`;
   } else if (mode === 'ride') {
     helpEl.innerHTML = `Enjoy the ride! <b>F</b> flashlight · <b>C</b> window seat / roof · <b>T</b> take the controls · <b>E</b> jump off · ${common}`;
   } else if (mode === 'fairride') {

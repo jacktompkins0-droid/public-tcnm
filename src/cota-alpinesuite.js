@@ -1,4 +1,4 @@
-// cota-alpinesuite.js — the ALPINE HOSPITALITY SUITE at COTA, the Alpine app, and the Alpine Peaks livery weekends.
+// cota-alpinesuite.js — the ALPINE HOSPITALITY SUITE at TX Speedway, the Alpine app, and the Alpine Peaks livery weekends.
 //
 // The owner asked for it on 11 Dec 2026: "At Cota I would like to add an Alpine hospitality suite. In order to get into the
 // Alpine suite you can pay 300 coins to get a suite pass. You also have to download the Alpine app on your phone. In the
@@ -14,7 +14,7 @@
 //   the front:  floor-to-ceiling glass facing Turns 19 and 20; sofas and the view bar along it, the race on a big TV
 //   left:       the DISPLAY CAR: the Alpine A526, Pierre Gasly's number 10, on a plinth behind a rope
 //   right:      the ALPINE PEAKS car on a turntable: the game's own special livery, which the Alpines race in one race
-//               weekend in ten (alpinePeaksWeekend; cota.js swaps the race cars, like the Racing Bulls' gold Visa cars);
+//               weekend in ten (alpinePeaksWeekend; cota.js swaps the race cars, like the Racing Bulls' gold Blue Card cars);
 //               a board says when it races next
 //   back left:  the ALPINE SUITE STORE: exclusive water bottles and jackets (only sold here), a jacket on a mannequin
 //   back:       the glass doors and the host's pass reader outside them, on the forecourt where you arrive
@@ -23,7 +23,7 @@
 //               (free, from the 📲 App Store, appstore.js) AND the suite pass, 300 coins (Apple Pay), bought at the door or
 //               in the app. The pass is kept for good (PASS_ONE_WEEKEND = false; true makes it one race weekend).
 //   the app:    🏔️ Alpine: the suite (pass, the Peaks weekends, go there) and the shop: Alpine merch at 10% off, delivered
-//               like the Ferrari app's (fourseasons.js order: the Four Seasons Mail Room or a mansion), through the warehouse.
+//               like the Rosso Racing app's (fourseasons.js order: the Four Seasons Mail Room or a mansion), through the warehouse.
 import * as THREE from 'three';
 import { lapPoint, ALPINE_SUITE } from './cotalayout.js';
 import { addBlocker } from './world.js';
@@ -45,7 +45,7 @@ const BLUE = 0x0090ff, PINK = 0xff87bc, NAVY = 0x0b1f45, SNOW = 0xf6f8fc, BLK = 
 export const PASS_PRICE = 300, APP_OFF = 0.1;
 export const APP_KEY = 'tcnm_alpine_app', PASS_KEY = 'tcnm_alpine_suite_pass';
 export const PASS_ONE_WEEKEND = false;
-// the Alpine Peaks weekends: one race weekend in ten, five weekends after the Racing Bulls' gold Visa ones (?alpinepeaks forces it)
+// the Alpine Peaks weekends: one race weekend in ten, five weekends after the Racing Bulls' gold Blue Card ones (?alpinepeaks forces it)
 export const alpinePeaksWeekend = (n) => (typeof location !== 'undefined' && /[?&]alpinepeaks/.test(location.search)) || (n > 0 && n % 10 === 5);
 export const weekendsToPeaks = (n) => (((5 - n) % 10) + 10) % 10;
 
@@ -60,7 +60,7 @@ registerLayerPrint('alpine_suite', {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#ffffff';
     g.font = 'italic 900 58px "Segoe UI", Verdana, sans-serif'; g.fillText('ALPINE', W * 0.72, H * 0.36);
     g.fillStyle = '#ff87bc'; g.fillRect(W * 0.52, H * 0.5, W * 0.4, 7);
-    g.fillStyle = '#ffffff'; g.font = 'bold 24px "Segoe UI", Verdana, sans-serif'; g.fillText('HOSPITALITY · COTA', W * 0.72, H * 0.62);
+    g.fillStyle = '#ffffff'; g.font = 'bold 24px "Segoe UI", Verdana, sans-serif'; g.fillText('HOSPITALITY · TX Speedway', W * 0.72, H * 0.62);
     peaksBand(g, W * 0.12, H * 0.24, W * 0.26, H * 0.3, ['#ff87bc', '#ffffff']);
   },
   back(g, W, H) {
@@ -94,7 +94,7 @@ const bottle = (id, name, price, c, a, sub) => ({ id, name, emoji: '🧴', price
 // (exclusive: sold only in the suite's store; notFood: an empty bottle to drink from, made at the toy works, not the kitchens)
 export const SUITE_SHOP = {
   id: 'alpine_suite', name: 'ALPINE SUITE STORE', col: BLUE, fg: '#ffffff', clerk: NAVY,
-  blurb: 'Only in the Alpine Hospitality Suite at COTA: the suite water bottles and jackets.',
+  blurb: 'Only in the Alpine Hospitality Suite at TX Speedway: the suite water bottles and jackets.',
   items: [
     bottle('alpine_suite_bottle_blue', 'Alpine Suite Water Bottle · Blue', 18, BLUE, PINK, 'Alpine Hospitality Suite exclusive · steel, keeps water cold all day'),
     bottle('alpine_suite_bottle_pink', 'Alpine Suite Water Bottle · Pink', 18, PINK, NAVY, 'Alpine Hospitality Suite exclusive · the team\'s pink'),
@@ -256,7 +256,7 @@ export function buildAlpineSuite(root, env = {}) {
     let views = 0;
     amenAt(2.2, 0, 2.2, 'alpineview', '👀 Press E — look out at Turns 19 and 20', (c) => {
       const L2 = [
-        '👀 To your right the cars turn left into Turn 19 and run straight at you. To your left they brake for Turn 20, the last corner, and power onto the main straight. The best seat at COTA!',
+        '👀 To your right the cars turn left into Turn 19 and run straight at you. To your left they brake for Turn 20, the last corner, and power onto the main straight. The best seat at TX Speedway!',
         '👀 Watch the exit of Turn 20: a good one means a fast run down the main straight to Turn 1. The Alpines are blue and pink, number 10 and 43.',
         '🥤 The barman slides you a pink lemonade. "On the house, for our suite guests."',
       ];
@@ -282,7 +282,7 @@ export function buildAlpineSuite(root, env = {}) {
     S.block(CX, CZ, 1.45, 3.3, FLOOR + 1.3);
     for (const z of [CZ - 3.6, CZ - 1.2, CZ + 1.2, CZ + 3.6]) { P(CY(0.04, 0.04, 0.95, 12), 0xc9cdd3, CX - 2.2, FLOOR + 0.48, z); P(CY(0.16, 0.18, 0.04, 16), 0xc9cdd3, CX - 2.2, FLOOR + 0.02, z); }
     for (const [z0, z1] of [[CZ - 3.6, CZ - 1.2], [CZ + 1.2, CZ + 3.6]]) { P(B(0.05, 0.05, z1 - z0), PINK, CX - 2.2, FLOOR + 0.85, (z0 + z1) / 2); S.block(CX - 2.2, (z0 + z1) / 2, 0.1, (z1 - z0) / 2, FLOOR + 0.95); }
-    sign(S.group, 'ALPINE A526 · 2026', '#0b1f45', '#ffffff', 5, 0.8, CX, FLOOR + 3.1, -W / 2 + 0.24, 0, { lit: true, px: 2048, sub: 'PIERRE GASLY · NUMBER 10 · THE CAR THAT RACES AT COTA' });
+    sign(S.group, 'ALPINE A526 · 2026', '#0b1f45', '#ffffff', 5, 0.8, CX, FLOOR + 3.1, -W / 2 + 0.24, 0, { lit: true, px: 2048, sub: 'PIERRE GASLY · NUMBER 10 · THE CAR THAT RACES AT TX Speedway' });
     const LINES = [
       '🏎️ The Alpine A526, this year\'s car. Pierre Gasly drives number 10, Franco Colapinto number 43. Blue in front, pink behind.',
       '🏎️ The 2026 cars are shorter and narrower than last year\'s, with a simpler front wing. Look at the halo over the cockpit: it protects the driver\'s head.',
@@ -358,7 +358,7 @@ export function buildAlpineSuite(root, env = {}) {
   {
     P(B(1.0, 1.05, 3.2), NAVY, D - 2.6, FLOOR + 0.525, 5.4); P(B(1.06, 0.06, 3.26), BLUE, D - 2.6, FLOOR + 1.08, 5.4); S.block(D - 2.6, 5.4, 0.55, 1.65, FLOOR + 1.1);
     person(S, { shirt: BLUE, pants: BLK, skin: SKIN[1], hair: 0xd8b36a, shoes: 0x1c1c20, shortSleeve: false }, D - 1.6, 5.4, -Math.PI / 2, 0.64);
-    amenAt(D - 3.6, 5.4, 1.5, 'alpinedesk', '💁 Press E — ask at the welcome desk', (c) => c.toast('💁 "Bienvenue to the Alpine Hospitality Suite! The A526 is on your left, the Alpine Peaks car on the turntable on your right, the store with the suite\'s own water bottles and jackets behind you, and the View Bar at the glass. Take the stairs on the right up to the roof deck: the best view of Turns 19 and 20 at COTA."', 11000));
+    amenAt(D - 3.6, 5.4, 1.5, 'alpinedesk', '💁 Press E — ask at the welcome desk', (c) => c.toast('💁 "Bienvenue to the Alpine Hospitality Suite! The A526 is on your left, the Alpine Peaks car on the turntable on your right, the store with the suite\'s own water bottles and jackets behind you, and the View Bar at the glass. Take the stairs on the right up to the roof deck: the best view of Turns 19 and 20 at TX Speedway."', 11000));
     // a few guests
     const rg = mulberry32(1920);
     for (const [x, z, f] of [[3.6, -15.5, -Math.PI / 2], [3.6, 8.5, -Math.PI / 2], [7.4, 12.6, Math.PI * 0.9]]) {
@@ -437,7 +437,7 @@ export function buildAlpineSuite(root, env = {}) {
     const why = allLoungeAccess(owns), pass = passValid(), n = weekendNow(), wk = n != null ? weekendsToPeaks(n) : null, now = n != null && alpinePeaksWeekend(n);
     const card = (inner, border = '#2c3e66') => `<div style="margin-top:10px;padding:12px;border-radius:14px;background:#13213f;border:1px solid ${border};">${inner}</div>`;
     return `<div style="padding:12px 16px 16px;">
-      <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#0b1f45,#0090ff);"><div style="font:italic 900 22px 'Segoe UI',sans-serif;">ALPINE HOSPITALITY SUITE</div><div style="color:#ffc2dd;font:700 13px sans-serif;">COTA · TURNS 19 &amp; 20</div></div>
+      <div style="border-radius:14px;padding:14px;background:linear-gradient(120deg,#0b1f45,#0090ff);"><div style="font:italic 900 22px 'Segoe UI',sans-serif;">ALPINE HOSPITALITY SUITE</div><div style="color:#ffc2dd;font:700 13px sans-serif;">TX Speedway · TURNS 19 &amp; 20</div></div>
       ${card(why ? `<b>✅ You may go straight in</b><br><span style="color:#c7d3ea;font-size:13px;">${esc(accessWords(why))} opens every lounge.</span>`
         : pass ? `<b>✅ Suite pass</b><br><span style="color:#c7d3ea;font-size:13px;">${PASS_ONE_WEEKEND ? `Good for ${n != null ? 'Race Weekend ' + n : 'this race weekend'}.` : 'Yours for good.'} Show your phone at the door.</span>`
           : `<b>🎫 Suite pass · ${PASS_PRICE} coins</b><br><span style="color:#c7d3ea;font-size:13px;">With the app on your phone, the pass opens the suite: the A526, the Alpine Peaks car, the suite's own store and the roof deck over Turns 19 and 20.</span>
@@ -478,7 +478,7 @@ export function buildAlpineSuite(root, env = {}) {
       },
     });
   }
-  addStoreApp({ id: 'alpine', name: 'Alpine', icon: '🏔️', bg: 'linear-gradient(160deg,#0090ff,#0b1f45)', blurb: 'The Alpine Hospitality Suite at COTA, and 10% off Alpine merch',
+  addStoreApp({ id: 'alpine', name: 'Alpine', icon: '🏔️', bg: 'linear-gradient(160deg,#0090ff,#0b1f45)', blurb: 'The Alpine Hospitality Suite at TX Speedway, and 10% off Alpine merch',
     note: 'Free. The suite needs the app and a 300-coin suite pass.', installed: appInstalled, install: () => installApp(false), open: () => env.openApp && env.openApp('alpine') });
   if (appInstalled()) registerAlpineApp();
 
@@ -496,7 +496,7 @@ export function buildAlpineSuite(root, env = {}) {
     const live = feed && feed.live && feed.live(), map = live ? feed.texture : tvState.tex;
     if (TV_MAT.map !== map) { TV_MAT.map = map; TV_MAT.needsUpdate = true; }
   }
-  const PLACE_NAME = '🏔️ COTA Alpine Hospitality Suite';
+  const PLACE_NAME = '🏔️ TX Speedway Alpine Hospitality Suite';
   const spot = (() => { const [x, z] = S.W(D + 10, -4); return { x, z }; })();
   const inside = (() => { const [x, z] = S.W(10, 0); return { x, z, y: gy + FLOOR }; })();
   const nearList = (px, pz) => (Math.hypot(px - center.x, pz - center.z) < 90 ? amen : []);

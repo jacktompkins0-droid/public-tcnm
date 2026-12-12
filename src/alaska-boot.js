@@ -154,7 +154,7 @@ const _viewer = { x: 0, z: 0 };
 
 // ---- getting there: the G menu (as for the game's other far places) ----
 const TELEPORTS = [
-  { name: '🏔 Alaska Railroad', state: 'AK · Anchorage depot · ride the Denali Star', spot: 'anchorage', hello: 'Anchorage, Alaska. The Denali Star and the Aurora run north to Fairbanks; the Coastal Classic, the Glacier Discovery and the freights run south to Seward and Whittier.' },
+  { name: '🏔 Frontier Railroad', state: 'AK · Anchorage depot · ride the Denali Star', spot: 'anchorage', hello: 'Anchorage, Alaska. The Denali Star and the Aurora run north to Fairbanks; the Coastal Classic, the Glacier Discovery and the freights run south to Seward and Whittier.' },
   { name: 'Seward (Alaska)', state: 'AK · the port on Resurrection Bay', spot: 'Seward dock', hello: 'Seward, Alaska. Ships swap freight cars with the railroad on the dock tracks.' },
   { name: 'Whittier (Alaska)', state: 'AK · the working port: ships, the crane, the Canada rail barge', spot: 'Whittier dock', hello: 'Whittier, Alaska. Three berths, a crane, a yard and a shunter. Walk up to a schedule board, or press , (comma), to see what is due.' },
   { name: 'Denali Park (Alaska)', state: 'AK · under the great mountain', spot: 'denali', hello: 'Denali Park, Alaska. The mountain is to the west of the line.' },
@@ -184,7 +184,7 @@ export async function goToAlaska(spot = 'anchorage') {
   return true;
 }
 
-// the location HUD: "Talkeetna, Alaska" near a station, "Alaska Railroad" between them, null outside the pocket
+// the location HUD: "Talkeetna, Alaska" near a station, "Frontier Railroad" between them, null outside the pocket
 export function alaskaLocation(x, z) {
   if (!isInAlaska(x, z)) return null;
   let best = null, bd = 450;
@@ -192,7 +192,7 @@ export function alaskaLocation(x, z) {
     const d = Math.hypot(ALASKA_ORIGIN[0] + s.x - x, ALASKA_ORIGIN[2] + s.z - z);
     if (d < bd) { bd = d; best = s; }
   }
-  return best ? `${best.name}, Alaska` : 'Alaska Railroad';
+  return best ? `${best.name}, Alaska` : 'Frontier Railroad';
 }
 
 export function getAlaskaOps() { return fx ? fx.ops : null; }

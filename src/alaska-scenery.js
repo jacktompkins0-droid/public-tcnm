@@ -1,4 +1,4 @@
-// alaska-scenery.js — the Alaska Railroad's stations and the off-grid places beside the line.
+// alaska-scenery.js — the Frontier Railroad's stations and the off-grid places beside the line.
 // Every building comes from the shared old-west kit (gfx/oldwest.js: depot, platform, railShed, cabin, lampPost,
 // bufferStop), placed from the track's own position and direction (as src/lamy.js does), so nothing stands
 // on the rails when the line bends, and every one stands on the ground where it is.

@@ -77,16 +77,16 @@ export const POSTERS = {
   'Texas Eagle': { kind: 'train', id: 'eagle', cars: 1, bg: ['#14315e', '#8fb6e0'], line: 'CHICAGO · ST. LOUIS · SAN ANTONIO' },
   'Durango & Silverton': { kind: 'train', id: 'durango', cars: 2, bg: ['#3b2a1c', '#d9a520'], line: 'NARROW GAUGE THROUGH THE SAN JUANS' },
   'Lone Star Bullet': { kind: 'train', id: 'bullet', cars: 1, bg: ['#1d2738', '#c9ced4'], line: 'HOUSTON TO DALLAS IN NINETY MINUTES' },
-  'Ferrari F1 Car': { kind: 'f1', c: [0xdc0000, 0xfff200, 16, 0], bg: ['#5c0000', '#ff3b30'], line: 'SCUDERIA · MARANELLO' },
-  'McLaren F1 Car': { kind: 'f1', c: [0xff8000, 0x17181b, 4, 1], bg: ['#4a2400', '#ff9a3c'], line: 'PAPAYA · WOKING' },
+  'Rosso Racing F1 Car': { kind: 'f1', c: [0xdc0000, 0xfff200, 16, 0], bg: ['#5c0000', '#ff3b30'], line: 'racing team · home base' },
+  'Papaya Racing F1 Car': { kind: 'f1', c: [0xff8000, 0x17181b, 4, 1], bg: ['#4a2400', '#ff9a3c'], line: 'PAPAYA · WOKING' },
   'T Racing F1 Car': { kind: 'f1', c: [0xc4c9cf, 0xd4141e, 16, 2], bg: ['#2a2d31', '#d4141e'], line: 'HOUSTON\'S OWN TEAM' },
-  'Mercedes F1 Car': { kind: 'f1', c: [0xc8ccd0, 0x00a19b, 63, 1], bg: ['#0b2b2a', '#00a19b'], line: 'SILVER ARROWS · BRACKLEY' },
-  'Red Bull F1 Car': { kind: 'f1', c: [0x1e2a5a, 0xdb0a40, 1, 2], bg: ['#0c1430', '#db0a40'], line: 'MILTON KEYNES' },
+  'Silver Arrow F1 Car': { kind: 'f1', c: [0xc8ccd0, 0x00a19b, 63, 1], bg: ['#0b2b2a', '#00a19b'], line: 'SILVER ARROWS · BRACKLEY' },
+  'Blue Bull Racing F1 Car': { kind: 'f1', c: [0x1e2a5a, 0xdb0a40, 1, 2], bg: ['#0c1430', '#db0a40'], line: 'MILTON KEYNES' },
   'Jumbo Jet': { kind: 'jet', type: 'Jumbo', liv: LIV(0xf6f7f9, 0x1f78d1), bg: ['#0e3a66', '#9fd0f4'], line: 'QUEEN OF THE SKIES' },
   'Widebody Jet': { kind: 'jet', type: 'Widebody', liv: LIV(0xf2efe6, 0x1f4d7a), bg: ['#13263c', '#f2932e'], line: 'TCNM AIRWAYS · NONSTOP' },
-  'Tesla Roadster': { kind: 'car', type: 'roadster', color: 0xc8161c, bg: ['#1a1a1d', '#c8161c'], line: '0 TO 60 IN UNDER 2 SECONDS' },
-  'Tesla Cybertruck': { kind: 'car', type: 'angular', color: 0xb9bdc3, bg: ['#22262c', '#9aa1aa'], line: 'STAINLESS STEEL' },
-  'Tesla Model S': { kind: 'car', type: 'electric', color: 0x17181b, bg: ['#30343a', '#e8e8e8'], line: 'ELECTRIC SEDAN' },
+  'Volt Motors Roadster': { kind: 'car', type: 'roadster', color: 0xc8161c, bg: ['#1a1a1d', '#c8161c'], line: '0 TO 60 IN UNDER 2 SECONDS' },
+  'Volt Motors Cybertruck': { kind: 'car', type: 'angular', color: 0xb9bdc3, bg: ['#22262c', '#9aa1aa'], line: 'STAINLESS STEEL' },
+  'Volt Motors Model S': { kind: 'car', type: 'electric', color: 0x17181b, bg: ['#30343a', '#e8e8e8'], line: 'ELECTRIC SEDAN' },
   'Driverless Taxi': { kind: 'car', type: 'electric', color: 0xe9e9e6, lidar: true, bg: ['#0b3b38', '#20a090'], line: 'NOBODY AT THE WHEEL · AUSTIN' },
   'Driverless Shuttle': { kind: 'car', type: 'van', color: 0xf4f4f4, lidar: true, bg: ['#123247', '#5ec8e8'], line: 'ROBOTAXI FOR SIX' },
   'Austin Skyline': { kind: 'skyline', bg: ['#2a1645', '#f2932e'], line: 'THE CAPITAL OF TEXAS' },
@@ -181,7 +181,7 @@ export function posterTexture(name) {
       g.font = '600 20px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.85)';
       g.fillText(p.line || '', 256, 690);
       g.font = '700 14px "Segoe UI", Verdana, sans-serif'; g.fillStyle = 'rgba(255,255,255,.55)';
-      g.fillText(p.foot || 'COTA · ARTWORK', 256, 730);
+      g.fillText(p.foot || 'TX Speedway · ARTWORK', 256, 730);
       t.needsUpdate = true;
     };
     img.src = p.url;
@@ -191,7 +191,7 @@ export function posterTexture(name) {
   }
   return t;
 }
-// Drawing a picture builds a whole model, renders it and reads the pixels back: a stutter of its own. Posters, LEGO
+// Drawing a picture builds a whole model, renders it and reads the pixels back: a stutter of its own. Posters, Brick Blocks
 // box art and airport ads share this slot, so at most one picture is drawn every PIC_GAP ms, not one every frame.
 const PIC_GAP = 250;
 let picLast = -1e9;
@@ -242,7 +242,7 @@ export function shirtPrintCanvas(item) {
     const lines = words.length > 12 && words.includes(' ') ? [words.slice(0, words.lastIndexOf(' ', Math.ceil(words.length / 2) + 3)), words.slice(words.lastIndexOf(' ', Math.ceil(words.length / 2) + 3) + 1)] : [words];
     while (lines.some((l) => g.measureText(l).width > 470) && fs > 30) { fs -= 4; g.font = `900 ${fs}px "Segoe UI", Verdana, sans-serif`; }
     lines.forEach((l, i) => g.fillText(l, 256, 110 + (i - (lines.length - 1) / 2) * fs * 1.05));
-    g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText(/COTA|Austin|Box|F1/.test(item.name) ? 'AUSTIN · TEXAS' : 'OFFICIAL TEAM SHIRT', 256, 282);
+    g.font = 'bold 30px "Segoe UI", Verdana, sans-serif'; g.fillText(/TX Speedway|Austin|Box|F1/.test(item.name) ? 'AUSTIN · TEXAS' : 'OFFICIAL TEAM SHIRT', 256, 282);
   }
   return cv;
 }

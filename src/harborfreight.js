@@ -1,4 +1,4 @@
-// harborfreight.js — the Harbor Freight Train: a teal dock switcher with an orange sill and handrails,
+// harborfreight.js — the Tool Depot Train: a teal dock switcher with an orange sill and handrails,
 // and three flat cars of containers (red, grey, teal). Built from the shared builders, at real size:
 // the engine is buildRoadDiesel with the cab at the end (a yard switcher), the cars are buildFlatCar
 // with the 'containers' load. It was a set of stacked boxes; AGENTS.md says not to add more of those.

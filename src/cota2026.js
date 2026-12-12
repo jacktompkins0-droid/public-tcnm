@@ -1,5 +1,5 @@
-// cota2026.js — what the 2026 United States Grand Prix map has at COTA that the game did not (the owner, 9 Dec 2026:
-// "more things around COTA", with the 2026 race preview and its map). One place that builds them all and that cota.js
+// cota2026.js — what the 2026 United States Grand Prix map has at TX Speedway that the game did not (the owner, 9 Dec 2026:
+// "more things around TX Speedway", with the 2026 race preview and its map). One place that builds them all and that cota.js
 // asks for E prompts, updates and finished rides:
 //   cota-circuitclub.js   THE CIRCUIT members' clubhouse at Turn 1 + its gondola from the paddock, Turn 1 cabanas, the hat bar
 //   cota-supportplaza.js  SUPPORT SERIES PLAZA in the support paddock: meet & greets (F1 Academy, F3, F2, GT3, Le Mans)
@@ -11,7 +11,7 @@ import { buildCotaland } from './cotaland.js';
 
 export function buildCota2026(root, o = {}) {
   const parts = [];
-  const add = (name, f) => { try { const p = f(); if (p) parts.push(p); return p; } catch (e) { console.error('[COTA 2026] ' + name + ' failed:', e); return null; } };
+  const add = (name, f) => { try { const p = f(); if (p) parts.push(p); return p; } catch (e) { console.error('[TX Speedway 2026] ' + name + ' failed:', e); return null; } };
   const club = add('The Circuit', () => buildCircuitClub(root, o));
   const plaza = add('Support Series Plaza', () => buildSupportPlaza(root));
   const land = add('COTALAND', () => buildCotaland(root));

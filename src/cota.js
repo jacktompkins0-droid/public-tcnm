@@ -1,4 +1,4 @@
-// cota.js — Circuit of the Americas: the circuit at its real shape (about 1.8 times the real size), and along its
+// cota.js — Texas Speedway: the circuit at its real shape (about 1.8 times the real size), and along its
 // main straight the pit lane and garages, the paddock behind them with the teams' motorhomes, race control, the
 // podium, the main grandstand opposite, a footbridge over the track, and beyond the grandstand the fan zone (big
 // screen, team stands, food trucks, a show car, a stage, and the shop with the "lights out" shirt).
@@ -41,7 +41,7 @@ const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const _a = new THREE.Vector3(), _t = new THREE.Vector3();
 const YAW = yawAlong(), YAW_N = [Math.cos(YAW), -Math.sin(YAW)];      // YAW_N: the +n direction (into the circuit)
 const LAPS = 15;                // about 150 km (the owner's choice, 5 Dec 2026): about 48 real minutes, 9 AM to 6 PM game time
-// the end of the COTA rail line (main.js builds the line to it from the Utah main), where it was first drawn, moved with the circuit
+// the end of the TX Speedway rail line (main.js builds the line to it from the Utah main), where it was first drawn, moved with the circuit
 const STATION = (() => { const [x, z] = shift(9492, -720); return { x, y: 18, z }; })();
 
 function mesh(parts, mat = PART_MAT) { const m = new THREE.Mesh(mergeParts(parts), mat); m.castShadow = true; m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }
@@ -390,23 +390,23 @@ export function buildCota(scene) {
       group.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffe2a0, size: 0.35, toneMapped: false }))); }
     // the gate at the station end
     { const a = 480, n = -164, p2 = []; for (const dn of [-12, 12]) { const [px, pz] = A(a, n + dn); p2.push({ geo: B(1.4, 9, 1.4), color: 0xc8102e, x: px, y: y(a) + 4.5, z: pz, ry: YAW }); } const [gx, gz] = A(a, n); p2.push({ geo: B(26, 2.6, 1.0), color: 0xc8102e, x: gx, y: y(a) + 9.6, z: gz, ry: YAW }); group.add(mesh(p2));
-      const [lx, lz] = A(a + 0.55, n); group.add(signMesh(22, 2.0, wordsTex('COTA FAN ZONE', '#c8102e', '#ffffff', 1024, 96, 'bold 70px "Segoe UI", Verdana, sans-serif'), lx, y(a) + 9.6, lz, YAW)); }
+      const [lx, lz] = A(a + 0.55, n); group.add(signMesh(22, 2.0, wordsTex('TX Speedway FAN ZONE', '#c8102e', '#ffffff', 1024, 96, 'bold 70px "Segoe UI", Verdana, sans-serif'), lx, y(a) + 9.6, lz, YAW)); }
     for (const dn of [-12, 12]) footprints.push([480, -164 + dn, 1, 1]);
   }
-  // ---- the fan zone's row of buildings (LEGO, COTA store, sims) and the paddock's helmet and ice cream shops: cotafans.js ----
+  // ---- the fan zone's row of buildings (Brick Blocks, TX Speedway store, sims) and the paddock's helmet and ice cream shops: cotafans.js ----
   const fans = buildCotaFans(group, { amenities, labels, footprints });
   const extraFans = buildExtraFanZones(group, { amenities, labels, footprints });
-  const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, LEGO, KitKat, Duracell x Williams (cota-turn15.js)
-  // the Prancing Horse statue and the Ferrari Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
+  const turn15 = buildTurn15Village(group);                         // the Turn 15 Fan Village: team shops, Brick Blocks, Choco Bar, Duracell x Blue Team (cota-turn15.js)
+  // the fast horse statue and the Rosso Racing Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
   const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
   const paddock3 = buildPaddock3(group, { weekend: () => weekend, labels });   // the Turn 15 Paddock (cota-paddock3.js)
   const alpineSuite = buildAlpineSuite(group, { weekend: () => weekend, labels });   // the Alpine Hospitality Suite at Turns 19-20 (cota-alpinesuite.js)
-  // ---- COTA Park behind the main grandstand: the plaza, COTA Karting, the COTA Wheel, the Passport stamps: cotapark.js ----
+  // ---- TX Speedway Park behind the main grandstand: the plaza, TX Speedway Karting, the TX Speedway Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
   const trackside = buildCotaTrackside(group, { amenities, labels, footprints });
   const more = buildMoreCota(group, { amenities, labels, footprints });
-  // ---- the COTA Express monorail, fan zone to the support paddock (main.js runs it and lets you ride): cotamonorail.js ----
+  // ---- the TX Speedway Express monorail, fan zone to the support paddock (main.js runs it and lets you ride): cotamonorail.js ----
   const monorail = buildCotaMonorail(group);
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
   // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
@@ -424,18 +424,18 @@ export function buildCota(scene) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
   const NUMS = DRIVERS.map((d) => d[2]);
   const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far", and never culled when the car is off the racing line in the pit lane)
-  // the Racing Bulls in the gold Visa livery: they race in it every 10th race weekend (cota-sponsor-zones.js)
+  // the Racing Bulls in the gold Blue Card livery: they race in it every 10th race weekend (cota-sponsor-zones.js)
   const goldBodies = new Map();
   TEAMS.forEach((tm, t) => { if (tm.name !== 'Racing Bulls') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
     const g = addVisaGoldDecals(buildF1Car({ model: 'vcarbgold', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null })); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
     g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); goldBodies.set(i, g); }); });
-  // Alpine in the one-in-ten 'Peaks' livery (snow white over blue mountain ridges): races in it every 10th weekend, 5 weekends after the gold Visa one
+  // Alpine in the one-in-ten 'Peaks' livery (snow white over blue mountain ridges): races in it every 10th weekend, 5 weekends after the gold Blue Card one
   const peaksBodies = new Map();
   TEAMS.forEach((tm, t) => { if (tm.name !== 'Alpine') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
     const g = buildF1Car({ model: 'alpinepeaks', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
     g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); peaksBodies.set(i, g); }); });
   // the show car in the fan zone: the red one
-  const FER = TEAMS.find((t) => t.name === 'Ferrari') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
+  const FER = TEAMS.find((t) => t.name === 'Rosso Racing') || TEAMS[0]; const show = buildF1Car({ base: FER.c[0], accent: FER.c[1], style: FER.style, helmet: FER.helmet, number: 16 }); group.add(show);
   const showAt = A(230, -190), showY = trackY(230) + 0.5;
   { const disc = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.5, 32), new THREE.MeshLambertMaterial({ color: 0x2b2d31 })); disc.position.set(showAt[0], trackY(230) + 0.25, showAt[1]); group.add(disc); footprints.push([230, -190, 4.5, 4.5]); }
   const placeWheels = (k, x, y, z, yaw, spin, steer, tyreCol) => {
@@ -467,15 +467,15 @@ export function buildCota(scene) {
   // the words on top of the big screen and the board: what session, and what is going on in it
   function headline() {
     const st = race.state, W = weekend, day = W ? W.dayName.toUpperCase() : '';
-    if (st === 'idle' && W && W.pitWalk && W.pitWalk.open) return { title: 'COTA · PIT WALK', status: 'OPEN UNTIL ' + fmtHour(W.pitWalk.e.to) };
+    if (st === 'idle' && W && W.pitWalk && W.pitWalk.open) return { title: 'TX Speedway · PIT WALK', status: 'OPEN UNTIL ' + fmtHour(W.pitWalk.e.to) };
     if (st === 'idle') {
       const nx = W && W.next;
-      return { title: 'COTA · ' + (day || 'RACE WEEKEND'), status: nx ? `NEXT: ${nx.name.toUpperCase()} ${nx.inDays ? DAYNAME(nx.day) : fmtHour(nx.from)}` : '' };
+      return { title: 'TX Speedway · ' + (day || 'RACE WEEKEND'), status: nx ? `NEXT: ${nx.name.toUpperCase()} ${nx.inDays ? DAYNAME(nx.day) : fmtHour(nx.from)}` : '' };
     }
-    if (st === 'practice') return { title: 'COTA ' + race.session.toUpperCase(), status: race.timer < race.sessionMax ? clock(Math.max(0, race.sessionMax - race.timer)) : 'CHEQUERED FLAG' };
-    if (st === 'quali' || st === 'parc') return { title: 'COTA QUALIFYING', status: st === 'quali' ? clock(Math.max(0, 900 - race.timer)) : 'QUALIFYING OVER' };
+    if (st === 'practice') return { title: 'TX Speedway ' + race.session.toUpperCase(), status: race.timer < race.sessionMax ? clock(Math.max(0, race.sessionMax - race.timer)) : 'CHEQUERED FLAG' };
+    if (st === 'quali' || st === 'parc') return { title: 'TX Speedway QUALIFYING', status: st === 'quali' ? clock(Math.max(0, 900 - race.timer)) : 'QUALIFYING OVER' };
     const status = st === 'togrid' ? 'CARS TO THE GRID' : st === 'grid' ? 'ON THE GRID' : st === 'lights' ? 'LIGHTS…' : st === 'done' ? 'RACE OVER' : race.flag === 'vsc' ? 'VIRTUAL SAFETY CAR' : race.flag === 'chequered' ? 'CHEQUERED FLAG' : 'LAP ' + Math.max(1, race.lap) + ' / ' + LAPS;
-    return { title: 'COTA GRAND PRIX', status };
+    return { title: 'TX Speedway GRAND PRIX', status };
   }
   const DAYNAME = (d) => ['FRIDAY', 'SATURDAY', 'SUNDAY'][d - 1];
   // smoke from locked wheels, spins and crashes: a pool of soft puffs
@@ -514,7 +514,7 @@ export function buildCota(scene) {
     'Want the shirt? The Lights Out Shop is in the fan zone, over the bridge and past the grandstand.',
   ];
   const drivers = walkers.map((w) => ({ get x() { return w.hidden ? 1e9 : w.x; }, get z() { return w.z; }, name: w.name, team: w.team, get lines() { return LINES(w); }, i: 0 }));
-  drivers.push(...park.staff);                                     // (and the people in COTA Park: same E to talk)
+  drivers.push(...park.staff);                                     // (and the people in TX Speedway Park: same E to talk)
 
   const mapPts = [];
   for (let s = 0; s <= L; s += 80) { track.posAt(s, _a); mapPts.push([_a.x, _a.z]); }
@@ -580,7 +580,7 @@ export function buildCota(scene) {
     amenities, setShopLabels(item, till) { labels.item = item; labels.till = till; }, fanZone: FZ, games, fans, park, trackside, paddock, monorail,
     bodies,                                                         // the race cars' bodies (for cameras that follow a car)
     // walk up to the red show car in the fan zone and the team's own train is yours
-    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'scuderia', x, z, r: 9, toast: '🏁 You earned the Scuderia Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],
+    unlockZones: [(() => { const [x, z] = A(230, -190); return { defId: 'racing team', x, z, r: 9, toast: '🏁 You earned the racing team Switcher — the red and white team train! Find it in the train menu.' }; })(), ...paddock.unlockZones],
     get weekend() { return weekend; }, headline, sponsor,
     screenCanvas: () => screen && screen.canvas,                 // (tests: the big screen's picture)
     // main.js: the game's clock (0..1 a day, from 6 AM) and the real seconds in a game day
@@ -664,7 +664,7 @@ export function buildCota(scene) {
     center: (() => { const [x, z] = shift(10000, -2100); return { x, z }; })(),
     spawn: (() => { const [x, z] = A(300, -160); return { x, z }; })(),
     station: STATION,
-    marker: (() => { const [x, z] = A(300, -160); return { name: 'Circuit of the Americas', x, z }; })(),
+    marker: (() => { const [x, z] = A(300, -160); return { name: 'Texas Speedway', x, z }; })(),
     mapPts,
     places: [[10000, -2100], [9000, -1600], [11200, -1800]].map(([x0, z0]) => { const [x, z] = shift(x0, z0); return { x, z }; }).concat([ (() => { const [x, z] = A(-240, 76); return { x, z }; })()]),
   };

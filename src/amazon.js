@@ -1,5 +1,5 @@
 // amazon.js — the 📦 Amazon app on the phone (the owner, 9 Dec 2026): "It should work like all the other shopping apps,
-// but where you add items to a cart and then check out." Train die-casts, LEGO sets, helmets you can wear, Tesla die-casts,
+// but where you add items to a cart and then check out." Train die-casts, Brick Blocks sets, helmets you can wear, Volt Motors die-casts,
 // hats, driver posters, F3, F2 and GT3 die-casts, office supplies and Hot Wheels F1 mystery cars.
 //
 // What is listed, where it is and how it comes is amazonrules.js (pure, tested with node): a thing is listed only while at

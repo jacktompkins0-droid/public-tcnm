@@ -1,4 +1,4 @@
-// cota-supportplaza.js — the SUPPORT SERIES PLAZA in COTA's support paddock (the owner, 9 Dec 2026: "more support
+// cota-supportplaza.js — the SUPPORT SERIES PLAZA in TX Speedway's support paddock (the owner, 9 Dec 2026: "more support
 // series meet and greets" and "some support series displays"). Past the Le Mans Fan Village and the monorail, along the
 // paddock road outside the back straight, fronts at lat -86 facing the road (the fan village's line), open to everyone:
 //   - MEET & GREET stages, one for each support series at the 2026 race: F1 ACADEMY (it races on the Thursday of the
@@ -172,7 +172,7 @@ function backdropTex(m) {
     g.fillStyle = hex(m.acc); g.fillRect(0, h - 26, w, 10);
     g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     fit(g, m.title, w * 0.8, 170, '900'); g.fillText(m.title, w / 2, h * 0.4);
-    fit(g, m.sub + '  ·  UNITED STATES GRAND PRIX  ·  COTA', w * 0.8, 64); g.fillText(m.sub + '  ·  UNITED STATES GRAND PRIX  ·  COTA', w / 2, h * 0.74);
+    fit(g, m.sub + '  ·  UNITED STATES GRAND PRIX  ·  TX Speedway', w * 0.8, 64); g.fillText(m.sub + '  ·  UNITED STATES GRAND PRIX  ·  TX Speedway', w / 2, h * 0.74);
   });
 }
 function photoWallTex(m) {

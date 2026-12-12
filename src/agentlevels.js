@@ -73,7 +73,7 @@ export const LEVELS = [
     deviceNames: ['Flight Chip', 'Radar Card', 'Gate Pass Disk'],
   },
   {
-    n: 4, code: 'RACE DAY CHASE', place: 'the far west lot at the Circuit of the Americas', gadget: 'jetsneakers',
+    n: 4, code: 'RACE DAY CHASE', place: 'the far west lot at the Texas Speedway', gadget: 'jetsneakers',
     brief: 'Fast Freddie Fuse has the race team\'s secret tyre plans. He runs the moment he sees you: catch him with your Jet Sneakers and get the plans back.',
     site: { x: 1510, z: -3124 }, r: 24, entry: { x: 1549, z: -3093 },
     baddies: 5, view: 20, half: 0.62, speed: 0.68, notice: 1.0, devices: 3, cameras: 1,

@@ -918,7 +918,7 @@ const NY = {
     opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 14 }, cruise: 11,
   },
   harborfreight: {
-    id: 'harborfreight', name: 'Harbor Freight Train', desc: 'Teal switcher and three container cars', color: '#00a8a8',
+    id: 'harborfreight', name: 'Tool Depot Train', desc: 'Teal switcher and three container cars', color: '#00a8a8',
     make: () => buildHarborFreightConsist(),
     opts: { maxAccel: 0.6, maxBrake: 1.5, maxSpeed: 14 }, cruise: 10,
   },

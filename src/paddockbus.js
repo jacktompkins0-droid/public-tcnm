@@ -1,7 +1,7 @@
-// paddockbus.js — the PADDOCK SHUTTLE: a bus from the main paddock at COTA to the Turn 15 Paddock (cota-paddock3.js).
+// paddockbus.js — the PADDOCK SHUTTLE: a bus from the main paddock at TX Speedway to the Turn 15 Paddock (cota-paddock3.js).
 //
 // The owner asked for it on 9 Dec 2026 ("You are able to take a bus from the main paddock to here ... The bus runs in the
-// Marshall's area to get across COTA"). The main paddock is in the infield and the Turn 15 Paddock is outside the lap, so
+// Marshall's area to get across TX Speedway"). The main paddock is in the infield and the Turn 15 Paddock is outside the lap, so
 // the bus goes under the track through the drivers' tunnel (driverrides.js) and then round the outside of the lap on the
 // marshals' walkway (cotasafety.js): in through its own gate by the Turn 1 braking zone, back along the main straight and
 // on round Turns 20 to 16, out through its own gate just past the Turn 15 hairpin, and across to the building.
@@ -192,7 +192,7 @@ export function buildPaddockBus(scene, o) {
     const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const g = c.getContext('2d');
     g.fillStyle = '#c8102e'; g.fillRect(0, 0, 1024, 128); g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = 'italic 900 70px "Segoe UI", Verdana, sans-serif'; g.fillText('PADDOCK SHUTTLE', 470, 64);
-    g.font = 'bold 34px "Segoe UI", Verdana, sans-serif'; g.fillText('COTA · TURN 15', 880, 66);
+    g.font = 'bold 34px "Segoe UI", Verdana, sans-serif'; g.fillText('TX Speedway · TURN 15', 880, 66);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const SIDE_MAT = new THREE.MeshLambertMaterial({ map: sideTex, polygonOffset: true, polygonOffsetFactor: -2 });

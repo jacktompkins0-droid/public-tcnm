@@ -6,15 +6,15 @@
 //                      helmet on the shelf. Other residents live behind the other doors of Level 16.
 //   THE DRIVERS' HOTEL the F1 drivers stay here for the race weekend: Level 18 is the Drivers' Floor (a suite for each
 //                      team, name plates on the doors, "quiet please" at night), the lobby board shows where the drivers
-//                      are, and they eat breakfast in the restaurant at 6:30 before the shuttle to COTA at 7:30. Their
+//                      are, and they eat breakfast in the restaurant at 6:30 before the shuttle to TX Speedway at 7:30. Their
 //                      times come from cotaFx.weekend (cotaweekend.js, the race weekend thread): `drivers` is
 //                      'hotel' | 'toCircuit' | 'circuit' | 'toHotel'. Without that hook a plain day is used.
 //   A LUXURY HOTEL     the lobby (reception, concierge, lobby lounge, flowers, guests), the MAIL ROOM, LAKESIDE (the
 //                      breakfast restaurant, 6:30 to 11:00, free for residents) and on Level 20 the FOUR SEASONS F1 LOUNGE.
 //
-// The MAIL ROOM: things you order on the phone (📦 Orders app: the COTA Paddock Pass and the COTA stores' things) come
+// The MAIL ROOM: things you order on the phone (📦 Orders app: the TX Speedway Paddock Pass and the TX Speedway stores' things) come
 // here about 20 game minutes later. E at the mail room counter hands you every parcel that has come; they go into the
-// backpack. The Paddock Pass then opens the paddock gates at COTA (paddockpass.js hasPaddockPass, read by the paddock's gates).
+// backpack. The Paddock Pass then opens the paddock gates at TX Speedway (paddockpass.js hasPaddockPass, read by the paddock's gates).
 //
 // The F1 LOUNGE asks allLoungeAccess (loungepass.js: BONO or the All-Lounge Pass) first, then the Paddock Pass, then
 // the lounge's own membership card (bought at the lift with Apple Pay).
@@ -65,9 +65,9 @@ export const DELIVERY_S = 20 * 5.33;                                 // 20 game 
 const FS_STORE = {
   id: 'fourseasons', name: 'FOUR SEASONS CONCIERGE', col: 0x17181b, fg: '#d9b13b',
   items: [
-    { id: PADDOCK_PASS, name: 'COTA Paddock Pass · Race Weekend', emoji: '🎟️', price: PASS_PRICE, look: 'card', c: 0xc8102e, a: 0xf2f2f2, pass: true, sub: 'Opens the paddock gates at COTA: the team motorhomes, the garages\' back doors, the drivers.' },
+    { id: PADDOCK_PASS, name: 'TX Speedway Paddock Pass · Race Weekend', emoji: '🎟️', price: PASS_PRICE, look: 'card', c: 0xc8102e, a: 0xf2f2f2, pass: true, sub: 'Opens the paddock gates at TX Speedway: the team motorhomes, the garages\' back doors, the drivers.' },
     { id: LOUNGE_CARD, name: 'Four Seasons F1 Lounge Card', emoji: '💳', price: CARD_PRICE, look: 'card', c: 0x17181b, a: 0xd9b13b, pass: true, sub: 'Opens the F1 Lounge on Level 20 of the Four Seasons, Austin.' },
-    { id: RIDE_PASS, name: 'Driver Ride Pass · Race Weekend', emoji: '🎫', price: RIDE_PRICE, look: 'card', c: 0x17181b, a: 0xff8000, pass: true, sub: 'Ride with the F1 drivers in any team car or bus between the Four Seasons and COTA, and ask them questions on the way.' },
+    { id: RIDE_PASS, name: 'Driver Ride Pass · Race Weekend', emoji: '🎫', price: RIDE_PRICE, look: 'card', c: 0x17181b, a: 0xff8000, pass: true, sub: 'Ride with the F1 drivers in any team car or bus between the Four Seasons and TX Speedway, and ask them questions on the way.' },
   ],
 };
 extendShop({ stores: [FS_STORE] });
@@ -79,7 +79,7 @@ extendShop({ stores: [FS_STORE] });
 const PASS_WK_KEY = 'tcnm_fs_pass_wk', PASS_TOLD_KEY = 'tcnm_fs_pass_told';
 // the Driver Ride Pass is stamped the same way, under its own key
 const WK_KEYS = { [PADDOCK_PASS]: PASS_WK_KEY, [RIDE_PASS]: 'tcnm_fs_ride_wk' };
-const PASS_NAMES = { [PADDOCK_PASS]: 'COTA Paddock Pass', [RIDE_PASS]: 'Driver Ride Pass' };
+const PASS_NAMES = { [PADDOCK_PASS]: 'TX Speedway Paddock Pass', [RIDE_PASS]: 'Driver Ride Pass' };
 let passEnv = null;
 export function weekendNow() {
   const w = passEnv && passEnv.weekend && passEnv.weekend();
@@ -117,8 +117,8 @@ function labelPass(id = PADDOCK_PASS) {
   const old = now != null && p < now;
   c.name = `${nm} · Race Weekend ${p}${old ? ' (expired)' : ''}`;
   c.desc = old ? `This pass was for Race Weekend ${p}, which is over. Order this weekend's pass in the 📦 Orders app on your phone.`
-    : id === RIDE_PASS ? `Good for Race Weekend ${p}, Friday to Sunday: ride with the drivers in any team car or bus between the Four Seasons and COTA.`
-    : `Good for Race Weekend ${p}, Friday to Sunday: the paddock gates at COTA, the Paddock Club and the Four Seasons F1 Lounge.`;
+    : id === RIDE_PASS ? `Good for Race Weekend ${p}, Friday to Sunday: ride with the drivers in any team car or bus between the Four Seasons and TX Speedway.`
+    : `Good for Race Weekend ${p}, Friday to Sunday: the paddock gates at TX Speedway, the Paddock Club and the Four Seasons F1 Lounge.`;
 }
 
 // ---------------------------------------------------------------- little helpers
@@ -340,7 +340,7 @@ export function buildFourSeasons(scene) {
     for (const x of [CX - 5.6, CX + 5.6]) { out.geo(CY(0.06, 0.06, 3.9, 10), C.brass, x, FY + 1.95, 671.3); addBlocker(x, 671.3, 0, 0.12, 0.12, FY + 4.2); fp('canopy post', x - 0.1, 671.2, x + 0.1, 671.4); }
     for (const [k, x] of [[0, CX - 14], [1, CX + 14]]) { out.geo(CY(0.05, 0.07, 9, 10), 0xdddddd, x, G + 4.5, 672); out.box(0.03, 1.2, 1.9, [0xb22234, 0x17181b][k], x, G + 8.3, 672.98); addBlocker(x, 672, 0, 0.12, 0.12, G + 9); fp('flag pole', x - 0.1, 671.9, x + 0.1, 672.1); }
     // the drivers' shuttle stop on the forecourt
-    { const x = CX + 13, z = 672.0; out.geo(CY(0.05, 0.05, 2.6, 8), C.black, x, G + 1.3, z); board(root, wordsTex(['DRIVERS\' SHUTTLE', 'to COTA · 7:30 AM (Sunday 7:00)'], { w: 512, h: 256, bg: '#c8102e', fg: '#ffffff' }), 1.0, 0.5, x, G + 2.4, z - 0.03, Math.PI); out.box(1.04, 0.54, 0.04, C.black, x, G + 2.4, z + 0.01); addBlocker(x, z, 0, 0.1, 0.1, G + 2.7); fp('shuttle sign', x - 0.1, z - 0.1, x + 0.1, z + 0.1); }
+    { const x = CX + 13, z = 672.0; out.geo(CY(0.05, 0.05, 2.6, 8), C.black, x, G + 1.3, z); board(root, wordsTex(['DRIVERS\' SHUTTLE', 'to TX Speedway · 7:30 AM (Sunday 7:00)'], { w: 512, h: 256, bg: '#c8102e', fg: '#ffffff' }), 1.0, 0.5, x, G + 2.4, z - 0.03, Math.PI); out.box(1.04, 0.54, 0.04, C.black, x, G + 2.4, z + 0.01); addBlocker(x, z, 0, 0.1, 0.1, G + 2.7); fp('shuttle sign', x - 0.1, z - 0.1, x + 0.1, z + 0.1); }
     // the doorman under the canopy
     rigPerson(out.g, { shirt: C.black, pants: C.black, skin: SKIN[2], hair: HAIR[0], shoes: 0x111111, hatStyle: 'cap', hatColor: C.black, shortSleeve: false }, CX - 3.6, G + 0.3, 672.6, Math.PI);
     fp('doorman', CX - 3.9, 672.3, CX - 3.3, 672.9);
@@ -685,7 +685,7 @@ export function buildFourSeasons(scene) {
     board(L.g, wordsTex(['DRIVERS\' FLOOR', 'Race weekend · Quiet please'], { w: 1024, h: 256, bg: '#c8102e', fg: '#ffffff', sizes: [96, 50] }), 3.2, 0.8, CX - 4.6, y + 2.3, COR.z1 - 0.12, Math.PI);
     L.box(1.6, 1.05, 0.6, C.black, CX - 4.6, y + 0.525, COR.z1 - 0.45); addBlocker(CX - 4.6, COR.z1 - 0.45, 0, 0.85, 0.35, y + 1.1, y - 0.2);
     crowdPerson(staffList, { shirt: C.black, pants: C.black, skin: SKIN[3], hair: HAIR[0], shoes: 0x111111, shortSleeve: false }, CX - 4.6, y, COR.z1 - 1.05, 0);
-    amenities.push({ x: CX - 4.6, z: 691.4, y, r: 1.8, label: '🛡️ Press E — talk to security', use: () => say(drivers() === 'hotel' && hourNow() >= 21.5 ? '🛡️ "Shh! The drivers are asleep. Big day tomorrow. You can look, but please be quiet."' : drivers() === 'hotel' ? '🛡️ "The drivers are back from the track. They have their team suites on this floor all weekend. Please do not knock!"' : '🛡️ "The drivers are at COTA right now. They will be back this evening. Every team has a suite on this floor."', 6500) });
+    amenities.push({ x: CX - 4.6, z: 691.4, y, r: 1.8, label: '🛡️ Press E — talk to security', use: () => say(drivers() === 'hotel' && hourNow() >= 21.5 ? '🛡️ "Shh! The drivers are asleep. Big day tomorrow. You can look, but please be quiet."' : drivers() === 'hotel' ? '🛡️ "The drivers are back from the track. They have their team suites on this floor all weekend. Please do not knock!"' : '🛡️ "The drivers are at TX Speedway right now. They will be back this evening. Every team has a suite on this floor."', 6500) });
     // DO NOT DISTURB hangers, lit at night when the drivers sleep
     var dndMat = new THREE.MeshBasicMaterial({ color: 0xc8102e, toneMapped: false });
     for (const d of doors) { const z = d.side < 0 ? COR.z0 + 0.17 : COR.z1 - 0.17; const m = new THREE.Mesh(B(0.12, 0.25, 0.01), dndMat); m.position.set(d.x + 0.38, y + 1.25, z); L.g.add(m); }
@@ -733,12 +733,12 @@ export function buildFourSeasons(scene) {
       for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, ax = x0 + Math.sin(a) * 1.25, az = z0 + Math.cos(a) * 1.25; armchair(L, ax, y, az, a + Math.PI, k % 2 ? C.leather : C.black); if ((k + x0) % 3) crowdPerson(crowd, guestLook(rng), ax, y, az, a + Math.PI, true); }
       addBlocker(x0, z0, 0, 1.75, 1.75, y + 0.9, y - 0.2); fp('lounge chairs', x0 - 1.75, z0 - 1.75, x0 + 1.75, z0 + 1.75, 20);
     }
-    // the screen on the west wall: live timing from COTA
+    // the screen on the west wall: live timing from TX Speedway
     var screenTex = canvasTex(1024, 576, () => {});
     L.box(0.15, 3.0, 5.2, C.black, T0.x0 + 0.5, y + 1.7, CZ); board(L.g, screenTex, 5.0, 2.81, T0.x0 + 0.58, y + 1.7, CZ, Math.PI / 2);
     for (const sd of [-1, 1]) { sofa(L, T0.x0 + 4.2, y, CZ + sd * 2.0, -Math.PI / 2, 2.4, 0x2b2d31); addBlocker(T0.x0 + 4.2, CZ + sd * 2.0, 0, 0.5, 1.25, y + 0.9, y - 0.2); crowdPerson(crowd, guestLook(rng), T0.x0 + 4.1, y, CZ + sd * 2.0, -Math.PI / 2, true); }
     fp('screen sofas', T0.x0 + 3.6, CZ - 3.3, T0.x0 + 4.8, CZ + 3.3, 20);
-    amenities.push({ x: T0.x0 + 5.6, z: CZ, y, r: 2.4, label: '📺 Press E — live timing from COTA', use: () => say(tvWords(), 7000) });
+    amenities.push({ x: T0.x0 + 5.6, z: CZ, y, r: 2.4, label: '📺 Press E — live timing from TX Speedway', use: () => say(tvWords(), 7000) });
     // the helmet wall: the eleven teams' helmets on lit shelves, west of the lifts on the north wall
     { const wz = T0.z0 + 0.55; L.box(12, 2.6, 0.3, C.walnut, 1942.5, y + 1.5, wz - 0.1);
       TEAMS.forEach((t, i) => { const hx = 1937.5 + (i % 6) * 2.0, hy = y + (i < 6 ? 1.0 : 2.0); L.box(1.4, 0.05, 0.45, C.gold, hx, hy, wz + 0.1); helmet(L, hx, hy + 0.03, wz + 0.15, 0, t.helmet, t.c[0], t.c[1]); L.glow.push({ geo: B(1.2, 0.02, 0.05), color: 0xfff1d6, x: hx, y: hy + 0.6, z: wz + 0.1 }); });
@@ -777,15 +777,15 @@ export function buildFourSeasons(scene) {
   function driversWords() {
     const w = weekend(), d = drivers(), h = hourNow(), day = dayName();
     const sess = w && w.schedule ? w.schedule.filter((s) => s.day === w.day && s.from > h).map((s) => `${s.name} at ${fmtH(s.from)}`) : [];
-    const next = sess.length ? ` Next at COTA: ${sess.join(', ')}.` : '';
-    if (d === 'hotel') return h >= 21.5 || h < 6.4 ? `🏁 ${day ? day + ' night' : 'Night'}: the drivers are asleep upstairs on Level 18. Breakfast is at 6:30, the shuttle to COTA at 7:30.` : h < 7.5 ? `🏁 ${day || 'Today'}: the drivers are having breakfast at Lakeside. The shuttle to COTA leaves at 7:30.${next}` : `🏁 The drivers are back from COTA and relaxing in the hotel (some are up in the F1 Lounge on Level 20).${next}`;
-    if (d === 'toCircuit') return `🏁 The drivers have just left for COTA on the shuttle.${next}`;
-    if (d === 'toHotel') return '🏁 The drivers are on their way back from COTA.';
-    return `🏁 The drivers are at COTA, Circuit of the Americas.${next} They come back this evening.`;
+    const next = sess.length ? ` Next at TX Speedway: ${sess.join(', ')}.` : '';
+    if (d === 'hotel') return h >= 21.5 || h < 6.4 ? `🏁 ${day ? day + ' night' : 'Night'}: the drivers are asleep upstairs on Level 18. Breakfast is at 6:30, the shuttle to TX Speedway at 7:30.` : h < 7.5 ? `🏁 ${day || 'Today'}: the drivers are having breakfast at Lakeside. The shuttle to TX Speedway leaves at 7:30.${next}` : `🏁 The drivers are back from TX Speedway and relaxing in the hotel (some are up in the F1 Lounge on Level 20).${next}`;
+    if (d === 'toCircuit') return `🏁 The drivers have just left for TX Speedway on the shuttle.${next}`;
+    if (d === 'toHotel') return '🏁 The drivers are on their way back from TX Speedway.';
+    return `🏁 The drivers are at TX Speedway, Texas Speedway.${next} They come back this evening.`;
   }
   function tvWords() {
     const w = weekend(), R = env.race && env.race();
-    if (w && w.session && w.session !== 'none') return `📺 LIVE from COTA: ${w.sessionName || w.session}${R && R.state === 'race' && R.lap ? `, lap ${R.lap} of ${R.laps}` : ''}. ${leaders(R)}`;
+    if (w && w.session && w.session !== 'none') return `📺 LIVE from TX Speedway: ${w.sessionName || w.session}${R && R.state === 'race' && R.lap ? `, lap ${R.lap} of ${R.laps}` : ''}. ${leaders(R)}`;
     return `📺 ${w && w.schedule ? 'No session on track right now. ' + driversWords().replace('🏁 ', '') : 'The race weekend highlights: ' + leaders(R)}`;
   }
   function leaders(R) {
@@ -808,7 +808,7 @@ export function buildFourSeasons(scene) {
   }
   const lines = (c) => {
     const h = hourNow();
-    if (h < 7.5) return [`"Morning! I'm ${c.name}, ${c.team}. Pancakes first, then the shuttle to COTA at 7:30."`, `"${dayName() === 'Sunday' ? 'Race day! Lights out at 10.' : dayName() === 'Saturday' ? 'Qualifying today. Wish me luck!' : 'Practice today. I need to learn the bumps in Turn 1 again.'}"`];
+    if (h < 7.5) return [`"Morning! I'm ${c.name}, ${c.team}. Pancakes first, then the shuttle to TX Speedway at 7:30."`, `"${dayName() === 'Sunday' ? 'Race day! Lights out at 10.' : dayName() === 'Saturday' ? 'Qualifying today. Wish me luck!' : 'Practice today. I need to learn the bumps in Turn 1 again.'}"`];
     return [`"Hi! ${c.name}, car ${c.num}. Long day at the track. This lounge is the best place to watch the replays."`, '"Got your Paddock Pass? Come and say hi at the motorhomes tomorrow."'];
   };
   for (const c of crew) amenities.push({ get x() { return c.g.visible ? c.g.position.x : 1e9; }, get z() { return c.g.position.z; }, get y() { return c.g.position.y; }, r: 1.8, label: `💬 Press E — talk to ${c.name}`, use: () => { c.k = ((c.k || 0) + 1) % 2; say(`🏎️ ${lines(c)[c.k]}`, 6000); } });
@@ -835,7 +835,7 @@ export function buildFourSeasons(scene) {
     const shop = Object.values(COTA_STORES).flatMap((s) => s.items).filter((x) => x && x.id && SHOP_ITEMS[x.id]);
     return [FS_STORE.items[0], FS_STORE.items[2], FS_STORE.items[1], ...shop, ...online.flatMap((o) => o.list)];
   }
-  function order(id, opt = {}) {                          // opt: { merchant, price } when another app sells it (the Ferrari app)
+  function order(id, opt = {}) {                          // opt: { merchant, price } when another app sells it (the Rosso Racing app)
     const item = SHOP_ITEMS[id]; if (!item) return false;
     const wkPass = id === PADDOCK_PASS || id === RIDE_PASS, have = wkPass ? weekendPassValid(env.owns, id) : !!(env.owns && env.owns(id));
     if (item.pass && (have || orders.some((o) => o.id === id))) { say(`${item.emoji} You already have ${wkPass && have ? `your ${PASS_NAMES[id]} for Race Weekend ${passWeekend(id) ?? ''}`.trim() : 'the ' + item.name}${have ? '' : ' on its way'}.`, 4000); return false; }
@@ -868,7 +868,7 @@ export function buildFourSeasons(scene) {
     const wk = weekendNow();
     if (pass) { stampPass(wk); try { localStorage.removeItem(PASS_TOLD_KEY); } catch (e) { /* ok */ } }
     if (ride) stampPass(wk, RIDE_PASS);
-    say(`📦 "Here you are, Apartment ${HOME.apt}!" ${got.map((o) => o.emoji + ' ' + o.name).join(', ')} ${got.length > 1 ? 'are' : 'is'} in your backpack.${pass ? ` Your Paddock Pass is for ${wk != null ? `Race Weekend ${wk}, ` : 'this race weekend, '}Friday to Sunday: show it at the paddock gate at COTA, at the foot of the big red footbridge. Next weekend you need a new one.` : ''}${ride ? ` Your Driver Ride Pass is for ${wk != null ? `Race Weekend ${wk}` : 'this race weekend'}: the team cars wait outside the hotel from about ${fmtH(DRIVE.depart[1] - 0.5)} (the drivers leave at ${fmtH(DRIVE.depart[1])}, Sunday ${fmtH(DRIVE.depart[3])}), and outside the COTA paddock gate in the evening. Walk up to any team car or bus and press E.` : ''}`, 9000);
+    say(`📦 "Here you are, Apartment ${HOME.apt}!" ${got.map((o) => o.emoji + ' ' + o.name).join(', ')} ${got.length > 1 ? 'are' : 'is'} in your backpack.${pass ? ` Your Paddock Pass is for ${wk != null ? `Race Weekend ${wk}, ` : 'this race weekend, '}Friday to Sunday: show it at the paddock gate at TX Speedway, at the foot of the big red footbridge. Next weekend you need a new one.` : ''}${ride ? ` Your Driver Ride Pass is for ${wk != null ? `Race Weekend ${wk}` : 'this race weekend'}: the team cars wait outside the hotel from about ${fmtH(DRIVE.depart[1] - 0.5)} (the drivers leave at ${fmtH(DRIVE.depart[1])}, Sunday ${fmtH(DRIVE.depart[3])}), and outside the TX Speedway paddock gate in the evening. Walk up to any team car or bus and press E.` : ''}`, 9000);
   }
   function paintPhone(el, repaint) {
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -913,7 +913,7 @@ export function buildFourSeasons(scene) {
     let hrs = (6.75 - h + 24) % 24;
     if (hrs < 0.25) { say('🛏️ It is morning already. Breakfast is downstairs at Lakeside!', 4000); return; }
     if (env.sleep) env.sleep(hrs);
-    say(`🛏️ Good night! … ☀️ 6:45 AM${weekend() ? ', ' + (dayName() || 'a new day') : ''}. The sun is up over Lady Bird Lake. Breakfast is served downstairs at Lakeside${weekend() ? ', and the drivers leave for COTA at 7:30' : ''}.`, 8000);
+    say(`🛏️ Good night! … ☀️ 6:45 AM${weekend() ? ', ' + (dayName() || 'a new day') : ''}. The sun is up over Lady Bird Lake. Breakfast is served downstairs at Lakeside${weekend() ? ', and the drivers leave for TX Speedway at 7:30' : ''}.`, 8000);
   }
 
   // ---- the lift: a small panel of floors
@@ -944,7 +944,7 @@ export function buildFourSeasons(scene) {
     const p = n === 1 ? { x: LIFT_LOBBY.x, z: LIFT_LOBBY.z - 1.2 } : { x: LIFT_UP.x, z: LIFT_UP.z + 0.7 };
     ctx.moveTo(p.x, levelY(n) + 0.05, p.z);
     const f = FLOORS.find((q) => q.n === n);
-    say(n === 20 ? `🛗 Ding! Level 20. The doors open for ${why}: the FOUR SEASONS F1 LOUNGE. The show car, the Pit Wall Bar, live timing from COTA.` : n === 16 ? `🛗 Ding! Level 16. Apartment ${HOME.apt}, your home, is straight across the corridor (the red door).` : n === 18 ? '🛗 Ding! Level 18, the Drivers\' Floor. Each team has a suite. Quiet please!' : `🛗 Ding! ${f.name}. ${f.sub}.`, 6000);
+    say(n === 20 ? `🛗 Ding! Level 20. The doors open for ${why}: the FOUR SEASONS F1 LOUNGE. The show car, the Pit Wall Bar, live timing from TX Speedway.` : n === 16 ? `🛗 Ding! Level 16. Apartment ${HOME.apt}, your home, is straight across the corridor (the red door).` : n === 18 ? '🛗 Ding! Level 18, the Drivers\' Floor. Each team has a suite. Quiet please!' : `🛗 Ding! ${f.name}. ${f.sub}.`, 6000);
   }
   function openLift(ctx, from) {
     closeLift();
@@ -969,11 +969,11 @@ export function buildFourSeasons(scene) {
     g.fillStyle = '#17181b'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d9b13b'; g.lineWidth = 4; g.strokeRect(8, 8, W - 16, H - 16);
     g.fillStyle = '#e6c66a'; g.textAlign = 'center'; g.font = serif(40, true); g.fillText('THE DRIVERS TODAY', W / 2, 60);
     g.font = serif(26); g.fillStyle = '#b9b2a2'; g.fillText(`${dayName() ? dayName() + ' · ' : ''}${fmtH(h)}`, W / 2, 100);
-    const where = { hotel: h >= 21.5 || h < 6.4 ? 'ASLEEP · Level 18' : h < 7.5 ? 'BREAKFAST · Lakeside' : 'IN THE HOTEL', toCircuit: 'ON THE WAY TO COTA', circuit: 'AT COTA', toHotel: 'ON THE WAY BACK' }[d] || '';
+    const where = { hotel: h >= 21.5 || h < 6.4 ? 'ASLEEP · Level 18' : h < 7.5 ? 'BREAKFAST · Lakeside' : 'IN THE HOTEL', toCircuit: 'ON THE WAY TO TX Speedway', circuit: 'AT TX Speedway', toHotel: 'ON THE WAY BACK' }[d] || '';
     g.fillStyle = d === 'circuit' ? '#30d158' : '#ffffff'; g.font = serif(44, true); g.fillText(where, W / 2, 175);
     g.font = serif(26); g.fillStyle = '#f4efe4'; g.textAlign = 'left';
     const w = weekend();
-    const rows = [['6:30 AM', 'Breakfast, Lakeside'], ['7:30 AM', 'Shuttle to COTA'], ...(w && w.schedule ? w.schedule.filter((s) => s.day === w.day).map((s) => [fmtH(s.from), s.name]) : [['All day', 'At the circuit']]), ['Evening', 'Back to the hotel']];
+    const rows = [['6:30 AM', 'Breakfast, Lakeside'], ['7:30 AM', 'Shuttle to TX Speedway'], ...(w && w.schedule ? w.schedule.filter((s) => s.day === w.day).map((s) => [fmtH(s.from), s.name]) : [['All day', 'At the circuit']]), ['Evening', 'Back to the hotel']];
     rows.slice(0, 6).forEach(([a, b], i) => { g.fillStyle = '#d9b13b'; g.fillText(a, 40, 235 + i * 36); g.fillStyle = '#f4efe4'; g.fillText(b, 200, 235 + i * 36, W - 240); });
     driversBoard.needsUpdate = true;
   }
@@ -989,7 +989,7 @@ export function buildFourSeasons(scene) {
     const cars = R && R.cars ? R.cars.filter((x) => x.pos).slice().sort((a, b) => a.pos - b.pos).slice(0, 10) : [];
     g.textAlign = 'left'; g.font = `${Math.round(H * 0.058)}px "Segoe UI", sans-serif`;
     if (cars.length) cars.forEach((x, i) => { const yy = H * (0.22 + i * 0.075); g.fillStyle = i % 2 ? '#1a1d24' : '#151820'; g.fillRect(W * 0.03, yy - H * 0.05, W * 0.94, H * 0.07); g.fillStyle = '#ffd23b'; g.fillText(String(x.pos), W * 0.05, yy); g.fillStyle = '#' + ((x.colors && x.colors[0]) || 0xffffff).toString(16).padStart(6, '0'); g.fillRect(W * 0.11, yy - H * 0.04, W * 0.012, H * 0.05); g.fillStyle = '#fff'; g.fillText(`${x.name || x.code || ''}`, W * 0.14, yy); g.fillStyle = '#8e8e93'; g.textAlign = 'right'; g.fillText(x.team || '', W * 0.95, yy); g.textAlign = 'left'; });
-    else { g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('Circuit of the Americas · Austin, Texas', W / 2, H * 0.5); }
+    else { g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText('Texas Speedway · Austin, Texas', W / 2, H * 0.5); }
     if (tv) { g.fillStyle = '#d9b13b'; g.font = `bold ${Math.round(H * 0.05)}px "Segoe UI", sans-serif`; g.textAlign = 'left'; g.fillText('F1 TV', W * 0.03, H * 0.96); }
     tex.needsUpdate = true;
   }
@@ -1022,7 +1022,7 @@ export function buildFourSeasons(scene) {
     const wk = weekend(), dep = (DRIVE.depart[(wk && wk.day) || 1] ?? 7.5) - 0.4;      // (at dep the drivers walk out to their cars: driverrides.js)
     const want = d === 'hotel' ? (h >= 6 && h < dep ? 'breakfast' : h >= 17 && h < 21.5 ? 'lounge' : null) : null;
     if (want !== lastWhere) { placeCrew(want); lastWhere = want; }
-    // (a driver out for the evening, at the Ferrari Lounge's dinner: ferrarilounge.js sets env.away(name))
+    // (a driver out for the evening, at the Rosso Racing Lounge's dinner: ferrarilounge.js sets env.away(name))
     if (want === 'lounge' && env.away) for (const c of crew) { const off = !!env.away(c.name); if (c.g.visible === off) c.g.visible = !off; }
     if (L18.g.visible) dndMat.color.setHex(d === 'hotel' && (h >= 21.5 || h < 6.4) ? 0xff2a40 : 0x6b1a22);
     for (let k = 0; k < counterParcels.length; k++) counterParcels[k].visible = k < arrived().length;

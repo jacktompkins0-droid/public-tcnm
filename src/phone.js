@@ -6,7 +6,7 @@
 //   🚆 Trains     train times: every line's next stops, the Durango & Silverton, Alaska (phonetrains.js)
 //   🎵 Music      TCNM Railway's own racing themes and piano pieces, made live with WebAudio (phonemusic.js)
 //   🎯 Missions   the mission board: missions, daily challenges, goals and special trains (phonemissions.js, missions.js)
-//   📦 Orders     the Four Seasons concierge: order a Paddock Pass or COTA things, delivered to the hotel mail room
+//   📦 Orders     the Four Seasons concierge: order a Paddock Pass or TX Speedway things, delivered to the hotel mail room
 // window.__tcnm_openApp('airport' | 'pay' | 'work' | 'orders') opens one from elsewhere.
 //
 // The Airport app: book a ticket on the airlines' timetable (tickets.js), with connecting

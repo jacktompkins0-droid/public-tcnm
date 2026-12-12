@@ -290,7 +290,7 @@ function airportParts(S) {
   return parts;
 }
 
-// walk-in terminal next to the apron: LEGO store, vending, arcade, café
+// walk-in terminal next to the apron: Brick Blocks store, vending, arcade, café
 // returns amenity spots in WORLD coords for main.js to wire Press-E actions
 function buildAirportTerminal(scene, ap, gy, yaw) {
   // terminal sits on the +X apron side, south of the gate
@@ -308,7 +308,7 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
   // roof + skylight strip
   parts.push({ geo: B(28, 0.5, 21), color: 0x5a5e66, x: TX, y: 5.7, z: TZ });
   parts.push({ geo: B(10, 0.2, 6), color: GLASS, x: TX, y: 5.95, z: TZ });
-  // ---- LEGO store bay (left, red/yellow bricks) ----
+  // ---- Brick Blocks store bay (left, red/yellow bricks) ----
   parts.push({ geo: B(8.5, 3.6, 7.5), color: 0xc8102e, x: TX - 7.5, y: 2.2, z: TZ + 2 });
   parts.push({ geo: B(8.7, 0.35, 7.7), color: 0xf2c12e, x: TX - 7.5, y: 4.1, z: TZ + 2 });
   for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
@@ -348,7 +348,7 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     parts.push({ geo: C(0.18, 0.08, 8), color: 0x1a1a1d, x: TX + 10 + wx, y: 1.52, z: TZ + 6.9 + wz, rz: Math.PI/2 });
   parts.push({ geo: B(0.15, 0.08, 0.08), color: 0xffdd00, x: TX + 9.55, y: 1.8, z: TZ + 6.65 }); // headlight
 
-  // ---- high-quality LEGO vending machine ----
+  // ---- high-quality Brick Blocks vending machine ----
   parts.push({ geo: B(2.0, 2.8, 1.15), color: 0xc8102e, x: TX - 2, y: 1.6, z: TZ + 6.8 });
   parts.push({ geo: B(2.1, 0.12, 1.25), color: 0xf2c12e, x: TX - 2, y: 3.0, z: TZ + 6.8 }); // yellow top
   parts.push({ geo: B(1.6, 1.5, 0.07), color: 0xf2c12e, x: TX - 2, y: 1.9, z: TZ + 6.25 }); // yellow glass frame
@@ -415,9 +415,9 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
   wall(TX + 13, TZ, 0.3, 9);
   wall(TX - 7.5, TZ - 9, 4.5, 0.25);
   wall(TX + 7.5, TZ - 9, 4.5, 0.25);
-  wall(TX - 7.5, TZ + 2, 4.3, 3.8, gy + 4.2); // LEGO shop mass
+  wall(TX - 7.5, TZ + 2, 4.3, 3.8, gy + 4.2); // Brick Blocks shop mass
 
-  // LEGO store sign
+  // Brick Blocks store sign
   {
     const canvas = document.createElement('canvas');
     canvas.width = 512; canvas.height = 128;
@@ -427,7 +427,7 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     ctx.fillStyle = '#c8102e';
     ctx.font = 'bold 64px Arial Black, Arial, sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('LEGO STORE', 256, 68);
+    ctx.fillText('Brick Blocks STORE', 256, 68);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     const sign = new THREE.Mesh(
@@ -453,10 +453,10 @@ function buildAirportTerminal(scene, ap, gy, yaw) {
     return { x, z, r: 4.5, kind, label, airport: ap.name };
   };
   return [
-    spot(TX - 7.5, TZ - 1.5, 'lego', '🧱 Press E — LEGO Store!'),
+    spot(TX - 7.5, TZ - 1.5, 'lego', '🧱 Press E — Brick Blocks Store!'),
     spot(TX + 3, TZ + 5.5, 'vending', '🥤 Press E — vending machine'),
     spot(TX + 10, TZ + 6.2, 'carvend', '🚗 Press E — car vending machine'),
-    spot(TX - 2, TZ + 6.2, 'legovend', '🧱 Press E — LEGO vending machine'),
+    spot(TX - 2, TZ + 6.2, 'legovend', '🧱 Press E — Brick Blocks vending machine'),
     spot(TX + 3, TZ - 4.5, 'arcade', '🕹 Press E — play the airport arcade'),
     spot(TX + 8.5, TZ + 0.2, 'cafe', '☕ Press E — airport café'),
     spot(TX + 4, TZ - 7, 'sleeppod', '🛌 Press E — enter sleep pod'),
@@ -532,7 +532,7 @@ export function buildAirports(scene, airports) {
   const socks = [];   // { mesh, base, phase }
   const props = [];   // { mesh, speed }
   const pilots = [];  // { mesh, baseY, phase } — gentle idle bob
-  const amenities = []; // Press-E spots: LEGO store, vending, arcade, café
+  const amenities = []; // Press-E spots: Brick Blocks store, vending, arcade, café
   const services = [];  // the ground crew at each field: a refueller and a baggage tug (fieldservice.js)
   const traffic = [];   // the ambient planes (makeTrafficPlane): the crews keep clear of them too
   const allPlanes = () => { const out = traffic.slice(); for (const id in fleets) for (const g of fleets[id]) out.push(g); return out; };
@@ -683,7 +683,7 @@ export function buildAirports(scene, airports) {
 
     services.push(buildFieldService(scene, ap, gy, S, { slots, crew: { x: cwx, z: cwz }, jet: !!ap.jet, all: allPlanes }));
 
-    // walk-in terminal with LEGO store, vending, arcade & café
+    // walk-in terminal with Brick Blocks store, vending, arcade & café
     amenities.push(...buildAirportTerminal(scene, ap, gy, yaw));
 
     if (ap.fbo) buildAspenFBO(scene, ap, gy);   // posh mountain-lodge terminal

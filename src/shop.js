@@ -98,7 +98,7 @@ const LOOK = {
   },
 };
 
-// the COTA fan zone and paddock shops (cotafans.js): a tee with a picture on its chest, a LEGO box with its box art,
+// the TX Speedway fan zone and paddock shops (cotafans.js): a tee with a picture on its chest, a Brick Blocks box with its box art,
 // a driver's helmet in his own design, ice cream
 const picMat = new Map();
 const picMesh = (tex, w, h, x, y, z) => { if (!picMat.has(tex)) picMat.set(tex, new THREE.MeshLambertMaterial({ map: tex })); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), picMat.get(tex)); m.position.set(x, y, z); return m; };
@@ -108,7 +108,7 @@ Object.assign(LOOK, {
     if (o.print) g.add(picMesh(o.print(), 0.3, 0.1875, 0, 0.25, 0.027));
     return g;
   },
-  legoset: (c, a, o = {}) => () => {                             // a LEGO box standing up, its art on the front
+  legoset: (c, a, o = {}) => () => {                             // a Brick Blocks box standing up, its art on the front
     const w = o.w ?? 0.26, h = o.h ?? 0.16, d = o.d ?? 0.06;
     const g = new THREE.Group(); g.add(mesh([{ geo: B(w, h, d), color: 0x10203a, y: h / 2 }, { geo: B(w + 0.002, 0.03, d + 0.002), color: 0xd01012, y: h - 0.015 }]));
     if (o.art) g.add(picMesh(o.art(), w * 0.98, w * 0.98 * 0.625 > h ? h * 0.98 : w * 0.98 * 0.625, 0, h / 2, d / 2 + 0.002));
@@ -128,8 +128,8 @@ Object.assign(LOOK, {
 export function addLook(name, make) { LOOK[name] = make; }
 // ------------------------------------------------------------------ the stores
 const F1 = [                                                       // the teams: real ones (the owner's choice) and the game's own
-  ['Ferrari', 0xdc0000, 0xfff200], ['McLaren', 0xff8000, 0x17181b], ['Mercedes', 0xc8ccd0, 0x00a19b], ['Red Bull', 0x1e2a5a, 0xdb0a40], ['Williams', 0x005aff, 0xffffff],
-  ['Aston Martin', 0x00594f, 0xcedc00], ['Alpine', 0x0090ff, 0xff87bc], ['Haas', 0xf2f2f2, 0xe6002b], ['T Racing', 0xc4c9cf, 0xd4141e], ['Scuderia Austin', 0xb8121c, 0xf2f2f2],
+  ['Rosso Racing', 0xdc0000, 0xfff200], ['Papaya Racing', 0xff8000, 0x17181b], ['Silver Arrow', 0xc8ccd0, 0x00a19b], ['Blue Bull Racing', 0x1e2a5a, 0xdb0a40], ['Blue Team', 0x005aff, 0xffffff],
+  ['Aston Martin', 0x00594f, 0xcedc00], ['Alpine', 0x0090ff, 0xff87bc], ['Haas', 0xf2f2f2, 0xe6002b], ['T Racing', 0xc4c9cf, 0xd4141e], ['racing team Austin', 0xb8121c, 0xf2f2f2],
   ['Racing Bulls', 0xf4f4f4, 0x1634cb], ['Audi', 0xb9bfc7, 0xf50537], ['Cadillac', 0x17181b, 0xf2f2f2],
 ];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -139,28 +139,28 @@ const it = (name, emoji, price, look, c, a, extra) => ({ name, emoji, price, loo
 // the backpack. Different airports stock different ones (the owner, 30 Nov 2026).
 //
 // GRAND PRIX CARS. This season's: every car on the grid at the circuit, by its real name, in its team's colours, with
-// its driver's number (cotarace.js TEAMS, so the shop and the track always agree). And the classics, mostly Ferrari,
+// its driver's number (cotarace.js TEAMS, so the shop and the track always agree). And the classics, mostly Rosso Racing,
 // with Ayrton Senna's cars: [key, car, driver, number, year, base, accent, paint layout, helmet, price].
 const RED = 0xdc0000, WHT = 0xf4f4f4, BLK = 0x17181b;
 const f1item = (key, name, c, a, o, price, sub) => [key, { ...it(name, '🏎️', price, 'f1', c, a, { o }), id: 'shop_f1_' + key, sub }];
 const CLASSICS = [
-  ['f2004', 'Ferrari F2004', 'Michael Schumacher', 1, 2004, RED, WHT, 0, 0xd40000, 150], ['f2002', 'Ferrari F2002', 'Michael Schumacher', 1, 2002, RED, WHT, 0, 0xd40000, 130],
-  ['f1_2000', 'Ferrari F1-2000', 'Michael Schumacher', 3, 2000, RED, WHT, 0, 0xd40000, 120], ['sf23', 'Ferrari SF-23', 'Charles Leclerc', 16, 2023, RED, BLK, 1, 0xdc0000, 90],
-  ['sf25', 'Ferrari SF-25', 'Lewis Hamilton', 44, 2025, RED, WHT, 0, 0xf2e94e, 90], ['sf90', 'Ferrari SF90', 'Sebastian Vettel', 5, 2019, 0xe0261a, BLK, 1, 0xf4f4f4, 90],
-  ['sf70h', 'Ferrari SF70H', 'Sebastian Vettel', 5, 2017, RED, WHT, 2, 0xf4f4f4, 90], ['f2007', 'Ferrari F2007', 'Kimi Raikkonen', 6, 2007, RED, WHT, 0, 0xf4f4f4, 110],
-  ['f138', 'Ferrari F138', 'Fernando Alonso', 3, 2013, RED, BLK, 1, 0x0090ff, 90], ['412t2', 'Ferrari 412 T2', 'Jean Alesi', 27, 1995, RED, BLK, 2, 0xf4f4f4, 110],
-  ['641', 'Ferrari 641', 'Alain Prost', 1, 1990, RED, BLK, 2, 0xf4f4f4, 120], ['126c2', 'Ferrari 126C2', 'Gilles Villeneuve', 27, 1982, RED, BLK, 2, 0xd4141e, 130],
-  ['312t', 'Ferrari 312T', 'Niki Lauda', 12, 1975, RED, WHT, 0, 0xd4141e, 140], ['156', 'Ferrari 156 "Sharknose"', 'Phil Hill', 2, 1961, 0xc8102e, 0xc8102e, 2, 0xf4f4f4, 140],
-  ['mp4_4', 'McLaren MP4/4', 'Ayrton Senna', 12, 1988, WHT, 0xe8351e, 0, 0xf5d000, 150], ['mp4_5b', 'McLaren MP4/5B', 'Ayrton Senna', 27, 1990, WHT, 0xe8351e, 0, 0xf5d000, 120],
-  ['mp4_6', 'McLaren MP4/6', 'Ayrton Senna', 1, 1991, WHT, 0xe8351e, 0, 0xf5d000, 130], ['97t', 'Lotus 97T', 'Ayrton Senna', 12, 1985, BLK, 0xd9b13b, 2, 0xf5d000, 120],
+  ['f2004', 'Rosso Racing F2004', 'Michael Champion Driver', 1, 2004, RED, WHT, 0, 0xd40000, 150], ['f2002', 'Rosso Racing F2002', 'Michael Champion Driver', 1, 2002, RED, WHT, 0, 0xd40000, 130],
+  ['f1_2000', 'Rosso Racing F1-2000', 'Michael Champion Driver', 3, 2000, RED, WHT, 0, 0xd40000, 120], ['sf23', 'Rosso Racing SF-23', 'Charles Driver One', 16, 2023, RED, BLK, 1, 0xdc0000, 90],
+  ['sf25', 'Rosso Racing SF-25', 'Lewis Driver Two', 44, 2025, RED, WHT, 0, 0xf2e94e, 90], ['sf90', 'Rosso Racing SF90', 'Sebastian Vettel', 5, 2019, 0xe0261a, BLK, 1, 0xf4f4f4, 90],
+  ['sf70h', 'Rosso Racing SF70H', 'Sebastian Vettel', 5, 2017, RED, WHT, 2, 0xf4f4f4, 90], ['f2007', 'Rosso Racing F2007', 'Kimi Raikkonen', 6, 2007, RED, WHT, 0, 0xf4f4f4, 110],
+  ['f138', 'Rosso Racing F138', 'Fernando Alonso', 3, 2013, RED, BLK, 1, 0x0090ff, 90], ['412t2', 'Rosso Racing 412 T2', 'Jean Alesi', 27, 1995, RED, BLK, 2, 0xf4f4f4, 110],
+  ['641', 'Rosso Racing 641', 'Alain Prost', 1, 1990, RED, BLK, 2, 0xf4f4f4, 120], ['126c2', 'Rosso Racing 126C2', 'Gilles Villeneuve', 27, 1982, RED, BLK, 2, 0xd4141e, 130],
+  ['312t', 'Rosso Racing 312T', 'Niki Lauda', 12, 1975, RED, WHT, 0, 0xd4141e, 140], ['156', 'Rosso Racing 156 "Sharknose"', 'Phil Hill', 2, 1961, 0xc8102e, 0xc8102e, 2, 0xf4f4f4, 140],
+  ['mp4_4', 'Papaya Racing MP4/4', 'Ayrton Senna', 12, 1988, WHT, 0xe8351e, 0, 0xf5d000, 150], ['mp4_5b', 'Papaya Racing MP4/5B', 'Ayrton Senna', 27, 1990, WHT, 0xe8351e, 0, 0xf5d000, 120],
+  ['mp4_6', 'Papaya Racing MP4/6', 'Ayrton Senna', 1, 1991, WHT, 0xe8351e, 0, 0xf5d000, 130], ['97t', 'Lotus 97T', 'Ayrton Senna', 12, 1985, BLK, 0xd9b13b, 2, 0xf5d000, 120],
   ['99t', 'Lotus 99T', 'Ayrton Senna', 12, 1987, 0xf2c12e, 0x1c3d82, 2, 0xf5d000, 110], ['tg184', 'Toleman TG184', 'Ayrton Senna', 19, 1984, WHT, 0x1c3d82, 1, 0xf5d000, 100],
-  ['fw16', 'Williams FW16', 'Ayrton Senna', 2, 1994, 0x1c2f6b, WHT, 1, 0xf5d000, 110], ['mp4_4p', 'McLaren MP4/4', 'Alain Prost', 11, 1988, WHT, 0xe8351e, 0, 0xf4f4f4, 120],
-  ['fw14b', 'Williams FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 1, 0xf4f4f4, 110], ['bgp001', 'Brawn BGP 001', 'Jenson Button', 22, 2009, WHT, 0xd7f000, 2, 0xf4f4f4, 100],
-  ['rb19', 'Red Bull RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 2, 0x1e2a5a, 90], ['rb9', 'Red Bull RB9', 'Sebastian Vettel', 1, 2013, 0x1e2a5a, 0x7a3fb0, 2, 0xf4f4f4, 90],
-  ['w11', 'Mercedes W11', 'Lewis Hamilton', 44, 2020, BLK, 0x00a19b, 1, 0x7a3fb0, 100], ['w05', 'Mercedes W05', 'Lewis Hamilton', 44, 2014, 0xc8ccd0, 0x00a19b, 1, 0xf2e94e, 90],
-  ['mp4_23', 'McLaren MP4-23', 'Lewis Hamilton', 22, 2008, 0xc8ccd0, 0xe8351e, 0, 0xf2e94e, 100], ['mcl38', 'McLaren MCL38', 'Lando Norris', 4, 2024, 0xff8000, BLK, 1, 0xd9e021, 80],
-  ['r25', 'Renault R25', 'Fernando Alonso', 5, 2005, 0x1f78d1, 0xf2c12e, 0, 0x0090ff, 100], ['b195', 'Benetton B195', 'Michael Schumacher', 1, 1995, 0x1f5fd6, 0x7fd0f0, 1, 0xd40000, 110],
-  ['j191', 'Jordan 191', 'Michael Schumacher', 32, 1991, 0x1f9a4a, 0x1f5fd6, 1, 0xf4f4f4, 110],
+  ['fw16', 'Blue Team FW16', 'Ayrton Senna', 2, 1994, 0x1c2f6b, WHT, 1, 0xf5d000, 110], ['mp4_4p', 'Papaya Racing MP4/4', 'Alain Prost', 11, 1988, WHT, 0xe8351e, 0, 0xf4f4f4, 120],
+  ['fw14b', 'Blue Team FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 1, 0xf4f4f4, 110], ['bgp001', 'Brawn BGP 001', 'Jenson Button', 22, 2009, WHT, 0xd7f000, 2, 0xf4f4f4, 100],
+  ['rb19', 'Blue Bull Racing RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 2, 0x1e2a5a, 90], ['rb9', 'Blue Bull Racing RB9', 'Sebastian Vettel', 1, 2013, 0x1e2a5a, 0x7a3fb0, 2, 0xf4f4f4, 90],
+  ['w11', 'Silver Arrow W11', 'Lewis Driver Two', 44, 2020, BLK, 0x00a19b, 1, 0x7a3fb0, 100], ['w05', 'Silver Arrow W05', 'Lewis Driver Two', 44, 2014, 0xc8ccd0, 0x00a19b, 1, 0xf2e94e, 90],
+  ['mp4_23', 'Papaya Racing MP4-23', 'Lewis Driver Two', 22, 2008, 0xc8ccd0, 0xe8351e, 0, 0xf2e94e, 100], ['mcl38', 'Papaya Racing MCL38', 'Lando Norris', 4, 2024, 0xff8000, BLK, 1, 0xd9e021, 80],
+  ['r25', 'Renault R25', 'Fernando Alonso', 5, 2005, 0x1f78d1, 0xf2c12e, 0, 0x0090ff, 100], ['b195', 'Benetton B195', 'Michael Champion Driver', 1, 1995, 0x1f5fd6, 0x7fd0f0, 1, 0xd40000, 110],
+  ['j191', 'Jordan 191', 'Michael Champion Driver', 32, 1991, 0x1f9a4a, 0x1f5fd6, 1, 0xf4f4f4, 110],
 ];
 const CARS = Object.fromEntries([
   ...TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => f1item(code.toLowerCase(), `${t.name} ${t.car} · ${name}`, t.c[0], t.c[1], { style: t.style, number: num, helmet: t.helmet }, 40, `2026 · no. ${num}`))),
@@ -173,13 +173,13 @@ const cars = (...keys) => keys.map((k) => CARS[k]);
 const TRAINS = Object.fromEntries([
   ['chief', 'Santa Fe Super Chief', 0xb3261e, 90], ['bigboy', 'Big Boy', 0x23262a, 120], ['daylight', 'Daylight Special', 0xe2582a, 100], ['eagle', 'Texas Eagle', 0x1c3d82, 80], ['charger', 'Amtrak Charger', 0x2a5bd7, 70],
   ['durango', 'Durango & Silverton', 0xd9a520, 90], ['texasspecial', 'Texas Special', 0xc8102e, 80], ['bullet', 'Lone Star Bullet', 0xf2f2f2, 110], ['jupiter', 'Jupiter', 0xa01c2c, 70], ['goose', 'Galloping Goose', 0xc9ced4, 50],
-  ['tesla', 'Tesla Car Train', 0xe82127, 180], ['evergreen', 'Evergreen Express', 0x2e9e4f, 60], ['carnival', 'Carnival Train', 0xff6fb5, 240], ['longsuper', 'Extra Long Superliner', 0x9aa1aa, 100], ['bluebonnet', 'Bluebonnet Limited', 0x2a5bd7, 80],
+  ['tesla', 'Volt Motors Car Train', 0xe82127, 180], ['evergreen', 'Green Line Express', 0x2e9e4f, 60], ['carnival', 'Carnival Train', 0xff6fb5, 240], ['longsuper', 'Extra Long Superliner', 0x9aa1aa, 100], ['bluebonnet', 'Bluebonnet Limited', 0x2a5bd7, 80],
   ['gulfbreeze', 'Gulf Breeze', 0x36b3a8, 70], ['sunsetlim', 'Sunset Limited', 0xf97316, 150], ['tcnm', 'TCNM Freight', 0xf2c12e, 60], ['texasnorthern', 'Texas Northern', 0x26262b, 70],
-  ['grandprix', 'Grand Prix Express', 0xd42a2a, 90], ['scuderia', 'Scuderia Switcher', 0xb8121c, 150], ['nbbullet', 'NB Bullet', 0x4e545c, 110], ['rdc', 'RDC Railbus', 0xc9cdd4, 50], ['cannonball', 'Cactus Cannonball', 0x37c46a, 70],
+  ['grandprix', 'Grand Prix Express', 0xd42a2a, 90], ['racing team', 'racing team Switcher', 0xb8121c, 150], ['nbbullet', 'NB Bullet', 0x4e545c, 110], ['rdc', 'RDC Railbus', 0xc9cdd4, 50], ['cannonball', 'Cactus Cannonball', 0x37c46a, 70],
   ['liberty', 'Liberty Special', 0xb22234, 150], ['century20', '20th Century Limited', 0x9097a0, 160], ['heb', 'H-E-B Grocery Express', 0xd6261e, 70], ['sar33', 'South African Class 33-400', 0x8e1b20, 80],
   ['splash', 'Splash Express', 0x36b3a8, 150], ['logtrain', 'Northwoods Logger', 0x6e5236, 60], ['runner', 'Desert Runner', 0x9fd8f0, 70], ['vegasneon', 'Las Vegas Neon Limited', 0xff4fd8, 90],
   ['snowplow', 'Rotary Snowplow Special', 0xc9d4dd, 80], ['goldrush', 'Gold Rush Ore Train', 0xffd700, 80], ['summitstar', 'Summit Star', 0x38bdf8, 150], ['skitrain', 'Aspen Ski Express', 0xdfe7ef, 80],
-  ['snowflake', 'Snowflake Express', 0x9fd8f0, 70], ['orientexpress', 'Orient Express', 0x16264f, 200], ['glacierexpress', 'Glacier Express', 0xb8202a, 180], ['lego', 'LEGO Train', 0xc8102e, 150], ['goldenarrow', 'Golden Arrow', 0x4a2c1c, 180],
+  ['snowflake', 'Snowflake Express', 0x9fd8f0, 70], ['orientexpress', 'Orient Express', 0x16264f, 200], ['glacierexpress', 'Glacier Express', 0xb8202a, 180], ['lego', 'Brick Blocks Train', 0xc8102e, 150], ['goldenarrow', 'Golden Arrow', 0x4a2c1c, 180],
 ].map(([id, n, c, p]) => [id, { ...it(n, '🚂', p, 'loco', c, 0x17181b, { train: id }), id: 'shop_trains_' + slug(n) }]));
 const trainsOf = (...ids) => ids.map((k) => TRAINS[k]);
 
@@ -218,9 +218,9 @@ export const STORES = [
   { id: 'posters', name: 'POSTER GALLERY', col: 0x5a2f8f, fg: '#ffffff', clerk: 0x5a2f8f,
     blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars. Hold one and press X to unroll it.',
     items: [['Big Boy', '🚂', 0x23262a], ['Super Chief', '🚂', 0xb3261e], ['Daylight', '🚂', 0xe2582a], ['Texas Eagle', '🚆', 0x1c3d82], ['Durango & Silverton', '🚂', 0xd9a520], ['Lone Star Bullet', '🚄', 0xc9ced4],
-      ['Ferrari F1 Car', '🏎️', 0xdc0000], ['McLaren F1 Car', '🏎️', 0xff8000], ['T Racing F1 Car', '🏎️', 0xd4141e], ['Jumbo Jet', '✈️', 0x1f78d1], ['Tesla Roadster', '🚗', 0xe82127], ['Tesla Cybertruck', '🛻', 0x9aa1aa],
-      ['Tesla Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e],
-      ['Mercedes F1 Car', '🏎️', 0x00a19b], ['Red Bull F1 Car', '🏎️', 0x1e2a5a], ['Widebody Jet', '✈️', 0x1f4d7a], ['Driverless Shuttle', '🚐', 0x5ec8e8]]
+      ['Rosso Racing F1 Car', '🏎️', 0xdc0000], ['Papaya Racing F1 Car', '🏎️', 0xff8000], ['T Racing F1 Car', '🏎️', 0xd4141e], ['Jumbo Jet', '✈️', 0x1f78d1], ['Volt Motors Roadster', '🚗', 0xe82127], ['Volt Motors Cybertruck', '🛻', 0x9aa1aa],
+      ['Volt Motors Model S', '🚗', 0x17181b], ['Driverless Taxi', '🚕', 0x20a090], ['Austin Skyline', '🌆', 0xf2932e],
+      ['Silver Arrow F1 Car', '🏎️', 0x00a19b], ['Blue Bull Racing F1 Car', '🏎️', 0x1e2a5a], ['Widebody Jet', '✈️', 0x1f4d7a], ['Driverless Shuttle', '🚐', 0x5ec8e8]]
       .map(([n, e, c]) => it(`${n} Poster`, e, 8, 'poster', c, 0xffffff)) },
   { id: 'books', name: 'PAGE & PLATFORM · BOOKS', col: 0x6e4a2f, fg: '#f0e6c8', clerk: 0x46603a,
     blurb: 'Books for the flight.',
@@ -246,18 +246,18 @@ export const STORES = [
     items: [...F1.slice(0, 5).map(([t, c, a]) => it(`${t} Card`, '💳', 5, 'card', c, a, { card: true })), it('Big Boy Card', '💳', 5, 'card', 0x23262a, 0xd9b13b, { card: true }), it('Super Chief Card', '💳', 5, 'card', 0xb3261e, 0xf2c12e, { card: true }),
       it('Texas Eagle Card', '💳', 5, 'card', 0x1c3d82, 0xc9ced4, { card: true }), ...[['TCNM Airways', 0x1f4d7a], ['Jack Air', 0xd93b2f], ['Lone Star Air', 0x14315e], ['Sunliner', 0xf2932e], ['Silver Arrow', 0xc0202e], ['Bluebird Air', 0x1f78d1]].map(([n, c]) => it(`${n} Card`, '💳', 5, 'card', c, 0xf2f2f2, { card: true, airline: n })),
       // the pass that opens every airport lounge (loungepass.js); one each, it is not a way to pay
-      it('Visa Card', '💳', 5, 'card', 0x1a1f71, 0xf7b600, { card: true }), it('American Express Card', '💳', 5, 'card', 0x016fd0, 0xffffff, { card: true }), it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Ferrari Lounge is free anyway.' })] },
+      it('Blue Card Card', '💳', 5, 'card', 0x1a1f71, 0xf7b600, { card: true }), it('Green Card Card', '💳', 5, 'card', 0x016fd0, 0xffffff, { card: true }), it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Rosso Racing Lounge is free anyway.' })] },
 ];
 // The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
-// both the F1 Sim Centre's shop (the APXGP things) and the Tesla showroom's.
+// both the F1 Sim Centre's shop (the APXGP things) and the Volt Motors showroom's.
 export const LOWER_STORES = {
   target: { id: 'target_big', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000, blurb: 'The big Target: toys, games, snacks and things for the trip.',
-    items: [it('LEGO City Passenger Train', '🧱', 40, 'toy', 0xcc0000, 0xf2c12e), it('LEGO Technic Race Car', '🧱', 35, 'toy', 0x17181b, 0xf2c12e), it('Hot Wheels 5-Pack', '🚗', 6, 'car', 0x1f78d1, 0xff7a00), it('Hot Wheels Track Set', '🛤️', 25, 'box', 0xff7a00, 0x1f78d1),
+    items: [it('Brick Blocks City Passenger Train', '🧱', 40, 'toy', 0xcc0000, 0xf2c12e), it('Brick Blocks Technic Race Car', '🧱', 35, 'toy', 0x17181b, 0xf2c12e), it('Hot Wheels 5-Pack', '🚗', 6, 'car', 0x1f78d1, 0xff7a00), it('Hot Wheels Track Set', '🛤️', 25, 'box', 0xff7a00, 0x1f78d1),
       it('Thomas Wooden Railway Set', '🚂', 30, 'loco', 0x1f5fd6, 0xc8102e), it('Remote-Control Car', '🚙', 28, 'car', 0xcc0000, 0x17181b), it('Board Game', '🎲', 15, 'box', 0x2e9e4f, 0xffffff), it('Puzzle 500 pieces', '🧩', 10, 'box', 0x5a2f8f, 0xf2c12e),
       it('Plush Dog', '🐶', 12, 'plush', 0xb8875a, 0x17181b), it('Water Bottle', '💧', 8, 'bottle', 0xcc0000, 0xffffff), it('Backpack', '🎒', 25, 'bag', 0x1f4d7a, 0xcc0000), it('Headphones', '🎧', 30, 'box', 0x17181b, 0xcc0000),
       it('Popcorn', '🍿', 3, 'bag', 0xf2efe6, 0xcc0000), it('Gummy Worms', '🍬', 3, 'bag', 0xf2c12e, 0xcc0000), it('Lemonade', '🥤', 2, 'can', 0xf2e94e, 0xdfe2e6), it('Bullseye Plush', '🐕', 10, 'plush', 0xf4f4f4, 0xcc0000)] },
   walmart: { id: 'walmart', name: 'Walmart', col: 0x0071ce, fg: '#ffffff', clerk: 0x0071ce, blurb: 'The Walmart under Austin: toys, snacks, and everything for the trip.',
-    items: [it('Hot Wheels 20-Pack', '🚗', 18, 'car', 0xff7a00, 0x1f78d1), it('Matchbox Airport Set', '✈️', 22, 'box', 0x1f78d1, 0xf2c12e), it('LEGO Creator Train', '🧱', 35, 'toy', 0x0071ce, 0xffc220), it('Toy Freight Train', '🚂', 20, 'loco', 0x23262a, 0xffc220),
+    items: [it('Hot Wheels 20-Pack', '🚗', 18, 'car', 0xff7a00, 0x1f78d1), it('Matchbox Airport Set', '✈️', 22, 'box', 0x1f78d1, 0xf2c12e), it('Brick Blocks Creator Train', '🧱', 35, 'toy', 0x0071ce, 0xffc220), it('Toy Freight Train', '🚂', 20, 'loco', 0x23262a, 0xffc220),
       it('Nerf Blaster', '🔫', 20, 'toy', 0xff7a00, 0x1f78d1), it('Football', '🏈', 12, 'plush', 0x8a5a32, 0xffffff), it('Fishing Rod', '🎣', 25, 'poster', 0x2e9e4f, 0x17181b), it('Camping Lantern', '🏕️', 15, 'can', 0x2e9e4f, 0xffc220),
       it('Great Value Trail Mix', '🥜', 4, 'bag', 0x0071ce, 0xf2c12e), it('Beef Jerky', '🥩', 6, 'bag', 0x6e4a2f, 0xc8102e), it('Sweet Tea Gallon', '🥤', 3, 'bottle', 0x8a5a32, 0xffffff), it('Tortilla Chips', '🌮', 3, 'bag', 0xf2c12e, 0x2e9e4f),
       it('Texas Flag', '🏳️', 10, 'flag', 0x002868, 0xbf0a30), it('Cowboy Hat', '🤠', 18, 'cowboy', 0x8a5a32, 0x17181b), it('Phone Charger', '🔌', 8, 'box', 0xf2f2f2, 0x0071ce), it('Travel Pillow', '🛏️', 10, 'plush', 0x5b7a9a, 0x0071ce)] },
@@ -265,30 +265,30 @@ export const LOWER_STORES = {
     items: [...APXGP_MINI, it('APXGP Team Shirt', '👕', 25, 'shirt', 0x141416, 0xc9a227), it('APXGP Cap', '🧢', 15, 'cap', 0x141416, 0xc9a227), it('APXGP Replica Helmet', '⛑️', 60, 'helmet', 0x141416, 0xc9a227),
       it('APXGP Die-Cast 1:43', '🏎️', 30, 'f1', APXGP.base, APXGP.accent, { o: { style: APXGP.style, number: 7, helmet: 0x141416, size: 0.55 } }), it('Sim Racing Gloves', '🧤', 18, 'box', 0x141416, 0xc9a227), it('Sim Wheel Keyring', '🔑', 5, 'can', 0x141416, 0xc9a227),
       it('Racing Seat Cushion', '💺', 12, 'box', 0x141416, 0xc8102e), it('Lap Time Trophy', '🏆', 20, 'trophy', 0xc9a227, 0x141416)] },
-  tesla: { id: 'tesla', name: 'TESLA', col: 0xf4f4f4, fg: '#e82127', clerk: 0x17181b, blurb: 'Model cars and things from the Tesla showroom. The test drive is down the lift.',
+  tesla: { id: 'tesla', name: 'TESLA', col: 0xf4f4f4, fg: '#e82127', clerk: 0x17181b, blurb: 'Model cars and things from the Volt Motors showroom. The test drive is down the lift.',
     items: [it('Model S 1:18', '🚗', 30, 'car', 0xe82127, 0x17181b), it('Model 3 1:18', '🚗', 28, 'car', 0xf4f4f4, 0x17181b), it('Model Y 1:18', '🚙', 28, 'car', 0x1f4d7a, 0x17181b), it('Cybertruck 1:18', '🛻', 35, 'car', 0xc0c4c8, 0x17181b),
-      it('Roadster 1:18', '🏎️', 40, 'car', 0xe82127, 0x17181b), it('Tesla Cap', '🧢', 15, 'cap', 0x17181b, 0xe82127), it('Tesla Mug', '☕', 8, 'mug', 0xf4f4f4, 0xe82127), it('Cybertruck Poster', '🛻', 8, 'poster', 0x9aa1aa, 0xffffff)] },
+      it('Roadster 1:18', '🏎️', 40, 'car', 0xe82127, 0x17181b), it('Volt Motors Cap', '🧢', 15, 'cap', 0x17181b, 0xe82127), it('Volt Motors Mug', '☕', 8, 'mug', 0xf4f4f4, 0xe82127), it('Cybertruck Poster', '🛻', 8, 'poster', 0x9aa1aa, 0xffffff)] },
 };
 // The other airports: three or four stores each along the concourse wall past security, with their own selections.
 export const HUB_STORES = {
   hub_austin: [
-    carShop('grid_austin', 'COTA GRID GARAGE · THE 2026 CARS', 0x17181b, '#ffd23b', 0xdc0000, 'Every car racing at the circuit this season.', TEAMS.flatMap((t) => grid(t.name))),
-    carShop('classics_austin', 'SCUDERIA CLASSICS · FERRARI', 0xb8121c, '#ffffff', 0xb8121c, 'Ferraris from 1961 to last year.', cars('f2004', 'f2002', 'f1_2000', 'sf23', 'sf25', 'sf90', 'sf70h', 'f2007', 'f138', '412t2', '641', '126c2', '312t', '156')),
-    trainShop('trains_austin', 'CAPITOL LIMITED · TRAIN SHOP', trainsOf('daylight', 'tesla', 'grandprix', 'scuderia', 'nbbullet', 'rdc', 'cannonball', 'liberty', 'century20')),
+    carShop('grid_austin', 'TX Speedway GRID GARAGE · THE 2026 CARS', 0x17181b, '#ffd23b', 0xdc0000, 'Every car racing at the circuit this season.', TEAMS.flatMap((t) => grid(t.name))),
+    carShop('classics_austin', 'racing team CLASSICS · FERRARI', 0xb8121c, '#ffffff', 0xb8121c, 'Ferraris from 1961 to last year.', cars('f2004', 'f2002', 'f1_2000', 'sf23', 'sf25', 'sf90', 'sf70h', 'f2007', 'f138', '412t2', '641', '126c2', '312t', '156')),
+    trainShop('trains_austin', 'CAPITOL LIMITED · TRAIN SHOP', trainsOf('daylight', 'tesla', 'grandprix', 'racing team', 'nbbullet', 'rdc', 'cannonball', 'liberty', 'century20')),
     planeShop('planes_austin', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Jack Air', 'Bluebird Air', 'Sunliner', 'Capitol Air', 'Hill Country Air', 'Candy Air', 'TCNM Airways')),
   ],
   hub_sa: [
-    carShop('cars_sa', 'PAPAYA & CHAMPIONS · GRAND PRIX CARS', 0xff8000, '#17181b', 0xff8000, 'McLarens, title winners and three Ferraris.', [...grid('McLaren', 'Alpine', 'Audi'), ...cars('mcl38', 'mp4_23', 'mp4_4', 'mp4_4p', 'bgp001', 'r25', 'sf23', 'f2007', 'sf25')]),
+    carShop('cars_sa', 'PAPAYA & CHAMPIONS · GRAND PRIX CARS', 0xff8000, '#17181b', 0xff8000, 'McLarens, title winners and three Ferraris.', [...grid('Papaya Racing', 'Alpine', 'Audi'), ...cars('mcl38', 'mp4_23', 'mp4_4', 'mp4_4p', 'bgp001', 'r25', 'sf23', 'f2007', 'sf25')]),
     trainShop('trains_sa', 'ALAMO DEPOT · TRAIN SHOP', trainsOf('heb', 'sar33', 'carnival', 'splash', 'logtrain', 'runner', 'vegasneon')),
     planeShop('planes_sa', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Cactus Jet', 'Rio Grande Air', 'Mesa Wings', 'Alamo Air', 'Lone Star Air', 'Sunliner')),
   ],
   hub_telluride: [
-    carShop('cars_telluride', 'SILVER ARROWS & CLASSICS · GRAND PRIX CARS', 0x1d2738, '#7fe0d8', 0x00a19b, 'Mercedes, Williams, Aston Martin and old Ferraris.', [...grid('Mercedes', 'Williams', 'Aston Martin'), ...cars('w11', 'w05', 'f2004', '312t', '641', 'j191', 'b195')]),
+    carShop('cars_telluride', 'SILVER ARROWS & CLASSICS · GRAND PRIX CARS', 0x1d2738, '#7fe0d8', 0x00a19b, 'Silver Arrow, Blue Team, Aston Martin and old Ferraris.', [...grid('Silver Arrow', 'Blue Team', 'Aston Martin'), ...cars('w11', 'w05', 'f2004', '312t', '641', 'j191', 'b195')]),
     trainShop('trains_telluride', 'NARROW GAUGE · TRAIN SHOP', trainsOf('durango', 'goose', 'jupiter', 'snowplow', 'goldrush', 'bigboy', 'summitstar')),
     planeShop('planes_telluride', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Peak Express', 'Rocky Mountain Jet', 'Alpine Air', 'Silver Arrow', 'Bluebird Air')),
   ],
   hub_aspen: [
-    carShop('cars_aspen', 'BULL RUN GARAGE · GRAND PRIX CARS', 0x1e2a5a, '#ffd23b', 0xdb0a40, 'Red Bulls, Racing Bulls and Ferraris.', [...grid('Red Bull', 'Racing Bulls', 'Ferrari'), ...cars('rb19', 'rb9', 'sf23', 'f2002', 'sf90', '126c2', '156', '99t')]),
+    carShop('cars_aspen', 'BULL RUN GARAGE · GRAND PRIX CARS', 0x1e2a5a, '#ffd23b', 0xdb0a40, 'Red Bulls, Racing Bulls and Ferraris.', [...grid('Blue Bull Racing', 'Racing Bulls', 'Rosso Racing'), ...cars('rb19', 'rb9', 'sf23', 'f2002', 'sf90', '126c2', '156', '99t')]),
     trainShop('trains_aspen', 'SNOWMASS STATION · TRAIN SHOP', trainsOf('skitrain', 'evergreen', 'snowflake', 'orientexpress', 'glacierexpress', 'lego', 'goldenarrow')),
     planeShop('planes_aspen', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Ski Jet', 'Alpine Air', 'Peak Express', 'Candy Air', 'Jack Air')),
   ],
@@ -300,7 +300,7 @@ const dieCast = (key, name, c, a, o, price, sub) => ({ ...it(name, '🏎️', pr
 export const COTA_TEAM_STORES = TEAMS.map((t) => {
   const [c, a] = t.c, hx = '#' + (c === BLK || c === 0x1e2a5a || c === 0x00594f ? 0xffffff : 0x17181b).toString(16).padStart(6, '0');
   return { id: 'cota_' + slug(t.name), team: t.name, name: `${t.name.toUpperCase()} · ${t.car}`, col: c, fg: hx, items: [
-    it(`${t.name} Race Day Shirt · COTA 2026`, '👕', 25, 'shirt', c, a), it(`${t.name} Pit Crew Cap`, '🧢', 15, 'cap', c, a), it(`${t.name} Flag`, '🚩', 10, 'flag', c, a),
+    it(`${t.name} Race Day Shirt · TX Speedway 2026`, '👕', 25, 'shirt', c, a), it(`${t.name} Pit Crew Cap`, '🧢', 15, 'cap', c, a), it(`${t.name} Flag`, '🚩', 10, 'flag', c, a),
     ...t.drivers.map(([name, code, num]) => dieCast(code.toLowerCase(), `${t.name} ${t.car} 1:43 Die-Cast · ${name}`, c, a, { style: t.style, number: num, helmet: t.helmet }, 30, `die-cast · no. ${num}`)),
     ...t.drivers.map(([name, code, num], k) => it(`${name} Mini Helmet`, '⛑️', 20, 'helmet', k ? a : t.helmet, k ? c : a)),
   ] };
@@ -309,14 +309,14 @@ export const COTA_STORES = {
   hats: { id: 'cota_hats', name: 'SHIRTS & HATS', col: 0xc8102e, fg: '#ffffff', items: [
     it('F1 Cap · Red', '🧢', 15, 'f1cap', 0xc8102e, 0xffffff), it('F1 Cap · Black', '🧢', 15, 'f1cap', BLK, 0xffffff), it('F1 Cap · White', '🧢', 15, 'f1cap', 0xf4f4f4, 0xc8102e), it('F1 Cap · Gold Letters', '🧢', 25, 'f1cap', 0x1d2738, 0xd9b13b),
     it('F1 Bucket Hat', '👒', 18, 'bucket', 0xf4f4f4, 0xc8102e), it('F1 Cowboy Hat · Austin', '🤠', 30, 'cowboy', 0xd9c7a0, 0xc8102e), it('Black Cowboy Hat · Lights Out', '🤠', 30, 'cowboy', 0x23262a, 0xd9b13b),
-    it('COTA Cap', '🧢', 15, 'cap', 0x1c3d82, 0xffffff), it('Austin Grand Prix 2026 Cap', '🧢', 18, 'cap', 0xf2932e, BLK), it('Chequered Flag Cap', '🧢', 15, 'cap', 0xf4f4f4, BLK)] },
+    it('TX Speedway Cap', '🧢', 15, 'cap', 0x1c3d82, 0xffffff), it('Austin Grand Prix 2026 Cap', '🧢', 18, 'cap', 0xf2932e, BLK), it('Chequered Flag Cap', '🧢', 15, 'cap', 0xf4f4f4, BLK)] },
   shirts: { id: 'cota_shirts', name: 'RACE SHIRTS', col: 0x17181b, fg: '#ffd23b', items: [
-    it('I Love F1 Tee', '👕', 20, 'shirt', 0xf4f4f4, 0xc8102e), it('COTA Grand Prix 2026 Tee', '👕', 22, 'shirt', 0x1c3d82, 0xffffff), it('Austin GP Tee', '👕', 20, 'shirt', 0xf2932e, BLK), it('Box Box Tee', '👕', 20, 'shirt', BLK, 0xffd23b),
+    it('I Love F1 Tee', '👕', 20, 'shirt', 0xf4f4f4, 0xc8102e), it('TX Speedway Grand Prix 2026 Tee', '👕', 22, 'shirt', 0x1c3d82, 0xffffff), it('Austin GP Tee', '👕', 20, 'shirt', 0xf2932e, BLK), it('Box Box Tee', '👕', 20, 'shirt', BLK, 0xffd23b),
     it('Number 16 Tee', '👕', 22, 'shirt', 0xdc0000, 0xffffff), it('Number 44 Tee', '👕', 22, 'shirt', 0xdc0000, 0xf2e94e), it('Number 1 Tee', '👕', 22, 'shirt', 0xff8000, BLK), it('Number 3 Tee', '👕', 22, 'shirt', 0x1e2a5a, 0xdb0a40)] },
   diecast: { id: 'cota_classics', name: 'DIE-CAST GARAGE', col: 0x6e4a2f, fg: '#f0e6c8', items: CLASSICS.filter((r) => ['f2004', 'sf23', '312t', '641', 'mp4_4', '97t', 'fw14b', 'rb19', 'w11', 'bgp001'].includes(r[0]))
     .map(([key, car, driver, num, year, c, a, style, helmet]) => dieCast('c_' + key, `${car} 1:43 Die-Cast · ${driver}`, c, a, { style, number: num, helmet, model: key }, 45, `die-cast · ${year} · no. ${num}`)) },
   souvenirs: { id: 'cota_souvenirs', name: 'TRACK SOUVENIRS', col: 0x1c3d82, fg: '#ffffff', items: [
-    it('COTA Track Map Poster', '🗺️', 8, 'poster', 0x1c3d82, 0xffffff), it('Soft Tyre (red)', '🛞', 35, 'tyre', 0xe8322b), it('Medium Tyre (yellow)', '🛞', 35, 'tyre', 0xf2c12e), it('Hard Tyre (white)', '🛞', 35, 'tyre', 0xf4f4f4),
+    it('TX Speedway Track Map Poster', '🗺️', 8, 'poster', 0x1c3d82, 0xffffff), it('Soft Tyre (red)', '🛞', 35, 'tyre', 0xe8322b), it('Medium Tyre (yellow)', '🛞', 35, 'tyre', 0xf2c12e), it('Hard Tyre (white)', '🛞', 35, 'tyre', 0xf4f4f4),
     it('Chequered Flag', '🏁', 12, 'flag', 0xf4f4f4, BLK), it('Red Flag', '🚩', 10, 'flag', 0xdc0000, 0xdc0000), it('Race Programme · Austin 2026', '📕', 10, 'book', 0xc8102e, 0xffffff), it('Turn 1 Hill Mug', '☕', 9, 'mug', 0x1c3d82, 0xffd23b),
     it('Ear Defenders', '🎧', 14, 'box', BLK, 0xc8102e), it('Kerb Piece (red and white)', '🧱', 20, 'box', 0xdc0000, 0xffffff)] },
   trophies: { id: 'cota_trophies', name: 'TROPHIES & TOYS', col: 0xd9b13b, fg: '#17181b', items: [
@@ -331,26 +331,26 @@ export const COTA_STORES = {
 };
 // the autograph tent's signed photos: one per driver, free, only from the tent
 export const COTA_AUTOGRAPHS = TEAMS.flatMap((t) => t.drivers.map(([name, code, num]) => ({ ...it(`Signed Photo · ${name}`, '🖊️', 0, 'photo', t.c[0], 0xffffff), id: 'cota_signed_' + code.toLowerCase(), sub: `${t.name} · no. ${num}`, store: 'cota_autographs' })));
-export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }, { ...it('COTA Sim Champion Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_sim', store: 'cota_prize' }, { ...it('Golden Wheel Gun', '🔧', 0, 'box', 0xd9b13b, BLK), id: 'cota_prize_wheelgun', store: 'cota_prize' }, { ...it('COTA Passport Medal', '📘', 0, 'trophy', 0x1b2a6b, 0xc8102e), id: 'cota_prize_passport', store: 'cota_prize' }, { ...it('COTA Karting Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0x2f6a3a), id: 'cota_prize_kart', store: 'cota_prize' }];
-// ---- the fan zone's own stores (cotafans.js builds them): the COTA store, the LEGO store, and in the paddock the
+export const COTA_PRIZES = [{ ...it('Pit Crew Gloves', '🧤', 0, 'box', BLK, 0xc8102e), id: 'cota_prize_gloves', store: 'cota_prize' }, { ...it('Lights Out Medal', '🏅', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_medal', store: 'cota_prize' }, { ...it('TX Speedway Sim Champion Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0xc8102e), id: 'cota_prize_sim', store: 'cota_prize' }, { ...it('Golden Wheel Gun', '🔧', 0, 'box', 0xd9b13b, BLK), id: 'cota_prize_wheelgun', store: 'cota_prize' }, { ...it('TX Speedway Passport Medal', '📘', 0, 'trophy', 0x1b2a6b, 0xc8102e), id: 'cota_prize_passport', store: 'cota_prize' }, { ...it('TX Speedway Karting Trophy', '🏆', 0, 'trophy', 0xd9b13b, 0x2f6a3a), id: 'cota_prize_kart', store: 'cota_prize' }];
+// ---- the fan zone's own stores (cotafans.js builds them): the TX Speedway store, the Brick Blocks store, and in the paddock the
 // helmet replicas and the ice cream shop. The tees are worn: buying one puts it in your wardrobe (main.js, item.wear).
 const teeOf = (t) => { const dk = light(t.c[0]) ? 0x1d1e22 : (t.c[0] === BLK || t.c[0] === 0x1e2a5a || t.c[0] === 0x00594f ? 0xf4f2ec : 0x1d1e22);
   const shirt = dk, num = t.drivers[0][2];
-  return { ...it(`COTA × ${t.name} Car Tee`, '👕', 25, 'tee', shirt, shirt, { o: { print: () => cotaTeeTex({ name: t.name, car: t.car, c: t.c, helmet: t.helmet, number: num, shirt }) } }), id: 'cota_tee_' + slug(t.name), wear: 'cota:' + slug(t.name), shirt, sub: `COTA exclusive · ${t.car}` }; };
+  return { ...it(`TX Speedway × ${t.name} Car Tee`, '👕', 25, 'tee', shirt, shirt, { o: { print: () => cotaTeeTex({ name: t.name, car: t.car, c: t.c, helmet: t.helmet, number: num, shirt }) } }), id: 'cota_tee_' + slug(t.name), wear: 'cota:' + slug(t.name), shirt, sub: `TX Speedway exclusive · ${t.car}` }; };
 function light(c) { return ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 > 150; }
 export const COTA_TEES = TEAMS.map(teeOf);
-// LEGO's 2027 Formula 1 sets (out 1 March 2027): the eleven Speed Champions cars, and the four City sets
-const SPEED = { McLaren: 77269, Ferrari: 77267, 'Red Bull': 77268, Mercedes: 77270, 'Aston Martin': 77271, Williams: 77272, Alpine: 77274, Haas: 77275, 'Racing Bulls': 77273, Audi: 77276, Cadillac: 77277 };
-const SPONSOR = { McLaren: 'McLaren Mastercard', 'Red Bull': 'Oracle Red Bull Racing', Mercedes: 'Mercedes-AMG PETRONAS', 'Aston Martin': 'Aston Martin Aramco', Williams: 'Atlassian Williams', Alpine: 'BWT Alpine', Haas: 'TGR Haas', 'Racing Bulls': 'Visa Cash App RB', Audi: 'Audi Revolut' };
-const legoSet = (num, line, title, t, price, size, extra = {}) => ({ ...it(`LEGO ${line} ${num} · ${title}`, '🧱', price, 'legoset', t.c[0], t.c[1],
-  { o: { ...size, art: () => legoBoxTex({ num, line: line.toUpperCase(), title, base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.drivers ? t.drivers[0][2] : null, age: extra.age }) } }), id: 'cota_lego_' + num, sub: `LEGO ${line} · 2027` });
+// Brick Blocks's 2027 Formula 1 sets (out 1 March 2027): the eleven Speed Champions cars, and the four City sets
+const SPEED = { Papaya Racing: 77269, Rosso Racing: 77267, 'Blue Bull Racing': 77268, Silver Arrow: 77270, 'Aston Martin': 77271, Blue Team: 77272, Alpine: 77274, Haas: 77275, 'Racing Bulls': 77273, Audi: 77276, Cadillac: 77277 };
+const SPONSOR = { Papaya Racing: 'Papaya Racing Mastercard', 'Blue Bull Racing': 'Oracle Blue Bull Racing Racing', Silver Arrow: 'Silver Arrow-AMG PETRONAS', 'Aston Martin': 'Aston Martin Aramco', Blue Team: 'Atlassian Blue Team', Alpine: 'BWT Alpine', Haas: 'TGR Haas', 'Racing Bulls': 'Blue Card Cash App RB', Audi: 'Audi Revolut' };
+const legoSet = (num, line, title, t, price, size, extra = {}) => ({ ...it(`Brick Blocks ${line} ${num} · ${title}`, '🧱', price, 'legoset', t.c[0], t.c[1],
+  { o: { ...size, art: () => legoBoxTex({ num, line: line.toUpperCase(), title, base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.drivers ? t.drivers[0][2] : null, age: extra.age }) } }), id: 'cota_lego_' + num, sub: `Brick Blocks ${line} · 2027` });
 const TEAM = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
 const LEGO_SETS = [
   ...TEAMS.map((t) => legoSet(SPEED[t.name], 'Speed Champions', `${SPONSOR[t.name] || t.name} ${t.car} F1 Race Car`, t, 30, { w: 0.26, h: 0.16, d: 0.06 })),
   legoSet(60526, 'City', 'F1 Alpine & Cadillac Race Cars', TEAM('Alpine'), 20, { w: 0.26, h: 0.19, d: 0.06 }, { age: '5+' }),
-  legoSet(60527, 'City', 'F1 Pit Wall & Williams & Aston Martin Race Cars', TEAM('Williams'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
-  legoSet(60528, 'City', 'F1 Truck with RB22, VCARB & Haas Race Cars', TEAM('Red Bull'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
-  legoSet(60530, 'City', 'F1 Driver with Mercedes-AMG Race Car', TEAM('Mercedes'), 13, { w: 0.2, h: 0.14, d: 0.05 }, { age: '5+' }),
+  legoSet(60527, 'City', 'F1 Pit Wall & Blue Team & Aston Martin Race Cars', TEAM('Blue Team'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
+  legoSet(60528, 'City', 'F1 Truck with RB22, VCARB & Haas Race Cars', TEAM('Blue Bull Racing'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
+  legoSet(60530, 'City', 'F1 Driver with Silver Arrow-AMG Race Car', TEAM('Silver Arrow'), 13, { w: 0.2, h: 0.14, d: 0.05 }, { age: '5+' }),
 ];
 // the two drivers' helmets in their 2026 designs: Pierre Gasly's block blue with a French tricolour stripe, Isack
 // Hadjar's yellow with purple and black (a nod to Senna's)
@@ -360,25 +360,25 @@ export const TEAM_COWBOY_HATS = {
   id: 'team-cowboy-hats', name: 'TEAM COWBOY HATS', col: 0x8a5a32, fg: '#ffffff', clerk: 0x5a3a1a,
   blurb: 'Team-colored cowboy hats for every F1 team.',
   items: [
-    { name: 'Ferrari Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xdc0000, a: 0xf4f4f4, sub: 'Scuderia Ferrari' },
-    { name: 'Mercedes Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xc8ccd0, a: 0x00a19b, sub: 'Mercedes' },
-    { name: 'Red Bull Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x1e2a5a, a: 0xdb0a40, sub: 'Red Bull' },
-    { name: 'McLaren Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xff8000, a: 0x17181b, sub: 'McLaren' },
+    { name: 'Rosso Racing Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xdc0000, a: 0xf4f4f4, sub: 'racing team Rosso Racing' },
+    { name: 'Silver Arrow Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xc8ccd0, a: 0x00a19b, sub: 'Silver Arrow' },
+    { name: 'Blue Bull Racing Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x1e2a5a, a: 0xdb0a40, sub: 'Blue Bull Racing' },
+    { name: 'Papaya Racing Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xff8000, a: 0x17181b, sub: 'Papaya Racing' },
     { name: 'Haas Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0xf2f2f2, a: 0xe6002b, sub: 'Haas' },
     { name: 'Cadillac Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x17181b, a: 0xf2f2f2, sub: 'Cadillac' },
-    { name: 'Williams Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x005aff, a: 0xffffff, sub: 'Williams' },
+    { name: 'Blue Team Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x005aff, a: 0xffffff, sub: 'Blue Team' },
     { name: 'Alpine Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x0090ff, a: 0xff87bc, sub: 'Alpine' },
     { name: 'Aston Martin Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x00594f, a: 0xcedc00, sub: 'Aston Martin' },
-    { name: 'Texas Star Cowboy Hat', emoji: '🤠', price: 35, look: 'cowboy', c: 0xc8102e, a: 0xf2c300, sub: 'COTA special' },
+    { name: 'Texas Star Cowboy Hat', emoji: '🤠', price: 35, look: 'cowboy', c: 0xc8102e, a: 0xf2c300, sub: 'TX Speedway special' },
   ],
 };
 
 export const COTA_FAN_STORES = {
-  official: { id: 'cota_official', name: 'COTA OFFICIAL STORE', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Only sold at the circuit: COTA tees with the cars on them (wear them straight away), caps and things for home.',
-    items: [...COTA_TEES, it('COTA Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('COTA Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('COTA Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
-      it('COTA Turn 1 Mug', '☕', 9, 'mug', BLK, 0xc8102e), it('COTA Track Map Keyring', '🔑', 4, 'can', 0xc8102e, 0xdfe2e6)] },
-  lego: { id: 'cota_lego', name: 'LEGO STORE · F1 2027', col: 0xffd500, fg: '#d01012', clerk: 0xd01012, blurb: 'The new LEGO Formula 1 sets for 2027: all eleven Speed Champions cars and the four City sets.', items: LEGO_SETS },
-  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Gasly (Alpine, no. 10) and Isack Hadjar (Red Bull, no. 6): 1:5, 1:2 and full size.',
+  official: { id: 'cota_official', name: 'TX Speedway OFFICIAL STORE', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e, blurb: 'Only sold at the circuit: TX Speedway tees with the cars on them (wear them straight away), caps and things for home.',
+    items: [...COTA_TEES, it('TX Speedway Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('TX Speedway Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('TX Speedway Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
+      it('TX Speedway Turn 1 Mug', '☕', 9, 'mug', BLK, 0xc8102e), it('TX Speedway Track Map Keyring', '🔑', 4, 'can', 0xc8102e, 0xdfe2e6)] },
+  lego: { id: 'cota_lego', name: 'Brick Blocks STORE · F1 2027', col: 0xffd500, fg: '#d01012', clerk: 0xd01012, blurb: 'The new Brick Blocks Formula 1 sets for 2027: all eleven Speed Champions cars and the four City sets.', items: LEGO_SETS },
+  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Gasly (Alpine, no. 10) and Isack Hadjar (Blue Bull Racing, no. 6): 1:5, 1:2 and full size.',
     items: [helm('Pierre Gasly', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Gasly', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Gasly', 10, GAS, 1.55, 'Full-Size Replica', 120),
       helm('Isack Hadjar', 6, HAD, 0.55, '1:5 Mini', 15), helm('Isack Hadjar', 6, HAD, 0.95, '1:2 Mini', 35), helm('Isack Hadjar', 6, HAD, 1.55, 'Full-Size Replica', 120),
       it('Gasly 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
@@ -595,7 +595,7 @@ export function buildStore(def, bay, host) {
 export function createShopping(api) {
   let cart = [], store = null, panel = null, hud = null;
   let points = 0; try { points = +(localStorage.getItem('tcnm_points') || 0); } catch (e) { /* none */ }
-  const price = (x) => (api.promoOn() ? 0 : isFerrariThing(x) ? ferrariPrice(x.price) : x.price);   // (10% off Ferrari things with the Ferrari UniCredit Card, ferraricard.js)
+  const price = (x) => (api.promoOn() ? 0 : isFerrariThing(x) ? ferrariPrice(x.price) : x.price);   // (10% off Rosso Racing things with the Rosso Racing UniCredit Card, ferraricard.js)
   const total = () => cart.reduce((s, x) => s + price(x), 0);
   const tag = (x) => (price(x) ? price(x) + '🪙' : 'FREE');
   function rewardLine(n = 0) {
@@ -625,7 +625,7 @@ export function createShopping(api) {
     }
     if (api.stock) { const no = api.stock(item, cart); if (no) { api.toast(no, 6500); return; } }      // out of stock: the material's ship is late (supplyworks.js)
     store = def; cart.push(item); showHud();
-    const off = !api.promoOn() && isFerrariThing(item) && price(item) < item.price ? ' · 10% off with your Ferrari UniCredit Card' : '';
+    const off = !api.promoOn() && isFerrariThing(item) && price(item) < item.price ? ' · 10% off with your Rosso Racing UniCredit Card' : '';
     api.toast(`🛒 ${item.emoji} ${item.name} is in your cart (${tag(item)}${off}). ${cart.length} item${cart.length > 1 ? 's' : ''}.`, 2600);
   }
   function showPosterSizes(item, def) {
@@ -669,9 +669,9 @@ export function createShopping(api) {
     if (t > api.getCoins()) { api.toast(`🪙 You need ${t - api.getCoins()} more coins. Take something out, or use a promo code.`, 4500); return; }
     if (t) api.addCoins(-t);
     // track card spending for cooldown rooms
-    if (method && method.includes("Visa")) { try { const s = +(localStorage.getItem("tcnm_visa_spent") || 0) + t; localStorage.setItem("tcnm_visa_spent", s); } catch(e){} }
+    if (method && method.includes("Blue Card")) { try { const s = +(localStorage.getItem("tcnm_visa_spent") || 0) + t; localStorage.setItem("tcnm_visa_spent", s); } catch(e){} }
     if (store && store.sponsor) { try { const k = 'tcnm_sponsor_spent_' + store.sponsor; localStorage.setItem(k, String(+(localStorage.getItem(k) || 0) + t)); } catch (e) { /* this visit only */ } }   // (the gold lanes: cota-sponsor-zones.js)
-    if (method && method.includes("American Express")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
+    if (method && method.includes("Green Card")) { try { const s = +(localStorage.getItem("tcnm_amex_spent") || 0) + t; localStorage.setItem("tcnm_amex_spent", s); } catch(e){} }
     let trains = 0;
     for (const x of cart) { if (x.train) { if (api.buyTrain(x.train)) trains++; } api.give(x.id); for (const g of x.gives || []) api.give(g.id || g); }   // (gives: a pack's cars, each one in the backpack too)
     const before = points; points += cart.length; try { localStorage.setItem('tcnm_points', points); } catch (e) { /* this visit only */ }

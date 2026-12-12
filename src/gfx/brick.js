@@ -1,4 +1,4 @@
-// gfx/brick.js — things made of toy bricks, at any size: the shared builder for LEGO-style models.
+// gfx/brick.js — things made of toy bricks, at any size: the shared builder for Brick Blocks-style models.
 //
 // A brick model is the one place in the game where stacked boxes ARE the right shape: a brick is a box with studs on
 // top. Everything here is measured in the bricks' own units, so a model is written the way a real one is built:

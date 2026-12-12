@@ -35,7 +35,7 @@ const CEIL_MAT = new THREE.MeshBasicMaterial({ color: 0xc9c7c0 });          // c
 const fmt = (n) => n.toLocaleString('en-US');
 
 // the team that sponsors each airport's Sky Lounge (the Paddock Club is the airport's own team: bigairports.js HUB_TEAMS)
-const PARTNER = { Ferrari: 'Williams', 'T Racing': 'Aston Martin', McLaren: 'Haas', Mercedes: 'Alpine', 'Red Bull': 'Cadillac' };
+const PARTNER = { Rosso Racing: 'Blue Team', 'T Racing': 'Aston Martin', Papaya Racing: 'Haas', Silver Arrow: 'Alpine', 'Blue Bull Racing': 'Cadillac' };
 const teamByName = (n) => (n === T_RACING.name ? T_RACING : TEAMS.find((t) => t.name === n)) || null;
 
 // a parts list in its own frame (front +z, floor y = 0) baked and put down at x, y, z turned by yaw
@@ -231,7 +231,7 @@ export function buildLounges(o) {
 
   // ---- the lounges ----
   const team = teamByName(o.team && o.team.name) || { ...TEAMS[1] };
-  const partner = teamByName(PARTNER[team.name] || 'Williams');
+  const partner = teamByName(PARTNER[team.name] || 'Blue Team');
   const LOUNGES = [
     { id: 'sky', z0: -122, z1: -100, name: `${partner.name.toUpperCase()} SKY LOUNGE`, sub: 'Lounge pass: 2,500 coins', coins: 2500, team: partner,
       carpet: 0x3d4a5c, wall: 0xb8875a, chair: partner.c[0] === 0xf2f2f2 ? 0x2b2d31 : partner.c[0], chair2: 0x9aa1aa, merch: ['cap_' + teamSlug(partner.name), 'minicar_' + teamSlug(partner.name)] },
@@ -412,7 +412,7 @@ export function buildLounges(o) {
   function tryDoor(id, ctx) {
     playerRef = ctx.player || playerRef;
     const d = doors.find((q) => q.L.id === id), L = d.L;
-    const tn = L.team.name, nice = L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(tn.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), tn);   // ("McLaren", not "Mclaren")
+    const tn = L.team.name, nice = L.name.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(tn.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()), tn);   // ("Papaya Racing", not "Mclaren")
     // BONO or the All-Lounge Pass opens every lounge, badge or no badge (the owner, 5 Dec 2026)
     const why = allLoungeAccess(ctx.owns);
     if (why) { d.pass = true; ctx.toast(`🎫 "Welcome to the ${nice}." You show ${accessWords(why)} and the doors slide open. Drinks and ${L.team.name} merchandise are free inside.`, 6500); return; }

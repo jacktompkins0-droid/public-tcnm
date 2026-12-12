@@ -2,7 +2,7 @@
 //
 // The owner's rule (5 Dec 2026): the promo code BONO, or the ALL-LOUNGE PASS bought at the Card Desk (or at the
 // lounge reception), opens EVERY lounge: the Sky Lounge, the Paddock Club, the Ten-Hour Club, the old 10- and
-// 20-badge lounges. No badge or coin check may stand in the way once you have one of them. The Ferrari Lounge
+// 20-badge lounges. No badge or coin check may stand in the way once you have one of them. The Rosso Racing Lounge
 // (ferrarilounge.js) is free for everybody anyway.
 //
 // main.js keeps the promo flag in localStorage ('tcnm_promo' = 'bono', see applyPromo), so it is read from there:

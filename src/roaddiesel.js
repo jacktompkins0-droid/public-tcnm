@@ -528,7 +528,7 @@ export const buildDsDiesel = (number = '101') => buildRoadDiesel({
   color: 0xf2a41c, accent: 0xc6cad0, roof: 0xb9bdc3, rail: 0x1b1c1f, sill: 0x1b1c1f, number,
 });
 
-// The Scuderia's own yard engine: a four-axle end-cab switcher in the team's racing red and white,
+// The racing team's own yard engine: a four-axle end-cab switcher in the team's racing red and white,
 // number 16 like the red car. The game's own paint; no railroad name on it.
 export const buildScuderiaSwitcher = (number = '16') => buildRoadDiesel({
   length: 11, bogieSpacing: 6.8, cab: 'end', style: 'ge', color: 0xb8121c, accent: 0xf2f2f2, roof: 0xf2f2f2, rail: 0xf2f2f2, sill: 0xf2f2f2, beam: 0xb8121c, number,

@@ -1,4 +1,4 @@
-// cota-paddocklife.js — the everyday life of a real Formula 1 paddock, in all three COTA paddocks.
+// cota-paddocklife.js — the everyday life of a real Formula 1 paddock, in all three TX Speedway paddocks.
 //
 // The owner asked on 12 Dec 2026: "Please add more items in the paddock like in the real paddock. I would like you to go
 // watch some youtube videos of people in the paddock first. Then i would like you to add the things you see. I would like
@@ -485,7 +485,7 @@ export function buildPaddockLife(root, o) {
     { const S = site(-208, 150); freightYard(S, 0, 0, 30, 24, TEAMS.slice(0, 6).map((t) => t.c[0])); }
     // the coffee cart
     { const S = site(-300, 120.2); coffeeCart(S, 0, 0, -Math.PI / 2); }
-    // the warm-up corner (McLaren's physio)
+    // the warm-up corner (Papaya Racing's physio)
     { const S = site(-167, 134); warmUp(S, 0, 0, TEAMS[0]); }
     // photographers inside the gate, facing the walk in from the gate (toward -n)
     { const S = site(58, 95); photographers(S, 0, 0, 12, -Math.PI / 2); }
@@ -525,7 +525,7 @@ export function buildPaddockLife(root, o) {
   if (o.sites.t15) {
     const T = o.sites.t15, [gx, gz] = T.W(0, 0);
     const S = mk(gx, T.gy + 0.18, gz, T.ry);
-    const merc = TEAMS.find((t) => t.name === 'Mercedes') || TEAMS[0];
+    const merc = TEAMS.find((t) => t.name === 'Silver Arrow') || TEAMS[0];
     coffeeCart(S, -8, 20, -Math.PI / 2, 0x101214, 0x00a19b);
     scooterRack(S, -3.2, 24.5, -Math.PI / 2, [[BLK, merc.c[1]], [merc.c[0], merc.c[1]], [BLK, 0xdc0000]], 't15');
     // the F1 TV live position: a presenter and a camera, a little riser with the broadcaster's board
@@ -575,7 +575,7 @@ export function buildPaddockLife(root, o) {
 }
 
 // what the support paddock's interviewees say (our own words; invented drivers of the support series)
-const SUPPORT_Q = ['How was your race?', 'What is it like to race at COTA?', 'What did you learn today?', 'Who helps you most in the team?', 'What is next for you?', 'How do you keep cool in the car?', 'What is your favourite corner?', 'Do you want to race in F1 one day?', 'What do you eat before a race?', 'Any advice for young racers?'];
+const SUPPORT_Q = ['How was your race?', 'What is it like to race at TX Speedway?', 'What did you learn today?', 'Who helps you most in the team?', 'What is next for you?', 'How do you keep cool in the car?', 'What is your favourite corner?', 'Do you want to race in F1 one day?', 'What do you eat before a race?', 'Any advice for young racers?'];
 const SUPPORT_TALK = [
   { name: 'the F2 race leader', code: 'F2', team: { c: [0x0b2a6b, 0x1b9be0] }, answers: ['Tough but fun! The tyres went off in the last ten laps, so I had to look after them.', 'Amazing. The first corner is so steep, you brake while climbing a hill!', 'To be patient on the first lap. You cannot win the race in Turn 1, but you can lose it.', 'My engineer. We talk every evening about what to change on the car.', 'Rest, sleep, then back to the simulator before the next race.', 'Lots of water and a cool vest before I get in.', 'Turn 19. It is fast and you can feel the car moving.', 'That is the dream! Every F1 driver raced here in F2 first.', 'Pasta, a bit of chicken, and a banana.', 'Have fun, listen to your coaches, and do your homework too!'] },
   { name: 'the F3 rookie', code: 'F3', team: { c: [0xd4141e, 0xf2f2f2] }, answers: ['I made up five places! I am so happy.', 'Huge! The run down to Turn 12 feels like it goes on forever.', 'How to follow closely without hurting my tyres.', 'My mechanics. They fixed my car in an hour after practice.', 'Watching the F1 race from the paddock. I cannot wait!', 'The car is open, so the wind helps. Still hot though!', 'The esses. Left, right, left, right, flat out.', 'Yes! But one step at a time.', 'Porridge with honey in the morning.', 'Start with karting and never give up.'] },

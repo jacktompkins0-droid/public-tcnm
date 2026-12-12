@@ -1,4 +1,4 @@
-// cotapaddock.js — the Formula 1 paddock at the Circuit of the Americas, behind the garages (the owner's brief,
+// cotapaddock.js — the Formula 1 paddock at the Texas Speedway, behind the garages (the owner's brief,
 // 5 Dec 2026, items 1 to 4):
 //
 //   - a security fence all the way round it (2.6 m panels with the paddock's black scrim, posts every 3 m), solid to
@@ -84,7 +84,7 @@ export const PADDOCK_STORES = {
     items: [ex('Fresh Lemonade', '🍋', 4, 'cup', 0xf2e94e), ex('Strawberry Smoothie', '🍓', 5, 'cup', 0xe8506a), ex('Sparkling Apple Juice', '🍏', 4, 'bottle', 0xc9e06b, 0xd9b13b), ex('Paddock Brownie', '🍫', 4, 'bag', 0x4a2c1c, 0xd9b13b), ex('Fruit Cup', '🍇', 4, 'cup', 0x8e44ad)] },
   // things you earn here (not sold): built in the spark shop, the trophy photo, the reaction wall medal
   prizes: { id: 'cota_paddock_prize', name: 'PADDOCK', col: 0x17181b, fg: '#ffffff', items: [ex('Paddock-Built Mini Front Wing', '🪽', 0, 'fwing', 0x17181b, 0xe10600, { sub: 'You built it yourself in the Maker Garage' }),
-    ex('Paddock Trophy Photo', '📸', 0, 'photo', 0xd9b13b, 0x17181b, { sub: 'You and the trophy, in the COTA paddock' }), ex('Reaction Wall Medal', '🏅', 0, 'trophy', 0xd9b13b, 0x0f2a4a, { sub: 'Faster than a driver on the prep room wall' })] },
+    ex('Paddock Trophy Photo', '📸', 0, 'photo', 0xd9b13b, 0x17181b, { sub: 'You and the trophy, in the TX Speedway paddock' }), ex('Reaction Wall Medal', '🏅', 0, 'trophy', 0xd9b13b, 0x0f2a4a, { sub: 'Faster than a driver on the prep room wall' })] },
 };
 extendShop({ looks: LOOKS, stores: Object.values(PADDOCK_STORES) });
 const PRIZE = { wing: PADDOCK_STORES.prizes.items[0], photo: PADDOCK_STORES.prizes.items[1], medal: PADDOCK_STORES.prizes.items[2] };
@@ -128,7 +128,7 @@ function drawBroadcast(B2, race, map) {
   });
   // the top bar: the channel, LIVE, the session
   g.fillStyle = '#c8102e'; g.fillRect(16, 16, 92, 40); g.fillStyle = '#fff'; g.font = 'bold 26px "Segoe UI", Verdana, sans-serif'; g.textAlign = 'center'; g.fillText('LIVE', 62, 37);
-  g.fillStyle = 'rgba(8,10,16,0.88)'; g.fillRect(116, 16, 892, 40); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('TCNM SPORTS · COTA GRAND PRIX', 132, 37);
+  g.fillStyle = 'rgba(8,10,16,0.88)'; g.fillRect(116, 16, 892, 40); g.fillStyle = '#fff'; g.textAlign = 'left'; g.fillText('TCNM SPORTS · TX Speedway GRAND PRIX', 132, 37);
   g.textAlign = 'right'; g.fillStyle = '#f2c12e'; g.fillText(sessionWords(race), 994, 37);
   const last = race.events[race.events.length - 1];
   if (last) { g.fillStyle = 'rgba(27,42,107,0.92)'; g.fillRect(300, 520, 708, 40); g.fillStyle = '#fff'; g.textAlign = 'left'; g.font = 'bold 20px "Segoe UI", Verdana, sans-serif'; g.fillText(last.text.slice(0, 70), 316, 541); }
@@ -450,7 +450,7 @@ export function buildCotaPaddock(root, o) {
     }
     // the media pen: barriers, a backdrop, microphones on stands
     { const a = -130, n = 119;
-      P(B(0.2, 2.6, 12), 0x0f2a4a, a, n + 3, 1.3); signAt('COTA · MEDIA PEN', '#0f2a4a', '#ffffff', 10, 0.8, a, n + 2.88, 2.1, FACE_MN, { lit: false, px: 1536 });
+      P(B(0.2, 2.6, 12), 0x0f2a4a, a, n + 3, 1.3); signAt('TX Speedway · MEDIA PEN', '#0f2a4a', '#ffffff', 10, 0.8, a, n + 2.88, 2.1, FACE_MN, { lit: false, px: 1536 });
       for (let k = 0; k < 6; k++) { P(B(0.06, 1.0, 1.9), 0xd9dbe0, a - 5 + k * 2, n - 0.5, 0.5); P(B(0.08, 0.06, 2.0), 0x8a8f96, a - 5 + k * 2, n - 0.5, 1.02); }
       for (let k = 0; k < 4; k++) { P(CY(0.015, 0.015, 1.5, 8), 0x2b2d31, a - 3.6 + k * 2.4, n - 1.0, 0.75); P(CY(0.03, 0.025, 0.12, 12), [0xc8102e, 0x1b2a6b, 0x16a34a, 0xf2c12e][k], a - 3.6 + k * 2.4, n - 1.0, 1.55); }
       block(a, n + 3, 0.2, 6, 2.6); block(a, n - 0.5, 0.15, 6, 1.1); foot(a, n + 1, 6.5, 4); }
@@ -735,7 +735,7 @@ export function buildCotaPaddock(root, o) {
       const [x, z] = W(a, n - 2.6);
       amen.push({ x, z, y: gyA(a), r: 1.6, kind: 'trophyphoto', label: '📸 Press E — take your photo with the trophy', use: (c) => {
         if (c.owns && c.owns(PRIZE.photo.id)) { c.toast('📸 Click! Another great photo. You have one in your backpack already.', 4000); return; }
-        c.give(PRIZE.photo.id); c.toast('📸 Click! You and the COTA trophy. The photo is in your backpack.', 5500);
+        c.give(PRIZE.photo.id); c.toast('📸 Click! You and the TX Speedway trophy. The photo is in your backpack.', 5500);
       } }); }
     // the pit board wall: E writes your name up
     { const a = -260, n = 165;

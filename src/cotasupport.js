@@ -1,4 +1,4 @@
-// cotasupport.js — the support races at the COTA race weekend: FIA Formula 3, FIA Formula 2, the GT3 Challenge and
+// cotasupport.js — the support races at the TX Speedway race weekend: FIA Formula 3, FIA Formula 2, the GT3 Challenge and
 // the Le Mans endurance race (Hypercars and LMP2s), with their own pit lane, garages and paddocks off the BACK STRAIGHT.
 //
 // What is where (s along the lap from the start line, lat across it: negative is outside the circuit; cotaseries.js
@@ -30,14 +30,14 @@ const SUPPORT_MERCH_DEF = {
   id: 'support-merch', name: 'SUPPORT PADDOCK STORE', col: 0x00305f, fg: '#ffffff', clerk: 0x1c3d82,
   blurb: 'Tees, caps and models for F3, F2, GT3 and Le Mans.',
   items: [
-    { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Ferrari 499P / Toyota / Porsche' },
+    { name: 'Le Mans Hypercar Tee', emoji: '👕', price: 35, look: 'tee', c: 0x00305f, a: 0xf2c300, sub: 'Rosso Racing 499P / Toyota / Porsche' },
     { name: 'GT3 Challenge Tee', emoji: '👕', price: 30, look: 'tee', c: 0xd4141e, a: 0xf2f2f2, sub: 'GT3 series' },
     { name: 'F2 / F3 Cap', emoji: '🧢', price: 25, look: 'cap', c: 0x0b2a6b, a: 0x1b9be0, sub: 'Formula 2 & 3' },
-    { name: 'Ferrari 499P Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xd40000, a: 0xf2c300, sub: 'Le Mans Hypercar' },
+    { name: 'Rosso Racing 499P Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xd40000, a: 0xf2c300, sub: 'Le Mans Hypercar' },
     { name: 'Porsche 963 Poster', emoji: '🖼️', price: 40, look: 'poster', c: 0xf2f2f2, a: 0xd4141e, sub: 'Le Mans' },
-    { name: 'GT3 Ferrari 296 Poster', emoji: '🖼️', price: 35, look: 'poster', c: 0xd40000, a: 0xf2f2f2, sub: 'GT3' },
-    { name: 'Le Mans 1:18 Model', emoji: '🏎️', price: 55, look: 'roadmodel', c: 0xd40000, a: 0xf2c300, o: { type: 'hypercar', k: 1/18, number: 50 }, sub: 'Ferrari 499P' },
-    { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Ferrari 296 GT3' },
+    { name: 'GT3 Rosso Racing 296 Poster', emoji: '🖼️', price: 35, look: 'poster', c: 0xd40000, a: 0xf2f2f2, sub: 'GT3' },
+    { name: 'Le Mans 1:18 Model', emoji: '🏎️', price: 55, look: 'roadmodel', c: 0xd40000, a: 0xf2c300, o: { type: 'hypercar', k: 1/18, number: 50 }, sub: 'Rosso Racing 499P' },
+    { name: 'GT3 1:18 Model', emoji: '🏎️', price: 50, look: 'roadmodel', c: 0xd40000, a: 0xf2f2f2, o: { type: 'gt3', k: 1/18, number: 21 }, sub: 'Rosso Racing 296 GT3' },
   ],
 };
 import { buildRoadCar, roadCarFleet } from './gfx/roadcar.js';
@@ -305,7 +305,7 @@ export function buildCotaSupport(root, o) {
       const suits = [[0xd40000, 0xf2c300], [0xeb0a1e, 0xffffff], [0xf2f2f2, 0xd4141e]];
       suits.forEach(([c, a], k) => { const z = -2.4 + k * 2.4; chair(S, 5.6, z, -Math.PI / 2); person(S, { shirt: c, pants: c, skin: SKIN[k], hair: [0x3a2a1c, 0x1a1a1e, 0x6b3a1e][k], shoes: a }, 5.4, z, OUT, 0.64); });
       S.box(1.2, 1.8, 6, LM_BLUE, 7.6, 1.2, 0);                                                    // a backdrop with the series' name
-      sign(S.group, '24 HOURS  ·  LE MANS  ·  AT COTA', '#00305f', '#f2c300', 5.6, 0.7, 6.98, 1.6, 0, -Math.PI / 2, { lit: true });
+      sign(S.group, '24 HOURS  ·  LE MANS  ·  AT TX Speedway', '#00305f', '#f2c300', 5.6, 0.7, 6.98, 1.6, 0, -Math.PI / 2, { lit: true });
       for (let k = 0; k < 5; k++) { S.parts.push({ geo: CY(0.05, 0.05, 1.0, 10), color: 0xc9a227, x: 1.2 + k * 0.6, y: 0.5, z: -3.2 }); S.parts.push({ geo: CY(0.14, 0.16, 0.04, 14), color: 0x3a3d42, x: 1.2 + k * 0.6, y: 0.02, z: -3.2 }); }
       S.box(2.4, 0.05, 0.05, 0xb01e2a, 2.4, 0.92, -3.2);
       [[2.2, -2.4, 0], [1.4, -2.3, 1], [0.6, -2.5, 2]].forEach(([x, z, k]) => person(S, { shirt: [0x1b9be0, 0xf2c300, 0x2e7d46][k], pants: 0x35415c, skin: SKIN[(k + 1) % 4], hair: 0x3a2a1c, shoes: 0x2b2b30 }, x, z, IN, [0.6, 0.52, 0.48][k]));
@@ -455,7 +455,7 @@ export function buildCotaSupport(root, o) {
     g.fillStyle = '#fff'; g.font = 'bold 32px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left';
     if (!r) {
       const nx = W && W.nextSupport;
-      g.fillText('COTA SUPPORT PADDOCK', 24, 33);
+      g.fillText('TX Speedway SUPPORT PADDOCK', 24, 33);
       g.font = 'bold 30px "Segoe UI", Verdana, sans-serif';
       g.fillText(nx ? `NEXT: ${nx.name.toUpperCase()}` : 'NO SESSION', 40, 200);
       if (nx) g.fillText(`${nx.inDays ? ['FRIDAY', 'SATURDAY', 'SUNDAY'][nx.day - 1] + ' ' : ''}${W.fmtHour(nx.from % 24 + (nx.from >= 24 ? 0 : 0))}`, 40, 260);

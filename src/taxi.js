@@ -1,5 +1,5 @@
-// taxi.js — ten driverless Tesla Cybercabs in Austin: downtown, out along the Airport Boulevard to the terminal, and
-// up the COTA road to the circuit's drop-off. Nine are champagne, one is red.
+// taxi.js — ten driverless Volt Motors Cybercabs in Austin: downtown, out along the Airport Boulevard to the terminal, and
+// up the TX Speedway road to the circuit's drop-off. Nine are champagne, one is red.
 // They work all day on their own: each drives to a street, picks someone up (you see them get in and sit), takes them
 // somewhere (a place on the list or any street), lets them out and goes on to the next fare.
 // Press Z on foot anywhere they run: a map opens and you drop a pin where you want to be picked up. The nearest cab
@@ -29,7 +29,7 @@ for (let a = 0; a < AV.length; a++) for (let s = 0; s < ST.length; s++) {
   if (a + 1 < AV.length && (CROSS.includes(ST[s]) || !crossesRail(AV[a], AV[a + 1]))) { const m = at.get(AV[a + 1] + ',' + ST[s]); n.out.push(m.i); m.out.push(n.i); }
 }
 // ---- the two roads out of town: one-way out along one carriageway, a U-turn at the far end, and one-way back along
-// the other (so a cab always pulls up on the kerb side). The Airport Boulevard ends at the terminal, the COTA road at
+// the other (so a cab always pulls up on the kerb side). The Airport Boulevard ends at the terminal, the TX Speedway road at
 // the circuit's drop-off ----
 function addLoop(P) {
   const side = (d) => P.map((p, i) => {
@@ -89,7 +89,7 @@ export const TAXI_PLACES = [
   { name: 'the east side', x: AV[6], z: ST[2] },
   { name: 'the north end', x: AV[2], z: ST[0] },
   { name: 'the airport', x: 3440, z: 1082 },
-  { name: 'COTA', x: END[0], z: END[1] },
+  { name: 'TX Speedway', x: END[0], z: END[1] },
 ];
 const nearLine = (P, x, z, r) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < r) return true; } return false; };
 const nearAirportRoad = (x, z) => nearLine(AIRPORT_ROAD, x, z, 70);
@@ -168,7 +168,7 @@ export function buildTaxi(scene, env) {
   const stopMusic = () => { if (!musicOn) return; musicOn = false; try { music.pause(); } catch (e) { /* not playing */ } };
 
   // you ride in the left seat (nobody drives), looking out
-  const ride = { name: 'Tesla Cybercab', emoji: '🚕', board: { x: 0, z: 0 }, mounts: [cabs[0].car], seat: { x: S.seat.x, y: SEAT_Y, z: S.seat.z }, camDist: 9, eye: new THREE.Vector3(S.seat.x, 1.02, S.seat.z + 0.05) };
+  const ride = { name: 'Volt Motors Cybercab', emoji: '🚕', board: { x: 0, z: 0 }, mounts: [cabs[0].car], seat: { x: S.seat.x, y: SEAT_Y, z: S.seat.z }, camDist: 9, eye: new THREE.Vector3(S.seat.x, 1.02, S.seat.z + 0.05) };
   let mine = null;                 // the cab working for you
   let rideM = 0, wasAboard = false;
   const fareOf = (m) => Math.max(4, Math.round(3 + m / 300));
@@ -337,7 +337,7 @@ export function buildTaxi(scene, env) {
     // you got out: pay the fare, and the cab goes back to work after a moment
     if (wasAboard && !aboard && mine) {
       const fare = fareOf(rideM);
-      if (rideM > 60 && pay) pay('Tesla Cybercab', fare, `Cybercab ride, ${(rideM / 1000).toFixed(1)} km`);
+      if (rideM > 60 && pay) pay('Volt Motors Cybercab', fare, `Cybercab ride, ${(rideM / 1000).toFixed(1)} km`);
       else if (rideM <= 60) toast('🚕 No charge: you did not go anywhere.', 3000);
       rideM = 0; stopMusic();
       mine.st = 'release'; mine.wait = 4; mine.v = 0;

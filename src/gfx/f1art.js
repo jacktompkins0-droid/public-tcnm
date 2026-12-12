@@ -1,10 +1,10 @@
-// f1art.js — flat pictures of grand prix cars, drawn on a canvas: for shirt prints (the COTA store's tees) and
-// for box art (the LEGO store's sets). One drawing, so the tee and the box show the same car.
+// f1art.js — flat pictures of grand prix cars, drawn on a canvas: for shirt prints (the TX Speedway store's tees) and
+// for box art (the Brick Blocks store's sets). One drawing, so the tee and the box show the same car.
 //
 //   drawF1Side(g, x, y, L, { base, accent, helmet, number })   a side view, nose to the right; (x, y) is where the
 //                                                               rear tyre meets the ground, L the car's length in px
-//   cotaTeeTex(team)                                           the COTA tee print for a team (cached), 512 x 320
-//   legoBoxTex(set)                                            the front of a LEGO box (cached), 512 x 320
+//   cotaTeeTex(team)                                           the TX Speedway tee print for a team (cached), 512 x 320
+//   legoBoxTex(set)                                            the front of a Brick Blocks box (cached), 512 x 320
 import * as THREE from 'three';
 
 const css = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0').slice(-6);
@@ -54,7 +54,7 @@ export function drawF1Side(g, x, y, L, o) {
   g.restore();
 }
 
-// The COTA tee: the word COTA, the team's car, the circuit's name. The background is the shirt's own colour, so the
+// The TX Speedway tee: the word TX Speedway, the team's car, the circuit's name. The background is the shirt's own colour, so the
 // print sits on the shirt with no box round it. team: { name, car, c: [base, accent], helmet, number, shirt }
 export function cotaTeeTex(t) {
   const key = 'tee|' + t.name + '|' + t.number;
@@ -63,7 +63,7 @@ export function cotaTeeTex(t) {
   const g = c.getContext('2d'), fg = light(t.shirt) ? '#17181b' : '#ffffff';
   g.fillStyle = css(t.shirt); g.fillRect(0, 0, 512, 320);
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#c8102e'; g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('COTA', 256, 70);
+  g.fillStyle = '#c8102e'; g.font = 'italic 900 112px "Segoe UI", Verdana, sans-serif'; g.fillText('TX Speedway', 256, 70);
   g.fillStyle = fg; g.fillRect(96, 124, 320, 4);
   drawF1Side(g, 70, 262, 380, { base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.number });
   g.fillStyle = fg; g.font = 'bold 22px "Segoe UI", Verdana, sans-serif';
@@ -72,7 +72,7 @@ export function cotaTeeTex(t) {
   cache.set(key, tex); return tex;
 }
 
-// The front of a LEGO box: the red logo, the line's name, the car, the set number. set: { num, line, title, base,
+// The front of a Brick Blocks box: the red logo, the line's name, the car, the set number. set: { num, line, title, base,
 // accent, helmet, number, bg }
 export function legoBoxTex(s) {
   const key = 'lego|' + s.num;
@@ -85,7 +85,7 @@ export function legoBoxTex(s) {
   // the logo: a red square, black and yellow outline, white letters
   g.fillStyle = '#ffd500'; g.fillRect(14, 14, 92, 92); g.fillStyle = '#d01012'; g.fillRect(18, 18, 84, 84);
   g.fillStyle = '#ffffff'; g.font = 'italic 900 30px "Arial Black", "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('LEGO', 60, 61); g.fillText('LEGO', 60, 61);
+  g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('Brick Blocks', 60, 61); g.fillText('Brick Blocks', 60, 61);
   g.textAlign = 'left'; g.fillStyle = '#ffd500'; g.font = 'italic 900 34px "Segoe UI", Verdana, sans-serif'; g.fillText(s.line, 122, 42);
   g.fillStyle = '#ffffff'; g.font = 'bold 20px "Segoe UI", Verdana, sans-serif'; g.fillText(s.title, 122, 80);
   drawF1Side(g, 80, 268, 360, { base: s.base, accent: s.accent, helmet: s.helmet, number: s.number });

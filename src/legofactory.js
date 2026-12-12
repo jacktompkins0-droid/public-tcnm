@@ -1,7 +1,7 @@
-// legofactory.js — the LEGO FACTORY on the Texas plains south of the main line
+// legofactory.js — the Brick Blocks FACTORY on the Texas plains south of the main line
 // near [480, -380]. A multi-color studded brick hall, brick smokestacks, a
 // conveyor of tumbling studs, two waving minifig greeters, a short siding with
-// a parked Lego train, and a discoverable unlock for the driveable LEGO Train.
+// a parked Brick Blocks train, and a discoverable unlock for the driveable Brick Blocks Train.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { heightAt, addBlocker, addWalkable } from './world.js';
@@ -41,7 +41,7 @@ function pushStuds(parts, color, x, y, z, nx, nz, pitch = 0.9, r = 0.22, h = 0.1
   }
 }
 
-// roadside "LEGO FACTORY" board
+// roadside "Brick Blocks FACTORY" board
 function factorySignMesh() {
   const canvas = document.createElement('canvas');
   canvas.width = 512; canvas.height = 168;
@@ -53,7 +53,7 @@ function factorySignMesh() {
   ctx.fillStyle = '#c8102e';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = 'bold 64px Arial Black, Arial, sans-serif';
-  ctx.fillText('LEGO', 256, 58);
+  ctx.fillText('Brick Blocks', 256, 58);
   ctx.fillStyle = '#1a1a1e';
   ctx.font = 'bold 42px Arial, sans-serif';
   ctx.fillText('FACTORY', 256, 118);
@@ -70,7 +70,7 @@ function factorySignMesh() {
 }
 
 // =============================================================================
-// THE HALL — giant multi-color LEGO brick warehouse
+// THE HALL — giant multi-color Brick Blocks brick warehouse
 // =============================================================================
 function buildHall(scene) {
   const g = heightAt(HX, HZ);
@@ -282,14 +282,14 @@ function buildParkedTrain(scene, table) {
     buildLegoCoach(0),
     buildLegoLoco(),
   ];
-  const train = new Train('LEGO Factory Train', table, cars, table.L - 5, {});
+  const train = new Train('Brick Blocks Factory Train', table, cars, table.L - 5, {});
   train.addToScene(scene);
   return train;
 }
 
 // =============================================================================
 export function buildLegoFactory(scene) {
-  const rng = mulberry32(19580128); // LEGO founding year-ish seed
+  const rng = mulberry32(19580128); // Brick Blocks founding year-ish seed
 
   const { stackTips } = buildHall(scene);
   buildConveyor(scene, rng);
@@ -341,12 +341,12 @@ export function buildLegoFactory(scene) {
 
   return {
     places: [
-      { name: 'LEGO Factory', x: HX, z: HZ + 18, kind: 'secret' },
+      { name: 'Brick Blocks Factory', x: HX, z: HZ + 18, kind: 'secret' },
     ],
     unlockZones: [
       {
         id: 'lego', x: HX, z: HZ + 18, r: 55, defId: 'lego',
-        toast: '🧱 You found the LEGO Factory — LEGO Train unlocked in the spawn menu!',
+        toast: '🧱 You found the Brick Blocks Factory — Brick Blocks Train unlocked in the spawn menu!',
       },
     ],
     update,

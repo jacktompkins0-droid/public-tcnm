@@ -1,5 +1,5 @@
-// cota-more.js — more fan areas, special attractions and rides around COTA
-// (extra Texas BBQ zone, kids play area, food trucks, trophy garden; the COTA Express monorail is cotamonorail.js)
+// cota-more.js — more fan areas, special attractions and rides around TX Speedway
+// (extra Texas BBQ zone, kids play area, food trucks, trophy garden; the TX Speedway Express monorail is cotamonorail.js)
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
 import { addBlocker, addWalkable } from './world.js';
@@ -18,12 +18,12 @@ const TEXAS_BBQ = {
   id: 'cota_texas_bbq', name: 'TEXAS GRAND PRIX BBQ', col: 0x8b4513, fg: '#f4e4c1', clerk: 0x8b4513,
   blurb: 'Texas-style BBQ right at the track: brisket, sausage, and cold drinks.',
   items: [
-    it('COTA Brisket Plate', '🍖', 12, 'plate', 0x8b4513, 0xf4e4c1),
+    it('TX Speedway Brisket Plate', '🍖', 12, 'plate', 0x8b4513, 0xf4e4c1),
     it('Texas Sausage Link', '🌭', 7, 'plate', 0xd2691e, 0x8b4513),
     it('Loaded Baked Potato', '🥔', 6, 'plate', 0xf4e4c1, 0x8b4513),
     it('Sweet Tea', '🥤', 3, 'cup', 0xdeb887, 0x8b4513),
     it('Texas Star Cap', '🧢', 18, 'cap', 0xc8102e, 0xffffff),
-    it('COTA BBQ Apron', '👕', 22, 'shirt', 0x8b4513, 0xf4e4c1),
+    it('TX Speedway BBQ Apron', '👕', 22, 'shirt', 0x8b4513, 0xf4e4c1),
   ]
 };
 const KIDS_ZONE = {
@@ -130,10 +130,10 @@ export function buildMoreCota(root, ctx) {
     }
     signAt("PHOTO WITH THE TROPHIES", "#ffffff", "#d9b13b", 6, 0.35, a, n - 4, 0.8);
     const [tx, tz] = A(a, n - 3);
-    ctx.amenities.push({ x: tx, z: tz, y: y, r: 2.5, kind: "trophygarden", label: "🏆 Press E — champions photo", use: (c) => c.toast("🏆 You and the COTA champions trophies. Perfect photo for the album!", 4000) });
+    ctx.amenities.push({ x: tx, z: tz, y: y, r: 2.5, kind: "trophygarden", label: "🏆 Press E — champions photo", use: (c) => c.toast("🏆 You and the TX Speedway champions trophies. Perfect photo for the album!", 4000) });
   }
 
-  // (the COTA Express monorail that stood here, a row of boxes, was rebuilt as a real line to the support paddock:
+  // (the TX Speedway Express monorail that stood here, a row of boxes, was rebuilt as a real line to the support paddock:
   //  cotamonorail.js, 9 Dec 2026)
 
   // finish static parts

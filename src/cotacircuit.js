@@ -1,4 +1,4 @@
-// cotacircuit.js — everything round the whole lap of the Circuit of the Americas that is not the pit straight:
+// cotacircuit.js — everything round the whole lap of the Texas Speedway that is not the pit straight:
 //   - the catch fences: a concrete wall with a 3.2 m steel mesh fence on top, both sides of the track all the way
 //     round (and round the pit lane), and solid to walk into: nobody gets onto the track or into the pit lane;
 //   - footbridges over the track (stairs both ends, truss sides), the only way across;

@@ -1,14 +1,14 @@
-// cotapark.js — more to do at the Circuit of the Americas (the owner's brief, 5 Dec 2026, item 12): the big lawn
-// behind the main grandstand, which was empty, is now COTA Park.
+// cotapark.js — more to do at the Texas Speedway (the owner's brief, 5 Dec 2026, item 12): the big lawn
+// behind the main grandstand, which was empty, is now TX Speedway Park.
 //
 //   GRAND PLAZA      a paved walk the length of the back of the main grandstand (a -446..24, n -63..-82): trees,
 //                    lamps, benches, signposts, a big map of the park and the circuit, people to talk to
-//   COTA KARTING     a 735 m outdoor kart track (a -425..-239, n -99..-256) with its own pit building and desk:
+//   TX Speedway KARTING     a 735 m outdoor kart track (a -425..-239, n -99..-256) with its own pit building and desk:
 //                    E at the desk and you drive (karting.js, the same game as New Braunfels Speedway: free laps,
-//                    R for a 3-lap race against the house karts; win it for the COTA Karting Trophy)
-//   COTA WHEEL       a 40 m observation wheel with 18 glass cabins (gfx/ferriswheel.js) at a -140, n -180: E on the
+//                    R for a 3-lap race against the house karts; win it for the TX Speedway Karting Trophy)
+//   TX Speedway WHEEL       a 40 m observation wheel with 18 glass cabins (gfx/ferriswheel.js) at a -140, n -180: E on the
 //                    platform and you ride round, the whole circuit below you; picnic lawn round it
-//   COTA PASSPORT    seven stamp posts round the circuit (the fan zone gate, the tower and its deck, the podium, the
+//   TX Speedway PASSPORT    seven stamp posts round the circuit (the fan zone gate, the tower and its deck, the podium, the
 //                    plaza, the karting, the wheel): collect them all for the Passport Medal and 100 coins
 //
 // Everything is placed in the straight's own measure (cotalayout.js at(a, n)), on the levelled ground there
@@ -87,7 +87,7 @@ function mapTexture() {
   const g = c.getContext('2d'), X = (a) => W - 60 - (a + 470) / 1010 * (W - 120), Y = (n) => 120 + (n + 290) / 420 * (H - 170);
   g.fillStyle = '#f6f3ea'; g.fillRect(0, 0, W, H);
   g.fillStyle = '#c8102e'; g.fillRect(0, 0, W, 96);
-  g.fillStyle = '#fff'; g.font = 'bold 58px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.fillText('COTA PARK  ·  YOU ARE HERE', 40, 50);
+  g.fillStyle = '#fff'; g.font = 'bold 58px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.fillText('TX Speedway PARK  ·  YOU ARE HERE', 40, 50);
   const R = (a0, a1, n0, n1, col) => { g.fillStyle = col; g.fillRect(Math.min(X(a0), X(a1)), Math.min(Y(n0), Y(n1)), Math.abs(X(a1) - X(a0)), Math.abs(Y(n0) - Y(n1))); };
   const label = (t, a, n, col = '#1b2230', size = 30) => { g.fillStyle = col; g.font = `bold ${size}px "Segoe UI", Verdana, sans-serif`; g.textAlign = 'center'; g.fillText(t, X(a), Y(n)); g.textAlign = 'left'; };
   R(-470, 540, -16, 16, '#3a3d44'); label('MAIN STRAIGHT · START LINE', 30, 0, '#fff', 26);
@@ -95,15 +95,15 @@ function mapTexture() {
   R(-480, 60, 66, 120, '#d8dde3'); label('PADDOCK · PODIUM · GABICO', -150, 96, '#1b2230', 26);
   R(-440, 20, -32, -59, '#7a818b'); label('MAIN GRANDSTAND', -210, -46, '#fff', 28);
   R(-446, 24, -63, -82, '#cfc7b6'); label('GRAND PLAZA', -110, -73, '#1b2230', 22);
-  R(-425, -239, -99, -256, '#2f6a3a'); label('COTA KARTING', -332, -176, '#fff', 34);
-  label('COTA WHEEL', -140, -205, '#1b2230', 34);
+  R(-425, -239, -99, -256, '#2f6a3a'); label('TX Speedway KARTING', -332, -176, '#fff', 34);
+  label('TX Speedway WHEEL', -140, -205, '#1b2230', 34);
   g.fillStyle = '#c8102e'; g.beginPath(); g.arc(X(-140), Y(-180), 30, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = '#c8102e'; g.stroke();
   g.beginPath(); g.arc(X(80), Y(-175), 46, 0, Math.PI * 2); g.fillStyle = '#d9d3c4'; g.fill(); label('TOWER', 80, -230, '#1b2230', 30);
   R(135, 480, -92, -232, '#e8dfcc'); label('FAN ZONE · SHOPS · SIMS', 308, -165, '#1b2230', 32);
   label('◀ STATION', 470, -255, '#1b2230', 26);
   // you are here
   g.fillStyle = '#c8102e'; g.beginPath(); g.arc(X(-200), Y(-72), 16, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
-  g.fillStyle = '#1b2230'; g.font = 'bold 26px "Segoe UI", Verdana, sans-serif'; g.fillText('COTA PASSPORT: find the 7 stamp posts and win the Passport Medal!', 40, H - 30);
+  g.fillStyle = '#1b2230'; g.font = 'bold 26px "Segoe UI", Verdana, sans-serif'; g.fillText('TX Speedway PASSPORT: find the 7 stamp posts and win the Passport Medal!', 40, H - 30);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   return t;
 }
@@ -111,7 +111,7 @@ function mapTexture() {
 // the seven stamps, in the order a visitor coming from the station meets them
 export const PASSPORT = [
   { id: 'gate', name: 'Fan Zone Gate' }, { id: 'tower', name: 'Observation Tower' }, { id: 'deck', name: 'Tower Deck, 70 m up' },
-  { id: 'podium', name: 'Paddock Podium' }, { id: 'plaza', name: 'Grand Plaza' }, { id: 'kart', name: 'COTA Karting' }, { id: 'wheel', name: 'COTA Wheel' },
+  { id: 'podium', name: 'Paddock Podium' }, { id: 'plaza', name: 'Grand Plaza' }, { id: 'kart', name: 'TX Speedway Karting' }, { id: 'wheel', name: 'TX Speedway Wheel' },
 ];
 const PASS_KEY = 'tcnm_cota_passport';
 function loadPass() { try { return new Set(JSON.parse(localStorage.getItem(PASS_KEY) || '[]')); } catch (e) { return new Set(); } }
@@ -159,11 +159,11 @@ export function buildCotaPark(root, o) {
     });
     const [bx, bz] = A(a, n); addBlocker(bx, bz, 0, 0.2, 0.2, gyA(a) + 4.6);
   };
-  post(-20, PL.n1 - 3, [['TOWER · FAN ZONE', 1, '#1b2a6b'], ['COTA WHEEL', -1, '#c8102e'], ['KARTING', -1, '#2f6a3a']]);
-  post(-252, PL.n1 - 3, [['COTA KARTING', -1, '#2f6a3a'], ['COTA WHEEL', 1, '#c8102e'], ['TOWER · FAN ZONE', 1, '#1b2a6b']]);
-  post(-430, PL.n1 - 3, [['COTA KARTING', 1, '#2f6a3a'], ['TOWER · FAN ZONE', 1, '#1b2a6b']]);
+  post(-20, PL.n1 - 3, [['TOWER · FAN ZONE', 1, '#1b2a6b'], ['TX Speedway WHEEL', -1, '#c8102e'], ['KARTING', -1, '#2f6a3a']]);
+  post(-252, PL.n1 - 3, [['TX Speedway KARTING', -1, '#2f6a3a'], ['TX Speedway WHEEL', 1, '#c8102e'], ['TOWER · FAN ZONE', 1, '#1b2a6b']]);
+  post(-430, PL.n1 - 3, [['TX Speedway KARTING', 1, '#2f6a3a'], ['TOWER · FAN ZONE', 1, '#1b2a6b']]);
 
-  // ================= COTA Karting =================
+  // ================= TX Speedway Karting =================
   // the track, drawn in (u, v) = (a + 330, n + 177): a fast main straight past the pit building, a long right-hander,
   // an S through the middle, the back straight and the long sweep home. 735 m; the closest two parts of it are 30 m
   // apart (centre to centre) and the tightest bend is 23 m round, so the tyre walls (6.6 m out) never meet.
@@ -171,8 +171,8 @@ export function buildCotaPark(root, o) {
   const kTrack = makeCenterline(KU.map(([u, v]) => A(u - 330, v - 177)));
   const KB = { a0: -428, a1: -236, n0: -259, n1: -98 };                // the compound inside its fence
   const deskAt = A(-330, PL.n0 + 1.2), exitAt = A(-330, PL.n0 + 4);
-  const kartVenue = { name: 'COTA Karting', track: kTrack, y: (x, z) => gyXZ(x, z) + 0.08, box: null, roof: null,
-    exit: { x: exitAt[0], z: exitAt[1] }, bestKey: 'tcnm_kart_best_cota', thanks: '🏁 Thanks for driving COTA Karting!',
+  const kartVenue = { name: 'TX Speedway Karting', track: kTrack, y: (x, z) => gyXZ(x, z) + 0.08, box: null, roof: null,
+    exit: { x: exitAt[0], z: exitAt[1] }, bestKey: 'tcnm_kart_best_cota', thanks: '🏁 Thanks for driving TX Speedway Karting!',
     colors: [0xc8102e, 0x1b2a6b, 0xf4f4f4, 0xf2c12e, 0x16a34a], onFinish: null };
   const kart = buildKartTrack(group, kartVenue);
   // run-off: a band of gravel under the tyre walls, so the track does not sit on bare lawn
@@ -204,7 +204,7 @@ export function buildCotaPark(root, o) {
       doors: [{ side: 'front', at: 0, w: 5, h: 2.7, kind: 'glass' }, ...[-12, -4, 4, 12].map((at) => ({ side: 'back', at, w: 4.5, h: 3.2, kind: 'roller' }))],
       windows: { sill: 1.0, h: 1.6 } });
     const [x, z] = A(a, nF - d / 2); shed.group.position.set(x, gyA(a), z); shed.group.rotation.y = FACE_N; group.add(shed.group);
-    sign(group, 'COTA KARTING', '#c8102e', '#ffffff', 16, 1.6, ...(([sx, sz]) => [sx, gyA(a) + 4.3, sz])(A(a - 7, nF + 0.55)), FACE_N, { lit: true, px: 1536 });
+    sign(group, 'TX Speedway KARTING', '#c8102e', '#ffffff', 16, 1.6, ...(([sx, sz]) => [sx, gyA(a) + 4.3, sz])(A(a - 7, nF + 0.55)), FACE_N, { lit: true, px: 1536 });
     sign(group, 'DRIVE A KART ROUND OUR OWN TRACK', '#16181c', '#f2c12e', 9, 0.6, ...(([sx, sz]) => [sx, gyA(a) + 3.15, sz])(A(a + 10, nF + 0.55)), FACE_N, { px: 1536 });
     const [bx, bz] = A(a, nF - d / 2); addBlocker(bx, bz, YAW, d / 2 + 0.1, w / 2 + 0.1, gyA(a) + 5.8);
     footprints.push([a, nF - d / 2, w / 2 + 0.3, d / 2 + 0.3, 'kart building']);
@@ -218,11 +218,11 @@ export function buildCotaPark(root, o) {
     const [cx, cz] = A(a, nF + 1.65); addBlocker(cx, cz, YAW, 0.45, 2.1, gyA(a) + 1.1);
   }
 
-  // ================= the COTA Wheel, its lawn and paths =================
+  // ================= the TX Speedway Wheel, its lawn and paths =================
   const WA = -140, WN = -180;
   const fw = buildFerrisWheel({ radius: 19, cabins: 18, rim: 0xc8102e, cabin: [0xf4f4f4, 0xc8102e, 0x1b2a6b] });
   { const [x, z] = A(WA, WN); fw.group.position.set(x, gyA(WA), z); fw.group.rotation.y = ALONG_X; group.add(fw.group); }
-  footprints.push([WA, WN, fw.footprint.hx, fw.footprint.hz, 'COTA Wheel']);
+  footprints.push([WA, WN, fw.footprint.hx, fw.footprint.hz, 'TX Speedway Wheel']);
   // (the wheel's own frame: x along +a, z toward -n)
   const WP = (lx, lz) => A(WA + lx, WN - lz);
   { const [x, z] = WP(0, 0); addWalkable(x, z, YAW, fw.platform.hz, fw.platform.hx, gyA(WA) + fw.boardY); addBlocker(x, z, YAW, fw.platform.hz, fw.platform.hx, gyA(WA) + fw.boardY - 0.25); }
@@ -234,7 +234,7 @@ export function buildCotaPark(root, o) {
   // the sign over the queue
   for (const dn of [-3.2, 3.2]) PA(CY(0.09, 0.09, 4.2, 12), 0x2b2d31, WA + 9.5, WN + dn, 2.1);
   PA(B(7.0, 1.1, 0.2), 0xc8102e, WA + 9.5, WN, 4.3, YAW);
-  for (const s of [1, -1]) { const [x, z] = A(WA + 9.5 + s * 0.11, WN); sign(group, 'COTA WHEEL', '#c8102e', '#ffffff', 6.6, 0.95, x, gyA(WA) + 4.3, z, s > 0 ? YAW : YAW + Math.PI, { lit: true, px: 1024 }); }
+  for (const s of [1, -1]) { const [x, z] = A(WA + 9.5 + s * 0.11, WN); sign(group, 'TX Speedway WHEEL', '#c8102e', '#ffffff', 6.6, 0.95, x, gyA(WA) + 4.3, z, s > 0 ? YAW : YAW + Math.PI, { lit: true, px: 1024 }); }
   // the lawn round it: trees, picnic tables, benches facing the wheel
   for (let k = 0; k < 14; k++) {
     const t = k / 14 * Math.PI * 2 + 0.2, r = 46 + rng() * 10, a = WA + Math.cos(t) * r, n = WN + Math.sin(t) * r * 0.9;
@@ -258,21 +258,21 @@ export function buildCotaPark(root, o) {
     settleHuman(rig, 1); detail.add(g);
     staff.push({ x, z, name, team, lines, i: 0 });
   };
-  person(-330, PL.n0 - 1.1, FACE_N + Math.PI, { shirt: 0xc8102e, pants: 0x1d1e22, skin: 0xe0b184, hatStyle: 'cap', hatColor: 0x16181c, hair: 0x3a2a1c }, 'Maya', 'COTA Karting', [
-    'Welcome to COTA Karting! Press E at the desk and you are in a kart. W to go, S to brake, A and D to steer.',
-    'Press R when you are driving to race our three house karts over three laps. Win and you get the COTA Karting Trophy!',
+  person(-330, PL.n0 - 1.1, FACE_N + Math.PI, { shirt: 0xc8102e, pants: 0x1d1e22, skin: 0xe0b184, hatStyle: 'cap', hatColor: 0x16181c, hair: 0x3a2a1c }, 'Maya', 'TX Speedway Karting', [
+    'Welcome to TX Speedway Karting! Press E at the desk and you are in a kart. W to go, S to brake, A and D to steer.',
+    'Press R when you are driving to race our three house karts over three laps. Win and you get the TX Speedway Karting Trophy!',
     'The track is 735 metres. A really good lap is under 55 seconds. Stay off the tyre walls: they slow you right down!',
     'Our karts do about 30 miles an hour. The real cars on the big track do over 200!',
   ]);
-  person(WA + 7.5, WN - 2.5, YAW, { shirt: 0x1b2a6b, pants: 0x3b4a6b, skin: 0xc68a5a, hatStyle: 'none', hair: 0x1a1a1e }, 'Sam', 'COTA Wheel', [
+  person(WA + 7.5, WN - 2.5, YAW, { shirt: 0x1b2a6b, pants: 0x3b4a6b, skin: 0xc68a5a, hatStyle: 'none', hair: 0x1a1a1e }, 'Sam', 'TX Speedway Wheel', [
     'Hop on! Walk up the steps and press E. One turn takes about two and a half minutes.',
     'From the top you can see the whole circuit, all twenty turns, and the tower over by the fan zone.',
     'The wheel is 40 metres tall. That is about as tall as a 13-storey building!',
   ]);
-  person(-194.6, PL.n0 + 1.6, FACE_N, { shirt: 0xf2c12e, pants: 0x2b2f38, skin: 0xf0c8a0, hatStyle: 'cap', hatColor: 0xc8102e, hair: 0x6b3a1e }, 'Jo', 'COTA guide', [
-    'Have you got your COTA Passport? There are seven stamp posts. Find them all for the Passport Medal!',
+  person(-194.6, PL.n0 + 1.6, FACE_N, { shirt: 0xf2c12e, pants: 0x2b2f38, skin: 0xf0c8a0, hatStyle: 'cap', hatColor: 0xc8102e, hair: 0x6b3a1e }, 'Jo', 'TX Speedway guide', [
+    'Have you got your TX Speedway Passport? There are seven stamp posts. Find them all for the Passport Medal!',
     'Stamps are at the fan zone gate, the tower and the top of the tower, the podium in the paddock, here, the karting and the wheel.',
-    'The fan zone has the LEGO store, the sims and GABICO ice cream is in the paddock. Over the red footbridge!',
+    'The fan zone has the Brick Blocks store, the sims and GABICO ice cream is in the paddock. Over the red footbridge!',
   ]);
 
   // visitors strolling up and down the plaza and out to the wheel (seeded: the same people every visit)
@@ -293,7 +293,7 @@ export function buildCotaPark(root, o) {
     });
   }
 
-  // ================= the COTA Passport =================
+  // ================= the TX Speedway Passport =================
   const pass = loadPass();
   const stampPost = (id, x, z, y, face) => {
     const k = PASSPORT.findIndex((p) => p.id === id), P = PASSPORT[k];
@@ -304,12 +304,12 @@ export function buildCotaPark(root, o) {
     const [sx, sz] = L(0, -0.27);
     sign(group, `STAMP ${k + 1} OF 7`, '#1b2a6b', '#ffffff', 1.3, 0.62, sx, y + 2.1, sz, face, { px: 512, sub: P.name.toUpperCase() });
     addBlocker(x, z, 0, 0.4, 0.4, y + 1.3);
-    amenities.push({ x, z, y, r: 1.9, kind: 'passport', get label() { return pass.has(id) ? `📘 ${P.name}: stamped (${pass.size} of 7)` : `📘 Press E — stamp your COTA Passport (${P.name})`; },
+    amenities.push({ x, z, y, r: 1.9, kind: 'passport', get label() { return pass.has(id) ? `📘 ${P.name}: stamped (${pass.size} of 7)` : `📘 Press E — stamp your TX Speedway Passport (${P.name})`; },
       use: (ctx) => {
         if (pass.has(id)) { ctx.toast(`📘 You already have the ${P.name} stamp. ${pass.size} of 7${pass.size < 7 ? ': ' + PASSPORT.filter((p) => !pass.has(p.id)).map((p) => p.name).join(', ') + ' to go.' : '. All done!'}`, 5000); return; }
         pass.add(id); savePass(pass);
-        if (pass.size === 7) { ctx.addCoins(100); ctx.give('cota_prize_passport'); ctx.toast('📘 STAMP 7 OF 7! Your COTA Passport is full: the Passport Medal and 100 🪙 are yours!', 8000); return; }
-        ctx.toast(`📘 Stamp! ${P.name} (${pass.size} of 7). ${pass.size === 1 ? 'Find all seven posts round COTA for the Passport Medal.' : 'Still to find: ' + PASSPORT.filter((p) => !pass.has(p.id)).map((p) => p.name).join(', ') + '.'}`, 6000);
+        if (pass.size === 7) { ctx.addCoins(100); ctx.give('cota_prize_passport'); ctx.toast('📘 STAMP 7 OF 7! Your TX Speedway Passport is full: the Passport Medal and 100 🪙 are yours!', 8000); return; }
+        ctx.toast(`📘 Stamp! ${P.name} (${pass.size} of 7). ${pass.size === 1 ? 'Find all seven posts round TX Speedway for the Passport Medal.' : 'Still to find: ' + PASSPORT.filter((p) => !pass.has(p.id)).map((p) => p.name).join(', ') + '.'}`, 6000);
       } });
   };
   { const [x, z] = A(487, -172); stampPost('gate', x, z, gyA(487), YAW); footprints.push([487, -172, 1, 1, 'stamp']); }
@@ -322,9 +322,9 @@ export function buildCotaPark(root, o) {
 
   // the desk and the wheel's boarding prompt
   amenities.push({ x: fw.group.position.x, z: fw.group.position.z, y: gyA(WA) + fw.boardY, r: 3.4, kind: 'ride',
-    label: '🎡 Press E — ride the COTA Wheel (40 m up, the whole circuit below you)', use: (ctx) => ctx.boardRide(ride) });
+    label: '🎡 Press E — ride the TX Speedway Wheel (40 m up, the whole circuit below you)', use: (ctx) => ctx.boardRide(ride) });
   const [boardX, boardZ] = WP(8.6, 0);
-  const ride = { name: 'COTA Wheel', emoji: '🎡', mounts: fw.mounts, seat: { x: 0, y: fw.seatY, z: 0.3 }, board: { x: boardX, z: boardZ - 2 }, camDist: 30 };
+  const ride = { name: 'TX Speedway Wheel', emoji: '🎡', mounts: fw.mounts, seat: { x: 0, y: fw.seatY, z: 0.3 }, board: { x: boardX, z: boardZ - 2 }, camDist: 30 };
 
   // ================= draw it =================
   group.add(Object.assign(new THREE.Mesh(mergeParts(parts), PART_MAT), { castShadow: true, receiveShadow: true }));

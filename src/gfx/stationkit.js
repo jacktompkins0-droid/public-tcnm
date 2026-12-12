@@ -131,10 +131,10 @@ export function addSurfaces(group, lists, shadow = true) {
 
 // ---- lit adverts: posters for places in the game (drawn, no photographs) ----
 const ADS = {
-  cota: { bg: ['#0b1f3a', '#1d4f91'], title: 'RACE WEEKEND AT COTA', sub: 'Ride the Observation Tower · Fan Zone · Sim Centre', art: 'car' },
+  cota: { bg: ['#0b1f3a', '#1d4f91'], title: 'RACE WEEKEND AT TX Speedway', sub: 'Ride the Observation Tower · Fan Zone · Sim Centre', art: 'car' },
   ds: { bg: ['#2b3a2a', '#6c8b57'], title: 'DURANGO & SILVERTON', sub: 'All aboard the steam train through the canyon', art: 'steam' },
   ferry: { bg: ['#0a4f7a', '#58b9e6'], title: 'THE ISLAND PELICAN', sub: 'The ferry to the airport · every few minutes', art: 'boat' },
-  gabico: { bg: ['#6b6f75', '#c8cdd2'], title: 'GABICO ICE CREAM', sub: 'Two scoops for the road · COTA paddock', art: 'cone' },
+  gabico: { bg: ['#6b6f75', '#c8cdd2'], title: 'GABICO ICE CREAM', sub: 'Two scoops for the road · TX Speedway paddock', art: 'cone' },
   fly: { bg: ['#0e2e4f', '#7fd0f5'], title: 'GALVESTON ISLAND INTERNATIONAL', sub: 'Fly anywhere · book on your phone', art: 'plane' },
   metro: { bg: ['#14202c', '#3d6c8f'], title: 'AUSTIN METRO', sub: 'Seven stations under the city · fully automatic', art: 'train' },
 };

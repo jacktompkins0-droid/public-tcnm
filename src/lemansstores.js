@@ -5,7 +5,7 @@
 // who comes in by those doors or walks to the Lower Level stairs passes it. The airside store wall is full (stores to
 // z 161, then the RC track, the Sky Playground and the Hangar Below lift), so the store went landside instead.
 //   bay: terminal frame x BX-5.7 .. BX-0.15, z -140 .. -116 (24 m), open toward the hall (-x)
-//   in front of it: a full-size Ferrari 499P on a plinth (x BX-10.6 .. BX-7.4, z -131.2 .. -124.8), press E for facts
+//   in front of it: a full-size Rosso Racing 499P on a plinth (x BX-10.6 .. BX-7.4, z -131.2 .. -124.8), press E for facts
 //
 // What it sells: every 1:18 car of the Shop Street's LE MANS DIECAST (the same things, so one bought here is the same
 // one as there), more winners and hypercars at 1:18, little 1:43 cars for pocket money and a big 1:8 499P. Each is its
@@ -27,16 +27,16 @@ export const LEMANS_STORE = {
   id: 'lemans24', name: 'LE MANS 24 · CAR STORE', col: 0x1c3d82, fg: '#ffffff', clerk: 0x1c3d82,
   blurb: 'Models of the cars that won and raced the Le Mans 24 Hours: 1:43, 1:18 and a big 1:8.',
   items: [
-    model('Ferrari 499P #50 1:8 Big Model', 250, 'hypercar', RED, WHT, null, 1 / 8, 'Le Mans 24 Hours · 2024 winner · 63 cm long', 50),
+    model('Rosso Racing 499P #50 1:8 Big Model', 250, 'hypercar', RED, WHT, null, 1 / 8, 'Le Mans 24 Hours · 2024 winner · 63 cm long', 50),
     ...SHOP_STREET.lemans.items,
     lm18('Toyota TS050 Hybrid', 8, '2018 winner', WHT, RED, BLK),
     lm18('Audi R18 e-tron quattro', 2, '2014 winner', 0xc8ccd0, RED, BLK),
     lm18('Bentley Speed 8', 7, '2003 winner', 0x0f4d32, WHT, null, 'super'),
-    lm18('McLaren F1 GTR', 59, '1995 winner', 0x3a3d42, BLK, null, 'super'),
+    lm18('Papaya Racing F1 GTR', 59, '1995 winner', 0x3a3d42, BLK, null, 'super'),
     lm18('Porsche 956', 1, '1982 winner', WHT, 0x1c3d82, 0xc9a43a, 'super'),
     lm18('Alpine A424', 36, 'Hypercar', 0x1e5fd8, WHT, BLK),
     lm18('Aston Martin Valkyrie', 7, 'Hypercar', 0x00594f, 0xcfe600),
-    lm43('Ferrari 499P', 51, RED, 0xf2d000), lm43('Toyota GR010 Hybrid', 8, WHT, RED, BLK),
+    lm43('Rosso Racing 499P', 51, RED, 0xf2d000), lm43('Toyota GR010 Hybrid', 8, WHT, RED, BLK),
     lm43('Porsche 963', 6, WHT, BLK, RED), lm43('Cadillac V-Series.R', 2, BLK, 0xf2c12e),
   ],
 };
@@ -45,7 +45,7 @@ export const LEMANS_STORE = {
 export const LEMANS_BAY = (BX) => ({ x0: BX - 5.7, x1: BX - 0.15, z0: -140, z1: -116 });
 const CAR = (BX) => ({ x: BX - 9, z: -128 });
 
-// the full-size Ferrari 499P in front of the store: a black plinth, the car (a 499P is 5.0 m long and 2.0 m wide),
+// the full-size Rosso Racing 499P in front of the store: a black plinth, the car (a 499P is 5.0 m long and 2.0 m wide),
 // a lit card beside it. h = { detail, box, block, avoid, spots, FLOOR }
 export function lemansFront(def, bay, h, BX) {
   const { detail, box, block, avoid, spots, FLOOR } = h, c = CAR(BX);
@@ -58,8 +58,8 @@ export function lemansFront(def, bay, h, BX) {
   car.position.set(c.x, FLOOR + 0.23, c.z); car.rotation.y = Math.PI;                    // nose toward the doors at z -150
   detail.add(car);
   sign(detail, 'FERRARI 499P  #51', '#d40000', '#ffffff', 2.6, 0.62, c.x - 1.62, FLOOR + 0.62, c.z + 1.4, -Math.PI / 2, { lit: true, px: 1024, sub: 'Le Mans winner 2023 · 2024 · 2025' });
-  spots.amenities.push({ x: c.x - 2.2, z: c.z, r: 2.6, kind: 'display', label: '🏁 Press E — the Ferrari 499P',
-    use: (ctx) => ctx.toast('🏁 The Ferrari 499P won the Le Mans 24 Hours three years running: 2023, 2024 and 2025. It is a hybrid: a V6 petrol engine drives the back wheels and an electric motor the front ones. It is about 5 m long, 2 m wide and weighs about 1,030 kg. The race lasts a whole day and night, and three drivers share each car!', 9000) });
+  spots.amenities.push({ x: c.x - 2.2, z: c.z, r: 2.6, kind: 'display', label: '🏁 Press E — the Rosso Racing 499P',
+    use: (ctx) => ctx.toast('🏁 The Rosso Racing 499P won the Le Mans 24 Hours three years running: 2023, 2024 and 2025. It is a hybrid: a V6 petrol engine drives the back wheels and an electric motor the front ones. It is about 5 m long, 2 m wide and weighs about 1,030 kg. The race lasts a whole day and night, and three drivers share each car!', 9000) });
 }
 
 extendShop({ stores: [LEMANS_STORE] });

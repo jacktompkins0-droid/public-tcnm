@@ -1,4 +1,4 @@
-// alaska-stock.js — the Alaska Railroad's own engines and cars.
+// alaska-stock.js — the Frontier Railroad's own engines and cars.
 //
 // Engines come from the shared hood-diesel builder (roaddiesel.js) and freight cars from freightcars.js. The
 // passenger cars are built here from the shared kit (painted sides with real window openings from coachkit.js,
@@ -476,7 +476,7 @@ export function makeARRFreight(types = ['well', 'box', 'hopper']) {
   });
 }
 
-// Every Alaska Railroad train, for tests and for anyone who wants to list them: { id, name, desc, make() }.
+// Every Frontier Railroad train, for tests and for anyone who wants to list them: { id, name, desc, make() }.
 export const ARR_TRAINS = [
   { id: 'arr-denali-star', name: 'Denali Star', desc: 'Anchorage – Talkeetna – Denali – Fairbanks', make: () => [buildARRSD70MAC('4323'), buildARRSD70MAC('4326'), ...makeARRPassenger(6)] },
   { id: 'arr-coastal-classic', name: 'Coastal Classic', desc: 'Anchorage – Seward', make: () => [buildARRSD70MAC('4320'), ...makeARRPassenger(4)] },

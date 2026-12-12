@@ -77,8 +77,8 @@ export const STATIONS = [
   { name: 'Union Station', short: 'Union Stn', anchor: [1660, 455], kiosk: [1653, 410], dir: [0, 1], accent: 0x8a3b9e, css: '#8a3b9e', sub: 'Trains · station forecourt' },
   { name: 'Capitol', short: 'Capitol', anchor: [1878, 455], kiosk: [1878, 404], dir: [0, 1], accent: 0x3558b0, css: '#3558b0', sub: 'Texas State Capitol' },
   { name: 'Robotaxi Garage', short: 'Garage', anchor: [1955, 455], walkFrom: [1955, 430.3], accent: 0xc8102e, css: '#c8102e', sub: 'Cybercab home base' },
-  { name: 'East End', short: 'East End', anchor: [2060, 583], kiosk: [2010, 583], accent: 0x1f8a8d, css: '#1f8a8d', sub: 'COTA road · airport road' },
+  { name: 'East End', short: 'East End', anchor: [2060, 583], kiosk: [2010, 583], accent: 0x1f8a8d, css: '#1f8a8d', sub: 'TX Speedway road · airport road' },
   { name: 'Four Seasons', short: 'Four Seasons', anchor: [1955, 660], kiosk: [1947, 648], dir: [1, 0], accent: 0xb08d3c, css: '#b08d3c', sub: 'Hotel · Grand Prix Plaza' },
-  { name: 'Congress Avenue', short: 'Congress', anchor: [1850, 660], kiosk: [1850, 640], accent: 0xd97a32, css: '#d97a32', sub: 'Ferrari Lounge · church' },
+  { name: 'Congress Avenue', short: 'Congress', anchor: [1850, 660], kiosk: [1850, 640], accent: 0xd97a32, css: '#d97a32', sub: 'Rosso Racing Lounge · church' },
   { name: 'West End', short: 'West End', anchor: [1448, 560], kiosk: [1466, 584], accent: 0x46963c, css: '#46963c', sub: 'Stadium · west side' },
 ];

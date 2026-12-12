@@ -1,6 +1,6 @@
 // aspenline.js — the Snowmass Railway: the little train between Aspen Mountain Regional airport and Aspen.
 //
-// Asked for on 30 Nov 2026: the airport moved away from Aspen, and "a train that takes inspo from the Lego set
+// Asked for on 30 Nov 2026: the airport moved away from Aspen, and "a train that takes inspo from the Brick Blocks set
 // train that runs up and down from there ... smaller, more like a cozy train, and I'd like to be able to walk around
 // and everything in it", and nothing like Houston's Skyway people mover. So: a small bright steam engine and three
 // short wooden coaches with open end platforms that you walk through, going slowly, on its own line.

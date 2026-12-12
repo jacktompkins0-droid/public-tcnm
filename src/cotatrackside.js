@@ -1,4 +1,4 @@
-// cotatrackside.js — poster shops and Turbo Attacks trading card stores at the Circuit of the Americas (the owner's
+// cotatrackside.js — poster shops and Turbo Attacks trading card stores at the Texas Speedway (the owner's
 // brief, 5 Dec 2026, items 5 and 6). Four walk-in buildings, outside the paddock, in two places:
 //
 //   fan zone row (the south edge of the fan zone, next along from the PIT STOP SIM; fronts at n -237, facing the fan zone):
@@ -36,42 +36,42 @@ const it = (name, emoji, price, look, c, a, extra = {}) => ({ name, emoji, price
 // ------------------------------------------------------------------ the posters
 // front wing replica and whole-car replica posters for every team (and T Racing), and ten legends whole
 const LEGEND_POSTERS = [
-  ['mp4_4', 'McLaren MP4/4', 'Ayrton Senna', 12, 1988, 0xf4f4f4, 0xe8351e, 0xf5d000, 0],
+  ['mp4_4', 'Papaya Racing MP4/4', 'Ayrton Senna', 12, 1988, 0xf4f4f4, 0xe8351e, 0xf5d000, 0],
   ['97t', 'Lotus 97T', 'Ayrton Senna', 12, 1985, 0x17181b, 0xd9b13b, 0xf5d000, 2],
-  ['f2004', 'Ferrari F2004', 'Michael Schumacher', 1, 2004, 0xdc0000, 0xf4f4f4, 0xd40000, 0],
-  ['312t', 'Ferrari 312T', 'Niki Lauda', 12, 1975, 0xdc0000, 0xf4f4f4, 0xd4141e, 0],
-  ['126c2', 'Ferrari 126C2', 'Gilles Villeneuve', 27, 1982, 0xdc0000, 0x17181b, 0xd4141e, 2],
-  ['641', 'Ferrari 641', 'Alain Prost', 1, 1990, 0xdc0000, 0x17181b, 0xf4f4f4, 2],
-  ['fw14b', 'Williams FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 0xf4f4f4, 1],
+  ['f2004', 'Rosso Racing F2004', 'Michael Champion Driver', 1, 2004, 0xdc0000, 0xf4f4f4, 0xd40000, 0],
+  ['312t', 'Rosso Racing 312T', 'Niki Lauda', 12, 1975, 0xdc0000, 0xf4f4f4, 0xd4141e, 0],
+  ['126c2', 'Rosso Racing 126C2', 'Gilles Villeneuve', 27, 1982, 0xdc0000, 0x17181b, 0xd4141e, 2],
+  ['641', 'Rosso Racing 641', 'Alain Prost', 1, 1990, 0xdc0000, 0x17181b, 0xf4f4f4, 2],
+  ['fw14b', 'Blue Team FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 0xf4f4f4, 1],
   ['bgp001', 'Brawn BGP 001', 'Jenson Button', 22, 2009, 0xf4f4f4, 0xd7f000, 0xf4f4f4, 2],
-  ['w11', 'Mercedes W11', 'Lewis Hamilton', 44, 2020, 0x17181b, 0x00a19b, 0x7a3fb0, 1],
-  ['rb19', 'Red Bull RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 0x1e2a5a, 2],
+  ['w11', 'Silver Arrow W11', 'Lewis Driver Two', 44, 2020, 0x17181b, 0x00a19b, 0x7a3fb0, 1],
+  ['rb19', 'Blue Bull Racing RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 0x1e2a5a, 2],
 ];
 const WINGS = [], WHOLE = [], LEGENDS = [];
 for (const t of [...TEAMS, T_RACING]) {
   const num = t.drivers ? t.drivers[0][2] : 16, c = [t.c[0], t.c[1], num, t.style ?? 0], bg = [dark(t.c[0]), hex(t.c[0] === 0xf4f4f4 || t.c[0] === 0xf2f2f2 ? t.c[1] : t.c[0])];
   const wing = `${t.name} ${t.car} Front Wing`, whole = `${t.name} ${t.car} Replica`;
-  POSTERS[wing] = { kind: 'wing', c, helmet: t.helmet, bg, line: 'FRONT WING REPLICA · 2026 SEASON', foot: 'COTA · PIT LANE POSTERS' };
-  POSTERS[whole] = { kind: 'f1', c, helmet: t.helmet, bg, line: `THE WHOLE CAR · ${t.drivers ? t.drivers.map((d) => d[1]).join(' · ') : 'HOUSTON'}`, foot: 'COTA · PIT LANE POSTERS' };
+  POSTERS[wing] = { kind: 'wing', c, helmet: t.helmet, bg, line: 'FRONT WING REPLICA · 2026 SEASON', foot: 'TX Speedway · PIT LANE POSTERS' };
+  POSTERS[whole] = { kind: 'f1', c, helmet: t.helmet, bg, line: `THE WHOLE CAR · ${t.drivers ? t.drivers.map((d) => d[1]).join(' · ') : 'HOUSTON'}`, foot: 'TX Speedway · PIT LANE POSTERS' };
   WINGS.push(it(wing + ' Poster', '🏁', 10, 'poster', t.c[0], t.c[1], { sub: `Front wing replica poster · ${t.name}` }));
   WHOLE.push(it(whole + ' Poster', '🏎️', 12, 'poster', t.c[0], t.c[1], { sub: `Whole-car replica poster · ${t.name} ${t.car}` }));
 }
 for (const [model, car, driver, num, year, c, a, helmet, style] of LEGEND_POSTERS) {
   const key = `${car} · ${driver}`;
-  POSTERS[key] = { kind: 'f1', model, c: [c, a, num, style], helmet, bg: [dark(c === 0xf4f4f4 ? a : c), hex(c === 0xf4f4f4 ? a : c)], line: `LEGEND · ${year} · NO. ${num}`, foot: 'COTA · TRACKSIDE POSTERS' };
+  POSTERS[key] = { kind: 'f1', model, c: [c, a, num, style], helmet, bg: [dark(c === 0xf4f4f4 ? a : c), hex(c === 0xf4f4f4 ? a : c)], line: `LEGEND · ${year} · NO. ${num}`, foot: 'TX Speedway · TRACKSIDE POSTERS' };
   LEGENDS.push(it(key + ' Poster', '🏆', 14, 'poster', c, a, { sub: `Legend poster · ${driver}, ${year}` }));
 }
 
-// special F1 impasto artworks sold at COTA (user-provided paintings)
+// special F1 impasto artworks sold at TX Speedway (user-provided paintings)
 const ART_URLS = {
-  'Ferrari #16 Impasto': new URL('../assets/cota/ferrari-16.jpg', import.meta.url).href,
-  'Williams #23 Impasto': new URL('../assets/cota/williams-23.jpg', import.meta.url).href,
+  'Rosso Racing #16 Impasto': new URL('../assets/cota/ferrari-16.jpg', import.meta.url).href,
+  'Blue Team #23 Impasto': new URL('../assets/cota/williams-23.jpg', import.meta.url).href,
 };
-POSTERS['Ferrari #16 Impasto'] = { kind: 'photo', url: ART_URLS['Ferrari #16 Impasto'], bg: ['#8b0000', '#1a1a1a'], line: 'CHARLES LECLERC · SCUDERIA FERRARI', foot: 'COTA · IMPASTO ARTWORK' };
-POSTERS['Williams #23 Impasto'] = { kind: 'photo', url: ART_URLS['Williams #23 Impasto'], bg: ['#001a4d', '#0a0a0a'], line: 'ALEXANDER ALBON · WILLIAMS RACING', foot: 'COTA · IMPASTO ARTWORK' };
+POSTERS['Rosso Racing #16 Impasto'] = { kind: 'photo', url: ART_URLS['Rosso Racing #16 Impasto'], bg: ['#8b0000', '#1a1a1a'], line: 'CHARLES LECLERC · racing team FERRARI', foot: 'TX Speedway · IMPASTO ARTWORK' };
+POSTERS['Blue Team #23 Impasto'] = { kind: 'photo', url: ART_URLS['Blue Team #23 Impasto'], bg: ['#001a4d', '#0a0a0a'], line: 'ALEXANDER ALBON · WILLIAMS RACING', foot: 'TX Speedway · IMPASTO ARTWORK' };
 const ARTWORKS = [
-  it('Ferrari #16 Impasto Poster', '🎨', 28, 'poster', 0xdc0000, 0xf4f4f4, { sub: 'Impasto painting · Charles Leclerc Ferrari #16' }),
-  it('Williams #23 Impasto Poster', '🎨', 28, 'poster', 0x0057b8, 0xffffff, { sub: 'Impasto painting · Alexander Albon Williams #23' }),
+  it('Rosso Racing #16 Impasto Poster', '🎨', 28, 'poster', 0xdc0000, 0xf4f4f4, { sub: 'Impasto painting · Charles Driver One Rosso Racing #16' }),
+  it('Blue Team #23 Impasto Poster', '🎨', 28, 'poster', 0x0057b8, 0xffffff, { sub: 'Impasto painting · Alexander Albon Blue Team #23' }),
 ];
 
 export const POSTER_STORES = {

@@ -159,7 +159,7 @@ const INST = {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 0.12, t + d); g.gain.linearRampToValueAtTime(0, t + d + 0.05);
     noise(t, t + d + 0.1).connect(bp); bp.connect(g); g.connect(out);
   },
-  // the Italian band (the Scuderia songs): a mandolin that trembles on long notes, an accordion, a plucked guitar
+  // the Italian band (the racing team songs): a mandolin that trembles on long notes, an accordion, a plucked guitar
   mando(m, t, d, v, out) {
     const f = hz(m), g = ctx.createGain(), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f * 2.5); bp.Q.value = 0.8;
     const stop = t + d + 0.4, picks = d > 0.32 ? Math.min(48, Math.floor(d / 0.07)) : 1, peak = v * 0.16;
@@ -371,7 +371,7 @@ function makeShell() {
     .mu-song.on{border-color:#fa2d48;background:#3a1418;}
     .mu-song .mu-ic{width:44px;height:44px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;}`;
   shell.appendChild(st);
-  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano'], ['italian', '🇮🇹 Scuderia: Italian music from the Ferrari Lounge'],
+  const groups = [['racing', '🏁 Racing themes'], ['piano', '🎹 Piano'], ['italian', '🇮🇹 racing team: Italian music from the Rosso Racing Lounge'],
     ['country', '🤠 Wade Callahan & the Hill Country Band · live at the Turn 15 stage, 7 PM'], ['driverpop', '🎧 Benny Box-Box, songs about the drivers · Turn 15 stage, 8 PM'],
     ['score', '🎻 The Apex Symphony Orchestra · Turn 15 stage, 9 PM']];
   shell.querySelector('#mu-list').innerHTML = groups.map(([k, h]) => `<div style="margin:14px 14px 8px;font:700 15px -apple-system,'Segoe UI',sans-serif;">${h}</div>` +

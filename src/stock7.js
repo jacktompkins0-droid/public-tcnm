@@ -1,4 +1,4 @@
-// stock7.js — the Evergreen Express: a bright-green road diesel and its matching
+// stock7.js — the Green Line Express: a bright-green road diesel and its matching
 // covered hopper. Jack's first shop-bought train. Built to the same contract as
 // the rest of the fleet (car forward = +Z, origin at railhead level, y up).
 import * as THREE from 'three';

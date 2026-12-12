@@ -98,7 +98,7 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
       block('truck', H.x + u, (zf + zb) / 2, 1.35, Math.abs(zf - zb) / 2, G + 4.3); rigs.push(r);
     };
     docks.forEach((u, i) => { if (i % 3 !== 1) park(u, -1, AMAZON_RIG); });
-    const LIV = { railworks: ['LONE STAR RAIL', '#1c3d82'], lego: ['LEGO', '#d01012'], helmets: ['GRID HELMETS', '#17181b'], tesla: ['TESLA', '#e82127'], caps: ['PIT LANE HATS', '#1f4e79'],
+    const LIV = { railworks: ['LONE STAR RAIL', '#1c3d82'], lego: ['Brick Blocks', '#d01012'], helmets: ['GRID HELMETS', '#17181b'], tesla: ['TESLA', '#e82127'], caps: ['PIT LANE HATS', '#1f4e79'],
       posters: ['GRAND PRIX PRINTS', '#2e7d5b'], junior: ['PADDOCK DIECAST', '#8c2f24'], office: ['AMAZON BASICS', '#232f3e'], hotwheels: ['HOT WHEELS', '#ff6a00'] };
     sellers.forEach(([sid], i) => { const [text, col] = LIV[sid] || ['FREIGHT', '#333333']; park(docks[Math.floor((i + 0.5) * docks.length / sellers.length)], 1, { kind: i % 2 ? 'diesel' : 'tesla', trailer: 'van', color: i % 2 ? [0x1f4e79, 0x8c1c1c, 0x2b6b3a][i % 3] : 0xf1f2f3, accent: 0xf2f2f2, livery: { color: 0xf4f4f2, text, fg: col, stripe: col } }); });
     // the car park west of the hall, by the glass entrance: two rows of cars nose to nose, the lines, lamps

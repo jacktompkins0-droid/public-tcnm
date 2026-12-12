@@ -135,14 +135,14 @@ export function buildOreHopper(i = 0) {
 }
 
 // =============================== ELECTRIC ===================================
-// Tesla-style electric loco: pearl aero body, one wraparound glass canopy,
+// Volt Motors-style electric loco: pearl aero body, one wraparound glass canopy,
 // LED light bars, flush door grooves, aero wheel covers, low folded pantograph
 export function buildElectricLoco() {
   // the electric engine: pearl white, a red line, dark glass, a pantograph on the roof
   return buildSpeedElectric({ body: 0xf1f1ee, stripe: 0xc8102e, skirt: 0x23262b, roof: 0xd9dbd8 });
 }
 
-// open two-deck autorack loaded with 4 little Tesla-ish cars
+// open two-deck autorack loaded with 4 little Volt Motors-ish cars
 const AUTO_COLORS = [0xd1322a, 0xf4f4f6, 0x1d1d22, 0x2a5bd7]; // red/white/black/blue
 export function buildAutorack(...a) { const o = buildAutorack__old(...a); return onRealFlat(o, { deck: 0x3a3d42 }); }   // on a real body (gfx/rebody.js)
 function buildAutorack__old(i = 0) {

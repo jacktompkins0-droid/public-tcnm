@@ -1,4 +1,4 @@
-// f1showroom.js — the Grand Prix Collection showroom in the COTA paddock, and the life-size Ferrari F2004 on its
+// f1showroom.js — the Grand Prix Collection showroom in the TX Speedway paddock, and the life-size Rosso Racing F2004 on its
 // plinth beside it. Inside: a glass pavilion with four cars on show and a sales desk; at the desk you pick a car,
 // pick where it goes (Jack's Mansion in Durango, the Sky Mansion at Telluride, Aspen Lodge, or the Grand Prix Plaza
 // in Austin), pay with Apple Pay (BONO makes it free) and it is built and sent from the Houston factory
@@ -123,7 +123,7 @@ export function buildF1Showroom(scene, env) {
     draw();
     document.body.appendChild(panel);
   }
-  // the Ferrari UniCredit Card (ferraricard.js, from the Turn 15 Ferrari Cool-Down Room) takes 10% off a Ferrari
+  // the Rosso Racing UniCredit Card (ferraricard.js, from the Turn 15 Rosso Racing Cool-Down Room) takes 10% off a Rosso Racing
   function cost(car) { return car.ferrari ? ferrariPrice(car.price) : car.price; }
   function pay(car, home, ride) {
     const go = () => {
@@ -134,7 +134,7 @@ export function buildF1Showroom(scene, env) {
       if (ride) { env.toast(`🏎 Your ${car.name} is being loaded at the Houston factory. Climb in — you are riding along to ${where}!`, 6500); setTimeout(() => env.delivery.rideAlongNow(), 400); }
       else env.toast(`🏎 Your ${car.name} is on its way to ${where}. It leaves the Houston factory now.`, 6500);
     };
-    if (env.applePay) env.applePay.charge('Grand Prix Collection', cost(car), go, car.name + (cost(car) < car.price ? ' · 10% off, Ferrari UniCredit Card' : ''));
+    if (env.applePay) env.applePay.charge('Grand Prix Collection', cost(car), go, car.name + (cost(car) < car.price ? ' · 10% off, Rosso Racing UniCredit Card' : ''));
     else go();
   }
 
@@ -146,7 +146,7 @@ export function buildF1Showroom(scene, env) {
       if ((px - cx) ** 2 + (pz - cz) ** 2 > 90 * 90) return [];
       return [
         { x: desk[0], z: desk[1], y: y + 0.1, r: 3.2, label: '🏎 Press E — buy a life-size F1 car', use: () => open() },
-        { x: fx, z: fz, r: F.r + 2.5, label: '🏎 Press E — the Ferrari F2004', use: (ctx) => ctx.toast('🏎 Ferrari F2004, life size. The 2004 champion car: 15 wins in 18 races, a 3.0 litre V10 that revved to 19,000. Buy your own at the Grand Prix Collection next door.', 8000) },
+        { x: fx, z: fz, r: F.r + 2.5, label: '🏎 Press E — the Rosso Racing F2004', use: (ctx) => ctx.toast('🏎 Rosso Racing F2004, life size. The 2004 champion car: 15 wins in 18 races, a 3.0 litre V10 that revved to 19,000. Buy your own at the Grand Prix Collection next door.', 8000) },
       ];
     },
     update(dt, px, pz) {

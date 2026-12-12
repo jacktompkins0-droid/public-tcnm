@@ -1,5 +1,5 @@
 // The stock rule for the pay buttons that do not use the shared shop cart (the in-flight trolley, the Turbo
-// Attacks packs, the shops and restaurants on the Icon of the Seas, the Ferrari Lounge dinner). main.js hands the
+// Attacks packs, the shops and restaurants on the Icon of the Seas, the Rosso Racing Lounge dinner). main.js hands the
 // supply chain in once; before it does, everything is in stock.
 //   stockRefusal(item) -> null, or the words to say (out of stock, with the late ship and when it is back)
 //   stockBought(item)  -> count one off the shelf after it is paid for

@@ -201,11 +201,11 @@ const driverTee = (n, k) => { const t = team(n), d = t.drivers[k]; return printe
 // the F1 art gallery's paintings and posters
 const painting = (key, spec, price, emoji = '🖼️') => { PAINTINGS[key] = spec; return it(`${key} · Painting`, emoji, price, 'painting', spec.c ?? 0x6e4a2f, spec.a ?? 0xb08a3a, { o: { key, frame: spec.frame }, sub: spec.sub, hang: true }); };
 const GALLERY_PAINTINGS = [
-  ...['McLaren', 'Ferrari', 'Red Bull', 'Mercedes', 'Aston Martin', 'Williams', 'Cadillac', 'Audi'].map((n, i) => { const t = team(n); return painting(`${t.name} ${t.car} Flat Out`, { kind: 'car', c: t.c[0], a: t.c[1], helmet: t.helmet, num: t.drivers[0][2], sky: i % 2 ? ['#6aa6dc', '#dcebf6'] : ['#f6a35c', '#fbe0b0'], sub: `Oil on canvas · ${t.name} · ${t.drivers[0][0]}`, frame: i % 3 ? 0xb08a3a : 0x17181b }, 60 + (i % 3) * 20); }),
-  painting('Senna in the McLaren MP4/4', { kind: 'car', c: 0xf4f4f4, a: 0xe8351e, helmet: 0xf5d000, num: 12, sky: ['#7aa7d8', '#e6eef6'], sub: 'Oil on canvas · 1988 · Ayrton Senna' }, 120, '🏆'),
-  painting('Schumacher in the Ferrari F2004', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd40000, num: 1, sky: ['#f6a35c', '#fbe0b0'], sub: 'Oil on canvas · 2004 · Michael Schumacher' }, 120, '🏆'),
-  painting('Lauda in the Ferrari 312T', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd4141e, num: 12, sky: ['#8fb6d8', '#eef2f4'], sub: 'Oil on canvas · 1975 · Niki Lauda' }, 110, '🏆'),
-  painting('COTA Turn 1 at Sunset', { kind: 'scene', scene: 'cota', sky: ['#e8623c', '#fbd38a'], sub: 'Oil on canvas · Circuit of the Americas', frame: 0x17181b }, 90, '🌅'),
+  ...['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Aston Martin', 'Blue Team', 'Cadillac', 'Audi'].map((n, i) => { const t = team(n); return painting(`${t.name} ${t.car} Flat Out`, { kind: 'car', c: t.c[0], a: t.c[1], helmet: t.helmet, num: t.drivers[0][2], sky: i % 2 ? ['#6aa6dc', '#dcebf6'] : ['#f6a35c', '#fbe0b0'], sub: `Oil on canvas · ${t.name} · ${t.drivers[0][0]}`, frame: i % 3 ? 0xb08a3a : 0x17181b }, 60 + (i % 3) * 20); }),
+  painting('Senna in the Papaya Racing MP4/4', { kind: 'car', c: 0xf4f4f4, a: 0xe8351e, helmet: 0xf5d000, num: 12, sky: ['#7aa7d8', '#e6eef6'], sub: 'Oil on canvas · 1988 · Ayrton Senna' }, 120, '🏆'),
+  painting('Champion Driver in the Rosso Racing F2004', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd40000, num: 1, sky: ['#f6a35c', '#fbe0b0'], sub: 'Oil on canvas · 2004 · Michael Champion Driver' }, 120, '🏆'),
+  painting('Lauda in the Rosso Racing 312T', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd4141e, num: 12, sky: ['#8fb6d8', '#eef2f4'], sub: 'Oil on canvas · 1975 · Niki Lauda' }, 110, '🏆'),
+  painting('TX Speedway Turn 1 at Sunset', { kind: 'scene', scene: 'cota', sky: ['#e8623c', '#fbd38a'], sub: 'Oil on canvas · Texas Speedway', frame: 0x17181b }, 90, '🌅'),
   painting('Austin from Lady Bird Lake', { kind: 'scene', scene: 'austin', sky: ['#5a4a8a', '#f6a35c'], sub: 'Oil on canvas · downtown Austin at dusk' }, 80, '🌆'),
 ];
 const galleryPoster = (t) => {
@@ -218,9 +218,9 @@ const GALLERY_POSTERS = TEAMS.map(galleryPoster);
 export const AUSTIN_STORES = {
   racewear: { id: 'atx_racewear', name: 'FORMULA RACE WEAR', col: 0xe10600, fg: '#ffffff', clerk: 0x17181b,
     blurb: 'Team tees, driver tees and caps for every team on the 2026 grid.',
-    items: [teamTee('McLaren'), teamTee('Ferrari'), teamTee('Red Bull'), teamTee('Mercedes'), teamTee('Aston Martin'), teamTee('Williams'), teamTee('Alpine'), teamTee('Audi'), teamTee('Cadillac'),
-      driverTee('McLaren', 0), driverTee('Ferrari', 1), driverTee('Red Bull', 0), driverTee('Mercedes', 0),
-      teamCap('McLaren'), teamCap('Ferrari'), teamCap('Red Bull'), teamCap('Mercedes'), teamCap('Williams'), teamCap('Haas'),
+    items: [teamTee('Papaya Racing'), teamTee('Rosso Racing'), teamTee('Blue Bull Racing'), teamTee('Silver Arrow'), teamTee('Aston Martin'), teamTee('Blue Team'), teamTee('Alpine'), teamTee('Audi'), teamTee('Cadillac'),
+      driverTee('Papaya Racing', 0), driverTee('Rosso Racing', 1), driverTee('Blue Bull Racing', 0), driverTee('Silver Arrow', 0),
+      teamCap('Papaya Racing'), teamCap('Rosso Racing'), teamCap('Blue Bull Racing'), teamCap('Silver Arrow'), teamCap('Blue Team'), teamCap('Haas'),
       it('Race Gloves', '🧤', 25, 'box', BLK, 0xe10600, { sub: 'Driver-style gloves' }), it('Lanyard & Pass Holder', '🪪', 6, 'card', 0xe10600, WHT)] },
   lemans: { id: 'atx_lemans', name: 'LE MANS DIECAST', col: 0x1c3d82, fg: '#ffffff', clerk: 0x1c3d82, blurb: SHOP_STREET.lemans.blurb, items: SHOP_STREET.lemans.items },
   arts: { id: 'atx_arts', name: 'ARTS & CRAFTS', col: 0x6a2f9e, fg: '#ffffff', clerk: 0xf28c1e,

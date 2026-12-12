@@ -80,9 +80,9 @@ export function npcPlan(addresses, day, seed = 20261209) {
 // batch: how many of each thing a truck brings; cap: the most of one thing a fulfillment center keeps.
 export const SELLERS = {
   railworks: { name: 'Lone Star Rail Models', blurb: 'die-cast trains', fcs: { sat1: 6.5 }, batch: 3, cap: 6 },
-  lego:      { name: 'LEGO', blurb: 'LEGO sets', fcs: { sat1: 8, las1: 9 }, batch: 3, cap: 8 },
+  lego:      { name: 'Brick Blocks', blurb: 'Brick Blocks sets', fcs: { sat1: 8, las1: 9 }, batch: 3, cap: 8 },
   helmets:   { name: 'Grid Helmet Co.', blurb: 'race helmets you can wear', fcs: { sat1: 10 }, batch: 2, cap: 4 },
-  tesla:     { name: 'Tesla Shop', blurb: 'Tesla die-casts', fcs: { las1: 7.5, sat1: 15 }, batch: 3, cap: 6 },
+  tesla:     { name: 'Volt Motors Shop', blurb: 'Volt Motors die-casts', fcs: { las1: 7.5, sat1: 15 }, batch: 3, cap: 6 },
   caps:      { name: 'Pit Lane Hat Co.', blurb: 'caps and hats', fcs: { sat1: 9.5, las1: 12 }, batch: 4, cap: 10 },
   posters:   { name: 'Grand Prix Prints', blurb: 'driver posters', fcs: { sat1: 11 }, batch: 4, cap: 8 },
   junior:    { name: 'Paddock Diecast Co.', blurb: 'F3, F2 and GT3 die-casts', fcs: { las1: 10.5, sat1: 13.5 }, batch: 2, cap: 5 },
@@ -92,7 +92,7 @@ export const SELLERS = {
 export const SELLER_IDS = Object.keys(SELLERS);
 // the departments down the side of the app
 export const CATS = [
-  ['all', 'All'], ['trains', '🚂 Trains'], ['lego', '🧱 LEGO'], ['helmets', '⛑️ Helmets'], ['tesla', '🚗 Tesla'], ['hats', '🧢 Hats'],
+  ['all', 'All'], ['trains', '🚂 Trains'], ['lego', '🧱 Brick Blocks'], ['helmets', '⛑️ Helmets'], ['tesla', '🚗 Volt Motors'], ['hats', '🧢 Hats'],
   ['posters', '🖼️ Posters'], ['junior', '🏁 F3 · F2 · GT3'], ['office', '📎 Office'], ['mystery', '🎁 Mystery'],
 ];
 
@@ -108,14 +108,14 @@ const TRAIN_MODELS = [
   ['Amtrak Charger', 0x2a5bd7, 18], ['Durango & Silverton K-36', 0xd9a520, 24], ['Texas Special', 0xc8102e, 20], ['Lone Star Bullet', 0xf2f2f2, 26],
 ];
 // HELMETS: full-size replicas you can wear (look 'helmet': put on, it is your racing helmet in its colour)
-const HELMET_TEAMS = ['McLaren', 'Ferrari', 'Red Bull', 'Mercedes', 'Williams', 'Aston Martin'];
+const HELMET_TEAMS = ['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Blue Team', 'Aston Martin'];
 // TESLA: road car die-casts at 1:18 (look 'roadmodel' with the road car builder's types)
-const TESLAS = [['Tesla Model S', 'electric', 0xc8102e, 38], ['Tesla Model Y', 'suv', 0xf2f2f2, 38], ['Tesla Cybertruck', 'angular', 0xb9bec4, 45],
-  ['Tesla Roadster', 'roadster', 0xc8102e, 45], ['Tesla Cybercab', 'cybercab', 0xd9b13b, 40]];
+const TESLAS = [['Volt Motors Model S', 'electric', 0xc8102e, 38], ['Volt Motors Model Y', 'suv', 0xf2f2f2, 38], ['Volt Motors Cybertruck', 'angular', 0xb9bec4, 45],
+  ['Volt Motors Roadster', 'roadster', 0xc8102e, 45], ['Volt Motors Cybercab', 'cybercab', 0xd9b13b, 40]];
 // F2 and F3: real teams, their cars in the junior shapes (buildF1Car era 'f2' / 'f3')
 const F2 = [['Invicta Racing', 0x17181b, 0xd9b13b, 1], ['Campos Racing', 0xd4141e, 0xf2f2f2, 2], ['MP Motorsport', 0xff7a00, 0xf2f2f2, 3], ['Hitech TGR', 0xf2f2f2, 0xd4141e, 4], ['ART Grand Prix', 0x15171a, 0x2ec4ff, 5], ['DAMS Lucas Oil', 0x1c4fd8, 0xf2f2f2, 6]];
 const F3 = [['Prema Racing', 0xd4141e, 0xf2f2f2, 1], ['Trident', 0x1c3d82, 0xc8ccd0, 2], ['Van Amersfoort', 0xff7a00, 0x17181b, 3], ['Rodin Motorsport', 0x17181b, 0xf2f2f2, 4], ['AIX Racing', 0xf2f2f2, 0x7b2cbf, 5]];
-const GT3 = [['Porsche 911 GT3 R', 'Manthey', 911, 'super', 0xf2f2f2, 0xd4141e], ['Ferrari 296 GT3', 'AF Corse', 71, 'super', 0xdc0000, 0xfff200], ['Mercedes-AMG GT3 Evo', 'GetSpeed', 48, 'coupe', 0xc8ccd0, 0x00a19b],
+const GT3 = [['Porsche 911 GT3 R', 'Manthey', 911, 'super', 0xf2f2f2, 0xd4141e], ['Rosso Racing 296 GT3', 'AF Corse', 71, 'super', 0xdc0000, 0xfff200], ['Silver Arrow-AMG GT3 Evo', 'GetSpeed', 48, 'coupe', 0xc8ccd0, 0x00a19b],
   ['BMW M4 GT3 Evo', 'WRT', 46, 'coupe', 0x17181b, 0x1c69d4], ['Corvette Z06 GT3.R', 'Pratt Miller', 3, 'super', 0xf2c12e, 0x17181b], ['Aston Martin Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcedc00]];
 // OFFICE SUPPLIES (Amazon Basics): their own looks (amazon.js), made at the print house (paper) or the toy works (plastic)
 const OFFICE = [
@@ -131,13 +131,13 @@ export const HOT_WHEELS_F1 = [...TEAMS.slice(0, 11).map((t) => ({ team: t.name, 
 
 export const CATALOG = [
   ...TRAIN_MODELS.map(([n, c, p]) => L('railworks', 'trains', `${n} Die-Cast Model`, '🚂', p, 'loco', c, 0x17181b, { sub: 'HO scale · on its own length of track' })),
-  ...TEAMS.slice(0, 11).map((t) => L('lego', 'lego', `LEGO Speed Champions · ${t.name} ${t.car}`, '🧱', 28, 'legoset', t.c[0], t.c[1], { sub: 'LEGO Speed Champions · 8+' })),
-  L('lego', 'lego', 'LEGO Technic · Freight Locomotive', '🧱', 90, 'legoset', 0xf2c12e, 0x17181b, { sub: 'LEGO Technic · 10+', o: { w: 0.4, h: 0.26, d: 0.09 } }),
-  L('lego', 'lego', 'LEGO City · Airport Terminal', '🧱', 75, 'legoset', 0x1c4fd8, 0xf2f2f2, { sub: 'LEGO City · 6+', o: { w: 0.38, h: 0.26, d: 0.08 } }),
+  ...TEAMS.slice(0, 11).map((t) => L('lego', 'lego', `Brick Blocks Speed Champions · ${t.name} ${t.car}`, '🧱', 28, 'legoset', t.c[0], t.c[1], { sub: 'Brick Blocks Speed Champions · 8+' })),
+  L('lego', 'lego', 'Brick Blocks Technic · Freight Locomotive', '🧱', 90, 'legoset', 0xf2c12e, 0x17181b, { sub: 'Brick Blocks Technic · 10+', o: { w: 0.4, h: 0.26, d: 0.09 } }),
+  L('lego', 'lego', 'Brick Blocks City · Airport Terminal', '🧱', 75, 'legoset', 0x1c4fd8, 0xf2f2f2, { sub: 'Brick Blocks City · 6+', o: { w: 0.38, h: 0.26, d: 0.08 } }),
   ...HELMET_TEAMS.map((n) => { const t = TEAMS.find((x) => x.name === n); return L('helmets', 'helmets', `${n} Full-Size Race Helmet`, '⛑️', 85, 'helmet', t.helmet === t.c[0] ? t.c[0] : t.c[0], t.c[1], { sub: 'Replica · put it on and wear it in the game', wearable: true }); }),
   L('helmets', 'helmets', 'Plain White Race Helmet', '⛑️', 60, 'helmet', 0xf4f4f4, 0x17181b, { sub: 'Replica · put it on and wear it in the game', wearable: true }),
-  ...TESLAS.map(([n, type, c, p]) => L('tesla', 'tesla', `${n} 1:18 Die-Cast`, '🚗', p, 'roadmodel', c, null, { o: { type, k: 1 / 18 }, sub: 'Tesla Shop · 1:18' })),
-  ...['McLaren', 'Ferrari', 'Red Bull', 'Mercedes', 'Williams'].map((n) => { const t = TEAMS.find((x) => x.name === n); return L('caps', 'hats', `${n} Team Cap`, '🧢', 18, 'cap', t.c[0], t.c[1], { sub: 'Adjustable · wear it in the game', wearable: true }); }),
+  ...TESLAS.map(([n, type, c, p]) => L('tesla', 'tesla', `${n} 1:18 Die-Cast`, '🚗', p, 'roadmodel', c, null, { o: { type, k: 1 / 18 }, sub: 'Volt Motors Shop · 1:18' })),
+  ...['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Blue Team'].map((n) => { const t = TEAMS.find((x) => x.name === n); return L('caps', 'hats', `${n} Team Cap`, '🧢', 18, 'cap', t.c[0], t.c[1], { sub: 'Adjustable · wear it in the game', wearable: true }); }),
   L('caps', 'hats', 'F1 Logo Cap · Black', '🧢', 18, 'f1cap', 0x17181b, 0xe10600, { sub: 'Adjustable · wear it in the game', wearable: true }),
   L('caps', 'hats', 'Texas Cowboy Hat', '🤠', 32, 'cowboy', 0x8a5a32, 0x3a2414, { sub: 'Felt · wear it in the game', wearable: true }),
   L('caps', 'hats', 'Paddock Bucket Hat', '👒', 16, 'bucket', 0xf2efe6, 0x17181b, { sub: 'Cotton · wear it in the game', wearable: true }),

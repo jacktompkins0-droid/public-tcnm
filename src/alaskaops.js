@@ -1,4 +1,4 @@
-// alaskaops.js — Alaska Railroad operations: a dispatcher, a timetable, and the trains that keep to them.
+// alaskaops.js — Frontier Railroad operations: a dispatcher, a timetable, and the trains that keep to them.
 //
 // Every train runs round a CLOSED cycle (alaska-integration.js builds them): out along the line, round the
 // turning loop at the far end, back, and round the loop at the home end. So an engine always leads and nothing

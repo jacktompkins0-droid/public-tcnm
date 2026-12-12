@@ -121,7 +121,7 @@ export const STATIONS = [
   { name: 'Galveston', state: 'TX', anchor: [2760, 1948], depotColor: 0x3a8c9e, route: 'gulf2' },
   { name: 'Aspen', state: 'CO', anchor: [-1255, 1520], depotColor: 0xdfe7ef, route: 'aspen' },
   { name: 'Monster Truck Arena', state: 'TX', anchor: [2900, 1165], depotColor: 0xd23b2a, route: 'arena' },
-  { name: 'Williams', state: 'AZ', anchor: [-2880, 925], depotColor: 0xb4502a, route: 'arizona' },
+  { name: 'Blue Team', state: 'AZ', anchor: [-2880, 925], depotColor: 0xb4502a, route: 'arizona' },
   { name: 'Grand Canyon Village', state: 'AZ', anchor: [-3700, 1430], depotColor: 0xd9b98a, route: 'arizona' },
   { name: 'Cape Texas Spaceport', state: 'TX', anchor: [650, 1615], depotColor: 0xe8eef5, route: 'spaceport' },
   { name: 'Mission Control', state: 'TX', anchor: [845, 1717], depotColor: 0xd13b2a, route: 'spaceport' },
@@ -637,13 +637,13 @@ export const HOUSTON2_POINTS = [
 ];
 
 // the Grand Canyon Railway: Arizona's standalone loop in the far southwest —
-// the fourth state of the TCNM country. Williams (a Route 66 town) on the
+// the fourth state of the TCNM country. Blue Team (a Route 66 town) on the
 // northeast, around the high-desert plateau, ACROSS THE GRAND CANYON on a tall
 // timber bridge, to the rim at Grand Canyon Village, and home. Reach it by
 // teleport (G) or by riding the steam excursion that loops it forever.
 export const ARIZONA_POINTS = [
-  [-2860, 15, 1140],   // east leg, below Williams
-  [-2880, 15, 940],    // Williams (northeast)
+  [-2860, 15, 1140],   // east leg, below Blue Team
+  [-2880, 15, 940],    // Blue Team (northeast)
   [-3150, 16, 900],
   [-3450, 17, 900],
   [-3700, 17, 945],
@@ -800,7 +800,7 @@ export const FIELD_LEVELS = [
   { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
   // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
   { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
-  // the McLaren Papaya Lounge, Houston (mclarenlounge.js): the lounge x 2736..2826 and its delivery yard to x 2866, z 1288..1346
+  // the Papaya Racing Papaya Lounge, Houston (mclarenlounge.js): the lounge x 2736..2826 and its delivery yard to x 2866, z 1288..1346
   { id: 'mclaren', x: 2800, z: 1316, yaw: 0, y: 2.7, x0: -70, x1: 70, z0: -28, z1: 30, fade: 10 },
   // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
@@ -812,7 +812,7 @@ export const FIELD_LEVELS = [
   { id: 'truckdepot', x: 3060.5, z: 1288, yaw: 0, y: 5.0, x0: -27.5, x1: 27.5, z0: -22, z1: 22, fade: 8, nearRail: true },
   // Texas Pantry Kitchens at Bayport and the Sweetwater Candy Works by Las Vegas (supplyworks.js): each a hall and its truck yard
   { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
-  // the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB): the hall x -190..-150, z 962..988 and its truck yard north of it to z 928
+  // the Rosso Racing Warehouse west of San Antonio (supplyworks.js FERRARI_HUB): the hall x -190..-150, z 962..988 and its truck yard north of it to z 928
   { id: 'ferrarihub', x: -170, z: 957, yaw: 0, y: 10.8, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
   // the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB): the hall x -1095..-1055, z 1687..1713 and its truck
   // yard north of it to z 1653; at Aspen's own level, 72 m
@@ -1138,7 +1138,7 @@ export function grueneRiverDist(x, z) {
 
 // circular spots where terrain gently flattens for buildings
 export const FLAT_PADS = [
-  { x: 10000 + COTA_SHIFT.dx, z: -2100 + COTA_SHIFT.dz, r: 2200, y: 18 }, // Circuit of the Americas — flat land just north of Austin (cotalayout.js SHIFT)
+  { x: 10000 + COTA_SHIFT.dx, z: -2100 + COTA_SHIFT.dz, r: 2200, y: 18 }, // Texas Speedway — flat land just north of Austin (cotalayout.js SHIFT)
   { x: 650, z: 480, r: 130, y: 4.0 },    // Six Flags
   { x: 500, z: 880, r: 145, y: 7.0 },    // Hadley Ella Victory theme park
   { x: 3650, z: 2080, r: 120, y: 4.2 },  // Shadow Key spy island
@@ -1267,7 +1267,7 @@ export const FLAT_PADS = [
   { x: 1300, z: 1900, r: 200, y: 8.5 },  // San Antonio International
   { x: -4100, z: -2300, r: 300, y: 54 }, // Telluride Regional — south of town, clear of the mine
   { x: -1300, z: 3500, r: 420, y: 14 },  // Aspen Mountain Regional (moved south onto the plain, 30 Nov 2026)
-  { x: -2880, z: 930, r: 90, y: 15 },    // Williams (Route 66 town)
+  { x: -2880, z: 930, r: 90, y: 15 },    // Blue Team (Route 66 town)
   { x: -3690, z: 1445, r: 90, y: 16 },   // Grand Canyon Village (South Rim depot)
   { x: 20, z: 1975, r: 150, y: 58 },     // Wimberley summit town
   { x: 650, z: 1820, r: 340, y: 14 },    // Cape Texas Spaceport launch plain
@@ -1472,7 +1472,7 @@ export const ROADS = [
 export const AIRPORT_ROAD = [[2120, 720], [2150, 770], [2200, 810], [2320, 900], [3060, 900], [3060, 1086.5], [3300, 1086.5], [3400, 1086.5], [3500, 1086.5], [3600, 1086.5], [3706, 1086.5]];
 // (Dec 2026) Road sizes, in metres, made for 18-wheelers. A lane is 3.65 m (12 ft, the US standard; a semi-trailer is
 // 2.6 m wide). A two-lane country road is one lane each way with a paved shoulder each side (11 m in all). A divided
-// highway (the Airport Boulevard, the COTA road, the Port and Gulf freeways) is two carriageways of two lanes each, with
+// highway (the Airport Boulevard, the TX Speedway road, the Port and Gulf freeways) is two carriageways of two lanes each, with
 // shoulders, 2 m apart over a concrete barrier: 21.8 m in all.
 export const LANE_W = 3.65;
 export const COUNTRY_HALF = LANE_W + 1.8;                         // half the width of a two-lane country road
@@ -1503,9 +1503,9 @@ ROADS.push({
   over: [{ x: 2640, z: 900, half: 46, ramp: 100, width: DIVIDED_WIDTH }],
 });
 
-// The COTA road: from the north-east corner of downtown Austin, over the creek and the Gulf Coast line on a bridge,
+// The TX Speedway road: from the north-east corner of downtown Austin, over the creek and the Gulf Coast line on a bridge,
 // past the end of Sandy Pier's runway, north across both tracks of the Utah main (gated crossings) to the drop-off
-// beside COTA's fan-zone gate (cotadropoff.js; the last point is cotalayout at(553, -166), its east edge). Like the Airport Boulevard, COTA_ROAD is the centre line of a divided highway.
+// beside TX Speedway's fan-zone gate (cotadropoff.js; the last point is cotalayout at(553, -166), its east edge). Like the Airport Boulevard, COTA_ROAD is the centre line of a divided highway.
 export const COTA_ROAD = [[2120, 340], [2124, 300], [2150, 200], [2165, 60], [2185, -200], [2245, -380], [2300, -490], [2308, -580],
   [2340, -800], [2370, -1200], [2390, -1600], [2410, -1950], [2448, -2210], [2479, -2262], [2505, -2324], [2488, -2342]];   // ends at the drop-off's east edge, cotalayout at(553, -166)
 ROADS.push({
@@ -1521,7 +1521,7 @@ ROADS.push({
 // the Gulf line at a gated crossing (the ship channel's corner leaves no room for a bridge's ramps), and ends at the
 // north gate of the Galveston cargo dock. FREIGHT_ROAD is its centre line; trucks keep to sidePath(FREIGHT_ROAD,
 // RIGHT_LANE) going south and to the other side coming back.
-// Freight runs Galveston dock -> Port Freeway -> Airport Boulevard -> Austin (and on up the COTA road).
+// Freight runs Galveston dock -> Port Freeway -> Airport Boulevard -> Austin (and on up the TX Speedway road).
 export const FREIGHT_ROAD = [[3108, 1098], [3108, 1250], [3108, 1395], [3122, 1418], [3180, 1477], [3232, 1530], [3234, 1588]];
 ROADS.push({
   id: 'port-freeway', closed: true, speed: 18, divided: true, median: FREIGHT_ROAD, gaps: [[3108, 1260, 15], [3209.4, 1507, 16]],
@@ -1552,7 +1552,7 @@ ROADS.push({
 //   houston    Station Road: from the south end of the Gulf Freeway west to the yard beside Houston Union Station
 //              (the Houston works reach it by Works Street, the Port Freeway, the Airport Boulevard and the Gulf Freeway)
 //   bayport    Kitchen Road: from the Port Freeway to the truck yard of Texas Pantry Kitchens
-//   ferrari    Ferrari Road: from the Ferrari Warehouse west of San Antonio (supplyworks.js FERRARI_HUB) north to the highway
+//   ferrari    Rosso Racing Road: from the Rosso Racing Warehouse west of San Antonio (supplyworks.js FERRARI_HUB) north to the highway
 //   alpine     Alpine Road: from the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB) north-west to the railway below
 //              Aspen station, across the tracks from the Aspen Freight Yard
 //   amazon_*   the Amazon fulfillment centers' truck roads (amazonsites.js): SAT1 to New Braunfels station, LAS1 to Sweetwater Road
@@ -1572,7 +1572,7 @@ export const SUPPLY_ROADS = {
   vegas: [[-10125, 2002], [-10125, 1900], [-10112, 1750], [-10080, 1640], [-10068, 1585], [-10067.7, 1547.2], [-10071.7, 1531.7], [-10082.7, 1520.1],
     [-10098, 1515.2], [-10113.8, 1518.5], [-10190, 1555.9], [-10280, 1600.1], [-10474.8, 1695.7]],   // (a 32 m bend at the top of the viaduct)
   // the cargo airports' truck roads (cargoairports.js), from the end of each truck yard's road onto the road network:
-  //   cargo_austin   north from the yard, then west along z -700 (north of the Gulf inlet) to the COTA road
+  //   cargo_austin   north from the yard, then west along z -700 (north of the Gulf inlet) to the TX Speedway road
   //   cargo_houston  north along the coast past San Antonio International, then east over the Galveston line on a
   //                  bridge (CARGO_OVERS) and down onto the island end of the Galveston Causeway
   //   cargo_vegas    west from the yard's gate (its south end) up the slope to Sweetwater Road at the hill top
@@ -1712,7 +1712,7 @@ export const MONTANA_POINTS = [
 ];
 
 export const WORLD = {
-  // Grown east for Circuit of the Americas.
+  // Grown east for Texas Speedway.
   sizeX: 28400, sizeZ: 10800,
   minX: -16000, maxX: 12400, minZ: -4900, maxZ: 5900,
 };

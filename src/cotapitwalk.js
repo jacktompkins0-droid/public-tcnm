@@ -1,4 +1,4 @@
-// cotapitwalk.js — the PIT WALK at the Circuit of the Americas (the owner's ask, 9 Dec 2026: "a time where teams do pit
+// cotapitwalk.js — the PIT WALK at the Texas Speedway (the owner's ask, 9 Dec 2026: "a time where teams do pit
 // stop practice and are getting ready. During this time anyone can go and walk the main straight and the pitlane. Ropes
 // can be put up to keep people from getting to the paddock and people still on track after when they were supposed to
 // leave get respawned at the main fan zone.")

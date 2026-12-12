@@ -1,10 +1,10 @@
-// cotafans.js — more to do at the Circuit of the Americas (the owner, 5 Dec 2026): a row of proper buildings along
+// cotafans.js — more to do at the Texas Speedway (the owner, 5 Dec 2026): a row of proper buildings along
 // the south edge of the fan zone, and two shops in the paddock.
 //
 //   fan zone row (a 145..300, front at n -237, facing into the fan zone):
-//     LEGO STORE · F1 2027     the 2027 LEGO Formula 1 sets on the shelf, a brick-built car, build tables
-//     COTA OFFICIAL STORE      tees that say COTA with the cars on them (worn as soon as they are paid for), caps…
-//     F1 SIM CENTRE            twelve rigs with three screens each: E at a seat for a lap of COTA (cotagames.js)
+//     Brick Blocks STORE · F1 2027     the 2027 Brick Blocks Formula 1 sets on the shelf, a brick-built car, build tables
+//     TX Speedway OFFICIAL STORE      tees that say TX Speedway with the cars on them (worn as soon as they are paid for), caps…
+//     F1 SIM CENTRE            twelve rigs with three screens each: E at a seat for a lap of TX Speedway (cotagames.js)
 //     PIT STOP SIM             a pit garage with a car on its marks and its crew: E for the wheel-gun game
 //   paddock (a 8..46, front at n 91, facing the paddock street), behind the podium, past the last motorhome:
 //     HELMET REPLICAS          Pierre Gasly's and Isack Hadjar's helmets, 1:5, 1:2 and full size
@@ -146,7 +146,7 @@ export const chair = (S, x, z, face, col = 0x2b2d31) => {
 };
 export const tyres = (S, x, z, n, col = 0x17181b) => { for (let k = 0; k < n; k++) { S.parts.push({ geo: CY(0.36, 0.36, 0.3, 22), color: col, x, y: 0.15 + k * 0.31, z }); S.parts.push({ geo: CY(0.22, 0.22, 0.31, 16), color: 0xc8ccd0, x, y: 0.15 + k * 0.31, z }); } };
 
-// ---------------------------------------------------------------- a brick-built car, life size: LEGO's own kind of
+// ---------------------------------------------------------------- a brick-built car, life size: Brick Blocks's own kind of
 // show piece, so here bricks are the right material. Studs on every top face. Nose to +z.
 function brickCar(S, x, y, z, base, accent) {
   const parts = S.parts, stud = CY(0.12, 0.12, 0.08, 12);
@@ -182,7 +182,7 @@ function simTex() {
     const bend = [-90, 0, 90][v];
     g.fillStyle = '#3a3b40'; g.beginPath(); g.moveTo(40, 160); g.lineTo(472, 160); g.lineTo(260 + bend, 80); g.lineTo(252 + bend, 80); g.closePath(); g.fill();
     g.fillStyle = '#d0021b'; g.fillRect(36, 150, 30, 10); g.fillRect(446, 150, 30, 10);
-    g.fillStyle = '#ffffff'; g.font = 'bold 16px "Segoe UI", sans-serif'; g.fillText('COTA · LAP 1', 12, 22); g.fillText(['1:41.204', '1:38.877', '1:39.652'][v], 420, 22);
+    g.fillStyle = '#ffffff'; g.font = 'bold 16px "Segoe UI", sans-serif'; g.fillText('TX Speedway · LAP 1', 12, 22); g.fillText(['1:41.204', '1:38.877', '1:39.652'][v], 420, 22);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
   });
   return SIM_TEX;
@@ -230,16 +230,16 @@ export function buildCotaFans(root, ctx) {
     sign(root, 'AMERICAN TRAIN MURAL', '#17181b', '#f2c12e', 10, 0.5, x - Math.sin(YAW) * 0.1, trackY(a) + h - 0.4, z - Math.cos(YAW) * 0.1, YAW + Math.PI, { lit: true });
   }
 
-  // ======================================================== LEGO STORE · F1 2027
+  // ======================================================== Brick Blocks STORE · F1 2027
   {
     const a = 160, w = 28, d = 15, S = site(root, a, FRONT, 1);
-    shell(S, { w, d, h: 5.0, wall: 0xf2efe6, trim: 0xffd500, name: 'LEGO STORE', bg: '#d01012', fg: '#ffffff', floor: 0xe6e1d6 });
+    shell(S, { w, d, h: 5.0, wall: 0xf2efe6, trim: 0xffd500, name: 'Brick Blocks STORE', bg: '#d01012', fg: '#ffffff', floor: 0xe6e1d6 });
     sign(S.group, 'FORMULA 1 · THE 2027 SETS ARE HERE', '#ffd500', '#d01012', 9, 0.6, -0.52, FLOOR + 4.15, 0, -Math.PI / 2, { lit: true, px: 2048 });
     storeAtBack(S, COTA_FAN_STORES.lego, w, d, ctx);
     // the life-size brick car in the middle of the floor, on a low plinth with its name plate
     S.box(2.6, 0.2, 6.2, 0x17181b, 5.2, FLOOR + 0.1, 0); S.block(5.2, 0, 1.3, 3.1, FLOOR + 1.6);
     brickCar(S, 5.2, FLOOR + 0.2, 0, 0xff8000, 0x17181b);
-    sign(S.group, 'BUILT FROM LEGO BRICKS · LIFE SIZE', '#17181b', '#ffd500', 2.4, 0.3, 3.88, FLOOR + 0.15, 0, -Math.PI / 2, { lit: true, px: 1024 });
+    sign(S.group, 'BUILT FROM Brick Blocks BRICKS · LIFE SIZE', '#17181b', '#ffd500', 2.4, 0.3, 3.88, FLOOR + 0.15, 0, -Math.PI / 2, { lit: true, px: 1024 });
     // build tables with brick tubs, and two walls of sets either side
     for (const sd of [-1, 1]) {
       const zc = sd * 9.5;
@@ -254,13 +254,13 @@ export function buildCotaFans(root, ctx) {
     baker.finish();
     person(S, { shirt: 0xd01012, pants: 0x232a3a, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x1c1c20 }, 6.8, 2.8, -Math.PI / 2);
     person(S, { shirt: 0xff8000, pants: 0x35415c, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x2b2b30 }, 3.6, -1.9, Math.PI * 0.2, 0.52);
-    S.finish(); say(S, 'LEGO STORE', a, FRONT, w, d, 1);
+    S.finish(); say(S, 'Brick Blocks STORE', a, FRONT, w, d, 1);
   }
 
-  // ======================================================== COTA OFFICIAL STORE
+  // ======================================================== TX Speedway OFFICIAL STORE
   {
     const a = 193, w = 26, d = 14, S = site(root, a, FRONT, 1);
-    shell(S, { w, d, h: 5.0, wall: 0x1d1e22, trim: 0xc8102e, name: 'COTA OFFICIAL STORE', bg: '#c8102e', fg: '#ffffff', floor: 0x8f9298 });
+    shell(S, { w, d, h: 5.0, wall: 0x1d1e22, trim: 0xc8102e, name: 'TX Speedway OFFICIAL STORE', bg: '#c8102e', fg: '#ffffff', floor: 0x8f9298 });
     sign(S.group, 'ONLY AT THE CIRCUIT · TEES WITH THE CARS ON THEM', '#17181b', '#ffffff', 10, 0.55, -0.52, FLOOR + 4.15, 0, -Math.PI / 2, { lit: true, px: 2048 });
     const st = storeAtBack(S, COTA_FAN_STORES.official, w, d, ctx);
     teamRails(S, st, 7.0, ctx);                                   // the teams' jackets and hoodies (teamwear.js)
@@ -286,18 +286,18 @@ export function buildCotaFans(root, ctx) {
     const off = COTA_FAN_STORES.official.items, extra = off.slice(COTA_TEES.length);
     for (let i = 0; i < 10; i++) baker.show(makeOf(extra[i % 4])(), 4.25 + (i % 2) * 0.7, FLOOR + 0.86, -1.6 + (i >> 1) * 0.8, -Math.PI / 2, 1.2);
     baker.finish();
-    S.finish(); say(S, 'COTA OFFICIAL STORE', a, FRONT, w, d, 1);
+    S.finish(); say(S, 'TX Speedway OFFICIAL STORE', a, FRONT, w, d, 1);
   }
 
   // ======================================================== F1 SIM CENTRE
   {
     const a = 228, w = 30, d = 15, S = site(root, a, FRONT, 1);
     shell(S, { w, d, h: 5.4, wall: 0x4a4d55, trim: 0x141416, name: 'F1 SIM CENTRE', bg: '#141416', fg: '#c9a227', floor: 0x55585f, door: 10 });
-    sign(S.group, 'ONE LAP OF COTA · BEAT POLE FOR THE TROPHY', '#c9a227', '#141416', 9, 0.55, -0.52, FLOOR + 4.55, 0, -Math.PI / 2, { lit: true, px: 2048 });
+    sign(S.group, 'ONE LAP OF TX Speedway · BEAT POLE FOR THE TROPHY', '#c9a227', '#141416', 9, 0.55, -0.52, FLOOR + 4.55, 0, -Math.PI / 2, { lit: true, px: 2048 });
     // the leaderboard over the back wall
     const lb = document.createElement('canvas'); lb.width = 1024; lb.height = 320; const tex = new THREE.CanvasTexture(lb); tex.colorSpace = THREE.SRGBColorSpace;
     const drawBoard = () => {
-      const g = lb.getContext('2d'); g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, 1024, 320); g.fillStyle = '#c9a227'; g.font = 'bold 48px "Segoe UI", sans-serif'; g.fillText('FASTEST LAPS · COTA', 36, 64);
+      const g = lb.getContext('2d'); g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, 1024, 320); g.fillStyle = '#c9a227'; g.font = 'bold 48px "Segoe UI", sans-serif'; g.fillText('FASTEST LAPS · TX Speedway', 36, 64);
       let best = 0; try { best = +(localStorage.getItem('tcnm_cota_sim_best') || 0); } catch (e) { /* none */ }
       const rows = [['VER', 94.6], ['NOR', 94.9], ['LEC', 95.2], ['YOU', best || null]].sort((p, q) => (p[1] ?? 1e9) - (q[1] ?? 1e9));
       g.font = 'bold 38px "Segoe UI", sans-serif'; rows.forEach(([who, t], i) => { g.fillStyle = who === 'YOU' ? '#26d07c' : '#ffffff'; g.fillText(`${i + 1}.  ${who}`, 60, 130 + i * 52); g.fillText(t ? `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, '0')}` : '—', 640, 130 + i * 52); });
@@ -311,7 +311,7 @@ export function buildCotaFans(root, ctx) {
     for (const x of [4.0, 9.0]) for (let i = 0; i < 6; i++) {
       const z = -11.25 + i * 4.5; simRig(S, x, z, k);
       const id = ++k, [wx, wz] = S.W(x - 1.0, z);
-      ctx.amenities.push({ x: wx, z: wz, r: 1.2, kind: 'simrig', label: `🏎️ Press E — sit in sim rig ${id}: one flying lap of COTA`, use: (c) => { simLap(c, `Sim rig ${id}`); setTimeout(drawBoard, 500); c._fansBoard = drawBoard; } });
+      ctx.amenities.push({ x: wx, z: wz, r: 1.2, kind: 'simrig', label: `🏎️ Press E — sit in sim rig ${id}: one flying lap of TX Speedway`, use: (c) => { simLap(c, `Sim rig ${id}`); setTimeout(drawBoard, 500); c._fansBoard = drawBoard; } });
     }
     // two people racing, two watching
     person(S, { shirt: 0x141416, pants: 0x232a3a, skin: SKIN[0], hair: 0x6b3a1e, shoes: 0x1c1c20 }, 2.2, 5.6, Math.PI / 2);

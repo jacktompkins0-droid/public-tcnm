@@ -2,7 +2,7 @@
 //   Main lines   every train heading for stations (yours from the S board first, then the ones always running), its next
 //                four stops, the time and "in 3 min"
 //   Durango & Silverton   what the dispatcher has each steam train doing (the D board)
-//   Alaska Railroad       the next hour's departures (alaskaops.js forecast) once Alaska has been visited
+//   Frontier Railroad       the next hour's departures (alaskaops.js forecast) once Alaska has been visited
 // The search box keeps only the trains that stop at, or are called, what you type ("silverton", "talkeetna",
 // "amtrak"). It refreshes every 5 seconds while open. Data: window.TCNM.trainTimes() in main.js.
 // Typing in the search box never drives the game (data-nogamekeys, see hud.js).
@@ -56,8 +56,8 @@ export function buildTrainsApp() {
     }
 
     // Alaska
-    html += head('🏔 Alaska Railroad', d.alaskaBuilt ? 'next hour' : '');
-    if (!d.alaskaBuilt) html += '<p class="ph-empty" style="margin:0 12px;">Visit Alaska once (G, then Alaska Railroad) and its timetable shows here.</p>';
+    html += head('🏔 Frontier Railroad', d.alaskaBuilt ? 'next hour' : '');
+    if (!d.alaskaBuilt) html += '<p class="ph-empty" style="margin:0 12px;">Visit Alaska once (G, then Frontier Railroad) and its timetable shows here.</p>';
     else {
       const rows = d.alaska.filter((r) => !words.length || has(r.train, words) || has(r.from, words) || has(r.to, words) || has(r.terminus || '', words));
       if (!rows.length) html += `<p class="ph-empty" style="margin:0 12px;">${words.length ? 'No Alaska departures for that search.' : 'No departures in the next hour.'}</p>`;

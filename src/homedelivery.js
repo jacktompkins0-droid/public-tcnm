@@ -3,7 +3,7 @@
 // mansions include the Aspen mansion, the Durango mansion, the Telluride mansion, and any mansions that are large."
 //
 // The address is picked once in the 📦 Orders app ("Deliver to") and kept (localStorage tcnm_ship_to_v1); every online
-// shop that sends through the Four Seasons order desk (the Orders app, Walmart.com and Target.com, the Ferrari app) uses
+// shop that sends through the Four Seasons order desk (the Orders app, Walmart.com and Target.com, the Rosso Racing app) uses
 // it, and so can any other app (the Amazon app) through send().
 //
 // When a parcel for a mansion is ready, the carrier's van (GoFo, FedEx, USPS, or a van another app hands over) pulls up

@@ -1,4 +1,4 @@
-// cota-cooldowns.js — AMEX and Visa cooldown rooms at COTA
+// cota-cooldowns.js — AMEX and Blue Card cooldown rooms at TX Speedway
 // Built with the same site/shell quality as the fan zone stores so they match the rest of the game.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';
@@ -24,12 +24,12 @@ const COOLDOWN_ITEMS = {
     food: [it('Complimentary Lemonade', '🍋', 0, 'cup', 0xf2e94e), it('Complimentary Sandwich', '🥪', 0, 'box', 0xf2efe6)],
   },
   visa: {
-    tote: it('Free Visa Tote Bag', '👜', 0, 'bag', 0x1a1f71, 0xf7b600, { sub: 'Complimentary from the Visa Cooldown Room' }),
-    goldTote: it('Upgraded VCarb Tote Bag', '👜', 0, 'bag', 0x1634cb, 0xf7b600, { sub: 'Gold member exclusive · Visa Cooldown Room' }),
-    helmet: it('Special Liam Lawson Helmet', '⛑️', 0, 'helmet', 0x1634cb, 0xf7b600, { sub: 'VCarb special · Visa Cooldown Room' }),
-    card: it('Mini VCarb Logo Trading Card', '🃏', 0, 'card', 0x1634cb, 0xf7b600, { sub: 'VCarb mini card · Visa Cooldown Room' }),
+    tote: it('Free Blue Card Tote Bag', '👜', 0, 'bag', 0x1a1f71, 0xf7b600, { sub: 'Complimentary from the Blue Card Cooldown Room' }),
+    goldTote: it('Upgraded VCarb Tote Bag', '👜', 0, 'bag', 0x1634cb, 0xf7b600, { sub: 'Gold member exclusive · Blue Card Cooldown Room' }),
+    helmet: it('Special Liam Young Driver Helmet', '⛑️', 0, 'helmet', 0x1634cb, 0xf7b600, { sub: 'VCarb special · Blue Card Cooldown Room' }),
+    card: it('Mini VCarb Logo Trading Card', '🃏', 0, 'card', 0x1634cb, 0xf7b600, { sub: 'VCarb mini card · Blue Card Cooldown Room' }),
     poster: it('VCarb History Poster', '🖼️', 0, 'poster', 0x1634cb, 0xf7b600, { sub: 'From the History of VCarb exhibit' }),
-    rarePoster: it('Rare VCarb Poster', '🖼️', 0, 'poster', 0xffd700, 0x1634cb, { sub: 'Rarer version · Visa Cooldown Room' }),
+    rarePoster: it('Rare VCarb Poster', '🖼️', 0, 'poster', 0xffd700, 0x1634cb, { sub: 'Rarer version · Blue Card Cooldown Room' }),
     food: [it('Complimentary Cola', '🥤', 0, 'can', 0xb8121c), it('Complimentary Chips', '🥔', 0, 'bag', 0xf2c12e)],
   }
 };
@@ -69,7 +69,7 @@ export function buildCotaCooldowns(root, ctx) {
     }
     const [rx, rz] = S.W(-1.2, -3.5);
     ctx.amenities.push({ x: rx, z: rz, y: S.gy, r: 1.5, kind: 'amex-entry', label: '🚪 Press E — enter AMEX Cooldown (regular)', use: (c) => {
-      if (amexSpent() < 500) { c.toast('💳 Spend 500 coins or more on your American Express card to enter.', 5000); return; }
+      if (amexSpent() < 500) { c.toast('💳 Spend 500 coins or more on your Green Card card to enter.', 5000); return; }
       c.toast('✅ Welcome to the AMEX Cooldown Room. Complimentary items and the Museum of F1 inside.', 5000);
     } });
     for (let i = 0; i < 2; i++) {
@@ -173,9 +173,9 @@ export function buildCotaCooldowns(root, ctx) {
       S.box(0.16, 0.06, 0.16, 0xd9b13b, -1.2, FLOOR + 1.05, -3.5 + i * 1.2);
     }
     const [rx, rz] = S.W(-1.2, -3);
-    ctx.amenities.push({ x: rx, z: rz, y: S.gy, r: 1.5, kind: 'visa-entry', label: '🚪 Press E — enter Visa Cooldown (regular)', use: (c) => {
-      if (visaSpent() < 500) { c.toast('💳 Spend 500 coins or more on your Visa card to enter.', 5000); return; }
-      c.toast('✅ Welcome to the Visa Cooldown Room and the History of VCarb exhibit.', 5000);
+    ctx.amenities.push({ x: rx, z: rz, y: S.gy, r: 1.5, kind: 'visa-entry', label: '🚪 Press E — enter Blue Card Cooldown (regular)', use: (c) => {
+      if (visaSpent() < 500) { c.toast('💳 Spend 500 coins or more on your Blue Card card to enter.', 5000); return; }
+      c.toast('✅ Welcome to the Blue Card Cooldown Room and the History of VCarb exhibit.', 5000);
     } });
     for (let i = 0; i < 2; i++) {
       S.box(0.08, 1.05, 0.08, 0xc0c0c0, -1.2, FLOOR + 0.5, 3.5 + i * 1.2);
@@ -194,11 +194,11 @@ export function buildCotaCooldowns(root, ctx) {
     S.box(0.45, 0.65, 0.45, 0x1a1f71, 7.5, FLOOR + 0.32, 2.5);
 
     const [ttx, ttz] = S.W(7.5, -2.5);
-    ctx.amenities.push({ x: ttx, z: ttz, y: S.gy + FLOOR, r: 1.3, kind: 'visa-tote', label: '👜 Press E — free Visa tote bag', use: (c) => {
+    ctx.amenities.push({ x: ttx, z: ttz, y: S.gy + FLOOR, r: 1.3, kind: 'visa-tote', label: '👜 Press E — free Blue Card tote bag', use: (c) => {
       giveIf(c, isGold() ? COOLDOWN_ITEMS.visa.goldTote : COOLDOWN_ITEMS.visa.tote);
     } });
     const [hx, hz] = S.W(7.5, 2.5);
-    ctx.amenities.push({ x: hx, z: hz, y: S.gy + FLOOR, r: 1.3, kind: 'visa-helmet', label: '⛑️ Press E — special Liam Lawson helmet', use: (c) => {
+    ctx.amenities.push({ x: hx, z: hz, y: S.gy + FLOOR, r: 1.3, kind: 'visa-helmet', label: '⛑️ Press E — special Liam Young Driver helmet', use: (c) => {
       giveIf(c, COOLDOWN_ITEMS.visa.helmet);
     } });
     const [cx, cz] = S.W(6, 0);
@@ -229,7 +229,7 @@ export function buildCotaCooldowns(root, ctx) {
       sign(S.group, txt, '#f7b600', '#1a1f71', 1.7, 0.24, 1.8, FLOOR + 0.9, z, 0, { lit: true, px: 512 });
     });
     const [exh, ez] = S.W(2, -6);
-    ctx.amenities.push({ x: exh, z: ez, y: S.gy, r: 1.8, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 From Toro Rosso to Visa Cash App Racing Bulls. Special Lawson helmet and merch on display.', 5500) });
+    ctx.amenities.push({ x: exh, z: ez, y: S.gy, r: 1.8, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 From Toro Rosso to Blue Card Cash App Racing Bulls. Special Young Driver helmet and merch on display.', 5500) });
     if (isGold()) {
       const [gphx, gphz] = S.W(2.5, -7.2);
       ctx.amenities.push({ x: gphx, z: gphz, y: S.gy, r: 1.4, kind: 'visa-gold-photo', label: '⭐ Press E — exclusive gold photo by VCarb history', use: (c) => c.toast('⭐ Exclusive gold photo next to the VCarb history display!', 4000) });

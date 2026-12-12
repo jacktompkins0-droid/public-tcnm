@@ -1,16 +1,16 @@
 // gfx/f1car.js — every open-wheel grand prix car in the game from one builder: this season's (the 2026 rules: a
 // shorter, narrower car, a simpler front wing, a three-element rear wing with no beam wing, the halo, 18 inch wheels
 // under covers) in each real team's colours, and the classics, each in the shape of its own time:
-//   e61  the 1961 "cigar": a slim round body, the engine behind the driver, wire wheels, no wings (Ferrari 156)
-//   e75  the mid-70s wedge: a broad nose wing, a tall airbox, huge rear tyres (Ferrari 312T)
-//   e82  the ground-effect turbo car: the driver far forward, long side pods (Ferrari 126C2)
+//   e61  the 1961 "cigar": a slim round body, the engine behind the driver, wire wheels, no wings (Rosso Racing 156)
+//   e75  the mid-70s wedge: a broad nose wing, a tall airbox, huge rear tyres (Rosso Racing 312T)
+//   e82  the ground-effect turbo car: the driver far forward, long side pods (Rosso Racing 126C2)
 //   e85  the mid-80s turbo car: needle nose, low engine cover, a big rear wing (Toleman TG184, Lotus 97T and 99T)
-//   e88  1988 to 1991: longer, lower; with or without an airbox (McLaren MP4/4, MP4/5B, MP4/6, Ferrari 641)
-//   e95  the early and mid 90s: low or raised nose, tall airbox (Williams FW14B, FW16, Benetton B195, Ferrari 412 T2, Jordan 191)
-//   e00  the 2000s V10 and V8 cars: narrow track, grooved tyres, a high nose on pylons, winglets (Ferrari F2004 ..., Renault R25, McLaren MP4-23)
-//   e09  2009 to 2016: a front wing as wide as the car, a tall narrow rear wing (Brawn BGP 001, Red Bull RB9, Ferrari F138, Mercedes W05)
-//   e17  2017 to 2021: wide cars and tyres, swept wings, a shark fin, then the halo (Ferrari SF70H, SF90, Mercedes W11)
-//   e22  2022 to 2025: ground effect floors, 18 inch wheels (Ferrari SF-23, SF-25, Red Bull RB19, McLaren MCL38)
+//   e88  1988 to 1991: longer, lower; with or without an airbox (Papaya Racing MP4/4, MP4/5B, MP4/6, Rosso Racing 641)
+//   e95  the early and mid 90s: low or raised nose, tall airbox (Blue Team FW14B, FW16, Benetton B195, Rosso Racing 412 T2, Jordan 191)
+//   e00  the 2000s V10 and V8 cars: narrow track, grooved tyres, a high nose on pylons, winglets (Rosso Racing F2004 ..., Renault R25, Papaya Racing MP4-23)
+//   e09  2009 to 2016: a front wing as wide as the car, a tall narrow rear wing (Brawn BGP 001, Blue Bull Racing RB9, Rosso Racing F138, Silver Arrow W05)
+//   e17  2017 to 2021: wide cars and tyres, swept wings, a shark fin, then the halo (Rosso Racing SF70H, SF90, Silver Arrow W11)
+//   e22  2022 to 2025: ground effect floors, 18 inch wheels (Rosso Racing SF-23, SF-25, Blue Bull Racing RB19, Papaya Racing MCL38)
 //   r26  2026
 //   buildF1Car({ base, accent, style, number, wheels, helmet, model, team, code }) -> THREE.Group, front toward +z, y = 0 at the road
 //     model: a classic's key (F1_MODELS); team: a 2026 team's name (found from base and accent if left out);
@@ -132,17 +132,17 @@ const RED = 0xdc0000, WHT = 0xf4f4f4, BLK = 0x15171a, PAPAYA = 0xff8000, NAVY = 
 // this season's cars, as they really are painted
 const LIVERY_2026 = {
   // papaya with black along the lower sides and the back of the engine cover
-  McLaren: lv(PAPAYA, { body: (x, y, z) => (z < -1.25 ? BLK : PAPAYA), airbox: (x, y, z) => (z < -1.3 ? BLK : PAPAYA), pod: (x, y, z, a) => (y < 0.33 || z < -1.2 ? BLK : PAPAYA), fwFlap: PAPAYA, fwEnd: PAPAYA, rwFlap: PAPAYA, rwEnd: BLK, rwBand: PAPAYA, halo: PAPAYA, mirror: BLK }),
+  Papaya Racing: lv(PAPAYA, { body: (x, y, z) => (z < -1.25 ? BLK : PAPAYA), airbox: (x, y, z) => (z < -1.3 ? BLK : PAPAYA), pod: (x, y, z, a) => (y < 0.33 || z < -1.2 ? BLK : PAPAYA), fwFlap: PAPAYA, fwEnd: PAPAYA, rwFlap: PAPAYA, rwEnd: BLK, rwBand: PAPAYA, halo: PAPAYA, mirror: BLK }),
   // gloss red, white round the cockpit and over the airbox
-  Ferrari: lv(RED, { body: (x, y, z, a) => (z > -0.45 && z < 0.75 && onTop(a, 0.95) && y > 0.55 ? WHT : RED), airbox: (x, y, z) => (z > -1.05 ? WHT : RED), fwFlap: RED, fwEnd: RED, rwFlap: RED, rwEnd: RED, rwBand: WHT, halo: WHT, mirror: RED, fwMain: RED }),
+  Rosso Racing: lv(RED, { body: (x, y, z, a) => (z > -0.45 && z < 0.75 && onTop(a, 0.95) && y > 0.55 ? WHT : RED), airbox: (x, y, z) => (z > -1.05 ? WHT : RED), fwFlap: RED, fwEnd: RED, rwFlap: RED, rwEnd: RED, rwBand: WHT, halo: WHT, mirror: RED, fwMain: RED }),
   // gloss blue, the yellow nose, the red on the engine cover
-  'Red Bull': lv(0x1b2f7a, { tip: YEL, body: (x, y, z, a) => (z > 1.75 && onTop(a, 0.6) ? YEL : 0x1b2f7a), airbox: (x, y, z) => (z < -0.75 && z > -1.5 ? 0xdb0a40 : 0x1b2f7a), pod: (x, y, z, a) => (z < -0.1 && z > -0.9 && a > 0.3 && a < 1.3 ? YEL : 0x1b2f7a), fwEnd: 0x1b2f7a, fwFlap: 0x1b2f7a, rwFlap: 0xdb0a40, rwEnd: 0x1b2f7a, rwBand: 0xdb0a40, halo: 0x1b2f7a }),
+  'Blue Bull Racing': lv(0x1b2f7a, { tip: YEL, body: (x, y, z, a) => (z > 1.75 && onTop(a, 0.6) ? YEL : 0x1b2f7a), airbox: (x, y, z) => (z < -0.75 && z > -1.5 ? 0xdb0a40 : 0x1b2f7a), pod: (x, y, z, a) => (z < -0.1 && z > -0.9 && a > 0.3 && a < 1.3 ? YEL : 0x1b2f7a), fwEnd: 0x1b2f7a, fwFlap: 0x1b2f7a, rwFlap: 0xdb0a40, rwEnd: 0x1b2f7a, rwBand: 0xdb0a40, halo: 0x1b2f7a }),
   // silver in front running to black behind, a teal line between
-  Mercedes: lv(SILVER, { body: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.3 ? SILVER : d > 0.18 ? TEAL : BLK; }, airbox: (x, y, z, a) => (onTop(a, 0.35) ? SILVER : BLK), pod: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.2 ? SILVER : d > 0.08 ? TEAL : BLK; }, fwFlap: SILVER, fwEnd: TEAL, rwFlap: TEAL, rwEnd: BLK, rwBand: TEAL, halo: BLK, mirror: BLK }),
+  Silver Arrow: lv(SILVER, { body: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.3 ? SILVER : d > 0.18 ? TEAL : BLK; }, airbox: (x, y, z, a) => (onTop(a, 0.35) ? SILVER : BLK), pod: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.2 ? SILVER : d > 0.08 ? TEAL : BLK; }, fwFlap: SILVER, fwEnd: TEAL, rwFlap: TEAL, rwEnd: BLK, rwBand: TEAL, halo: BLK, mirror: BLK }),
   // racing green, a touch of lime
   'Aston Martin': lv(0x00594f, { fwFlap: 0x00594f, fwEnd: 0x00594f, rwFlap: 0x00594f, rwEnd: 0x00594f, rwBand: 0xcedc00, mirror: 0xcedc00, halo: 0x00594f, pod: (x, y, z, a) => (y < 0.3 ? BLK : 0x00594f) }),
   // blue, white on the side pods, a lighter blue round the airbox
-  Williams: lv(0x0a3fb5, { airbox: (x, y, z) => (z > -0.9 ? 0x3d8bff : 0x0a3fb5), pod: (x, y, z, a) => (a > 0.4 && a < 2.2 && z > -1.0 ? WHT : y < 0.3 ? BLK : 0x0a3fb5), fwFlap: 0x0a3fb5, fwEnd: WHT, rwFlap: WHT, rwEnd: 0x0a3fb5, halo: 0x0a3fb5 }),
+  Blue Team: lv(0x0a3fb5, { airbox: (x, y, z) => (z > -0.9 ? 0x3d8bff : 0x0a3fb5), pod: (x, y, z, a) => (a > 0.4 && a < 2.2 && z > -1.0 ? WHT : y < 0.3 ? BLK : 0x0a3fb5), fwFlap: 0x0a3fb5, fwEnd: WHT, rwFlap: WHT, rwEnd: 0x0a3fb5, halo: 0x0a3fb5 }),
   // blue in front, pink behind
   Alpine: lv(0x0090ff, { body: (x, y, z) => (z < -0.9 ? 0xff87bc : 0x0090ff), airbox: (x, y, z) => (z < -0.7 ? 0xff87bc : 0x0090ff), pod: (x, y, z) => (z + (y - 0.3) * 1.5 < -0.5 ? 0xff87bc : 0x0090ff), fwFlap: 0xff87bc, fwEnd: 0x0090ff, rwFlap: 0xff87bc, rwEnd: 0xff87bc, halo: 0x0090ff, mirror: 0xff87bc }),
   // white, black below and behind, red on the engine cover
@@ -311,7 +311,7 @@ const FER = 0xd40000, MARL = 0xe8351e, GOLD = 0xd9b13b, CAMEL = 0xf2c12e, ROTH =
 const marlboro = (airbox) => lv(WHT, { body: (x, y, z) => (z < 0.55 - (y - 0.3) * 1.6 ? MARL : WHT), airbox: MARL, pod: (x, y, z, a) => (z < 0.0 || (a > 0.5 && a < 2.6 && z < 0.3) ? MARL : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: MARL, rwMain: MARL, rwFlap: MARL, rwEnd: MARL, rwBand: WHT, mirror: MARL, wheel: 0x1b1c1f, airboxOn: airbox });
 const ferrari00 = (o = {}) => lv(RED, { airbox: (x, y, z, a) => (z > -0.95 && y > 0.7 && !onTop(a, 0.3) ? WHT : RED), fwMain: RED, fwFlap: RED, fwEnd: RED, rwMain: RED, rwFlap: WHT, rwEnd: RED, wheel: 0x2b2b2d, halo: RED, ...o });
 export const F1_MODELS = {
-  // Ferrari
+  // Rosso Racing
   f2004: { era: 'e00', lv: ferrari00() }, f2002: { era: 'e00', lv: ferrari00() }, f1_2000: { era: 'e00', lv: ferrari00({ rwEnd: WHT, rwBand: RED }), e: { winglets: false } },
   f2007: { era: 'e00', lv: ferrari00({ fwFlap: WHT, rwEnd: RED, rwBand: WHT }), e: { rim: 'cover07', bridge: true } },
   sf23: { era: 'e22', lv: lv(RED, { body: (x, y, z, a) => (lower(a) && z < 1.2 ? BLK : RED), pod: (x, y, z) => (y < 0.31 ? BLK : RED), fwFlap: RED, fwEnd: BLK, rwFlap: RED, rwEnd: RED, rwBand: BLK, halo: BLK, fwMain: BLK }) },
@@ -332,15 +332,15 @@ export const F1_MODELS = {
   fw16: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.42 && a < PI - 0.42 ? ROTH : a > 0.3 && a < PI - 0.3 ? GOLD : a > 0.2 && a < PI - 0.2 ? 0xc8102e : WHT), airbox: ROTH, pod: (x, y, z, a) => (a > 0.75 && a < PI - 0.75 ? ROTH : a > 0.55 && a < PI - 0.55 ? GOLD : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: ROTH, rwMain: ROTH, rwFlap: WHT, rwEnd: ROTH, rwBand: GOLD, wheel: 0x1b1c1f }), e: { body: 'mid' } },
   fw14b: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.5 && a < PI - 0.5 ? 0x1f3fa8 : z > 0.35 ? CAMEL : WHT), airbox: (x, y, z) => (z > -0.75 ? CAMEL : 0x1f3fa8), pod: (x, y, z, a) => (y < 0.2 ? 0xc8102e : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: 0x1f3fa8, rwMain: 0x1f3fa8, rwFlap: WHT, rwEnd: 0x1f3fa8, rwBand: WHT, wheel: 0x1b1c1f, numCol: '#e8322b', roundel: true }), e: { wheels: W4(0.86, 0.315, 1.46, 0.29, 0.8, 0.33, -1.46, 0.42) } },
   bgp001: { era: 'e09', lv: lv(WHT, { body: (x, y, z, a) => (Math.abs(a - 0.5) < 0.16 || Math.abs(a - PI + 0.5) < 0.16 ? 0xd7f000 : Math.abs(a - 0.25) < 0.09 || Math.abs(a - PI + 0.25) < 0.09 ? BLK : WHT), airbox: (x, y, z, a) => (z < -1.0 && !onTop(a, 0.4) ? 0xd7f000 : WHT), pod: (x, y, z, a) => (Math.abs(a - 0.3) < 0.16 || Math.abs(a - PI + 0.3) < 0.16 ? 0xd7f000 : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: WHT, rwMain: WHT, rwFlap: WHT, rwEnd: WHT, rwBand: 0xd7f000 }), e: { noseY: 0.4 } },
-  // Visa Cash App RB: the 2024 VCARB 01 (white in front, Visa blue behind), the 2026 VCARB 03, and the game's own
-  // special liveries sold only in the VCARB Fan Zone (cota-sponsor-zones.js): gold Visa, Cash App green, Red Bull can
+  // Blue Card Cash App RB: the 2024 VCARB 01 (white in front, Blue Card blue behind), the 2026 VCARB 03, and the game's own
+  // special liveries sold only in the VCARB Fan Zone (cota-sponsor-zones.js): gold Blue Card, Cash App green, Blue Bull Racing can
   vcarb01: { era: 'e22', lv: lv(WHT, { tip: 0x1634cb, body: (x, y, z, a) => (z < 0.2 && !onTop(a, 0.5) ? 0x1634cb : WHT), airbox: (x, y, z) => (z < -1.1 ? 0x1634cb : WHT), pod: (x, y, z, a) => (onTop(a, 0.5) ? WHT : 0x1634cb), fwFlap: WHT, fwEnd: 0x1634cb, rwFlap: 0x1634cb, rwEnd: 0x1634cb, rwBand: WHT, halo: 0x1634cb, mirror: 0x1634cb }) },
   vcarb03: { era: 'r26', lv: LIVERY_2026['Racing Bulls'] },
   vcarbgold: { era: 'r26', lv: lv(0xd4a62a, { tip: 0x1a1f71, body: (x, y, z, a) => (lower(a) ? 0x1a1f71 : 0xd4a62a), airbox: (x, y, z, a) => (onTop(a, 0.35) ? 0x1a1f71 : 0xd4a62a), pod: (x, y, z) => (z < -1.0 ? 0x1a1f71 : 0xd4a62a), fwFlap: 0xd4a62a, fwEnd: 0x1a1f71, rwFlap: 0x1a1f71, rwEnd: 0xd4a62a, rwBand: 0x1a1f71, halo: 0x1a1f71, mirror: 0xd4a62a, fin: 0x1a1f71 }) },
   cashapp: { era: 'r26', lv: lv(0x00d64f, { tip: 0x111214, body: (x, y, z, a) => (lower(a) ? 0x111214 : 0x00d64f), airbox: (x, y, z, a) => (onTop(a, 0.4) ? WHT : 0x111214), pod: (x, y, z) => (z < -0.9 ? 0x111214 : 0x00d64f), fwFlap: 0x00d64f, fwEnd: 0x111214, rwFlap: 0x111214, rwEnd: 0x00d64f, rwBand: WHT, halo: 0x111214, mirror: 0x00d64f }) },
   redbullcan: { era: 'r26', lv: lv(0xc9ced6, { tip: 0xdb0a40, body: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), airbox: (x, y, z, a) => (onTop(a, 0.4) ? 0xffc906 : 0x1e3c8c), pod: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), fwFlap: 0xc9ced6, fwEnd: 0xdb0a40, rwFlap: 0xdb0a40, rwEnd: 0x1e3c8c, rwBand: 0xffc906, halo: 0x1e3c8c, mirror: 0xdb0a40 }) },
   // the Alpine A526 in the game's own ALPINE PEAKS special livery (designed for the game, not copied from a real car; the
-  // Alpine Hospitality Suite at COTA shows it, cota-alpinesuite.js, and the Alpines race in it one race weekend in ten):
+  // Alpine Hospitality Suite at TX Speedway shows it, cota-alpinesuite.js, and the Alpines race in it one race weekend in ten):
   // snow white on top, the team's blue rising from below in a jagged line of mountain peaks edged in pink, pink wing flaps,
   // nose tip and halo
   alpinepeaks: { era: 'r26', lv: (() => {

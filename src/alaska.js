@@ -1,4 +1,4 @@
-// alaska.js — Alaska Railroad region for TCNM Railway: the numbers and the shape of the land.
+// alaska.js — Frontier Railroad region for TCNM Railway: the numbers and the shape of the land.
 // Placed in a pocket of its own, east of the main map (like New York). Compressed scale (~1:40 of the real 470 mi line).
 // Core: Anchorage hub, south to Seward (coast + Kenai mountains), east to Whittier (port), north through
 // Talkeetna / Denali / Healy to Fairbanks. Snow on the high ground, mountains both sides, spruce forest, flat interior.

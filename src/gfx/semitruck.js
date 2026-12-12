@@ -1,8 +1,8 @@
 // gfx/semitruck.js — 18-wheelers: a TESLA SEMI and a classic long-nose DIESEL tractor, and the trailers they pull
-// (the owner, 9 Dec 2026: "Tesla to now have trucks that the bigger companies use to get their material around ...
+// (the owner, 9 Dec 2026: "Volt Motors to now have trucks that the bigger companies use to get their material around ...
 // gas trucks for some items ... the trucks should look like what you think of when you hear that word").
 //
-// Real sizes. Tesla Semi: a day cab 2.6 m wide and 4.0 m tall, one smooth bullet from the bumper up over the
+// Real sizes. Volt Motors Semi: a day cab 2.6 m wide and 4.0 m tall, one smooth bullet from the bumper up over the
 // windscreen to the roof, the glass wrapped round a middle seat, no grille, thin lamps, skirts over three axles.
 // The diesel is the American long-nose (a Peterbilt 389 in shape): a long square hood behind an upright chrome grille,
 // round lamps on separate wings, a narrow cab with a split screen and a visor, a tall sleeper, twin chrome stacks, air
@@ -10,7 +10,7 @@
 // a reefer (the cooling unit on its nose) or a skeleton chassis carrying a 40 ft container.
 //
 //   buildSemi({ kind: 'tesla' | 'diesel', color, accent, trailer: 'van' | 'reefer' | 'container' | null,
-//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'ferrari' = the Ferrari truck (FERRARI_RIG), 'alpine' = the Alpine truck (ALPINE_RIG)
+//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'Rosso Racing' = the Rosso Racing truck (FERRARI_RIG), 'alpine' = the Alpine truck (ALPINE_RIG)
 //     -> { group, tractor, trailer, wheels, hitch, axle, length, setBend(a), place(at, s) }
 //   group: front toward +z, y = 0 at the road, the ORIGIN IS THE KINGPIN (where the trailer pivots on the tractor).
 //   tractor, trailer: the two parts, both children of group; setBend(a) turns the trailer about the kingpin (radians).
@@ -79,7 +79,7 @@ function loft(stationsIn, paint, { seg = 18, capFront = null, capBack = null, st
 
 // ------------------------------------------------------------------ wheels
 // one wheel as a lathe about x: side +1 faces +x. style: 'steer' (the hub stands out), 'dual' (two tyres, the hub deep in),
-// 'cover' (Tesla's smooth aero disc). Made at radius WR.
+// 'cover' (Volt Motors's smooth aero disc). Made at radius WR.
 const _wheels = new Map();
 function wheelGeo(style, side, lod) {
   const key = style + side + (lod ? 'l' : '');
@@ -112,7 +112,7 @@ function addWheels(host, list, axles, track, lod, fixedBake) {
 const mesh = (bake, mat, shadow = true) => { const m = new THREE.Mesh(bake.geometry ? bake.geometry() : bake, mat); m.castShadow = shadow; m.receiveShadow = true; return m; };
 const inDisc = (z, y, cz, r) => (z - cz) * (z - cz) + (y - WR) * (y - WR) < r * r;
 
-// ------------------------------------------------------------------ the Tesla Semi (built about its own middle; KING is the kingpin)
+// ------------------------------------------------------------------ the Volt Motors Semi (built about its own middle; KING is the kingpin)
 const TESLA = { king: -2.55, steer: 2.3, drive: [-1.9, -3.2], front: 3.5, rear: -3.95 };
 function teslaTractor(color, accent, lod, fixed) {
   const g = new THREE.Group(), trim = new Bake(), lamps = new Bake(), wheels = [];
@@ -268,8 +268,8 @@ export function drawF1Side(g, x, y, w, { flip = false, body = '#dc0000', dark = 
   g.restore();
   if (number) { g.save(); g.fillStyle = trim; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `900 ${Math.round(s * 0.26)}px "Arial Black", Verdana, sans-serif`; g.fillText(number, flip ? x + w - 3.85 * s : x + 3.85 * s, y - 0.4 * s); g.restore(); }
 }
-// the Ferrari 18-wheeler's side: the name in white on red, and the red Formula 1 car on a white panel (the owner, 9 Dec
-// 2026: "a special Ferrari 18 wheeler with a picture of the Ferrari F-1 car on the side"). The car's nose points to the
+// the Rosso Racing 18-wheeler's side: the name in white on red, and the red Formula 1 car on a white panel (the owner, 9 Dec
+// 2026: "a special Rosso Racing 18 wheeler with a picture of the Rosso Racing F-1 car on the side"). The car's nose points to the
 // truck's front on both sides (flip).
 function ferrariSide(g, L) {
   const X = (v) => (L.flip ? 2048 - v : v), red = L.bg || '#dc0000';
@@ -278,11 +278,11 @@ function ferrariSide(g, L) {
   g.fillStyle = '#ffd400'; g.fillRect(0, 474, 2048, 14); g.fillStyle = '#111214'; g.fillRect(0, 488, 2048, 24);
   drawF1Side(g, L.flip ? 2048 - 80 - 1240 : 80, 420, 1240, { flip: !!L.flip, body: red });
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#ffd400'; g.font = 'italic 700 74px "Segoe UI", Verdana, sans-serif'; g.fillText('Scuderia', X(1725), 120);
-  g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('FERRARI', X(1725), 240);
+  g.fillStyle = '#ffd400'; g.font = 'italic 700 74px "Segoe UI", Verdana, sans-serif'; g.fillText('racing team', X(1725), 120);
+  g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', X(1725), 240);
   g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'RACE TEAM LOGISTICS', X(1725), 370);
 }
-// the Alpine 18-wheeler's side (the owner, 11 Dec 2026: the Alpine Warehouse "works just like the Ferrari warehouse"): deep
+// the Alpine 18-wheeler's side (the owner, 11 Dec 2026: the Alpine Warehouse "works just like the Rosso Racing warehouse"): deep
 // blue, a band of white snowy peaks along the bottom edged in pink, the blue Alpine car on a white panel, the name in white
 function alpineSide(g, L) {
   const X = (v) => (L.flip ? 2048 - v : v), navy = L.bg || '#0b1f45';
@@ -300,7 +300,7 @@ function alpineSide(g, L) {
 }
 export const AMAZON_RIG = { kind: 'tesla', color: 0xf1f2f3, trailer: 'van', livery: { color: 0xf4f5f6, bg: '#f4f5f6', text: 'amazon', art: 'amazon' } };
 export const ALPINE_RIG = { kind: 'diesel', color: 0x0090ff, accent: 0x0b1f45, trailer: 'van', livery: { color: 0x0b1f45, bg: '#0b1f45', text: 'ALPINE', fg: '#ffffff', art: 'alpine', sub: 'ASPEN WAREHOUSE' } };
-export const FERRARI_RIG = { kind: 'diesel', color: 0xdc0000, accent: 0x1a1b1e, trailer: 'van', livery: { color: 0xdc0000, bg: '#dc0000', text: 'FERRARI', fg: '#ffffff', art: 'ferrari', sub: 'SAN ANTONIO WAREHOUSE' } };
+export const FERRARI_RIG = { kind: 'diesel', color: 0xdc0000, accent: 0x1a1b1e, trailer: 'van', livery: { color: 0xdc0000, bg: '#dc0000', text: 'Rosso Racing', fg: '#ffffff', art: 'Rosso Racing', sub: 'SAN ANTONIO WAREHOUSE' } };
 function liveryTex(L) {
   const key = [L.text, L.fg, L.bg, L.stripe, L.sub, L.art, L.flip ? 1 : 0].join('|');
   if (_tex.has(key)) return _tex.get(key);
@@ -311,7 +311,7 @@ function liveryTex(L) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t;
   }
   if (L.art === 'alpine') { alpineSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
-  if (L.art === 'ferrari') { ferrariSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
+  if (L.art === 'Rosso Racing') { ferrariSide(g, L); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t; }
   g.fillStyle = L.bg || '#ffffff'; g.fillRect(0, 0, 2048, 512);
   if (L.stripe) { g.fillStyle = L.stripe; g.fillRect(0, 430, 2048, 46); }
   g.textBaseline = 'middle'; g.textAlign = 'center';

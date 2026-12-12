@@ -2,7 +2,7 @@
 // some fun areas to chill, a movie theater playing F-1 races or replays, some quick bites, a special merch store, and a
 // place to eat. I also need you to put the site in place for food delivery. Once the food is delivered here people will
 // chop it up and then cook it in the kitchen. Once the food is cooked they take it out to you. The price to get the
-// membership for entry is 2,000 dollars. Then you get a McLaren app to track anything McLaren, buy merch online, or
+// membership for entry is 2,000 dollars. Then you get a Papaya Racing app to track anything Papaya Racing, buy merch online, or
 // book reservations."
 //
 // Where: the open land just north of downtown Houston, facing the north street (z 1350) across from the downtown
@@ -14,9 +14,9 @@
 //   THE FOYER          (front door) the member desk: join for 2,000 coins, pick up app orders. The MCL40 on a turntable.
 //                      Past the gate in the foyer's north wall you need to be a member (or BONO / the All-Lounge Pass).
 //   THE CHILL ZONE     (south-west) bean bags round a papaya rug, sofas, two simulators, table football, a life-size
-//                      LEGO MCL40, a shelf of racing books.
-//   THE PAPAYA CINEMA  (north-west) 24 recliners in four rows on risers and a 10 m screen: the live COTA race when one is
-//                      on (racefeed.js), McLaren race replays the rest of the time.
+//                      Brick Blocks MCL40, a shelf of racing books.
+//   THE PAPAYA CINEMA  (north-west) 24 recliners in four rows on risers and a 10 m screen: the live TX Speedway race when one is
+//                      on (racefeed.js), Papaya Racing race replays the rest of the time.
 //   QUICK BITES        (north, middle) a counter: pretzels, mini pizzas, fruit cups, smoothies, popcorn for the cinema.
 //   THE PAPAYA STORE   (south, middle) lounge merch: die-casts, road car models, the papaya hoodie, caps.
 //   PAPAYA GRILL       (north-east) the restaurant: 12 tables, windows over the railway. Tables by reservation (app).
@@ -47,7 +47,7 @@ import { registerPhoneApp } from './phone.js';
 import { registerLayerPrint, layerOf, layerDecals } from './teamwear.js';
 
 // ---------------------------------------------------------------- where it stands
-export const SITE = { name: 'McLaren Papaya Lounge', x0: 2732, x1: 2868, z0: 1288, z1: 1339 };
+export const SITE = { name: 'Papaya Racing Papaya Lounge', x0: 2732, x1: 2868, z0: 1288, z1: 1339 };
 export const G = 2.7;                                                         // the levelled ground (route.js FIELD_LEVELS 'mclaren')
 const FY = G + 0.3;                                                           // the floor
 const HIN = 4.6;                                                              // floor to ceiling
@@ -94,16 +94,16 @@ registerLayerPrint('mclaren_papaya', {
   },
 });
 export const HOODIE = {
-  id: 'mclaren_papaya_hoodie', name: 'McLaren Papaya Hoodie', emoji: '👕', price: HOODIE_PRICE, look: 'teamhoodie', c: PAPAYA, a: BLK,
-  o: { team: 'McLaren', print: 'mclaren_papaya', sleeve: PAPAYA, hoodIn: BLK, rib: BLK }, team: 'McLaren', print: 'mclaren_papaya',
+  id: 'mclaren_papaya_hoodie', name: 'Papaya Racing Papaya Hoodie', emoji: '👕', price: HOODIE_PRICE, look: 'teamhoodie', c: PAPAYA, a: BLK,
+  o: { team: 'Papaya Racing', print: 'mclaren_papaya', sleeve: PAPAYA, hoodIn: BLK, rib: BLK }, team: 'Papaya Racing', print: 'mclaren_papaya',
   layer: { kind: 'hoodie', body: PAPAYA, panel: PAPAYA, trim: BLK, sleeve: PAPAYA, hoodIn: BLK, rib: BLK },
   sub: 'Papaya Lounge exclusive · papaya with black cuffs and hood lining · wear it over any shirt', exclusive: true,
 };
-const f1 = (name, model, number, c, a, price, sub, helmet = 0xd9e021, ex = false) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 1 }, sub: `${ex ? 'Papaya Lounge exclusive' : 'Papaya Store · McLaren app'} · ${sub}`, exclusive: ex });
-const road = (name, c, a, price, sub, extra = {}, ex = false) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type: 'super', k: 1 / 18, base: BLK, ...extra }, sub: `${ex ? 'Papaya Lounge exclusive' : 'Papaya Store · McLaren app'} · 1:18 · ${sub}`, stockLook: 'box', exclusive: ex });
+const f1 = (name, model, number, c, a, price, sub, helmet = 0xd9e021, ex = false) => ({ name, emoji: '🏎️', price, look: 'f1', c, a, o: { model, number, size: 0.8, helmet, style: 1 }, sub: `${ex ? 'Papaya Lounge exclusive' : 'Papaya Store · Papaya Racing app'} · ${sub}`, exclusive: ex });
+const road = (name, c, a, price, sub, extra = {}, ex = false) => ({ name, emoji: '🚗', price, look: 'roadmodel', c, a, o: { type: 'super', k: 1 / 18, base: BLK, ...extra }, sub: `${ex ? 'Papaya Lounge exclusive' : 'Papaya Store · Papaya Racing app'} · 1:18 · ${sub}`, stockLook: 'box', exclusive: ex });
 export const PAPAYA_STORE = {
   id: 'mclaren_lounge', name: 'THE PAPAYA STORE', col: PAPAYA, fg: '#17181b', clerk: BLK,
-  blurb: 'McLaren die-casts, road car models, the papaya hoodie, caps and souvenirs.',
+  blurb: 'Papaya Racing die-casts, road car models, the papaya hoodie, caps and souvenirs.',
   items: [
     f1('MCL40 · Lando Norris #1 · Lounge Edition', null, 1, PAPAYA, BLK, 180, '2026 · Lando Norris', 0xd9e021, true),
     f1('MCL40 · Oscar Piastri #81 · Lounge Edition', null, 81, PAPAYA, BLK, 180, '2026 · Oscar Piastri', 0x1e5bc6, true),
@@ -111,29 +111,29 @@ export const PAPAYA_STORE = {
     f1('MCL40 · Oscar Piastri #81', null, 81, PAPAYA, BLK, 140, '2026 race car', 0x1e5bc6),
     f1('MCL38 · Lando Norris #4', 'mcl38', 4, PAPAYA, BLK, 130, '2024 constructors\' champion car'),
     f1('MCL38 · Oscar Piastri #81', 'mcl38', 81, PAPAYA, BLK, 130, '2024 constructors\' champion car', 0x1e5bc6),
-    road('McLaren W1 · Papaya', PAPAYA, BLK, 140, 'the 2024 hypercar', {}, true),
-    road('McLaren P1 · Volcano Orange', 0xff6a00, BLK, 120, 'the 2013 hybrid hypercar'),
-    road('McLaren Senna · Papaya', PAPAYA, BLK, 120, 'the 2018 track car'),
-    road('McLaren 750S · Silver', 0xc9ced4, PAPAYA, 110, 'the supercar', { stripe: PAPAYA }),
-    road('McLaren Artura · Blue', 0x1e5bc6, null, 110, 'the hybrid V6'),
-    road('McLaren F1 · Black', BLK, null, 150, 'the 1992 legend, three seats'),
+    road('Papaya Racing W1 · Papaya', PAPAYA, BLK, 140, 'the 2024 hypercar', {}, true),
+    road('Papaya Racing P1 · Volcano Orange', 0xff6a00, BLK, 120, 'the 2013 hybrid hypercar'),
+    road('Papaya Racing Senna · Papaya', PAPAYA, BLK, 120, 'the 2018 track car'),
+    road('Papaya Racing 750S · Silver', 0xc9ced4, PAPAYA, 110, 'the supercar', { stripe: PAPAYA }),
+    road('Papaya Racing Artura · Blue', 0x1e5bc6, null, 110, 'the hybrid V6'),
+    road('Papaya Racing F1 · Black', BLK, null, 150, 'the 1992 legend, three seats'),
     HOODIE,
-    { name: 'McLaren Papaya Lounge Cap', emoji: '🧢', price: 25, look: 'f1cap', c: PAPAYA, a: BLK, sub: 'Papaya Lounge, Houston' },
+    { name: 'Papaya Racing Papaya Lounge Cap', emoji: '🧢', price: 25, look: 'f1cap', c: PAPAYA, a: BLK, sub: 'Papaya Lounge, Houston' },
     { name: 'Papaya Lounge Mug', emoji: '☕', price: 12, look: 'mug', c: PAPAYA, a: WHT, sub: 'For hot chocolate in the cinema' },
     { name: 'Papaya Teddy Bear', emoji: '🧸', price: 22, look: 'plush', c: PAPAYA, a: BLK, sub: 'A papaya bear in a team cap' },
   ],
 };
 extendShop({ stores: [PAPAYA_STORE] });
-// the McLaren app's online shop: everything from the store that is not a lounge exclusive, and four app-only things.
+// the Papaya Racing app's online shop: everything from the store that is not a lounge exclusive, and four app-only things.
 // Orders are picked up at the member desk (our own pickup list, ORDERS_KEY), ready about 20 game minutes later.
 export const MCLAREN_ONLINE = {
   id: 'mclaren_online', name: 'McLAREN APP SHOP', col: PAPAYA, fg: '#17181b', clerk: BLK,
-  blurb: 'Ordered in the McLaren app, picked up at the Papaya Lounge member desk.',
+  blurb: 'Ordered in the Papaya Racing app, picked up at the Papaya Lounge member desk.',
   items: [
-    { id: 'mclaren_norris_tee', name: 'Lando Norris #1 Tee', emoji: '👕', price: 30, look: 'shirt', c: PAPAYA, a: BLK, sub: 'McLaren app only · papaya with a big 1' },
-    { id: 'mclaren_piastri_tee', name: 'Oscar Piastri #81 Tee', emoji: '👕', price: 30, look: 'shirt', c: BLK, a: PAPAYA, sub: 'McLaren app only · anthracite with papaya 81' },
-    { id: 'mclaren_blue_cap', name: 'McLaren Blue Cap', emoji: '🧢', price: 24, look: 'f1cap', c: BLUE, a: PAPAYA, sub: 'McLaren app only · the blue of the team\'s old liveries' },
-    { id: 'mclaren_flag', name: 'Papaya Flag', emoji: '🚩', price: 15, look: 'flag', c: PAPAYA, a: BLK, sub: 'McLaren app only · wave it at COTA' },
+    { id: 'mclaren_norris_tee', name: 'Lando Norris #1 Tee', emoji: '👕', price: 30, look: 'shirt', c: PAPAYA, a: BLK, sub: 'Papaya Racing app only · papaya with a big 1' },
+    { id: 'mclaren_piastri_tee', name: 'Oscar Piastri #81 Tee', emoji: '👕', price: 30, look: 'shirt', c: BLK, a: PAPAYA, sub: 'Papaya Racing app only · anthracite with papaya 81' },
+    { id: 'mclaren_blue_cap', name: 'Papaya Racing Blue Cap', emoji: '🧢', price: 24, look: 'f1cap', c: BLUE, a: PAPAYA, sub: 'Papaya Racing app only · the blue of the team\'s old liveries' },
+    { id: 'mclaren_flag', name: 'Papaya Flag', emoji: '🚩', price: 15, look: 'flag', c: PAPAYA, a: BLK, sub: 'Papaya Racing app only · wave it at TX Speedway' },
   ],
 };
 extendShop({ stores: [MCLAREN_ONLINE] });
@@ -379,7 +379,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     P(glow, B(0.02, 0.06, 3.1), PAPAYA, desk.x - 0.52, FY + 0.95, desk.z);
     solid('member desk', desk.x, desk.z, 0.55, 1.65, FY + 1.1);
     rigPerson(inside, { shirt: PAPAYA, pants: BLK, skin: SKIN[2], hair: HAIR[0], shoes: 0x111111, shortSleeve: false }, desk.x + 0.95, FY, desk.z, -Math.PI / 2, 0.64);
-    amenities.push({ x: desk.x - 1.3, z: desk.z, y: FY, r: 2.3, get label() { return readyOrders().length ? `📦 Press E — pick up ${readyOrders().length} McLaren app order${readyOrders().length > 1 ? 's' : ''}` : access() ? '🧡 Press E — the member desk' : `🧡 Press E — join the Papaya Lounge (${MEMBERSHIP_PRICE.toLocaleString()} coins)`; }, use: () => deskTalk() });
+    amenities.push({ x: desk.x - 1.3, z: desk.z, y: FY, r: 2.3, get label() { return readyOrders().length ? `📦 Press E — pick up ${readyOrders().length} Papaya Racing app order${readyOrders().length > 1 ? 's' : ''}` : access() ? '🧡 Press E — the member desk' : `🧡 Press E — join the Papaya Lounge (${MEMBERSHIP_PRICE.toLocaleString()} coins)`; }, use: () => deskTalk() });
     // the MCL40 on a round plinth, turning slowly
     const plx = 2771.0, plz = 1328.8;
     P(parts, CY(2.9, 3.0, 0.35, 40), BLK, plx, FY + 0.175, plz); P(glow, CY(2.92, 2.92, 0.03, 40), PAPAYA, plx, FY + 0.33, plz);
@@ -426,15 +426,15 @@ export function buildMcLarenLounge(scene, env = {}) {
     }
     // the sofas facing the TV wall (west): two sofas, a TV with the replays
     sofa(2741.0, 1333.6, Math.PI / 2 + Math.PI, C.leather); sofa(2752.4, 1333.9, Math.PI, C.leather, 2.6);
-    // the LEGO MCL40, life-size, on a low black stage along the north side (by the cinema wall)
+    // the Brick Blocks MCL40, life-size, on a low black stage along the north side (by the cinema wall)
     { const lego = legoF1Car({ unit: 0.08, number: 1 }); lego.rotation.y = Math.PI / 2; lego.position.set(2752, FY + 0.22, 1318.9); inside.add(lego);
-      P(parts, B(6.2, 0.2, 2.4), BLK, 2752, FY + 0.1, 1318.9); solid('LEGO MCL40', 2752, 1318.9, 3.1, 1.2, FY + 1.3);
-      sign(inside, 'LIFE-SIZE LEGO MCL40 · 412,000 BRICKS', '#ff8000', '#17181b', 2.2, 0.22, 2752, FY + 0.4, 1320.12, 0, { lit: true, px: 1024 });
-      amenities.push({ x: 2752, z: 1321.3, y: FY, r: 1.6, label: '🧱 Press E — the LEGO MCL40', use: () => say('🧱 A life-size MCL40 made of LEGO bricks: our builders used about 412,000 of them. Do not try to drive it!', 5500) }); }
+      P(parts, B(6.2, 0.2, 2.4), BLK, 2752, FY + 0.1, 1318.9); solid('Brick Blocks MCL40', 2752, 1318.9, 3.1, 1.2, FY + 1.3);
+      sign(inside, 'LIFE-SIZE Brick Blocks MCL40 · 412,000 BRICKS', '#ff8000', '#17181b', 2.2, 0.22, 2752, FY + 0.4, 1320.12, 0, { lit: true, px: 1024 });
+      amenities.push({ x: 2752, z: 1321.3, y: FY, r: 1.6, label: '🧱 Press E — the Brick Blocks MCL40', use: () => say('🧱 A life-size MCL40 made of Brick Blocks bricks: our builders used about 412,000 of them. Do not try to drive it!', 5500) }); }
     // a shelf of racing books on the west wall, and a TV over it
     P(parts, B(0.4, 2.2, 5), C.walnut, BLD.x0 + 0.45, FY + 1.1, 1323.5); block(BLD.x0 + 0.45, 1323.5, 0.22, 2.5, FY + 2.2);
     for (let y = 0.3; y < 2.1; y += 0.45) for (let z = 1321.3; z < 1325.8; z += 0.16) P(parts, B(0.28, 0.32 + ((z * 13) % 1) * 0.08, 0.13), [PAPAYA, BLUE, WHT, ANTH, 0xd4241e][Math.floor(z * 7) % 5], BLD.x0 + 0.48, FY + y + 0.18, z);
-    amenities.push({ x: BLD.x0 + 1.6, z: 1323.5, y: FY, r: 1.5, label: '📚 Press E — the racing books', use: () => say(['📚 You read about the McLaren M23, champion car in 1974 and 1976.', '📚 You read about the MP4/4 of 1988: it won 15 of the 16 races.', '📚 You read about how a pit crew changes four tyres in about two seconds.', '📚 You read about the McLaren F1 road car of 1992: the driver sits in the middle!'][Math.floor(performance.now() / 4000) % 4], 6000) });
+    amenities.push({ x: BLD.x0 + 1.6, z: 1323.5, y: FY, r: 1.5, label: '📚 Press E — the racing books', use: () => say(['📚 You read about the Papaya Racing M23, champion car in 1974 and 1976.', '📚 You read about the MP4/4 of 1988: it won 15 of the 16 races.', '📚 You read about how a pit crew changes four tyres in about two seconds.', '📚 You read about the Papaya Racing F1 road car of 1992: the driver sits in the middle!'][Math.floor(performance.now() / 4000) % 4], 6000) });
     // table football by the foyer wall
     { const tx = 2760.6, tz = 1332.4;
       P(parts, B(1.2, 0.85, 0.75), ANTH, tx, FY + 0.43, tz); P(parts, B(1.12, 0.04, 0.67), 0x3f9e3a, tx, FY + 0.87, tz);
@@ -599,7 +599,7 @@ export function buildMcLarenLounge(scene, env = {}) {
   {
     wall(2796, BLD.z0, 2796, 1310.2, ANTH, GL, true);
     P(floor, B(BLD.x1 - 2796.2, 0.012, 1318 - BLD.z0 - 0.3), 0x6b4a34, (2796.2 + BLD.x1) / 2, FY + 0.008, (BLD.z0 + 1318) / 2);
-    sign(inside, 'PAPAYA GRILL', '#17181b', '#ff8000', 2.6, 0.4, 2795.8, FY + 3.4, 1305, -Math.PI / 2, { lit: true, px: 1024, sub: 'tables by reservation · McLaren app' });
+    sign(inside, 'PAPAYA GRILL', '#17181b', '#ff8000', 2.6, 0.4, 2795.8, FY + 3.4, 1305, -Math.PI / 2, { lit: true, px: 1024, sub: 'tables by reservation · Papaya Racing app' });
     // the host stand at the way in
     P(parts, B(0.6, 1.1, 0.8), ANTH, host2.x, FY + 0.55, host2.z); P(parts, B(0.7, 0.04, 0.9), PAPAYA, host2.x, FY + 1.12, host2.z);
     solid('host stand', host2.x, host2.z, 0.35, 0.45, FY + 1.15);
@@ -748,24 +748,24 @@ export function buildMcLarenLounge(scene, env = {}) {
   let refusedAt = -1e9;
   function refuse() {
     const t = performance.now();
-    if (t - refusedAt > 3500) { refusedAt = t; say(`🧡 "Welcome to the McLaren Papaya Lounge! Past here is for members. Join at the member desk for ${MEMBERSHIP_PRICE.toLocaleString()} coins and the McLaren app goes on your phone."`, 8000); }
+    if (t - refusedAt > 3500) { refusedAt = t; say(`🧡 "Welcome to the Papaya Racing Papaya Lounge! Past here is for members. Join at the member desk for ${MEMBERSHIP_PRICE.toLocaleString()} coins and the Papaya Racing app goes on your phone."`, 8000); }
     return false;
   }
   function giveApp(quiet) {
-    if (!appInstalled()) { ls(APP_KEY, '1'); if (!quiet) say('📲 The McLaren app is on your phone: news, the cars, the shop and table reservations.', 6000); }
+    if (!appInstalled()) { ls(APP_KEY, '1'); if (!quiet) say('📲 The Papaya Racing app is on your phone: news, the cars, the shop and table reservations.', 6000); }
     registerMcLarenApp();
   }
   function join() {
     if (access()) { giveApp(); return false; }
-    const done = () => { ls(MEMBER_KEY, '1'); giveApp(true); say(`🧡 Welcome to the team! You are a Papaya Lounge member for good. The McLaren app is on your phone: book a table at the Papaya Grill in it. Come on in!`, 9000); if (env.note) env.note('mclaren_member'); if (env.onChange) env.onChange(); };
-    if (env.charge) env.charge('McLaren Papaya Lounge', MEMBERSHIP_PRICE, done, '🧡 Papaya Lounge membership'); else done();
+    const done = () => { ls(MEMBER_KEY, '1'); giveApp(true); say(`🧡 Welcome to the team! You are a Papaya Lounge member for good. The Papaya Racing app is on your phone: book a table at the Papaya Grill in it. Come on in!`, 9000); if (env.note) env.note('mclaren_member'); if (env.onChange) env.onChange(); };
+    if (env.charge) env.charge('Papaya Racing Papaya Lounge', MEMBERSHIP_PRICE, done, '🧡 Papaya Lounge membership'); else done();
     return true;
   }
   let joinPanel = null;
   function deskTalk() {
     if (readyOrders().length) return pickUp();
     const a = access();
-    if (a === 'promo' || a === 'pass') { giveApp(true); return say(`🧡 "Hi! ${accessWords(a)[0].toUpperCase() + accessWords(a).slice(1)} opens every lounge, so come straight in. I have put the McLaren app on your phone for you."`, 8000); }
+    if (a === 'promo' || a === 'pass') { giveApp(true); return say(`🧡 "Hi! ${accessWords(a)[0].toUpperCase() + accessWords(a).slice(1)} opens every lounge, so come straight in. I have put the Papaya Racing app on your phone for you."`, 8000); }
     if (a === 'member') { giveApp(true); return say(`🧡 "Welcome back! ${resvWords()} The cinema is ${cinemaWords()}."`, 8000); }
     openJoin();
   }
@@ -777,7 +777,7 @@ export function buildMcLarenLounge(scene, env = {}) {
       <div style="background:#ff8000;color:#17181b;padding:12px 16px;font:italic 900 20px 'Segoe UI',sans-serif;">McLAREN PAPAYA LOUNGE · MEMBERSHIP</div>
       <div style="padding:14px 16px;font-size:14px;line-height:1.5;color:#d8dbe0;">
         <b style="color:#fff;font-size:16px;">${MEMBERSHIP_PRICE.toLocaleString()} coins, once. Yours for good.</b><br>
-        🎬 The Papaya Cinema: F1 races live and replays<br>🛋️ The Chill Zone, the simulators and table football<br>🍿 Quick Bites and 🍔 the Papaya Grill<br>🛍️ The Papaya Store<br>📲 The McLaren app: news, the cars, the online shop and table reservations
+        🎬 The Papaya Cinema: F1 races live and replays<br>🛋️ The Chill Zone, the simulators and table football<br>🍿 Quick Bites and 🍔 the Papaya Grill<br>🛍️ The Papaya Store<br>📲 The Papaya Racing app: news, the cars, the online shop and table reservations
         <button type="button" data-act="join" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff8000;color:#17181b;font:800 16px sans-serif;cursor:pointer;">Join · ${MEMBERSHIP_PRICE.toLocaleString()} coins with Apple Pay</button>
         <button type="button" data-act="close" style="width:100%;margin-top:8px;padding:9px;border:none;border-radius:12px;background:none;color:#a8acb3;font:600 14px sans-serif;cursor:pointer;">Not now (Esc)</button>
       </div></div>`;
@@ -818,7 +818,7 @@ export function buildMcLarenLounge(scene, env = {}) {
   function cancelBooking() { ls(RESV_KEY, null); say('📅 Your Papaya Grill booking is cancelled.', 3500); }
   function resvWords() {
     const r = resv();
-    if (!r || !resvFuture(r)) return 'Book a table at the Papaya Grill in the McLaren app.';
+    if (!r || !resvFuture(r)) return 'Book a table at the Papaya Grill in the Papaya Racing app.';
     const when = r.day * 24 + r.slot;
     return resvLive(r) ? `Your table ${r.table} at the Papaya Grill is ready.` : `Your table ${r.table} at the Papaya Grill is booked for ${r.day > dayNow() ? 'tomorrow ' : ''}${fmtH(r.slot)}${when - nowH() > 0.5 ? '' : ' (soon)'}.`;
   }
@@ -827,7 +827,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     const r = resv();
     if (resvLive(r)) { const T = tables[r.table - 1]; say(`🍽️ "Welcome! Table ${T.n} is yours, the one with the papaya card. Sit down and the menu comes to you."`, 6000); return; }
     if (r && resvFuture(r)) return say(`🍽️ "You are booked for ${fmtH(r.slot)}${r.day > dayNow() ? ' tomorrow' : ''}. Come back about then! Quick Bites is open now."`, 6000);
-    say('🍽️ "The Papaya Grill is by reservation. Book a table in the McLaren app (📅 Book), even for right now, and I will seat you."', 7000);
+    say('🍽️ "The Papaya Grill is by reservation. Book a table in the Papaya Racing app (📅 Book), even for right now, and I will seat you."', 7000);
     if (env.openApp) env.openApp('mclaren');
   }
 
@@ -1085,7 +1085,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     if (s.guest) return say('🪑 Somebody is sitting there.', 2500);
     if (s.kind === 'table') {
       const r = resv();
-      if (!resvLive(r) || r.table !== s.table.n) return say(resvLive(r) ? `🪑 Your table is number ${r.table}, the one with the papaya RESERVED card.` : '🪑 The Papaya Grill\'s tables are by reservation. Book one in the McLaren app (📅 Book), even for right now.', 6000);
+      if (!resvLive(r) || r.table !== s.table.n) return say(resvLive(r) ? `🪑 Your table is number ${r.table}, the one with the papaya RESERVED card.` : '🪑 The Papaya Grill\'s tables are by reservation. Book one in the Papaya Racing app (📅 Book), even for right now.', 6000);
     }
     seated = s;
     const msg = { table: 'Press E for the menu.', cinema: `Enjoy the show: ${cinemaWords()}.`, chill: 'Ahh, comfy. Press E to get up.', counter: 'Press E to get up.', sim: '' }[s.kind] || '';
@@ -1192,7 +1192,7 @@ export function buildMcLarenLounge(scene, env = {}) {
   // ================================================================ the cinema: live race or replays
   let cineT = 0, drawT = 0;
   const RCARS = [[PAPAYA, '1'], [PAPAYA, '81'], [0xdc0000, ''], [0x1e41ff, ''], [0x00a19c, ''], [0xf4f4f2, ''], [0x2b2d31, ''], [0x37bedd, '']];
-  const SHOWS = ['M23 · 1976 JAPAN', 'MP4/4 · 1988 MONACO', 'MCL38 · 2024 MIAMI', 'MCL40 · COTA PRACTICE'];
+  const SHOWS = ['M23 · 1976 JAPAN', 'MP4/4 · 1988 MONACO', 'MCL38 · 2024 MIAMI', 'MCL40 · TX Speedway PRACTICE'];
   const SHOW_TOP = [['HUN', 'MAS'], ['SEN', 'PRO'], ['NOR', 'PIA'], ['NOR', 'PIA']], SHOW_NO = [['11', '12'], ['12', '11'], ['4', '81'], ['1', '81']];   // the two papaya cars at the front in each replay
   const trackPt = (a) => [Math.cos(a) + 0.28 * Math.cos(2 * a + 0.6), 0.55 * Math.sin(a) + 0.18 * Math.sin(3 * a)];
   function drawReplay(t) {
@@ -1222,7 +1222,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     g.fillStyle = '#fff'; g.font = 'bold 30px sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(text.slice(0, 60), 24, 33); tx.needsUpdate = true;
   }
   const feedLive = () => !!(env.feed && env.feed.live && env.feed.live());
-  function cinemaWords() { return feedLive() ? 'showing the race LIVE from COTA' : `showing Papaya Replays (${SHOWS[Math.floor(cineT / 90) % SHOWS.length]})`; }
+  function cinemaWords() { return feedLive() ? 'showing the race LIVE from TX Speedway' : `showing Papaya Replays (${SHOWS[Math.floor(cineT / 90) % SHOWS.length]})`; }
   function updateCinema(dt, px, pz, inCinema) {
     cineT += dt;
     const live = feedLive();
@@ -1230,7 +1230,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     const want = live ? env.feed.texture : replay.tx;
     if (cinema.screen.material.map !== want) { cinema.screen.material.map = want; cinema.screen.material.needsUpdate = true; }
     drawT -= dt;
-    if (inCinema && drawT <= 0) { drawT = 0.12; if (!live) drawReplay(cineT); drawCap(live ? `🔴 LIVE · ${String(env.feed.caption ? env.feed.caption() : 'COTA RACE TV').replace(/^📺\s*/, '')}` : `🎬 PAPAYA REPLAYS · ${SHOWS[Math.floor(cineT / 90) % SHOWS.length]} · next show in ${Math.ceil(90 - cineT % 90)} s`); }
+    if (inCinema && drawT <= 0) { drawT = 0.12; if (!live) drawReplay(cineT); drawCap(live ? `🔴 LIVE · ${String(env.feed.caption ? env.feed.caption() : 'TX Speedway RACE TV').replace(/^📺\s*/, '')}` : `🎬 PAPAYA REPLAYS · ${SHOWS[Math.floor(cineT / 90) % SHOWS.length]} · next show in ${Math.ceil(90 - cineT % 90)} s`); }
   }
 
   // ---- the simulators
@@ -1269,14 +1269,14 @@ export function buildMcLarenLounge(scene, env = {}) {
     say(`🏁 Lap time ${f(lap)}!${pb ? ' Your best ever on the papaya simulator! 🎉' : ` Your best is ${f(best)}.`}`, 7000);
   }
 
-  // ================================================================ the McLaren app
+  // ================================================================ the Papaya Racing app
   const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   const orders = () => { try { return JSON.parse(ls(ORDERS_KEY) || '[]'); } catch (e) { return []; } };
   const readyOrders = () => orders().filter((o) => nowH() >= o.ready);
   function shipOrder(id) {
     const x = MCLAREN_APP_ITEMS().find((i) => i.id === id); if (!x) return false;
     const go = () => { const list = orders(); list.push({ id, ready: nowH() + 1 / 3 }); ls(ORDERS_KEY, JSON.stringify(list)); say(`📦 Ordered: ${x.name}. Pick it up at the Papaya Lounge member desk in about 20 minutes.`, 6000); };
-    if (env.charge) env.charge('McLaren app shop', x.price, go, `${x.emoji} ${x.name}`); else go();
+    if (env.charge) env.charge('Papaya Racing app shop', x.price, go, `${x.emoji} ${x.name}`); else go();
     return true;
   }
   function pickUp() {
@@ -1284,35 +1284,35 @@ export function buildMcLarenLounge(scene, env = {}) {
     ls(ORDERS_KEY, JSON.stringify(orders().filter((o) => nowH() < o.ready)));
     for (const o of ready) if (env.give) env.give(o.id);
     const names = ready.map((o) => (MCLAREN_APP_ITEMS().find((i) => i.id === o.id) || { name: o.id }).name);
-    say(`📦 "Here are your McLaren app orders!" ${names.join(', ')}. They are in your backpack.`, 7000);
+    say(`📦 "Here are your Papaya Racing app orders!" ${names.join(', ')}. They are in your backpack.`, 7000);
     return true;
   }
   function nextTruck() { const t = nowH(), d = Math.floor(t / 24); for (const dd of [d, d + 1]) for (const h of DELIVERIES) if (dd * 24 + h > t - tU) return { day: dd, h }; return { day: d + 1, h: DELIVERIES[0] }; }
-  // the news: lounge news from the game itself, and McLaren stories (our own, family-friendly)
+  // the news: lounge news from the game itself, and Papaya Racing stories (our own, family-friendly)
   const STORIES = [
-    ['🏎️', 'The MCL40 gets a new front wing for Austin', 'The team says it helps the car through COTA\'s fast esses.'],
+    ['🏎️', 'The MCL40 gets a new front wing for Austin', 'The team says it helps the car through TX Speedway\'s fast esses.'],
     ['🔧', 'Pit crew practice: 1.9 seconds!', 'The crew changed four tyres in under two seconds in practice at the factory in Woking, England.'],
-    ['🧡', 'Why papaya?', 'Bruce McLaren\'s cars raced in papaya orange in the 1960s. The colour came back to F1 in 2017.'],
+    ['🧡', 'Why papaya?', 'Bruce Papaya Racing\'s cars raced in papaya orange in the 1960s. The colour came back to F1 in 2017.'],
     ['🏆', 'The MP4/4: 15 wins from 16 races', 'In 1988 the MP4/4 won almost every race. Look for it in the Papaya Cinema replays.'],
-    ['🚗', 'McLaren F1: the driver sits in the middle', 'The 1992 McLaren F1 road car has three seats with the driver in the centre.'],
+    ['🚗', 'Papaya Racing F1: the driver sits in the middle', 'The 1992 Papaya Racing F1 road car has three seats with the driver in the centre.'],
     ['🎮', 'Beat the papaya simulator', 'Lounge members can drive a lap in the Chill Zone. Under 1:18 is very fast!'],
     ['🌎', 'Lando and Oscar visit young fans', 'The drivers spent the morning at a school karting day, signing helmets.'],
   ];
   const CARS = [
     ['MCL40', '2026', 'This year\'s race car. Lando Norris drives number 1, Oscar Piastri number 81.'],
-    ['MCL38', '2024', 'Won the constructors\' championship, McLaren\'s first since 1998.'],
+    ['MCL38', '2024', 'Won the constructors\' championship, Papaya Racing\'s first since 1998.'],
     ['MP4/4', '1988', 'Ayrton Senna and Alain Prost won 15 of the 16 races with it.'],
     ['M23', '1974 · 1976', 'Emerson Fittipaldi (1974) and James Hunt (1976) were world champions in it.'],
-    ['McLaren F1', '1992 road car', 'Three seats, the driver in the middle, a V12 engine.'],
-    ['McLaren P1', '2013 hypercar', 'A hybrid: a petrol engine and an electric motor together.'],
-    ['McLaren Senna', '2018', 'A track car named after Ayrton Senna.'],
-    ['McLaren W1', '2024 hypercar', 'The newest McLaren hypercar.'],
+    ['Papaya Racing F1', '1992 road car', 'Three seats, the driver in the middle, a V12 engine.'],
+    ['Papaya Racing P1', '2013 hypercar', 'A hybrid: a petrol engine and an electric motor together.'],
+    ['Papaya Racing Senna', '2018', 'A track car named after Ayrton Senna.'],
+    ['Papaya Racing W1', '2024 hypercar', 'The newest Papaya Racing hypercar.'],
   ];
   let appTab = 'news', mclarenAppOn = false;
   function registerMcLarenApp() {
     if (mclarenAppOn) return; mclarenAppOn = true;
     registerPhoneApp({
-      id: 'mclaren', name: 'McLaren', icon: '🧡', bg: 'linear-gradient(160deg,#ff8000,#b85600)', title: '🧡 McLaren', live: true,
+      id: 'mclaren', name: 'Papaya Racing', icon: '🧡', bg: 'linear-gradient(160deg,#ff8000,#b85600)', title: '🧡 Papaya Racing', live: true,
       paint(content, repaint) {
         content.style.background = '#111';
         const tabs = `<div style="display:flex;gap:6px;padding:12px 12px 0;">${[['news', '📰 News'], ['cars', '🏎️ Cars'], ['shop', '🛍️ Shop'], ['book', '📅 Book']].map(([k, l]) => `<button type="button" data-tab="${k}" style="flex:1;padding:9px 4px;border-radius:12px;border:none;font:800 13px sans-serif;cursor:pointer;background:${appTab === k ? '#ff8000' : '#2c2c2e'};color:${appTab === k ? '#17181b' : '#fff'};">${l}</button>`).join('')}</div>`;
@@ -1321,18 +1321,18 @@ export function buildMcLarenLounge(scene, env = {}) {
         if (appTab === 'news') {
           const live = feedLive(), nt = nextTruck(), off = offList();
           body += card(`<div style="font:italic 900 18px 'Segoe UI',sans-serif;color:#ff8000;">PAPAYA LOUNGE · HOUSTON</div><div style="color:#c7c7cc;font-size:13px;margin-top:4px;">${access() ? `✅ ${access() === 'member' ? 'Member' : esc(accessWords(access()))}` : 'Not a member yet: join at the member desk'}</div>`, '#ff8000');
-          body += card(`<b>🎬 Papaya Cinema</b><br><span style="color:#c7c7cc;font-size:13px;">${live ? `🔴 LIVE now: ${esc(env.feed.caption ? env.feed.caption() : 'the COTA race')}` : `Now: ${esc(SHOWS[Math.floor(cineT / 90) % SHOWS.length])}. Races from COTA are shown live.`}</span>`);
+          body += card(`<b>🎬 Papaya Cinema</b><br><span style="color:#c7c7cc;font-size:13px;">${live ? `🔴 LIVE now: ${esc(env.feed.caption ? env.feed.caption() : 'the TX Speedway race')}` : `Now: ${esc(SHOWS[Math.floor(cineT / 90) % SHOWS.length])}. Races from TX Speedway are shown live.`}</span>`);
           body += card(`<b>🚚 Fresh food</b><br><span style="color:#c7c7cc;font-size:13px;">Next truck from Texas Pantry Kitchens: ${nt.day > dayNow() ? 'tomorrow ' : ''}${fmtH(nt.h)}. ${off.length ? `Sold out until then: ${off.map((d) => DISHES[d].name).join(', ')}.` : 'Everything on the menu is in.'}${unload.short ? ' (The last truck had no bread, pasta or rice: the ship with flour was late.)' : ''}</span>`);
           const d = dayNow();
           for (let i = 0; i < 3; i++) { const [e, h, s] = STORIES[(d * 3 + i) % STORIES.length]; body += card(`<b>${e} ${esc(h)}</b><br><span style="color:#c7c7cc;font-size:13px;">${esc(s)}</span>`); }
-          if (env.weekend) { const w = env.weekend(); if (w && w.weekendNo != null) body += card(`<b>🏁 Race Weekend ${w.weekendNo}</b><br><span style="color:#c7c7cc;font-size:13px;">Go papaya at COTA! Follow Lando #1 and Oscar #81 live in the Papaya Cinema.</span>`); }
+          if (env.weekend) { const w = env.weekend(); if (w && w.weekendNo != null) body += card(`<b>🏁 Race Weekend ${w.weekendNo}</b><br><span style="color:#c7c7cc;font-size:13px;">Go papaya at TX Speedway! Follow Lando #1 and Oscar #81 live in the Papaya Cinema.</span>`); }
         } else if (appTab === 'cars') {
           for (const [n, y, s] of CARS) body += card(`<b style="color:#ff8000;">${esc(n)}</b> <span style="color:#8e8e93;font-size:12px;">${esc(y)}</span><br><span style="color:#c7c7cc;font-size:13px;">${esc(s)}</span>`);
-          body += card('<span style="color:#c7c7cc;font-size:13px;">See them as models in the Papaya Store, and the life-size LEGO MCL40 in the Chill Zone.</span>');
+          body += card('<span style="color:#c7c7cc;font-size:13px;">See them as models in the Papaya Store, and the life-size Brick Blocks MCL40 in the Chill Zone.</span>');
         } else if (appTab === 'shop') {
           const rdy = readyOrders().length, wait = orders().length - rdy;
           body += card(`<span style="color:#c7c7cc;font-size:13px;">📦 Pick up at the <b style="color:#fff;">Papaya Lounge member desk</b>, about 20 minutes after you order.${rdy ? `<br><b style="color:#30d158;">${rdy} order${rdy > 1 ? 's' : ''} ready to pick up!</b>` : ''}${wait ? `<br>${wait} on the way.` : ''} Lounge exclusives are only sold in the Papaya Store.</span>`);
-          for (const x of MCLAREN_APP_ITEMS()) body += `<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border-radius:14px;background:#1c1c1e;"><div style="font-size:24px;width:32px;text-align:center;">${x.emoji}</div><div style="flex:1;min-width:0;"><div style="font:700 14px sans-serif;">${esc(x.name)}</div><div style="color:#8e8e93;font-size:12px;">${esc(String(x.sub || '').replace(/^(McLaren app only|Papaya Store · McLaren app) · /, ''))}</div></div><button type="button" data-buy="${x.id}" style="flex:none;padding:8px 10px;border-radius:10px;border:none;background:#ff8000;color:#17181b;font:800 13px sans-serif;cursor:pointer;">${x.price} 🪙</button></div>`;
+          for (const x of MCLAREN_APP_ITEMS()) body += `<div style="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border-radius:14px;background:#1c1c1e;"><div style="font-size:24px;width:32px;text-align:center;">${x.emoji}</div><div style="flex:1;min-width:0;"><div style="font:700 14px sans-serif;">${esc(x.name)}</div><div style="color:#8e8e93;font-size:12px;">${esc(String(x.sub || '').replace(/^(Papaya Racing app only|Papaya Store · Papaya Racing app) · /, ''))}</div></div><button type="button" data-buy="${x.id}" style="flex:none;padding:8px 10px;border-radius:10px;border:none;background:#ff8000;color:#17181b;font:800 13px sans-serif;cursor:pointer;">${x.price} 🪙</button></div>`;
         } else {
           const r = resv(), ok = r && resvFuture(r);
           if (!access()) body += card('<b>Members only</b><br><span style="color:#c7c7cc;font-size:13px;">Join the Papaya Lounge at the member desk (2,000 coins) to book tables.</span>');
@@ -1353,7 +1353,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     });
   }
   if (appInstalled()) registerMcLarenApp();
-  const PLACE = { name: 'McLaren Papaya Lounge, Houston', x: DOOR.xc, z: 1340.5, kind: 'stop' };
+  const PLACE = { name: 'Papaya Racing Papaya Lounge, Houston', x: DOOR.xc, z: 1340.5, kind: 'stop' };
 
   function kitchenWords() {
     const by = (st) => tickets.filter((t) => t.stage === st).length;
@@ -1398,7 +1398,7 @@ export function buildMcLarenLounge(scene, env = {}) {
     // your reserved table's card
     const r = resv(), mine = r && resvFuture(r) ? r.table : 0; for (const T of tables) T.card.visible = T.n === mine;
     if (seated && env.hold) { const sp = seatPos(seated); env.hold(sp.x, sp.y, sp.z, sp.face); }
-    if (inNow && !wasIn && access()) say(`🧡 Welcome to the McLaren Papaya Lounge! ${cinemaWords()[0].toUpperCase() + cinemaWords().slice(1)} in the Papaya Cinema.`, 5000);
+    if (inNow && !wasIn && access()) say(`🧡 Welcome to the Papaya Racing Papaya Lounge! ${cinemaWords()[0].toUpperCase() + cinemaWords().slice(1)} in the Papaya Cinema.`, 5000);
     wasIn = inNow;
   }
   // the staff's arms and legs: walking, chopping, stirring

@@ -14,8 +14,8 @@ export const SHOWS = [
   { id: 'fly', name: 'How Planes Fly', icon: '✈️', blurb: 'Lift, engines and life at 35,000 ft' },
   { id: 'pit', name: 'Pit Stop!', icon: '🏎️', blurb: 'Four new tyres in two seconds' },
   { id: 'sky', name: 'Night Sky', icon: '🌙', blurb: 'The Moon, the stars and the planets' },
-  // the race at COTA, live (racescreen.js draws it: the timing map up here, or the next race when nothing is on track)
-  { id: 'f1live', name: 'LIVE: COTA Race TV', icon: '🏁', blurb: 'The race at the Circuit of the Americas, live', live: true },
+  // the race at TX Speedway, live (racescreen.js draws it: the timing map up here, or the next race when nothing is on track)
+  { id: 'f1live', name: 'LIVE: TX Speedway Race TV', icon: '🏁', blurb: 'The race at the Texas Speedway, live', live: true },
 ];
 // main.js gives the live show its painter: (g, W, H) => draws one frame of the race screen
 let liveDraw = null;
@@ -41,7 +41,7 @@ const FACTS = {
   pit: [
     'In a pit stop about 20 crew change all four tyres at once.',
     'Each wheel has one nut, spun off and on by a wheel gun.',
-    'The fastest stop ever was 1.80 seconds, by McLaren in 2023.',
+    'The fastest stop ever was 1.80 seconds, by Papaya Racing in 2023.',
     'The car is lifted by a front jack and a rear jack.',
     'A light turns green when all four wheels are on. GO GO GO!',
     'Lights out and away we go!',

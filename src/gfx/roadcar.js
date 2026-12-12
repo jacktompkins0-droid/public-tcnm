@@ -66,10 +66,10 @@ export function setRoadCarNight(n) { NIGHT.value = Math.max(0, Math.min(1, n || 
 // ---- the types ----
 // Each is a real vehicle, at its real size (metres):
 //   sedan    Toyota Camry            taxi   the same as a yellow cab        police  the same as a patrol car
-//   coupe    Ford Mustang GT         super  Ferrari F8 Tributo              electric  Tesla Model 3
-//   roadster Tesla Roadster (2020 prototype)      suv  Ford Explorer        pickup  Ford F-150 SuperCrew
-//   angular  Tesla Cybertruck        van    Mercedes-Benz Sprinter          truck   Isuzu NPR box truck
-//   bus      New Flyer Xcelsior 35 ft city bus     cybercab  Tesla Cybercab (two seats, no wheel)
+//   coupe    Ford Mustang GT         super  Rosso Racing F8 Tributo              electric  Volt Motors Model 3
+//   roadster Volt Motors Roadster (2020 prototype)      suv  Ford Explorer        pickup  Ford F-150 SuperCrew
+//   angular  Volt Motors Cybertruck        van    Silver Arrow-Benz Sprinter          truck   Isuzu NPR box truck
+//   bus      New Flyer Xcelsior 35 ft city bus     cybercab  Volt Motors Cybercab (two seats, no wheel)
 // top: the side outline of the top of the body, [z, y] from the back to the front
 // win: side windows [zBack, zFront];  screenF / screenR: where the top surface is glass (windscreen, rear window)
 // kit: which set of small parts and end faces (KITS, further down);  wheel: which rim (WHEELS)
@@ -99,7 +99,7 @@ export const ROADCAR_TYPES = {
     win: [[-1.3, -0.52], [-0.44, 0.52]], pillars: [[-0.52, -0.44]], screenF: [-0.2, 0.62], screenR: [-1.98, -0.8], doors: [-0.48, 0.6], mirror: 0.5,
     front: plainEnd, rear: plainEnd, kit: 'coupe', rows: 1, seat: { x: 0.38, y: 0.45, z: -0.15 },
   },
-  // Ferrari F8 Tributo: low, wide, the cabin far forward, the engine under glass behind it, wide hips over big back wheels
+  // Rosso Racing F8 Tributo: low, wide, the cabin far forward, the engine under glass behind it, wide hips over big back wheels
   super: {
     L: 4.61, W: 1.98, H: 1.21, clear: 0.12, belt: 0.78, wr: 0.34, wrs: [0.34, 0.355], ww: 0.25, wws: [0.25, 0.31], tumble: 0.5, crown: 0.03, axles: [1.22, -1.43], wheel: 'sport',
     taperF: 0.27, endF: 0.8, bowF: 0.17, liftF: 0.02, taperR: 0.07, bowR: 0.05, liftR: 0.15, hips: [-1.35, 0.03, 0.75], waist: [0.05, 0.045, 0.7],
@@ -108,7 +108,7 @@ export const ROADCAR_TYPES = {
     win: [[-0.42, 1.0]], screenF: [0.2, 1.15], screenR: [-1.7, -0.55], doors: [-0.4, 0.98], mirror: 0.92,
     front: plainEnd, rear: plainEnd, kit: 'super', flush: true, rows: 1, seat: { x: 0.38, y: 0.34, z: 0.25 },
   },
-  // a Le Mans Hypercar (Ferrari 499P, Toyota GR010, Porsche 963 size): 5.0 m long, 2.0 m wide, about 1.07 m high, a
+  // a Le Mans Hypercar (Rosso Racing 499P, Toyota GR010, Porsche 963 size): 5.0 m long, 2.0 m wide, about 1.07 m high, a
   // narrow cockpit bubble, long tail deck, shark fin, full-width rear wing, no plates (kitHypercar)
   hypercar: {
     L: 5.0, W: 2.0, H: 1.07, clear: 0.08, belt: 0.66, wr: 0.36, ww: 0.3, wws: [0.29, 0.34], tumble: 0.66, crown: 0.02, axles: [1.55, -1.6], wheel: 'sport',
@@ -118,7 +118,7 @@ export const ROADCAR_TYPES = {
     win: [[-0.35, 0.8]], screenF: [0.15, 0.95], screenR: [-1.6, -0.55], doors: [-0.45, 0.85], mirror: 0.98,
     front: plainEnd, rear: plainEnd, kit: 'hypercar', flush: true, rows: 1, seat: { x: 0.3, y: 0.3, z: 0.2 },
   },
-  // a GT3 race car (Porsche 911 GT3 R, Ferrari 296 GT3, Corvette Z06 GT3.R size): 4.6 m long, 2.04 m wide, 1.24 m high, fat
+  // a GT3 race car (Porsche 911 GT3 R, Rosso Racing 296 GT3, Corvette Z06 GT3.R size): 4.6 m long, 2.04 m wide, 1.24 m high, fat
   // arches over wide slicks, a deep splitter, louvres over the front wheels, a big rear wing on swan-neck mounts (kitGT3)
   gt3: {
     L: 4.62, W: 2.04, H: 1.24, clear: 0.09, belt: 0.8, wr: 0.355, ww: 0.3, wws: [0.3, 0.33], tumble: 0.48, crown: 0.03, axles: [1.36, -1.26], wheel: 'sport',
@@ -205,7 +205,7 @@ export const ROADCAR_TYPES = {
     win: [[-1.4, -1.05], [-0.95, -0.1], [-0.02, 1.15]], pillars: [[-1.05, -0.95], [-0.1, -0.02]], screenF: [0.35, 1.3], screenR: [-2.25, -1.45],
     doors: [-1.2, -0.06, 1.2], mirror: 1.1, front: plainEnd, rear: plainEnd, kit: 'urus', rows: 2, seat: { x: 0.4, y: 0.62, z: 0.3 },
   },
-  // McLaren 750S: 4.57 m long, 1.93 m wide, 1.2 m high, 2.67 m wheelbase. A smooth teardrop cabin, lamps in deep sockets
+  // Papaya Racing 750S: 4.57 m long, 1.93 m wide, 1.2 m high, 2.67 m wheelbase. A smooth teardrop cabin, lamps in deep sockets
   // over the nose intakes, flying buttresses behind the doors, an air brake across the tail (kitMcLaren)
   m750s: {
     L: 4.57, W: 1.93, H: 1.2, clear: 0.11, belt: 0.8, wr: 0.34, wrs: [0.34, 0.355], ww: 0.245, wws: [0.245, 0.305], tumble: 0.5, crown: 0.035, axles: [1.31, -1.36], wheel: 'mclaren',
@@ -215,7 +215,7 @@ export const ROADCAR_TYPES = {
     win: [[-0.42, 0.95]], screenF: [0.15, 1.0], screenR: [-1.7, -0.55], doors: [-0.45, 1.0], mirror: 0.68,
     front: plainEnd, rear: plainEnd, kit: 'mclaren', flush: true, rows: 1, seat: { x: 0.37, y: 0.32, z: 0.2 }, wing: 'lip',
   },
-  // McLaren Artura: 4.54 m long, 1.91 m wide, 1.19 m high, 2.64 m wheelbase. The hybrid, a little smaller and softer
+  // Papaya Racing Artura: 4.54 m long, 1.91 m wide, 1.19 m high, 2.64 m wheelbase. The hybrid, a little smaller and softer
   artura: {
     L: 4.54, W: 1.91, H: 1.19, clear: 0.11, belt: 0.8, wr: 0.34, wrs: [0.34, 0.35], ww: 0.235, wws: [0.235, 0.295], tumble: 0.48, crown: 0.035, axles: [1.3, -1.34], wheel: 'mclaren',
     taperF: 0.24, endF: 0.72, bowF: 0.2, liftF: 0.02, taperR: 0.08, bowR: 0.06, liftR: 0.14, hips: [-1.34, 0.035, 0.7], waist: [0.1, 0.04, 0.7],
@@ -224,7 +224,7 @@ export const ROADCAR_TYPES = {
     win: [[-0.42, 0.95]], screenF: [0.15, 1.0], screenR: [-1.7, -0.55], doors: [-0.45, 1.0], mirror: 0.68,
     front: plainEnd, rear: plainEnd, kit: 'mclaren', flush: true, rows: 1, seat: { x: 0.37, y: 0.32, z: 0.2 },
   },
-  // McLaren W1: 4.64 m long, 2.04 m wide, 1.18 m high, 2.68 m wheelbase. The hypercar: a long tail and a big wing on two
+  // Papaya Racing W1: 4.64 m long, 2.04 m wide, 1.18 m high, 2.68 m wheelbase. The hypercar: a long tail and a big wing on two
   // tall pylons
   w1: {
     L: 4.64, W: 2.04, H: 1.18, clear: 0.09, belt: 0.76, wr: 0.345, wrs: [0.345, 0.36], ww: 0.27, wws: [0.27, 0.34], tumble: 0.55, crown: 0.03, axles: [1.36, -1.32], wheel: 'mclaren',
@@ -241,7 +241,7 @@ export const ROADCAR_TYPES = {
     doors: [-1.4, -0.36, 0.9], mirror: 0.86, front: plainEnd, rear: plainEnd,
     kit: 'electric', flush: true, rows: 2, seat: { x: 0.38, y: 0.52, z: 0.2 },
   },
-  // Tesla Roadster: a very low 2+2 with a long glass canopy and no wing
+  // Volt Motors Roadster: a very low 2+2 with a long glass canopy and no wing
   roadster: {
     L: 4.36, W: 1.9, H: 1.16, clear: 0.13, belt: 0.76, wr: 0.36, ww: 0.28, tumble: 0.42, axles: [1.3, -1.38], taperF: 0.22, bowF: 0.16, liftF: 0.03, wheel: 'turbine', bowR: 0.03,
     hips: [-1.38, 0.025, 0.7],
@@ -249,7 +249,7 @@ export const ROADCAR_TYPES = {
     win: [[-0.5, 0.95]], screenF: [-0.55, 1.12], screenR: [-1.5, -0.55], roofGlass: [-0.6, 0.2], doors: [-0.45, 0.9], mirror: 0.85,
     front: plainEnd, rear: plainEnd, kit: 'roadster', flush: true, rows: 1, seat: { x: 0.38, y: 0.36, z: 0.1 },
   },
-  // Tesla Cybercab: the two-seat robotaxi with no steering wheel or pedals. A low wedge nose with one light bar across
+  // Volt Motors Cybercab: the two-seat robotaxi with no steering wheel or pedals. A low wedge nose with one light bar across
   // it, a long glass canopy that runs down into the fastback with no rear window, a short high tail with a light bar
   // right across it, big aero covers, black cladding low down, cameras instead of mirrors, two butterfly doors.
   // About 4.45 m long (a foot shorter than a Model Y), lower than a Model 3.
@@ -274,7 +274,7 @@ export const ROADCAR_TYPES = {
     bed: [-2.76, -0.6], bedFloor: 0.86, win: [[-0.4, 0.34], [0.42, 1.4]], pillars: [[0.34, 0.42]], screenF: [0.72, 1.5],
     doors: [-0.44, 0.38, 1.38], mirror: 1.32, front: plainEnd, rear: plainEnd, kit: 'pickup', rows: 2, seat: { x: 0.42, y: 0.82, z: 0.8 },
   },
-  // Tesla Cybertruck: flat stainless planes and one peak
+  // Volt Motors Cybertruck: flat stainless planes and one peak
   angular: {
     L: 5.68, W: 2.1, H: 1.8, clear: 0.34, belt: 1.12, wr: 0.44, ww: 0.3, tumble: 0.2, crown: 0, round: 0, flat: true, wheel: 'cyber', axles: [1.82, -1.82],
     taperF: 0.03, taperR: 0.02, bowF: 0, bowR: 0, liftF: 0.14, liftR: 0.1, endF: 0.3, endR: 0.3, lowT: [0, 0.3, 0.62, 0.86],
@@ -282,7 +282,7 @@ export const ROADCAR_TYPES = {
     win: [[-1.0, -0.25], [-0.17, 1.2]], pillars: [[-0.25, -0.17]], screenF: [0.2, 1.75], doors: [-1.0, -0.2, 1.3],
     front: plainEnd, rear: plainEnd, kit: 'angular', flush: true, rows: 2, seat: { x: 0.44, y: 0.8, z: 0.5 },
   },
-  // Mercedes-Benz Sprinter panel van
+  // Silver Arrow-Benz Sprinter panel van
   van: {
     L: 5.5, W: 2.0, H: 2.42, clear: 0.26, belt: 1.22, wr: 0.36, ww: 0.24, tumble: 0.12, axles: [1.83, -1.6], taperF: 0.12, taperR: 0.04, bowF: 0.1, bowR: 0.02, wheel: 'steel',
     top: [[-2.75, 2.34], [-2.6, 2.4], [1.25, 2.42], [2.1, 1.3], [2.55, 1.14], [2.75, 1.0]],
@@ -531,7 +531,7 @@ function topStrip(S, sk, mesh, color, x0, x1, zA, zB, off = 0.006) {
 const WHEELS = {
   alloy: { rim: 0.66, n: 5, twin: 0.3, sw: 0.075, col: 0xc4c7cc, cap: 0xc9ccd2 },                      // five twin spokes (Explorer)
   ten: { rim: 0.67, n: 10, sw: 0.065, col: 0xb9bcc2, cap: 0x2a2c30 },                                  // ten thin spokes (Camry)
-  sport: { rim: 0.75, n: 5, twin: 0.34, sw: 0.07, col: 0xb8bbc0, cap: 0xf2c300, caliper: 0xc8161c },   // Ferrari star, yellow cap, red calipers
+  sport: { rim: 0.75, n: 5, twin: 0.34, sw: 0.07, col: 0xb8bbc0, cap: 0xf2c300, caliper: 0xc8161c },   // Rosso Racing star, yellow cap, red calipers
   pony: { rim: 0.73, n: 5, sw: 0.16, col: 0x26282c, cap: 0x26282c, caliper: 0xc8161c },                // Mustang: five broad dark spokes
   aero: { rim: 0.7, cover: 0x3b3e44, blades: 5, cap: 0x9a9da2 },                                       // Model 3 aero cover
   disc: { rim: 0.7, cover: 0x3b3e44, blades: 5, cap: 0x9a9da2 },
@@ -544,7 +544,7 @@ const WHEELS = {
   porsche: { rim: 0.76, n: 5, twin: 0.26, sw: 0.055, col: 0xc6c9ce, cap: 0x17181b, caliper: 0xc8161c },          // Porsche: five split spokes, red calipers
   porscheGT: { rim: 0.78, n: 10, sw: 0.05, col: 0x2a2c31, cap: 0x17181b, caliper: 0xf2c300 },                // GT and 918: dark ten-spoke, yellow ceramic-brake calipers
   lambo: { rim: 0.78, n: 5, twin: 0.36, sw: 0.07, col: 0x2a2c31, cap: 0xd8b54a, caliper: 0xf2c300 },                // Lamborghini: dark Y-spokes, gold centre, yellow calipers
-  mclaren: { rim: 0.77, n: 10, sw: 0.05, col: 0xb8bbc0, cap: 0x17181b, caliper: 0xff8000 },                   // McLaren: ten thin spokes, papaya calipers
+  mclaren: { rim: 0.77, n: 10, sw: 0.05, col: 0xb8bbc0, cap: 0x17181b, caliper: 0xff8000 },                   // Papaya Racing: ten thin spokes, papaya calipers
   truck: { rim: 0.56, disc: 0xf0f0ea, holes: 6, cap: 0x8d9096, nuts: 8, hub: 0.2 },
   bus: { rim: 0.56, disc: 0xc4c7cc, holes: 8, cap: 0x8d9096, nuts: 10, hub: 0.16 },
 };
@@ -874,7 +874,7 @@ function kitGT3(K) {
     K.text(String(P.number), zc, yc, 0.2, 0x0c0d0f, 'trim', 0.014);
   }
 }
-// Ferrari F8 Tributo: a low nose with two big intakes and an S-duct, lamps along the wing tops, four round tail lamps
+// Rosso Racing F8 Tributo: a low nose with two big intakes and an S-duct, lamps along the wing tops, four round tail lamps
 function kitSuper(K) {
   const { S, P, F, R, fy, ry, t, p, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214, YEL = 0xf2c300;
   F.sym('trim', GRILLE, 0.28 * w, 0.98 * w, [fy(0.08), fy(0.72)], [fy(0.22), fy(0.6)], 0.006); F.strip('trim', GRILLE, -0.24 * w, 0.24 * w, [fy(0.06), fy(0.3)], undefined, 0.006);
@@ -903,7 +903,7 @@ function kitSuper(K) {
   t.box(S.W * 0.8, 0.03, 0.4, CARB, 0, S.clear - 0.01, S.z1 - 0.12);
   if (P.accent != null) sideStrip(S, sk, 'paint', P.accent, -0.9, 1.1, S.clear + 0.1, S.clear + 0.135, 0.009, 1);
 }
-// Tesla Model 3: no grille at all, slim lamps, a T on the nose, tail lamps like a C, TESLA across the boot
+// Volt Motors Model 3: no grille at all, slim lamps, a T on the nose, tail lamps like a C, TESLA across the boot
 function kitElectric(K) {
   const { S, F, R, fy, ry, sk } = K, w = F.hw, v = R.hw;
   F.lamp(0.46 * w, 0.99 * w, [fy(0.7), fy(0.82)], [fy(0.76), fy(0.98)]); K.wrap(1, HEAD, 0.34, fy(0.8), fy(0.98));
@@ -916,7 +916,7 @@ function kitElectric(K) {
   R.plate(0, ry(0.58), K.plate);
   R.strip('trim', GRILLE, -0.8 * v, 0.8 * v, [ry(0.0), ry(0.22)], undefined, 0.006); R.sym('trim', 0x8a1016, 0.7 * v, 0.92 * v, [ry(0.27), ry(0.31)]);
 }
-// Tesla Cybercab: one thin light bar right across the nose and one right across the tail, black below, no grille
+// Volt Motors Cybercab: one thin light bar right across the nose and one right across the tail, black below, no grille
 function kitCybercab(K) {
   const { S, F, R, fy, ry, t, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214;
   F.strip('trim', 0x9a9da2, -0.99 * w, 0.99 * w, [fy(0.8), fy(0.86)]); F.strip('trim', HEAD, -0.97 * w, 0.97 * w, [fy(0.815), fy(0.85)], undefined, 0.011);
@@ -934,7 +934,7 @@ function kitCybercab(K) {
   }
   t.box(0.28, 0.06, 0.16, CARB, 0, S.H + 0.02, 0.35);                                                              // the roof camera pod
 }
-// Tesla Roadster: slits of lamp, a low intake, one thin red line right across the tail
+// Volt Motors Roadster: slits of lamp, a low intake, one thin red line right across the tail
 function kitRoadster(K) {
   const { S, F, R, fy, ry, t, sk } = K, w = F.hw, v = R.hw, CARB = 0x111214;
   F.lamp(0.5 * w, 0.99 * w, [fy(0.66), fy(0.76)], [fy(0.74), fy(0.98)]); K.wrap(1, HEAD, 0.4, fy(0.84), fy(0.98));
@@ -1144,7 +1144,7 @@ function kitUrus(K) {
   K.side('trim', CARB, S.z0 + 0.3, S.z1 - 0.4, S.clear + 0.02, S.clear + 0.16, 0.009, 2);
   t.box(0.05, 0.035, 0.16, BLK, 0, S.H + 0.03, -1.4, 0.2);
 }
-// McLaren: lamps in deep sockets that run down into the nose intakes, a low splitter, thin lamps along the top of a
+// Papaya Racing: lamps in deep sockets that run down into the nose intakes, a low splitter, thin lamps along the top of a
 // dark tail, the pipes high in the middle, an air brake (lip) or a big wing (W1), the intake carved behind each door
 function kitMcLaren(K) {
   const { S, P, F, R, fy, ry, t, p } = K, w = F.hw, v = R.hw, CARB = 0x111214;
@@ -1204,7 +1204,7 @@ function kitPickup(K) {
   for (const s of [1, -1]) { t.box(0.07, 0.03, 2.1, BLK, s * (K.hwAt(-1.6) - 0.045), 1.415, -1.68); t.box(0.2, 0.04, 2.3, DARK, s * (K.hwAt(0.4) + 0.02), S.clear + 0.04, 0.5); }   // bed rail caps, running boards
   if (!K.lod) K.text('F-150', S.z1 - 0.95, 1.0, 0.05, CHROME);
 }
-// Tesla Cybertruck: one white line of light across the nose, lamps down in the black bumper, one red line across the tail
+// Volt Motors Cybertruck: one white line of light across the nose, lamps down in the black bumper, one red line across the tail
 function kitAngular(K) {
   const { S, F, R, fy, ry, t, sk } = K, w = F.hw, v = R.hw;
   F.strip('trim', HEAD, -0.99 * w, 0.99 * w, [fy(0.93), fy(0.99)]); K.wrap(1, HEAD, 0.12, fy(0.93), fy(0.99));
@@ -1219,7 +1219,7 @@ function kitAngular(K) {
   topStrip(S, sk, 'trim', 0x2a2d31, -0.86, 0.86, S.z0 + 0.12, -0.3, 0.008);                              // the cover over the bed
   for (const s of [1, -1]) t.box(0.05, 0.05, 2.6, DARK, s * (S.W / 2 - 0.01), S.clear + 0.03, 0);
 }
-// Mercedes-Benz Sprinter: three bright slats and the star, tall lamps, a grey plastic bumper; tall lamps low at the back
+// Silver Arrow-Benz Sprinter: three bright slats and the star, tall lamps, a grey plastic bumper; tall lamps low at the back
 function kitVan(K) {
   const { S, F, R, fy, ry, t, sk } = K, w = F.hw, v = R.hw;
   F.strip('trim', GRILLE, -0.5 * w, 0.5 * w, [fy(0.44), fy(0.92)], undefined, 0.006); F.sym('trim', GRILLE, 0.5 * w, 0.58 * w, [fy(0.44), fy(0.92)], [fy(0.5), fy(0.92)], 0.006);

@@ -1,4 +1,4 @@
-// cardealers.js — buy a Porsche, a Lamborghini or a McLaren on your phone (one app each), a flatbed brings it to the
+// cardealers.js — buy a Porsche, a Lamborghini or a Papaya Racing on your phone (one app each), a flatbed brings it to the
 // mansion you pick, and from then on that model is in the 🚗 Drive menu as many times as you like (Michael, 10 Dec 2026).
 // The cars and what you own are in dealercat.js; the models are the shared road-car builder's types (gfx/roadcar.js:
 // p911, gt3rs, p918, taycan, cayenne, temerario, revuelto, urus, artura, m750s, w1).
@@ -307,7 +307,7 @@ export function createCarDealers({ scene, cars, buildCar, homes = [], toast = ()
   }
   for (const b of BRAND_IDS) {
     const B = BRANDS[b];
-    registerPhoneApp({ id: B.app, name: B.app === 'mclarencars' ? 'McLaren Cars' : B.name, icon: B.icon, bg: B.bg, title: `${B.icon} ${B.name}`, paint: paintFor(b),
+    registerPhoneApp({ id: B.app, name: B.app === 'mclarencars' ? 'Papaya Racing Cars' : B.name, icon: B.icon, bg: B.bg, title: `${B.icon} ${B.name}`, paint: paintFor(b),
       get live() { return !!run || garage.pending().length > 0; } });
   }
 

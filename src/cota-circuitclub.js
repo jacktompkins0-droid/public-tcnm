@@ -1,8 +1,8 @@
-// cota-circuitclub.js — THE CIRCUIT, COTA's members' clubhouse at Turn 1 (new for 2026), the gondola that carries
+// cota-circuitclub.js — THE CIRCUIT, TX Speedway's members' clubhouse at Turn 1 (new for 2026), the gondola that carries
 // members to it from the paddock, the TURN 1 CABANAS on its lawn and the giant COWBOY HAT BAR beside it.
 // Asked for by the owner on 9 Dec 2026 ("this tower for paddock members at Turn 1"), from the 2026 race preview.
 //
-// The real one (COTA, Autosport, Sports Illustrated, BizBash, 2025-26): a four-storey, 55,000 sq ft clubhouse at the
+// The real one (TX Speedway, Autosport, Sports Illustrated, BizBash, 2025-26): a four-storey, 55,000 sq ft clubhouse at the
 // top of the Turn 1 hill, the Paddock Club's extension on race weekends, reached from the pit building by an aerial
 // gondola over the track; a sky deck with two pools, a fitness centre, race and golf simulators, conference rooms and
 // dining. Here:
@@ -49,9 +49,9 @@ export const GONDOLA_A = (() => { const [x, z] = A(52, 178); return { x, z }; })
 // the free cowboy hat (worn like any cowboy hat: look 'cowboy')
 // Kimi Antonelli's meet & greet (Friday, between Practice 1 and 2) and the signed photo it gives you
 export const KIMI_MEET = { day: 1, from: 12.75, to: 13.583, code: 'ANT' };
-export const KIMI_ITEM = { id: 'cota26_sig_kimi_antonelli', name: 'Signed Photo · Kimi Antonelli', emoji: '🖊️', price: 0, look: 'photo', c: 0x00a19b, a: 0xffffff, sub: 'Mercedes #12 · signed at The Circuit, COTA', store: 'cota_autographs' };
+export const KIMI_ITEM = { id: 'cota26_sig_kimi_antonelli', name: 'Signed Photo · Kimi Antonelli', emoji: '🖊️', price: 0, look: 'photo', c: 0x00a19b, a: 0xffffff, sub: 'Silver Arrow #12 · signed at The Circuit, TX Speedway', store: 'cota_autographs' };
 SHOP_ITEMS[KIMI_ITEM.id] = KIMI_ITEM;
-export const HAT_ITEM = { id: 'cota26_hatbar_hat', name: 'COTA Hat Bar Cowboy Hat', emoji: '🤠', price: 0, look: 'cowboy', c: 0x7a5232, a: 0x2a221a, sub: 'Free from the giant hat bar at Turn 1 · wear it!', store: 'cota_prize' };
+export const HAT_ITEM = { id: 'cota26_hatbar_hat', name: 'TX Speedway Hat Bar Cowboy Hat', emoji: '🤠', price: 0, look: 'cowboy', c: 0x7a5232, a: 0x2a221a, sub: 'Free from the giant hat bar at Turn 1 · wear it!', store: 'cota_prize' };
 SHOP_ITEMS[HAT_ITEM.id] = HAT_ITEM;
 
 export function buildCircuitClub(root, o = {}) {
@@ -98,7 +98,7 @@ export function buildCircuitClub(root, o = {}) {
   for (let k = 1; k <= NF; k++) {
     const y = fy(k), terr = k < NF ? 3.2 : 1.2;
     S.box(D + terr + (k === NF ? 1.2 : 0), 0.4, W + (k === NF ? 2.4 : 0.6), WHITE, (D - terr + (k === NF ? 1.2 : 0)) / 2, y - 0.2, 0);
-    S.box(0.06, 0.2, W + (k === NF ? 2.4 : 0.6), RED, -terr - 0.03, y - 0.28, 0);                          // a COTA red line along each slab's nose
+    S.box(0.06, 0.2, W + (k === NF ? 2.4 : 0.6), RED, -terr - 0.03, y - 0.28, 0);                          // a TX Speedway red line along each slab's nose
   }
   for (let k = 0; k < NF; k++) {
     const y0 = fy(k), h = FH - 0.4;
@@ -165,7 +165,7 @@ export function buildCircuitClub(root, o = {}) {
   sign(S.group, 'CIRCUIT OF THE AMERICAS  ·  MEMBERS\' CLUB  ·  TURN 1', '#c8102e', '#ffffff', 22, 0.7, -3.25, fy(1) - 0.45, 0, -Math.PI / 2, { lit: true, px: 2048 });
   for (const sd of [-1, 1]) sign(S.group, 'THE CIRCUIT', '#17181b', '#ffffff', 9, 1.4, 10.5, FL + 3.4, sd * (W / 2 + 0.08), sd > 0 ? 0 : Math.PI, { lit: true });
 
-  // ---- LOBBY (floor 0): reception, the members' show car, sofas, a wall of COTA history ----
+  // ---- LOBBY (floor 0): reception, the members' show car, sofas, a wall of TX Speedway history ----
   {
     const y = fy(0);
     const ring = new THREE.CylinderGeometry(3.2, 3.2, 1.1, 32, 1, true, -0.9, 1.8);
@@ -187,7 +187,7 @@ export function buildCircuitClub(root, o = {}) {
   }
   // ---- KIMI ANTONELLI MEET & GREET (the owner, 9 Dec 2026: "a special meet and greet with Kimi Antonelli at a time
   // between sessions on Friday"): in the lobby's south corner, Friday 12:45 to 1:35 PM, between Practice 1 and Practice 2.
-  // A Mercedes backdrop, a signing table with his helmet on it, a queue. While it is on he is here (his walker in the
+  // A Silver Arrow backdrop, a signing table with his helmet on it, a queue. While it is on he is here (his walker in the
   // paddock is hidden: MEET_BUSY) and E gets you a signed photo and a selfie; the rest of the time the board says when.
   const kimi = (() => {
     const y = fy(0), K = KIMI_MEET, live = new THREE.Group(); live.visible = false; S.group.add(live);
@@ -258,7 +258,7 @@ export function buildCircuitClub(root, o = {}) {
     for (let i = 0; i < 4; i++) {
       const z = -6 + i * 5;
       simRig(S, 2.6, z, y);
-      amenL(3.2, z, y, 1.4, 'clubsim', `🏎️ Press E — race sim ${i + 1}: a flying lap of COTA`, (ctx) => simLap(ctx, `The Circuit sim ${i + 1}`));
+      amenL(3.2, z, y, 1.4, 'clubsim', `🏎️ Press E — race sim ${i + 1}: a flying lap of TX Speedway`, (ctx) => simLap(ctx, `The Circuit sim ${i + 1}`));
     }
     // golf: a netted bay with a screen showing a fairway, a mat and a tee
     S.box(10, 0.04, 8, 0x2e7d46, 7, y + 0.02, 24.5);
@@ -453,13 +453,13 @@ function buildHatBar(root, [hx, hz], amen) {
   const bt = person(S, { shirt: 0x8a5a34, pants: 0x232a3a, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x2b2b30, hatStyle: 'cowboy', hatColor: 0x8a5a34 }, 0, 1.6, 0, 0.64);
   for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; S.block(Math.cos(a) * 2.9, Math.sin(a) * 2.9, 0.5, 0.85, 1.2); }
   S.finish();
-  const sTxt = 'THE HAT BAR  ·  COTA';
+  const sTxt = 'THE HAT BAR  ·  TX Speedway';
   for (const a of [0, Math.PI]) sign(S.group, sTxt, '#3a2416', '#f4e3c0', 5.4, 0.6, Math.sin(a) * 3.43, 1.35 + 0.02, Math.cos(a) * 3.43, a, { lit: true });
   const [ax, az] = S.W(0, -4.4);
   amen.push({ x: ax, z: az, y: gMax, r: 3.2, kind: 'hatbar', label: '🤠 Press E — the Hat Bar: a lemonade and a free cowboy hat', use: (ctx) => {
     if (ctx.owns && ctx.owns(HAT_ITEM.id)) { ctx.toast('🥤 One ice-cold lemonade coming up! (You already have your free hat. Wear it with pride!)', 4500); return; }
     if (ctx.give) ctx.give(HAT_ITEM.id);
-    ctx.toast('🤠 Howdy! Here\'s a lemonade and your free COTA cowboy hat. Put it on from your backpack!', 6000);
+    ctx.toast('🤠 Howdy! Here\'s a lemonade and your free TX Speedway cowboy hat. Put it on from your backpack!', 6000);
   } });
   return { x: hx, z: hz, y: gMax, top: gMax + HY + 4.6 };
 }
@@ -652,7 +652,7 @@ function buildGondola(root, [bx, bz], floorB, amen, o) {
         say(um2 - 10, 1, `🏁 Right over ${name}, ${h} m up! Look down: that is the racing line.`); say(um2 + 10, -1, `🏁 Over ${name} again, ${h} m up. Wave to the cars!`); }
     } }
   { let best = -1, bu = 0; for (let u = MOUTH; u < L - MOUTH; u += 2) { const [x, z] = P(u); if (nearMono(x, z)) { const [x2, z2] = A(505, -143); const d = Math.abs((x - x2) * MD[1] - (z - z2) * MD[0]); if (best < 0 || d < best) { best = d; bu = u; } } }
-    if (best >= 0) { say(bu, 1, '🚝 Over the COTA Express monorail, 23 m up!'); say(bu, -1, '🚝 Over the monorail. Can you see a train?'); } }
+    if (best >= 0) { say(bu, 1, '🚝 Over the TX Speedway Express monorail, 23 m up!'); say(bu, -1, '🚝 Over the monorail. Can you see a train?'); } }
   { let hi = 0, hu = L / 2; for (let u = MOUTH + 10; u < L - MOUTH - 10; u += 4) { const [x, z] = P(u), h = ropeAt(u) - HANG - heightAt(x, z); if (h > hi) { hi = h; hu = u; } }
     say(hu, 1, `⛰️ ${Math.round(hi)} m up: the highest point. The Austin skyline is out to the west!`); say(hu, -1, `⛰️ ${Math.round(hi)} m up. Look back at The Circuit's Sky Deck pools!`); }
   say(L - MOUTH - 25, 1, '🏢 Arriving at The Circuit. The doors open on the platform: E to step off.');

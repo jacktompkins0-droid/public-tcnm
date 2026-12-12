@@ -201,14 +201,14 @@ function gatePlan(hub) {
   return { gates, satellite: true };
 }
 const TOWER = { x: TERM.AX + 26, z: -TERM.ZL - 34 };
-// the grand prix show car in each terminal: Austin has the Scuderia red and white car, Houston the T Racing car
+// the grand prix show car in each terminal: Austin has the racing team red and white car, Houston the T Racing car
 const team = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
 const HUB_TEAMS = {
-  hub_austin: { ...team('Ferrari'), short: 'Ferrari', number: 16 },
+  hub_austin: { ...team('Rosso Racing'), short: 'Rosso Racing', number: 16 },
   hub_houston: { ...T_RACING, number: 44 },
-  hub_sa: { ...team('McLaren'), number: 1 },
-  hub_telluride: { ...team('Mercedes'), number: 63 },
-  hub_aspen: { ...team('Red Bull'), number: 3 },
+  hub_sa: { ...team('Papaya Racing'), number: 1 },
+  hub_telluride: { ...team('Silver Arrow'), number: 63 },
+  hub_aspen: { ...team('Blue Bull Racing'), number: 3 },
 };
 const FLOORC = 0xb9bdc6, WALLC = 0xc6cad1, SEATC = 0x2f6f9e;
 

@@ -3,7 +3,7 @@
 //
 // Sold at (the same items everywhere, one price):
 //   the F1 STORE on Shop Street (shopstreet.js)        two rails, TEAM JACKETS and TEAM HOODIES, all eleven teams
-//   the COTA OFFICIAL STORE in the fan zone (cotafans.js)   the same two rails
+//   the TX Speedway OFFICIAL STORE in the fan zone (cotafans.js)   the same two rails
 //   PADDOCK EXCLUSIVES inside the paddock (cotapaddock.js)  the same two rails
 //   each team's own stall at the circuit (cota.js, COTA_TEAM_STORES)   that team's jacket and hoodie on the counter
 //
@@ -31,15 +31,15 @@ const shade = (c, k) => { const o = new THREE.Color(c); o.multiplyScalar(k); ret
 // ------------------------------------------------------------------ the teams' kit (2026 season, the teams' full names)
 // body: the main colour, panel: shoulders, sides and sleeve bands, trim: piping, cuffs, zip pull; ink: the print's colour
 export const TEAM_KIT = {
-  McLaren: { full: 'McLaren Mastercard F1 Team', body: 0xff8000, panel: 0x2b2d31, trim: 0x17181b, ink: '#17181b', word: 'McLaren' },
-  Ferrari: { full: 'Scuderia Ferrari HP', body: 0xdc0000, panel: 0x17181b, trim: 0xf2d000, ink: '#ffffff', word: 'Ferrari' },
-  'Red Bull': { full: 'Oracle Red Bull Racing', body: 0x1e2a5a, panel: 0xdb0a40, trim: 0xffc906, ink: '#ffffff', word: 'Red Bull Racing' },
-  Mercedes: { full: 'Mercedes-AMG PETRONAS F1 Team', body: 0x101214, panel: 0x00a19b, trim: 0xc8ccd0, ink: '#ffffff', word: 'Mercedes-AMG' },
+  Papaya Racing: { full: 'Papaya Racing Mastercard F1 Team', body: 0xff8000, panel: 0x2b2d31, trim: 0x17181b, ink: '#17181b', word: 'Papaya Racing' },
+  Rosso Racing: { full: 'racing team Rosso Racing HP', body: 0xdc0000, panel: 0x17181b, trim: 0xf2d000, ink: '#ffffff', word: 'Rosso Racing' },
+  'Blue Bull Racing': { full: 'Oracle Blue Bull Racing Racing', body: 0x1e2a5a, panel: 0xdb0a40, trim: 0xffc906, ink: '#ffffff', word: 'Blue Bull Racing Racing' },
+  Silver Arrow: { full: 'Silver Arrow-AMG PETRONAS F1 Team', body: 0x101214, panel: 0x00a19b, trim: 0xc8ccd0, ink: '#ffffff', word: 'Silver Arrow-AMG' },
   'Aston Martin': { full: 'Aston Martin Aramco F1 Team', body: 0x00594f, panel: 0xcedc00, trim: 0xf4f4f4, ink: '#ffffff', word: 'Aston Martin' },
-  Williams: { full: 'Atlassian Williams Racing', body: 0x0a3fb5, panel: 0x041e42, trim: 0x37bef1, ink: '#ffffff', word: 'Williams' },
+  Blue Team: { full: 'Atlassian Blue Team Racing', body: 0x0a3fb5, panel: 0x041e42, trim: 0x37bef1, ink: '#ffffff', word: 'Blue Team' },
   Alpine: { full: 'BWT Alpine F1 Team', body: 0x0b1f45, panel: 0x0090ff, trim: 0xff87bc, ink: '#ffffff', word: 'Alpine' },
   Haas: { full: 'TGR Haas F1 Team', body: 0xf2f2f2, panel: 0x17181b, trim: 0xe6002b, ink: '#17181b', word: 'HAAS' },
-  'Racing Bulls': { full: 'Visa Cash App Racing Bulls', body: 0xf4f4f4, panel: 0x1634cb, trim: 0xdb0a40, ink: '#1634cb', word: 'Racing Bulls' },
+  'Racing Bulls': { full: 'Blue Card Cash App Racing Bulls', body: 0xf4f4f4, panel: 0x1634cb, trim: 0xdb0a40, ink: '#1634cb', word: 'Racing Bulls' },
   Audi: { full: 'Audi Revolut F1 Team', body: 0x2a2d33, panel: 0xb9bfc7, trim: 0xf50537, ink: '#ffffff', word: 'AUDI' },
   Cadillac: { full: 'Cadillac F1 Team', body: 0x17181b, panel: 0xf2f2f2, trim: 0xc9a227, ink: '#ffffff', word: 'CADILLAC' },
 };
@@ -135,7 +135,7 @@ const teamIdx = (name) => Math.max(0, TEAMS.findIndex((t) => t.name === name));
 
 // ------------------------------------------------------------------ how one looks folded (in the hand, on a counter, on a shelf)
 function foldedParts(c, a, o, kind) {
-  const k = TEAM_KIT[o.team] || TEAM_KIT.McLaren, hood = kind === 'hoodie';
+  const k = TEAM_KIT[o.team] || TEAM_KIT.Papaya Racing, hood = kind === 'hoodie';
   const P = [
     { geo: B(0.36, 0.44, 0.07), color: c, y: 0.25 },                                                    // the folded body
     { geo: B(0.15, 0.14, 0.072), color: hood ? (o.sleeve ?? c) : a, x: -0.2, y: 0.4, rz: 0.5 }, { geo: B(0.15, 0.14, 0.072), color: hood ? (o.sleeve ?? c) : a, x: 0.2, y: 0.4, rz: -0.5 },   // sleeves folded in

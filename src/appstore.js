@@ -1,6 +1,6 @@
 // appstore.js — the phone's 📲 App Store: one list of the free apps you can download, each from its own file.
 //
-// The Ferrari app (ferrarilounge.js) was the first and the App Store lived in that file; the Alpine app (alpinesuite.js,
+// The Rosso Racing app (ferrarilounge.js) was the first and the App Store lived in that file; the Alpine app (alpinesuite.js,
 // 11 Dec 2026) is the second, so the store is shared now. A new downloadable app is one addStoreApp() call:
 //
 //   addStoreApp({ id, name, icon, bg, blurb, note, installed() -> bool, install(), open() })

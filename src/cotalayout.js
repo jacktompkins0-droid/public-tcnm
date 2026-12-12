@@ -1,8 +1,8 @@
-// cotalayout.js — where everything at the Circuit of the Americas stands. Pure (no drawing), so the ground can
+// cotalayout.js — where everything at the Texas Speedway stands. Pure (no drawing), so the ground can
 // be shaped for it before the land is built (world.js) and the buildings put on it afterwards (cota.js).
 // Everything along the main straight is placed in the straight's own measure: a = metres along it from the
 // start line (+ the way the cars go), n = metres across it (+ inside the circuit, - outside, toward the station).
-// COTA was first built east of Arkansas, ~8 km from Austin. On 5 Dec 2026 it was moved to just north of downtown
+// TX Speedway was first built east of Arkansas, ~8 km from Austin. On 5 Dec 2026 it was moved to just north of downtown
 // Austin (the owner asked for it closer). The circuit's shape is kept as it was drawn (PTS0) and the whole place is
 // slid by SHIFT, so everything built from PTS / at(a, n) moves with it. Anything placed in world x, z must use shift().
 export const SHIFT = { dx: -6870, dz: -1300 };
@@ -72,7 +72,7 @@ export function lapPoint(s, lat = 0) {
   const tx = (b[0] - a[0]) / l, tz = (b[2] - a[2]) / l, nx = tz, nz = -tx;            // lapNear's +lat side
   return { x: a[0] + (b[0] - a[0]) * t + nx * lat, z: a[2] + (b[2] - a[2]) * t + nz * lat, y: a[1] + (b[1] - a[1]) * t, tx, tz, nx, nz };
 }
-// the Turn 15 Fan Village (cota-turn15.js; its west end past j -104 is the Ferrari Cool-Down Room, cota-ferrari-cooldown.js): a level plaza outside the Turn 15 hairpin. Its frame: k metres out from the
+// the Turn 15 Fan Village (cota-turn15.js; its west end past j -104 is the Rosso Racing Cool-Down Room, cota-ferrari-cooldown.js): a level plaza outside the Turn 15 hairpin. Its frame: k metres out from the
 // apex (lap s 7095) away from the track, j along the row. The hills under the lap rise toward the track, so without this
 // the plaza stood a metre proud of the ground at its back.
 export const TURN15 = (() => {
@@ -80,7 +80,7 @@ export const TURN15 = (() => {
   return { x: a.x, z: a.z, ox: (o.x - a.x) / l, oz: (o.z - a.z) / l, k0: 50, k1: 158, j0: -142, j1: 222, y: 18.6, feather: 24 };
 })();
 export function turn15Local(x, z) { const F = TURN15, dx = x - F.x, dz = z - F.z; return { k: dx * F.ox + dz * F.oz, j: -dx * F.oz + dz * F.ox }; }
-// the Turn 15 Paddock (cota-paddock3.js, the third paddock building, 9 Dec 2026) and its bus loop, west of the Ferrari
+// the Turn 15 Paddock (cota-paddock3.js, the third paddock building, 9 Dec 2026) and its bus loop, west of the Rosso Racing
 // Cool-Down Room: levelled at the village's height too (the ground there is 0.6 m lower). In the same k, j frame.
 export const PADDOCK3 = { k0: 40, k1: 120, j0: -244, j1: -146, feather: 20 };
 export function turn15FlatAt(x, z) {                                // -> [weight 0..1, height] or null

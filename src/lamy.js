@@ -80,7 +80,7 @@ export function buildLamy(scene, table, env) {
   }
   const bed = new THREE.Group(); car.group.add(bed);
   const [bx, bz] = L(0, -5.9);
-  const ride = { name: 'Hamilton', emoji: '🛏', board: { x: bx, z: bz - 2 }, mounts: [bed], seat: { x: 0, y: (car.seat ? car.seat.y : 1.7) + 0.35, z: -0.9 }, pose: 'lie', camDist: 9 };
+  const ride = { name: 'Driver Two', emoji: '🛏', board: { x: bx, z: bz - 2 }, mounts: [bed], seat: { x: 0, y: (car.seat ? car.seat.y : 1.7) + 0.35, z: -0.9 }, pose: 'lie', camDist: 9 };
   return {
     site, group, ride, car,
     door: { x: L(0, -3.4)[0], z: L(0, -3.4)[1] },

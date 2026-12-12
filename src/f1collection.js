@@ -1,9 +1,9 @@
-// f1collection.js — the life-size grand prix cars you can buy at the COTA paddock showroom, and which home each one
+// f1collection.js — the life-size grand prix cars you can buy at the TX Speedway paddock showroom, and which home each one
 // lives at. Pure data and rules (no THREE, no DOM) so node can test it: dev/test-f1collection.mjs.
 //
 // Asked for on 5 Dec 2026: "an area in the paddock where you can buy life size F1 cars that they deliver to your
-// house": a Red Bull, a VCARB, the Ferrari F2004, the SF-25 and the SF-26 "and some more". The owner picked every 2026
-// team plus a few famous older Ferraris, 50,000 coins a car and 100,000 for a Ferrari; the BONO code makes them free
+// house": a Blue Bull Racing, a VCARB, the Rosso Racing F2004, the SF-25 and the SF-26 "and some more". The owner picked every 2026
+// team plus a few famous older Ferraris, 50,000 coins a car and 100,000 for a Rosso Racing; the BONO code makes them free
 // like everything else. A car ships from the Houston works by train and flatbed truck to one of four homes:
 //   durango    Jack's Mansion, on the Durango & Silverton          (jackmansion.js)
 //   telluride  the Sky Mansion, by Telluride                       (mansion.js)
@@ -19,31 +19,31 @@ export const FERRARI_PRICE = 100000, CAR_PRICE = 50000;
 
 // buildF1Car options for each car (gfx/f1car.js): a 2026 car is its team (and the first driver's number); a classic
 // is its own model key, drawn in the shape of its own era
-const T26 = (id, team, car, number, extra = {}) => ({ id, name: `${team} ${car}`, short: car, year: 2026, team, price: team === 'Ferrari' ? FERRARI_PRICE : CAR_PRICE, ferrari: team === 'Ferrari', build: { team, number }, ...extra });
-const CLASSIC = (id, model, name, short, year, number, blurb) => ({ id, name, short, year, team: 'Ferrari', price: FERRARI_PRICE, ferrari: true, classic: true, build: { model, number }, blurb });
+const T26 = (id, team, car, number, extra = {}) => ({ id, name: `${team} ${car}`, short: car, year: 2026, team, price: team === 'Rosso Racing' ? FERRARI_PRICE : CAR_PRICE, ferrari: team === 'Rosso Racing', build: { team, number }, ...extra });
+const CLASSIC = (id, model, name, short, year, number, blurb) => ({ id, name, short, year, team: 'Rosso Racing', price: FERRARI_PRICE, ferrari: true, classic: true, build: { model, number }, blurb });
 
 export const F1_CARS = [
   // the five asked for by name
-  T26('sf26', 'Ferrari', 'SF-26', 16, { blurb: 'This year\'s Ferrari, the car Charles Leclerc and Lewis Hamilton race.' }),
-  CLASSIC('f2004', 'f2004', 'Ferrari F2004', 'F2004', 2004, 1, 'Michael Schumacher\'s 2004 car: 15 wins in 18 races, the fastest V10 Ferrari of them all.'),
-  CLASSIC('sf25', 'sf25', 'Ferrari SF-25', 'SF-25', 2025, 16, 'Last year\'s Ferrari, the first one Lewis Hamilton drove in red.'),
-  T26('rb22', 'Red Bull', 'RB22', 3, { blurb: 'Max Verstappen\'s 2026 Red Bull, with Red Bull\'s own new engine.' }),
-  T26('vcarb03', 'Racing Bulls', 'VCARB 03', 30, { name: 'Racing Bulls VCARB 03', blurb: 'The VCARB: Red Bull\'s second team, white with blue.' }),
+  T26('sf26', 'Rosso Racing', 'SF-26', 16, { blurb: 'This year\'s Rosso Racing, the car Charles Driver One and Lewis Driver Two race.' }),
+  CLASSIC('f2004', 'f2004', 'Rosso Racing F2004', 'F2004', 2004, 1, 'Michael Champion Driver\'s 2004 car: 15 wins in 18 races, the fastest V10 Rosso Racing of them all.'),
+  CLASSIC('sf25', 'sf25', 'Rosso Racing SF-25', 'SF-25', 2025, 16, 'Last year\'s Rosso Racing, the first one Lewis Driver Two drove in red.'),
+  T26('rb22', 'Blue Bull Racing', 'RB22', 3, { blurb: 'Max Verstappen\'s 2026 Blue Bull Racing, with Blue Bull Racing\'s own new engine.' }),
+  T26('vcarb03', 'Racing Bulls', 'VCARB 03', 30, { name: 'Racing Bulls VCARB 03', blurb: 'The VCARB: Blue Bull Racing\'s second team, white with blue.' }),
   // every other 2026 team
-  T26('mcl40', 'McLaren', 'MCL40', 1, { blurb: 'The champions\' papaya McLaren.' }),
-  T26('w17', 'Mercedes', 'W17', 63, { blurb: 'The silver and teal Mercedes.' }),
+  T26('mcl40', 'Papaya Racing', 'MCL40', 1, { blurb: 'The champions\' papaya Papaya Racing.' }),
+  T26('w17', 'Silver Arrow', 'W17', 63, { blurb: 'The silver and teal Silver Arrow.' }),
   T26('amr26', 'Aston Martin', 'AMR26', 14, { blurb: 'Aston Martin\'s racing green, with a Honda engine for 2026.' }),
-  T26('fw48', 'Williams', 'FW48', 23, { blurb: 'The blue Williams.' }),
+  T26('fw48', 'Blue Team', 'FW48', 23, { blurb: 'The blue Blue Team.' }),
   T26('a526', 'Alpine', 'A526', 10, { blurb: 'Pierre Gasly\'s blue and pink Alpine.' }),
   T26('vf26', 'Haas', 'VF-26', 31, { blurb: 'The white and red Haas, the American team.' }),
   T26('r26', 'Audi', 'R26', 27, { blurb: 'Audi\'s very first F1 car, silver and red. Gabi and Nico drive it.' }),
   T26('mac26', 'Cadillac', 'MAC-26', 11, { blurb: 'Cadillac\'s first F1 car, the newest team on the grid.' }),
   // famous older Ferraris
-  CLASSIC('f2002', 'f2002', 'Ferrari F2002', 'F2002', 2002, 1, 'Schumacher\'s 2002 car, which won 15 races.'),
-  CLASSIC('f2007', 'f2007', 'Ferrari F2007', 'F2007', 2007, 6, 'Kimi Raikkonen\'s 2007 championship car.'),
-  CLASSIC('sf90', 'sf90', 'Ferrari SF90', 'SF90', 2019, 16, 'Charles Leclerc\'s 2019 car, his first Ferrari win at Spa and then Monza.'),
-  CLASSIC('641', '641', 'Ferrari 641', '641', 1990, 1, 'Alain Prost\'s 1990 Ferrari, so beautiful a museum in New York keeps one.'),
-  CLASSIC('312t', '312t', 'Ferrari 312T', '312T', 1975, 12, 'Niki Lauda\'s 1975 championship car, with the tall airbox.'),
+  CLASSIC('f2002', 'f2002', 'Rosso Racing F2002', 'F2002', 2002, 1, 'Champion Driver\'s 2002 car, which won 15 races.'),
+  CLASSIC('f2007', 'f2007', 'Rosso Racing F2007', 'F2007', 2007, 6, 'Kimi Raikkonen\'s 2007 championship car.'),
+  CLASSIC('sf90', 'sf90', 'Rosso Racing SF90', 'SF90', 2019, 16, 'Charles Driver One\'s 2019 car, his first Rosso Racing win at Spa and then Monza.'),
+  CLASSIC('641', '641', 'Rosso Racing 641', '641', 1990, 1, 'Alain Prost\'s 1990 Rosso Racing, so beautiful a museum in New York keeps one.'),
+  CLASSIC('312t', '312t', 'Rosso Racing 312T', '312T', 1975, 12, 'Niki Lauda\'s 1975 championship car, with the tall airbox.'),
 ];
 export const carById = (id) => F1_CARS.find((c) => c.id === id) || null;
 

@@ -1,4 +1,4 @@
-// alaska-works.js — the Alaska Railroad's track gangs, and the power plant its coal trains feed.
+// alaska-works.js — the Frontier Railroad's track gangs, and the power plant its coal trains feed.
 //
 //   TRACK GANGS   Half a dozen maintenance sites beside the main line, between the towns. At each one an
 //                 excavator (the game's own, construction.js) digs out the lineside ditch and loads a tipper

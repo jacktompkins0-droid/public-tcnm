@@ -1,11 +1,11 @@
-// cotaseries.js — the support series at the COTA race weekend: who races in F2, F3, GT3 and the Le Mans
+// cotaseries.js — the support series at the TX Speedway race weekend: who races in F2, F3, GT3 and the Le Mans
 // endurance race, and how fast each class is. Pure (no drawing): cotasupport.js draws them, cotarace.js races them,
 // cotaweekend.js runs them on the game's clock (SUPPORT_SCHEDULE there).
 //
 // Teams and makes are the real ones (the owner's choice for F1 was real teams and liveries); the colours are close to
 // their usual liveries. The F2 and F3 drivers are made-up names. Le Mans and GT3 cars go by make, model and number.
 // k: how fast a class is next to a 2026 F1 car (cotarace.js scales the F1 car's speed everywhere by it): a lap of this
-// COTA is 9.8 km, about 2 min 43 s for an F1 car, so an F2 car does about 2:54, F3 3:05, a Hypercar 3:01, LMP2 3:10, GT3 3:24.
+// TX Speedway is 9.8 km, about 2 min 43 s for an F1 car, so an F2 car does about 2:54, F3 3:05, a Hypercar 3:01, LMP2 3:10, GT3 3:24.
 
 export const CLASS = {
   f2: { name: 'F2', k: 0.94, model: 'f2', len: 5.22 },
@@ -47,7 +47,7 @@ export const F3_ENTRY = junior('f3', F3_DRIVERS, 1);
 // ---- the Le Mans race: Hypercars and LMP2s (car: name on the screens; team) ----
 const LM = [
   // [team, car, number, base, accent, class]
-  ['Ferrari AF Corse', 'Ferrari 499P', 50, 0xd40000, 0xf2c300, 'hyper'], ['Ferrari AF Corse', 'Ferrari 499P', 51, 0xd40000, 0xf2c300, 'hyper'],
+  ['Rosso Racing AF Corse', 'Rosso Racing 499P', 50, 0xd40000, 0xf2c300, 'hyper'], ['Rosso Racing AF Corse', 'Rosso Racing 499P', 51, 0xd40000, 0xf2c300, 'hyper'],
   ['Toyota Gazoo Racing', 'Toyota GR010', 7, 0x16181b, 0xd4141e, 'hyper'], ['Toyota Gazoo Racing', 'Toyota GR010', 8, 0x16181b, 0xd4141e, 'hyper'],
   ['Porsche Penske', 'Porsche 963', 5, 0xf2f2f2, 0xd4141e, 'hyper'], ['Porsche Penske', 'Porsche 963', 6, 0xf2f2f2, 0xd4141e, 'hyper'],
   ['Cadillac Hertz Jota', 'Cadillac V-Series.R', 12, 0x13213f, 0xd9b13b, 'hyper'], ['Cadillac Hertz Jota', 'Cadillac V-Series.R', 38, 0x13213f, 0xd9b13b, 'hyper'],
@@ -61,12 +61,12 @@ const LM = [
 // ---- GT3: eight makes, two cars each ----
 const GT = [
   ['Manthey', 'Porsche 911 GT3 R', 92, 0x6fbf2c, 0xf2c300], ['Manthey', 'Porsche 911 GT3 R', 91, 0x6fbf2c, 0xf2c300],
-  ['Vista AF Corse', 'Ferrari 296 GT3', 21, 0xd40000, 0xf2f2f2], ['Vista AF Corse', 'Ferrari 296 GT3', 54, 0xd40000, 0xf2f2f2],
+  ['Vista AF Corse', 'Rosso Racing 296 GT3', 21, 0xd40000, 0xf2f2f2], ['Vista AF Corse', 'Rosso Racing 296 GT3', 54, 0xd40000, 0xf2f2f2],
   ['Corvette Racing', 'Corvette Z06 GT3.R', 33, 0xf2c300, 0x16181b], ['Corvette Racing', 'Corvette Z06 GT3.R', 81, 0xf2c300, 0x16181b],
   ['Team WRT', 'BMW M4 GT3', 46, 0xf2e600, 0x1f3fa8], ['Team WRT', 'BMW M4 GT3', 31, 0xf2e600, 0x1f3fa8],
-  ['Iron Lynx', 'Mercedes-AMG GT3', 60, 0xc8ccd0, 0x00a19b], ['Iron Lynx', 'Mercedes-AMG GT3', 61, 0xc8ccd0, 0x00a19b],
+  ['Iron Lynx', 'Silver Arrow-AMG GT3', 60, 0xc8ccd0, 0x00a19b], ['Iron Lynx', 'Silver Arrow-AMG GT3', 61, 0xc8ccd0, 0x00a19b],
   ['Heart of Racing', 'Aston Martin Vantage GT3', 27, 0x00594f, 0xcedc00], ['Heart of Racing', 'Aston Martin Vantage GT3', 23, 0x00594f, 0xcedc00],
-  ['United Autosports', 'McLaren 720S GT3', 59, 0xff8000, 0x17181b], ['United Autosports', 'McLaren 720S GT3', 95, 0xff8000, 0x17181b],
+  ['United Autosports', 'Papaya Racing 720S GT3', 59, 0xff8000, 0x17181b], ['United Autosports', 'Papaya Racing 720S GT3', 95, 0xff8000, 0x17181b],
   ['Proton Racing', 'Ford Mustang GT3', 88, 0x1c3f94, 0xf2f2f2], ['Proton Racing', 'Ford Mustang GT3', 77, 0x1c3f94, 0xf2f2f2],
 ];
 const carEntry = (rows, cls0) => {

@@ -62,7 +62,7 @@ function oreCartParts(parts, x, y, z, ry, binColor, oreColor) {
 }
 
 const UNLOCK_ZONES = [
-  { id: 'tesla', x: 1480, z: 420, r: 70, defId: 'tesla', toast: 'You found the Car Factory — Tesla Car Train unlocked!' },
+  { id: 'tesla', x: 1480, z: 420, r: 70, defId: 'tesla', toast: 'You found the Car Factory — Volt Motors Car Train unlocked!' },
   { id: 'carnival', x: 650, z: 480, r: 85, defId: 'carnival', toast: 'Welcome to Six Flags — Carnival Train unlocked!' },
 ];
 
@@ -326,7 +326,7 @@ function raceCarMesh(color) {
 }
 
 
-// The big Circuit of the Americas moved east of Arkansas (press G).
+// The big Texas Speedway moved east of Arkansas (press G).
 // This used to be a tiny oval that crossed itself. Leave the spur clear.
 function buildRaceway() {
   return function () {};

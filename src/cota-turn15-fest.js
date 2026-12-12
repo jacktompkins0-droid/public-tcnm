@@ -1,10 +1,10 @@
-// cota-turn15-fest.js — the TURN 15 FAN FEST: the end of the Turn 15 Fan Village past Duracell x Williams.
+// cota-turn15-fest.js — the TURN 15 FAN FEST: the end of the Turn 15 Fan Village past Duracell x Blue Team.
 //
-// Asked 9 Dec 2026 (Michael): a fan zone by the Duracell hat area with the things the real COTA fan zone has, and a
+// Asked 9 Dec 2026 (Michael): a fan zone by the Duracell hat area with the things the real TX Speedway fan zone has, and a
 // Hot Wheels and F1 pop-up as one of them. The real US Grand Prix fan zone (formula1.com's "what's on" guides, Event
 // Marketer's 2025 activations list) has: brand pop-ups you can play in, official merch, a fan stage with driver Q&As
 // and DJs between sessions, Texas BBQ and taco trucks, photo spots with full-size cars and the trophy, and hydration
-// and cooling stations. The game already has the sims, the pit stop challenge, LEGO, the team stores, posters and cards
+// and cooling stations. The game already has the sims, the pit stop challenge, Brick Blocks, the team stores, posters and cards
 // (cotafans.js, cotapark.js, cotatrackside.js, cota-sponsor-zones.js), so this adds what it did not have:
 //
 //   HOT WHEELS × F1 POP-UP   a store of 1:64 F1 cars on their cards (every team) and track sets; out front the MEGA
@@ -20,7 +20,7 @@
 //                            circuit) and a band in the evening, by the game's clock (cotaweekend.js)
 //
 // Frame: the village's own (cota-turn15.js): x out from the track (shop fronts at x 0, the plaza x -40..0), z along the
-// row. Duracell x Williams ends at z 101; the fest runs z 104..214 (cotalayout.js TURN15 levels the ground to j 222).
+// row. Duracell x Blue Team ends at z 101; the fest runs z 104..214 (cotalayout.js TURN15 levels the ground to j 222).
 import * as THREE from 'three';
 import { sign } from './terminal.js';
 import { extendShop } from './shop.js';
@@ -269,7 +269,7 @@ export function buildTurn15Fest(F) {
     S.glass.push({ geo: B(1.9, 1.9, 6.6), color: 0xffffff, x: -0.12, y: 0.3 + 0.95, z: 0 });
     for (const [yy, zz, ww, hh, dd] of [[0.3 + 1.9, 0, 1.92, 0.05, 6.62], [0.32, 0, 1.92, 0.05, 6.62]]) S.box(ww, hh, dd, 0xf4f4f4, -0.12, yy, zz);
     for (const sd of [-1, 1]) S.box(1.92, 1.92, 0.05, 0xf4f4f4, -0.12, 0.3 + 0.96, sd * 3.31);
-    const mcl = team('McLaren'), car = buildF1Car({ base: mcl.c[0], accent: mcl.c[1], style: mcl.style, number: mcl.drivers[0][2], helmet: mcl.helmet, wheels: true });
+    const mcl = team('Papaya Racing'), car = buildF1Car({ base: mcl.c[0], accent: mcl.c[1], style: mcl.style, number: mcl.drivers[0][2], helmet: mcl.helmet, wheels: true });
     const [cx, cz] = S.W(-0.12, 0); car.position.set(cx, gy + 0.36, cz); car.rotation.y = ry; group.add(car);
     const [ex, ez] = S.W(-2.4, 0);
     amen.push({ x: ex, z: ez, r: 2.6, kind: 't15hwbox', label: '📸 Press E — photo with the life-size car in its box', use: (c) => c.toast('📸 Click! You and a life-size Hot Wheels F1 car, still in its box. "Do not open until race day!"', 4500) });
@@ -625,12 +625,12 @@ export function buildTurn15Fest(F) {
     // where you stand, facing the plaza (local -x), and the camera that takes the photo, 9 m out
     const [mx, mz] = S.W(LX, 1.05), [fx, fz] = S.W(LX - 1.0, 1.05);
     const mount = new THREE.Object3D(); mount.position.set(mx, gy + Y, mz); mount.rotation.y = Math.atan2(fx - mx, fz - mz); group.add(mount);
-    const ride = { name: 'COTA letters', emoji: '📸', quiet: true, pose: 'tpose', board: { x: fx, z: fz - 2, y: gy + Y }, mounts: [mount], seat: { x: 0, y: 0, z: 0 }, camDist: 6 };
+    const ride = { name: 'TX Speedway letters', emoji: '📸', quiet: true, pose: 'tpose', board: { x: fx, z: fz - 2, y: gy + Y }, mounts: [mount], seat: { x: 0, y: 0, z: 0 }, camDist: 6 };
     const cam = new THREE.PerspectiveCamera(48, 16 / 9, 0.1, 2000);
     { const [cx, cz] = S.W(LX - 9, 0.2), [tx, tz] = S.W(LX, 0.2); cam.position.set(cx, gy + Y + 1.7, cz); cam.lookAt(tx, gy + Y + 1.25, tz); cam.updateMatrixWorld(); }
     let pending = null;
     const [ax, az] = S.W(LX - 0.9, 1.05);
-    amen.push({ x: ax, z: az, r: 1.4, kind: 't15cota', label: '📸 Press E — be the T in COTA (automatic photo)', use: (c) => {
+    amen.push({ x: ax, z: az, r: 1.4, kind: 't15cota', label: '📸 Press E — be the T in TX Speedway (automatic photo)', use: (c) => {
       if (pending) return;
       if (c.boardRide) c.boardRide(ride);
       c.toast('📸 Arms out wide, you are the T! Smile… 3… 2… 1…', 2600);
@@ -646,7 +646,7 @@ export function buildTurn15Fest(F) {
           pending.shot = true;
           cam.aspect = T && T.renderer ? T.renderer.domElement.width / Math.max(1, T.renderer.domElement.height) : 16 / 9; cam.updateProjectionMatrix();
           if (T && T.photoMode && T.photoMode.shootFrom) T.photoMode.shootFrom(cam, 'C O T A  ·  Turn 15 Fan Fest');
-          pending.c.toast('📸 Click! You completed COTA. Press 💾 Save on the photo to keep it.', 5000);
+          pending.c.toast('📸 Click! You completed TX Speedway. Press 💾 Save on the photo to keep it.', 5000);
         }
         if (pending.t > 2.6) { if (T && T.exitRide) T.exitRide(); pending = null; }
       },

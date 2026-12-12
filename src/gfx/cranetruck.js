@@ -1,4 +1,4 @@
-// gfx/cranetruck.js — the marshals' recovery crane truck at COTA (src/cotasafety.js): it drives out of a marshals' gate,
+// gfx/cranetruck.js — the marshals' recovery crane truck at TX Speedway (src/cotasafety.js): it drives out of a marshals' gate,
 // along the walkway inside the fence to a crashed car, swings its crane over, lifts the car onto its deck and takes it away.
 // The truck is the flatbed tow truck (gfx/towtruck.js: the road-car builder's 'flatbed' cab and chassis, the aluminium
 // deck) with a crane on the back of the cab: a turret, a two-part telescopic boom, the cable, a hook and a four-leg sling
@@ -18,7 +18,7 @@ const CRANE_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, metalness
 const BOOM0 = 4.4, BOOM1 = 7.8;            // the boom's reach, stowed and fully out
 export const CRANE_TOP = 2.95;             // the boom's pivot over the road
 
-export function buildCraneTruck({ color = 0xe9ecef, accent = 0xff6a13, name = 'COTA MARSHALS RECOVERY' } = {}) {
+export function buildCraneTruck({ color = 0xe9ecef, accent = 0xff6a13, name = 'TX Speedway MARSHALS RECOVERY' } = {}) {
   const tt = buildTowTruck({ color, accent, name });
   const group = tt.group;
   const YEL = 0xf2b705, DARK = 0x26282c, STEEL = 0x8f959c;

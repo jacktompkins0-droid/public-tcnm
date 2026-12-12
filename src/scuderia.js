@@ -1,10 +1,10 @@
-// scuderia.js — SCUDERIA FERRARI: an Italian-style supercar works on the Texas
+// racing team.js — racing team FERRARI: an Italian-style supercar works on the Texas
 // grass at [1180, 520]. Sits ~150m+ south of the Raceway Spur end and 25-46m
 // north of the highway [1300,580]->[950,540] (clear of the 14m rail / 20m road
 // minimums; every piece stays at z <= 540 near this stretch). A rosso-corsa
 // steel-framed works hall with a saw-tooth roof and glass entrance (gfx/shed.js), an all-glass showroom
 // wing with four display supercars (one yellow), a tall yellow shield pylon
-// with the works' own mark (three black chevrons) and 'SCUDERIA FERRARI' lettering, and
+// with the works' own mark (three black chevrons) and 'racing team FERRARI' lettering, and
 // a dark test strip with checkered curbs where one red supercar shuttles up
 // and down all day. Chunky merged vertex-color geometry — one mesh per object.
 import * as THREE from 'three';
@@ -121,7 +121,7 @@ function buildHall(scene) {
   const band = staticMesh(parts);
   band.position.set(hx, g, hz);
   scene.add(band);
-  const sign = letterSign('SCUDERIA FERRARI', 6.5, 1.0, 0.16, '#f5f1e4', '#c01d16', 0xd9d4c8);
+  const sign = letterSign('racing team FERRARI', 6.5, 1.0, 0.16, '#f5f1e4', '#c01d16', 0xd9d4c8);
   sign.position.set(hx, g + 5.65, hz + 7.75);
   scene.add(sign);
 }
@@ -235,7 +235,7 @@ function buildStrip(scene) {
 // =============================================================================
 // THE SHIELD PYLON — tall concrete column, yellow shield with a tricolore top,
 // the works' own mark, three black chevrons (poking through both
-// faces), and the lettered 'SCUDERIA FERRARI' board lower down.
+// faces), and the lettered 'racing team FERRARI' board lower down.
 // =============================================================================
 function buildPylon(scene) {
   const px = 1148, pz = 537.5;     // ~25m from the highway centerline
@@ -261,7 +261,7 @@ function buildPylon(scene) {
   scene.add(mesh);
   addBlocker(px, pz, 0, 0.9, 0.9, g + 14.3);
 
-  const board = letterSign('SCUDERIA FERRARI', 5.8, 1.25, 1.3, '#141414', '#f2c41a', 0x141414);
+  const board = letterSign('racing team FERRARI', 5.8, 1.25, 1.3, '#141414', '#f2c41a', 0x141414);
   board.position.set(px, g + 7.5, pz);
   scene.add(board);
 }
@@ -348,7 +348,7 @@ export function buildScuderia(scene) {
 
   return {
     places: [
-      { name: 'Scuderia Ferrari', x: 1180, z: 520, kind: 'secret', key: 'place:Scuderia Motors' },   // (the old name's key: players who found it keep it)
+      { name: 'racing team Rosso Racing', x: 1180, z: 520, kind: 'secret', key: 'place:racing team Motors' },   // (the old name's key: players who found it keep it)
     ],
     update,
   };

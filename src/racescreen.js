@@ -1,11 +1,11 @@
-// racescreen.js — the live COTA race on any flat screen drawn in 2D: the 📺 Race TV app on the phone, the aeroplane
-// seat-back screen (inflightshows.js, the "LIVE: COTA Race TV" show), the hotel room TV and the lounge screen at the Four
-// Seasons, and the dining room screens at the Ferrari Lounge (the owner's ask, 9 Dec 2026: "watch the race from my
+// racescreen.js — the live TX Speedway race on any flat screen drawn in 2D: the 📺 Race TV app on the phone, the aeroplane
+// seat-back screen (inflightshows.js, the "LIVE: TX Speedway Race TV" show), the hotel room TV and the lounge screen at the Four
+// Seasons, and the dining room screens at the Rosso Racing Lounge (the owner's ask, 9 Dec 2026: "watch the race from my
 // phone in game", "airplane screens", "TVs in hotel rooms or the restaurant TVs").
 //
 // The picture is racefeed.js's one TV camera (the same BATTLE CAM / ONBOARD / TRACKSIDE as the grandstands), read back
 // from its render target once per drawn frame and shared by every screen. On top: a TV tower (lap, top five), a flag
-// banner (SAFETY CAR, VSC, RED FLAG) and the caption. Far from COTA (on an aeroplane, say) the circuit's land is not
+// banner (SAFETY CAR, VSC, RED FLAG) and the caption. Far from TX Speedway (on an aeroplane, say) the circuit's land is not
 // loaded, so the screen shows LIVE TIMING instead: the track map with every car and the Safety Car as dots, from the
 // same race. With no race on track it shows the race feed's card (the next race).
 //
@@ -13,7 +13,7 @@
 //     paint(g, W, H, opts)   draw the screen into a 2D canvas (opts.title: the channel name in the corner)
 //     want()                 call every frame a screen showing it is in view (keeps the feed drawing)
 //     live()                 a race is on track
-//     video()                the camera picture can be shown here (near COTA) rather than the timing map
+//     video()                the camera picture can be shown here (near TX Speedway) rather than the timing map
 //     phoneApp               the 📺 Race TV phone app (registered by main.js with registerPhoneApp)
 //     update(dt)             main.js, every frame: keeps the phone app's screen moving while it is open
 const W0 = 512, H0 = 288, FPS = 12;
@@ -70,11 +70,11 @@ export function createRaceScreens({ feed, renderer, getRace, near = () => true }
       drawTower(g, W, H, R, k, mode);
       drawFlag(g, W, H, R, k);
       // the caption strip: what the camera is on (or LIVE TIMING), and the channel in the corner
-      const cap = mode === 'video' ? feed.caption().replace(/^📺\s*/, '') : 'LIVE TIMING · the race at COTA';
+      const cap = mode === 'video' ? feed.caption().replace(/^📺\s*/, '') : 'LIVE TIMING · the race at TX Speedway';
       g.fillStyle = 'rgba(0,0,0,0.62)'; g.fillRect(0, H - 26 * k, W, 26 * k);
       g.fillStyle = '#fff'; g.font = `600 ${Math.round(14 * k)}px "Segoe UI", sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
       g.fillText(cap, 10 * k, H - 13 * k, W - 150 * k);
-      g.textAlign = 'right'; g.fillStyle = '#ffd23b'; g.fillText(opts.title || 'COTA RACE TV', W - 10 * k, H - 13 * k);
+      g.textAlign = 'right'; g.fillStyle = '#ffd23b'; g.fillText(opts.title || 'TX Speedway RACE TV', W - 10 * k, H - 13 * k);
       g.textBaseline = 'alphabetic'; g.textAlign = 'left';
       return mode;
     },
@@ -146,14 +146,14 @@ export function createRaceScreens({ feed, renderer, getRace, near = () => true }
   // ---- the phone app: the screen at the top, then the whole order and the latest race messages
   let phoneCv = null, drawT = 0;
   scr.phoneApp = {
-    id: 'racetv', name: 'Race TV', icon: '📺', bg: 'linear-gradient(160deg,#c8102e,#1d2230)', title: '📺 COTA Race TV', live: true,
+    id: 'racetv', name: 'Race TV', icon: '📺', bg: 'linear-gradient(160deg,#c8102e,#1d2230)', title: '📺 TX Speedway Race TV', live: true,
     paint(content) {
       const R = getRace(), on = feed.live() && R;
       const ord = on ? (R.order ? R.order() : R.cars).filter((c) => c.pos) : [];
       const msgs = on ? R.events.slice(-4).reverse() : [];
       content.innerHTML = `<div style="padding:10px 12px 14px">
         <canvas data-race width="${W0}" height="${H0}" style="width:100%;border-radius:12px;display:block;background:#000"></canvas>
-        <div style="color:#8e8e93;font-size:11px;margin:6px 2px 8px">${on ? (scr.video() ? 'Live pictures from the TV cameras at COTA.' : 'Live timing: you are too far from COTA for the TV pictures.') : 'Nothing on track right now. The screen comes on when the cars go out.'}</div>
+        <div style="color:#8e8e93;font-size:11px;margin:6px 2px 8px">${on ? (scr.video() ? 'Live pictures from the TV cameras at TX Speedway.' : 'Live timing: you are too far from TX Speedway for the TV pictures.') : 'Nothing on track right now. The screen comes on when the cars go out.'}</div>
         ${msgs.length ? `<div style="background:#1c1c1e;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:13px;line-height:1.35">${msgs.map((m, i) => `<div style="${i ? 'color:#8e8e93;margin-top:4px' : 'font-weight:600'}">${esc(m.text)}</div>`).join('')}</div>` : ''}
         ${ord.length ? `<div style="background:#1c1c1e;border-radius:12px;overflow:hidden">${ord.map((c, i) => `<div style="display:flex;align-items:center;gap:8px;padding:5px 10px;font-size:13px;${i % 2 ? 'background:#232326' : ''}"><span style="width:18px;text-align:right;color:#8e8e93">${c.pos}</span><span style="width:4px;height:14px;border-radius:2px;background:${hex(c.colors ? c.colors[0] : 0xffffff)}"></span><b style="width:40px">${esc(c.code)}</b><span style="flex:1;color:#c7c7cc;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(c.team || '')}</span><span style="color:${c.out ? '#ff453a' : '#e5e5ea'}">${c.out ? 'OUT' : c.inPit ? 'PIT' : i === 0 ? 'LEADER' : c.gap != null ? '+' + c.gap.toFixed(1) : ''}</span></div>`).join('')}</div>` : ''}
       </div>`;
@@ -169,7 +169,7 @@ export function createRaceScreens({ feed, renderer, getRace, near = () => true }
     if (feed.live()) feed.want();
     if ((drawT -= dt) > 0) return;
     drawT = 1 / FPS;
-    scr.paint(phoneCv.getContext('2d'), phoneCv.width, phoneCv.height, { title: 'COTA RACE TV' });
+    scr.paint(phoneCv.getContext('2d'), phoneCv.width, phoneCv.height, { title: 'TX Speedway RACE TV' });
   };
   scr.phoneCanvas = () => phoneCv;                                  // (tests)
   return scr;

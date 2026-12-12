@@ -1,5 +1,5 @@
 // legoland.js — LEGOLAND Houston: a brick theme park on the open land between Union Station's line and downtown
-// (asked for by the owner, 5 Dec 2026: "a Legoland in Houston with many Lego-themed items and a Lego train running
+// (asked for by the owner, 5 Dec 2026: "a Legoland in Houston with many Brick Blocks-themed items and a Brick Blocks train running
 // around it", and sets you build at a table, pressing E for each instruction step).
 //
 // The park is a rectangle x 2388..2520, z 1370..1500 (132 x 130 m), levelled at 2.8 m (route.js FIELD_LEVELS
@@ -7,12 +7,12 @@
 // from the glass mansion on the shore to the south, and nothing else stands inside it.
 //
 //   the gate          east side, on the line of downtown's middle street (z 1406): a brick arch with the LEGOLAND sign
-//   LEGO EXPRESS      a 600 mm gauge park railway all the way round inside the fence (463 m), a brick-built engine and
+//   Brick Blocks EXPRESS      a 600 mm gauge park railway all the way round inside the fence (463 m), a brick-built engine and
 //                     four open cars, stopping at Brick Junction by the gate; E on the platform to ride (E to get off)
 //   BUILD & PLAY      a hall with ten build tables: sit at one with E and build its set, E for each instruction step
 //                     (legosets.js). A booklet panel shows the step, the parts and a picture of the model so far.
-//   THE BIG SHOP      the park's LEGO store (shop.js buildStore): every set from the tables, and park things
-//   MINILAND          Houston in bricks: the skyline, Union Station, the Space Center rocket, COTA's tower, the
+//   THE BIG SHOP      the park's Brick Blocks store (shop.js buildStore): every set from the tables, and park things
+//   MINILAND          Houston in bricks: the skyline, Union Station, the Space Center rocket, TX Speedway's tower, the
 //                     Galveston pier, with a little train going round
 //   giant models      a giant minifigure, a Texas Longhorn, a giraffe, a T. rex, all brick-built
 //   DRIVING SCHOOL    little brick cars driving round a small road with traffic lights
@@ -99,7 +99,7 @@ const plane = (tex, w, h, x, y, z, ry, lit = false) => {
   m.position.set(x, y, z); m.rotation.y = ry; return m;
 };
 
-// ------------------------------------------------------------------ the park's own LEGO store
+// ------------------------------------------------------------------ the park's own Brick Blocks store
 const LL_STORE_ID = 'legoland_shop';
 const boxArts = [];                                     // box art waiting for its picture of the built model
 function boxArtTex(set) {
@@ -112,7 +112,7 @@ function boxArtTex(set) {
     if (pic) g.drawImage(pic, 150, 40, 350, 270);
     g.fillStyle = '#ffd500'; g.fillRect(14, 14, 92, 92); g.fillStyle = '#d01012'; g.fillRect(18, 18, 84, 84);
     g.fillStyle = '#ffffff'; g.font = 'italic 900 30px "Arial Black", "Segoe UI", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('LEGO', 60, 61); g.fillText('LEGO', 60, 61);
+    g.strokeStyle = '#000'; g.lineWidth = 4; g.strokeText('Brick Blocks', 60, 61); g.fillText('Brick Blocks', 60, 61);
     g.textAlign = 'left'; g.fillStyle = '#ffd500'; g.font = 'italic 900 30px "Segoe UI", Verdana, sans-serif'; g.fillText(set.line.toUpperCase(), 122, 36);
     g.fillStyle = '#ffffff'; g.font = 'bold 19px "Segoe UI", Verdana, sans-serif'; g.fillText(set.name, 122, 70);
     g.font = 'bold 15px "Segoe UI", Verdana, sans-serif'; g.fillText(`LEGOLAND Houston exclusive · ${set.steps.length} steps`, 122, 94);
@@ -126,7 +126,7 @@ function boxArtTex(set) {
 }
 const artCache = new Map();
 const setItem = (set) => ({
-  id: 'legoland_set_' + set.id, store: LL_STORE_ID, name: `LEGO ${set.line} ${set.num} · ${set.name}`, emoji: '🧱', price: set.big ? 60 : set.steps.length > 6 ? 25 : 15,
+  id: 'legoland_set_' + set.id, store: LL_STORE_ID, name: `Brick Blocks ${set.line} ${set.num} · ${set.name}`, emoji: '🧱', price: set.big ? 60 : set.steps.length > 6 ? 25 : 15,
   look: 'legoset', c: set.colors[0], a: set.colors[1], sub: `LEGOLAND Houston exclusive · ${set.steps.length} steps · ages ${set.age}`,
   o: { w: set.big ? 0.48 : 0.3, h: set.big ? 0.3 : 0.19, d: set.big ? 0.1 : 0.065, art: () => { if (!artCache.has(set.id)) artCache.set(set.id, boxArtTex(set)); return artCache.get(set.id); } },
 });
@@ -140,7 +140,7 @@ export const LEGOLAND_STORE = {
     extra('tee', 'LEGOLAND Houston Tee', '👕', 12, 'tee', 0xffd500, 0xe3000b, { print: teeTex }),
     extra('cap', 'LEGOLAND Cap', '🧢', 10, 'cap', 0xe3000b, 0xffd500),
     extra('storage_brick', 'Giant Red Storage Brick', '🧱', 20, 'box', 0xe3000b, 0xffd500),
-    extra('train_model', 'LEGO Express Engine Model', '🚂', 18, 'loco', 0xe3000b, 0x1b2a34),
+    extra('train_model', 'Brick Blocks Express Engine Model', '🚂', 18, 'loco', 0xe3000b, 0x1b2a34),
     extra('giraffe', 'Brick Giraffe Plush', '🦒', 9, 'plush', 0xf2cd37, 0x583927),
     extra('ideas_book', 'Build & Play Ideas Book', '📘', 8, 'book', 0x0055bf, 0xffd500),
     extra('bottle', 'LEGOLAND Water Bottle', '🧴', 7, 'bottle', 0x0055bf, 0xffd500),
@@ -174,7 +174,7 @@ function site(root, gx, gz, ry) {
   return { group, detail, gy: gyy, ry, W, parts, glass, lights, ceil, P, box, block, walk, room, finish };
 }
 // floor, three walls, a roof out over the front as a canopy, a fascia with the name, glass each side of the door.
-// The walls are LEGO-style: courses of coloured bricks with studs along the top of the fascia.
+// The walls are Brick Blocks-style: courses of coloured bricks with studs along the top of the fascia.
 function shell(S, o) {
   const { w, d, h } = o, door = o.door ?? 7, side = (w - door) / 2;
   S.box(d + 1.2, FLOOR, w, 0xe9e4d8, d / 2 - 0.6, FLOOR / 2, 0);
@@ -299,7 +299,7 @@ export function buildLegoland(scene) {
     fp('map board', 2509.3, 1396.7, 2509.7, 1401.3);
   }
 
-  // ---- the LEGO Express: track, the crossing at the gate, Brick Junction, the train ----
+  // ---- the Brick Blocks Express: track, the crossing at the gate, Brick Junction, the train ----
   const train = buildTrain(root, detail, P, fp, amenities, env);
 
   // ---- BUILD & PLAY hall and THE BIG SHOP, side by side on the north side, fronts on the forecourt ----
@@ -470,8 +470,8 @@ function parkMapTex() {
   return t;
 }
 
-// ------------------------------------------------------------------ the LEGO Express
-// 600 mm gauge (as most park railways). A brick-built engine (a little steam engine the way LEGO builds one) and four
+// ------------------------------------------------------------------ the Brick Blocks Express
+// 600 mm gauge (as most park railways). A brick-built engine (a little steam engine the way Brick Blocks builds one) and four
 // open cars with roofs, 23 m in all. 4 m/s round the loop (about two minutes a lap), 15 s at Brick Junction.
 function buildTrain(root, detail, P, fp, amenities, env) {
   const G = LEGOLAND.y, GAUGE = 0.6;
@@ -508,7 +508,7 @@ function buildTrain(root, detail, P, fp, amenities, env) {
     fp('platform', x0, z0, x1, z1);
     for (const z of [z0 + 2, z0 + 10, z0 + 20, z1 - 2]) { const k2 = brickKit(0.25, { maxStuds: 10 }); for (let k = 0; k < 6; k++) k2.brick(-1, -1, k * 3, 2, 2, 3, [C.red, C.yellow, C.blue][k % 3]); const g = k2.build(); g.position.set(x0 + 0.6, G + h, z); root.add(g); addBlocker(x0 + 0.6, z, 0, 0.3, 0.3, G + h + 2.3); }
     const roof = brickKit(0.5, { maxStuds: 2000 }); roof.brick(-4, -31, 0, 8, 62, 1.5, C.red); const rg = roof.build(); rg.position.set(x0 + 1.6, G + h + 2.25, (z0 + z1) / 2); root.add(rg);
-    for (const sd of [-1, 1]) detail.add(plane(words('BRICK JUNCTION', '#e3000b', '#ffffff', 5, 0.8, { px: 1024, font: '900', sub: 'LEGO EXPRESS · ALL ABOARD!' }), 5, 0.8, x0 + 1.6 + sd * 2.05, G + h + 2.7, (z0 + z1) / 2, sd * Math.PI / 2));
+    for (const sd of [-1, 1]) detail.add(plane(words('BRICK JUNCTION', '#e3000b', '#ffffff', 5, 0.8, { px: 1024, font: '900', sub: 'Brick Blocks EXPRESS · ALL ABOARD!' }), 5, 0.8, x0 + 1.6 + sd * 2.05, G + h + 2.7, (z0 + z1) / 2, sd * Math.PI / 2));
   }
 
   // the engine and cars, from bricks (unit 0.125 m: a stud every 12.5 cm; the cars are 1.5 m wide)
@@ -555,12 +555,12 @@ function buildTrain(root, detail, P, fp, amenities, env) {
   });
   const mounts = set.slice(1).flatMap((c) => c.seats);
   // the ride: E on the platform while the train stands there
-  const ride = { name: 'LEGO Express', emoji: '🚂', board: { x: TR.x1 - 3, y: G + 0.5, z: 1433 }, mounts, seat: { x: 0, y: 20 * Pl - 0.76, z: 0 }, camDist: 9 };
+  const ride = { name: 'Brick Blocks Express', emoji: '🚂', board: { x: TR.x1 - 3, y: G + 0.5, z: 1433 }, mounts, seat: { x: 0, y: 20 * Pl - 0.76, z: 0 }, camDist: 9 };
   const st = { s: STOP_S, run: 0, v: 0, dwell: 15, aboard: false };
   amenities.push({
     x: TR.x1 - 3, z: 1433, r: 9, y: G + 0.5, kind: 'legoexpress',
-    get label() { return st.dwell > 0 ? '🚂 Press E — ride the LEGO Express round LEGOLAND' : '🚂 LEGO Express: wait here, the train comes round every two minutes'; },
-    use: (c) => { if (st.dwell > 0) { c.boardRide(ride); c.toast('🚂 All aboard the LEGO Express! Once round the park. Press E to get off.', 6000); } else c.toast('🚂 The train is out on the line. It stops here every two minutes.', 4000); },
+    get label() { return st.dwell > 0 ? '🚂 Press E — ride the Brick Blocks Express round LEGOLAND' : '🚂 Brick Blocks Express: wait here, the train comes round every two minutes'; },
+    use: (c) => { if (st.dwell > 0) { c.boardRide(ride); c.toast('🚂 All aboard the Brick Blocks Express! Once round the park. Press E to get off.', 6000); } else c.toast('🚂 The train is out on the line. It stops here every two minutes.', 4000); },
   });
   const f = {}, r = {};
   const place = () => {
@@ -649,7 +649,7 @@ function buildTables(S, amenities, env) {
     t.ride = { name: 'build table', emoji: '🧱', board: { x: wx, z: wz - 0.8 }, mounts: [stool], seat: { x: 0, y: -0.74, z: -0.05 }, camDist: 1.9 };
     tables.push(t);
     amenities.push({ x: wx, z: wz, r: 1.1, y: S.gy, kind: 'legobuild',
-      get label() { return t.done ? `🧱 Press E — build the ${set.name} again (${set.steps.length} steps)` : t.step ? `🧱 Press E — carry on building the ${set.name} (step ${t.step + 1} of ${set.steps.length})` : `🧱 Press E — sit down and build: LEGO ${set.line} ${set.name} (${set.steps.length} steps)`; },
+      get label() { return t.done ? `🧱 Press E — build the ${set.name} again (${set.steps.length} steps)` : t.step ? `🧱 Press E — carry on building the ${set.name} (step ${t.step + 1} of ${set.steps.length})` : `🧱 Press E — sit down and build: Brick Blocks ${set.line} ${set.name} (${set.steps.length} steps)`; },
       use: (c) => startBuild(t, c) });
   });
   // the shelf of finished models along the back wall: MY BUILDS
@@ -692,7 +692,7 @@ function buildTables(S, amenities, env) {
       else if (e.code === 'Escape' || e.code === 'KeyQ') { e.stopImmediatePropagation(); e.preventDefault(); leave(); }
     };
     window.addEventListener('keydown', keyFn, true);
-    c.toast(`🧱 LEGO ${t.set.line} ${t.set.name}: ${t.set.steps.length} steps. Press E for each step, Esc to stand up.`, 6000);
+    c.toast(`🧱 Brick Blocks ${t.set.line} ${t.set.name}: ${t.set.steps.length} steps. Press E for each step, Esc to stand up.`, 6000);
     draw();
   }
   function next() {
@@ -725,7 +725,7 @@ function buildTables(S, amenities, env) {
     const hex = (c) => '#' + (c >>> 0).toString(16).padStart(6, '0');
     panel.innerHTML = `
       <div style="background:#e3000b;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center">
-        <b style="font-size:15px">LEGO ${set.line} ${set.num}</b><span style="background:#ffd500;color:#e3000b;font-weight:900;border-radius:6px;padding:2px 8px">${done ? 'DONE!' : `STEP ${n + 1} / ${N}`}</span></div>
+        <b style="font-size:15px">Brick Blocks ${set.line} ${set.num}</b><span style="background:#ffd500;color:#e3000b;font-weight:900;border-radius:6px;padding:2px 8px">${done ? 'DONE!' : `STEP ${n + 1} / ${N}`}</span></div>
       <div style="padding:8px 12px 4px;font-weight:800;font-size:16px">${set.name}</div>
       <div data-pic style="margin:0 12px;height:240px;border-radius:8px;background:linear-gradient(#e9f3ff,#c9dcf2);display:flex;align-items:center;justify-content:center;overflow:hidden">${n === 0 ? '<div style="opacity:.6;font-weight:700">Open the bags… let\'s build!</div>' : ''}</div>
       <div style="padding:8px 12px;font-size:15px;min-height:40px"><b>${done ? '🎉 Finished! Well built.' : set.steps[n].say}</b></div>
@@ -817,7 +817,7 @@ function buildMiniland(root, detail, P, fp, kitAt) {
     for (const x of [34, 46]) { k.tile(x, 28, 3, 2, 2, 50, C.orange); k.tile(x, 36, 3, 2, 2, 50, C.orange); } k.tile(33, 4, 53, 16, 36, 3, C.orange); k.tile(39, 12, 40, 3, 3, 13, C.black);
     for (let i = 0; i < 5; i++) k.brick(56 + (i % 3) * 7, 28 + Math.floor(i / 3) * 5.5, 3, 6, 4.5, 6, cc[i], { studs: false });
   }
-  // COTA's Observation Tower: the red tubes of the veil round a white core, beside a strip of track with cars on it
+  // TX Speedway's Observation Tower: the red tubes of the veil round a white core, beside a strip of track with cars on it
   {
     const k = R(2419, 1444.5, 'mini cota tower', 46, 36);
     k.tile(0, 0, 0, 46, 36, 1, C.green); k.tile(0, 24, 1, 46, 9, 0.4, C.dgray); for (let x = 1; x < 44; x += 4) { k.tile(x, 23.4, 1, 2, 0.6, 0.6, x % 8 < 4 ? C.red : C.white); k.tile(x, 33, 1, 2, 0.6, 0.6, x % 8 < 4 ? C.white : C.red); }

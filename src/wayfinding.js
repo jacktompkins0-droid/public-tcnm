@@ -7,7 +7,7 @@
 //                  the way you face it: the top of the map is straight ahead of you, left is left.
 //   SIGNS          yellow-and-white direction signs hung from the roof over the walkways. What is written on each face
 //                  is worked out from where the sign hangs: ↑ for what lies ahead of you, ← → for what is beside you.
-//   ADVERTS        lit double-sided panels on slim stands, for the game's own places (the Durango & Silverton, COTA,
+//   ADVERTS        lit double-sided panels on slim stands, for the game's own places (the Durango & Silverton, TX Speedway,
 //                  the airline, the driverless taxis...). Each picture is the game's own model, drawn with the game's
 //                  renderer (storeplay.js snapshot) a moment after you arrive; until then a painted placeholder.
 //   PEOPLE         travellers and staff you can talk to (E): the full human rig (gfx/human.js), breathing and turning to
@@ -44,7 +44,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 // Its stairs and lift go down through the terminal floor at o.floorHole [x0, x1, z0, z1] (lowerLevelHole, via terminal.js).
 const LOWER = { hub_houston: 'Target', hub_austin: 'Walmart' };
 // the grand prix car on the plinth inside the front doors: not the team of the airport's own show car (airside)
-const DISPLAY_CAR = { hub_austin: ['T Racing', 16], hub_houston: ['Ferrari', 16], hub_sa: ['Red Bull', 3], hub_telluride: ['McLaren', 81], hub_aspen: ['Mercedes', 63] };
+const DISPLAY_CAR = { hub_austin: ['T Racing', 16], hub_houston: ['Rosso Racing', 16], hub_sa: ['Blue Bull Racing', 3], hub_telluride: ['Papaya Racing', 81], hub_aspen: ['Silver Arrow', 63] };
 const teamNamed = (n) => (n === T_RACING.name ? T_RACING : TEAMS.find((t) => t.name === n)) || T_RACING;
 
 // ---------------------------------------------------------------- where you are facing: a frame for words like "left"
@@ -353,11 +353,11 @@ export function buildWayfinding(o) {
   // ================================================================ ADVERTS: lit panels on stands, pictures of the game's own things
   const ADS = [
     { title: 'DURANGO & SILVERTON', line: 'Narrow gauge steam through the San Juan Mountains', bg: ['#3b2a1c', '#d9a520'], model: () => { const g = new THREE.Group(); const e = buildK28('473'), t = buildK28Tender('473'); e.group.position.z = 0; t.group.position.z = -(e.length / 2 + t.length / 2 + 0.6); g.add(e.group, t.group); return g; }, view: { yaw: 2.4, pitch: 0.18 } },
-    { title: 'RACE WEEKEND AT COTA', line: 'Qualifying · grandstands · the tower · Austin', bg: ['#2a2d31', '#d4141e'], model: () => buildF1Car({ base: T_RACING.c[0], accent: T_RACING.c[1], style: T_RACING.style, number: 16, wheels: 'fixed', helmet: T_RACING.helmet }), view: { yaw: 0.75, pitch: 0.22 } },
+    { title: 'RACE WEEKEND AT TX Speedway', line: 'Qualifying · grandstands · the tower · Austin', bg: ['#2a2d31', '#d4141e'], model: () => buildF1Car({ base: T_RACING.c[0], accent: T_RACING.c[1], style: T_RACING.style, number: 16, wheels: 'fixed', helmet: T_RACING.helmet }), view: { yaw: 0.75, pitch: 0.22 } },
     { title: 'FLY TCNM AIRWAYS', line: 'Five cities · window seats · free snacks', bg: ['#0e3a66', '#9fd0f4'], model: () => buildJetliner(JET_TYPES[0].spec, { body: 0xf4f4f2, belly: 0xc9ccd2, cheat: 0x1f4d7a, tail: 0x1f4d7a, label: '', emblem: '', fg: '#ffffff' }), view: { yaw: 2.3, pitch: 0.12 } },
     { title: 'DRIVERLESS TAXIS', line: 'Nobody at the wheel · ask at the curb', bg: ['#0b3b38', '#20a090'], model: () => buildRoadCar({ type: 'electric', color: 0xe9e9e6, static: true }), view: { yaw: 0.8, pitch: 0.2 } },
     lower
-      ? { title: 'THE LOWER LEVEL', line: `${lower} · F1 Sim Centre · Tesla test drives`, bg: ['#30343a', '#c8161c'], model: () => buildRoadCar({ type: 'suv', color: 0xf2f2f2, static: true }), view: { yaw: 0.8, pitch: 0.2 } }
+      ? { title: 'THE LOWER LEVEL', line: `${lower} · F1 Sim Centre · Volt Motors test drives`, bg: ['#30343a', '#c8161c'], model: () => buildRoadCar({ type: 'suv', color: 0xf2f2f2, static: true }), view: { yaw: 0.8, pitch: 0.2 } }
       : { title: 'RIDE THE SKYWAY', line: 'Trains every half a minute at the big airports', bg: ['#123247', '#5ec8e8'], model: () => buildRoadCar({ type: 'van', color: 0xf4f4f4, static: true }), view: { yaw: 0.8, pitch: 0.2 } },
     { title: 'BUILD IT!', line: 'Brick sets at Brick Toys, just past security', bg: ['#b8121c', '#f2c12e'], model: null, bricks: true },
   ];
@@ -487,7 +487,7 @@ export function buildWayfinding(o) {
   const SKIN = [0xf0c8a0, 0xe0b184, 0xc68a5a, 0x8d5a3b];
   const folk = [];
   const otherHubs = ['Austin', 'Galveston Island', 'San Antonio', 'Telluride', 'Aspen'].filter((c) => c.toUpperCase().indexOf(city.split(' ')[0]) < 0);
-  const lineFor = { lower: lower ? ` The Lower Level shops (${lower}, the F1 Sim Centre, Tesla) are right under this hall: take the stairs or the glass lift down, between baggage claim and the doors, under the hanging LOWER LEVEL sign.` : '' };
+  const lineFor = { lower: lower ? ` The Lower Level shops (${lower}, the F1 Sim Centre, Volt Motors) are right under this hall: take the stairs or the glass lift down, between baggage claim and the doors, under the hanging LOWER LEVEL sign.` : '' };
   const PEOPLE = [
     { who: 'the airport ambassador', side: 'land', near: () => maps[0] ? [maps[0].x + 2.2, maps[0].z + 2.6] : [SX + 31, 110], face: HALF,
       look: { shirt: 0xc8102e, pants: 0x232a3c, skin: SKIN[2], hair: 0x1a1a1e, hatStyle: 'cap', hatColor: 0xc8102e, shortSleeve: false },
@@ -495,7 +495,7 @@ export function buildWayfinding(o) {
         'Upstairs, over the concourse past the food court, are the lounges. Look for the big stair.' + lineFor.lower,
         'Lost? Every map has a red YOU ARE HERE dot, and the top of the map is the way you are facing.',
         'Little ones love the train playground at the far end of the concourse. There is a spiral slide!',
-        ...((o.landBays || []).length ? ['Like race cars? The Le Mans car store is along the front windows by the south doors. There is a real-size Ferrari 499P outside it!'] : [])] },
+        ...((o.landBays || []).length ? ['Like race cars? The Le Mans car store is along the front windows by the south doors. There is a real-size Rosso Racing 499P outside it!'] : [])] },
     { who: 'a dad flying with his son', side: 'land', near: () => [SX + 24, 77], face: -HALF,
       look: { shirt: 0x2e7d46, pants: 0x35415c, skin: SKIN[0], hair: 0x6b3a1e, dress: false },
       kid: { shirt: 0xf2c12e, pants: 0x2a5bd7, skin: SKIN[0], hair: 0x6b3a1e, hatStyle: 'cap', hatColor: 0x2a5bd7 },
@@ -522,7 +522,7 @@ export function buildWayfinding(o) {
     { who: 'a grand prix fan', side: 'air', near: () => [AX + 22.6, 4.5], face: -HALF + 0.5,
       look: { shirt: (o.team && o.team.c && o.team.c[0]) || 0xd4141e, pants: 0x2b2b30, skin: SKIN[1], hair: 0xd8b36a, hatStyle: 'cap', hatColor: (o.team && o.team.c && o.team.c[1]) || 0xffffff },
       lines: [`Isn't the ${(o.team && o.team.name) || 'show'} car amazing? Look at the wings: they push the car down so it grips in the corners.`,
-        'At COTA, near Austin, you can watch qualifying and then the race from the grandstands, or from the top of the tower.',
+        'At TX Speedway, near Austin, you can watch qualifying and then the race from the grandstands, or from the top of the tower.',
         'A pit stop takes under three seconds. Four new tyres, faster than you can say "pit stop"!'] },
     { who: 'a flight attendant', side: 'air', near: () => [AX + 14, gatesZ[Math.min(3, gatesZ.length - 1)] + 21], face: -HALF,
       look: { shirt: 0x1f4d7a, pants: 0x1f4d7a, skin: SKIN[0], hair: 0x3a2a1c, hatStyle: 'none', shortSleeve: false, dress: true },

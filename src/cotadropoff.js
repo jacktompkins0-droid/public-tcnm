@@ -1,4 +1,4 @@
-// cotadropoff.js — where the COTA road ends: a paved drop-off in front of the fan zone's gate. The Cybercabs and the
+// cotadropoff.js — where the TX Speedway road ends: a paved drop-off in front of the fan zone's gate. The Cybercabs and the
 // drivers' police escort turn round here (the road's U-turn is at its east edge), people walk the last 50 m to the
 // gate. A kerb round it, four lamps, two benches under a canopy, and a board: RIDES · CYBERCAB PICKUP · DRIVERS & TEAMS.
 // Laid out in the straight's measure (cotalayout.js at(a, n)), so it moves with the circuit.
@@ -56,7 +56,7 @@ export function buildCotaDropoff(scene) {
   { const a = D.a0 + 3, n = D.n1 - 14;
     for (const dn of [-2.6, 2.6]) P(new THREE.CylinderGeometry(0.08, 0.08, 4.2, 16), 0x3a3d42, a, n + dn, 2.1);
     P(B(0.14, 1.7, 5.6), 0x16181c, a, n, 3.2);
-    const [x, z] = A(a + 0.09, n); sign(group, 'COTA', '#c8102e', '#ffffff', 5.3, 0.6, x, gy(a, n) + 3.75, z, YAW, { sub: null });
+    const [x, z] = A(a + 0.09, n); sign(group, 'TX Speedway', '#c8102e', '#ffffff', 5.3, 0.6, x, gy(a, n) + 3.75, z, YAW, { sub: null });
     const [x2, z2] = A(a + 0.09, n); sign(group, 'RIDES · CYBERCAB PICKUP · DRIVERS & TEAMS', '#16181c', '#ffffff', 5.3, 0.9, x2, gy(a, n) + 2.85, z2, YAW, { font: 'bold 54px "Segoe UI", Verdana, sans-serif' });
     const [bx, bz] = A(a, n); addBlocker(bx, bz, YAW, 0.12, 2.8, gy(a, n) + 4.1);
   }

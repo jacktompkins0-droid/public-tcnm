@@ -1,10 +1,10 @@
-// cota-fanzone-extra.js — Jack's Airlines COTA jet, the COTA merch pop-up and the trackside pop-ups at the corners.
+// cota-fanzone-extra.js — Jack's Airlines TX Speedway jet, the TX Speedway merch pop-up and the trackside pop-ups at the corners.
 //
 // Grok first built these on 6 Dec 2026 as plain boxes laid along the main straight's line (a 800..7200), which runs
 // off into the fields past Turn 1, so most of them stood far from the track and high in the air; the parts of the
-// KitKat stand, the trading card stall and the postcard stands were pushed after the mesh was made and never drawn.
-// Rebuilt 9 Dec 2026: the team shops, LEGO, KitKat and the postcards went to the Turn 15 Fan Village
-// (cota-turn15.js) with the COTA merch pop-up (it stood inside the fan zone's Turbo Attacks store), the jet stands on the lawn in front of it, and each corner pop-up is a tent 75 m outside its own
+// Choco Bar stand, the trading card stall and the postcard stands were pushed after the mesh was made and never drawn.
+// Rebuilt 9 Dec 2026: the team shops, Brick Blocks, Choco Bar and the postcards went to the Turn 15 Fan Village
+// (cota-turn15.js) with the TX Speedway merch pop-up (it stood inside the fan zone's Turbo Attacks store), the jet stands on the lawn in front of it, and each corner pop-up is a tent 75 m outside its own
 // corner (placed by distance along the lap, cotalayout.js lapPoint), on the ground, facing the track.
 import * as THREE from 'three';
 import { lapPoint } from './cotalayout.js';
@@ -14,7 +14,7 @@ import { buildJetliner } from './gfx/airliner.js';
 import { siteXY, person, SKIN, poleSign, tent } from './cotafans.js';
 import { TEAMS } from './cotarace.js';
 
-const COTA_LIVERY = { id: 'cota-jack', name: 'Jack Air COTA', body: 0xc8102e, belly: 0xf2f2f2, cheat: 0xf2c300, tail: 0xc8102e, label: 'COTA', emblem: '★', fg: '#ffffff' };
+const COTA_LIVERY = { id: 'cota-jack', name: 'Jack Air TX Speedway', body: 0xc8102e, belly: 0xf2f2f2, cheat: 0xf2c300, tail: 0xc8102e, label: 'TX Speedway', emblem: '★', fg: '#ffffff' };
 
 // a frame beside the lap: front at lap s, `lat` across (negative = outside a left-hand corner), x running away from the track
 function besideLap(root, s, lat) {
@@ -60,7 +60,7 @@ export function buildExtraFanZones(root, ctx) {
     }
   });
 
-  // ---- Jack's Airlines: the COTA-liveried jet on the lawn in front of the Turn 15 Fan Village, with its booth ----
+  // ---- Jack's Airlines: the TX Speedway-liveried jet on the lawn in front of the Turn 15 Fan Village, with its booth ----
   {
     const S = besideLap(group, 7095, -58); sites.push(S);
     const jet = buildJetliner({ L: 22, R: 1.15, span: 20, engines: 2, engR: 0.65 }, COTA_LIVERY);
@@ -71,7 +71,7 @@ export function buildExtraFanZones(root, ctx) {
     sign(S.group, "JACK'S AIRLINES", '#c8102e', '#ffffff', 5.2, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
     S.box(0.9, 0.95, 4, 0xf4f4f4, 1.6, 0.475, 0); S.box(1.0, 0.05, 4.1, 0xc8102e, 1.6, 0.97, 0); S.block(1.6, 0, 0.5, 2.05, 1.0);
     person(S, { shirt: 0x1b2a4a, pants: 0x1b2a4a, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x17181b, hatStyle: 'pilot', hatColor: 0x1b2a4a }, 2.6, 0, -Math.PI / 2, 0.64);
-    poleSign(S, 'JACK AIR  ·  COTA LIVERY', '#ffffff', '#c8102e', 4.4, 0.45, -0.8, -12, 1.8);
+    poleSign(S, 'JACK AIR  ·  TX Speedway LIVERY', '#ffffff', '#c8102e', 4.4, 0.45, -0.8, -12, 1.8);
     toastAt(S, 0.4, 0, 2.2, 'jackair', "✈️ Press E — Jack's Airlines", () => "✈️ Jack's Airlines flies race fans to Austin. Book a seat at any big airport's desk!");
   }
 

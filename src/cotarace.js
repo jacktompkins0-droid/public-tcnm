@@ -1,4 +1,4 @@
-// cotarace.js — a real race at the Circuit of the Americas. Pure: no drawing, so it can be run and tested
+// cotarace.js — a real race at the Texas Speedway. Pure: no drawing, so it can be run and tested
 // on its own (node). cota.js draws what it says.
 //
 // Twenty cars of ten made-up teams race for LAPS laps. Nothing is scripted:
@@ -33,15 +33,15 @@ const STEP = 2;                                   // metres between samples of t
 // drivers"). From the FIA entry list for 2026. A new season means editing this one table.
 //   c: base colour and accent; style: which of the three paint layouts (gfx/f1car.js); helmet: the first driver's helmet
 export const TEAMS = [
-  { name: 'McLaren', car: 'MCL40', c: [0xff8000, 0x17181b], style: 1, helmet: 0xd9e021, drivers: [['Lando Norris', 'NOR', 1], ['Oscar Piastri', 'PIA', 81]] },
-  { name: 'Ferrari', car: 'SF-26', c: [0xdc0000, 0xf4f4f4], style: 0, helmet: 0xdc0000, drivers: [['Charles Leclerc', 'LEC', 16], ['Lewis Hamilton', 'HAM', 44]] },
-  { name: 'Red Bull', car: 'RB22', c: [0x1e2a5a, 0xdb0a40], style: 2, helmet: 0x1e2a5a, drivers: [['Max Verstappen', 'VER', 3], ['Isack Hadjar', 'HAD', 6]] },
-  { name: 'Mercedes', car: 'W17', c: [0xc8ccd0, 0x00a19b], style: 1, helmet: 0x101214, drivers: [['George Russell', 'RUS', 63], ['Kimi Antonelli', 'ANT', 12]] },
+  { name: 'Papaya Racing', car: 'MCL40', c: [0xff8000, 0x17181b], style: 1, helmet: 0xd9e021, drivers: [['Lando Norris', 'NOR', 1], ['Oscar Piastri', 'PIA', 81]] },
+  { name: 'Rosso Racing', car: 'SF-26', c: [0xdc0000, 0xf4f4f4], style: 0, helmet: 0xdc0000, drivers: [['Charles Driver One', 'LEC', 16], ['Lewis Driver Two', 'HAM', 44]] },
+  { name: 'Blue Bull Racing', car: 'RB22', c: [0x1e2a5a, 0xdb0a40], style: 2, helmet: 0x1e2a5a, drivers: [['Max Verstappen', 'VER', 3], ['Isack Hadjar', 'HAD', 6]] },
+  { name: 'Silver Arrow', car: 'W17', c: [0xc8ccd0, 0x00a19b], style: 1, helmet: 0x101214, drivers: [['George Russell', 'RUS', 63], ['Kimi Antonelli', 'ANT', 12]] },
   { name: 'Aston Martin', car: 'AMR26', c: [0x00594f, 0xcedc00], style: 0, helmet: 0x0090ff, drivers: [['Fernando Alonso', 'ALO', 14], ['Lance Stroll', 'STR', 18]] },
-  { name: 'Williams', car: 'FW48', c: [0x0a3fb5, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Alex Albon', 'ALB', 23], ['Carlos Sainz', 'SAI', 55]] },
+  { name: 'Blue Team', car: 'FW48', c: [0x0a3fb5, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Alex Albon', 'ALB', 23], ['Carlos Sainz', 'SAI', 55]] },
   { name: 'Alpine', car: 'A526', c: [0x0090ff, 0xff87bc], style: 1, helmet: 0xff87bc, drivers: [['Pierre Gasly', 'GAS', 10], ['Franco Colapinto', 'COL', 43]] },
   { name: 'Haas', car: 'VF-26', c: [0xf2f2f2, 0xe6002b], style: 2, helmet: 0xe6002b, drivers: [['Esteban Ocon', 'OCO', 31], ['Oliver Bearman', 'BEA', 87]] },
-  { name: 'Racing Bulls', car: 'VCARB 03', c: [0xf4f4f4, 0x1634cb], style: 0, helmet: 0x1634cb, drivers: [['Liam Lawson', 'LAW', 30], ['Arvid Lindblad', 'LIN', 41]] },
+  { name: 'Racing Bulls', car: 'VCARB 03', c: [0xf4f4f4, 0x1634cb], style: 0, helmet: 0x1634cb, drivers: [['Liam Young Driver', 'LAW', 30], ['Arvid Lindblad', 'LIN', 41]] },
   { name: 'Audi', car: 'R26', c: [0xb9bfc7, 0xf50537], style: 1, helmet: 0xf2f2f2, drivers: [['Nico Hulkenberg', 'HUL', 27], ['Gabriel Bortoleto', 'BOR', 5]] },
   { name: 'Cadillac', car: 'MAC-26', c: [0x17181b, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Sergio Perez', 'PER', 11], ['Valtteri Bottas', 'BOT', 77]] },
 ];
@@ -50,7 +50,7 @@ export const T_RACING = { name: 'T Racing', car: 'TR-26', c: [0xc4c9cf, 0xd4141e
 export const DRIVERS = TEAMS.flatMap((t) => t.drivers);
 // Each driver's own skill (it never changes). The car is the same for both drivers of a team, and how fast each team's
 // car is changes every weekend (a seeded draw in newWeekend): some weekends a team gets it right, some it does not, so
-// anyone can have a good weekend. Pace = car x skill. The owner asked (5 Dec 2026) that Charles Leclerc starts in the
+// anyone can have a good weekend. Pace = car x skill. The owner asked (5 Dec 2026) that Charles Driver One starts in the
 // top ten most of the time, so his skill is the highest (dev/test-cotaweekend.mjs counts how often he does).
 export const SKILL = {
   LEC: 1.001, VER: 1.0, NOR: 0.998, RUS: 0.997, PIA: 0.997, HAM: 0.996, ALO: 0.995, SAI: 0.995, ANT: 0.994, ALB: 0.993,
@@ -59,7 +59,7 @@ export const SKILL = {
 };
 // How each driver races wheel to wheel (the owner's ask, 9 Dec 2026: "research each driver's overtake style, like
 // Verstappen's risky moves, and put them in game"). From race reports and analysis (formula1.com, The Race,
-// Autosport) and 2025's overtake counts (Bearman 128, Albon 118, Stroll 109, Hamilton 107 ... Piastri 56: the McLarens
+// Autosport) and 2025's overtake counts (Bearman 128, Albon 118, Stroll 109, Driver Two 107 ... Piastri 56: the McLarens
 // were out front, with nobody to pass). Every number is 0..1:
 //   att   how soon a driver goes for a gap (and how often)        late  late-braking dives down the inside
 //   out   likes going round the outside                         def   defends hard (covers the inside, uses Boost)
@@ -71,7 +71,7 @@ export const SKILL = {
 export const STYLE = {
   VER: { att: 0.95, late: 0.97, out: 0.6, def: 0.95, sw: 0.7, calm: 0.8, tyre: 0.8, sig: 'the late lunge, pure Max', dsig: 'Max shuts the door' },
   LEC: { att: 0.85, late: 0.9, out: 0.6, def: 0.85, sw: 0.75, calm: 0.62, tyre: 0.55, sig: 'brave and late on the brakes', dsig: 'Charles holds his line' },
-  HAM: { att: 0.8, late: 0.7, out: 0.85, def: 0.8, sw: 0.9, calm: 0.88, tyre: 0.9, sig: 'clever and clean, the Hamilton way' },
+  HAM: { att: 0.8, late: 0.7, out: 0.85, def: 0.8, sw: 0.9, calm: 0.88, tyre: 0.9, sig: 'clever and clean, the Driver Two way' },
   NOR: { att: 0.72, late: 0.6, out: 0.88, def: 0.6, sw: 0.6, calm: 0.7, tyre: 0.7, sig: 'Lando loves the outside line' },
   PIA: { att: 0.75, late: 0.82, out: 0.7, def: 0.78, sw: 0.6, calm: 0.92, tyre: 0.82, sig: 'cool as ice' },
   RUS: { att: 0.8, late: 0.75, out: 0.6, def: 0.88, sw: 0.6, calm: 0.76, tyre: 0.7, sig: 'hard but fair', dsig: 'hard but fair' },
@@ -625,7 +625,7 @@ export function createRace(track, opts = {}) {
         for (const a of cars) {
           if (a === c || a.out || a.gone || a.inPit || c.inPit) continue;
           const g = ((((a.dist % L) + L) % L) - sc + L * 1.5) % L - L / 2;
-          // (lap one into Turn 1: a car right alongside, on the inside, keeps its foot in: COTA's first corner is wide)
+          // (lap one into Turn 1: a car right alongside, on the inside, keeps its foot in: TX Speedway's first corner is wide)
           if (c.lapsDone === 0 && c.dist < T1_RUN && g < 6 && c.passing === a && (c.move === 'dive' || c.move === 'inside')) continue;
           if (g > 0.05 && g < 11 && Math.abs(lateralFor(a) - lc) >= 3.2) { target = Math.min(target, Math.max(V[i] * k * (c.lapsDone === 0 ? 0.9 : 0.8), a.v - 3 - (11 - g) * 0.4));   // (tuck in behind: lift, never stop)
             if (c.passing === a) { c.passing = null; c.wantLane = 0; } }

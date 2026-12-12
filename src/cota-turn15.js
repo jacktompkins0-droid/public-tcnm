@@ -7,8 +7,8 @@
 // each is a walk-in shell with a real shelf, till and clerk, facing the hairpin.
 //
 //   plaza: 80..118 m outside the Turn 15 apex (lap s 7095), the row's open fronts 118 m out, the row 200 m long.
-//   left to right, seen from the track: COTA merch pop-up · LEGO badge tent · LEGO store · COTA official · Leclerc café · Mercedes ·
-//   Cadillac · Haas · team cowboy hats · KitKat stand · fan info and free postcards · Duracell x Williams.
+//   left to right, seen from the track: TX Speedway merch pop-up · Brick Blocks badge tent · Brick Blocks store · TX Speedway official · Driver One café · Silver Arrow ·
+//   Cadillac · Haas · team cowboy hats · Choco Bar stand · fan info and free postcards · Duracell x Blue Team.
 // The closest wall is 118 m from the middle of the track (80 m past the fence).
 import * as THREE from 'three';
 import { lapPoint, lapNear } from './cotalayout.js';
@@ -36,16 +36,16 @@ const teamStore = (t, id) => ({
   items: [it(`${t.name} Fan Shirt`, '👕', 25, 'shirt', t.c[0], t.c[1]), it(`${t.name} Fan Cap`, '🧢', 15, 'cap', t.c[0], t.c[1]),
     it(`${t.name} ${t.car} 1:14`, '🏎️', 45, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet } })],
 });
-const MERC = teamStore(team('Mercedes'), 't15_mercedes'), CAD = teamStore(team('Cadillac'), 't15_cadillac'), HAAS = teamStore(team('Haas'), 't15_haas');
+const MERC = teamStore(team('Silver Arrow'), 't15_mercedes'), CAD = teamStore(team('Cadillac'), 't15_cadillac'), HAAS = teamStore(team('Haas'), 't15_haas');
 const CAFE = {
   id: 't15_leclerc_cafe', name: 'LECLERC CAFÉ', col: 0xdc0000, fg: '#ffffff', clerk: 0xdc0000,
-  blurb: "Charles Leclerc's café at Turn 15: espresso, gelato and a panino, in Ferrari red.",
+  blurb: "Charles Driver One's café at Turn 15: espresso, gelato and a panino, in Rosso Racing red.",
   items: [it('Espresso', '☕', 3, 'cup', 0x3a2414, 0xffffff), it('Cappuccino', '☕', 4, 'cup', 0xc8a27a, 0xffffff), it('Gelato · Pistachio', '🍨', 4, 'cup', 0x9bc46a, 0xf4f4f4),
-    it('Gelato · Strawberry', '🍨', 4, 'cup', 0xe8798a, 0xf4f4f4), it('Panino Monegasco', '🥪', 7, 'box', 0xd9b27a, 0xdc0000), it('Scuderia Red Soda', '🥤', 3, 'can', 0xdc0000, 0xf2c300)],
+    it('Gelato · Strawberry', '🍨', 4, 'cup', 0xe8798a, 0xf4f4f4), it('Panino Monegasco', '🥪', 7, 'box', 0xd9b27a, 0xdc0000), it('racing team Red Soda', '🥤', 3, 'can', 0xdc0000, 0xf2c300)],
 };
-// DURACELL x WILLIAMS (the owner, 9 Dec 2026): Williams blue, Duracell's black and copper, and the hat everyone wants: a
+// DURACELL x WILLIAMS (the owner, 9 Dec 2026): Blue Team blue, Duracell's black and copper, and the hat everyone wants: a
 // blue cowboy hat with a brown battery standing on top. It wears as hat style 'batterycowboy' (gfx/human.js).
-const WIL = team('Williams'), COPPER = 0xc98a4a, BATT = 0x6b3f1f;
+const WIL = team('Blue Team'), COPPER = 0xc98a4a, BATT = 0x6b3f1f;
 const batteryHatLook = (c, a = 0x17181b) => () => shopMesh([
   { geo: CY(0.2, 0.2, 0.012, 22), color: c, y: 0.03, sx: 1.25 }, { geo: CY(0.075, 0.1, 0.12, 18), color: c, y: 0.095 }, { geo: CY(0.102, 0.102, 0.02, 18), color: a, y: 0.06 },
   { geo: CY(0.032, 0.032, 0.02, 16), color: 0x17181b, y: 0.165 }, { geo: CY(0.03, 0.03, 0.07, 16), color: BATT, y: 0.21 },
@@ -53,27 +53,27 @@ const batteryHatLook = (c, a = 0x17181b) => () => shopMesh([
 ]);
 const DURACELL = {
   id: 't15_duracell_williams', name: 'DURACELL × WILLIAMS', col: WIL.c[0], fg: '#ffffff', clerk: 0x17181b,
-  blurb: 'Williams Racing and Duracell at Turn 15. The one everyone asks for: the blue cowboy hat with a battery on top.',
+  blurb: 'Blue Team Racing and Duracell at Turn 15. The one everyone asks for: the blue cowboy hat with a battery on top.',
   items: [
-    it('Battery Cowboy Hat', '🤠', 40, 'batterycowboy', WIL.c[0], 0x17181b, { sub: 'Williams blue, a brown battery on top · wear it!' }),
-    it('Williams Fan Shirt', '👕', 25, 'shirt', WIL.c[0], WIL.c[1]), it('Williams Fan Cap', '🧢', 15, 'cap', WIL.c[0], WIL.c[1]),
-    it(`Williams ${WIL.car} 1:14`, '🏎️', 45, 'f1', WIL.c[0], WIL.c[1], { o: { style: WIL.style, number: 23, helmet: WIL.helmet } }),
+    it('Battery Cowboy Hat', '🤠', 40, 'batterycowboy', WIL.c[0], 0x17181b, { sub: 'Blue Team blue, a brown battery on top · wear it!' }),
+    it('Blue Team Fan Shirt', '👕', 25, 'shirt', WIL.c[0], WIL.c[1]), it('Blue Team Fan Cap', '🧢', 15, 'cap', WIL.c[0], WIL.c[1]),
+    it(`Blue Team ${WIL.car} 1:14`, '🏎️', 45, 'f1', WIL.c[0], WIL.c[1], { o: { style: WIL.style, number: 23, helmet: WIL.helmet } }),
     it('Duracell Battery Pack', '🔋', 6, 'can', 0x17181b, COPPER, { sub: 'Eight AA, black and copper' }),
   ],
 };
-// COTA EXPRESS DIE-CAST (the owner, 9 Dec 2026: "mini monorails I can buy as die-casts at Turn 15"): the COTA Express
+// TX Speedway EXPRESS DIE-CAST (the owner, 9 Dec 2026: "mini monorails I can buy as die-casts at Turn 15"): the TX Speedway Express
 // monorail (cotamonorail.js) at 1:100 on a black base, each car in its team's colours. o.trains: lists of team names.
 const carsOf = (names) => names.map((n) => { const t = team(n); return { c: t.c[0], a: t.c[1] }; });
 const miniLook = (c, a, o = {}) => () => shopMesh(miniMonorailParts((o.trains || [TRAIN_TEAMS[0]]).map(carsOf), { lego: true }));
-const oneTeam = (n, price) => { const t = team(n); return it(`${t.name} COTA Express 1:100`, '🚝', price, 'monorail', t.c[0], t.c[1], { o: { trains: [[n, n, n, n]] }, sub: `Die-cast monorail · all four cars in ${t.name} colours` }); };
+const oneTeam = (n, price) => { const t = team(n); return it(`${t.name} TX Speedway Express 1:100`, '🚝', price, 'monorail', t.c[0], t.c[1], { o: { trains: [[n, n, n, n]] }, sub: `Die-cast monorail · all four cars in ${t.name} colours` }); };
 const DIECAST = {
-  id: 't15_cota_express_diecast', name: 'COTA EXPRESS DIE-CAST', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e,
-  blurb: 'The COTA Express monorail in your hand: die-cast trains at 1:100 in F1 team colours, on their own beam.',
+  id: 't15_cota_express_diecast', name: 'TX Speedway EXPRESS DIE-CAST', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e,
+  blurb: 'The TX Speedway Express monorail in your hand: die-cast trains at 1:100 in F1 team colours, on their own beam.',
   items: [
-    it('COTA Express Train 1 · 1:100', '🚝', 35, 'monorail', 0xff8000, 0xdc0000, { o: { trains: [TRAIN_TEAMS[0]] }, sub: 'Die-cast monorail · McLaren, Ferrari, Williams, Aston Martin' }),
-    it('COTA Express Train 2 · 1:100', '🚝', 35, 'monorail', 0x1e2d5a, 0x00a19c, { o: { trains: [TRAIN_TEAMS[1]] }, sub: 'Die-cast monorail · Red Bull, Mercedes, Alpine, Cadillac' }),
-    it('COTA Express Twin-Beam Set', '🚝', 60, 'monorail', 0xc8102e, 0xffffff, { o: { trains: TRAIN_TEAMS }, sub: 'Both trains side by side on the twin beams' }),
-    oneTeam('McLaren', 25), oneTeam('Ferrari', 25), oneTeam('Red Bull', 25), oneTeam('Williams', 25),
+    it('TX Speedway Express Train 1 · 1:100', '🚝', 35, 'monorail', 0xff8000, 0xdc0000, { o: { trains: [TRAIN_TEAMS[0]] }, sub: 'Die-cast monorail · Papaya Racing, Rosso Racing, Blue Team, Aston Martin' }),
+    it('TX Speedway Express Train 2 · 1:100', '🚝', 35, 'monorail', 0x1e2d5a, 0x00a19c, { o: { trains: [TRAIN_TEAMS[1]] }, sub: 'Die-cast monorail · Blue Bull Racing, Silver Arrow, Alpine, Cadillac' }),
+    it('TX Speedway Express Twin-Beam Set', '🚝', 60, 'monorail', 0xc8102e, 0xffffff, { o: { trains: TRAIN_TEAMS }, sub: 'Both trains side by side on the twin beams' }),
+    oneTeam('Papaya Racing', 25), oneTeam('Rosso Racing', 25), oneTeam('Blue Bull Racing', 25), oneTeam('Blue Team', 25),
   ],
 };
 extendShop({ looks: { batterycowboy: batteryHatLook, monorail: miniLook }, stores: [MERC, CAD, HAAS, CAFE, TEAM_COWBOY_HATS, DURACELL, DIECAST] });
@@ -124,31 +124,31 @@ export function buildTurn15Village(root) {
     const [wx, wz] = S.W(x, z); car.position.set(wx, S.gy + 0.33, wz); car.rotation.y = S.ry + face; group.add(car);
     S.block(x, z, 1.3, 3.0, 1.3);
   };
-  // LEGO BADGE DESIGNER: a tent with build tables and bins of bricks
+  // Brick Blocks BADGE DESIGNER: a tent with build tables and bins of bricks
   {
     const S = at(-80); sites.push(S);
     tent(S, 12, 8, 0xffd500, 0xd01012);
-    sign(S.group, 'LEGO BADGE DESIGNER', '#d01012', '#ffffff', 7, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
-    const LEGO = [0xd01012, 0xffd500, 0x0055bf, 0x237841, 0xf4f4f4, 0xff8000];
+    sign(S.group, 'Brick Blocks BADGE DESIGNER', '#d01012', '#ffffff', 7, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+    const Brick Blocks = [0xd01012, 0xffd500, 0x0055bf, 0x237841, 0xf4f4f4, 0xff8000];
     for (const z of [-3, 3]) {
       S.box(3.2, 0.06, 1.4, 0xf4f4f4, 4, 0.76, z); for (const [a, b] of [[-1.4, -0.6], [1.4, -0.6], [-1.4, 0.6], [1.4, 0.6]]) S.box(0.06, 0.74, 0.06, 0x8a8f96, 4 + a, 0.37, z + b);
-      for (let k = 0; k < 6; k++) S.box(0.36, 0.14, 0.26, LEGO[k], 2.8 + k * 0.48, 0.86, z - 0.4);                   // tubs of bricks
-      for (let k = 0; k < 5; k++) S.box(0.2, 0.08, 0.2, LEGO[(k + 2) % 6], 3 + k * 0.5, 0.83, z + 0.3);
+      for (let k = 0; k < 6; k++) S.box(0.36, 0.14, 0.26, Brick Blocks[k], 2.8 + k * 0.48, 0.86, z - 0.4);                   // tubs of bricks
+      for (let k = 0; k < 5; k++) S.box(0.2, 0.08, 0.2, Brick Blocks[(k + 2) % 6], 3 + k * 0.5, 0.83, z + 0.3);
       S.block(4, z, 1.7, 0.75, 0.9);
     }
     S.box(0.3, 2.0, 7, 0xffd500, 7.6, 1.1, 0);
-    for (let k = 0; k < 8; k++) S.parts.push({ geo: CY(0.28, 0.28, 0.06, 20), color: LEGO[k % 6], x: 7.42, y: 1.3 + (k % 2) * 0.8, z: -2.7 + Math.floor(k / 2) * 1.8, rz: Math.PI / 2 });   // sample badges
+    for (let k = 0; k < 8; k++) S.parts.push({ geo: CY(0.28, 0.28, 0.06, 20), color: Brick Blocks[k % 6], x: 7.42, y: 1.3 + (k % 2) * 0.8, z: -2.7 + Math.floor(k / 2) * 1.8, rz: Math.PI / 2 });   // sample badges
     person(S, { shirt: 0xffd500, pants: 0x232a3a, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x1c1c20 }, 5.6, -3, -Math.PI / 2, 0.64);
     person(S, { shirt: 0x0055bf, pants: 0x35415c, skin: SKIN[2], hair: 0x1a1a1e, shoes: 0x2b2b30 }, 2.6, 3, Math.PI / 2, 0.5);
     const [ex, ez] = S.W(2.5, 0);
     let made = 0;
-    amen.push({ x: ex, z: ez, r: 3.4, kind: 't15badge', label: '🧱 Press E — build a LEGO badge', use: (c) => { made++; const col = ['red', 'yellow', 'blue', 'green', 'white', 'orange'][made % 6]; c.toast(`🧱 You built a ${col} LEGO badge with a race car on it. Nice work!`, 4000); } });
+    amen.push({ x: ex, z: ez, r: 3.4, kind: 't15badge', label: '🧱 Press E — build a Brick Blocks badge', use: (c) => { made++; const col = ['red', 'yellow', 'blue', 'green', 'white', 'orange'][made % 6]; c.toast(`🧱 You built a ${col} Brick Blocks badge with a race car on it. Nice work!`, 4000); } });
   }
-  // COTA MERCH POP-UP (Grok's, moved here 9 Dec: it stood inside the fan zone's Turbo Attacks store)
+  // TX Speedway MERCH POP-UP (Grok's, moved here 9 Dec: it stood inside the fan zone's Turbo Attacks store)
   {
     const S = at(-98); sites.push(S);
     tent(S, 12, 8, 0xf4f4f4, 0xc8102e);
-    sign(S.group, 'COTA MERCH POP-UP', '#c8102e', '#ffffff', 7, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
+    sign(S.group, 'TX Speedway MERCH POP-UP', '#c8102e', '#ffffff', 7, 0.5, -0.35, 2.75, 0, -Math.PI / 2, { lit: true });
     S.box(1.0, 0.95, 7, 0x1a1a1a, 2.2, 0.475, 0); S.box(1.1, 0.05, 7.1, 0xc8102e, 2.2, 0.97, 0); S.block(2.2, 0, 0.55, 3.55, 1.0);
     for (let k = 0; k < 6; k++) S.box(0.34, 0.05, 0.26, k % 2 ? 0xc8102e : 0xf4f4f4, 2.1, 1.02, -2.6 + k * 1.05);   // folded tees
     person(S, { shirt: 0xc8102e, pants: 0x232a3a, skin: SKIN[0], hair: 0x6b3a1e, shoes: 0x1c1c20 }, 3.4, 0, -Math.PI / 2, 0.64);
@@ -166,9 +166,9 @@ export function buildTurn15Village(root) {
     });
     person(S, { shirt: 0xf4f4f4, pants: 0x232a3a, skin: SKIN[0], hair: 0x6b3a1e, shoes: 0x1c1c20 }, -4.9, 0.6, 0, 0.62);
   });
-  { const S = at(-28); sites.push(S); plinthCar(S, team('Ferrari'), -9, 6.2, 0, 16); poleSign(S, '#16  CHARLES LECLERC', '#dc0000', '#ffffff', 3.6, 0.45, -12.6, 6.2, 1.6); }
-  // MERCEDES, CADILLAC, HAAS: a store each in the team's colours, the car (two for Mercedes) on plinths in front
-  for (const [z, def, t, cars] of [[-10, MERC, team('Mercedes'), 2], [8, CAD, team('Cadillac'), 1], [26, HAAS, team('Haas'), 1]]) {
+  { const S = at(-28); sites.push(S); plinthCar(S, team('Rosso Racing'), -9, 6.2, 0, 16); poleSign(S, '#16  CHARLES LECLERC', '#dc0000', '#ffffff', 3.6, 0.45, -12.6, 6.2, 1.6); }
+  // MERCEDES, CADILLAC, HAAS: a store each in the team's colours, the car (two for Silver Arrow) on plinths in front
+  for (const [z, def, t, cars] of [[-10, MERC, team('Silver Arrow'), 2], [8, CAD, team('Cadillac'), 1], [26, HAAS, team('Haas'), 1]]) {
     const wall = t.c[0], trim = t.c[1];
     store(z, 16, 12, def, wall, trim, hexs(trim), t.c[1] === 0xf2f2f2 || t.c[1] === 0xf4f4f4 ? '#101214' : '#ffffff');
     const S = at(z); sites.push(S);
@@ -178,7 +178,7 @@ export function buildTurn15Village(root) {
     // a hat on a post for each team along the front
     TEAMS.slice(0, 5).forEach((t, k) => { const z = -5 + k * 2.5; S.box(0.1, 1.3, 0.1, 0x3a3d42, -1.2, 0.65, z); S.parts.push({ geo: CY(0.26, 0.26, 0.02, 22), color: t.c[0], x: -1.2, y: 1.32, z }); S.parts.push({ geo: CY(0.1, 0.13, 0.16, 18), color: t.c[0], x: -1.2, y: 1.42, z }); });
   });
-  // KITKAT: a red-and-white stand with a free bar for everyone, and a KitKat-painted car on show
+  // KITKAT: a red-and-white stand with a free bar for everyone, and a Choco Bar-painted car on show
   {
     const S = at(60); sites.push(S);
     tent(S, 10, 7, 0xf4f4f4, 0xd40000);
@@ -189,7 +189,7 @@ export function buildTurn15Village(root) {
     const kit = { c: [0xd40000, 0xf4f4f4], style: 0, helmet: 0xd40000, drivers: [['', '', 7]] };
     plinthCar(S, kit, 5, 0, 0, 7);
     const [ex, ez] = S.W(0.4, 0);
-    amen.push({ x: ex, z: ez, r: 2.4, kind: 't15kitkat', label: '🍫 Press E — have a free KitKat', use: (c) => c.toast('🍫 Have a break! The KitKat team hands you a bar. Crunchy.', 3500) });
+    amen.push({ x: ex, z: ez, r: 2.4, kind: 't15kitkat', label: '🍫 Press E — have a free Choco Bar', use: (c) => c.toast('🍫 Have a break! The Choco Bar team hands you a bar. Crunchy.', 3500) });
   }
   // FAN INFO and the free driver postcards (one of the 22 drivers each time, in order)
   {
@@ -208,7 +208,7 @@ export function buildTurn15Village(root) {
       c.toast(`💌 A postcard of ${p.name}, no. ${p.num} for ${p.team}, signed on the back!`, 4000);
     } });
   }
-  // DURACELL x WILLIAMS: the store in Williams blue with a copper fascia, the FW48 out front, a giant battery to stand by
+  // DURACELL x WILLIAMS: the store in Blue Team blue with a copper fascia, the FW48 out front, a giant battery to stand by
   store(92, 18, 12, DURACELL, WIL.c[0], COPPER, '#c98a4a', '#17181b', (S) => {
     for (const z of [-6.4, 6.4]) { S.box(0.9, 1.6, 0.9, 0x17181b, 1.6, FLOOR + 0.8, z); S.box(0.92, 0.05, 0.92, COPPER, 1.6, FLOOR + 1.62, z); }   // hat stands either side of the door
     for (const z of [-6.4, 6.4]) { const col = WIL.c[0]; S.parts.push({ geo: CY(0.2, 0.2, 0.012, 22), color: col, x: 1.6, y: FLOOR + 1.66, z, sx: 1.25 }); S.parts.push({ geo: CY(0.075, 0.1, 0.12, 18), color: col, x: 1.6, y: FLOOR + 1.73, z }); S.parts.push({ geo: CY(0.03, 0.03, 0.08, 16), color: BATT, x: 1.6, y: FLOOR + 1.83, z }); S.parts.push({ geo: CY(0.031, 0.031, 0.01, 16), color: COPPER, x: 1.6, y: FLOOR + 1.875, z }); }
@@ -228,7 +228,7 @@ export function buildTurn15Village(root) {
     const [ex, ez] = S.W(-8.4, 4.5);
     amen.push({ x: ex, z: ez, r: 2.0, kind: 't15battery', label: '📸 Press E — photo with the giant battery', use: (c) => c.toast('📸 Fully charged! A photo with the giant Duracell battery. Pick up the Battery Cowboy Hat inside.', 4500) });
   }
-  // COTA EXPRESS DIE-CAST: a small store at the track side of the plaza, facing the shop row (between two of the plaza's trees),
+  // TX Speedway EXPRESS DIE-CAST: a small store at the track side of the plaza, facing the shop row (between two of the plaza's trees),
   // with the twin-beam display out front: both trains at 1:20 on a plinth
   {
     const [sx, sz] = pt(-28, 35), S = siteXY(group, sx, gy, sz, ry + Math.PI); sites.push(S);
@@ -240,7 +240,7 @@ export function buildTurn15Village(root) {
     const [mx, mz] = S.W(-2.6, 0); show.position.set(mx, gy + 0.84, mz); show.rotation.y = S.ry; show.castShadow = true; group.add(show);
     poleSign(S, '🚝 MINI MONORAILS · DIE-CAST', '#17181b', '#ffd500', 3.6, 0.45, -3.4, -4.6, 2.2);   // (beside the display, not in front of it)
   }
-  // the TURN 15 FAN FEST past Duracell x Williams: Hot Wheels x F1, food trucks, the trophy, the cool zone, the stage
+  // the TURN 15 FAN FEST past Duracell x Blue Team: Hot Wheels x F1, food trucks, the trophy, the cool zone, the stage
   const fest = buildTurn15Fest({ group, pt, gy, ry, sites, amen, ctx });
   for (const S of sites) S.finish();
   const [cx, cz] = pt(-20, 55);

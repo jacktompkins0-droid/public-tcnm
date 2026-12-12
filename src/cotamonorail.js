@@ -1,5 +1,5 @@
-// cotamonorail.js — the COTA EXPRESS: a monorail after the Las Vegas Monorail from the main fan zone to the support
-// paddock, in F1 team wraps with LEGO F1 cars on board (Michael's ask, 9 Dec 2026: it replaces the box "monorail"
+// cotamonorail.js — the TX Speedway EXPRESS: a monorail after the Las Vegas Monorail from the main fan zone to the support
+// paddock, in F1 team wraps with Brick Blocks F1 cars on board (Michael's ask, 9 Dec 2026: it replaces the box "monorail"
 // that stood behind the fan zone shops and went nowhere).
 //
 // The line: twin concrete beams on T-topped columns, about 3.1 km. It leaves the FAN ZONE station at the east end of
@@ -11,7 +11,7 @@
 // Two four-car trains, one on each beam, run fan zone → Turn 15 → paddock → Turn 15 → fan zone on a timetable, half a
 // cycle apart, stopping 40 s at each station. You ride in the front seat looking out of the windscreen; at Turn 15,
 // E gets you off (main.js asks takeStop()).
-// Inside the middle cars: a LEGO F1 car in a glass case; one more on each front dashboard; a life-size brick-built one
+// Inside the middle cars: a Brick Blocks F1 car in a glass case; one more on each front dashboard; a life-size brick-built one
 // on a plinth outside each end station.
 //
 // Everything here is built from the shared builders in gfx/monorail.js and gfx/legof1.js.
@@ -138,7 +138,7 @@ const CARS = (() => {
   return { list: out, length: half * 2 };
 })();
 const TEAM = (n) => TEAMS.find((t) => t.name === n);
-export const TRAIN_TEAMS = [['McLaren', 'Ferrari', 'Williams', 'Aston Martin'], ['Red Bull', 'Mercedes', 'Alpine', 'Cadillac']];
+export const TRAIN_TEAMS = [['Papaya Racing', 'Rosso Racing', 'Blue Team', 'Aston Martin'], ['Blue Bull Racing', 'Silver Arrow', 'Alpine', 'Cadillac']];
 
 // the timetable: a train's position (its middle) at time t (seconds) of its cycle
 // capAt(d): the most speed allowed d metres along the run (the curves). The speed at every metre is the lowest of
@@ -201,28 +201,28 @@ export function buildCotaMonorail(root) {
   // ---- the three stations: the fan zone and support paddock termini, and the Turn 15 through stop ----
   const sT = route.sT;
   const stations = [];
-  for (const [k, s, name, sub, dest] of [[0, sA, 'COTA EXPRESS · FAN ZONE', 'MONORAIL TO TURN 15 FAN VILLAGE · SUPPORT PADDOCK', 'T15 · SUPPORT PADDOCK'],
-                                          [1, sB, 'COTA EXPRESS · SUPPORT PADDOCK', 'MONORAIL TO TURN 15 FAN VILLAGE · MAIN FAN ZONE', 'T15 · FAN ZONE'],
-                                          [2, sT, 'COTA EXPRESS · TURN 15', 'MONORAIL · FAN ZONE ⇄ TURN 15 ⇄ SUPPORT PADDOCK', 'FAN ZONE / PADDOCK']]) {
+  for (const [k, s, name, sub, dest] of [[0, sA, 'TX Speedway EXPRESS · FAN ZONE', 'MONORAIL TO TURN 15 FAN VILLAGE · SUPPORT PADDOCK', 'T15 · SUPPORT PADDOCK'],
+                                          [1, sB, 'TX Speedway EXPRESS · SUPPORT PADDOCK', 'MONORAIL TO TURN 15 FAN VILLAGE · MAIN FAN ZONE', 'T15 · FAN ZONE'],
+                                          [2, sT, 'TX Speedway EXPRESS · TURN 15', 'MONORAIL · FAN ZONE ⇄ TURN 15 ⇄ SUPPORT PADDOCK', 'FAN ZONE / PADDOCK']]) {
     route.at(s, p);
     const gy = heightAt(p.x, p.z), yaw = p.yaw + (k === 1 ? Math.PI : 0), through = k === 2;
     const st = buildMonorailStation({ len: ST_LEN, spread: SPREAD, beamY: H.at(s) - gy, name, sub, dest, color: 0xc8102e, ads: k === 1 ? ['gabico', 'cota'] : ['cota', 'gabico'],
-      through, hallName: through ? 'COTA EXPRESS · TURN 15 FAN VILLAGE' : undefined });
+      through, hallName: through ? 'TX Speedway EXPRESS · TURN 15 FAN VILLAGE' : undefined });
     st.group.position.set(p.x, gy, p.z); st.group.rotation.y = yaw; group.add(st.group);
     const c = Math.cos(yaw), sn = Math.sin(yaw);
     const W = (lx, lz) => [p.x + lx * c + lz * sn, p.z - lx * sn + lz * c];   // the station's frame to the world
     for (const [bx, bz, hw, hl, top, bot] of st.blockers) { const [x, z] = W(bx, bz); addBlocker(x, z, yaw, hw, hl, gy + top, bot == null ? -Infinity : gy + bot); }
     for (const [bx, bz, hw, hl, top, under] of st.walks) { const [x, z] = W(bx, bz); addWalkable(x, z, yaw, hw, hl, gy + top, under == null ? null : gy + under); }
-    // the life-size LEGO F1 car beside the entrance hall, on a black plinth with its plate (at the two ends)
+    // the life-size Brick Blocks F1 car beside the entrance hall, on a black plinth with its plate (at the two ends)
     if (st.legoAt) {
-      const team = TEAM(k ? 'Ferrari' : 'McLaren');
+      const team = TEAM(k ? 'Rosso Racing' : 'Papaya Racing');
       const [lx, lz] = W(st.legoAt.x, st.legoAt.z), ly = heightAt(lx, lz);
       const car = legoF1Car({ base: team.c[0], accent: team.c[1], helmet: team.helmet, unit: 0.08, number: team.drivers[0][2] });
       car.position.set(lx, ly + 0.5, lz); car.rotation.y = yaw + Math.PI * 0.85; group.add(car);
       parts.push({ geo: new THREE.BoxGeometry(3.4, 0.5, 7.2), color: 0x17181b, x: lx, y: ly + 0.25, z: lz, ry: car.rotation.y });
       parts.push({ geo: new THREE.BoxGeometry(3.5, 0.04, 7.3), color: 0xc9a227, x: lx, y: ly + 0.5, z: lz, ry: car.rotation.y });
       addBlocker(lx, lz, car.rotation.y, 1.8, 3.7, ly + 1.4);
-      { const [px, pz] = W(st.legoAt.x + 2.05, st.legoAt.z); sign(group, `LIFE-SIZE LEGO ${team.name.toUpperCase()} ${team.car} · BUILT FROM LEGO BRICKS`, '#17181b', '#ffd500', 3.2, 0.28, px, ly + 0.25, pz, yaw + Math.PI / 2, { lit: true }); }
+      { const [px, pz] = W(st.legoAt.x + 2.05, st.legoAt.z); sign(group, `LIFE-SIZE Brick Blocks ${team.name.toUpperCase()} ${team.car} · BUILT FROM Brick Blocks BRICKS`, '#17181b', '#ffd500', 3.2, 0.28, px, ly + 0.25, pz, yaw + Math.PI / 2, { lit: true }); }
     }
     // the halls (one at each end station, one each side at Turn 15: side +1 is the beam train 0 runs on)
     const halls = st.halls.map((h) => { const [ex, ez] = W(h.entrance.x, h.entrance.z), [dx, dz] = W(h.door.x, h.door.z); return { side: h.side, entrance: { x: ex, z: ez }, door: { x: dx, z: dz } }; });
@@ -270,7 +270,7 @@ export function buildCotaMonorail(root) {
       const r = lapPoint(SW + PW + 1.6, -106), g = lapPoint(SW, -170), yr = heightAt(r.x, r.z);
       const yaw2 = Math.atan2(g.x - r.x, g.z - r.z) + Math.PI;       // facing the paddock street
       parts.push({ geo: new THREE.BoxGeometry(0.12, 2.4, 0.12), color: 0x2a2d31, x: r.x, y: yr + 1.2, z: r.z });
-      sign(group, '🚝 COTA EXPRESS MONORAIL', '#17181b', '#ffd500', 3.2, 0.5, r.x, yr + 2.55, r.z, yaw2, { lit: true, sub: 'TO THE MAIN FAN ZONE · GRANDSTAND · TOWER' });
+      sign(group, '🚝 TX Speedway EXPRESS MONORAIL', '#17181b', '#ffd500', 3.2, 0.5, r.x, yr + 2.55, r.z, yaw2, { lit: true, sub: 'TO THE MAIN FAN ZONE · GRANDSTAND · TOWER' });
       addBlocker(r.x, r.z, 0, 0.15, 0.15, yr + 2.9);
     }
   }
@@ -287,7 +287,7 @@ export function buildCotaMonorail(root) {
     // a sign on the plaza side pointing up the walk, and one by the hall pointing into the village
     const [sx, sz] = T15P(116, d.j + 2.6), sy = heightAt(sx, sz);
     parts.push({ geo: new THREE.BoxGeometry(0.12, 2.4, 0.12), color: 0x2a2d31, x: sx, y: sy + 1.2, z: sz });
-    sign(group, '🚝 COTA EXPRESS MONORAIL', '#17181b', '#ffd500', 3.0, 0.5, sx, sy + 2.55, sz, yaw, { lit: true, sub: 'THIS WAY · TO THE FAN ZONE & SUPPORT PADDOCK' });
+    sign(group, '🚝 TX Speedway EXPRESS MONORAIL', '#17181b', '#ffd500', 3.0, 0.5, sx, sy + 2.55, sz, yaw, { lit: true, sub: 'THIS WAY · TO THE FAN ZONE & SUPPORT PADDOCK' });
     addBlocker(sx, sz, 0, 0.15, 0.15, sy + 2.9);
     const [tx, tz] = T15P(d.k - 3.5, d.j - 2.6), ty = heightAt(tx, tz);
     parts.push({ geo: new THREE.BoxGeometry(0.12, 2.4, 0.12), color: 0x2a2d31, x: tx, y: ty + 1.2, z: tz });
@@ -327,7 +327,7 @@ export function buildCotaMonorail(root) {
     });
     const mount = new THREE.Object3D(); mount.rotation.order = 'YXZ'; group.add(mount);
     const front = cars[0].car;
-    const ride = { name: 'COTA Express monorail', emoji: '🚝', mounts: [mount], seat: { x: 0.38, y: MONO.FLOOR + 0.46, z: front.body / 2 - 1.2 }, eye: front.eye.clone(), board: { x: 0, z: 0 }, camDist: 10 };
+    const ride = { name: 'TX Speedway Express monorail', emoji: '🚝', mounts: [mount], seat: { x: 0.38, y: MONO.FLOOR + 0.46, z: front.body / 2 - 1.2 }, eye: front.eye.clone(), board: { x: 0, z: 0 }, camDist: 10 };
     // side: the beam it runs on (+1 / -1 in the stations' frame, the way the line runs from the fan zone)
     return { k, cars, mount, ride, off: k ? -SPREAD : SPREAD, side: k ? -1 : 1, phase: k ? CYCLE / 2 : 0, s: sA, dir: 0, state: 'dwell', at: 0, wait: 0, arrived: false, stopped: false };
   });
@@ -387,17 +387,17 @@ export function buildCotaMonorail(root) {
     x, z, y, r, kind: 'monorail',
     get label() {
       const here = boarding(st.k, side);
-      if (here) return `🚝 Press E — ride the COTA Express to ${where(here.toward, st.k)} (boarding, leaves in ${fmt(here.wait)})`;
+      if (here) return `🚝 Press E — ride the TX Speedway Express to ${where(here.toward, st.k)} (boarding, leaves in ${fmt(here.wait)})`;
       const n = nextAt(st.k, side);
-      return `🚝 COTA Express to ${where(n.toward, st.k)} · next train in ${fmt(n.wait)}`;
+      return `🚝 TX Speedway Express to ${where(n.toward, st.k)} · next train in ${fmt(n.wait)}`;
     },
     use(ctx) {
       const here = boarding(st.k, side);
-      if (!here) { ctx.toast(`🚝 The next COTA Express comes in ${fmt(nextAt(st.k, side).wait)}. Wait here ${spot}.`, 3500); return; }
+      if (!here) { ctx.toast(`🚝 The next TX Speedway Express comes in ${fmt(nextAt(st.k, side).wait)}. Wait here ${spot}.`, 3500); return; }
       here.arrived = false; here.stopped = false;
       ctx.boardRide(here.ride);
       const nx = here.dest;
-      ctx.toast(`🚝 Front seat on the COTA Express! Next stop: ${NAMES[nx]}. Look out for the LEGO F1 cars on board.`, 6000);
+      ctx.toast(`🚝 Front seat on the TX Speedway Express! Next stop: ${NAMES[nx]}. Look out for the Brick Blocks F1 cars on board.`, 6000);
     },
   });
   const amenities = [];
@@ -411,7 +411,7 @@ export function buildCotaMonorail(root) {
       st.tops.forEach((q, i) => amenities.push(prompt(st, q.x, q.z, st.platformY, i ? 14 : 5, null, 'on the platform')));
     }
   }
-  // the caption strip under each race TV: a red LIVE tag (or COTA EXPRESS) and what is on
+  // the caption strip under each race TV: a red LIVE tag (or TX Speedway EXPRESS) and what is on
   const capCv = document.createElement('canvas'); capCv.width = 512; capCv.height = 54;
   const capTex = new THREE.CanvasTexture(capCv); capTex.colorSpace = THREE.SRGBColorSpace;
   MONO_TV.caption.map = capTex; MONO_TV.caption.needsUpdate = true;
@@ -426,7 +426,7 @@ export function buildCotaMonorail(root) {
     g.fillText(t, 102, 28);
     capTex.needsUpdate = true;
   }
-  drawCaption('COTA Race TV');
+  drawCaption('TX Speedway Race TV');
   return {
     group, route, heights: H, trains, stations, piers, amenities, length: L, profile: prof, legs: LEGS, sT,
     get clock() { return clock; }, set clock(v) { clock = v; trains.forEach(place); },

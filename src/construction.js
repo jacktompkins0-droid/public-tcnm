@@ -333,7 +333,7 @@ function buildFence(scene) {
 // =============================================================================
 // THE EXCAVATOR — a tracked digger with a slewing house + boom/stick/bucket arm
 // =============================================================================
-// (exported: the Alaska Railroad's track gangs use the same machine, src/alaska-works.js)
+// (exported: the Frontier Railroad's track gangs use the same machine, src/alaska-works.js)
 // the shared model (gfx/excavator.js): the same machine the Alaska track gangs use
 export function buildExcavator() { return buildExcavatorModel({ body: EXC_Y }); }
 

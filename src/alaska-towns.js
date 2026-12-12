@@ -1,4 +1,4 @@
-// alaska-towns.js — the depots and towns of the Alaska Railroad.
+// alaska-towns.js — the depots and towns of the Frontier Railroad.
 //
 //   Anchorage    the 1942 concrete depot (three storeys in the middle, two-storey wings), its platform and canopy,
 //                the forecourt and car park, First Avenue and a few blocks of downtown behind it; across the
@@ -660,7 +660,7 @@ const TOWNS = [
       for (const [al, out, t] of [[319.4, 50, 0], [319.4, 68, 0], [325.6, 84, Math.PI]]) k.car('pickup', al, out, k.ground(al, out, 0.12), t);
       for (const [al, out, turn] of [[292, 4.8, 0], [293.4, 5.2, 0.5], [304, 4.6, 0], [312, 5, -0.3]]) k.person(al, out, y0, turn);
       for (const [al, out, turn] of [[321, 38, 1.2], [323, 38.6, -2], [322, 70, 3]]) k.person(al, out, k.ground(al, out, 0.12), turn);
-      // Mile 0: the Alaska Railroad's line is measured from here (the real marker stands by the Seward waterfront)
+      // Mile 0: the Frontier Railroad's line is measured from here (the real marker stands by the Seward waterfront)
       { const F = k.stand(288, 21, 3.2, 1.0, 0, 0x5c5a55, 1.2);
         for (const sx of [-1.25, 1.25]) S.box(F, sx, 1.1, 0, 0.16, 2.2, 0.16, 0x2a3140);
         for (const face of [0, Math.PI]) S.front(Site.sub(F, 0, 0, 0, face), -1.45, 1.0, 1.45, 2.4, 0.09, (g, W, H) => { g.fillStyle = rgb(BLUE); g.fillRect(0, 0, W, H); g.strokeStyle = rgb(YELLOW); g.lineWidth = 4; g.strokeRect(4, 4, W - 8, H - 8); K.paintLetters(g, 'MILE 0', W / 2, H * 0.36, W - 30, H * 0.34, rgb(YELLOW)); K.paintLetters(g, 'ALASKA RAILROAD', W / 2, H * 0.72, W - 30, H * 0.2, '#f3ecd8'); }, 0.75, 'mile0'); }

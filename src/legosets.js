@@ -5,7 +5,7 @@
 // a brick is 3 plates). Models are at real brick size (unit 0.008: one stud is 8 mm), so a car is about 13 cm long
 // and the big sets are 30 to 45 cm. Most sets have 5 to 10 steps; the big Icons and Technic sets have 15 to 20.
 //
-// The set numbers are the park's own (LEGOLAND Houston exclusives): none of these is a real LEGO catalogue set.
+// The set numbers are the park's own (LEGOLAND Houston exclusives): none of these is a real Brick Blocks catalogue set.
 import { BRICK as C } from './gfx/brick.js';
 
 const S = (say, put) => ({ say, put });

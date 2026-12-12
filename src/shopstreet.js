@@ -5,7 +5,7 @@
 //
 //   north side (toward the big store above):  F1 STORE (the widest, with a show car) · LE MANS DIECAST · TEXAS DIECAST ·
 //                                             WILD ANIMALS DIECAST
-//   south side (toward the Tesla test track): FRESH MARKET · TRAVEL ESSENTIALS · LONE STAR OUTFITTERS
+//   south side (toward the Volt Motors test track): FRESH MARKET · TRAVEL ESSENTIALS · LONE STAR OUTFITTERS
 //
 // Every store is shop.js's buildStore (shelf, prices, till, clerk) along its back wall, so you pick things off the shelf
 // with E and pay at the till as everywhere else; what they sell is in shopmore.js. In front of the shelf each store has
@@ -13,7 +13,7 @@
 // and fridges, a suitcase wall, clothes racks and mannequins).
 //
 // The street sits in lowerlevel.js's hall frame (x away from the terminal, z along it), on B2 at x 2..55, z -3..36: the
-// half of B2 the Tesla test track (z -36..-6) does not use. buildShopStreet(ctx) is called by lowerlevel.js's build().
+// half of B2 the Volt Motors test track (z -36..-6) does not use. buildShopStreet(ctx) is called by lowerlevel.js's build().
 import * as THREE from 'three';
 import { addInterior } from './world.js';
 import { sign } from './terminal.js';

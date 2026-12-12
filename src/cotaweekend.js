@@ -1,4 +1,4 @@
-// cotaweekend.js — the COTA race weekend on the game's own clock. Pure (no drawing), tested in node
+// cotaweekend.js — the TX Speedway race weekend on the game's own clock. Pure (no drawing), tested in node
 // (dev/test-cotaweekend.mjs).
 //
 // A weekend is three game days that repeat: Friday (two practice sessions), Saturday (a third practice and
@@ -14,7 +14,7 @@
 // a few game minutes each frame, until it has caught up with the clock.
 
 export const DAY_NAMES = ['Friday', 'Saturday', 'Sunday'];
-// sessions, in game hours. A lap of this COTA is 9.8 km and takes about 2 min 45 s of real time (about half a game
+// sessions, in game hours. A lap of this TX Speedway is 9.8 km and takes about 2 min 45 s of real time (about half a game
 // hour), so a practice session is long enough for every car to do a run or two of four or five laps.
 export const SCHEDULE = [
   { day: 1, session: 'fp1', name: 'Practice 1', from: 10, to: 12.5 },

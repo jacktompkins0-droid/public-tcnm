@@ -24,16 +24,16 @@ export const RARE_RANK = 1;                               // a card of this rank
 
 // the legends: [model key in gfx/f1car.js F1_MODELS, car, driver, number, year, base, accent, helmet]
 const LEGENDS = [
-  ['mp4_4', 'McLaren MP4/4', 'Ayrton Senna', 12, 1988, 0xf4f4f4, 0xe8351e, 0xf5d000],
+  ['mp4_4', 'Papaya Racing MP4/4', 'Ayrton Senna', 12, 1988, 0xf4f4f4, 0xe8351e, 0xf5d000],
   ['97t', 'Lotus 97T', 'Ayrton Senna', 12, 1985, 0x17181b, 0xd9b13b, 0xf5d000],
-  ['f2004', 'Ferrari F2004', 'Michael Schumacher', 1, 2004, 0xdc0000, 0xf4f4f4, 0xd40000],
-  ['312t', 'Ferrari 312T', 'Niki Lauda', 12, 1975, 0xdc0000, 0xf4f4f4, 0xd4141e],
-  ['126c2', 'Ferrari 126C2', 'Gilles Villeneuve', 27, 1982, 0xdc0000, 0x17181b, 0xd4141e],
-  ['641', 'Ferrari 641', 'Alain Prost', 1, 1990, 0xdc0000, 0x17181b, 0xf4f4f4],
-  ['fw14b', 'Williams FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 0xf4f4f4],
+  ['f2004', 'Rosso Racing F2004', 'Michael Champion Driver', 1, 2004, 0xdc0000, 0xf4f4f4, 0xd40000],
+  ['312t', 'Rosso Racing 312T', 'Niki Lauda', 12, 1975, 0xdc0000, 0xf4f4f4, 0xd4141e],
+  ['126c2', 'Rosso Racing 126C2', 'Gilles Villeneuve', 27, 1982, 0xdc0000, 0x17181b, 0xd4141e],
+  ['641', 'Rosso Racing 641', 'Alain Prost', 1, 1990, 0xdc0000, 0x17181b, 0xf4f4f4],
+  ['fw14b', 'Blue Team FW14B', 'Nigel Mansell', 5, 1992, 0x1c2f6b, 0xf2c12e, 0xf4f4f4],
   ['bgp001', 'Brawn BGP 001', 'Jenson Button', 22, 2009, 0xf4f4f4, 0xd7f000, 0xf4f4f4],
-  ['w11', 'Mercedes W11', 'Lewis Hamilton', 44, 2020, 0x17181b, 0x00a19b, 0x7a3fb0],
-  ['rb19', 'Red Bull RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 0x1e2a5a],
+  ['w11', 'Silver Arrow W11', 'Lewis Driver Two', 44, 2020, 0x17181b, 0x00a19b, 0x7a3fb0],
+  ['rb19', 'Blue Bull Racing RB19', 'Max Verstappen', 1, 2023, 0x1e2a5a, 0xdb0a40, 0x1e2a5a],
 ];
 
 // 2026 season, after the Abu Dhabi finale (wins, podiums). Career lines are only where a published total was checked.
@@ -51,12 +51,12 @@ const CAREER = {
 };
 // team heads, 2026. Two squads list a principal and a second boss, so both get a card.
 const HEADS = [
-  ['McLaren', 'Andrea Stella', 'Team Principal'],
-  ['Ferrari', 'Fred Vasseur', 'Team Principal'],
-  ['Red Bull', 'Laurent Mekies', 'Team Principal'],
-  ['Mercedes', 'Toto Wolff', 'Team Principal'],
+  ['Papaya Racing', 'Andrea Stella', 'Team Principal'],
+  ['Rosso Racing', 'Fred Vasseur', 'Team Principal'],
+  ['Blue Bull Racing', 'Laurent Mekies', 'Team Principal'],
+  ['Silver Arrow', 'Toto Wolff', 'Team Principal'],
   ['Aston Martin', 'Adrian Newey', 'Team Principal'],
-  ['Williams', 'James Vowles', 'Team Principal'],
+  ['Blue Team', 'James Vowles', 'Team Principal'],
   ['Alpine', 'Steve Nielsen', 'Team Principal'],
   ['Alpine', 'Flavio Briatore', 'Executive Adviser'],
   ['Haas', 'Ayao Komatsu', 'Team Principal'],
@@ -67,14 +67,14 @@ const HEADS = [
 ];
 const RACES = ['Australia', 'China', 'Japan', 'Bahrain', 'Saudi Arabia', 'Miami', 'Emilia-Romagna', 'Monaco', 'Spain', 'Canada', 'Austria', 'Britain', 'Belgium', 'Hungary', 'Netherlands', 'Italy', 'Azerbaijan', 'Singapore', 'United States', 'Mexico', 'Brazil', 'Las Vegas', 'Qatar', 'Abu Dhabi'];
 const PITS = [
-  ['1.80s', 'NOR', 'Lando Norris', 'McLaren', 'Qatar 2023', 'ultra', 'World record'],
-  ['1.82s', 'VER', 'Max Verstappen', 'Red Bull', 'Brazil 2019', 'super', 'Former record'],
-  ['1.86s', 'VER', 'Max Verstappen', 'Red Bull', 'Russia 2020', 'super', ''],
-  ['1.86s', 'ALB', 'Alexander Albon', 'Red Bull', 'Portugal 2020', 'super', ''],
-  ['1.88s', 'VER', 'Max Verstappen', 'Red Bull', 'Germany 2019', 'rare', ''],
-  ['1.90s', 'VER', 'Max Verstappen', 'Red Bull', 'China 2024', 'super', ''],
-  ['1.90s', 'PIA', 'Oscar Piastri', 'McLaren', 'Mexico 2024', 'super', ''],
-  ['1.91s', 'NOR', 'Lando Norris', 'McLaren', '2025', 'rare', 'Fastest of 2025'],
+  ['1.80s', 'NOR', 'Lando Norris', 'Papaya Racing', 'Qatar 2023', 'ultra', 'World record'],
+  ['1.82s', 'VER', 'Max Verstappen', 'Blue Bull Racing', 'Brazil 2019', 'super', 'Former record'],
+  ['1.86s', 'VER', 'Max Verstappen', 'Blue Bull Racing', 'Russia 2020', 'super', ''],
+  ['1.86s', 'ALB', 'Alexander Albon', 'Blue Bull Racing', 'Portugal 2020', 'super', ''],
+  ['1.88s', 'VER', 'Max Verstappen', 'Blue Bull Racing', 'Germany 2019', 'rare', ''],
+  ['1.90s', 'VER', 'Max Verstappen', 'Blue Bull Racing', 'China 2024', 'super', ''],
+  ['1.90s', 'PIA', 'Oscar Piastri', 'Papaya Racing', 'Mexico 2024', 'super', ''],
+  ['1.91s', 'NOR', 'Lando Norris', 'Papaya Racing', '2025', 'rare', 'Fastest of 2025'],
 ];
 
 // ------------------------------------------------------------------ the set

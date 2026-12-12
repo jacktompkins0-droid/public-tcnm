@@ -219,7 +219,7 @@ function horse(kind) {             // 0 bay, 1 bay grazing, 2 chestnut, 3 grey; 
   add(seg(q.at(-0.12, 0.11), [0, y + 0.2, spec.len * 0.36], 0.05, 0.06, 6), mane);   // (from the poll: from -0.45 it stuck up past the ears like a stick)
   return q.parts;
 }
-// A horse up on its hind legs, the way the prancing horse stands on Ferrari's badge: the body (built level by quadruped's
+// A horse up on its hind legs, the way the fast horse stands on Rosso Racing's badge: the body (built level by quadruped's
 // pose 3, which leaves the legs off) is tipped up `tilt` radians about the hind hips, then the hind legs are drawn down
 // to the ground under them (hocks bent back) and the forelegs folded up in front of the chest, one higher than the other.
 function rearUp(q, o, tilt) {
@@ -248,7 +248,7 @@ function rearUp(q, o, tilt) {
   }
   return q.parts;
 }
-// the prancing horse for a statue: one geometry, feet on y = 0, facing +z; paint it with one material
+// the fast horse for a statue: one geometry, feet on y = 0, facing +z; paint it with one material
 export function rearingHorseGeometry() {
   if (!_geos.has('rearing')) {
     const spec = { ...SPEC.horse, col: 0x17181b, leg: 0x17181b, hoof: 0x17181b }, q = quadruped(spec, 3), add = (geo, color) => q.parts.push({ geo, color });

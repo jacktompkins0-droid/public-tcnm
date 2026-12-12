@@ -7,7 +7,7 @@
 //   Lower Level (7 m down): a 10 m wide mall walk from the stairs, the big store along one side, and along the
 //            other the F1 SIM CENTRE (eight racing rigs, a leaderboard, the APXGP team shop) and the TESLA
 //            showroom. A full-size APXGP car stands in the walk.
-//   B2 (14 m down, by the Tesla showroom's lift): the test-drive track, a loop road in a long underground hall.
+//   B2 (14 m down, by the Volt Motors showroom's lift): the test-drive track, a loop road in a long underground hall.
 //            You ride two laps in a Model Y. Beside it SHOP STREET (shopstreet.js): seven stores, down the glass lift
 //            at the east end of the walk.
 //
@@ -152,7 +152,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
     // columns down the two edges of the walk
     for (let x = x0 + 8; x < x1 - 2; x += 12) for (const sz of [-1, 1]) { H.P(CY(0.3, 0.3, Hh, 18), WHITE, x, FLOOR + Hh / 2, sz * (WALK + 0.6)); H.block(x, sz * (WALK + 0.6), 0.35, 0.35, FLOOR + Hh); }
     addInterior(...HW(xm - 0.5, 0), yaw, wid / 2 + 0.6, len / 2, HY, HB + FLOOR + Hh);
-    sign(H.group, 'LOWER LEVEL', '#16324f', '#ffffff', 5.0, 0.7, x0 + 0.2, FLOOR + 3.9, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla · Shop Street ↓ B2` });
+    sign(H.group, 'LOWER LEVEL', '#16324f', '#ffffff', 5.0, 0.7, x0 + 0.2, FLOOR + 3.9, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Volt Motors · Shop Street ↓ B2` });
 
     // ================================================================ STAIRS AND LIFT up to the terminal
     const NS = NSTEP, RISE = (SURF - HY) / NS, RUN = STEP_RUN, SX0 = -0.4 - NS * RUN, SW = STEP_HALF;   // the flight runs down toward +x into the hall
@@ -182,8 +182,8 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
     }
     T.glass.push({ geo: B(0.03, 1.05, 2 * SW + 0.5), color: 0xffffff, x: -0.3, y: 0.55, z: 0 }); T.box(0.08, 0.05, 2 * SW + 0.5, CHROME, -0.3, 1.1, 0); T.block(-0.3, 0, 0.08, SW + 0.25, 1.1, -0.3);
     for (const sz of [-1, 1]) T.box(0.08, 1.1, 0.08, STEEL, SX0 - 0.4, 0.55, sz * (SW + 0.25));       // the posts at the top, where you step on
-    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.3, 4.2, 0, -Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla` });
-    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.26, 4.2, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Tesla` });
+    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.3, 4.2, 0, -Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Volt Motors` });
+    sign(T.group, 'LOWER LEVEL  ↓', '#16324f', '#ffffff', 5.2, 0.8, SX0 - 0.26, 4.2, 0, Math.PI / 2, { lit: true, sub: `${BIG.name} · F1 Sim Centre · Volt Motors` });
     T.box(0.06, 0.06, 0.06, STEEL, SX0 - 0.28, 4.62, 0); for (const sz of [-1, 1]) T.box(0.03, 3.2, 0.03, STEEL, SX0 - 0.28, 4.6 + 1.6, sz * 2.0);
     // the lift: a glass shaft beside the stairs, a car that goes down to the hall
     const LZ = -(SW + 2.3);
@@ -194,7 +194,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
     sign(H.group, 'LIFT', '#16324f', '#ffffff', 1.2, 0.4, 2.55, FLOOR + 2.6, -(WALK - 1.6), Math.PI / 2, { lit: true, px: 512, sub: 'Terminal · check-in' });
     sign(H.group, 'TERMINAL  ↑', '#16324f', '#ffffff', 3.2, 0.6, 0.3, FLOOR + 3.6, SW + 1.2, Math.PI / 2, { lit: true, sub: 'check-in · gates · baggage claim' });
     { const [lx, lz] = HW(-3.2, LZ), [hx, hz] = HW(3.4, -(WALK - 1.6));
-      amenities.push({ x: lx, z: lz, y: SURF, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift down to the Lower Level', use: (ctx) => { ctx.moveTo(hx, HY, hz); ctx.toast(`🛗 *ding* Lower Level: ${BIG.name}, the F1 Sim Centre and Tesla.`, 5000); } });
+      amenities.push({ x: lx, z: lz, y: SURF, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift down to the Lower Level', use: (ctx) => { ctx.moveTo(hx, HY, hz); ctx.toast(`🛗 *ding* Lower Level: ${BIG.name}, the F1 Sim Centre and Volt Motors.`, 5000); } });
       amenities.push({ x: hx, z: hz, y: HY, r: 2.2, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift up to the terminal', use: (ctx) => { ctx.moveTo(lx, SURF, lz); ctx.toast('🛗 *ding* Terminal: check-in, security and baggage claim.', 4000); } }); }
     // The hall is below the Gulf's level, and the sea is one flat sheet right across the map: no water is drawn in here.
     { const pts = [HW(SX0 - 1, -(SW + 1)), HW(SX0 - 1, SW + 1), HW(HALL.x1 + 1, HALL.z0 - 1), HW(HALL.x1 + 1, HALL.z1 + 1), HW(HALL.x0 - 1, HALL.z0 - 1), HW(HALL.x0 - 1, HALL.z1 + 1)];
@@ -316,7 +316,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
       // team wall: a stripe in every team's colours
       TEAMS.forEach((t, k) => { F.box(0.06, 1.8, 2.0, t.c[0], DEPS - 0.15, FLOOR + 2.2, 3 + k * 0.95 - 5, 0); });
       F.finish();
-      // the rigs: sit in and race one lap of COTA
+      // the rigs: sit in and race one lap of TX Speedway
       const NAMES = TEAMS.flatMap((t) => t.drivers.map((d) => d[0]));
       let best = 0; try { best = +(localStorage.getItem('tcnm_sim_best') || 0); } catch (e) { /* none */ }
       const field = NAMES.slice(0, 7).map((n, k) => ({ n, t: 94.2 + k * 0.37 + (k * 7919 % 13) / 40 }));
@@ -324,7 +324,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
       const paintBoard = (you) => {
         for (const { canvas, tex } of state.boards) {
           const g = canvas.getContext('2d'); g.fillStyle = '#141416'; g.fillRect(0, 0, 1024, 640);
-          g.fillStyle = '#c9a227'; g.font = 'bold 54px "Segoe UI", sans-serif'; g.fillText('F1 SIM CENTRE · COTA · FASTEST LAPS', 36, 72);
+          g.fillStyle = '#c9a227'; g.font = 'bold 54px "Segoe UI", sans-serif'; g.fillText('F1 SIM CENTRE · TX Speedway · FASTEST LAPS', 36, 72);
           const rows = [...field, ...(best ? [{ n: 'YOU', t: best, me: true }] : [])].sort((a, b) => a.t - b.t).slice(0, 8);
           rows.forEach((r, i) => { g.fillStyle = r.me ? '#c9a227' : '#ffffff'; g.font = `${r.me ? 'bold ' : ''}44px monospace`; g.fillText(`${String(i + 1).padStart(2)}  ${r.n.toUpperCase().padEnd(22).slice(0, 22)} ${fmt(r.t)}`, 36, 150 + i * 60); });
           if (you) { g.fillStyle = '#7fe39a'; g.font = '36px monospace'; g.fillText(`last lap: ${fmt(you)}`, 36, 625); }
@@ -337,8 +337,8 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
         if (r.taken) continue;
         const ride = { name: `F1 sim (rig ${r.id + 1})`, emoji: '🏎️', mounts: [r.seat], seat: { x: 0, y: -0.86, z: 0.06 }, armX: -1.05, camDist: 3.2, board: { x: wx, z: wz - 2, y: HY }, justArrived: false, t: 0, sim: true };
         rides.push(ride);
-        amenities.push({ x: wx, z: wz, y: HY, r: 1.4, kind: 'simrig', hubId: hub.id, label: `🏎️ Press E — race the F1 sim (rig ${r.id + 1}): one lap of COTA in the APXGP car`,
-          use: (ctx) => { ride.t = 0; ride.justArrived = false; state.ride = ride; ctx.boardRide(ride); ctx.toast('🏎️ Lights out! One lap of the Circuit of the Americas in the APXGP car…', 5000); } });
+        amenities.push({ x: wx, z: wz, y: HY, r: 1.4, kind: 'simrig', hubId: hub.id, label: `🏎️ Press E — race the F1 sim (rig ${r.id + 1}): one lap of TX Speedway in the APXGP car`,
+          use: (ctx) => { ride.t = 0; ride.justArrived = false; state.ride = ride; ctx.boardRide(ride); ctx.toast('🏎️ Lights out! One lap of the Texas Speedway in the APXGP car…', 5000); } });
         ride.finish = (toast) => {
           const lap = 93.6 + ((Date.now() / 37) % 1) * 3.2 + (r.id % 3) * 0.11;
           const pb = !best || lap < best; if (pb) { best = lap; try { localStorage.setItem('tcnm_sim_best', String(best)); } catch (e) { /* this visit */ } }
@@ -388,8 +388,8 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
       sign(F.group, 'TEST DRIVE  ↓  B2', '#17181b', '#ffffff', 2.6, 0.45, DEPS - 2.55, FLOOR + 2.7, -half + 1.6, -Math.PI / 2, { lit: true, px: 1024 });
       F.finish();
       const [lx, lz] = F.toW(DEPS - 3.0, -half + 1.6), [bx, bz] = HW(44, -30);
-      amenities.push({ x: lx, z: lz, y: HY, r: 1.8, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift down to B2: the Tesla test drive', use: (ctx) => { ctx.moveTo(bx, B2Y, bz); ctx.toast('🛗 *ding* B2: the test track. Walk to the Model Y and press E to drive.', 5500); } });
-      amenities.push({ x: bx, z: bz, y: B2Y, r: 1.8, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift up to the Tesla showroom', use: (ctx) => { ctx.moveTo(lx, HY, lz); ctx.toast('🛗 *ding* Lower Level, Tesla.', 3000); } });
+      amenities.push({ x: lx, z: lz, y: HY, r: 1.8, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift down to B2: the Volt Motors test drive', use: (ctx) => { ctx.moveTo(bx, B2Y, bz); ctx.toast('🛗 *ding* B2: the test track. Walk to the Model Y and press E to drive.', 5500); } });
+      amenities.push({ x: bx, z: bz, y: B2Y, r: 1.8, kind: 'lowerlift', hubId: hub.id, label: '🛗 Press E — lift up to the Volt Motors showroom', use: (ctx) => { ctx.moveTo(lx, HY, lz); ctx.toast('🛗 *ding* Lower Level, Volt Motors.', 3000); } });
     }
 
     // ================================================================ the walk: the APXGP car on a plinth, benches, planters
@@ -436,7 +436,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
       place(0.5);
       const seat = new THREE.Object3D(); seat.position.set(0.38, 0.52, 0.1); car.add(seat);   // (the driver's cushion, roadcar.js 'electric' seat)
       const [sx, sz] = HW(44, -28);
-      const ride = { name: 'Tesla Model Y test drive', emoji: '🚙', mounts: [seat], seat: { x: 0, y: -0.86, z: 0 }, armX: -1.0, camDist: 6, board: { x: sx, z: sz, y: B2Y }, justArrived: false, s: 0.5, laps: 0 };
+      const ride = { name: 'Volt Motors Model Y test drive', emoji: '🚙', mounts: [seat], seat: { x: 0, y: -0.86, z: 0 }, armX: -1.0, camDist: 6, board: { x: sx, z: sz, y: B2Y }, justArrived: false, s: 0.5, laps: 0 };
       rides.push(ride);
       state.testCar = { car, place, ride };
       const [ax, az] = HW(P(0.5).x, P(0.5).z - 1.8);
@@ -459,7 +459,7 @@ export function buildLowerLevel({ scene, hub, store, at = LOWER_AT[hub.id] }) {
   function update(dt, viewer) {
     const vd = viewer ? Math.hypot(viewer.x - ox, viewer.z - oz) : 0;
     if (!state.built) { if (viewer && vd < 700) build(); return; }
-    // once built it stayed drawn from anywhere (200+ draw calls seen from COTA, 5 km away): hide it beyond 900 m
+    // once built it stayed drawn from anywhere (200+ draw calls seen from TX Speedway, 5 km away): hide it beyond 900 m
     const show = vd < 900;
     if (state.groups && state.groups[0].visible !== show) for (const g of state.groups) g.visible = show;
     if (state.street) state.street.update(viewer);

@@ -71,7 +71,7 @@ export function drawCard(g, x, W, H, pic) {
   // the inside: the team's colour fading to dark, speed lines
   const bg = g.createLinearGradient(0, m, 0, m + ih); bg.addColorStop(0, hex(x.c)); bg.addColorStop(0.62, hex(x.c)); bg.addColorStop(1, '#0b0c0f');
   g.save(); rr(m, m, iw, ih, r * 0.6); g.clip(); g.fillStyle = bg; g.fillRect(m, m, iw, ih);
-  // layout-specific backgrounds inspired by Topps-style cards (portrait, helmet, rays, graphic)
+  // layout-specific backgrounds inspired by Card Maker-style cards (portrait, helmet, rays, graphic)
   if (x.layout === 'rays') {
     g.strokeStyle = lum(x.c) > 0.6 ? 'rgba(0,0,0,.12)' : 'rgba(255,255,255,.15)'; g.lineWidth = W * 0.015;
     for (let i = 0; i < 20; i++) { g.beginPath(); g.moveTo(W / 2, m + ih * 0.45); g.lineTo(m + Math.cos(i / 20 * Math.PI * 2) * iw * 0.8, m + Math.sin(i / 20 * Math.PI * 2) * ih * 0.5); g.stroke(); }

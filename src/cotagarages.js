@@ -1,4 +1,4 @@
-// cotagarages.js — the back of the team garages at the Circuit of the Americas, walk-in from the paddock (the
+// cotagarages.js — the back of the team garages at the Texas Speedway, walk-in from the paddock (the
 // owner's ask, 5 Dec 2026: "go to the back of the garages and see the data people and the cars").
 //
 // Every team's garage (cota.js builds the shell: floor, walls, the glass floor above) now has two doorways in its
@@ -687,7 +687,7 @@ function buildStreet(group, o, parts, lights) {
     const gr = g.createLinearGradient(0, 0, 0, 768); gr.addColorStop(0, '#c8102e'); gr.addColorStop(1, '#7d0a1c'); g.fillStyle = gr; g.fillRect(0, 0, 256, 768);
     g.fillStyle = '#ffffff'; g.fillRect(0, 610, 256, 10); g.fillStyle = '#0f2a4a'; g.fillRect(0, 620, 256, 148);
     g.save(); g.translate(150, 590); g.rotate(-Math.PI / 2); g.font = 'bold 92px "Segoe UI", Verdana, sans-serif'; g.fillStyle = '#ffffff'; g.textBaseline = 'middle'; g.fillText('UNITED STATES', 0, -36); g.font = 'bold 72px "Segoe UI", Verdana, sans-serif'; g.fillStyle = '#f2c12e'; g.fillText('GRAND PRIX', 0, 50); g.restore();
-    g.font = 'bold 64px "Segoe UI", Verdana, sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText('COTA', 128, 694);
+    g.font = 'bold 64px "Segoe UI", Verdana, sans-serif'; g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.fillText('TX Speedway', 128, 694);
     const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     const banners = [];
     const lamp = (a, n) => {

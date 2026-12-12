@@ -1,5 +1,5 @@
 // gfx/gondola.js — an aerial gondola (cable car) lift: the cabin, a line tower, and the cable between two points.
-// Shared builder: any detachable gondola in the game (the first is COTA's, from the paddock to The Circuit clubhouse at
+// Shared builder: any detachable gondola in the game (the first is TX Speedway's, from the paddock to The Circuit clubhouse at
 // Turn 1, cota-circuitclub.js). Real sizes: an 8-seat cabin is about 2.1 m wide, 2.0 m long and 2.25 m tall inside a
 // round-cornered shell with glass all round its upper half; it hangs about 2.4 m under the haul rope on a bent hanger
 // arm with the grip on top. Line towers are a tapered steel tube with a cross-arm and a sheave train (a row of wheels)

@@ -1,7 +1,7 @@
 // arizona.js — Grand Canyon Country, the fourth state of the TCNM country, out
 // in the far southwest. The Colorado River winding at the bottom of the gorge;
 // the rim overlook at Grand Canyon Village (a stone wall, coin-op binoculars and
-// wind-bent pinyon pines); and the Route 66 town of Williams (water tower, a
+// wind-bent pinyon pines); and the Route 66 town of Blue Team (water tower, a
 // gas station with two pumps, the Route 66 shield and a welcome arch). A hawk
 // rides the thermals over the chasm. Everything keys off route.js coordinates.
 import * as THREE from 'three';
@@ -100,7 +100,7 @@ function pinyon(parts, cx, cz, s, lean) {
 
 // --- the snow-capped San Francisco Peaks --------------------------------------
 // Northern Arizona's iconic white summits, rising over the high desert south of
-// Williams. Each is a red-rock cone banded with strata and crowned with bright
+// Blue Team. Each is a red-rock cone banded with strata and crowned with bright
 // snow — the same chunky look as Aspen's peaks, in the Arizona palette.
 function buildPeaks(scene) {
   const parts = [];
@@ -170,7 +170,7 @@ function buildOverlook(scene) {
   sign(scene, -3700, 1380, 0, 'GRAND CANYON', '#5c3a1e', '#ffe9b0', 2.7);
 }
 
-// --- Williams: the Route 66 gateway town --------------------------------------
+// --- Blue Team: the Route 66 gateway town --------------------------------------
 function buildWilliams(scene) {
   const parts = [];
   // railroad water tower (steam needs water) — conical roof on braced legs
@@ -266,7 +266,7 @@ export function buildArizona(scene) {
   let t = 0;
   return {
     places: [
-      { name: 'Williams (Route 66)', x: -2880, z: 940, kind: 'town' },
+      { name: 'Blue Team (Route 66)', x: -2880, z: 940, kind: 'town' },
       { name: 'Grand Canyon Village', x: -3700, z: 1420, kind: 'town' },
       { name: 'The Grand Canyon', x: -3620, z: 1180, kind: 'secret' },
       { name: 'San Francisco Peaks', x: -2700, z: 700, kind: 'secret' },

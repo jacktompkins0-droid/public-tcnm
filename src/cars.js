@@ -1,6 +1,6 @@
 // cars.js — DRIVABLE STREET CARS. A handful of cars sit parked along the
 // highway — a bright "#1" racer and a row of wedge-nosed supercars outside
-// Scuderia Ferrari. Walk up in walk mode, press E to get in, and actually DRIVE
+// racing team Rosso Racing. Walk up in walk mode, press E to get in, and actually DRIVE
 // on the road network with forgiving, kid-friendly arcade physics. Press E
 // again to get out and the car stays parked wherever you left it (GTA-style).
 //
@@ -131,12 +131,12 @@ const buildSupercar = (color) => buildRoadCar({ type: 'super', color, accent: lu
 const PERF = { super: [48, 34], hero: [38, 26], roadster: [40, 28], tesla: [34, 30], bus: [20, 9], truck: [21, 10], ferrari: [38, 26], f1: [38, 26] };
 
 function buildFerrariF1() {
-  // Life-size Ferrari SF-26 (or current) open-wheel car, wheels that spin
-  const g = buildF1Car({ team: 'Ferrari', number: 16, wheels: true, base: 0xdc0000, accent: 0xfff200, helmet: 0xf2e94e });
+  // Life-size Rosso Racing SF-26 (or current) open-wheel car, wheels that spin
+  const g = buildF1Car({ team: 'Rosso Racing', number: 16, wheels: true, base: 0xdc0000, accent: 0xfff200, helmet: 0xf2e94e });
   g.scale.setScalar(1); // already real size
   return g;
 }
-function buildF1(team = 'Ferrari', num = 16, base = 0xdc0000, accent = 0xfff200) {
+function buildF1(team = 'Rosso Racing', num = 16, base = 0xdc0000, accent = 0xfff200) {
   return buildF1Car({ team, number: num, wheels: true, base, accent });
 }
 const MODELS = {
@@ -152,8 +152,8 @@ const MODELS = {
   cyber: car('angular'),
   sedan: car('sedan'),
   ferrari: () => buildFerrariF1(),
-  f1: (color) => buildF1('Ferrari', 16, color || 0xdc0000, 0xfff200),
-  // the cars you can buy in the Porsche, Lamborghini and McLaren apps (cardealers.js): bought once, delivered to a mansion,
+  f1: (color) => buildF1('Rosso Racing', 16, color || 0xdc0000, 0xfff200),
+  // the cars you can buy in the Porsche, Lamborghini and Papaya Racing apps (cardealers.js): bought once, delivered to a mansion,
   // then in the Drive menu as often as you like
   p911: car('p911'), gt3rs: (color) => buildRoadCar({ type: 'gt3rs', color, accent: lum(color) > 0.55 ? 0x111214 : 0xf2efe6 }),
   p918: car('p918'), taycan: car('taycan'), cayenne: car('cayenne'),
@@ -170,32 +170,32 @@ export function buildCarModel(model, color) {
 // where the cars wait, snapped onto the nearest road.
 // Lots of spots so kids always find something to drive near towns & stations.
 const PARKED_SPEC = [
-  // Scuderia / race row
+  // racing team / race row
   { anchor: [690, 565], model: 'hero', color: 0xd11f24, name: 'the #1 Racer' },
   { anchor: [1255, 575], model: 'super', color: 0xd0241c, name: 'a Rosso supercar' },
-  { anchor: [1280, 560], model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
-  { anchor: [1750, 500], model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
+  { anchor: [1280, 560], model: 'Rosso Racing', color: 0xdc0000, name: 'a Rosso Racing F1 Car' },
+  { anchor: [1750, 500], model: 'Rosso Racing', color: 0xdc0000, name: 'a Rosso Racing F1 Car' },
   { anchor: [1205, 558], model: 'super', color: 0xf2c41a, name: 'a Giallo supercar' },
   { anchor: [1150, 545], model: 'super', color: 0x1763c9, name: 'a Blu supercar' },
   { anchor: [-150, 567], model: 'super', color: 0x16161a, name: 'a Nero supercar' },
   { anchor: [210, 705], model: 'super', color: 0x2b9d5a, name: 'a Verde supercar' },
   { anchor: [50, 750], model: 'super', color: 0x9b30ff, name: 'a Purple supercar' },
   { anchor: [1400, 600], model: 'hero', color: 0x1763c9, name: 'the Blue #1' },
-  // Tesla Car Factory lot — brand-new electric cars ready to drive
-  { anchor: [1480, 430], model: 'tesla', color: 0xe82127, name: 'a Red Tesla' },
-  { anchor: [1460, 450], model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Tesla' },
-  { anchor: [1500, 410], model: 'tesla', color: 0x1d1d22, name: 'a Midnight Tesla' },
-  { anchor: [1440, 400], model: 'tesla', color: 0x2a5bd7, name: 'a Blue Tesla' },
+  // Volt Motors Car Factory lot — brand-new electric cars ready to drive
+  { anchor: [1480, 430], model: 'tesla', color: 0xe82127, name: 'a Red Volt Motors' },
+  { anchor: [1460, 450], model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Volt Motors' },
+  { anchor: [1500, 410], model: 'tesla', color: 0x1d1d22, name: 'a Midnight Volt Motors' },
+  { anchor: [1440, 400], model: 'tesla', color: 0x2a5bd7, name: 'a Blue Volt Motors' },
   { anchor: [1422, 368], model: 'cyber', color: 0xc5ccd4, name: 'the Cybertruck', sit: true, heading: 0.6 },
   // stunt strip just west of the factory — nose points at the kickflip ramp
-  { anchor: [1380, 400], model: 'roadster', color: 0xf4f6f8, name: 'the Tesla Roadster', sit: true, heading: Math.PI },
+  { anchor: [1380, 400], model: 'roadster', color: 0xf4f6f8, name: 'the Volt Motors Roadster', sit: true, heading: Math.PI },
   // Austin area
   { anchor: [1700, 500], model: 'taxi', color: 0xf2c41a, name: 'an Austin taxi' },
   { anchor: [1850, 520], model: 'sedan', color: 0x3a7fd6, name: 'an Austin sedan' },
   { anchor: [2000, 580], model: 'police', color: 0x1a2744, name: 'an Austin police car' },
   { anchor: [1550, 480], model: 'bus', color: 0xf2c12e, name: 'an Austin bus' },
   { anchor: [1750, 620], model: 'pickup', color: 0xc45a1a, name: 'an Austin pickup' },
-  { anchor: [1600, 480], model: 'tesla', color: 0xe82127, name: 'an Austin Tesla' },
+  { anchor: [1600, 480], model: 'tesla', color: 0xe82127, name: 'an Austin Volt Motors' },
   // Bandera / event grounds corridor
   { anchor: [1650, -150], model: 'pickup', color: 0x2b6b3a, name: 'a Bandera pickup' },
   { anchor: [1780, -200], model: 'sedan', color: 0xe05ba0, name: 'a Bandera sedan' },
@@ -231,12 +231,12 @@ const PARKED_SPEC = [
 ];
 
 const SUMMON_MODELS = [
-  { model: 'ferrari', color: 0xdc0000, name: 'a Ferrari F1 Car' },
+  { model: 'Rosso Racing', color: 0xdc0000, name: 'a Rosso Racing F1 Car' },
   { model: 'cyber', color: 0xc5ccd4, name: 'the Cybertruck' },
   { model: 'hero', color: 0xd11f24, name: 'the #1 Racer' },
-  { model: 'tesla', color: 0xe82127, name: 'a Red Tesla' },
-  { model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Tesla' },
-  { model: 'tesla', color: 0x1d1d22, name: 'a Midnight Tesla' },
+  { model: 'tesla', color: 0xe82127, name: 'a Red Volt Motors' },
+  { model: 'tesla', color: 0xf4f4f6, name: 'a Pearl Volt Motors' },
+  { model: 'tesla', color: 0x1d1d22, name: 'a Midnight Volt Motors' },
   { model: 'super', color: 0xd0241c, name: 'a Red supercar' },
   { model: 'super', color: 0x1763c9, name: 'a Blue supercar' },
   { model: 'taxi', color: 0xf2c41a, name: 'a Yellow taxi' },
@@ -406,7 +406,7 @@ export function buildCars(scene, roadTables) {
     removeCar,
     nearestRoad: (x, z, maxR) => nearestRoad(tables, x, z, maxR),
     places: [
-      { name: 'Tesla Roadster', x: 1380, z: 400, kind: 'place' },
+      { name: 'Volt Motors Roadster', x: 1380, z: 400, kind: 'place' },
       { name: 'Austin Street Cars', x: 1750, z: 520, kind: 'place' },
       { name: 'Houston Street Cars', x: 2350, z: 1350, kind: 'place' },
       { name: 'New York Yellow Cabs', x: 12500, z: -7200, kind: 'place' },
@@ -502,7 +502,7 @@ function createGame(ctx, env) {
     if (player.vel) player.vel.set(0, 0, 0);
     setMode('car');
     toast(g.model === 'roadster'
-      ? '🚀 Tesla Roadster! W gas · A/D steer · F to fly · Space up · Shift down · hit the ramp for a kickflip · E out'
+      ? '🚀 Volt Motors Roadster! W gas · A/D steer · F to fly · Space up · Shift down · hit the ramp for a kickflip · E out'
       : g.model === 'cyber'
         ? '🛻 Cybertruck! W gas · S brake · A/D steer · E to get out'
         : `🚗 You're driving ${g.name}! W/↑ gas · S/↓ brake · A/D steer · E to get out`, 7000);
@@ -703,7 +703,7 @@ function createGame(ctx, env) {
       prompt: g.flying
         ? `🚀 Flying the Roadster · Space up · Shift down · F to land · E out`
         : (g.model === 'roadster'
-          ? `🚀 Tesla Roadster · W gas · F fly · ramp = kickflip · E out`
+          ? `🚀 Volt Motors Roadster · W gas · F fly · ramp = kickflip · E out`
           : g.model === 'cyber'
             ? `🛻 Cybertruck · W gas · S brake · A/D steer · E out`
             : `🚗 ${g.name} · W/↑ gas · S/↓ brake · A/D steer · E to get out`),
@@ -719,7 +719,7 @@ function createGame(ctx, env) {
     if (!g.active) return;
     if (code === 'KeyF') {
       if (g.model !== 'roadster') {
-        toast('Only the Tesla Roadster can fly. Press G and pick it.', 3500);
+        toast('Only the Volt Motors Roadster can fly. Press G and pick it.', 3500);
         return;
       }
       g.flying = !g.flying;

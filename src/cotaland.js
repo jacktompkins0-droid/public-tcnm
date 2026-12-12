@@ -1,5 +1,5 @@
 // cotaland.js — from the 2026 United States Grand Prix map, west of the fan zone (the owner, 9 Dec 2026, "ALL!!!!"):
-//   - COTALAND, COTA's family theme park: the HILL COUNTRY HURRICANE steel roller coaster (a 28 m lift hill, a steep
+//   - COTALAND, TX Speedway's family theme park: the HILL COUNTRY HURRICANE steel roller coaster (a 28 m lift hill, a steep
 //     drop, a climbing turn, a camel-back hump, a train of four cars that really rolls down the hill: its speed comes from
 //     how far below the top of the lift it is) and the LONE STAR FLYER swing tower (16 swings on a crown that climbs a
 //     36 m tower and spins them out). E on the station platform rides the coaster when the train is in; E at the
@@ -8,7 +8,7 @@
 //     screens either side. A concert in the evening (7 PM to 11 PM game time: a band, lights, a crowd); E takes a seat.
 //   - FERRARI HERITAGE ROW: eight Ferraris from 1961 to 2007 on plinths under a long canopy, a board in front of each.
 // Areas taken (world x, z): COTALAND x ~1900..2160, z ~-2260..-2135; the amphitheater (Turn 15 frame k ~186..290,
-// j ~-4..124: centre k 260 j 60, berm radius 64, stage and masts out to k 280); the Ferrari row x ~1988..2072, z ~-2334..-2312.
+// j ~-4..124: centre k 260 j 60, berm radius 64, stage and masts out to k 280); the Rosso Racing row x ~1988..2072, z ~-2334..-2312.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT, mulberry32 } from './util.js';
 import { TURN15 } from './cotalayout.js';
@@ -351,18 +351,18 @@ export function buildCotaland(root) {
     for (let z = -len / 2 + 0.4; z <= len / 2 - 0.3; z += len / 6) for (const x of [0.4, d - 0.4]) { S.parts.push({ geo: CY(0.16, 0.16, 5.2, 14), color: 0xe9ebee, x, y: 2.6, z }); S.block(x, z, 0.2, 0.2, 5.2); }
     S.box(d + 1.2, 0.35, len + 1.2, 0xf4f4f0, d / 2, 5.35, 0);
     S.box(0.4, 1.0, len + 1.2, 0xc8102e, -0.4, 5.1, 0);
-    sign(S.group, 'FERRARI HERITAGE ROW  ·  SIXTY YEARS OF SCUDERIA FERRARI IN FORMULA 1', '#c8102e', '#ffffff', 40, 0.8, -0.62, 5.1, 0, -Math.PI / 2, { lit: true, px: 2048 });
+    sign(S.group, 'FERRARI HERITAGE ROW  ·  SIXTY YEARS OF racing team FERRARI IN FORMULA 1', '#c8102e', '#ffffff', 40, 0.8, -0.62, 5.1, 0, -Math.PI / 2, { lit: true, px: 2048 });
     S.box(0.3, 3.6, len, 0x17181b, d - 0.2, 1.9, 0); S.block(d - 0.2, 0, 0.2, len / 2, 3.6);
     for (let z = -len / 2 + 3; z < len / 2 - 2; z += 4) S.lights.push({ geo: B(d - 2, 0.05, 0.2), color: 0xfff6e0, x: d / 2, y: 5.15, z });
     const CARS = [
-      ['156', '1961 · Ferrari 156 "Sharknose"', ['1.5 L V6 · about 190 hp', 'Phil Hill: the first American Formula 1 world champion', 'named for its shark-nose air intakes']],
-      ['312t', '1975 · Ferrari 312T', ['3.0 L flat-12 · about 500 hp', 'Niki Lauda: world champion in 1975', 'the "T" is for its sideways (trasversale) gearbox']],
-      ['126c2', '1982 · Ferrari 126C2', ['1.5 L turbo V6 · about 600 hp', "won the 1982 constructors' championship", "one of Ferrari's first turbo cars"]],
-      ['641', '1990 · Ferrari 641', ['3.5 L V12 · about 680 hp', 'Alain Prost won five races in it', 'one is kept at the Museum of Modern Art in New York']],
-      ['412t2', '1995 · Ferrari 412T2', ['3.0 L V12 · about 690 hp', 'the last V12 Formula 1 Ferrari', "Jean Alesi's only win: Canada 1995"]],
-      ['f1_2000', '2000 · Ferrari F1-2000', ['3.0 L V10 · about 800 hp', 'Michael Schumacher: world champion in 2000', "the first of Ferrari's five titles in a row"]],
-      ['f2004', '2004 · Ferrari F2004', ['3.0 L V10 · about 900 hp', 'won 15 of 18 races, including the 2004 US Grand Prix', 'Michael Schumacher: his seventh title']],
-      ['f2007', '2007 · Ferrari F2007', ['2.4 L V8 · about 750 hp', 'Kimi Räikkönen: world champion in 2007', 'won the title by a single point']],
+      ['156', '1961 · Rosso Racing 156 "Sharknose"', ['1.5 L V6 · about 190 hp', 'Phil Hill: the first American Formula 1 world champion', 'named for its shark-nose air intakes']],
+      ['312t', '1975 · Rosso Racing 312T', ['3.0 L flat-12 · about 500 hp', 'Niki Lauda: world champion in 1975', 'the "T" is for its sideways (trasversale) gearbox']],
+      ['126c2', '1982 · Rosso Racing 126C2', ['1.5 L turbo V6 · about 600 hp', "won the 1982 constructors' championship", "one of Rosso Racing's first turbo cars"]],
+      ['641', '1990 · Rosso Racing 641', ['3.5 L V12 · about 680 hp', 'Alain Prost won five races in it', 'one is kept at the Museum of Modern Art in New York']],
+      ['412t2', '1995 · Rosso Racing 412T2', ['3.0 L V12 · about 690 hp', 'the last V12 Formula 1 Rosso Racing', "Jean Alesi's only win: Canada 1995"]],
+      ['f1_2000', '2000 · Rosso Racing F1-2000', ['3.0 L V10 · about 800 hp', 'Michael Champion Driver: world champion in 2000', "the first of Rosso Racing's five titles in a row"]],
+      ['f2004', '2004 · Rosso Racing F2004', ['3.0 L V10 · about 900 hp', 'won 15 of 18 races, including the 2004 US Grand Prix', 'Michael Champion Driver: his seventh title']],
+      ['f2007', '2007 · Rosso Racing F2007', ['2.4 L V8 · about 750 hp', 'Kimi Räikkönen: world champion in 2007', 'won the title by a single point']],
     ];
     CARS.forEach(([model, title, lines], k) => {
       const z = -len / 2 + 6 + k * (len - 12) / 7, x = 7.6;

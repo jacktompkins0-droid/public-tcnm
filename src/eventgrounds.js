@@ -92,7 +92,7 @@ const THEMES = {
   racing: {
     pad: 0x2a2a2e, tent: [0xdc0000, 0xf2f2f2, 0x1a1a1a], stage: 0x1a1a1a,
     accent: 0xdc0000, flag: [0xdc0000, 0xf2f2f2, 0x111111],
-    title: ['🏎️ COTA GRAND PRIX', 'RACE WEEK · AUSTIN'],
+    title: ['🏎️ TX Speedway GRAND PRIX', 'RACE WEEK · AUSTIN'],
     sub: ['Practice to checkered flag', 'Unlock the Race Jet'],
     bg: '#140808', accentHex: '#ff2a2a', glow: RED_GLOW,
   },

@@ -112,14 +112,14 @@ export const CENTER_FROM = { austin: 'cargo_austin', sanantonio: 'cargo_houston'
 
 // ------------------------------------------------------------------ which things are flown in
 // Some posters, some die-casts, some trains: a fixed share of each (picked by a hash of the item's id, so the same ones
-// every visit), never Ferrari things (they go through the Ferrari Warehouse, supplychain.js HUBS), never food, sweets,
+// every visit), never Rosso Racing things (they go through the Rosso Racing Warehouse, supplychain.js HUBS), never food, sweets,
 // cards or passes. A thing flown in is finished: it needs no material from the ships.
 const IMPORT_LOOKS = {
   poster: 0.4, painting: 0.35, photo: 0.3,                                   // posters and prints
   f1: 0.45, roadmodel: 0.5, gt3: 0.45, monster: 0.35, car: 0.35, plane: 0.4, ship: 0.35, model: 0.3, trophy: 0.25,   // die-casts
   loco: 0.5, dsmodel: 0.4,                                                   // model trains
 };
-const FERRARI = /ferrari|scuderia|maranello|prancing horse/i;
+const FERRARI = /ferrari|racing team|home base|fast horse/i;
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 // which country a kind of thing comes from (a few real places that make them)
 const MAKERS = {

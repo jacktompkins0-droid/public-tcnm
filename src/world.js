@@ -548,9 +548,9 @@ export function heightRaw(x, z) {
     const dTown = Math.hypot(x - 890, z - 1055);
     if (dTown < 280) h = lerp(h, 6.5, 1 - smoothstep(160, 280, dTown));
   }
-  // Hills under the COTA circuit. The infield stays flat; the ground rises
+  // Hills under the TX Speedway circuit. The infield stays flat; the ground rises
   // to meet the asphalt, highest at Turn 1.
-  // (Before 5 Dec 2026 this used 43 points drawn before COTA moved and never shifted, so the ground stayed at 18 m and
+  // (Before 5 Dec 2026 this used 43 points drawn before TX Speedway moved and never shifted, so the ground stayed at 18 m and
   // most of the lap stood on nothing, up to 26 m in the air. Now it follows the whole lap, every segment.)
   if (x > 8200 + COTA_SHIFT.dx && x < 12000 + COTA_SHIFT.dx && z < -1000 + COTA_SHIFT.dz && z > -3300 + COTA_SHIFT.dz) {
     const q = cotaLapNear(x, z);
@@ -650,19 +650,19 @@ export function heightRaw(x, z) {
     const m = aspenPeak(x, z);
     if (m > h) h = m;
   }
-  // the hills under the COTA lap, again at the end (something above pulls that ground back to 18 m too)
+  // the hills under the TX Speedway lap, again at the end (something above pulls that ground back to 18 m too)
   if (x > 8200 + COTA_SHIFT.dx && x < 12000 + COTA_SHIFT.dx && z < -1000 + COTA_SHIFT.dz && z > -3300 + COTA_SHIFT.dz) {
     const q = cotaLapNear(x, z);
     if (q && q.d < 140) h = lerp(h, q.y - 0.5, 1 - smoothstep(28, 140, q.d));
   }
-  // COTA's paddock, grandstand and fan zone, once more at the very end: a flat pad or blend further up was pulling
+  // TX Speedway's paddock, grandstand and fan zone, once more at the very end: a flat pad or blend further up was pulling
   // that ground back down to 18 m, so the whole paddock and fan zone stood 1.3 to 2 m up in the air on it
   { const f = cotaFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
-  // the support paddock outside COTA's back straight (cotasupport.js): level with the straight
+  // the support paddock outside TX Speedway's back straight (cotasupport.js): level with the straight
   { const f = cotaSupportFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the Turn 15 Fan Village's plaza outside the hairpin (cota-turn15.js): level
   { const f = cotaTurn15FlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
-  // the Amex and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
+  // the Green Card and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
   { const f = cotaSponsorPadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the Alpine Hospitality Suite between Turns 19 and 20 (cota-alpinesuite.js): level
   { const f = cotaAlpinePadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }

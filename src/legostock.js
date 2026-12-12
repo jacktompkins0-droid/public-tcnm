@@ -1,4 +1,4 @@
-// legostock.js — the LEGO Train: chunky brick diesel, studded brick cars, and a
+// legostock.js — the Brick Blocks Train: chunky brick diesel, studded brick cars, and a
 // little brick caboose. Same car contract as the rest of the fleet: forward = +Z,
 // origin at railhead, y up. Returns { group, length, bogieSpacing, wheels, ... }.
 import * as THREE from 'three';
@@ -63,7 +63,7 @@ function pushBrickCourses(parts, color, w, d, y0, h, n, z = 0) {
   }
 }
 
-// shared "LEGO" side badge (lazy, once)
+// shared "Brick Blocks" side badge (lazy, once)
 let _legoBadge = null;
 function legoBadgeMat() {
   if (_legoBadge) return _legoBadge;
@@ -77,7 +77,7 @@ function legoBadgeMat() {
   ctx.fillStyle = '#c8102e';
   ctx.font = 'bold 52px Arial Black, Arial, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('LEGO', 128, 52);
+  ctx.fillText('Brick Blocks', 128, 52);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   _legoBadge = new THREE.MeshLambertMaterial({ map: tex });
@@ -92,7 +92,7 @@ function addLegoBadges(group, xOff, y, z, w, h) {
   }
 }
 
-// ============================ LEGO DIESEL ===================================
+// ============================ Brick Blocks DIESEL ===================================
 // short brick road-switcher: red body, yellow stripe, studded roof, 2x2 stack
 export function buildLegoLoco() {
   const group = new THREE.Group();
