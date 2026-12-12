@@ -76,17 +76,17 @@ export const FERRARI_HUB = { gx: -170, gz: 975, ry: Math.PI, G: 10.8, rig: 'full
   show: { make: () => buildF1Car({ base: 0xdc0000, accent: 0xf4f4f4, number: 16, wheels: 'fixed' }), label: '🏎️ Press E — the SF-26',
     words: '🏎️ The Rosso Racing SF-26, number 16. This is the car pictured on the side of every Rosso Racing 18-wheeler. The trucks bring the merch here from the works in Houston, and it leaves again for the shops.' },
   def: { name: 'Rosso Racing Warehouse', blurb: 'all Rosso Racing merch comes through here before it is delivered', emoji: '🏎️', needs: [], carrier: 'fedex', city: 'San Antonio', color: 0xdc0000, hub: 'Rosso Racing' } };
-// The ALPINE WAREHOUSE, south of Aspen beside the railway (the owner, 11 Dec 2026: "There should also be an Alpine warehouse
-// near Aspen. The Alpine warehouse works just like the Rosso Racing warehouse. Everything Alpine passes through there"). The same
-// hall fitted out as a warehouse, in Alpine blue, with the A526 in the Alpine Peaks livery on show. Alpine merch is made at
-// the works in Houston, comes up to Aspen station by train, and the Alpine 18-wheeler brings it from the Aspen Freight Yard
-// down Alpine Road (route.js SUPPLY_ROADS.alpine) to the warehouse. Level 72 m (FIELD_LEVELS 'alpinehub', Aspen's own level).
+// The ALPINE WAREHOUSE, south of Aspen beside the railway (the owner, 11 Dec 2026: "There should also be an Blue Pink Racing warehouse
+// near Aspen. The Blue Pink Racing warehouse works just like the Rosso Racing warehouse. Everything Blue Pink Racing passes through there"). The same
+// hall fitted out as a warehouse, in Blue Pink Racing blue, with the A526 in the Blue Pink Racing Peaks livery on show. Blue Pink Racing merch is made at
+// the works in Houston, comes up to Aspen station by train, and the Blue Pink Racing 18-wheeler brings it from the Aspen Freight Yard
+// down Blue Pink Racing Road (route.js SUPPLY_ROADS.alpine) to the warehouse. Level 72 m (FIELD_LEVELS 'alpinehub', Aspen's own level).
 export const ALPINE_HUB = { gx: ALPINE_HUB_AT.x, gz: ALPINE_HUB_AT.z, ry: ALPINE_HUB_AT.ry, G: ALPINE_HUB_AT.y, rig: 'full', apron: 34, fit: 'warehouse', hub: 'alpine', semi: ALPINE_RIG,
-  place: 'Alpine Warehouse (Aspen)', word: 'Alpine', hello: 'Bienvenue!', via: 'then by train to Aspen and here on the Alpine 18-wheeler', truckFrom: 'Alpine truck from Aspen Freight Yard', colour: 'blue',
+  place: 'Blue Pink Racing Warehouse (Aspen)', word: 'Blue Pink Racing', hello: 'Bienvenue!', via: 'then by train to Aspen and here on the Blue Pink Racing 18-wheeler', truckFrom: 'Blue Pink Racing truck from Aspen Freight Yard', colour: 'blue',
   kinds: 'jackets, water bottles, caps, hoodies, models and helmets',
-  show: { make: () => buildF1Car({ model: 'alpinepeaks', number: 10, code: 'GAS', helmet: 0x1f55c8, wheels: 'fixed' }), label: '🏔️ Press E — the A526 in Alpine Peaks',
-    words: '🏔️ The Alpine A526 in the Alpine Peaks livery: snow white with blue mountains along the sides. Alpine races in it one race weekend in ten. It is the car pictured on the side of every Alpine 18-wheeler. See it at the Alpine Hospitality Suite at TX Speedway, by Turns 19 and 20.' },
-  def: { name: 'Alpine Warehouse', blurb: 'all Alpine merch comes through here before it is delivered', emoji: '🏔️', needs: [], carrier: 'fedex', city: 'Aspen', color: 0x0090ff, hub: 'alpine' } };
+  show: { make: () => buildF1Car({ model: 'alpinepeaks', number: 10, code: 'GAS', helmet: 0x1f55c8, wheels: 'fixed' }), label: '🏔️ Press E — the A526 in Blue Pink Racing Peaks',
+    words: '🏔️ The Blue Pink Racing A526 in the Blue Pink Racing Peaks livery: snow white with blue mountains along the sides. Blue Pink Racing races in it one race weekend in ten. It is the car pictured on the side of every Blue Pink Racing 18-wheeler. See it at the Blue Pink Racing Hospitality Suite at TX Speedway, by Turns 19 and 20.' },
+  def: { name: 'Blue Pink Racing Warehouse', blurb: 'all Blue Pink Racing merch comes through here before it is delivered', emoji: '🏔️', needs: [], carrier: 'fedex', city: 'Aspen', color: 0x0090ff, hub: 'alpine' } };
 export const HUB_SITES = [FERRARI_HUB, ALPINE_HUB];
 
 // ------------------------------------------------------------------ small drawn things
@@ -512,7 +512,7 @@ export function createSupplyWorks(env) {
   buildDistrict(scene);
   const works = {};
   for (const [id, sp] of Object.entries({ ...WORKS_SITES, ...(env.sites || {}) })) works[id] = buildWorks(scene, id, sp, api);
-  // the Rosso Racing Warehouse near San Antonio and the Alpine Warehouse near Aspen: hubs, not works (not in WORKS, so no ship or
+  // the Rosso Racing Warehouse near San Antonio and the Blue Pink Racing Warehouse near Aspen: hubs, not works (not in WORKS, so no ship or
   // freight yard is tied to them). Each says what of its team's merch is short.
   for (const H of HUB_SITES) {
     let _hm = null, _hmN = -1;

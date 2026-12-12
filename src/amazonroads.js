@@ -1,4 +1,4 @@
-// amazonroads.js — the roads the Amazon vans drive on (the owner, 10 Dec 2026: "make the Amazon vans actually drive to drop
+// amazonroads.js — the roads the River Shop vans drive on (the owner, 10 Dec 2026: "make the River Shop vans actually drive to drop
 // everything off"). The game's roads are many separate lines (route.js ROADS, the divided highways' centre lines, the
 // supply chain's truck roads, downtown Austin's and San Antonio's street grids, the San Antonio retail park's drive); this
 // file joins them into one network where they meet or cross, and finds the shortest way along it.

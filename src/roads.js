@@ -586,7 +586,7 @@ export function buildRoads(scene) {
       // (the Rosso Racing 18-wheelers, mod.FERRARI_RIG: the two on Rosso Racing Road to the Rosso Racing Warehouse near San Antonio, and
       // one more out on the highway that passes it; they take no numbers from the seed, so the other trucks stay as they were)
       const L = road.table.L, n0 = road.divided ? Math.max(2, Math.round(L / 650)) : (L > 1500 ? 1 : 0);
-      // (the same for the Alpine 18-wheelers, mod.ALPINE_RIG, on Alpine Road between the Aspen Freight Yard and the Alpine Warehouse)
+      // (the same for the Blue Pink Racing 18-wheelers, mod.ALPINE_RIG, on Blue Pink Racing Road between the Aspen Freight Yard and the Blue Pink Racing Warehouse)
       const team = road.id === 'supply-alpine' ? mod.ALPINE_RIG : mod.FERRARI_RIG;
       const ferAll = (road.id === 'supply-ferrari' || road.id === 'supply-alpine') && team, n = n0 + (road.id === 'highway' && mod.FERRARI_RIG ? 1 : 0);
       for (let i = 0; i < n; i++) {

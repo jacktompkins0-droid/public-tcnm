@@ -1,7 +1,7 @@
 // monsterstand.js — the MONSTER TRUCK MERCH stand outside the Houston Monster Arena's south gate (the owner, 5 Dec
-// 2026: "monster truck diecast at the monster truck show and Walmart"). A little open-fronted shop between the gate and
+// 2026: "monster truck diecast at the monster truck show and Big Mart"). A little open-fronted shop between the gate and
 // the ring railway's station, facing the walk from the station to the gate: die-cast monster trucks of the arena's own
-// five trucks and the Monster Jam trucks (the same models Walmart sells, bigboxgoods.js), show tees, caps, a foam
+// five trucks and the Monster Jam trucks (the same models Big Mart sells, bigboxgoods.js), show tees, caps, a foam
 // finger and ear defenders. It sells through shop.js's shelf, cart and till like every other store (buildStore).
 //
 // Where: just outside the ring railway south-east of the arena station, x 2930..2942, z 1170..1178, the open front to

@@ -1,4 +1,4 @@
-// cota-sponsor-zones.js — the AMEX RACING CLUB (with its Recovery Room upstairs) and the VCARB FAN ZONE behind the
+// cota-sponsor-zones.js — the AMEX RACING CLUB (with its Recovery Room upstairs) and the Junior Bull FAN ZONE behind the
 // Turn 15 grandstand at TX Speedway, and a few small fun things in the support paddock. The owner's brief (8 Dec 2026).
 //
 // Modelled on the real things (see /workspace/amex-vcarb-research/notes.md when it is on the box):
@@ -7,7 +7,7 @@
 //     stand and F1 ACADEMY helmets and suits on show; Green Card Race Radio kiosks; a priority entrance; cooling towels.
 //     Here the downstairs is the owner's "Green Card fan zone": the history of the F1 world champions.
 //   - Blue Bull Racing / Blue Card Cash App RB fan zones: a replica garage, pit-stop challenge, reaction wall, sims, a show car.
-//     VCARB is known for one-off liveries made with its sponsors (Miami "Chameleon", Las Vegas glitter); the game's
+//     Junior Bull is known for one-off liveries made with its sponsors (Miami "Chameleon", Las Vegas glitter); the game's
 //     GOLD VISA livery (gold, VISA in big letters, pictures of hotels) runs on the race cars every 10th race weekend.
 //
 // The rules (the owner's): you get in with 500 coins spent in the game (all of it) or the promo code; staff turn you
@@ -87,7 +87,7 @@ function hoardTex(kind) {
       g.fillStyle = '#ffffff'; fit(g, 'CASH APP', 400, 90, '800'); g.fillText('CASH APP', w * 0.51, h * 0.47);
       g.fillStyle = '#ffc906'; g.beginPath(); g.arc(w * 0.66, h * 0.47, h * 0.17, 0, 2 * PI); g.fill(); g.fillStyle = '#db0a40'; g.fillRect(w * 0.66 - h * 0.25, h * 0.47 - 6, h * 0.5, 12);
       g.fillStyle = '#ffffff'; fit(g, 'RED BULL', 360, 90, '800'); g.fillText('RED BULL', w * 0.78, h * 0.47);
-      g.fillStyle = '#f7b600'; fit(g, 'VCARB FAN ZONE', 300, 56, '800'); g.fillText('VCARB FAN ZONE', w * 0.93, h * 0.47);
+      g.fillStyle = '#f7b600'; fit(g, 'Junior Bull FAN ZONE', 300, 56, '800'); g.fillText('Junior Bull FAN ZONE', w * 0.93, h * 0.47);
     }
   });
 }
@@ -149,7 +149,7 @@ const gridTex = (kind) => texOf(1024, 768, (g, w, h) => {                   // a
   for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) {
     const x = (c + (r % 2 ? 0.5 : 0.25)) * w / 4 + 40, y = (r + 0.5) * h / 8;
     if (kind === 'amex') { g.fillStyle = '#016fd0'; g.fillRect(x - 70, y - 30, 140, 60); g.fillStyle = '#fff'; g.font = '900 26px "Segoe UI", sans-serif'; g.fillText('AMEX', x, y + 1); }
-    else { g.fillStyle = (r + c) % 2 ? '#f7b600' : '#ffffff'; g.font = 'italic 900 40px "Segoe UI", sans-serif'; g.fillText((r + c) % 3 === 0 ? 'VISA' : (r + c) % 3 === 1 ? 'CASH APP' : 'VCARB', x, y); }
+    else { g.fillStyle = (r + c) % 2 ? '#f7b600' : '#ffffff'; g.font = 'italic 900 40px "Segoe UI", sans-serif'; g.fillText((r + c) % 3 === 0 ? 'VISA' : (r + c) % 3 === 1 ? 'CASH APP' : 'Junior Bull', x, y); }
   }
 });
 
@@ -191,21 +191,21 @@ const AMEX_STORE = { id: 'cota_amex_f1', sponsor: 'amex', name: 'AMEX × F1 PART
     it('Green Card Texas Bandana', '🧣', 15, 'flag', AMEX, WHITE, { sub: 'Customise it with patches, as at the real Green Card Fan Experience' }),
     it('Green Card Racing Club Poster', '🖼️', 20, 'poster', AMEX, WHITE), it('Green Card Card Member Pin', '📌', 10, 'card', AMEX, GOLD),
   ] };
-const VCARB_STORE = { id: 'cota_vcarb_fan', sponsor: 'vcarb', name: 'VCARB FAN STORE', col: VBLUE, fg: '#ffffff', clerk: VISA,
-  blurb: 'Everything Blue Card Cash App Racing Bulls, and the 2024 and 2026 cars as minis.',
+const VCARB_STORE = { id: 'cota_vcarb_fan', sponsor: 'vcarb', name: 'Junior Bull FAN STORE', col: VBLUE, fg: '#ffffff', clerk: VISA,
+  blurb: 'Everything Blue Card Cash App Junior Bull, and the 2024 and 2026 cars as minis.',
   items: [
-    it('VCARB 01 · 2024 Mini F1 Car', '🏎️', 45, 'f1', 0xf4f4f4, VBLUE, { o: { model: 'vcarb01', number: 22 }, sub: 'Blue Card Cash App RB · 2024 · the first VCARB' }),
-    it('VCARB 03 · 2026 Mini F1 Car', '🏎️', 50, 'f1', 0xf4f4f4, VBLUE, { o: { model: 'vcarb03', number: 30 }, sub: 'Blue Card Cash App Racing Bulls · 2026' }),
-    it('VCARB Team Cap', '🧢', 35, 'cap', VISA, VGOLD), it('VCARB Team Shirt', '👕', 45, 'shirt', 0xf4f4f4, VBLUE),
+    it('Junior Bull 01 · 2024 Mini F1 Car', '🏎️', 45, 'f1', 0xf4f4f4, VBLUE, { o: { model: 'vcarb01', number: 22 }, sub: 'Blue Card Cash App RB · 2024 · the first Junior Bull' }),
+    it('Junior Bull 03 · 2026 Mini F1 Car', '🏎️', 50, 'f1', 0xf4f4f4, VBLUE, { o: { model: 'vcarb03', number: 30 }, sub: 'Blue Card Cash App Junior Bull · 2026' }),
+    it('Junior Bull Team Cap', '🧢', 35, 'cap', VISA, VGOLD), it('Junior Bull Team Shirt', '👕', 45, 'shirt', 0xf4f4f4, VBLUE),
     it('Liam Young Driver No. 30 Flag', '🚩', 15, 'flag', VBLUE, 0xffffff), it('Arvid Lindblad No. 41 Flag', '🚩', 15, 'flag', VBLUE, VGOLD),
-    it('VCARB Keyring', '🔑', 8, 'can', VBLUE, VGOLD), it('History of VCARB Book', '📘', 20, 'book', VISA, VGOLD),
+    it('Junior Bull Keyring', '🔑', 8, 'can', VBLUE, VGOLD), it('History of Junior Bull Book', '📘', 20, 'book', VISA, VGOLD),
   ] };
 const VCARB_EXCL = { id: 'cota_vcarb_exclusive', sponsor: 'vcarb', name: 'VISA · CASH APP · RED BULL EXCLUSIVES', col: VISA, fg: '#f7b600', clerk: VISA,
   blurb: 'Mini cars you can only buy here.',
   items: [
-    it('Blue Card Gold Livery Mini F1 Car', '🏎️', 80, 'f1', GOLD, VISA, { o: { model: 'vcarbgold', number: 30 }, sub: 'Only sold in the VCARB Fan Zone · races every 10th weekend' }),
-    it('Cash App Green Livery Mini F1 Car', '🏎️', 70, 'f1', CASH, 0x111214, { o: { model: 'cashapp', number: 41 }, sub: 'Only sold in the VCARB Fan Zone' }),
-    it('Blue Bull Racing Can Livery Mini F1 Car', '🏎️', 70, 'f1', 0x1e3c8c, RB_RED, { o: { model: 'redbullcan', number: 30 }, sub: 'Only sold in the VCARB Fan Zone' }),
+    it('Blue Card Gold Livery Mini F1 Car', '🏎️', 80, 'f1', GOLD, VISA, { o: { model: 'vcarbgold', number: 30 }, sub: 'Only sold in the Junior Bull Fan Zone · races every 10th weekend' }),
+    it('Cash App Green Livery Mini F1 Car', '🏎️', 70, 'f1', CASH, 0x111214, { o: { model: 'cashapp', number: 41 }, sub: 'Only sold in the Junior Bull Fan Zone' }),
+    it('Blue Bull Racing Can Livery Mini F1 Car', '🏎️', 70, 'f1', 0x1e3c8c, RB_RED, { o: { model: 'redbullcan', number: 30 }, sub: 'Only sold in the Junior Bull Fan Zone' }),
     it('Blue Card Gold Livery Poster', '🖼️', 25, 'poster', GOLD, VISA), it('Cash App Card Perks Pin', '📌', 10, 'card', CASH, 0x111214),
   ] };
 const FREE = {
@@ -216,12 +216,12 @@ const FREE = {
     lanyard: it('Green Card Custom Lanyard', '🪢', 0, 'card', AMEX, GOLD, { sub: 'Made at the lanyard station · Green Card Racing Club' }),
     radio: it('Green Card Race Radio', '📻', 0, 'box', AMEX, WHITE, { sub: 'Live commentary all weekend · Green Card kiosk' }),
     cookie: it('Shop Small Cookie', '🍪', 0, 'box', 0xc68a5a, 0x6b3a1e, { sub: 'From a local small business · Green Card' }) },
-  vcarb: { food: it('VCARB Complimentary Pretzel', '🥨', 0, 'pretzel', 0x9a5a1e, 0xf2efe6, { sub: 'Complimentary · Cash App Card Perks truck' }),
-    drink: it('VCARB Complimentary Lemonade', '🍋', 0, 'cup', 0xf2e94e, VBLUE, { sub: 'Complimentary · Cash App Card Perks truck' }),
-    towel: it('VCARB Cooling Towel', '🧣', 0, 'towel', VBLUE, VGOLD, { sub: 'Complimentary · carry it round TX Speedway' }),
-    sticker: it('VCARB Sticker Sheet', '⭐', 0, 'card', VBLUE, VGOLD, { sub: 'Blue Card Spin & Win prize' }),
+  vcarb: { food: it('Junior Bull Complimentary Pretzel', '🥨', 0, 'pretzel', 0x9a5a1e, 0xf2efe6, { sub: 'Complimentary · Cash App Card Perks truck' }),
+    drink: it('Junior Bull Complimentary Lemonade', '🍋', 0, 'cup', 0xf2e94e, VBLUE, { sub: 'Complimentary · Cash App Card Perks truck' }),
+    towel: it('Junior Bull Cooling Towel', '🧣', 0, 'towel', VBLUE, VGOLD, { sub: 'Complimentary · carry it round TX Speedway' }),
+    sticker: it('Junior Bull Sticker Sheet', '⭐', 0, 'card', VBLUE, VGOLD, { sub: 'Blue Card Spin & Win prize' }),
     card: it('Gold Livery Trading Card', '🃏', 0, 'card', GOLD, VISA, { sub: 'Blue Card Spin & Win prize' }),
-    medal: it('Pit Stop Challenge Medal', '🏅', 0, 'trophy', GOLD, VBLUE, { sub: 'Under 2.5 seconds at the VCARB garage' }) },
+    medal: it('Pit Stop Challenge Medal', '🏅', 0, 'trophy', GOLD, VBLUE, { sub: 'Under 2.5 seconds at the Junior Bull garage' }) },
 };
 extendShop({ stores: [AMEX_STORE, VCARB_STORE, VCARB_EXCL, { id: 'cota_sponsor_free', name: 'COMPLIMENTARY', col: 0x17181b, fg: '#ffffff', items: [...Object.values(FREE.amex), ...Object.values(FREE.vcarb)] }] });
 
@@ -552,7 +552,7 @@ function buildAmex(Z, ctx) {
   S.finish();
 }
 
-// ======================================================================================================== VCARB
+// ======================================================================================================== Junior Bull
 let spin = null, goldBoard = null, turntables = [];
 function buildVcarb(Z, ctx) {
   const S = Z.sub(0, 0, 0);
@@ -562,10 +562,10 @@ function buildVcarb(Z, ctx) {
   S.walk((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2 - 0.3, (z1 - z0) / 2 - 0.3, 0.06);
   for (const [z, c] of [[-26.2, VBLUE], [-25.6, VGOLD], [-4, VBLUE], [-3.4, RB_RED]]) S.box(x1 - x0 - 1, 0.005, 0.3, c, (x0 + x1) / 2, 0.063, z);
   S.box(3.2, 0.07, 9, GOLD, xc + LANES.gold, 0.065, -25.4);
-  gate(S, { xc, sp: 'vcarb', title: 'VISA CASH APP RB · VCARB FAN ZONE · ENTRY', col: VISA, dark: VISA, bg: '#1a1f71', fg: '#f7b600', words: 'VCARB', goldTo: [xc + LANES.gold, FZ + 3], blueTo: [xc + LANES.blue, FZ + 3],
-    goldHello: '⭐ Gold member! Straight in. The gold Blue Card car and the exclusives store are right here.', blueHello: '✅ Welcome to the VCARB Fan Zone! Pit stop challenge in the garage, sims, the reaction wall and the history of VCARB.' });
+  gate(S, { xc, sp: 'vcarb', title: 'VISA CASH APP RB · Junior Bull FAN ZONE · ENTRY', col: VISA, dark: VISA, bg: '#1a1f71', fg: '#f7b600', words: 'Junior Bull', goldTo: [xc + LANES.gold, FZ + 3], blueTo: [xc + LANES.blue, FZ + 3],
+    goldHello: '⭐ Gold member! Straight in. The gold Blue Card car and the exclusives store are right here.', blueHello: '✅ Welcome to the Junior Bull Fan Zone! Pit stop challenge in the garage, sims, the reaction wall and the history of Junior Bull.' });
 
-  // ------------------------------------------------ the REPLICA GARAGE with the life-size VCARB 03 (and the pit stop challenge)
+  // ------------------------------------------------ the REPLICA GARAGE with the life-size Junior Bull 03 (and the pit stop challenge)
   const gx0 = 28, gx1 = 52, gz0 = 14, gz1 = 29.5, gcx = (gx0 + gx1) / 2, gcz = (gz0 + gz1) / 2, GH = 5.2;
   S.floor.push({ geo: B(gx1 - gx0, FLOOR, gz1 - gz0), color: 0xb9bcc2, x: gcx, y: FLOOR / 2, z: gcz }); S.walk(gcx, gcz, (gx1 - gx0) / 2, (gz1 - gz0) / 2, FLOOR);
   S.box(gx1 - gx0, GH, 0.3, 0xf4f4f4, gcx, GH / 2, gz1); S.block(gcx, gz1, (gx1 - gx0) / 2, 0.2, GH);
@@ -577,9 +577,9 @@ function buildVcarb(Z, ctx) {
   for (let x = gx0 + 2; x < gx1 - 1; x += 3) S.lit(0.3, 0.04, gz1 - gz0 - 2, 0xffffff, x, GH - 0.05, gcz);
   S.ceil.push({ geo: B(gx1 - gx0 - 0.4, 0.03, gz1 - gz0 - 0.4), color: 0xffffff, x: gcx, y: GH - 0.02, z: gcz });
   S.room(gcx, gcz, (gx1 - gx0) / 2 - 0.3, (gz1 - gz0) / 2 - 0.3, GH - 0.1);
-  { const car = buildF1Car({ team: 'Racing Bulls', base: 0xf4f4f4, accent: VBLUE, number: 30, code: 'LAW', wheels: true }); car.position.set(gcx - 5, FLOOR, 21.5); car.rotation.y = PI; S.detail.add(car);
+  { const car = buildF1Car({ team: 'Junior Bull', base: 0xf4f4f4, accent: VBLUE, number: 30, code: 'LAW', wheels: true }); car.position.set(gcx - 5, FLOOR, 21.5); car.rotation.y = PI; S.detail.add(car);
     S.block(gcx - 5, 21.5, 1.0, 2.8, FLOOR + 1.2);
-    S.say('LIFE-SIZE VCARB 03 · 2026', '#1634cb', '#ffffff', 2.6, 0.3, gcx - 5, 0.95, 18.55, PI, { lit: true, px: 1024 });
+    S.say('LIFE-SIZE Junior Bull 03 · 2026', '#1634cb', '#ffffff', 2.6, 0.3, gcx - 5, 0.95, 18.55, PI, { lit: true, px: 1024 });
     S.box(2.0, 0.6, 0.12, 0x17181b, gcx - 5, 0.65, 18.6);
     // pit equipment: tyre stacks, wheel guns, a front jack, the gantry with screens
     for (const [dx, dz] of [[-3.2, 19], [-3.2, 24], [3.2, 19], [3.2, 24]]) for (let k = 0; k < 3; k++) { const t = new THREE.TorusGeometry(0.28, 0.12, 10, 20); t.rotateX(PI / 2); S.P(t, 0x17181b, gcx - 5 + dx, FLOOR + 0.12 + k * 0.25, dz); S.P(CY(0.22, 0.22, 0.2, 16), k === 0 ? 0xe8322b : 0xf2c12e, gcx - 5 + dx, FLOOR + 0.12 + k * 0.25, dz); }
@@ -595,10 +595,10 @@ function buildVcarb(Z, ctx) {
     c.toast(`🔧 Wheel guns! Four new tyres in ${t.toFixed(2)} seconds.${nb ? ' NEW BEST!' : ` Your best: ${best.toFixed(2)} s.`}${t < 2.5 ? ' Under 2.5 s: medal time!' : ''}`, 6000);
     if (t < 2.5) giveIf(c, FREE.vcarb.medal, '🏅 Under 2.5 seconds! The Pit Stop Challenge Medal is in your backpack.');
   });
-  // the VCARB 01 (2024, the first VCARB) in the garage's other bay
+  // the Junior Bull 01 (2024, the first Junior Bull) in the garage's other bay
   { const car = buildF1Car({ model: 'vcarb01', number: 22, wheels: true }); car.position.set(gcx + 6, FLOOR, 21.5); car.rotation.y = PI; S.detail.add(car); S.block(gcx + 6, 21.5, 1.0, 2.8, FLOOR + 1.2);
-    S.say('VCARB 01 · 2024 · THE FIRST VCARB', '#ffffff', '#1634cb', 2.8, 0.3, gcx + 6, 0.95, 18.55, PI, { lit: true, px: 1024 }); S.box(2.0, 0.6, 0.12, 0x17181b, gcx + 6, 0.65, 18.6);
-    S.amen(gcx + 6, 17.6, FLOOR, 1.8, 'vcarb-01', '🏎️ Press E — about the VCARB 01', (c) => c.toast('🏎️ VCARB 01: the team\'s first car as Blue Card Cash App RB, launched in Las Vegas in February 2024. White and Blue Card blue.', 6000)); }
+    S.say('Junior Bull 01 · 2024 · THE FIRST Junior Bull', '#ffffff', '#1634cb', 2.8, 0.3, gcx + 6, 0.95, 18.55, PI, { lit: true, px: 1024 }); S.box(2.0, 0.6, 0.12, 0x17181b, gcx + 6, 0.65, 18.6);
+    S.amen(gcx + 6, 17.6, FLOOR, 1.8, 'vcarb-01', '🏎️ Press E — about the Junior Bull 01', (c) => c.toast('🏎️ Junior Bull 01: the team\'s first car as Blue Card Cash App RB, launched in Las Vegas in February 2024. White and Blue Card blue.', 6000)); }
 
   // ------------------------------------------------ the GOLD VISA LIVERY show car on a turntable, and its schedule board
   { const x = 24, z = -12;
@@ -609,35 +609,35 @@ function buildVcarb(Z, ctx) {
     // the board: which race weekend it is, and when the gold car races
     S.P(CY(0.08, 0.08, 3.4, 10), 0x3a3d42, x - 4.4, 1.7, z + 3.4); S.P(CY(0.08, 0.08, 3.4, 10), 0x3a3d42, x + 4.4, 1.7, z + 3.4); S.box(9.2, 2.2, 0.15, 0x1a1f71, x, 2.6, z + 3.4); S.block(x, z + 3.4, 4.6, 0.12, 3.8);
     if (typeof document !== 'undefined') { const c = document.createElement('canvas'); c.width = 1024; c.height = 240; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; goldBoard = { c, t, last: '' }; S.pic(t, 8.9, 2.08, x, 2.6, z + 3.31, PI, { lit: true }); }
-    S.amen(x, z - 4.4, 0, 2.2, 'vcarb-gold-car', '✨ Press E — about the gold Blue Card livery', (c) => c.toast('✨ The gold Blue Card livery: gold paint, VISA in big letters and pictures of hotels down the sides. The VCARB race cars run it once every 10 races. Minis only in the exclusives store here!', 8000)); }
+    S.amen(x, z - 4.4, 0, 2.2, 'vcarb-gold-car', '✨ Press E — about the gold Blue Card livery', (c) => c.toast('✨ The gold Blue Card livery: gold paint, VISA in big letters and pictures of hotels down the sides. The Junior Bull race cars run it once every 10 races. Minis only in the exclusives store here!', 8000)); }
 
   // ------------------------------------------------ the two new stores, backs to the west wall
   { const st = S.sub(20, 12, PI), w = 16, d = 14;
-    shell(st, { w, d, h: 5.0, wall: VBLUE, trim: VGOLD, name: 'VCARB FAN STORE', bg: '#1634cb', fg: '#ffffff', floor: 0xe6e9f2, door: 6 });
-    st.say('2024 VCARB 01 & 2026 VCARB 03 MINIS', '#f7b600', '#1a1f71', 7, 0.45, -0.52, FLOOR + 4.15, 0, -PI / 2, { lit: true, px: 2048 });
+    shell(st, { w, d, h: 5.0, wall: VBLUE, trim: VGOLD, name: 'Junior Bull FAN STORE', bg: '#1634cb', fg: '#ffffff', floor: 0xe6e9f2, door: 6 });
+    st.say('2024 Junior Bull 01 & 2026 Junior Bull 03 MINIS', '#f7b600', '#1a1f71', 7, 0.45, -0.52, FLOOR + 4.15, 0, -PI / 2, { lit: true, px: 2048 });
     storeAtBack(st, VCARB_STORE, w, d, ctx);
     st.finish(); }
   { const st = S.sub(20, -11, PI), w = 14, d = 14;
-    shell(st, { w, d, h: 5.0, wall: VISA, trim: GOLD, name: 'VCARB EXCLUSIVES', bg: '#1a1f71', fg: '#f7b600', floor: 0x1f2340, door: 6 });
+    shell(st, { w, d, h: 5.0, wall: VISA, trim: GOLD, name: 'Junior Bull EXCLUSIVES', bg: '#1a1f71', fg: '#f7b600', floor: 0x1f2340, door: 6 });
     st.say('ONLY HERE: VISA GOLD · CASH APP · RED BULL MINIS', '#d4a62a', '#1a1f71', 8, 0.45, -0.52, FLOOR + 4.15, 0, -PI / 2, { lit: true, px: 2048 });
     storeAtBack(st, VCARB_EXCL, w, d, ctx);
     st.finish(); }
 
-  // ------------------------------------------------ the HISTORY OF VCARB gallery along the east wall
+  // ------------------------------------------------ the HISTORY OF Junior Bull gallery along the east wall
   { const X = 70.5;
     S.box(0.3, 4.0, 40, 0xf4f4f4, X + 1.6, 2.0, -2); S.box(5.0, 0.3, 41, 0x2b2d31, X, 4.4, -2); for (const z of [-22, -12, -2, 8, 18]) S.P(CY(0.12, 0.12, 4.3, 14), 0xd8dadd, X - 2.3, 2.15, z);
     for (const z of [-22, -12, -2, 8, 18]) S.block(X - 2.3, z, 0.15, 0.15, 4.3);
-    S.say('THE HISTORY OF VCARB · FAENZA, ITALY', '#1a1f71', '#f7b600', 14, 0.7, X - 2.42, 3.9, -2, -PI / 2, { lit: true, px: 2048 });
+    S.say('THE HISTORY OF Junior Bull · FAENZA, ITALY', '#1a1f71', '#f7b600', 14, 0.7, X - 2.42, 3.9, -2, -PI / 2, { lit: true, px: 2048 });
     const H = [['1985', 'MINARDI', ['A small team from Faenza,', 'Italy, joins F1.', 'The factory is still there.'], 0x17181b, 0xf2c300],
       ['2006', 'racing team TORO ROSSO', ['Blue Bull Racing buys the team:', 'Toro Rosso is Italian', 'for "Blue Bull Racing".'], 0x1b2f7a, 0xdb0a40],
       ['2020', 'racing team ALPHATAURI', ['A new name after', 'Blue Bull Racing\'s fashion brand.', 'Navy and white.'], 0x1e2a5a, 0xf4f4f4],
-      ['2024', 'VISA CASH APP RB', ['Blue Card and Cash App join.', 'The VCARB 01 is launched', 'in Las Vegas.'], 0xf4f4f4, 0x1634cb],
+      ['2024', 'VISA CASH APP RB', ['Blue Card and Cash App join.', 'The Junior Bull 01 is launched', 'in Las Vegas.'], 0xf4f4f4, 0x1634cb],
       ['2024', 'MIAMI "CHAMELEON"', ['A rainbow one-off livery', 'inspired by the Cash App', 'Blue Card Chameleon Card.'], 0x7b2cbf, 0x00d6c2],
       ['2024', 'LAS VEGAS GLITTER', ['Blue and green glitter,', 'from the Cash App', 'Glitter Card.'], 0x1d4ed8, 0x22c55e],
       ['2025', 'MIAMI SUMMER EDITION', ['Magenta, for a new', 'Blue Bull Racing summer flavour:', 'the first can livery.'], 0xd6247a, 0xffd1dc],
-      ['2026', 'VCARB 03', ['White with blue accents,', 'launched in Detroit.', 'A new era of F1 cars.'], 0xf4f4f4, 0x1634cb]];
+      ['2026', 'Junior Bull 03', ['White with blue accents,', 'launched in Detroit.', 'A new era of F1 cars.'], 0xf4f4f4, 0x1634cb]];
     H.forEach((h, i) => { const z = -19.5 + i * 5; S.pic(histTex(...h), 2.6, 3.1, X + 1.43, 2.0, z, -PI / 2, { lit: true }); S.lit(0.05, 0.05, 2.3, 0xfff6e0, X + 1.2, 3.75, z); });
-    S.amen(X - 0.5, -2, 0, 3.5, 'vcarb-history', '📖 Press E — the history of VCARB', (c) => c.toast('📖 Minardi (1985) → Toro Rosso (2006) → AlphaTauri (2020) → Blue Card Cash App RB (2024) → Racing Bulls VCARB 03 (2026). Same little factory in Faenza, Italy!', 8000)); }
+    S.amen(X - 0.5, -2, 0, 3.5, 'vcarb-history', '📖 Press E — the history of Junior Bull', (c) => c.toast('📖 Minardi (1985) → Toro Rosso (2006) → AlphaTauri (2020) → Blue Card Cash App RB (2024) → Junior Bull Junior Bull 03 (2026). Same little factory in Faenza, Italy!', 8000)); }
 
   // ------------------------------------------------ fun: the Blue Bull Racing reaction wall, two sims, the Blue Card Spin & Win wheel
   { const x = 50, z = -6;
@@ -648,8 +648,8 @@ function buildVcarb(Z, ctx) {
   { const sim = S.sub(56, 3, PI / 2);
     for (const [k, dz] of [[0, -1.6], [1, 1.6]]) simRig(sim, 0, dz, k);
     sim.finish();
-    S.say('RACING SIMULATORS · VCARB', '#1634cb', '#ffffff', 3.4, 0.4, 56, 2.6, 0.8, PI, { lit: true, px: 1024 });
-    S.amen(56, 1.2, 0, 2.6, 'vcarb-sim', '🎮 Press E — drive the VCARB simulator', (c) => { const s = 95 + Math.abs(Math.sin(performance.now() * 0.0031)) * 6; c.toast(`🎮 Lap of TX Speedway in the VCARB 03: 1:${String(Math.floor(s - 60)).padStart(2, '0')}.${String(Math.floor((s % 1) * 1000)).padStart(3, '0')}. Nice driving!`, 5500); }); }
+    S.say('RACING SIMULATORS · Junior Bull', '#1634cb', '#ffffff', 3.4, 0.4, 56, 2.6, 0.8, PI, { lit: true, px: 1024 });
+    S.amen(56, 1.2, 0, 2.6, 'vcarb-sim', '🎮 Press E — drive the Junior Bull simulator', (c) => { const s = 95 + Math.abs(Math.sin(performance.now() * 0.0031)) * 6; c.toast(`🎮 Lap of TX Speedway in the Junior Bull 03: 1:${String(Math.floor(s - 60)).padStart(2, '0')}.${String(Math.floor((s % 1) * 1000)).padStart(3, '0')}. Nice driving!`, 5500); }); }
   { const x = 46, z = -16;
     S.box(0.4, 2.6, 0.4, 0x3a3d42, x, 1.3, z + 0.3); S.P(CY(0.7, 0.9, 0.3, 20), 0x2b2d31, x, 0.15, z + 0.3); S.block(x, z + 0.3, 1.6, 0.5, 4.2);
     const wheel = new THREE.Group(); wheel.position.set(x, 2.5, z); S.detail.add(wheel);
@@ -714,7 +714,7 @@ export function buildSponsorZones(root, ctx) {
   Z.floor.push({ geo: B(7.4, 0.06, 64), color: 0xbdb8ad, x: 0, y: 0.03, z: 0 }); Z.walk(0, 0, 3.7, 32, 0.06);
   Z.P(CY(0.12, 0.12, 5, 12), 0x3a3d42, 0, 2.5, -33.5);
   Z.say('← AMEX RACING CLUB · RECOVERY ROOM', '#016fd0', '#ffffff', 4.6, 0.6, -2.4, 4.4, -33.6, PI, { lit: true, px: 1024 });
-  Z.say('VCARB FAN ZONE →', '#1a1f71', '#f7b600', 4.6, 0.6, 2.4, 4.4, -33.6, PI, { lit: true, px: 1024 });
+  Z.say('Junior Bull FAN ZONE →', '#1a1f71', '#f7b600', 4.6, 0.6, 2.4, 4.4, -33.6, PI, { lit: true, px: 1024 });
   Z.say('ENTRY: 500 COINS SPENT OR PROMO CODE · GOLD LANE 2,000+', '#17181b', '#ffffff', 6, 0.45, 0, 3.6, -33.6, PI, { lit: true, px: 1024 });
   Z.finish();
   buildAmex(Z, ctx); buildVcarb(Z, ctx);

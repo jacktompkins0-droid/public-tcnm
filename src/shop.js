@@ -3,7 +3,7 @@
 // A store is an open-fronted shop along a concourse wall, the kind every airport has: a lit sign over the front,
 // one long shelf down the back wall with every product on its own riser and a price tag, and a counter with a
 // till at one end. You walk along the shelf, E puts the thing in front of you in your cart, and at the counter E
-// opens the checkout: pay with coins, "Apple Pay" (the apple-shaped reader on the counter) or a credit card you
+// opens the checkout: pay with coins, "Phone Pay" (the apple-shaped reader on the counter) or a credit card you
 // keep in your backpack. With the promo code on, everything is free. What you buy goes into the backpack.
 //
 //   STORES                      the stores and their items (data)
@@ -129,8 +129,8 @@ export function addLook(name, make) { LOOK[name] = make; }
 // ------------------------------------------------------------------ the stores
 const F1 = [                                                       // the teams: real ones (the owner's choice) and the game's own
   ['Rosso Racing', 0xdc0000, 0xfff200], ['Papaya Racing', 0xff8000, 0x17181b], ['Silver Arrow', 0xc8ccd0, 0x00a19b], ['Blue Bull Racing', 0x1e2a5a, 0xdb0a40], ['Blue Team', 0x005aff, 0xffffff],
-  ['Aston Martin', 0x00594f, 0xcedc00], ['Alpine', 0x0090ff, 0xff87bc], ['Haas', 0xf2f2f2, 0xe6002b], ['T Racing', 0xc4c9cf, 0xd4141e], ['racing team Austin', 0xb8121c, 0xf2f2f2],
-  ['Racing Bulls', 0xf4f4f4, 0x1634cb], ['Audi', 0xb9bfc7, 0xf50537], ['Cadillac', 0x17181b, 0xf2f2f2],
+  ['British Green', 0x00594f, 0xcedc00], ['Blue Pink Racing', 0x0090ff, 0xff87bc], ['American Racing', 0xf2f2f2, 0xe6002b], ['T Racing', 0xc4c9cf, 0xd4141e], ['racing team Austin', 0xb8121c, 0xf2f2f2],
+  ['Junior Bull', 0xf4f4f4, 0x1634cb], ['German Luxury', 0xb9bfc7, 0xf50537], ['Luxury American', 0x17181b, 0xf2f2f2],
 ];
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 const it = (name, emoji, price, look, c, a, extra) => ({ name, emoji, price, look, c, a, ...extra });
@@ -171,7 +171,7 @@ const cars = (...keys) => keys.map((k) => CARS[k]);
 
 // TRAINS: real ones from the roster (buying one unlocks it). [roster id, name, colour, price]
 const TRAINS = Object.fromEntries([
-  ['chief', 'Santa Fe Super Chief', 0xb3261e, 90], ['bigboy', 'Big Boy', 0x23262a, 120], ['daylight', 'Daylight Special', 0xe2582a, 100], ['eagle', 'Texas Eagle', 0x1c3d82, 80], ['charger', 'Amtrak Charger', 0x2a5bd7, 70],
+  ['chief', 'Santa Fe Super Chief', 0xb3261e, 90], ['bigboy', 'Big Boy', 0x23262a, 120], ['daylight', 'Daylight Special', 0xe2582a, 100], ['eagle', 'Texas Eagle', 0x1c3d82, 80], ['charger', 'National Passenger Charger', 0x2a5bd7, 70],
   ['durango', 'Durango & Silverton', 0xd9a520, 90], ['texasspecial', 'Texas Special', 0xc8102e, 80], ['bullet', 'Lone Star Bullet', 0xf2f2f2, 110], ['jupiter', 'Jupiter', 0xa01c2c, 70], ['goose', 'Galloping Goose', 0xc9ced4, 50],
   ['tesla', 'Volt Motors Car Train', 0xe82127, 180], ['evergreen', 'Green Line Express', 0x2e9e4f, 60], ['carnival', 'Carnival Train', 0xff6fb5, 240], ['longsuper', 'Extra Long Superliner', 0x9aa1aa, 100], ['bluebonnet', 'Bluebonnet Limited', 0x2a5bd7, 80],
   ['gulfbreeze', 'Gulf Breeze', 0x36b3a8, 70], ['sunsetlim', 'Sunset Limited', 0xf97316, 150], ['tcnm', 'TCNM Freight', 0xf2c12e, 60], ['texasnorthern', 'Texas Northern', 0x26262b, 70],
@@ -188,7 +188,7 @@ const JETS = Object.fromEntries([
   ['TCNM Airways', 0xf2efe6, 0x1f4d7a], ['Jack Air', 0xf6f7f9, 0xd93b2f], ['Lone Star Air', 0xf6f7f9, 0x14315e], ['Sunliner', 0xf8f5ee, 0xf2932e], ['Silver Arrow', 0xc8ccd2, 0xc0202e], ['Bluebird Air', 0xf0f6fc, 0x1f78d1],
   ['Cactus Jet', 0xf6f7f0, 0x2e7d46], ['Mesa Wings', 0xfaf6f0, 0xb9682f], ['Gulf Streamer', 0xf0faf8, 0x20a090], ['Rio Grande Air', 0xf8f4f0, 0xc0392b], ['Peak Express', 0xeef2f6, 0x5b7a9a], ['Candy Air', 0xfff0f5, 0xff6fb5],
   ['Texas Star', 0xf6f7f9, 0xc8102e], ['Bayou Express', 0xf2f6ee, 0x46603a], ['Capitol Air', 0xf4f4f8, 0x5a2f8f], ['Hill Country Air', 0xf8f6ee, 0x8a5a32], ['Alamo Air', 0xf8f2e6, 0xd9811a],
-  ['Rocky Mountain Jet', 0xeef2f6, 0x1c3d82], ['Alpine Air', 0xf6fafc, 0x38bdf8], ['Ski Jet', 0xffffff, 0xe6002b],
+  ['Rocky Mountain Jet', 0xeef2f6, 0x1c3d82], ['Blue Pink Racing Air', 0xf6fafc, 0x38bdf8], ['Ski Jet', 0xffffff, 0xe6002b],
 ].map(([n, c, a]) => [n, { ...it(`${n} Model Jet`, '✈️', 18, 'plane', c, a), id: 'shop_planes_' + slug(`${n} Model Jet`) }]));
 const jetsOf = (...names) => names.map((n) => JETS[n]);
 
@@ -214,7 +214,7 @@ export const STORES = [
   trainShop('trains', 'WHISTLE STOP · TRAIN SHOP', trainsOf('chief', 'eagle', 'texasspecial', 'bullet', 'charger', 'bluebonnet', 'gulfbreeze', 'sunsetlim', 'longsuper', 'tcnm', 'texasnorthern')),
   planeShop('planes', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('TCNM Airways', 'Lone Star Air', 'Gulf Streamer', 'Silver Arrow', 'Bayou Express', 'Texas Star', 'Jack Air')),
   carShop('legends', 'LEGENDS GARAGE · GRAND PRIX CARS', 0xf5d000, '#17181b', 0x1f9a4a, 'Ayrton Senna\'s cars, the American teams and some Ferraris.',
-    [...cars('mp4_4', 'mp4_5b', 'mp4_6', '97t', '99t', 'tg184', 'fw16', 'mp4_4p', 'fw14b', 'f2004', 'sf23', 'f1_2000', '412t2'), ...grid('Cadillac', 'Haas')]),
+    [...cars('mp4_4', 'mp4_5b', 'mp4_6', '97t', '99t', 'tg184', 'fw16', 'mp4_4p', 'fw14b', 'f2004', 'sf23', 'f1_2000', '412t2'), ...grid('Luxury American', 'American Racing')]),
   { id: 'posters', name: 'POSTER GALLERY', col: 0x5a2f8f, fg: '#ffffff', clerk: 0x5a2f8f,
     blurb: 'Posters of famous trains, grand prix cars, aeroplanes, Teslas and driverless cars. Hold one and press X to unroll it.',
     items: [['Big Boy', '🚂', 0x23262a], ['Super Chief', '🚂', 0xb3261e], ['Daylight', '🚂', 0xe2582a], ['Texas Eagle', '🚆', 0x1c3d82], ['Durango & Silverton', '🚂', 0xd9a520], ['Lone Star Bullet', '🚄', 0xc9ced4],
@@ -232,7 +232,7 @@ export const STORES = [
     items: [['RC Rally Car', 0x2a5bd7], ['RC Monster Truck', 0x2e9e4f], ['RC Drift Car', 0xdc0000], ['RC Buggy', 0xf2c12e], ['RC Police Car', 0x17181b], ['RC Stadium Truck', 0xff7a00], ['RC Formula Car', 0xc8ccd0], ['RC Rock Crawler', 0x6e4a2f]]
       .map(([n, c]) => it(n, '🚙', 35, 'car', c, 0x17181b)).concat([it('Spare Battery Pack', '🔋', 8, 'box', 0x17181b, 0x2e9e4f), it('Racing Tyres (set of 4)', '🛞', 6, 'box', 0x17181b, 0xffd23b), it('Pit Tool Kit', '🧰', 10, 'box', 0xb8121c, 0xffffff), it('Track Cones', '🚧', 4, 'bag', 0xff7a00, 0xffffff)]) },
   { id: 'target', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000,
-    blurb: 'A small Target: toys, snacks and travel things.',
+    blurb: 'A small Red Store: toys, snacks and travel things.',
     items: [it('Travel Pillow', '🛏️', 12, 'plush', 0x5b7a9a, 0x17181b), it('Headphones', '🎧', 30, 'box', 0x17181b, 0xcc0000), it('Phone Charger', '🔌', 10, 'box', 0xf2f2f2, 0x17181b), it('Teddy Bear', '🧸', 14, 'plush', 0xb8875a, 0x17181b), it('Building Bricks Set', '🧱', 20, 'toy', 0xcc0000, 0xf2c12e),
       it('Colouring Set', '🖍️', 6, 'box', 0xf2c12e, 0x2a5bd7), it('Trail Mix', '🥜', 4, 'bag', 0x6e4a2f, 0xf2c12e), it('Gummy Bears', '🍬', 3, 'bag', 0xdc0000, 0xffffff), it('Popcorn', '🍿', 3, 'bag', 0xf2efe6, 0xcc0000), it('Water Bottle', '💧', 2, 'bottle', 0x9fd8f0, 0xffffff),
       it('Orange Juice', '🧃', 3, 'bottle', 0xff8000, 0xffffff), it('Sunglasses', '🕶️', 12, 'box', 0x17181b, 0xf2c12e), it('Playing Cards', '🃏', 4, 'box', 0x2a5bd7, 0xffffff), it('Toy Race Car', '🏎️', 5, 'car', 0xcc0000, 0x17181b)] },
@@ -248,15 +248,15 @@ export const STORES = [
       // the pass that opens every airport lounge (loungepass.js); one each, it is not a way to pay
       it('Blue Card Card', '💳', 5, 'card', 0x1a1f71, 0xf7b600, { card: true }), it('Green Card Card', '💳', 5, 'card', 0x016fd0, 0xffffff, { card: true }), it('All-Lounge Pass', '🎫', ALL_LOUNGE_PASS_PRICE, 'card', 0x17181b, 0xd9b13b, { pass: true, sub: 'Opens every airport lounge, at every airport, for good. The Rosso Racing Lounge is free anyway.' })] },
 ];
-// The lower shop level (lowerlevel.js): a big Target under Galveston Island's plaza, a Walmart under Austin's, and at
+// The lower shop level (lowerlevel.js): a big Red Store under Galveston Island's plaza, a Big Mart under Austin's, and at
 // both the F1 Sim Centre's shop (the APXGP things) and the Volt Motors showroom's.
 export const LOWER_STORES = {
-  target: { id: 'target_big', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000, blurb: 'The big Target: toys, games, snacks and things for the trip.',
+  target: { id: 'target_big', name: 'TARGET', col: 0xcc0000, fg: '#ffffff', clerk: 0xcc0000, blurb: 'The big Red Store: toys, games, snacks and things for the trip.',
     items: [it('Brick Blocks City Passenger Train', '🧱', 40, 'toy', 0xcc0000, 0xf2c12e), it('Brick Blocks Technic Race Car', '🧱', 35, 'toy', 0x17181b, 0xf2c12e), it('Hot Wheels 5-Pack', '🚗', 6, 'car', 0x1f78d1, 0xff7a00), it('Hot Wheels Track Set', '🛤️', 25, 'box', 0xff7a00, 0x1f78d1),
       it('Thomas Wooden Railway Set', '🚂', 30, 'loco', 0x1f5fd6, 0xc8102e), it('Remote-Control Car', '🚙', 28, 'car', 0xcc0000, 0x17181b), it('Board Game', '🎲', 15, 'box', 0x2e9e4f, 0xffffff), it('Puzzle 500 pieces', '🧩', 10, 'box', 0x5a2f8f, 0xf2c12e),
       it('Plush Dog', '🐶', 12, 'plush', 0xb8875a, 0x17181b), it('Water Bottle', '💧', 8, 'bottle', 0xcc0000, 0xffffff), it('Backpack', '🎒', 25, 'bag', 0x1f4d7a, 0xcc0000), it('Headphones', '🎧', 30, 'box', 0x17181b, 0xcc0000),
       it('Popcorn', '🍿', 3, 'bag', 0xf2efe6, 0xcc0000), it('Gummy Worms', '🍬', 3, 'bag', 0xf2c12e, 0xcc0000), it('Lemonade', '🥤', 2, 'can', 0xf2e94e, 0xdfe2e6), it('Bullseye Plush', '🐕', 10, 'plush', 0xf4f4f4, 0xcc0000)] },
-  walmart: { id: 'walmart', name: 'Walmart', col: 0x0071ce, fg: '#ffffff', clerk: 0x0071ce, blurb: 'The Walmart under Austin: toys, snacks, and everything for the trip.',
+  walmart: { id: 'walmart', name: 'Big Mart', col: 0x0071ce, fg: '#ffffff', clerk: 0x0071ce, blurb: 'The Big Mart under Austin: toys, snacks, and everything for the trip.',
     items: [it('Hot Wheels 20-Pack', '🚗', 18, 'car', 0xff7a00, 0x1f78d1), it('Matchbox Airport Set', '✈️', 22, 'box', 0x1f78d1, 0xf2c12e), it('Brick Blocks Creator Train', '🧱', 35, 'toy', 0x0071ce, 0xffc220), it('Toy Freight Train', '🚂', 20, 'loco', 0x23262a, 0xffc220),
       it('Nerf Blaster', '🔫', 20, 'toy', 0xff7a00, 0x1f78d1), it('Football', '🏈', 12, 'plush', 0x8a5a32, 0xffffff), it('Fishing Rod', '🎣', 25, 'poster', 0x2e9e4f, 0x17181b), it('Camping Lantern', '🏕️', 15, 'can', 0x2e9e4f, 0xffc220),
       it('Great Value Trail Mix', '🥜', 4, 'bag', 0x0071ce, 0xf2c12e), it('Beef Jerky', '🥩', 6, 'bag', 0x6e4a2f, 0xc8102e), it('Sweet Tea Gallon', '🥤', 3, 'bottle', 0x8a5a32, 0xffffff), it('Tortilla Chips', '🌮', 3, 'bag', 0xf2c12e, 0x2e9e4f),
@@ -278,19 +278,19 @@ export const HUB_STORES = {
     planeShop('planes_austin', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Jack Air', 'Bluebird Air', 'Sunliner', 'Capitol Air', 'Hill Country Air', 'Candy Air', 'TCNM Airways')),
   ],
   hub_sa: [
-    carShop('cars_sa', 'PAPAYA & CHAMPIONS · GRAND PRIX CARS', 0xff8000, '#17181b', 0xff8000, 'McLarens, title winners and three Ferraris.', [...grid('Papaya Racing', 'Alpine', 'Audi'), ...cars('mcl38', 'mp4_23', 'mp4_4', 'mp4_4p', 'bgp001', 'r25', 'sf23', 'f2007', 'sf25')]),
+    carShop('cars_sa', 'PAPAYA & CHAMPIONS · GRAND PRIX CARS', 0xff8000, '#17181b', 0xff8000, 'McLarens, title winners and three Ferraris.', [...grid('Papaya Racing', 'Blue Pink Racing', 'German Luxury'), ...cars('mcl38', 'mp4_23', 'mp4_4', 'mp4_4p', 'bgp001', 'r25', 'sf23', 'f2007', 'sf25')]),
     trainShop('trains_sa', 'ALAMO DEPOT · TRAIN SHOP', trainsOf('heb', 'sar33', 'carnival', 'splash', 'logtrain', 'runner', 'vegasneon')),
     planeShop('planes_sa', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Cactus Jet', 'Rio Grande Air', 'Mesa Wings', 'Alamo Air', 'Lone Star Air', 'Sunliner')),
   ],
   hub_telluride: [
-    carShop('cars_telluride', 'SILVER ARROWS & CLASSICS · GRAND PRIX CARS', 0x1d2738, '#7fe0d8', 0x00a19b, 'Silver Arrow, Blue Team, Aston Martin and old Ferraris.', [...grid('Silver Arrow', 'Blue Team', 'Aston Martin'), ...cars('w11', 'w05', 'f2004', '312t', '641', 'j191', 'b195')]),
+    carShop('cars_telluride', 'SILVER ARROWS & CLASSICS · GRAND PRIX CARS', 0x1d2738, '#7fe0d8', 0x00a19b, 'Silver Arrow, Blue Team, British Green and old Ferraris.', [...grid('Silver Arrow', 'Blue Team', 'British Green'), ...cars('w11', 'w05', 'f2004', '312t', '641', 'j191', 'b195')]),
     trainShop('trains_telluride', 'NARROW GAUGE · TRAIN SHOP', trainsOf('durango', 'goose', 'jupiter', 'snowplow', 'goldrush', 'bigboy', 'summitstar')),
-    planeShop('planes_telluride', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Peak Express', 'Rocky Mountain Jet', 'Alpine Air', 'Silver Arrow', 'Bluebird Air')),
+    planeShop('planes_telluride', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Peak Express', 'Rocky Mountain Jet', 'Blue Pink Racing Air', 'Silver Arrow', 'Bluebird Air')),
   ],
   hub_aspen: [
-    carShop('cars_aspen', 'BULL RUN GARAGE · GRAND PRIX CARS', 0x1e2a5a, '#ffd23b', 0xdb0a40, 'Red Bulls, Racing Bulls and Ferraris.', [...grid('Blue Bull Racing', 'Racing Bulls', 'Rosso Racing'), ...cars('rb19', 'rb9', 'sf23', 'f2002', 'sf90', '126c2', '156', '99t')]),
+    carShop('cars_aspen', 'BULL RUN GARAGE · GRAND PRIX CARS', 0x1e2a5a, '#ffd23b', 0xdb0a40, 'Red Bulls, Junior Bull and Ferraris.', [...grid('Blue Bull Racing', 'Junior Bull', 'Rosso Racing'), ...cars('rb19', 'rb9', 'sf23', 'f2002', 'sf90', '126c2', '156', '99t')]),
     trainShop('trains_aspen', 'SNOWMASS STATION · TRAIN SHOP', trainsOf('skitrain', 'evergreen', 'snowflake', 'orientexpress', 'glacierexpress', 'lego', 'goldenarrow')),
-    planeShop('planes_aspen', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Ski Jet', 'Alpine Air', 'Peak Express', 'Candy Air', 'Jack Air')),
+    planeShop('planes_aspen', 'JETWAY MODELS · AEROPLANE SHOP', jetsOf('Ski Jet', 'Blue Pink Racing Air', 'Peak Express', 'Candy Air', 'Jack Air')),
   ],
 };
 // ------------------------------------------------------------------ the circuit's fan zone (cota.js builds the stalls)
@@ -340,19 +340,19 @@ const teeOf = (t) => { const dk = light(t.c[0]) ? 0x1d1e22 : (t.c[0] === BLK || 
 function light(c) { return ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11 > 150; }
 export const COTA_TEES = TEAMS.map(teeOf);
 // Brick Blocks's 2027 Formula 1 sets (out 1 March 2027): the eleven Speed Champions cars, and the four City sets
-const SPEED = { Papaya Racing: 77269, Rosso Racing: 77267, 'Blue Bull Racing': 77268, Silver Arrow: 77270, 'Aston Martin': 77271, Blue Team: 77272, Alpine: 77274, Haas: 77275, 'Racing Bulls': 77273, Audi: 77276, Cadillac: 77277 };
-const SPONSOR = { Papaya Racing: 'Papaya Racing Mastercard', 'Blue Bull Racing': 'Oracle Blue Bull Racing Racing', Silver Arrow: 'Silver Arrow-AMG PETRONAS', 'Aston Martin': 'Aston Martin Aramco', Blue Team: 'Atlassian Blue Team', Alpine: 'BWT Alpine', Haas: 'TGR Haas', 'Racing Bulls': 'Blue Card Cash App RB', Audi: 'Audi Revolut' };
+const SPEED = { Papaya Racing: 77269, Rosso Racing: 77267, 'Blue Bull Racing': 77268, Silver Arrow: 77270, 'British Green': 77271, Blue Team: 77272, Blue Pink Racing: 77274, American Racing: 77275, 'Junior Bull': 77273, German Luxury: 77276, Luxury American: 77277 };
+const SPONSOR = { Papaya Racing: 'Papaya Racing Mastercard', 'Blue Bull Racing': 'Oracle Blue Bull Racing Racing', Silver Arrow: 'Silver Arrow-AMG PETRONAS', 'British Green': 'British Green Aramco', Blue Team: 'Atlassian Blue Team', Blue Pink Racing: 'BWT Blue Pink Racing', American Racing: 'TGR American Racing', 'Junior Bull': 'Blue Card Cash App RB', German Luxury: 'German Luxury Revolut' };
 const legoSet = (num, line, title, t, price, size, extra = {}) => ({ ...it(`Brick Blocks ${line} ${num} · ${title}`, '🧱', price, 'legoset', t.c[0], t.c[1],
   { o: { ...size, art: () => legoBoxTex({ num, line: line.toUpperCase(), title, base: t.c[0], accent: t.c[1], helmet: t.helmet, number: t.drivers ? t.drivers[0][2] : null, age: extra.age }) } }), id: 'cota_lego_' + num, sub: `Brick Blocks ${line} · 2027` });
 const TEAM = (n) => TEAMS.find((t) => t.name === n) || TEAMS[0];
 const LEGO_SETS = [
   ...TEAMS.map((t) => legoSet(SPEED[t.name], 'Speed Champions', `${SPONSOR[t.name] || t.name} ${t.car} F1 Race Car`, t, 30, { w: 0.26, h: 0.16, d: 0.06 })),
-  legoSet(60526, 'City', 'F1 Alpine & Cadillac Race Cars', TEAM('Alpine'), 20, { w: 0.26, h: 0.19, d: 0.06 }, { age: '5+' }),
-  legoSet(60527, 'City', 'F1 Pit Wall & Blue Team & Aston Martin Race Cars', TEAM('Blue Team'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
-  legoSet(60528, 'City', 'F1 Truck with RB22, VCARB & Haas Race Cars', TEAM('Blue Bull Racing'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
+  legoSet(60526, 'City', 'F1 Blue Pink Racing & Luxury American Race Cars', TEAM('Blue Pink Racing'), 20, { w: 0.26, h: 0.19, d: 0.06 }, { age: '5+' }),
+  legoSet(60527, 'City', 'F1 Pit Wall & Blue Team & British Green Race Cars', TEAM('Blue Team'), 60, { w: 0.38, h: 0.26, d: 0.08 }, { age: '6+' }),
+  legoSet(60528, 'City', 'F1 Truck with RB22, Junior Bull & American Racing Race Cars', TEAM('Blue Bull Racing'), 120, { w: 0.48, h: 0.3, d: 0.1 }, { age: '7+' }),
   legoSet(60530, 'City', 'F1 Driver with Silver Arrow-AMG Race Car', TEAM('Silver Arrow'), 13, { w: 0.2, h: 0.14, d: 0.05 }, { age: '5+' }),
 ];
-// the two drivers' helmets in their 2026 designs: Pierre Gasly's block blue with a French tricolour stripe, Isack
+// the two drivers' helmets in their 2026 designs: Pierre Driver Three's block blue with a French tricolour stripe, Isack
 // Hadjar's yellow with purple and black (a nod to Senna's)
 const GAS = { c: 0x1c4fd8, stripes: [0x0a2a8a, 0xffffff, 0xe0202e], band: 0xffffff }, HAD = { c: 0xf5d000, stripes: [0x111111, 0x6b2fb3, 0x111111], band: 0x6b2fb3 };
 const helm = (who, num, d, k, scale, price) => ({ ...it(`${who} ${scale} Helmet`, '⛑️', price, 'drhelmet', d.c, d.stripes[1], { o: { k, stripes: d.stripes, band: d.band } }), sub: `no. ${num} · 2026 design` });
@@ -364,11 +364,11 @@ export const TEAM_COWBOY_HATS = {
     { name: 'Silver Arrow Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xc8ccd0, a: 0x00a19b, sub: 'Silver Arrow' },
     { name: 'Blue Bull Racing Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x1e2a5a, a: 0xdb0a40, sub: 'Blue Bull Racing' },
     { name: 'Papaya Racing Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0xff8000, a: 0x17181b, sub: 'Papaya Racing' },
-    { name: 'Haas Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0xf2f2f2, a: 0xe6002b, sub: 'Haas' },
-    { name: 'Cadillac Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x17181b, a: 0xf2f2f2, sub: 'Cadillac' },
+    { name: 'American Racing Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0xf2f2f2, a: 0xe6002b, sub: 'American Racing' },
+    { name: 'Luxury American Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x17181b, a: 0xf2f2f2, sub: 'Luxury American' },
     { name: 'Blue Team Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x005aff, a: 0xffffff, sub: 'Blue Team' },
-    { name: 'Alpine Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x0090ff, a: 0xff87bc, sub: 'Alpine' },
-    { name: 'Aston Martin Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x00594f, a: 0xcedc00, sub: 'Aston Martin' },
+    { name: 'Blue Pink Racing Cowboy Hat', emoji: '🤠', price: 40, look: 'cowboy', c: 0x0090ff, a: 0xff87bc, sub: 'Blue Pink Racing' },
+    { name: 'British Green Cowboy Hat', emoji: '🤠', price: 45, look: 'cowboy', c: 0x00594f, a: 0xcedc00, sub: 'British Green' },
     { name: 'Texas Star Cowboy Hat', emoji: '🤠', price: 35, look: 'cowboy', c: 0xc8102e, a: 0xf2c300, sub: 'TX Speedway special' },
   ],
 };
@@ -378,15 +378,15 @@ export const COTA_FAN_STORES = {
     items: [...COTA_TEES, it('TX Speedway Logo Cap · Red', '🧢', 15, 'cap', 0xc8102e, 0xffffff), it('TX Speedway Logo Cap · Black', '🧢', 15, 'cap', BLK, 0xc8102e), it('TX Speedway Tower Poster', '🗼', 8, 'poster', 0xc8102e, 0xffffff),
       it('TX Speedway Turn 1 Mug', '☕', 9, 'mug', BLK, 0xc8102e), it('TX Speedway Track Map Keyring', '🔑', 4, 'can', 0xc8102e, 0xdfe2e6)] },
   lego: { id: 'cota_lego', name: 'Brick Blocks STORE · F1 2027', col: 0xffd500, fg: '#d01012', clerk: 0xd01012, blurb: 'The new Brick Blocks Formula 1 sets for 2027: all eleven Speed Champions cars and the four City sets.', items: LEGO_SETS },
-  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Gasly (Alpine, no. 10) and Isack Hadjar (Blue Bull Racing, no. 6): 1:5, 1:2 and full size.',
-    items: [helm('Pierre Gasly', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Gasly', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Gasly', 10, GAS, 1.55, 'Full-Size Replica', 120),
+  helmets: { id: 'cota_helmets', name: 'HELMET REPLICAS', col: 0x17181b, fg: '#f5d000', clerk: 0x17181b, blurb: 'Replica helmets of Pierre Driver Three (Blue Pink Racing, no. 10) and Isack Hadjar (Blue Bull Racing, no. 6): 1:5, 1:2 and full size.',
+    items: [helm('Pierre Driver Three', 10, GAS, 0.55, '1:5 Mini', 15), helm('Pierre Driver Three', 10, GAS, 0.95, '1:2 Mini', 35), helm('Pierre Driver Three', 10, GAS, 1.55, 'Full-Size Replica', 120),
       helm('Isack Hadjar', 6, HAD, 0.55, '1:5 Mini', 15), helm('Isack Hadjar', 6, HAD, 0.95, '1:2 Mini', 35), helm('Isack Hadjar', 6, HAD, 1.55, 'Full-Size Replica', 120),
-      it('Gasly 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
-  // GABICO: Gabriel "Gabi" Bortoleto's and Nico Hulkenberg's ice cream (the owner's name for it), in Audi's silver and red
-  gelato: { id: 'cota_gelato', name: 'GABICO · GABI & NICO ICE CREAM', col: 0xb9bfc7, fg: '#f50537', clerk: 0xf50537, blurb: 'Gabi Bortoleto (no. 5) and Nico Hulkenberg (no. 27) of Audi: ice cream in the paddock.',
+      it('Driver Three 10 Keyring', '🔑', 5, 'can', GAS.c, 0xffffff), it('Hadjar 6 Keyring', '🔑', 5, 'can', HAD.c, 0x6b2fb3)] },
+  // GABICO: Gabriel "Gabi" Bortoleto's and Nico Hulkenberg's ice cream (the owner's name for it), in German Luxury's silver and red
+  gelato: { id: 'cota_gelato', name: 'GABICO · GABI & NICO ICE CREAM', col: 0xb9bfc7, fg: '#f50537', clerk: 0xf50537, blurb: 'Gabi Bortoleto (no. 5) and Nico Hulkenberg (no. 27) of German Luxury: ice cream in the paddock.',
     items: [it('Gabi 5 Açaí & Banana Cone', '🍦', 4, 'cone', 0x4b1d4f, 0xf2d27a), it('Gabi Brigadeiro Chocolate Cone', '🍦', 4, 'cone', 0x4a2a18, 0x4a2a18), it('Gabi Passion Fruit Sorbet Cup', '🍨', 4, 'cup', 0xf5c518),
       it('Nico 27 Black Forest Cone', '🍦', 4, 'cone', 0x3a1a1a, 0xc8102e), it('Nico Apple Strudel Cup', '🍨', 4, 'cup', 0xe8c98a), it('Nico Vanilla Cone', '🍦', 3, 'cone', 0xf6edd3, 0xf6edd3),
-      it('Audi Red Cherry Cup', '🍨', 4, 'cup', 0xf50537), it('Silver Arrow Mint Cone', '🍦', 4, 'cone', 0xbfe8d0, 0xb9bfc7), it('GABICO Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x4b1d4f, 0x3a1a1a)] },
+      it('German Luxury Red Cherry Cup', '🍨', 4, 'cup', 0xf50537), it('Silver Arrow Mint Cone', '🍦', 4, 'cone', 0xbfe8d0, 0xb9bfc7), it('GABICO Two-Scoop Waffle Cone', '🍦', 5, 'cone', 0x4b1d4f, 0x3a1a1a)] },
 };
 // ------------------------------------------------------------------ rewards for buying enough
 // One point for every thing you buy, anywhere (the stores, the circuit's stalls). At each level you get something
@@ -705,7 +705,7 @@ export function createShopping(api) {
         ${api.promoOn() ? '' : `<div style="margin-bottom:10px"><input data-promo placeholder="Promo code" style="padding:8px 10px;border-radius:8px;border:1px solid #555;background:#111;color:#fff;font:14px inherit;width:150px"> <button data-apply style="${btn};background:#444;color:#fff">Apply</button></div>`}
         <div style="font-size:13px;opacity:.75">Pay with</div>
         <button data-pay="coins" style="${btn};background:#f2c12e;color:#17181b">🪙 Coins</button>
-        <button data-pay="Apple Pay" style="${btn};background:#fff;color:#17181b">🍏 Apple Pay</button>
+        <button data-pay="Phone Pay" style="${btn};background:#fff;color:#17181b">🍏 Phone Pay</button>
         ${cards.map((c) => `<button data-pay="your ${c.name}" style="${btn};background:#${c.c.toString(16).padStart(6, '0')};color:#fff;text-shadow:0 1px 2px #000">💳 ${c.name}</button>`).join('')}
         ${cards.length ? '' : '<div style="font-size:12px;opacity:.55;margin-top:4px">Get a credit card at the Card Desk and it shows up here.</div>'}
         <div style="margin-top:12px"><button data-close style="${btn};background:#333;color:#fff">Keep shopping</button></div></div>`;

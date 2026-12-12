@@ -3,7 +3,7 @@
 // store, an arts and crafts store and an F1 painting store with paintings and posters that go up in your homes).
 //
 // Every store here is an ordinary shop.js store (registered with extendShop), so its things go in the cart, are paid
-// for at the till with coins, Apple Pay or a card, and land in the backpack; from there they can go on the display
+// for at the till with coins, Phone Pay or a card, and land in the backpack; from there they can go on the display
 // shelves at home (displayroom.js) like anything else bought. Posters are look 'poster' (unrolled flat on show, drawn by
 // storeplay.js), paintings are look 'painting' (a framed canvas, its picture painted here).
 //
@@ -201,7 +201,7 @@ const driverTee = (n, k) => { const t = team(n), d = t.drivers[k]; return printe
 // the F1 art gallery's paintings and posters
 const painting = (key, spec, price, emoji = '🖼️') => { PAINTINGS[key] = spec; return it(`${key} · Painting`, emoji, price, 'painting', spec.c ?? 0x6e4a2f, spec.a ?? 0xb08a3a, { o: { key, frame: spec.frame }, sub: spec.sub, hang: true }); };
 const GALLERY_PAINTINGS = [
-  ...['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Aston Martin', 'Blue Team', 'Cadillac', 'Audi'].map((n, i) => { const t = team(n); return painting(`${t.name} ${t.car} Flat Out`, { kind: 'car', c: t.c[0], a: t.c[1], helmet: t.helmet, num: t.drivers[0][2], sky: i % 2 ? ['#6aa6dc', '#dcebf6'] : ['#f6a35c', '#fbe0b0'], sub: `Oil on canvas · ${t.name} · ${t.drivers[0][0]}`, frame: i % 3 ? 0xb08a3a : 0x17181b }, 60 + (i % 3) * 20); }),
+  ...['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'British Green', 'Blue Team', 'Luxury American', 'German Luxury'].map((n, i) => { const t = team(n); return painting(`${t.name} ${t.car} Flat Out`, { kind: 'car', c: t.c[0], a: t.c[1], helmet: t.helmet, num: t.drivers[0][2], sky: i % 2 ? ['#6aa6dc', '#dcebf6'] : ['#f6a35c', '#fbe0b0'], sub: `Oil on canvas · ${t.name} · ${t.drivers[0][0]}`, frame: i % 3 ? 0xb08a3a : 0x17181b }, 60 + (i % 3) * 20); }),
   painting('Senna in the Papaya Racing MP4/4', { kind: 'car', c: 0xf4f4f4, a: 0xe8351e, helmet: 0xf5d000, num: 12, sky: ['#7aa7d8', '#e6eef6'], sub: 'Oil on canvas · 1988 · Ayrton Senna' }, 120, '🏆'),
   painting('Champion Driver in the Rosso Racing F2004', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd40000, num: 1, sky: ['#f6a35c', '#fbe0b0'], sub: 'Oil on canvas · 2004 · Michael Champion Driver' }, 120, '🏆'),
   painting('Lauda in the Rosso Racing 312T', { kind: 'car', c: 0xdc0000, a: 0xf4f4f4, helmet: 0xd4141e, num: 12, sky: ['#8fb6d8', '#eef2f4'], sub: 'Oil on canvas · 1975 · Niki Lauda' }, 110, '🏆'),
@@ -218,9 +218,9 @@ const GALLERY_POSTERS = TEAMS.map(galleryPoster);
 export const AUSTIN_STORES = {
   racewear: { id: 'atx_racewear', name: 'FORMULA RACE WEAR', col: 0xe10600, fg: '#ffffff', clerk: 0x17181b,
     blurb: 'Team tees, driver tees and caps for every team on the 2026 grid.',
-    items: [teamTee('Papaya Racing'), teamTee('Rosso Racing'), teamTee('Blue Bull Racing'), teamTee('Silver Arrow'), teamTee('Aston Martin'), teamTee('Blue Team'), teamTee('Alpine'), teamTee('Audi'), teamTee('Cadillac'),
+    items: [teamTee('Papaya Racing'), teamTee('Rosso Racing'), teamTee('Blue Bull Racing'), teamTee('Silver Arrow'), teamTee('British Green'), teamTee('Blue Team'), teamTee('Blue Pink Racing'), teamTee('German Luxury'), teamTee('Luxury American'),
       driverTee('Papaya Racing', 0), driverTee('Rosso Racing', 1), driverTee('Blue Bull Racing', 0), driverTee('Silver Arrow', 0),
-      teamCap('Papaya Racing'), teamCap('Rosso Racing'), teamCap('Blue Bull Racing'), teamCap('Silver Arrow'), teamCap('Blue Team'), teamCap('Haas'),
+      teamCap('Papaya Racing'), teamCap('Rosso Racing'), teamCap('Blue Bull Racing'), teamCap('Silver Arrow'), teamCap('Blue Team'), teamCap('American Racing'),
       it('Race Gloves', '🧤', 25, 'box', BLK, 0xe10600, { sub: 'Driver-style gloves' }), it('Lanyard & Pass Holder', '🪪', 6, 'card', 0xe10600, WHT)] },
   lemans: { id: 'atx_lemans', name: 'LE MANS DIECAST', col: 0x1c3d82, fg: '#ffffff', clerk: 0x1c3d82, blurb: SHOP_STREET.lemans.blurb, items: SHOP_STREET.lemans.items },
   arts: { id: 'atx_arts', name: 'ARTS & CRAFTS', col: 0x6a2f9e, fg: '#ffffff', clerk: 0xf28c1e,
@@ -277,7 +277,7 @@ export const AUSTIN_STORES = {
       it('Train Sim Game', '💿', 35, 'box', 0x1f4d7a, 0xf2c12e), it('Kart Racing Game', '💿', 40, 'box', 0xf2c12e, 0xd4141e), it('Chess Set', '♟️', 25, 'box', 0x6e4a2f, 0xf2efe6), it('Racing Board Game', '🎲', 22, 'box', 0x2e9e4f, WHT),
       it('Puzzle · F1 Grid (1000)', '🧩', 14, 'box', 0xe10600, 0x17181b), it('Rubik\'s Cube', '🟥', 10, 'toy', 0xd4141e, 0x1f78d1)] },
   hobby: { id: 'atx_hobby', name: 'AUSTIN MODEL TRAINS', col: 0x7a1e18, fg: '#f2c12e', clerk: 0x7a1e18, blurb: 'Model engines, track, little buildings and paint for your layout.',
-    items: [it('HO Diesel · Santa Fe', '🚂', 45, 'model', 0xb22222, 0xc8ccd0), it('HO Diesel · Union Pacific', '🚂', 45, 'model', 0xf2c12e, 0xb22222), it('HO Steam Engine', '🚂', 55, 'model', 0x17181b, 0xb22222, { o: { steam: true } }),
+    items: [it('HO Diesel · Santa Fe', '🚂', 45, 'model', 0xb22222, 0xc8ccd0), it('HO Diesel · Western Railroad', '🚂', 45, 'model', 0xf2c12e, 0xb22222), it('HO Steam Engine', '🚂', 55, 'model', 0x17181b, 0xb22222, { o: { steam: true } }),
       it('HO Track Pack', '🛤️', 18, 'box', 0x6e5236, 0x9aa1aa), it('Station Kit', '🏠', 20, 'box', 0xc98d4a, 0x2e7d46), it('Model Trees (12)', '🌳', 8, 'box', 0x2e7d46, 0x6e4a2f), it('Model Paint Set', '🎨', 10, 'paintset', 0x2b2d31, WHT),
       it('Model Railroading Book', '📘', 12, 'book', 0x7a1e18, 0xf2c12e)] },
   texas: { ...SHOP_STREET.texas, id: 'atx_texasdiecast' },

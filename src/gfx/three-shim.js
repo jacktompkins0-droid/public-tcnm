@@ -157,7 +157,7 @@ export class MeshLambertMaterial extends T.MeshStandardMaterial {
       const p = {};
       for (const k in params) if (!DROP.has(k)) p[k] = params[k];
       // faceted "flatShading" is what made round things (boilers, tanks, trunks)
-      // look like Roblox blocks — smooth them. Boxes stay crisp regardless.
+      // look like Block Game blocks — smooth them. Boxes stay crisp regardless.
       p.flatShading = false;
       this.setValues(p);
       if (!params.map && !params.vertexColors) surfaceFromColor(this);

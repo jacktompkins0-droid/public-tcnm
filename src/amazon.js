@@ -1,10 +1,10 @@
-// amazon.js — the 📦 Amazon app on the phone (the owner, 9 Dec 2026): "It should work like all the other shopping apps,
+// amazon.js — the 📦 River Shop app on the phone (the owner, 9 Dec 2026): "It should work like all the other shopping apps,
 // but where you add items to a cart and then check out." Train die-casts, Brick Blocks sets, helmets you can wear, Volt Motors die-casts,
 // hats, driver posters, F3, F2 and GT3 die-casts, office supplies and Hot Wheels F1 mystery cars.
 //
 // What is listed, where it is and how it comes is amazonrules.js (pure, tested with node): a thing is listed only while at
 // least one is on a shelf in a fulfillment center (SAT1 New Braunfels, LAS1 Las Vegas). An order is packed there, goes by
-// Amazon truck to the delivery station nearest the address (DAU1 Austin, DSA1 San Antonio), and an Amazon van brings it.
+// River Shop truck to the delivery station nearest the address (DAU1 Austin, DSA1 San Antonio), and an River Shop van brings it.
 // At the Four Seasons the van pulls up at the kerb and the courier carries the parcel in to the Mail Room; to the other
 // homes it goes through homedelivery.js (the shared "Deliver to" picker and porch drop), with our van and courier.
 // (10 Dec 2026) The van drives there from the delivery station on the roads and back again (amazonvans.js: fx.vans); the
@@ -57,7 +57,7 @@ const LOOKS = {
 };
 // the driver posters: the car in its team's paint with the driver's name and number (storeplay.js draws it)
 for (const x of CATALOG) if (x.poster) POSTERS[x.name.replace(/ Poster$/, '')] = x.poster;
-extendShop({ looks: LOOKS, stores: [{ id: 'amazon', name: 'AMAZON', col: 0x232f3e, fg: '#ff9900', clerk: 0x232f3e, blurb: 'Bought on the Amazon app.', items: [...CATALOG, ...MYSTERY_CARS] }] });
+extendShop({ looks: LOOKS, stores: [{ id: 'amazon', name: 'AMAZON', col: 0x232f3e, fg: '#ff9900', clerk: 0x232f3e, blurb: 'Bought on the River Shop app.', items: [...CATALOG, ...MYSTERY_CARS] }] });
 
 // ------------------------------------------------------------------ the app
 const SMILE = (w = 92, fg = '#ffffff') => `<svg viewBox="0 0 120 40" width="${w}" style="vertical-align:middle" aria-hidden="true"><text x="2" y="25" font-family="Arial Rounded MT Bold,Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="28" fill="${fg}">amazon</text><path d="M12 30 Q48 44 78 31" stroke="#ff9900" stroke-width="3.6" fill="none" stroke-linecap="round"/><path d="M72 27 L82 30 L75 37 Z" fill="#ff9900"/></svg>`;
@@ -88,7 +88,7 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
     saveCart(); flash = `Added to Cart: ${x.emoji} ${x.name}`; return true;
   }
   function setQty(id, n) { const l = cart.find((y) => y.id === id); if (!l) return; l.qty = Math.max(0, Math.min(n, rules.total(id))); cart = cart.filter((y) => y.qty > 0); saveCart(); }
-  // check out: everything in the cart in one payment (Apple Pay), then the order is placed
+  // check out: everything in the cart in one payment (Phone Pay), then the order is placed
   function checkout(onDone) {
     rules.advance(now());
     cart = cart.filter((l) => rules.total(l.id) > 0).map((l) => ({ ...l, qty: Math.min(l.qty, rules.total(l.id)) })); saveCart();
@@ -99,10 +99,10 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
       if (!r.ok) { toast('📦 ' + r.why, 5000); return; }
       cart = []; saveCart(); tab = 'orders';
       const p = r.order.parcels, first = Math.min(...p.map((x) => x.steps.delivered));
-      toast(`📦 Amazon order ${r.order.id} placed! ${p.length > 1 ? `${p.length} parcels, from ${p.map((x) => FCS[x.fc].city).join(' and ')}` : `Packed at ${FCS[p[0].fc].code} ${FCS[p[0].fc].city}`}, by Amazon truck to ${STATIONS[to.station].code} ${STATIONS[to.station].city}, then an Amazon van to ${to.short}. Arriving ${fmtWhen(first, now())}.`, 9000);
+      toast(`📦 River Shop order ${r.order.id} placed! ${p.length > 1 ? `${p.length} parcels, from ${p.map((x) => FCS[x.fc].city).join(' and ')}` : `Packed at ${FCS[p[0].fc].code} ${FCS[p[0].fc].city}`}, by River Shop truck to ${STATIONS[to.station].code} ${STATIONS[to.station].city}, then an River Shop van to ${to.short}. Arriving ${fmtWhen(first, now())}.`, 9000);
       if (onDone) onDone(r.order);
     };
-    if (chargeLines) chargeLines('Amazon.com', lines, place); else place();
+    if (chargeLines) chargeLines('River Shop.com', lines, place); else place();
     return true;
   }
 
@@ -121,8 +121,8 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
     const wait = rules.waiting(T);
     const header = `<div style="background:#131921;padding:10px 12px 8px;">
         <div style="display:flex;align-items:center;justify-content:space-between;">${SMILE(96)}<span style="color:#fff;font:600 13px sans-serif;">🛒 ${inCart()}</span></div>
-        <input id="amz-q" type="search" placeholder="Search Amazon" value="${esc(q)}" style="margin-top:8px;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:2px solid #febd69;font:15px sans-serif;"></div>
-      <div style="background:#232f3e;color:#fff;padding:7px 12px;font:13px sans-serif;">📍 Deliver to <b>${esc(to.short)}</b> · by Amazon van from ${STATIONS[to.station].code} ${STATIONS[to.station].city}${HD && HD.pickerHTML ? `<div id="amz-pick" style="margin-top:6px;">${HD.pickerHTML()}</div>` : ''}</div>${rules.npcToday(now()) ? `<div style="background:#37475a;color:#dfe6ee;padding:4px 12px;font:12px sans-serif;">🚐 Today ${rules.npcToday(now())} homes and shops around town have ordered from Amazon.</div>` : ''}
+        <input id="amz-q" type="search" placeholder="Search River Shop" value="${esc(q)}" style="margin-top:8px;width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:2px solid #febd69;font:15px sans-serif;"></div>
+      <div style="background:#232f3e;color:#fff;padding:7px 12px;font:13px sans-serif;">📍 Deliver to <b>${esc(to.short)}</b> · by River Shop van from ${STATIONS[to.station].code} ${STATIONS[to.station].city}${HD && HD.pickerHTML ? `<div id="amz-pick" style="margin-top:6px;">${HD.pickerHTML()}</div>` : ''}</div>${rules.npcToday(now()) ? `<div style="background:#37475a;color:#dfe6ee;padding:4px 12px;font:12px sans-serif;">🚐 Today ${rules.npcToday(now())} homes and shops around town have ordered from River Shop.</div>` : ''}
       <div style="display:flex;background:#fff;border-bottom:1px solid #d5d9d9;">${[['shop', 'Shop'], ['cart', `Cart (${inCart()})`], ['orders', `Your Orders (${rules.orders().length})`]].map(([t, n]) => `<button type="button" data-tab="${t}" style="flex:1;padding:10px 4px;border:none;background:none;font:700 13px sans-serif;color:${tab === t ? '#c45500' : '#0f1111'};border-bottom:3px solid ${tab === t ? '#ff9900' : 'transparent'};cursor:pointer;">${n}</button>`).join('')}</div>
       ${flash ? `<div style="margin:8px 10px 0;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #067d62;color:#067d62;font:600 13px sans-serif;">${esc(flash)}</div>` : ''}`;
     flash = '';
@@ -139,18 +139,18 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
             <button type="button" data-add="${x.id}" style="margin-top:6px;${btn('#ffd814')}">Add to Cart</button></div></div>`).join('')
           : `<p style="color:#565959;padding:14px;font:14px sans-serif;">Nothing here right now${q ? ` for "${esc(q)}"` : ''}.</p>`}
         ${wait.length ? `<div style="margin:4px 10px 12px;padding:10px;border-radius:10px;background:#fff;color:#565959;font:12px sans-serif;line-height:1.4;">🚚 <b>${wait.length} more thing${wait.length > 1 ? 's are' : ' is'} on the way</b> to the fulfillment centers from ${[...new Set(wait.map((w) => SELLERS[w.item.seller].name))].join(', ')}. A thing is listed once at least one has arrived${wait[0].next != null ? `; the next truck gets in ${fmtWhen(wait[0].next, T)}` : ''}.</div>` : ''}
-        <div style="margin:4px 10px 14px;color:#565959;font:11px sans-serif;line-height:1.4;">Sellers send their stock to Amazon's fulfillment centers at New Braunfels (SAT1) and Las Vegas (LAS1). Your order is packed there, goes by Amazon truck to the delivery station near you, and an Amazon van brings it to your door.</div>`;
+        <div style="margin:4px 10px 14px;color:#565959;font:11px sans-serif;line-height:1.4;">Sellers send their stock to River Shop's fulfillment centers at New Braunfels (SAT1) and Las Vegas (LAS1). Your order is packed there, goes by River Shop truck to the delivery station near you, and an River Shop van brings it to your door.</div>`;
     } else if (tab === 'cart') {
       const lines = cart.filter((l) => BY_ID[l.id]), sum = lines.reduce((a, l) => a + BY_ID[l.id].price * l.qty, 0);
       body = lines.length ? `<div style="margin:8px 10px;padding:12px;border-radius:10px;background:#fff;color:#0f1111;font:14px sans-serif;">Subtotal (${inCart()} item${inCart() > 1 ? 's' : ''}): <b style="font-size:18px;">${sum} 🪙</b>
           <button type="button" data-checkout style="display:block;width:100%;margin-top:10px;${btn('#ffd814')}padding:11px;font-size:15px;">Proceed to checkout</button>
-          <div style="color:#565959;font-size:12px;margin-top:6px;">Pay with Apple Pay · delivered to ${esc(to.short)} by an Amazon van</div></div>
+          <div style="color:#565959;font-size:12px;margin-top:6px;">Pay with Phone Pay · delivered to ${esc(to.short)} by an River Shop van</div></div>
         ${lines.map((l) => { const x = BY_ID[l.id], left = rules.total(l.id); return `<div style="margin:0 10px 8px;padding:10px;border-radius:10px;background:#fff;color:#0f1111;display:flex;gap:10px;font:13px sans-serif;">
           <div style="width:52px;height:52px;flex:none;border-radius:8px;background:#f7f7f7;display:flex;align-items:center;justify-content:center;font-size:30px;">${x.emoji}</div>
           <div style="flex:1;"><div style="font-weight:600;">${esc(x.name)}</div><div><b>${x.price}</b> 🪙 · ${left ? `<span style="color:#007600;">${left} in the fulfillment centers</span>` : '<span style="color:#b12704;">sold out</span>'}</div>
           <div style="margin-top:6px;display:flex;gap:6px;align-items:center;"><button type="button" data-dec="${x.id}" style="${btn('#f0f2f2')}padding:4px 12px;">−</button><b>${l.qty}</b><button type="button" data-inc="${x.id}" style="${btn('#f0f2f2')}padding:4px 12px;">+</button>
           <button type="button" data-del="${x.id}" style="${btn('#ffffff')}padding:4px 10px;">Delete</button></div></div></div>`; }).join('')}`
-        : '<p style="color:#565959;padding:14px;font:14px sans-serif;">Your Amazon Cart is empty. Tap Add to Cart on anything in the Shop.</p>';
+        : '<p style="color:#565959;padding:14px;font:14px sans-serif;">Your River Shop Cart is empty. Tap Add to Cart on anything in the Shop.</p>';
     } else {
       const os = rules.orders();
       body = os.length ? os.map((o) => `<div style="margin:8px 10px;padding:10px;border-radius:10px;background:#fff;color:#0f1111;font:13px sans-serif;">
@@ -175,9 +175,9 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
     content.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { setQty(b.dataset.del, 0); repaint(); }));
     const co = content.querySelector('[data-checkout]'); if (co) co.addEventListener('click', () => { checkout(() => setTimeout(repaint, 50)); setTimeout(repaint, 1900); });
   }
-  registerPhoneApp({ id: 'amazon', name: 'Amazon', icon: '📦', bg: 'linear-gradient(160deg,#232f3e,#131921)', title: '📦 Amazon', paint, get live() { return tab === 'orders'; } });
+  registerPhoneApp({ id: 'amazon', name: 'River Shop', icon: '📦', bg: 'linear-gradient(160deg,#232f3e,#131921)', title: '📦 River Shop', paint, get live() { return tab === 'orders'; } });
 
-  // ---- the last mile at the Four Seasons: an Amazon van pulls up at the kerb, the courier carries the parcel in
+  // ---- the last mile at the Four Seasons: an River Shop van pulls up at the kerb, the courier carries the parcel in
   const FS = NIGHT_DROPS.find((d) => d.id === 'fourseasons');
   let run = null;
   function startRun(n, noVan = false) {          // noVan: the road van (amazonvans.js) is standing at the kerb already
@@ -219,7 +219,7 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
     if (npcRuns) npcRuns.update(dt, px, pz);
     if ((tick -= dt) > 0) return; tick = 1;
     const T = now(); rules.advance(T);
-    for (const o of rules.orders()) o.parcels.forEach((p, i) => { const key = o.id + ':' + i + ':out'; if (T >= p.steps.out && T < p.steps.delivered && !told.has(key)) { told.add(key); toast(`🚐 Amazon: your parcel from ${FCS[p.fc].city} is out for delivery in an Amazon van from ${STATIONS[o.to.station].code} ${STATIONS[o.to.station].city}. Arriving about ${fmtHour(p.steps.delivered)}. Watch it come on 🗺️ Maps.`, 6000); } });
+    for (const o of rules.orders()) o.parcels.forEach((p, i) => { const key = o.id + ':' + i + ':out'; if (T >= p.steps.out && T < p.steps.delivered && !told.has(key)) { told.add(key); toast(`🚐 River Shop: your parcel from ${FCS[p.fc].city} is out for delivery in an River Shop van from ${STATIONS[o.to.station].code} ${STATIONS[o.to.station].city}. Arriving about ${fmtHour(p.steps.delivered)}. Watch it come on 🗺️ Maps.`, 6000); } });
     for (const d of rules.due(T)) {
       const items = d.parcel.items.map((it) => { const x = BY_ID[it.id]; return { id: x.id, name: x.name, emoji: x.emoji }; });
       const mystery = d.parcel.items.filter((it) => it.from).map((it) => BY_ID[it.id]);
@@ -227,11 +227,11 @@ export function createAmazonApp({ scene, chain = null, now = () => 0, toast = ()
       const HD = homeDelivery(), road = vans ? vans.at(d.key) : null;          // 'stand': our road van is at the kerb
       if (d.order.to.home !== 'fourseasons' && HD && HD.send) {
         HD.send(d.order.to.home, items, { carrier: 'amazon', van: road ? false : () => buildAmazonVan({ fixed: true }), look: amazonCourierLook(d.key.length) });
-        toast(`📦 Amazon delivered to ${d.order.to.name}: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up from the porch.`, 9000);
+        toast(`📦 River Shop delivered to ${d.order.to.name}: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up from the porch.`, 9000);
       } else if (fourSeasons && fourSeasons.receive) {
-        fourSeasons.receive(items, 'Amazon');
+        fourSeasons.receive(items, 'River Shop');
         if (Math.hypot(px - FS.x, pz - FS.z) < 500 && road !== 'gone') startRun(items.length, road === 'stand');
-        toast(`📦 Amazon delivered your parcel to the Four Seasons Mail Room: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up at the counter in the lobby.`, 9000);
+        toast(`📦 River Shop delivered your parcel to the Four Seasons Mail Room: ${items.map((x) => x.emoji + ' ' + x.name).join(', ')}.${reveal} Pick it up at the counter in the lobby.`, 9000);
       }
       rules.handed(d.key);
     }

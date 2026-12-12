@@ -1,5 +1,5 @@
 // sanantonio.js — downtown San Antonio as a big city (the owner, 9 Dec 2026: "In San Antonio I would like to make it be
-// more of a big city, just like the real thing. There should be an Alamo, a diecast store, Target, Walmart, Home Depot,
+// more of a big city, just like the real thing. There should be an Alamo, a diecast store, Red Store, Big Mart, Tool and Lumber,
 // and the real things in San Antonio. I would like for there to be a Hyatt in San Antonio that I can book online.")
 //
 // Where: north of the station, on level ground at 9 m (route.js SITES.sanantonio, levelled in world.js). The Daylight
@@ -19,7 +19,7 @@
 //   SAN FERNANDO CATHEDRAL and MAIN PLAZA,  MARKET SQUARE (El Mercado),  FROST TOWER,  WESTON CENTRE,  MARRIOTT RIVERCENTER
 //   ALAMO CITY DIE-CAST  a walk-in die-cast store on Houston Street (the game's own shop)
 // and about seventy other towers and blocks, street trees and lamps, parked cars and traffic going round the blocks.
-// The big stores (Walmart, Target, The Home Depot) are in the retail park south-east of the station (bigbox.js).
+// The big stores (Big Mart, Red Store, The Tool and Lumber) are in the retail park south-east of the station (bigbox.js).
 //
 // Test hook: TCNM.saFx (places, near, update, riverAt, ride, checkClear, foot).
 import * as THREE from 'three';

@@ -1,7 +1,7 @@
 // inflight.js — the snack-and-show round on long flights. On any flight longer than two minutes (real time, from
 // pushback to the gate), once the aeroplane is up at cruise and the seat-belt sign is off, a cabin attendant comes
 // out of the galley pushing a trolley down the aisle, stops by each few rows, and stops at YOUR row. Press E by the
-// trolley for the Snack & Show menu: free snacks and drinks, a few treats paid with Apple Pay, and four short shows
+// trolley for the Snack & Show menu: free snacks and drinks, a few treats paid with Phone Pay, and four short shows
 // for the screen on the seat in front. The trolley goes back to the galley before the descent.
 //
 //   const fx = createInflight({ toast, applePay, cabin })      cabin: planecabin.js
@@ -177,7 +177,7 @@ export function createInflight({ toast, applePay, cabin }) {
     const btn = 'display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 6px;padding:10px 12px;border-radius:12px;border:2px solid #333;background:#2c2c2e;color:#fff;font:600 15px inherit;cursor:pointer';
     el.innerHTML = `<div style="width:min(460px,94vw);max-height:90vh;overflow:auto;background:#1c1c1e;border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px #000">
       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">🥨 Snack &amp; Show</b><button data-x style="background:#3a3a3c;color:#fff;border:0;border-radius:12px;padding:6px 10px;cursor:pointer">Close</button></div>
-      <p style="color:#8e8e93;font-size:13px;margin:4px 0 10px">"What would you like? Snacks and drinks are free. Treats are paid with Apple Pay."</p>
+      <p style="color:#8e8e93;font-size:13px;margin:4px 0 10px">"What would you like? Snacks and drinks are free. Treats are paid with Phone Pay."</p>
       <h4 style="margin:6px 0;color:#c7c7cc;font-size:13px">SNACKS AND DRINKS</h4>
       ${SNACKS.map((x, i) => `<button data-snack="${i}" style="${btn}"><span style="font-size:24px">${x.emoji}</span><span style="flex:1">${x.name}</span><span style="color:${x.price ? '#ffd23b' : '#30d158'}">${x.price ? x.price + '🪙 ·  Pay' : 'FREE'}</span></button>`).join('')}
       <h4 style="margin:12px 0 6px;color:#c7c7cc;font-size:13px">SHOWS ON YOUR SCREEN</h4>

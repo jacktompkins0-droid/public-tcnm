@@ -8,7 +8,7 @@
 //
 //   plaza: 80..118 m outside the Turn 15 apex (lap s 7095), the row's open fronts 118 m out, the row 200 m long.
 //   left to right, seen from the track: TX Speedway merch pop-up · Brick Blocks badge tent · Brick Blocks store · TX Speedway official · Driver One café · Silver Arrow ·
-//   Cadillac · Haas · team cowboy hats · Choco Bar stand · fan info and free postcards · Duracell x Blue Team.
+//   Luxury American · American Racing · team cowboy hats · Choco Bar stand · fan info and free postcards · Duracell x Blue Team.
 // The closest wall is 118 m from the middle of the track (80 m past the fence).
 import * as THREE from 'three';
 import { lapPoint, lapNear } from './cotalayout.js';
@@ -36,7 +36,7 @@ const teamStore = (t, id) => ({
   items: [it(`${t.name} Fan Shirt`, '👕', 25, 'shirt', t.c[0], t.c[1]), it(`${t.name} Fan Cap`, '🧢', 15, 'cap', t.c[0], t.c[1]),
     it(`${t.name} ${t.car} 1:14`, '🏎️', 45, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet } })],
 });
-const MERC = teamStore(team('Silver Arrow'), 't15_mercedes'), CAD = teamStore(team('Cadillac'), 't15_cadillac'), HAAS = teamStore(team('Haas'), 't15_haas');
+const MERC = teamStore(team('Silver Arrow'), 't15_mercedes'), CAD = teamStore(team('Luxury American'), 't15_cadillac'), HAAS = teamStore(team('American Racing'), 't15_haas');
 const CAFE = {
   id: 't15_leclerc_cafe', name: 'LECLERC CAFÉ', col: 0xdc0000, fg: '#ffffff', clerk: 0xdc0000,
   blurb: "Charles Driver One's café at Turn 15: espresso, gelato and a panino, in Rosso Racing red.",
@@ -70,8 +70,8 @@ const DIECAST = {
   id: 't15_cota_express_diecast', name: 'TX Speedway EXPRESS DIE-CAST', col: 0xc8102e, fg: '#ffffff', clerk: 0xc8102e,
   blurb: 'The TX Speedway Express monorail in your hand: die-cast trains at 1:100 in F1 team colours, on their own beam.',
   items: [
-    it('TX Speedway Express Train 1 · 1:100', '🚝', 35, 'monorail', 0xff8000, 0xdc0000, { o: { trains: [TRAIN_TEAMS[0]] }, sub: 'Die-cast monorail · Papaya Racing, Rosso Racing, Blue Team, Aston Martin' }),
-    it('TX Speedway Express Train 2 · 1:100', '🚝', 35, 'monorail', 0x1e2d5a, 0x00a19c, { o: { trains: [TRAIN_TEAMS[1]] }, sub: 'Die-cast monorail · Blue Bull Racing, Silver Arrow, Alpine, Cadillac' }),
+    it('TX Speedway Express Train 1 · 1:100', '🚝', 35, 'monorail', 0xff8000, 0xdc0000, { o: { trains: [TRAIN_TEAMS[0]] }, sub: 'Die-cast monorail · Papaya Racing, Rosso Racing, Blue Team, British Green' }),
+    it('TX Speedway Express Train 2 · 1:100', '🚝', 35, 'monorail', 0x1e2d5a, 0x00a19c, { o: { trains: [TRAIN_TEAMS[1]] }, sub: 'Die-cast monorail · Blue Bull Racing, Silver Arrow, Blue Pink Racing, Luxury American' }),
     it('TX Speedway Express Twin-Beam Set', '🚝', 60, 'monorail', 0xc8102e, 0xffffff, { o: { trains: TRAIN_TEAMS }, sub: 'Both trains side by side on the twin beams' }),
     oneTeam('Papaya Racing', 25), oneTeam('Rosso Racing', 25), oneTeam('Blue Bull Racing', 25), oneTeam('Blue Team', 25),
   ],
@@ -168,7 +168,7 @@ export function buildTurn15Village(root) {
   });
   { const S = at(-28); sites.push(S); plinthCar(S, team('Rosso Racing'), -9, 6.2, 0, 16); poleSign(S, '#16  CHARLES LECLERC', '#dc0000', '#ffffff', 3.6, 0.45, -12.6, 6.2, 1.6); }
   // MERCEDES, CADILLAC, HAAS: a store each in the team's colours, the car (two for Silver Arrow) on plinths in front
-  for (const [z, def, t, cars] of [[-10, MERC, team('Silver Arrow'), 2], [8, CAD, team('Cadillac'), 1], [26, HAAS, team('Haas'), 1]]) {
+  for (const [z, def, t, cars] of [[-10, MERC, team('Silver Arrow'), 2], [8, CAD, team('Luxury American'), 1], [26, HAAS, team('American Racing'), 1]]) {
     const wall = t.c[0], trim = t.c[1];
     store(z, 16, 12, def, wall, trim, hexs(trim), t.c[1] === 0xf2f2f2 || t.c[1] === 0xf4f4f4 ? '#101214' : '#ffffff');
     const S = at(z); sites.push(S);

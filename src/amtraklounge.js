@@ -1,6 +1,6 @@
-// amtraklounge.js — Amtrak Northeast / long-distance waiting lounge.
+// amtraklounge.js — National Passenger Northeast / long-distance waiting lounge.
 //
-// Board at Austin Amtrak or New York Penn → step into this hidden coach cabin
+// Board at Austin National Passenger or New York Penn → step into this hidden coach cabin
 // (parked far off the map). Scenery blurs past for ~28s, then you arrive at the
 // other end. Pattern mirrors bulletlounge.js.
 import * as THREE from 'three';
@@ -24,14 +24,14 @@ export function buildAmtrakLounge(scene) {
   group.position.copy(HIDDEN);
   scene.add(group);
 
-  // Amtrak silver / blue coach interior
+  // National Passenger silver / blue coach interior
   const W = 1.75, LEN = 4.4, H = 2.6;
   const WALL = lit(0xeef2f6);
-  const ACCENT = lit(0x0055a4);   // Amtrak blue
+  const ACCENT = lit(0x0055a4);   // National Passenger blue
   const FLOOR = lit(0x2c3540);
   const CEIL = lit(0xd8dee6);
   const SEAT = lit(0x1a3a6e);
-  const SEAT_CUSH = lit(0xc45c26); // Amtrak red-orange accent cushions
+  const SEAT_CUSH = lit(0xc45c26); // National Passenger red-orange accent cushions
   const add = (geo, mat, x, y, z, ry = 0) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); if (ry) m.rotation.y = ry;
@@ -43,7 +43,7 @@ export function buildAmtrakLounge(scene) {
   add(box(0.1, H, 2 * LEN), WALL, -W, H / 2, 0);
   add(box(2 * W, H, 0.1), WALL, 0, H / 2, -LEN);
   add(box(2 * W, H, 0.1), WALL, 0, H / 2, LEN);
-  // Amtrak blue stripe
+  // National Passenger blue stripe
   add(box(2 * W - 0.2, 0.07, 0.14), ACCENT, 0, 0.07, -LEN + 0.25);
   add(box(2 * W - 0.2, 0.07, 0.14), ACCENT, 0, 0.07, LEN - 0.25);
   add(box(0.12, 0.06, 2 * LEN - 0.5), ACCENT, W - 0.15, 1.9, 0);

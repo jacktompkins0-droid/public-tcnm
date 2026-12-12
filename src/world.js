@@ -662,9 +662,9 @@ export function heightRaw(x, z) {
   { const f = cotaSupportFlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // the Turn 15 Fan Village's plaza outside the hairpin (cota-turn15.js): level
   { const f = cotaTurn15FlatAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
-  // the Green Card and VCARB zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
+  // the Green Card and Junior Bull zones behind the Turn 15 grandstand (cota-sponsor-zones.js): level
   { const f = cotaSponsorPadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
-  // the Alpine Hospitality Suite between Turns 19 and 20 (cota-alpinesuite.js): level
+  // the Blue Pink Racing Hospitality Suite between Turns 19 and 20 (cota-alpinesuite.js): level
   { const f = cotaAlpinePadAt(x, z); if (f && f[0] > 0) h = lerp(h, f[1], f[0]); }
   // downtown San Antonio (sanantonio.js): dead level, and the River Walk's channel cut down into it
   { const sa = SITES.sanantonio;

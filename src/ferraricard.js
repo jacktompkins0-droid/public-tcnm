@@ -2,7 +2,7 @@
 //
 // The owner asked for it on 9 Dec 2026, with the Rosso Racing Cool-Down Room at the Turn 15 Fan Village (cota-ferrari-cooldown.js),
 // where it is handed out free to anyone with a pass. It is a real wallet card (shop.js items with card: true show up in
-// Apple Pay's Wallet), and it is also remembered in localStorage so any file can ask for the discount without main.js.
+// Phone Pay's Wallet), and it is also remembered in localStorage so any file can ask for the discount without main.js.
 //
 //   hasFerrariCard()          true once the card has been given (or the player holds the item)
 //   isFerrariThing(item)      a shop item that is Rosso Racing's: its name, its note, its store or a Rosso Racing grand prix model

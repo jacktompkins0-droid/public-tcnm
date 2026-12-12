@@ -44,7 +44,7 @@ export function trainModel(cars, o = {}) {
 }
 
 // ------------------------------------------------------------------ jets
-const TYPE_BY_NAME = { 'Ski Jet': 'Regional Jet', 'Peak Express': 'Turboprop Airliner', 'Rocky Mountain Jet': 'Regional Jet', 'Alpine Air': 'Regional Jet', 'Candy Air': 'Airliner',
+const TYPE_BY_NAME = { 'Ski Jet': 'Regional Jet', 'Peak Express': 'Turboprop Airliner', 'Rocky Mountain Jet': 'Regional Jet', 'Blue Pink Racing Air': 'Regional Jet', 'Candy Air': 'Airliner',
   'Jack Air': 'Airliner', 'TCNM Airways': 'Widebody', 'Lone Star Air': 'Jumbo', 'Gulf Streamer': 'Widebody', 'Silver Arrow': 'TriJet', 'Sunliner': 'Airliner', 'Bluebird Air': 'Airliner',
   'Capitol Air': 'Widebody', 'Hill Country Air': 'Regional Jet', 'Cactus Jet': 'Airliner', 'Rio Grande Air': 'TriJet', 'Mesa Wings': 'Turboprop Airliner', 'Alamo Air': 'Widebody',
   'Texas Star': 'Jumbo', 'Bayou Express': 'Regional Jet', 'Platinum Jumbo': 'Jumbo' };

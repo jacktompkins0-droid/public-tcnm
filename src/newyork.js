@@ -645,7 +645,7 @@ export function buildNewYork(scene) {
     { name: 'Grand Central', emoji: '🏛', x: grandCentral.x, z: grandCentral.z, photo: grandCentral.photo },
     { name: 'Spider-Man Film Set', emoji: '🕷', x: spiderFilmSet.x, z: spiderFilmSet.z, photo: spiderFilmSet.photo },
     { name: 'Statue of Liberty', emoji: '🗽', x: liberty.x, z: liberty.z, photo: liberty.photo },
-    { name: 'Disney Cruise Port', emoji: '🛳', x: liberty.cruisePort.x, z: liberty.cruisePort.z, photo: liberty.cruisePort },
+    { name: 'Magic Park Cruise Port', emoji: '🛳', x: liberty.cruisePort.x, z: liberty.cruisePort.z, photo: liberty.cruisePort },
     { name: 'Penn Station', emoji: '🚂', x: penn.spawn.x, z: penn.spawn.z, photo: penn.spawn },
     { name: 'New York International', emoji: '✈', x: airport.terminalFront.x, z: airport.terminalFront.z, photo: airport.terminalFront },
   ];

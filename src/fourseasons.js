@@ -17,7 +17,7 @@
 // backpack. The Paddock Pass then opens the paddock gates at TX Speedway (paddockpass.js hasPaddockPass, read by the paddock's gates).
 //
 // The F1 LOUNGE asks allLoungeAccess (loungepass.js: BONO or the All-Lounge Pass) first, then the Paddock Pass, then
-// the lounge's own membership card (bought at the lift with Apple Pay).
+// the lounge's own membership card (bought at the lift with Phone Pay).
 //
 // Floors are joined by the lifts (E at the lift doors, then pick a floor). Only the floors with something to see
 // have insides; each is drawn only while you are on it. Measures: 1 unit = 1 m; lobby 6 m high, other floors 3.5 m.
@@ -828,7 +828,7 @@ export function buildFourSeasons(scene) {
   const saveOrders = () => { try { localStorage.setItem(ORD_KEY, JSON.stringify(orders)); } catch (e) { /* this visit only */ } };
   const arrived = () => orders.filter((o) => o.left <= 0);
   const waiting = () => orders.filter((o) => o.left > 0);
-  // more things to order from other files' stores (main.js: the Walmart and Target die-casts, bigboxgoods.js)
+  // more things to order from other files' stores (main.js: the Big Mart and Red Store die-casts, bigboxgoods.js)
   const online = [];
   function addOnlineItems(title, list) { online.push({ title, list: list.filter((x) => x && x.id && SHOP_ITEMS[x.id]) }); }
   function catalog() {
@@ -849,10 +849,10 @@ export function buildFourSeasons(scene) {
     const go = () => { orders.push({ id, name: item.name, emoji: item.emoji, left: DELIVERY_S, ...(to ? { to: to.id, toName: to.short } : {}), ...(carrier ? { carrier } : {}), ...(plan ? { via: plan.via, until: plan.until || undefined, why: plan.why || undefined } : {}) }); saveOrders();
       const words = plan ? (to ? plan.words.replace(/the (Four Seasons )?Mail Room/g, to.short) : plan.words) : '';
       say(plan && plan.until ? `📦 Ordered: ${item.emoji} ${item.name}. ${words}` : `📦 Ordered: ${item.emoji} ${item.name}. ${words ? words + ' ' : ''}It comes to ${dest} in about 20 minutes.${to ? '' : ' Pick it up at the counter in the lobby.'}`, plan && plan.until ? 10000 : 7000); };
-    if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Target.com' : online.some((o) => o.list.includes(item)) ? 'Walmart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
+    if (env.charge) env.charge(opt.merchant || (item.store === 'target_austin' ? 'Red Store.com' : online.some((o) => o.list.includes(item)) ? 'Big Mart.com' : 'Four Seasons Concierge'), opt.price ?? item.price, go, `${item.emoji} ${item.name}`); else go();
     return true;
   }
-  // a parcel another company has already brought to the Mail Room (amazon.js: an Amazon van at the kerb): ready to collect
+  // a parcel another company has already brought to the Mail Room (amazon.js: an River Shop van at the kerb): ready to collect
   function receive(list, from = 'a courier') {
     for (const x of list) if (SHOP_ITEMS[x.id]) orders.push({ id: x.id, name: x.name, emoji: x.emoji, left: 0, via: `Delivered by ${from}` });
     saveOrders();

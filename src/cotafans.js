@@ -7,8 +7,8 @@
 //     F1 SIM CENTRE            twelve rigs with three screens each: E at a seat for a lap of TX Speedway (cotagames.js)
 //     PIT STOP SIM             a pit garage with a car on its marks and its crew: E for the wheel-gun game
 //   paddock (a 8..46, front at n 91, facing the paddock street), behind the podium, past the last motorhome:
-//     HELMET REPLICAS          Pierre Gasly's and Isack Hadjar's helmets, 1:5, 1:2 and full size
-//     GABICO                   Gabi Bortoleto's and Nico Hulkenberg's ice cream, in Audi's silver and red
+//     HELMET REPLICAS          Pierre Driver Three's and Isack Hadjar's helmets, 1:5, 1:2 and full size
+//     GABICO                   Gabi Bortoleto's and Nico Hulkenberg's ice cream, in German Luxury's silver and red
 //
 // Every shop is shop.js's buildStore (shelf, prices, till, clerk) at the back of a walk-in building, and sells
 // through the same cart and checkout as the airports. Every building is built in its own frame (x: in from the

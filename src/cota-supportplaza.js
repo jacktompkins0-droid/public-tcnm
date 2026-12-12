@@ -51,7 +51,7 @@ const SHOWCASE = [
   { title: 'FIA FORMULA 2', col: 0x0b2a6b, car: 'Dallara F2 2024', lines: ['3.4 L V6 turbo · 620 hp', '795 kg with the driver', 'top speed about 335 km/h', 'the last step before F1'], make: () => buildF1Car({ era: 'f2', base: 0x15171a, accent: 0x2ec4ff, style: 1, number: 3, code: 'WEB', wheels: 'fixed' }) },
   { title: 'GT3 CHALLENGE', col: 0xd4141e, car: 'Corvette Z06 GT3.R', lines: ['5.5 L flat-plane V8 · about 500 hp', 'about 1,300 kg', 'top speed about 285 km/h', 'built in Bowling Green, Kentucky'], make: () => buildRoadCar({ type: 'gt3', color: 0xf2c300, accent: 0x16181b, static: true, number: 33 }) },
   { title: 'LE MANS · LMP2', col: 0x00305f, car: 'Oreca 07 Gibson', lines: ['4.2 L Gibson V8 · about 600 hp', '930 kg', 'top speed about 330 km/h', 'every LMP2 team runs the same car'], make: () => buildRoadCar({ type: 'lmp2', color: 0xff6a00, accent: 0x0d2b5c, static: true, number: 22 }) },
-  { title: 'LE MANS · HYPERCAR', col: 0x00305f, car: 'Cadillac V-Series.R', lines: ['5.5 L V8 hybrid · about 680 hp', '1,030 kg', 'top speed about 340 km/h', 'won its class at Daytona'], make: () => buildRoadCar({ type: 'hypercar', color: 0x13213f, accent: 0xd9b13b, static: true, number: 12 }) },
+  { title: 'LE MANS · HYPERCAR', col: 0x00305f, car: 'Luxury American V-Series.R', lines: ['5.5 L V8 hybrid · about 680 hp', '1,030 kg', 'top speed about 340 km/h', 'won its class at Daytona'], make: () => buildRoadCar({ type: 'hypercar', color: 0x13213f, accent: 0xd9b13b, static: true, number: 12 }) },
 ];
 
 export function buildSupportPlaza(root) {

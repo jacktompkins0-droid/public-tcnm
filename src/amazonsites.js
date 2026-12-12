@@ -1,13 +1,13 @@
-// amazonsites.js — the Amazon buildings (the owner, 9 Dec 2026): the two big fulfillment centers, SAT1 south-east of New
+// amazonsites.js — the River Shop buildings (the owner, 9 Dec 2026): the two big fulfillment centers, SAT1 south-east of New
 // Braunfels and LAS1 by Las Vegas, where the sellers' trucks bring their stock; and the smaller delivery stations near the
-// towns, DAU1 north of Target Austin and DSA1 in the San Antonio retail park, "where the Amazon vans live".
+// towns, DAU1 north of Red Store Austin and DSA1 in the San Antonio retail park, "where the River Shop vans live".
 //
 // A fulfillment center is a 13 m high steel hall (gfx/shed.js) at a real size for one (150 x 66 m: the real SAT1 is far
-// bigger, about 250 x 150), light grey with a navy fascia and Amazon's light-blue band, the smile sign on its ends and its
-// long north wall, dock doors down both long sides: the sellers' trucks back in on one side (inbound), Amazon's own
+// bigger, about 250 x 150), light grey with a navy fascia and River Shop's light-blue band, the smile sign on its ends and its
+// long north wall, dock doors down both long sides: the sellers' trucks back in on one side (inbound), River Shop's own
 // trailers on the other (outbound). A car park for the people who work there, lamps, and a truck road out (route.js
 // SUPPLY_ROADS amazon_*). A delivery station is a smaller hall with a roller door per loading bay and a lot of parked
-// Amazon vans in rows: by day most of them are out on their rounds, at night they are all home.
+// River Shop vans in rows: by day most of them are out on their rounds, at night they are all home.
 //
 //   const fx = buildAmazonSites(scene, { heightAt, now })   now(): game hours (supplyFx.now)
 //   fx.update(dt, x, z)   fx.near(x, z) -> amenities   fx.state()   fx.checkClear() -> [] when nothing overlaps
@@ -73,7 +73,7 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
       doors: [...docks.map((u) => ({ side: 'front', at: u, w: 3.0, h: 3.2, kind: 'dock' })), ...docks.map((u) => ({ side: 'back', at: u, w: 3.0, h: 3.2, kind: 'dock' })),
         { side: 'left', at: 0, w: 6, h: 3.2, kind: 'glass' }, { side: 'right', at: 0, w: 5, h: 5, kind: 'roller' }] });
     shed.group.position.set(H.x, G, H.z); root.add(shed.group);
-    // Amazon's light-blue band under the fascia, all the way round; rooftop units
+    // River Shop's light-blue band under the fascia, all the way round; rooftop units
     const P = [];
     const band = S.eave - 1.25;
     P.push({ geo: B(H.w + 0.5, 0.7, 0.12), color: BLUE, x: H.x, y: G + band, z: H.z + hd + 0.2 }, { geo: B(H.w + 0.5, 0.7, 0.12), color: BLUE, x: H.x, y: G + band, z: H.z - hd - 0.2 },
@@ -86,7 +86,7 @@ export function buildAmazonSites(scene, { now = () => 0 } = {}) {
     const big2 = big.clone(); big2.position.set(H.x + hw + 0.25, G + S.eave - 4.6, H.z); big2.rotation.y = Math.PI / 2; root.add(big2);
     const north = signMesh({}, 34, 8.5); north.position.set(H.x, G + S.eave - 4.8, H.z - hd - 0.25); north.rotation.y = Math.PI; root.add(north);
     block('hall', H.x, H.z, hw + 0.3, hd + 1.6, G + S.eave + 2.4);
-    // the trucks at the docks: Amazon's own trailers on the north side, the sellers' on the south. Rig: the kingpin at
+    // the trucks at the docks: River Shop's own trailers on the north side, the sellers' on the south. Rig: the kingpin at
     // 15.45 m from the wall (the trailer's back on the dock's bumpers), the tractor pointing away.
     const sellers = Object.entries(SELLERS).filter(([, s]) => s.fcs[id] != null);
     const rigs = [];

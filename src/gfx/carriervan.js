@@ -1,5 +1,5 @@
-// gfx/carriervan.js — the delivery vans of the carriers that bring things to doors and shops: GoFo, FedEx and USPS
-// (the owner, 9 Dec 2026), and DHL for things flown in from other countries (11 Dec 2026). Each is the shared road-car
+// gfx/carriervan.js — the delivery vans of the carriers that bring things to doors and shops: GoFo, Fast Express and USPS
+// (the owner, 9 Dec 2026), and Express Shipping for things flown in from other countries (11 Dec 2026). Each is the shared road-car
 // builder's 'van' (a 5.5 m high-roof panel van) in the carrier's colours with its band, and the carrier's name drawn on
 // both sides, the back doors and above the screen.
 //
@@ -17,7 +17,7 @@ const MARK = {
   gofo: { parts: [['Go', '#00b140'], ['Fo', '#0b2545']], sub: 'EXPRESS DELIVERY', subFg: '#0b2545', stripe: ['#00b140'] },
   fedex: { parts: [['Fed', '#4d148c'], ['Ex', '#ff6600']], sub: 'Ground', subFg: '#4d148c', stripe: [] },
   usps: { parts: [['USPS', '#004b87']], sub: 'UNITED STATES POSTAL SERVICE', subFg: '#004b87', stripe: ['#da291c', '#004b87'] },
-  dhl: { parts: [['DHL', '#d40511']], sub: 'EXPRESS', subFg: '#d40511', stripe: ['#d40511'] },
+  dhl: { parts: [['Express Shipping', '#d40511']], sub: 'EXPRESS', subFg: '#d40511', stripe: ['#d40511'] },
 };
 const _mat = new Map();
 function markMat(id, wide) {

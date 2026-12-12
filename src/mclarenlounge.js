@@ -778,7 +778,7 @@ export function buildMcLarenLounge(scene, env = {}) {
       <div style="padding:14px 16px;font-size:14px;line-height:1.5;color:#d8dbe0;">
         <b style="color:#fff;font-size:16px;">${MEMBERSHIP_PRICE.toLocaleString()} coins, once. Yours for good.</b><br>
         🎬 The Papaya Cinema: F1 races live and replays<br>🛋️ The Chill Zone, the simulators and table football<br>🍿 Quick Bites and 🍔 the Papaya Grill<br>🛍️ The Papaya Store<br>📲 The Papaya Racing app: news, the cars, the online shop and table reservations
-        <button type="button" data-act="join" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff8000;color:#17181b;font:800 16px sans-serif;cursor:pointer;">Join · ${MEMBERSHIP_PRICE.toLocaleString()} coins with Apple Pay</button>
+        <button type="button" data-act="join" style="width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#ff8000;color:#17181b;font:800 16px sans-serif;cursor:pointer;">Join · ${MEMBERSHIP_PRICE.toLocaleString()} coins with Phone Pay</button>
         <button type="button" data-act="close" style="width:100%;margin-top:8px;padding:9px;border:none;border-radius:12px;background:none;color:#a8acb3;font:600 14px sans-serif;cursor:pointer;">Not now (Esc)</button>
       </div></div>`;
     document.body.appendChild(joinPanel);

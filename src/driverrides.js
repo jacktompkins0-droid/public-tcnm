@@ -39,13 +39,13 @@ export const TEAM_RIDES = {
   Rosso Racing: { type: 'suv', color: 0xc8000a, stripe: 0xf2c12e, what: 'team car' },
   'Blue Bull Racing': { type: 'bus', color: 0x1e2a5a, stripe: 0xdb0a40, what: 'team bus' },
   Silver Arrow: { type: 'suv', color: 0x111214, what: 'black car' },
-  'Aston Martin': { type: 'suv', color: 0x00594f, stripe: 0xcedc00, what: 'team car' },
+  'British Green': { type: 'suv', color: 0x00594f, stripe: 0xcedc00, what: 'team car' },
   Blue Team: { type: 'suv', color: 0x0a3fb5, stripe: 0xf2f2f2, what: 'team car' },
-  Alpine: { type: 'suv', color: 0x0090ff, stripe: 0xff87bc, what: 'team car' },
-  Haas: { type: 'suv', color: 0x111214, what: 'black car' },
-  'Racing Bulls': { type: 'suv', color: 0xf4f4f4, stripe: 0x1634cb, what: 'team car' },
-  Audi: { type: 'sedan', color: 0xb9bfc7, stripe: 0xf50537, what: 'team car' },
-  Cadillac: { type: 'suv', color: 0x111214, what: 'black car' },
+  Blue Pink Racing: { type: 'suv', color: 0x0090ff, stripe: 0xff87bc, what: 'team car' },
+  American Racing: { type: 'suv', color: 0x111214, what: 'black car' },
+  'Junior Bull': { type: 'suv', color: 0xf4f4f4, stripe: 0x1634cb, what: 'team car' },
+  German Luxury: { type: 'sedan', color: 0xb9bfc7, stripe: 0xf50537, what: 'team car' },
+  Luxury American: { type: 'suv', color: 0x111214, what: 'black car' },
 };
 const HOTEL_LANE = 662, HOTEL_STOP = 1926, HOTEL_DOOR = { x: 1955, z: 671.6 }, HOTEL_KEEP_CLEAR = [1987, 2006];   // (x: the crossing at x 1996)
 const GAP = 3.4;                                                 // metres between the cars, nose to tail

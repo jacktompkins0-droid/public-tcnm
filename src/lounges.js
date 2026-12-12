@@ -35,7 +35,7 @@ const CEIL_MAT = new THREE.MeshBasicMaterial({ color: 0xc9c7c0 });          // c
 const fmt = (n) => n.toLocaleString('en-US');
 
 // the team that sponsors each airport's Sky Lounge (the Paddock Club is the airport's own team: bigairports.js HUB_TEAMS)
-const PARTNER = { Rosso Racing: 'Blue Team', 'T Racing': 'Aston Martin', Papaya Racing: 'Haas', Silver Arrow: 'Alpine', 'Blue Bull Racing': 'Cadillac' };
+const PARTNER = { Rosso Racing: 'Blue Team', 'T Racing': 'British Green', Papaya Racing: 'American Racing', Silver Arrow: 'Blue Pink Racing', 'Blue Bull Racing': 'Luxury American' };
 const teamByName = (n) => (n === T_RACING.name ? T_RACING : TEAMS.find((t) => t.name === n)) || null;
 
 // a parts list in its own frame (front +z, floor y = 0) baked and put down at x, y, z turned by yaw

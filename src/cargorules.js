@@ -1,8 +1,8 @@
 // cargorules.js — the rules of AIR CARGO: things that come from other countries (the owner, 11 Dec 2026).
 //
 // "Some items can come from other countries. When this happens items go to brand new cargo warehouses from planes. The
-// item can be complete, it just has to go through the cargo terminal. The cargo airports should have DHL planes mainly
-// as well as a few GOFO and FedEx. There should be 3 airports for cargo ... near Vegas, Austin and Houston ... about 150
+// item can be complete, it just has to go through the cargo terminal. The cargo airports should have Express Shipping planes mainly
+// as well as a few GOFO and Fast Express. There should be 3 airports for cargo ... near Vegas, Austin and Houston ... about 150
 // planes in one in game day ... some posters, some die casts, some trains, and some base materials like plastic and
 // metal ... can come to the airport then go to their factories. The loaded trucks go to the respective factories or
 // shipping centers. If the item is complete it will go to a delivery center to be delivered. I want delivery centers
@@ -43,8 +43,8 @@ TURN.gone = TURN.rollStart + TURN.takeoff + TURN.climb;
 
 // ------------------------------------------------------------------ the carriers and their freighters
 export const CARGO_CARRIERS = {
-  dhl:   { id: 'dhl', name: 'DHL', share: 0.72, prefix: 'DHL', body: 0xffcc00, belly: 0xffcc00, cheat: 0xd40511, tail: 0xffcc00, mark: '#d40511', bg: '#ffcc00', css: '#ffcc00', fg: '#d40511' },
-  fedex: { id: 'fedex', name: 'FedEx', share: 0.14, prefix: 'FX', body: 0xf4f4f6, belly: 0xa9adb5, cheat: 0x4d148c, tail: 0x4d148c, mark: '#4d148c', bg: '#4d148c', css: '#4d148c', fg: '#ffffff', ex: '#ff6600' },
+  dhl:   { id: 'dhl', name: 'Express Shipping', share: 0.72, prefix: 'Express Shipping', body: 0xffcc00, belly: 0xffcc00, cheat: 0xd40511, tail: 0xffcc00, mark: '#d40511', bg: '#ffcc00', css: '#ffcc00', fg: '#d40511' },
+  fedex: { id: 'fedex', name: 'Fast Express', share: 0.14, prefix: 'FX', body: 0xf4f4f6, belly: 0xa9adb5, cheat: 0x4d148c, tail: 0x4d148c, mark: '#4d148c', bg: '#4d148c', css: '#4d148c', fg: '#ffffff', ex: '#ff6600' },
   gofo:  { id: 'gofo', name: 'GOFO', share: 0.14, prefix: 'GF', body: 0xf6f7f8, belly: 0xc3c8ce, cheat: 0x00a34a, tail: 0x00a34a, mark: '#00a34a', bg: '#00a34a', css: '#00a34a', fg: '#ffffff' },
 };
 export const CARRIER_IDS = Object.keys(CARGO_CARRIERS);
@@ -104,8 +104,8 @@ export const DESTS = {
   vegas:         { kind: 'center', name: 'Las Vegas Delivery Center', city: 'Las Vegas' },
   houston_works: { kind: 'works', name: 'the Houston Works', city: 'Houston' },
   candy:         { kind: 'works', name: 'Sweetwater Candy Works', city: 'Las Vegas' },
-  sat1:          { kind: 'shipping', name: 'Amazon SAT1 (New Braunfels)', city: 'New Braunfels' },
-  las1:          { kind: 'shipping', name: 'Amazon LAS1 (Las Vegas)', city: 'Las Vegas' },
+  sat1:          { kind: 'shipping', name: 'River Shop SAT1 (New Braunfels)', city: 'New Braunfels' },
+  las1:          { kind: 'shipping', name: 'River Shop LAS1 (Las Vegas)', city: 'Las Vegas' },
 };
 // the delivery centers "outside of all major cities": one for each big city, fed by the nearest cargo airport
 export const CENTER_FROM = { austin: 'cargo_austin', sanantonio: 'cargo_houston', houston: 'cargo_houston', vegas: 'cargo_vegas' };
@@ -141,7 +141,7 @@ export function importOf(item) {
   let center = 'houston';
   for (const [re, c] of CENTER_OF_STORE) if (re.test(item.store || '') || re.test(item.id || '')) { center = c; break; }
   const airport = CENTER_FROM[center];
-  // DHL brings most; FedEx and GOFO a few (the same split as the planes)
+  // Express Shipping brings most; Fast Express and GOFO a few (the same split as the planes)
   const r = ((h >>> 20) % 100) / 100, carrier = r < CARGO_CARRIERS.dhl.share ? 'dhl' : r < CARGO_CARRIERS.dhl.share + CARGO_CARRIERS.fedex.share ? 'fedex' : 'gofo';
   return { origin, airport, carrier, center };
 }

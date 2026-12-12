@@ -10,7 +10,7 @@
 // along one side wall. Shoppers with carts stand about.
 //
 // Shopping: every facing on a shelf is a place to press E (the thing goes in the cart, shop.js), every checkout lane
-// pays (coins, Apple Pay, cards: main.js sends the till through applepay.js), and walking out of the doors with things
+// pays (coins, Phone Pay, cards: main.js sends the till through applepay.js), and walking out of the doors with things
 // not paid for puts them back. What you buy goes in the backpack and can go on the display shelves at home.
 //
 // Frame of a store: x runs in from the front wall (x = 0) to the back (x = D), z across (-W/2 .. W/2), y up from the
@@ -45,23 +45,23 @@ export const BIGBOX_SITES = {
   // Houston: x 2594..2642, z 1277..1335, its front to the east; the car park x 2642..2694 (the Christmas place's fence
   // stands at x 2702, downtown's north street at z 1350, the railway at z ~1256)
   walmart: { def: WALMART_STORE, depts: WALMART_DEPTS, brand: 'walmart', gx: 2642, gz: 1306, ry: Math.PI, G: 2.6, W: 58, D: 48, H: 7.5,
-    entrances: [-19, 19], lot: { x0: -52, x1: -1, z0: -28, z1: 28 }, place: 'Walmart Supercenter (Houston)' },
+    entrances: [-19, 19], lot: { x0: -52, x1: -1, z0: -28, z1: 28 }, place: 'Big Mart Supercenter (Houston)' },
   // Austin: x 1800..1842, z 196..268, its front to the west; the car park x 1748..1799 beside the Bandera road (x 1740);
   // downtown's north row of buildings starts at z 305
   target: { def: TARGET_STORE, depts: TARGET_DEPTS, brand: 'target', gx: 1800, gz: 232, ry: 0, G: 2.0, W: 72, D: 42, H: 7.5,
-    entrances: [-22], lot: { x0: -52, x1: -1, z0: -60, z1: 62 }, place: 'Target (Austin)' },
+    entrances: [-22], lot: { x0: -52, x1: -1, z0: -60, z1: 62 }, place: 'Red Store (Austin)' },
   // Houston: THE HOME DEPOT (homedepot.js adds its Design Center and the delivery yard behind): x 2918..2962,
   // z 1362..1418, its front to the west over a car park x 2889..2917; east of downtown (whose avenues end at x 2856)
   homedepot: { def: HOMEDEPOT_STORE, depts: HOMEDEPOT_DEPTS, brand: 'homedepot', gx: 2918, gz: 1390, ry: 0, G: 2.6, W: 56, D: 44, H: 8,
-    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Home Depot (Houston)' },
+    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Tool and Lumber (Houston)' },
   // SAN ANTONIO's retail park, south-east of the station on its own level pad at 11 m (route.js FIELD_LEVELS 'saretail',
   // x 583..807, z 1286..1490), all three fronts to the west over their car parks (9 Dec 2026, the owner asked for all three)
   walmart_sa: { def: WALMART_STORE, depts: WALMART_DEPTS, brand: 'walmart', gx: 640, gz: 1329, ry: 0, G: 11, W: 58, D: 48, H: 7.5,
-    entrances: [-19, 19], lot: { x0: -52, x1: -1, z0: -28, z1: 28 }, place: 'Walmart Supercenter (San Antonio)' },
+    entrances: [-19, 19], lot: { x0: -52, x1: -1, z0: -28, z1: 28 }, place: 'Big Mart Supercenter (San Antonio)' },
   target_sa: { def: TARGET_STORE, depts: TARGET_DEPTS, brand: 'target', gx: 760, gz: 1336, ry: 0, G: 11, W: 72, D: 42, H: 7.5,
-    entrances: [-22], lot: { x0: -50, x1: -1, z0: -36, z1: 36 }, place: 'Target (San Antonio)' },
+    entrances: [-22], lot: { x0: -50, x1: -1, z0: -36, z1: 36 }, place: 'Red Store (San Antonio)' },
   homedepot_sa: { def: HOMEDEPOT_STORE, depts: HOMEDEPOT_DEPTS, brand: 'homedepot', gx: 720, gz: 1450, ry: 0, G: 11, W: 56, D: 44, H: 8,
-    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Home Depot (San Antonio)' },
+    entrances: [-18, 18], lot: { x0: -29, x1: -1, z0: -28, z1: 28 }, place: 'The Tool and Lumber (San Antonio)' },
 };
 // each store's own colours and words
 const LOOKS = {
@@ -85,7 +85,7 @@ function logoTex(brand) {
   }
   if (brand === 'walmart') {
     g.fillStyle = '#0071ce'; g.fillRect(0, 0, 1024, 256);
-    g.fillStyle = '#ffffff'; g.font = '700 170px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('Walmart', 70, 132);
+    g.fillStyle = '#ffffff'; g.font = '700 170px "Segoe UI", Verdana, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.fillText('Big Mart', 70, 132);
     const cx = 900, cy = 128; g.fillStyle = '#ffc220';                  // the spark: six rounded petals
     for (let i = 0; i < 6; i++) { g.save(); g.translate(cx, cy); g.rotate(i * Math.PI / 3); g.beginPath(); g.ellipse(0, -52, 15, 34, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
   } else {
@@ -324,7 +324,7 @@ function buildBigBox(scene, sp) {
       box(3.3, 0.5, 0.02, BRAND, 5.8, 0.55 + FLOOR, cz + 0.41);
       box(0.5, 1.15, 0.5, 0x5b6068, 4.0, 0.58 + FLOOR, cz - 0.7);                                       // the till stand behind
       box(0.38, 0.28, 0.04, 0x23262a, 4.0, 1.35 + FLOOR, cz - 0.55); lights.push({ geo: B(0.32, 0.22, 0.01), color: 0x9fe6ff, x: 4.0, y: 1.35 + FLOOR, z: cz - 0.525 });
-      P(new THREE.SphereGeometry(0.05, 12, 8), 0xc8ccd0, 4.25, 1.0 + FLOOR, cz + 0.2); box(0.12, 0.03, 0.12, 0x17181b, 4.25, 0.95 + FLOOR, cz + 0.2);   // the Apple Pay pad
+      P(new THREE.SphereGeometry(0.05, 12, 8), 0xc8ccd0, 4.25, 1.0 + FLOOR, cz + 0.2); box(0.12, 0.03, 0.12, 0x17181b, 4.25, 0.95 + FLOOR, cz + 0.2);   // the Phone Pay pad
       box(1.0, 0.85, 0.6, 0x8a8f96, 3.4, 0.43 + FLOOR, cz + 0.05);                                         // bagging stand
       for (let k = 0; k < 3; k++) box(0.02, 0.3, 0.3, 0xf2f2ee, 3.1 + k * 0.3, 1.05 + FLOOR, cz + 0.05);    // bags hanging
       P(CY(0.04, 0.04, 2.4, 8), 0x5b6068, 7.4, 1.2 + FLOOR, cz - 0.3);                                     // the lane light pole and its number
@@ -342,7 +342,7 @@ function buildBigBox(scene, sp) {
     sign(detail, 'Customer Service', CSS, '#ffffff', 3.4, 0.55, 2.15, 3.2, sz - sl / 2 + 1.8, -Math.PI / 2, { lit: true, px: 1024 });
     // carts in rows inside the doors
     for (const ez of sp.entrances) for (let r = 0; r < 2; r++) { const z0 = ez + (ez < 0 ? 4.4 : -4.4) + (ez < 0 ? r : -r) * 0.75; for (let k = 0; k < 6; k++) parts.push(...cartParts(BRAND, 1.2 + k * 0.32, FLOOR, z0, -Math.PI / 2)); block(2.0, z0, 1.1, 0.35, 1.1, 'carts'); }
-    // the Starbucks counter at Target, the McCafé-style snack bar at Walmart: a counter and a menu board
+    // the Starbucks counter at Red Store, the McCafé-style snack bar at Big Mart: a counter and a menu board
     const cz2 = sp.entrances.length > 1 ? 0 : -W / 2 + 4.5;
     if (isT) {
       box(5, 1.05, 1.2, 0x1e3932, 7.5, 0.52 + FLOOR, cz2); box(5.1, 0.05, 1.3, 0x2b2f36, 7.5, 1.07 + FLOOR, cz2); block(7.5, cz2, 2.55, 0.65, 1.2, 'Starbucks counter');

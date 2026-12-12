@@ -679,7 +679,7 @@ function nearestStationName(x, z) {
   }
   return best;
 }
-// Lamy, New Mexico (lamy.js): a longer siding past the depot platform, for the Amtrak-type trains only.
+// Lamy, New Mexico (lamy.js): a longer siding past the depot platform, for the National Passenger-type trains only.
 // It leaves the main east of the depot and rejoins west of it; the platform stands beside it.
 const LAMY_AT = [450, -257];
 const lamySite = (() => {
@@ -1077,7 +1077,7 @@ const raceScreens = createRaceScreens({ feed: raceFeed, renderer, getRace: () =>
 registerPhoneApp(raceScreens.phoneApp);
 setLiveShow((g, W, H) => raceScreens.paint(g, W, H, { title: 'IN-FLIGHT · TX Speedway RACE TV' }));
 cotaFx.paddock3.setFeed(raceFeed);                        // (the Turn 15 Paddock's lounge TV)
-cotaFx.alpineSuite.setFeed(raceFeed);                     // (the Alpine suite's View Bar TV)
+cotaFx.alpineSuite.setFeed(raceFeed);                     // (the Blue Pink Racing suite's View Bar TV)
 buildCotaDropoff(scene);                                  // where the TX Speedway road ends, by the fan zone's gate (cotadropoff.js)
 // 🏁 near the circuit: a timing board on the screen, and the big moments as messages
 const cotaBoardEl = (() => {
@@ -1163,7 +1163,7 @@ status('Sealing the ULTRA secret metro…'); await breathe();
 const secretMetroFx = buildSecretMetro(scene);
 status('Raising New York City…'); await breathe();
 const newYorkFx = buildNewYork(scene);
-status('Opening Austin Amtrak…'); await breathe();
+status('Opening Austin National Passenger…'); await breathe();
 const amtrakFx = buildAmtrak(scene);
 
 // --- towns & stations ----------------------------------------------------------------
@@ -1250,11 +1250,11 @@ const wimberleyFx = buildWimberley(scene);
 status('Building Houston and Galveston…'); await breathe();
 const houstonFx = buildHouston(scene);
 const legolandFx = buildLegoland(scene);          // LEGOLAND Houston: the park, the Brick Blocks Express, the build tables (legoland.js)
-const bigBoxFx = buildBigBoxStores(scene);       // the Walmart Supercenter in Houston and the Target in Austin (bigbox.js)
+const bigBoxFx = buildBigBoxStores(scene);       // the Big Mart Supercenter in Houston and the Red Store in Austin (bigbox.js)
 const monsterStandFx = buildMonsterStand(scene);  // the monster truck merch stand at the Houston Monster Arena (monsterstand.js)
 const fourSeasonsFx = buildFourSeasons(scene);
 const churchFx = buildChurch(scene);             // Hill Country Fellowship, Austin: walk in, the 9:00 AM sermon you can hear, the ⛪ Church phone app (church.js, sermons.js)
-const austinShopsFx = buildAustinShops(scene);      // downtown Austin's walk-in shops: glass fronts, shelves, tills, Apple Pay (austinshops.js, austinstores.js)    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
+const austinShopsFx = buildAustinShops(scene);      // downtown Austin's walk-in shops: glass fronts, shelves, tills, Phone Pay (austinshops.js, austinstores.js)    // the Four Seasons Hotel, Austin: your home (Level 16, Apt 44), the drivers' hotel, mail room, F1 lounge, breakfast (fourseasons.js)
 houstonFx.city.env.toast = (m, t) => toast(m, t);
 const galvestonFx = buildGalveston(scene);
 const aspenFx = buildAspen(scene);
@@ -1276,7 +1276,7 @@ status('Parking the supercars at racing team Rosso Racing…'); await breathe();
 const mtnRoadFx = buildMtnRoad(scene, mtnRoadPlan, { heightAt, addBlocker: null, addWalkable });
 let escortFx = null;
 const taxiFx = buildTaxi(scene, { heightAt, roadY: roadsFx.overY, crossingSpots: roadsFx.crossingSpots, toast: (m, t) => toast(m, t), others: () => (escortFx ? escortFx.obstacles : []), addBlocker, garage: garageFx,
-  pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Apple Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
+  pay: (merchant, fare, label) => { if (applePayFx) applePayFx.charge(merchant, fare, () => toast(`🚕 Paid ${fare} coins with Phone Pay. Thanks for riding!`, 3500), label); if (missionBoard) missionBoard.note('cab', 1); } });
 // 🚓 the F1 drivers' rides between the Four Seasons and TX Speedway (driverrides.js): the police escort and a car or bus for each
 // team, the drivers walking out to them from the hotel or the paddock, and the 🎫 Driver Ride Pass to ride along
 const driverRidesFx = buildDriverRides(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, dropEnd: { x: COTA_ROAD[COTA_ROAD.length - 1][0], z: COTA_ROAD[COTA_ROAD.length - 1][1] },
@@ -1293,7 +1293,7 @@ function escortWhen() { const st = driverRidesFx.state; return st && (st.leg ===
 const ferrariFx = buildFerrariLounge(scene, { heightAt, roadY: roadsFx.overY, path: taxiFx.path, cycle: DAY_CYCLE });
 // 🧡 the Papaya Racing Papaya Lounge, Houston: members' lounge, cinema, quick bites, Papaya Store, the Papaya Grill and its kitchen (mclarenlounge.js)
 const mclarenFx = buildMcLarenLounge(scene, { heightAt, roadY: roadsFx.overY, cycle: DAY_CYCLE, feed: raceFeed });
-// 📦 Amazon: the SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers and the DAU1 (Austin) and DSA1 (San Antonio)
+// 📦 River Shop: the SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers and the DAU1 (Austin) and DSA1 (San Antonio)
 // delivery stations where the vans live (amazonsites.js); the app itself is made with the supply chain below (amazon.js)
 const amazonSitesFx = buildAmazonSites(scene, { now: () => supplyFx.now() });
 const lamyFx = buildLamy(scene, tableWB, { heightAt, addBlocker, addWalkable });   // Lamy, New Mexico: depot and the rail car you can stay in
@@ -1594,7 +1594,7 @@ const homeDepotFx = createHomeDepot({
   tableByName: (n) => { for (const e of trains) if (e.train.table && e.train.table.name === n) return e.train.table; for (const t of serviceTables) if (t.name === n) return t; return null; },
   spawnTrain: (name, table, cars, s, opts) => {
     const train = new Train(name, table, cars, s, opts); train.place(); train.addToScene(scene);
-    trains.push({ train, controller: null, permanent: true, dsAi: true, hd: true, def: { id: 'hdsupply', name, desc: 'The Home Depot supply train', color: '#f96302', cruise: 30 } });
+    trains.push({ train, controller: null, permanent: true, dsAi: true, hd: true, def: { id: 'hdsupply', name, desc: 'The Tool and Lumber supply train', color: '#f96302', cruise: 30 } });
     return train;
   },
   removeTrain: (train) => { for (const c of train.cars) scene.remove(c.group); const i = trains.findIndex((e) => e.train === train); if (i >= 0) trains.splice(i, 1); },
@@ -2744,7 +2744,7 @@ const ROSTER = [
     opts: { maxAccel: 0.4, maxBrake: 1.3, maxSpeed: 11 }, cruise: 9,
   },
   {
-    id: 'snowflake', name: 'Snowflake Express', desc: 'Alpine flyer to Snowridge', color: '#9fd8f0',
+    id: 'snowflake', name: 'Snowflake Express', desc: 'Blue Pink Racing flyer to Snowridge', color: '#9fd8f0',
     make: () => [buildSnowExpress(), buildSkiCoach(), buildSkiCoach(), buildSkiCoach()],
     opts: { maxAccel: 0.7, maxBrake: 1.7, maxSpeed: 20 }, cruise: 17,
   },
@@ -2863,7 +2863,7 @@ const ROSTER = [
     opts: { maxAccel: 0.55, maxBrake: 1.5, maxSpeed: 22 }, cruise: 18,
   },
   {
-    id: 'runner', name: 'Desert Runner', desc: 'Amtrak-style Superliner', color: '#9fd8f0',
+    id: 'runner', name: 'Desert Runner', desc: 'National Passenger-style Superliner', color: '#9fd8f0',
     make: () => [buildGenesis(), buildSuperliner('sleeper'), buildSuperliner('lounge'), buildSuperliner('coach')],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 21,
   },
@@ -2880,12 +2880,12 @@ const ROSTER = [
     opts: { maxAccel: 0.7, maxBrake: 1.5, maxSpeed: 23 }, cruise: 20,
   },
   {
-    id: 'charger', name: 'Amtrak Charger', desc: 'Siemens Charger and the new cars', color: '#041e42',
+    id: 'charger', name: 'National Passenger Charger', desc: 'Siemens Charger and the new cars', color: '#041e42',
     make: () => [buildCharger(), buildAiroCar(), buildAiroCar(), buildAiroCar(), buildAiroCar()],
     opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: 26 }, cruise: 22,
   },
   {
-    id: 'eagle', name: 'Texas Eagle', desc: 'Amtrak sleeper — climb into a berth & nap!', color: '#12326b',
+    id: 'eagle', name: 'Texas Eagle', desc: 'National Passenger sleeper — climb into a berth & nap!', color: '#12326b',
     make: () => [buildGenesis(), buildEagleSleeper(), buildSuperliner('diner'), buildSuperliner('lounge'), buildSuperliner('coach')],
     opts: { maxAccel: 0.8, maxBrake: 1.8, maxSpeed: 23 }, cruise: 20,
   },
@@ -2971,7 +2971,7 @@ const ROSTER = [
   {
     // 🚄 the NextGen Acela: bought in the 🚆 Train Store app (acelahall.js) and spawned at the Acela Display Hall near Austin,
     // never from a station pad (it stays locked in those menus)
-    id: 'nextgenacela', name: 'NextGen Acela', desc: 'Amtrak\'s new high-speed set — spawn it at the Acela Display Hall', color: '#1f4f93', locked: true,
+    id: 'nextgenacela', name: 'NextGen Acela', desc: 'National Passenger\'s new high-speed set — spawn it at the Acela Display Hall', color: '#1f4f93', locked: true,
     make: () => buildAcelaSet(),
     opts: { maxAccel: 0.95, maxBrake: 2.2, maxSpeed: 44 }, cruise: 36,
   },
@@ -3306,7 +3306,7 @@ const ROSTER = [
     ],
     opts: { maxAccel: 0.95, maxBrake: 2.0, maxSpeed: 25 }, cruise: 21,
   },
-  // --- Crafter's Festival / Minecraft (15) ---
+  // --- Crafter's Festival / Block World (15) ---
   {
     id: 'dirtlocal', name: 'Dirt Local', desc: '⛏ Crafter #1 — blocky brown hop', color: '#8b5a2b',
     locked: true, eventId: 'minecraft',
@@ -3467,8 +3467,8 @@ const ENGINES = [
   { id: 'e-k36', name: 'D&S K-36', desc: 'With its tender', color: '#2b2b2e', make: () => [buildK36(), buildK36Tender()] },
   { id: 'e-cookie', name: 'Cookie Steamer', desc: 'Chocolate-chip 2-8-2 + tender', color: '#d8a15a', make: () => [buildCookieLoco(), buildCookieTender()] },
   { id: 'e-bigboy', name: 'Big Boy', desc: 'The monster + tender', color: '#5a5a60', make: () => [buildBigBoy(), buildBigBoyTender()] },
-  { id: 'e-genesis', name: 'Genesis', desc: 'Amtrak-style', color: '#9fd8f0', make: () => [buildGenesis()] },
-  { id: 'e-charger', name: 'Siemens Charger', desc: 'New Amtrak engine', color: '#041e42', make: () => [buildCharger()] },
+  { id: 'e-genesis', name: 'Genesis', desc: 'National Passenger-style', color: '#9fd8f0', make: () => [buildGenesis()] },
+  { id: 'e-charger', name: 'Siemens Charger', desc: 'New National Passenger engine', color: '#041e42', make: () => [buildCharger()] },
   { id: 'e-warbonnet', name: 'Warbonnet F-unit', desc: 'Santa Fe red', color: '#c8102e', make: () => [buildWarbonnet()] },
   { id: 'e-texasf', name: 'Texas Special F-unit', desc: 'Red & silver', color: '#d42a2a', make: () => [buildTexasSpecialLoco()] },
   { id: 'e-daylight', name: 'Daylight GS-4', desc: 'Orange streamliner steam + tender', color: '#f37021', make: () => [buildDaylightLoco(), buildDaylightTender()] },
@@ -3483,7 +3483,7 @@ const ENGINES = [
   { id: 'e-goose', name: 'Galloping Goose', desc: 'Drives itself around', color: '#c9cdd4', make: () => [buildGoose()] },
   { id: 'e-jupiter', name: 'Jupiter 4-4-0', desc: 'With its wood tender', color: '#d4af37', make: () => [buildJupiter(), buildJupiterTender()] },
   { id: 'e-shay', name: 'Shay Logger', desc: 'Geared mountain goat', color: '#6e5236', make: () => [buildShay()] },
-  { id: 'e-snow', name: 'Snowflake Express', desc: 'Alpine plow nose', color: '#9fd8f0', make: () => [buildSnowExpress()] },
+  { id: 'e-snow', name: 'Snowflake Express', desc: 'Blue Pink Racing plow nose', color: '#9fd8f0', make: () => [buildSnowExpress()] },
   { id: 'e-gulf', name: 'Gulf Breeze', desc: 'Beachy center-cab', color: '#36b3a8', make: () => [buildGulfBreeze()] },
   { id: 'e-bluebonnet', name: 'Bluebonnet 4-6-2', desc: 'With its tender', color: '#3a5dae', make: () => [buildBluebonnet(), buildBluebonnetTender()] },
   { id: 'e-rdc', name: 'RDC Railbus', desc: 'One-car wonder', color: '#c9cdd4', make: () => [buildRDC()] },
@@ -3554,7 +3554,7 @@ const CARS = [
   { id: 'c-jetflat', name: 'Jet Carrier Flat', color: '#7a828a', make: () => buildJetFlat(carVariant++) },
   { id: 'c-f1carrier', name: 'F1 Car Carrier', color: '#d42a2a', make: () => buildF1Carrier(carVariant++) },
   { id: 'c-monsterflat', name: 'Monster Truck Flat', color: '#e8431f', make: () => buildMonsterFlat(carVariant++) },
-  { id: 'c-candy', name: 'Candy Shell Car', color: '#f2c12e', make: () => buildCandyCar(carVariant++) },
+  { id: 'c-candy', name: 'Candy Fuel Station Car', color: '#f2c12e', make: () => buildCandyCar(carVariant++) },
   { id: 'c-cookie', name: 'Cookie Boxcar', color: '#d8a15a', make: () => buildCookieCar() },
   { id: 'c-tankflat', name: 'Tank Flatcar', color: '#5a6b3a', make: () => buildTankFlat(carVariant++) },
   { id: 'c-missile', name: 'Missile Launcher Car', color: '#4a5a30', make: () => buildMissileCar() },
@@ -3728,10 +3728,10 @@ function grantMissionRewards(mission) {
     giveItem(mission.itemId, true);
   }
   if (mission.keys) addKeys(mission.keys);
-  // a building prize (buildrewards.js): The Home Depot builds it for free on a lot you pick
+  // a building prize (buildrewards.js): The Tool and Lumber builds it for free on a lot you pick
   if (mission.buildingId && buildingRewards.grant(mission.buildingId)) {
     const bz = rewardById(mission.buildingId);
-    setTimeout(() => toast(`${bz.emoji} You won the ${bz.name}! Go to the Design Center in The Home Depot, Houston, pick a lot, and the crew builds it for free.`, 10000), 7500);
+    setTimeout(() => toast(`${bz.emoji} You won the ${bz.name}! Go to the Design Center in The Tool and Lumber, Houston, pick a lot, and the crew builds it for free.`, 10000), 7500);
   }
 }
 
@@ -4002,7 +4002,7 @@ let coins = +(localStorage.getItem('tcnm_coins') || 0);
 let applePayFx = null;                       // (applepay.js, made with the shops below: a kiosk's spend is paid by tapping the phone)
 function addCoins(n) {
   if (n < 0 && applePayFx) applePayFx.noteSpend(Math.min(coins, -n));
-  if (n < 0 && coins > 0) { try { localStorage.setItem('tcnm_total_spent', String(+(localStorage.getItem('tcnm_total_spent') || 0) + Math.min(coins, -n))); } catch (e) { /* this visit only */ } }   // (the Green Card and VCARB zones: 500 spent to get in)
+  if (n < 0 && coins > 0) { try { localStorage.setItem('tcnm_total_spent', String(+(localStorage.getItem('tcnm_total_spent') || 0) + Math.min(coins, -n))); } catch (e) { /* this visit only */ } }   // (the Green Card and Junior Bull zones: 500 spent to get in)
   coins = Math.max(0, coins + n);
   try { localStorage.setItem('tcnm_coins', coins); } catch (e) {}
   setCoins(coins);
@@ -4192,7 +4192,7 @@ const displayFx = createDisplayRooms({
   putBack: (id) => addToBackpack(id) >= 0,
   hangs: (id) => { const x = SHOP_ITEMS[id]; return !!x && (x.look === 'poster' || x.look === 'painting' || !!x.hang); },   // posters and paintings go on the walls
 });
-// 🍪 gingerbread kits from Target, built at home by the display shelves (gingerbread.js)
+// 🍪 gingerbread kits from Red Store, built at home by the display shelves (gingerbread.js)
 const gingerFx = createGingerbread({
   toast: (m, t) => toast(m, t), owns: (id) => inventory.includes(id) || backpackItems().includes(id),
   take: (id) => { if (!takeFromBackpack((x) => x === id, 1).length) dropItem(id); },
@@ -4206,14 +4206,14 @@ const shopTillLabel = (def) => (shopping.cart.length ? `🧾 Press E — pay for
 setShopLabels(shopItemLabel, shopTillLabel);
 cotaFx.setShopLabels(shopItemLabel, shopTillLabel);      // the circuit's fan-zone stalls sell the same way
 legolandFx.setShopLabels(shopItemLabel, shopTillLabel);
-bigBoxFx.setShopLabels(shopItemLabel, shopTillLabel);       // Walmart and Target (bigbox.js)
+bigBoxFx.setShopLabels(shopItemLabel, shopTillLabel);       // Big Mart and Red Store (bigbox.js)
 monsterStandFx.setShopLabels(shopItemLabel, shopTillLabel);
-if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Walmart.com & Target.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
+if (fourSeasonsFx.addOnlineItems) fourSeasonsFx.addOnlineItems('Big Mart.com & Red Store.com · die-casts', ONLINE_DIECASTS);   // ships, GT3 and monster trucks to order on the phone
 austinShopsFx.setShopLabels(shopItemLabel, shopTillLabel);
 ferrariFx.setShopLabels(shopItemLabel, shopTillLabel);
 mclarenFx.setShopLabels(shopItemLabel, shopTillLabel);
 saFx.setShopLabels(shopItemLabel, shopTillLabel);          // Alamo City Die-Cast (sanantonio.js)
-// the Four Seasons: the clock, the race weekend, Apple Pay, the backpack (fourseasons.js)
+// the Four Seasons: the clock, the race weekend, Phone Pay, the backpack (fourseasons.js)
 // the church: the clock, the toast, the G menu (church.js)
 // THE SUPPLY CHAIN (supplyworks.js, supplychain.js): the works where everything in the shops is made, the Warehouse Pass,
 // which shop is out of what while a ship is late, and where an online order is made and who brings it
@@ -4223,7 +4223,7 @@ const supplyFx = createSupplyWorks({
   charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
 });
 const cargoDockFx = createCargoDock({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
-// the three cargo airports (Austin, Houston, Las Vegas): DHL, FedEx and GOFO freighters bring things from other countries
+// the three cargo airports (Austin, Houston, Las Vegas): Express Shipping, Fast Express and GOFO freighters bring things from other countries
 const cargoAirFx = createCargoAirports({ scene, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
 // and the delivery centers outside Austin, Houston, San Antonio and Las Vegas, where their trucks go and the vans leave from
 const deliveryCentersFx = createDeliveryCenters({ scene, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
@@ -4233,7 +4233,7 @@ stockRule.supply = supplyFx;                                   // the pay button
 const stockTagsFx = createStockTags({ scene, inStock: (item) => supplyFx.inStock(item) });
 const nightVansFx = createNightVans({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t) });
 fourSeasonsFx.env.supply = supplyFx;
-// 📦 the Amazon app (amazon.js): stock in the fulfillment centers, the cart paid in one go with Apple Pay, Amazon vans to
+// 📦 the River Shop app (amazon.js): stock in the fulfillment centers, the cart paid in one go with Phone Pay, River Shop vans to
 // the Four Seasons Mail Room or (homedelivery.js, when it is there) to the porch of the home picked in "Deliver to"
 const amazonFx = createAmazonApp({ scene, chain: supplyFx.chain, now: () => supplyFx.now(), toast: (m, t) => toast(m, t),
   chargeLines: (m, lines, onPaid) => applePayFx.chargeLines(m, lines.map((l) => ({ ...l, amount: shopPrice(l.amount) })), onPaid),
@@ -4248,7 +4248,7 @@ Object.assign(fourSeasonsFx.env, {
   openOrders: () => window.__tcnm_openApp && window.__tcnm_openApp('orders'),
   take: (id) => { takeFromBackpack((x) => x === id); dropItem(id); },   // hand an old pass back
 });
-// the Rosso Racing Lounge: the same clock, Apple Pay and backpack; sitting at a table holds you in your chair
+// the Rosso Racing Lounge: the same clock, Phone Pay and backpack; sitting at a table holds you in your chair
 Object.assign(ferrariFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
   // (the Rosso Racing UniCredit Card, ferraricard.js: 10% off the dinner and the reservation too; the boutique till is the shared cart)
@@ -4300,14 +4300,14 @@ Object.assign(apartmentsFx.env, {                 // the apartments' lifts, fron
 fourSeasonsFx.env.away = (name) => ferrariFx.away(name);
 fourSeasonsFx.env.raceScreen = ferrariFx.env.raceScreen = raceScreens;   // 📺 the race live on the hotel room TV, the F1 Lounge screen and the Rosso Racing Lounge's dining room screens
 ferrariFx.env.order = (id, opt) => fourSeasonsFx.order(id, opt);   // the Rosso Racing app's shop delivers to the Four Seasons Mail Room     // Driver One and Driver Two are out to dinner, not in the hotel's F1 Lounge
-// the Alpine Hospitality Suite at TX Speedway Turns 19-20 (cota-alpinesuite.js): the 300-coin suite pass, the Alpine app and its 10%-off shop
+// the Blue Pink Racing Hospitality Suite at TX Speedway Turns 19-20 (cota-alpinesuite.js): the 300-coin suite pass, the Blue Pink Racing app and its 10%-off shop
 Object.assign(cotaFx.alpineSuite.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   charge: (m, n, onPaid, label) => applePayFx.charge(m, shopPrice(n), onPaid, label),
   openApp: (id) => window.__tcnm_openApp && window.__tcnm_openApp(id), goTo: (name) => teleportPick(name),
   order: (id, opt) => fourSeasonsFx.order(id, opt), homes: homeDeliveryFx,
 });
-// the Papaya Racing Papaya Lounge: the supply chain's clock and its food shortages, Apple Pay, the backpack, the race feed
+// the Papaya Racing Papaya Lounge: the supply chain's clock and its food shortages, Phone Pay, the backpack, the race feed
 Object.assign(mclarenFx.env, {
   toast: (m, t) => toast(m, t), owns: ownsItem, give: (id) => { if (addToBackpack(id, true) < 0) giveItem(id, false); },
   now: () => supplyFx.now(), chain: supplyFx.chain, clockHour: () => weatherFx.state.timeOfDay, weekend: () => cotaFx.weekend || null,
@@ -4748,7 +4748,7 @@ function stopsFor(table, len) {
 // The station stops an autopilot gets on `table`. A train from the automatic spawner
 // may carry a plan (e.autoPlan) that keeps only some stations: when trains leave a
 // few seconds apart, a line where every train stops everywhere cannot carry them.
-// Lamy, New Mexico is a stop for the long-distance passenger trains only (the Amtrak-type ones):
+// Lamy, New Mexico is a stop for the long-distance passenger trains only (the National Passenger-type ones):
 // the Charger and Genesis trains, the Superliners, the Texas Eagle. Everything else runs through.
 const LAMY_TRAINS = /amtrak|texas eagle|superliner|charger|genesis|airo/i;
 const stopsAtLamy = (def) => !!def && (LAMY_TRAINS.test(def.name || '') || ['charger', 'eagle', 'longsuper', 'e-genesis', 'e-charger'].includes(def.id));
@@ -6896,7 +6896,7 @@ function updateAirliners(dt) {
           riddenAirliner = null;
           f.pax = false;
           screened = true;
-          toast('✈ Welcome to New York! Thanks for flying — subway M · Amtrak Penn · airport home!', 7500);
+          toast('✈ Welcome to New York! Thanks for flying — subway M · National Passenger Penn · airport home!', 7500);
           if (missionBoard) missionBoard.note('flight', 1);
           ticketsFx.onLand('ny');
           if (suitcase.flying) unpackSuitcase();
@@ -7852,7 +7852,7 @@ function setMode(m) {
   if (m === 'fairride') { rig.mode = 'chase'; rig.wantDist = fairRide ? fairRide.ride.camDist : 16; }
   if (m === 'berth') { rig.mode = 'cab'; }    // first-person from the pillow, free mouse-look
   if (m === 'bullet') { rig.mode = 'cab'; }   // first-person inside the Bullet Express lounge
-  if (m === 'amtrak') { rig.mode = 'cab'; }   // first-person inside the Amtrak lounge
+  if (m === 'amtrak') { rig.mode = 'cab'; }   // first-person inside the National Passenger lounge
   if (m === 'cabin') { rig.mode = 'cab'; rig.pitch = 0.05; }   // first-person inside an airliner (planecabin.js)
   { const near = m === 'cabin' ? 0.06 : 0.3; if (camera.near !== near) { camera.near = near; camera.updateProjectionMatrix(); } }   // (close to the seats in a cabin)
   if (m === 'golf') { rig.mode = 'chase'; }   // golf drives the camera itself
@@ -8071,7 +8071,7 @@ function finishBulletTrip() {
   }
 }
 
-// --- 🚂 Amtrak Northeast Express: waiting lounge → ~28s trip Texas ↔ New York ---
+// --- 🚂 National Passenger Northeast Express: waiting lounge → ~28s trip Texas ↔ New York ---
 const amtrakLoungeFx = buildAmtrakLounge(scene);
 let amtrakTrip = null; // { origin: 'texas'|'ny', boardX, boardZ }
 let amtrakMenuWait = 0;
@@ -8087,7 +8087,7 @@ function boardAmtrakExpress(origin) {
   rig.yaw = amtrakLoungeFx.defaultYaw;
   rig.pitch = amtrakLoungeFx.defaultPitch;
   setMode('amtrak');
-  toast('🚂 Welcome aboard Amtrak! Pick your destination on the board.', 6500);
+  toast('🚂 Welcome aboard National Passenger! Pick your destination on the board.', 6500);
   let items;
   if (origin === 'texas') {
     const penn = newYorkFx.penn;
@@ -8098,14 +8098,14 @@ function boardAmtrakExpress(origin) {
     }];
   } else {
     items = [{
-      name: '🚂 Austin Amtrak',
+      name: '🚂 Austin National Passenger',
       state: 'Texas Express',
-      _st: { name: 'Austin Amtrak', state: 'TX', x: amtrakFx.spawn.x, z: amtrakFx.spawn.z },
+      _st: { name: 'Austin National Passenger', state: 'TX', x: amtrakFx.spawn.x, z: amtrakFx.spawn.z },
     }];
   }
   amtrakTrip.destOptions = items;
   showTeleportMenu(items.map((it) => ({ name: it.name, state: it.state })), {
-    title: '🚂 Amtrak — where to?',
+    title: '🚂 National Passenger — where to?',
   });
 }
 
@@ -9803,7 +9803,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyF') toggleFlashlight();
     if (e.code === 'KeyR') enterRoadster();
     if (e.code === 'KeyH' && dsFx) dsFx.summon();
-    if (e.code === 'KeyE' && nearestAction) { applePayFx.begin(nearestAction.label); try { nearestAction.go(); } finally { applePayFx.end(); } }   // (anything it costs is paid by Apple Pay)
+    if (e.code === 'KeyE' && nearestAction) { applePayFx.begin(nearestAction.label); try { nearestAction.go(); } finally { applePayFx.end(); } }   // (anything it costs is paid by Phone Pay)
   } else if (mode === 'fly') {
     if (flight && flight.manual) {
       if (e.code === 'KeyE') {
@@ -9892,7 +9892,7 @@ function openPadMenu(pad) {
   showSpawnMenu(title, lockDir ? 1 : dirSuggestion,
     lockDir ? '🛤 This station’s track' : null);
   if (isNySpawnPad(pad)) {
-    toast('🗽 NY special trains are in the list — MTA, Amtrak Acela, PATH, LIRR & more!', 5500);
+    toast('🗽 NY special trains are in the list — MTA, National Passenger Acela, PATH, LIRR & more!', 5500);
   }
 }
 
@@ -9935,9 +9935,9 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     // always listed so you can reach the secret base / navy ships (they
     // used to sit past the world edge and were impossible to find)
     { name: 'Texas Speedway', state: '🏎 real TX Speedway layout · walk the paddock' },
-    { name: '💳 TX Speedway Green Card Racing Club & VCARB Fan Zone', state: 'behind the Turn 15 grandstand' },
+    { name: '💳 TX Speedway Green Card Racing Club & Junior Bull Fan Zone', state: 'behind the Turn 15 grandstand' },
     { name: '🐎 TX Speedway Rosso Racing Cool-Down Room', state: 'Turn 15 Fan Village · the fast horse' },
-    { name: '🏔️ TX Speedway Alpine Hospitality Suite', state: 'Turns 19-20 · Alpine app + suite pass' },
+    { name: '🏔️ TX Speedway Blue Pink Racing Hospitality Suite', state: 'Turns 19-20 · Blue Pink Racing app + suite pass' },
     { name: '🏁 TX Speedway Turn 15 Paddock', state: 'the third paddock · shuttle from the main paddock' },
     { name: 'Shadow Key', state: '🕵 secret spy base' },
     { name: 'TCNM Aircraft Carrier', state: '✈ open-ocean carrier' },
@@ -9971,12 +9971,12 @@ function teleportItems(friends = mpFriendTeleportItems()) {
     ...specialYards.map((y) => ({ name: y.name, state: y.kind === 'passenger' ? '🚆 passenger trains rest and start here' : '📦 freight trains rest and start here' })),
     { name: 'Bakery Shop', state: '🍞 Bandera siding · spend keys' },
     { name: 'Cookie Factory', state: '🍪 warm cookies, near the fairgrounds' },
-    { name: 'Disney Magic Cruise', state: '🛳 NY harbor — board & sail!' },
+    { name: 'Magic Park Magic Cruise', state: '🛳 NY harbor — board & sail!' },
     ...newYorkFx.landmarks.map((lm) => ({
       name: `${lm.emoji} ${lm.name}`,
       state: 'New York landmark',
     })),
-    { name: 'Austin Amtrak', state: '🚂 train to New York' },
+    { name: 'Austin National Passenger', state: '🚂 train to New York' },
     { name: 'Austin–Bergstrom (NY flights)', state: '✈ fly to New York' },
     ...stations.filter((s) => !['Las Vegas', 'San Francisco', 'Los Angeles', 'Sacramento', 'Reno'].includes(s.name))
       .map(s => ({ name: s.name, state: s.state })),
@@ -10017,7 +10017,7 @@ const teleportPick = (name) => {
     const opt = (amtrakTrip.destOptions || []).find((it) => it.name === name);
     const st = opt && opt._st;
     if (st) startAmtrakTripTo(st);
-    else toast('🚂 That stop is not on the Amtrak board.', 3500);
+    else toast('🚂 That stop is not on the National Passenger board.', 3500);
     return;
   }
   // Multiplayer: jump next to anyone else in the room
@@ -10180,7 +10180,7 @@ const teleportPick = (name) => {
     toast('✈ Welcome aboard the TCNM Aircraft Carrier! Walk the flight deck · press E at the island to take the helm.', 7500);
     return;
   }
-  if (name === 'Disney Magic Cruise' && shipsFx.disney) {
+  if (name === 'Magic Park Magic Cruise' && shipsFx.disney) {
     hideTeleportMenu();
     // land on the NY cruise terminal, then walk the gangway aboard
     const port = newYorkFx.liberty && newYorkFx.liberty.cruisePort;
@@ -10190,7 +10190,7 @@ const teleportPick = (name) => {
       player.spawn(p.x, p.z);
       player.group.position.y = p.y + 0.1;
     }
-    toast('🛳 Disney Cruise Port! Walk the yellow gangway onto the ship · Press E on deck to take the helm!', 8000);
+    toast('🛳 Magic Park Cruise Port! Walk the yellow gangway onto the ship · Press E on deck to take the helm!', 8000);
     return;
   }
   if (name === 'Shadow Key' || name === 'Spy Agency HQ') {
@@ -10278,10 +10278,10 @@ const teleportPick = (name) => {
     toast('🏁 The Turn 15 Paddock: the Silver Arrow, the trophy, the cinema, the play zone and the rooftop deck. Paddock pass, Bono or the All-Lounge Pass opens the doors.', 8000);
     return;
   }
-  if (name === '🏔️ TX Speedway Alpine Hospitality Suite' && cotaFx.alpineSuite) {
+  if (name === '🏔️ TX Speedway Blue Pink Racing Hospitality Suite' && cotaFx.alpineSuite) {
     const sp = cotaFx.alpineSuite.spot;
     hideTeleportMenu(); warmTerrain(sp.x, sp.z); player.spawn(sp.x, sp.z);
-    toast('🏔️ The Alpine Hospitality Suite: the display car, the Peaks livery car, the Alpine store and the view of Turns 19 and 20. Entry: the Alpine app and a 300-coin suite pass (Bono or the All-Lounge Pass opens it too).', 9000);
+    toast('🏔️ The Blue Pink Racing Hospitality Suite: the display car, the Peaks livery car, the Blue Pink Racing store and the view of Turns 19 and 20. Entry: the Blue Pink Racing app and a 300-coin suite pass (Bono or the All-Lounge Pass opens it too).', 9000);
     return;
   }
   if (name === '🐎 TX Speedway Rosso Racing Cool-Down Room' && cotaFx.ferrariRoom) {
@@ -10290,11 +10290,11 @@ const teleportPick = (name) => {
     toast('🐎 The fast horse and the Rosso Racing Cool-Down Room. Entry: your Rosso Racing Lounge dinner reservation, or 30 coins at the door.', 8000);
     return;
   }
-  if (name === '💳 TX Speedway Green Card Racing Club & VCARB Fan Zone' && cotaFx.sponsor) {
+  if (name === '💳 TX Speedway Green Card Racing Club & Junior Bull Fan Zone' && cotaFx.sponsor) {
     hideTeleportMenu();
     warmTerrain(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
     player.spawn(cotaFx.sponsor.spot.x, cotaFx.sponsor.spot.z);
-    toast('💳 Behind the Turn 15 grandstand: the Green Card Racing Club and the VCARB Fan Zone. Entry: 500 coins spent or the promo code.', 8000);
+    toast('💳 Behind the Turn 15 grandstand: the Green Card Racing Club and the Junior Bull Fan Zone. Entry: 500 coins spent or the promo code.', 8000);
     return;
   }
   if (name === 'Texas Speedway') {
@@ -10360,10 +10360,10 @@ const teleportPick = (name) => {
       return;
     }
   }
-  if (name === 'Austin Amtrak') {
+  if (name === 'Austin National Passenger') {
     hideTeleportMenu();
     player.spawn(amtrakFx.spawn.x, amtrakFx.spawn.z);
-    toast('🚂 Austin Amtrak — walk up to the train or waiting room and press E for New York!', 7000);
+    toast('🚂 Austin National Passenger — walk up to the train or waiting room and press E for New York!', 7000);
     return;
   }
   if (name === 'Austin–Bergstrom (NY flights)') {
@@ -10406,17 +10406,17 @@ function teleportCoords() {
   tryPut('Bakery Shop', () => brassShop);
   tryPut('Cookie Factory', () => cookieFx.places[0]);
   tryPut('New York City', () => newYorkFx.spawn);
-  tryPut('Austin Amtrak', () => amtrakFx.spawn);
+  tryPut('Austin National Passenger', () => amtrakFx.spawn);
   tryPut('Austin–Bergstrom (NY flights)', () => bigAirportsFx.byId.hub_austin.terminalFront);
   tryPut('Texas Speedway', () => cotaFx.spawn);
   tryPut('🏁 TX Speedway GT3 & Le Mans Paddock', () => cotaFx.support.spot);
   tryPut('🔋 TX Speedway Turn 15 Fan Village', () => cotaFx.turn15.spot);
   tryPut('🏎️ TX Speedway Hot Wheels × F1 Fan Fest', () => cotaFx.turn15.fest.spot);
   tryPut('🐎 TX Speedway Rosso Racing Cool-Down Room', () => cotaFx.ferrariRoom.spot);
-  tryPut('🏔️ TX Speedway Alpine Hospitality Suite', () => cotaFx.alpineSuite.spot);
+  tryPut('🏔️ TX Speedway Blue Pink Racing Hospitality Suite', () => cotaFx.alpineSuite.spot);
   tryPut('🏁 TX Speedway Turn 15 Paddock', () => cotaFx.paddock3.spot);
   tryPut('🏆 TX Speedway Le Mans Fan Village', () => cotaFx.support.village.spot);
-  tryPut('💳 TX Speedway Green Card Racing Club & VCARB Fan Zone', () => cotaFx.sponsor.spot);
+  tryPut('💳 TX Speedway Green Card Racing Club & Junior Bull Fan Zone', () => cotaFx.sponsor.spot);
   tryPut('Crystal Mine', () => arkansasFx.spawn);
   tryPut('Volt Motors Roadster', () => ({ x: 1372, z: 408 }));
   tryPut('Cybertruck', () => ({ x: 1410, z: 378 }));
@@ -11127,7 +11127,7 @@ function scanInteractions() {
           } else if (a.kind === 'tram' && a.to) {
             player.spawn(a.to.x, a.to.z);
             player.vel.set(0, 0, 0);
-            toast(`🚡 You ride the Alpine Tram over the mountains to ${a.to.name}.`, 5000);
+            toast(`🚡 You ride the Blue Pink Racing Tram over the mountains to ${a.to.name}.`, 5000);
           } else {
             toast('Nothing happens.', 2000);
           }
@@ -11207,14 +11207,14 @@ function scanInteractions() {
     }
   }
 
-  // 🚂 Amtrak Northeast Express — board at Austin Amtrak or New York Penn
+  // 🚂 National Passenger Northeast Express — board at Austin National Passenger or New York Penn
   if (!amtrakTrip && !bulletTrip) {
     for (const spot of amtrakFx.boardSpots) {
       const d = Math.hypot(spot.x - _pw.x, spot.z - _pw.z);
       if (d < 7 && d < bestD) {
         bestD = d;
         nearestAction = {
-          label: '🚂 Press E — board Amtrak to New York!',
+          label: '🚂 Press E — board National Passenger to New York!',
           go: () => boardAmtrakExpress('texas'),
         };
       }
@@ -11224,7 +11224,7 @@ function scanInteractions() {
       if (d < 7 && d < bestD) {
         bestD = d;
         nearestAction = {
-          label: '🚂 Press E — board Amtrak to Austin / Texas!',
+          label: '🚂 Press E — board National Passenger to Austin / Texas!',
           go: () => boardAmtrakExpress('ny'),
         };
       }
@@ -12466,7 +12466,7 @@ function frame() {
           const items = amtrakTrip.destOptions || [];
           if (items.length) {
             showTeleportMenu(items.map((it) => ({ name: it.name, state: it.state })), {
-              title: '🚂 Amtrak — where to?',
+              title: '🚂 National Passenger — where to?',
             });
           }
         }
@@ -12882,8 +12882,8 @@ function frame() {
   } else if (mode === 'amtrak') {
     const dest = amtrakLoungeFx.getDest();
     const ph = amtrakLoungeFx.getPhase();
-    setTrainPanel('🚂 Amtrak Express', ph === 'travel' ? 110 : 0, null, false, false);
-    setLocation(dest ? `Amtrak → ${dest.name}` : 'Amtrak Waiting Lounge');
+    setTrainPanel('🚂 National Passenger Express', ph === 'travel' ? 110 : 0, null, false, false);
+    setLocation(dest ? `National Passenger → ${dest.name}` : 'National Passenger Waiting Lounge');
     setPrompt(ph === 'choose'
       ? '🚂 Pick a destination · E cancel'
       : ph === 'travel'

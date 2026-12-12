@@ -1,7 +1,7 @@
 // buildrewards.js — BUILDING PRIZES (asked for on 12 Dec 2026): a new kind of event reward. Next to trains, hats,
 // items and planes, a festival mission can now give a special building or a piece of building decor. Winning one does
-// not drop it into the world: The Home Depot crew builds it for you, free, on a lot you pick at the Design Center in the
-// Houston Home Depot (homedepot.js), exactly like a house you buy, and the 🏡 Home Builder app follows the build.
+// not drop it into the world: The Tool and Lumber crew builds it for you, free, on a lot you pick at the Design Center in the
+// Houston Tool and Lumber (homedepot.js), exactly like a house you buy, and the 🏡 Home Builder app follows the build.
 //
 // A prize is one line in BUILDING_REWARDS:
 //   { id, name, emoji, kind: 'house' | 'decor', design, eventId, blurb }
@@ -45,6 +45,6 @@ export function createBuildingRewards(ls = (typeof localStorage !== 'undefined' 
   };
 }
 
-// shared, so the event code (main.js) and The Home Depot read the same list
+// shared, so the event code (main.js) and The Tool and Lumber read the same list
 export const buildingRewards = createBuildingRewards();
 if (typeof globalThis !== 'undefined') globalThis.__tcnmBuildingRewards = buildingRewards;

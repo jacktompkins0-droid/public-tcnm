@@ -737,7 +737,7 @@ const SA_AIR = {
 const TELL_AIR = {
   name: 'MESA TOP MODEL AIRPORT', sub: 'SCALE 1:150 · A RUNWAY ON TOP OF A MESA', fg: '#f6e7c1', trim: 0xa0522d, backdrop: 'peaks', seed: 9,
   Y0: 0.3, rwInset: 0.9, rwL: 10.6, apZ: [-3.0, 2.6], towerZ: -3.4, approach: 0, yAir: 0.8,
-  gates: [['Peak Express', 'Turboprop Airliner'], ['Rocky Mountain Jet', 'Regional Jet'], ['Alpine Air', 'Regional Jet'], ['Silver Arrow', 'Regional Jet']],
+  gates: [['Peak Express', 'Turboprop Airliner'], ['Rocky Mountain Jet', 'Regional Jet'], ['Blue Pink Racing Air', 'Regional Jet'], ['Silver Arrow', 'Regional Jet']],
   flyers: [() => jetNamed('Peak Express', 'Turboprop Airliner'), () => jetNamed('Rocky Mountain Jet', 'Regional Jet')],
   label: '✈ Mesa Top model airport, 1:150: a runway on a mesa. Press E.',
   toast: '✈ The runway is on top of a mesa with cliffs all round, like the real mountain airport. Peak Express and Rocky Mountain Jet take off over the edge. The model jets are for sale in the JETWAY MODELS shop past security.',
@@ -768,7 +768,7 @@ const TELL_AIR = {
 const ASPEN_AIR = {
   name: 'SNOW VALLEY MODEL AIRPORT', sub: 'SCALE 1:150 · SKI JETS AND SNOWPLOWS', fg: '#dff4ff', trim: 0x9fd8f0, backdrop: 'winter', seed: 12,
   ground: 0xeef2f6, patches: [0xe4eaf0, 0xf6f8fa, 0xdfe6ee], shoulder: 0xe6ebf0, terminal: 0x8a5a32, terminalRoof: 0xf2f5f8, apZ: [-1.6, 3.6], rwL: 11.4,
-  gates: [['Ski Jet'], ['Alpine Air'], ['Peak Express', 'Regional Jet'], ['Candy Air'], ['Jack Air']],
+  gates: [['Ski Jet'], ['Blue Pink Racing Air'], ['Peak Express', 'Regional Jet'], ['Candy Air'], ['Jack Air']],
   flyers: [() => jetNamed('Ski Jet'), () => buildLightPlane({ type: 'jet', color: 0xffffff, accent: 0xe6002b }).group],
   label: '✈ Snow Valley model airport, 1:150. Press E.',
   toast: '✈ Ski Jet and a private jet fly in and out over the snow while the plows keep the road clear. The model jets are for sale in the JETWAY MODELS shop past security.',

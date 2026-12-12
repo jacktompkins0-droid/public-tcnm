@@ -17,7 +17,7 @@
 //     middle: the life-size Rosso Racing F2004 on a plinth behind a rope, and the photo spot in front of it
 //     right:  meet and greet with team principal Fred Vasseur; the Cool-Down Shop (mini helmets, the F2004 at 1:14, cap, keyring)
 //   entry:  BONO or the All-Lounge Pass (loungepass.js: every lounge), a Rosso Racing Lounge Austin dinner reservation for this race
-//           weekend (localStorage tcnm_ferrari_resv, ferrarilounge.js), or a 30-coin pass for this race weekend (Apple Pay).
+//           weekend (localStorage tcnm_ferrari_resv, ferrarilounge.js), or a 30-coin pass for this race weekend (Phone Pay).
 import * as THREE from 'three';
 import { lapPoint } from './cotalayout.js';
 import { heightAt, addBlocker } from './world.js';
@@ -119,7 +119,7 @@ extendShop({ stores: [COOLDOWN_SHOP, GIFTS] });
 const STATUE_MAT = new THREE.MeshStandardMaterial({ color: 0x141416, metalness: 0.7, roughness: 0.32 });
 const DOOR_MAT = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ee, transparent: true, opacity: 0.32, roughness: 0.05, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
 
-// env: { weekend() -> the TX Speedway race weekend (cotaweekend.js) or null, charge(merchant, amount, onPaid, label) (Apple Pay; main.js sets it) }
+// env: { weekend() -> the TX Speedway race weekend (cotaweekend.js) or null, charge(merchant, amount, onPaid, label) (Phone Pay; main.js sets it) }
 export function buildFerrariCooldown(root, env = {}) {
   const group = new THREE.Group(); root.add(group);
   const amen = [];

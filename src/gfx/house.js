@@ -1,4 +1,4 @@
-// gfx/house.js — the houses the Home Depot builds (src/homedepot.js): seven designs at real size, each laid out as one
+// gfx/house.js — the houses the Tool and Lumber builds (src/homedepot.js): seven designs at real size, each laid out as one
 // list of parts in which every part carries the build stage that adds it. The same house can then be drawn at any point
 // of its build, from the stakes in the dirt to the finished, furnished home, and the crew always works where the last
 // parts went in.

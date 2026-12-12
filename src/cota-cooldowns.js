@@ -219,7 +219,7 @@ export function buildCotaCooldowns(root, ctx) {
     }
 
     // History of VCarb exhibit — richer panels
-    sign(S.group, 'HISTORY OF VCARB', '#ffffff', '#1a1f71', 9, 0.5, 2.5, FLOOR + 2.6, -6.5, 0, { lit: true });
+    sign(S.group, 'HISTORY OF Junior Bull', '#ffffff', '#1a1f71', 9, 0.5, 2.5, FLOOR + 2.6, -6.5, 0, { lit: true });
     const history = ['TORO ROSSO · 2006', 'ALPHA TAURI · 2020', 'VISA CASH APP RB · 2024', 'LIAM LAWSON · 2024'];
     history.forEach((txt, k) => {
       const z = -5.2 + k * 1.9;
@@ -229,14 +229,14 @@ export function buildCotaCooldowns(root, ctx) {
       sign(S.group, txt, '#f7b600', '#1a1f71', 1.7, 0.24, 1.8, FLOOR + 0.9, z, 0, { lit: true, px: 512 });
     });
     const [exh, ez] = S.W(2, -6);
-    ctx.amenities.push({ x: exh, z: ez, y: S.gy, r: 1.8, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 From Toro Rosso to Blue Card Cash App Racing Bulls. Special Young Driver helmet and merch on display.', 5500) });
+    ctx.amenities.push({ x: exh, z: ez, y: S.gy, r: 1.8, kind: 'vcab-exhibit', label: '📖 Press E — History of VCarb', use: (c) => c.toast('📖 From Toro Rosso to Blue Card Cash App Junior Bull. Special Young Driver helmet and merch on display.', 5500) });
     if (isGold()) {
       const [gphx, gphz] = S.W(2.5, -7.2);
       ctx.amenities.push({ x: gphx, z: gphz, y: S.gy, r: 1.4, kind: 'visa-gold-photo', label: '⭐ Press E — exclusive gold photo by VCarb history', use: (c) => c.toast('⭐ Exclusive gold photo next to the VCarb history display!', 4000) });
     }
 
     // VCarb merch wall
-    sign(S.group, 'VCARB MERCHANDISE', '#f7b600', '#1a1f71', 6, 0.4, 10, FLOOR + 2.1, 5, 0, { lit: true });
+    sign(S.group, 'Junior Bull MERCHANDISE', '#f7b600', '#1a1f71', 6, 0.4, 10, FLOOR + 2.1, 5, 0, { lit: true });
     S.box(2.8, 2.0, 0.1, 0x1634cb, 10.5, FLOOR + 1.2, 5);
     S.box(0.4, 0.6, 0.4, 0xf7b600, 9.5, FLOOR + 0.4, 5);
     S.box(0.4, 0.6, 0.4, 0xf7b600, 11.5, FLOOR + 0.4, 5);

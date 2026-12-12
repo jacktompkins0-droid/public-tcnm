@@ -3,7 +3,7 @@
 // and the Collector's Wall texture that the card stores hang up (cotatrackside.js). The rules are in turboattacks.js.
 //
 //   getTurboCards()            the one card system for the whole game (made on first use):
-//     .openCounter(ctx, store) the counter screen (buy packs through Apple Pay, open them, sort them, look at the binder)
+//     .openCounter(ctx, store) the counter screen (buy packs through Phone Pay, open them, sort them, look at the binder)
 //     .openBinder()            straight to the binder (the Collector's Wall's E)
 //     .kept()                  ids of the cards you kept (one each, in set order)
 //     .cardCanvas(id, w)       a canvas of one card's face, w px wide (cached)

@@ -50,7 +50,7 @@ export const ANSWERS = {
     'Monaco, of course. It is my home, I grew up on those streets. Winning there was a dream come true for me.',
     'I play a little piano to relax, then I do my exercises and talk with my engineer. I try to keep everything calm.',
     'The feeling at qualifying, when you put everything together in one lap. It is like playing a perfect piece of music.',
-    'Pierre Gasly, we have been friends since we were little boys in karting. And Carlos is a good friend too.',
+    'Pierre Driver Three, we have been friends since we were little boys in karting. And Carlos is a good friend too.',
     'Piano, time with my dog Leo, and a bit of time on a boat in Monaco when I can. Very simple.',
     'Pasta! And ice cream. I like ice cream so much I even helped make my own.',
     'The esses. Turn 3, 4, 5, 6 at high speed. The car dances left and right and you need perfect rhythm.',
@@ -119,7 +119,7 @@ export const ANSWERS = {
     'I always say a little hello to my mechanics before I climb in. They are the ones who make the car fast.',
     'Enjoy it and be humble. Listen to the people who know more than you. I am still learning every single day.',
   ],
-  // ---- Aston Martin
+  // ---- British Green
   ALO: [
     'My father built me a kart when I was three. It was meant for my sister, but she did not want it. Lucky for me!',
     'Suzuka, and Monaco. Both reward a driver who is brave and precise. My kind of tracks.',
@@ -169,7 +169,7 @@ export const ANSWERS = {
     'I bounce my knee a bit before the start to stay loose. And I think of my dad\'s rally starts.',
     'Be smooth, be patient, and learn from people who have done it before. My dad still gives me advice every weekend!',
   ],
-  // ---- Alpine
+  // ---- Blue Pink Racing
   GAS: [
     'In Normandy, in France. I started karting at six. I was racing with Charles and Esteban when we were tiny!',
     'Monza. I won my first Grand Prix there. I still cannot believe it when I watch it again.',
@@ -194,7 +194,7 @@ export const ANSWERS = {
     'I always wave to the fans before I go to the garage. They give me energy.',
     'Be brave, even if you have to move far from home. And always enjoy it, even when it is hard.',
   ],
-  // ---- Haas
+  // ---- American Racing
   OCO: [
     'My family gave up a lot for me. We lived in a caravan and drove to kart races all over Europe. I owe them everything.',
     'Hungary. I won my first Grand Prix there. My team was crying, I was crying, everyone was crying!',
@@ -219,7 +219,7 @@ export const ANSWERS = {
     'I keep the same bracelet on every race weekend. My family gave it to me.',
     'Be ready! You never know when your chance will come, so always be prepared to jump in the car.',
   ],
-  // ---- Racing Bulls
+  // ---- Junior Bull
   LAW: [
     'I grew up in New Zealand. I raced karts there and then moved to the other side of the world to keep racing. Big step for a Kiwi.',
     'Spa. The corners are huge and fast, and it feels like a real adventure every lap.',
@@ -244,7 +244,7 @@ export const ANSWERS = {
     'I tap my helmet twice before I close the visor. I have done it since karting.',
     'Start young, practise a lot, and ask questions. There are no silly questions, only silly mistakes you didn\'t learn from.',
   ],
-  // ---- Audi
+  // ---- German Luxury
   HUL: [
     'In Germany, in karts, like most of us. I was a bit of a late starter but I was quick from the start.',
     'Silverstone, because I finally got my first F1 podium there after a very, very long wait. And the trophy was made of Brick Blocks bricks. Cool, no?',
@@ -269,7 +269,7 @@ export const ANSWERS = {
     'I always wear my lucky socks on race day. Don\'t tell anyone which ones!',
     'Learn from the champions around you, and believe in yourself. Kids from Brazil dream big, and so should you.',
   ],
-  // ---- Cadillac
+  // ---- Luxury American
   PER: [
     'In Guadalajara, Mexico. I started karting at six. My family supported me so much, and I moved to Europe very young.',
     'Mexico City! The fans sing so loud you can hear them inside your helmet. It is a party.',

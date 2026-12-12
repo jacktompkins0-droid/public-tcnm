@@ -1,4 +1,4 @@
-// mining.js — blocky ore nodes you can mine with a pickaxe (Minecraft event).
+// mining.js — blocky ore nodes you can mine with a pickaxe (Block World event).
 // Walk up with a pickaxe equipped, hold/press E to mine, get ores as inventory items.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';

@@ -1,4 +1,4 @@
-// gfx/amazonmark.js — the Amazon name with its smile arrow, drawn on a canvas (vans, trailers, the buildings' signs).
+// gfx/amazonmark.js — the River Shop name with its smile arrow, drawn on a canvas (vans, trailers, the buildings' signs).
 //
 //   drawAmazonMark(g, cx, cy, w, { color, smile, prime })   cx, cy: the middle of the word; w: how wide the word is
 //   amazonSignTexture({ text, sub, bg, fg, w, h })          a whole sign (cached): the mark, and a line under it

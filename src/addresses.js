@@ -3,7 +3,7 @@
 //   (globalThis.__tcnmAddresses ||= []).push({ id, kind: 'house' | 'shop', name, x, z, door: [x, z], out: [ox, oz], apts })
 // id: the same every load; x, z: the middle of the building; door: the pavement just outside the door; out: the unit
 // vector from the door toward the street; apts: an apartment block's number of flats (it orders for each).
-// The Amazon app (amazon.js, amazonrules.js npcPlan) reads it; the vans park on the street in front of `door`.
+// The River Shop app (amazon.js, amazonrules.js npcPlan) reads it; the vans park on the street in front of `door`.
 export function addAddress(a) {
   const L = (globalThis.__tcnmAddresses ||= []);
   if (L.some((b) => b.id === a.id)) return null;           // (a building built twice: once is enough)

@@ -9,14 +9,14 @@
 //        116..342    the cargo apron: nine freighter stands nose-in towards the halls (z -300..300, 75 m apart), an
 //                    apron lane at x 175 that the departing freighters are pushed back onto
 //        342..358    the service road the tugs and their trains of ULD dollies use
-//        360..450    two cargo halls: the DHL hub (z -330..-10) and the FedEx & GOFO hall (z 70..330), roller doors on
+//        360..450    two cargo halls: the Express Shipping hub (z -330..-10) and the Fast Express & GOFO hall (z 70..330), roller doors on
 //                    the apron side, truck docks along the back; between them an open loading shed where conveyor belts
 //                    run out of both halls into the backs of seven trailers
 //        450..530    the truck yard: the live docks, the way in (x 498) and out (x 513), the gate onto the truck road
 //                    (route.js SUPPLY_ROADS cargo_*), which joins the road network
 //
-// Everything that moves is placed from the supply chain's clock and the pure rules in cargorules.js: about 150 DHL,
-// FedEx and GOFO freighters a day land at each one, taxi to a stand, are unloaded and loaded (a main-deck loader at the
+// Everything that moves is placed from the supply chain's clock and the pure rules in cargorules.js: about 150 Express Shipping,
+// Fast Express and GOFO freighters a day land at each one, taxi to a stand, are unloaded and loaded (a main-deck loader at the
 // big door, a belt loader at the hold, tugs towing dollies of containers to the hall) and are pushed back and take off;
 // 18-wheelers come along the roads, back onto the docks, are loaded and drive away to the delivery centers, the works and
 // the shipping centers. Only the airport you are near is animated.
@@ -52,12 +52,12 @@ const NEAR = 2600;                                            // m: closer than 
 export const LAYOUT = {
   runway: { x: 0, w: 60, z: 440 }, taxiway: { x: 104, w: 23 }, apron: { x0: 116, x1: 342, z: 350 }, lane: 175, service: { x0: 342, x1: 358 },
   stands: [-300, -225, -150, -75, 0, 75, 150, 225, 300], nose: 332,
-  halls: [{ id: 'A', x0: 360, x1: 450, z0: -330, z1: -10, name: 'DHL', bg: '#ffcc00', fg: '#d40511', wall: 0xf3d35a, trim: 0xd40511 },
-          { id: 'B', x0: 360, x1: 450, z0: 70, z1: 330, name: 'FedEx · GOFO', bg: '#4d148c', fg: '#ffffff', wall: 0xe4e6ea, trim: 0x4d148c }],
+  halls: [{ id: 'A', x0: 360, x1: 450, z0: -330, z1: -10, name: 'Express Shipping', bg: '#ffcc00', fg: '#d40511', wall: 0xf3d35a, trim: 0xd40511 },
+          { id: 'B', x0: 360, x1: 450, z0: 70, z1: 330, name: 'Fast Express · GOFO', bg: '#4d148c', fg: '#ffffff', wall: 0xe4e6ea, trim: 0x4d148c }],
   shed: { x0: 372, x1: 440, z0: -6, z1: 66 }, inLane: 498, outLane: 513, gateX: 540,
 };
 const L = LAYOUT;
-// the 24 live truck docks: 13 along the DHL hall, 11 along the other (the doors between them have parked trailers)
+// the 24 live truck docks: 13 along the Express Shipping hall, 11 along the other (the doors between them have parked trailers)
 const DOCK_Z = [...Array.from({ length: 13 }, (_, k) => -318 + 24 * k), ...Array.from({ length: 11 }, (_, k) => 84 + 22 * k)];
 const SPARE_Z = [...Array.from({ length: 12 }, (_, k) => -306 + 24 * k).filter((_, k) => k % 2 === 0), ...Array.from({ length: 10 }, (_, k) => 95 + 22 * k).filter((_, k) => k % 2 === 1)];
 const KING_X = 450 + 1.4 + 0.1 + 15.15;                      // a docked trailer's kingpin: the dock's face, then the trailer
@@ -173,7 +173,7 @@ function buildShedArea(A, root, foot) {
   const xc = (S.x0 + S.x1) / 2, zc = (S.z0 + S.z1) / 2;
   add(B(S.x1 - S.x0 + 2, 0.4, S.z1 - S.z0 + 2), 0x6a6f75, xc, 9.2, zc);
   for (let x = S.x0; x <= S.x1; x += 17) for (const z of [S.z0, S.z1]) add(B(0.4, 9.0, 0.4), STEEL, x, 4.5, z);
-  // the spine: a belt at 2.8 m on legs, from the DHL hall's end door (z -10) to the other hall's (z 70), along x 388
+  // the spine: a belt at 2.8 m on legs, from the Express Shipping hall's end door (z -10) to the other hall's (z 70), along x 388
   const spineX = 388, belt = (x0, y0, z0, x1, y1, z1) => { const len = Math.hypot(x1 - x0, y1 - y0, z1 - z0), ry = Math.atan2(x1 - x0, z1 - z0), rx = -Math.atan2(y1 - y0, Math.hypot(x1 - x0, z1 - z0));
     add(B(1.1, 0.25, len), DARK, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, { ry, rx }); add(B(0.95, 0.05, len), 0x15161a, (x0 + x1) / 2, (y0 + y1) / 2 + 0.14, (z0 + z1) / 2, { ry, rx });
     for (const sd of [-1, 1]) add(B(0.06, 0.3, len), 0xe2b21c, (x0 + x1) / 2 + sd * 0.55 * Math.cos(ry), (y0 + y1) / 2 + 0.2, (z0 + z1) / 2 - sd * 0.55 * Math.sin(ry), { ry, rx }); };
@@ -199,8 +199,8 @@ function parkedRig(kind) {
   return _parked.get(kind).clone(true);
 }
 export const RIGS = {
-  dhl: { kind: 'diesel', color: 0xffcc00, accent: 0xd40511, trailer: 'van', livery: { color: 0xffcc00, bg: '#ffcc00', text: [['DHL', '#d40511']], sub: 'EXCELLENCE. SIMPLY DELIVERED.', subFg: '#d40511', stripe: '#d40511' } },
-  dhl2: { kind: 'tesla', color: 0xffcc00, accent: 0xd40511, trailer: 'van', livery: { color: 0xffcc00, bg: '#ffcc00', text: [['DHL', '#d40511']], sub: 'EXPRESS', subFg: '#d40511', stripe: '#d40511' } },
+  dhl: { kind: 'diesel', color: 0xffcc00, accent: 0xd40511, trailer: 'van', livery: { color: 0xffcc00, bg: '#ffcc00', text: [['Express Shipping', '#d40511']], sub: 'EXCELLENCE. SIMPLY DELIVERED.', subFg: '#d40511', stripe: '#d40511' } },
+  dhl2: { kind: 'tesla', color: 0xffcc00, accent: 0xd40511, trailer: 'van', livery: { color: 0xffcc00, bg: '#ffcc00', text: [['Express Shipping', '#d40511']], sub: 'EXPRESS', subFg: '#d40511', stripe: '#d40511' } },
   fedex: { kind: 'tesla', color: 0xf4f4f6, accent: 0x4d148c, trailer: 'van', livery: { color: 0xf4f4f6, bg: '#ffffff', text: [['Fed', '#4d148c'], ['Ex', '#ff6600']], sub: 'Freight', subFg: '#4d148c', stripe: '#4d148c' } },
   gofo: { kind: 'diesel', color: 0x0e7a3d, accent: 0xf4f4f6, trailer: 'van', livery: { color: 0xf6f7f8, bg: '#ffffff', text: [['GO', '#00a34a'], ['FO', '#0b2545']], sub: 'EXPRESS', subFg: '#0b2545', stripe: '#00a34a' } },
 };
@@ -236,7 +236,7 @@ function buildYardStatics(A, root, foot) {
   const post = new THREE.Mesh(mergeParts([{ geo: B(0.5, 8, 0.5), color: DARK, x: -12, y: 4 }, { geo: B(0.5, 8, 0.5), color: DARK, x: 12, y: 4 }]), PART_MAT);
   post.position.set(548, 0, M(-L.apron.z + 30)); post.rotation.y = HALF; root.add(post);
   sign(root, nm, '#1b1d22', '#ffffff', 26, 3.2, 548.3, 7, M(-L.apron.z + 30), HALF, { lit: true });
-  sign(root, 'DHL  ·  FedEx  ·  GOFO   —   TRUCKS THIS WAY', '#ffcc00', '#d40511', 26, 2.2, 548.3, 4.6, M(-L.apron.z + 30), HALF, { lit: true });
+  sign(root, 'Express Shipping  ·  Fast Express  ·  GOFO   —   TRUCKS THIS WAY', '#ffcc00', '#d40511', 26, 2.2, 548.3, 4.6, M(-L.apron.z + 30), HALF, { lit: true });
   { const a = M(-L.apron.z - 4.6), b = M(-L.apron.z + 0.6); foot.push(['tower', -81.5, 56.5, -74.5, 63.5], ['fire station', -90.3, -158.3, -69.7, -121.7], ['gate house', 520, Math.min(a, b), 524, Math.max(a, b)]); }
   return tower;
 }
@@ -495,7 +495,7 @@ export function createCargoAirports(env) {
             ${next.map((f) => `<div style="font:500 13px sans-serif;margin-top:5px"><b style="color:${R.CARGO_CARRIERS[f.carrier].css === '#ffcc00' ? '#ffcc00' : '#c7a6ff'}">${esc(f.num)}</b> ${f.from.flag} ${esc(f.from.city)} · ${esc(R.FREIGHTERS[f.type].name)} · lands ${esc(fmtHour(f.land))}${f.mat ? ' · ' + MATERIALS[f.mat].emoji + ' ' + esc(MATERIALS[f.mat].name.toLowerCase()) : ''}</div>`).join('')}</div>`;
         };
         content.innerHTML = `<div style="padding:14px 14px 4px"><div style="font:700 20px sans-serif;color:#ffcc00">Air cargo from other countries</div>
-          <div style="color:#8e8e93;font-size:13px;margin-top:4px">Some posters, die-casts and model trains are made abroad. They fly in on DHL, FedEx and GOFO freighters, go through a cargo hall and on by truck to a delivery center, and a van brings them to you. Plastic, metal, rubber, cocoa and sugar fly in for the works too. Press G to visit an airport.</div></div>
+          <div style="color:#8e8e93;font-size:13px;margin-top:4px">Some posters, die-casts and model trains are made abroad. They fly in on Express Shipping, Fast Express and GOFO freighters, go through a cargo hall and on by truck to a delivery center, and a van brings them to you. Plastic, metal, rubber, cocoa and sugar fly in for the works too. Press G to visit an airport.</div></div>
           ${list.map(row).join('')}`;
       },
     });

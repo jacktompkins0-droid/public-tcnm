@@ -1,4 +1,4 @@
-// genesis.js — the GE Genesis (P42DC), the engine on the front of most Amtrak
+// genesis.js — the GE Genesis (P42DC), the engine on the front of most National Passenger
 // long-distance trains for thirty years.
 //
 // Real one: 69 ft long, 10 ft wide, 14 ft 4 in tall. What makes a Genesis a Genesis:

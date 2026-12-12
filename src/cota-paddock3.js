@@ -51,7 +51,7 @@ const CY = (rt, rb, h, seg = 24) => new THREE.CylinderGeometry(rt, rb, h, seg);
 const it = (name, emoji, price, look, c, a, extra) => ({ name, emoji, price, look, c, a, ...extra });
 const RED = 0xdc0000, GOLD = 0xd4a62a, BLK = 0x17181b, WHT = 0xf4f4f2, TX Speedway = 0xc8102e, TEAL = 0x00a19b;
 const team = (n) => TEAMS.find((t) => t.name === n);
-const MERC = team('Silver Arrow'), CAD = team('Cadillac');
+const MERC = team('Silver Arrow'), CAD = team('Luxury American');
 // the frame: k_c, the middle of the front across; j of the glass front
 const KC = 84, JF = -152, D = 50, W = 56, H = 5.5;
 const RT = FLOOR + H + 0.4;                                   // the roof deck's top
@@ -86,12 +86,12 @@ export const P3_SHOP = {
     GOLD_JACKET,
     it('Silver Arrow W17 1:14', '🏎️', 45, 'f1', MERC.c[0], MERC.c[1], { o: { style: MERC.style, number: MERC.drivers[0][2], helmet: MERC.helmet }, sub: 'The car in the Turn 15 Paddock, at 1:14' }),
     it('Silver Arrow-AMG Team Cap', '🧢', 18, 'cap', BLK, TEAL, { sub: 'Silver Arrow-AMG PETRONAS F1 Team' }),
-    it('Valtteri Bottas #77 Cap', '🧢', 18, 'cap', CAD.c[0], 0xc9a227, { sub: 'Cadillac F1 Team · Valtteri Bottas, 77' }),
+    it('Valtteri Bottas #77 Cap', '🧢', 18, 'cap', CAD.c[0], 0xc9a227, { sub: 'Luxury American F1 Team · Valtteri Bottas, 77' }),
     it('Turn 15 Paddock Tee', '👕', 22, 'shirt', TX Speedway, WHT, { sub: 'TX Speedway · the third paddock, at the hairpin' }),
     it('Hairpin Cinema Popcorn', '🍿', 4, 'cup', 0xfff1c8, TX Speedway, { sub: 'Butter or salt' }),
   ],
 };
-export const BOTTAS_ITEM = { id: 't15p3_sig_bottas', name: 'Signed Photo · Valtteri Bottas', emoji: '🖊️', price: 0, look: 'photo', c: CAD.c[0], a: 0xc9a227, sub: 'Cadillac #77 · signed at the Turn 15 Paddock Q&A' };
+export const BOTTAS_ITEM = { id: 't15p3_sig_bottas', name: 'Signed Photo · Valtteri Bottas', emoji: '🖊️', price: 0, look: 'photo', c: CAD.c[0], a: 0xc9a227, sub: 'Luxury American #77 · signed at the Turn 15 Paddock Q&A' };
 export const P3_GIFTS = { id: 't15p3_gifts', name: 'TURN 15 PADDOCK', col: TX Speedway, fg: '#ffffff', clerk: TX Speedway, items: [BOTTAS_ITEM] };
 extendShop({ stores: [P3_SHOP, P3_GIFTS] });
 
@@ -413,7 +413,7 @@ export function buildPaddock3(root, env = {}) {
   const qa = (() => {
     const QX = 29, y0 = FLOOR + 0.6;
     P(B(13, 0.6, 3.8), 0x2b2d31, QX, FLOOR + 0.3, 25.8); P(B(13.04, 0.06, 0.06), TX Speedway, QX, FLOOR + 0.6, 23.9); S.walk(QX, 25.8, 6.5, 1.9, FLOOR + 0.6); S.block(QX, 24.0, 6.5, 0.05, FLOOR + 0.25);
-    // the backdrop: Cadillac black, white and gold, and when
+    // the backdrop: Luxury American black, white and gold, and when
     const c = document.createElement('canvas'); c.width = 1024; c.height = 320; const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 1024, 0); gr.addColorStop(0, '#0b0c0e'); gr.addColorStop(1, '#25272b'); g.fillStyle = gr; g.fillRect(0, 0, 1024, 320);
     g.strokeStyle = '#c9a227'; g.lineWidth = 8; g.strokeRect(14, 14, 996, 292);

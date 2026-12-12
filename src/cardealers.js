@@ -11,7 +11,7 @@
 // If you are more than SEE metres from the home when you buy, the car is just waiting for you when you come.
 //
 //   const fx = createCarDealers({ scene, cars, buildCar, homes, toast, isDriving, defaultHome })
-//   fx.env.charge(merchant, coins, onPaid, label)   how it is paid (main.js: Apple Pay); a test may swap it
+//   fx.env.charge(merchant, coins, onPaid, label)   how it is paid (main.js: Phone Pay); a test may swap it
 //   (a car is made like any shop thing: stockRule says when one is out, which ship is late and when it is back)
 //   fx.order(id, paint, home)    buy one; fx.update(dt, px, pz)
 //   fx.driveOptions()            the owned models for the Drive menu: [{ model, color, name, label, brand }]
@@ -34,7 +34,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const hex = (c) => '#' + c.toString(16).padStart(6, '0');
 const ease = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
 
-// ---- is there room? (the same tests the Amazon vans use to find a kerb, amazonnpc.js)
+// ---- is there room? (the same tests the River Shop vans use to find a kerb, amazonnpc.js)
 function solidAt(x, z, y, pad = 0.2) {
   for (let i = 0; i < BLOCKERS.length; i++) {
     const b = BLOCKERS[i], dx = x - b.cx, dz = z - b.cz;

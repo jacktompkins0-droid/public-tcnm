@@ -118,11 +118,11 @@ function buildCruiseMesh() {
 }
 
 // =========================== DISNEY CRUISE ==================================
-// Big white liner in classic Disney Cruise Line colors: blue hull stripe,
+// Big white liner in classic Magic Park Cruise Line colors: blue hull stripe,
 // red funnel with yellow Mickey-ear tops, gold accents, pool deck.
 // Inspired look for Jack's NY port — walk aboard & take the helm.
 function buildDisneyCruiseMesh() {
-  const BLUE = 0x003087;      // Disney blue hull
+  const BLUE = 0x003087;      // Magic Park blue hull
   const RED = 0xc8102e;       // funnel red
   const YEL = 0xffd100;       // Mickey yellow
   const parts = [
@@ -142,7 +142,7 @@ function buildDisneyCruiseMesh() {
     { geo: B(9.5, 2.2, 7.5), color: WHITE, y: 14.8, z: 12 },
     { geo: B(9.6, 1.0, 7.0), color: GLASS, y: 15.5, z: 12.3 },
     { geo: B(11.5, 0.4, 2.4), color: WHITE, y: 16.1, z: 12 },         // wings
-    // Disney funnel — red body + black top + yellow Mickey ears
+    // Magic Park funnel — red body + black top + yellow Mickey ears
     { geo: B(3.4, 5.5, 5.5), color: RED, y: 16.5, z: -10 },
     { geo: B(3.6, 0.6, 5.7), color: BLACK, y: 19.4, z: -10 },
     { geo: B(3.5, 0.4, 5.6), color: YEL, y: 18.6, z: -10 },
@@ -160,7 +160,7 @@ function buildDisneyCruiseMesh() {
     { geo: B(10.9, 0.5, 34), color: 0x1a3a5a, y: 7.6, z: -3 },
     { geo: B(9.3, 0.45, 26), color: 0x1a3a5a, y: 10.1, z: -4 },
     { geo: B(7.9, 0.4, 16), color: 0x1a3a5a, y: 12.4, z: -5 },
-    // blue/yellow hull stripe (Disney livery band)
+    // blue/yellow hull stripe (Magic Park livery band)
     { geo: B(14.15, 0.55, 58), color: YEL, y: 2.6 },
     { geo: B(14.12, 0.35, 57.5), color: BLUE, y: 2.95 },
     // pool on top deck
@@ -238,7 +238,7 @@ const CRUISE_HOME = { x: 1834, z: -505, yaw: 0 };     // bow +Z (south into bay)
 const YACHT_HOME = { x: 1838, z: -468, yaw: Math.PI }; // bow toward pier approach
 // open Gulf south-east of Galveston Island, east of the air island (the world now reaches z 5900)
 const CARRIER_HOME = { x: 3720, z: 2750, yaw: -0.55 };   // (moved out of the Icon of the Seas berth, iconcruise.js)
-// New York Disney cruise berth (east harbor quay, bow along water)
+// New York Magic Park cruise berth (east harbor quay, bow along water)
 const DISNEY_HOME = { x: 12745, z: -7240, yaw: Math.PI / 2 };
 // cargo freighter berths / patrol starts in the shipping lanes
 const CARGO_HOMES = [
@@ -516,10 +516,10 @@ export function buildPassengerShips(scene) {
     } : null,
   }));
 
-  // New York — Disney-inspired cruise liner (walk aboard + helm)
+  // New York — Magic Park-inspired cruise liner (walk aboard + helm)
   const disney = makeShip({
     id: 'disney',
-    name: 'Disney Magic Cruise',
+    name: 'Magic Park Magic Cruise',
     emoji: '🛳',
     build: buildDisneyCruiseMesh,
     home: DISNEY_HOME,
@@ -572,7 +572,7 @@ export function buildPassengerShips(scene) {
     for (const z of [-515, -505, -495, -475, -465]) {
       parts.push({ geo: CYL(0.22, 0.28, 0.9, 6), color: 0x33363b, x: 1848.2, y: 1.7, z });
     }
-    // NY Disney cruise gangway (quay ~12675 → ship port side)
+    // NY Magic Park cruise gangway (quay ~12675 → ship port side)
     for (let i = 0; i < 10; i++) {
       const t = i / 9;
       const x = 12680 + t * 55;
@@ -589,7 +589,7 @@ export function buildPassengerShips(scene) {
     scene.add(m);
     addWalkable(1843, -500, 0, 6, 3.5, 1.45); // cruise approach
     addWalkable(1844, -468, 0, 5, 2.5, 1.4);  // yacht approach
-    addWalkable(12705, -7240, 0, 30, 3, 2.5); // NY Disney gangway
+    addWalkable(12705, -7240, 0, 30, 3, 2.5); // NY Magic Park gangway
   }
 
   const ships = [cruise, yacht, carrier, disney, ...cargos];
@@ -667,7 +667,7 @@ export function buildPassengerShips(scene) {
       { name: "Jack's Yacht", x: YACHT_HOME.x + 6, z: YACHT_HOME.z, kind: 'secret' },
       { name: 'TCNM Aircraft Carrier', x: CARRIER_HOME.x, z: CARRIER_HOME.z, kind: 'secret' },
       { name: 'Gulf Container Freighter', x: CARGO_HOMES[0].x, z: CARGO_HOMES[0].z, kind: 'secret' },
-      { name: 'Disney Magic Cruise', x: DISNEY_HOME.x, z: DISNEY_HOME.z + 12, kind: 'secret' },
+      { name: 'Magic Park Magic Cruise', x: DISNEY_HOME.x, z: DISNEY_HOME.z + 12, kind: 'secret' },
     ],
     worldPoint,
     registerDecks,

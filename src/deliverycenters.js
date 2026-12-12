@@ -90,8 +90,8 @@ function buildCenter(scene, C, env, pools) {
   // the names: the center's on the front, the carriers' under it
   const nameSign = (txt, bg, fg, w, h, u, y, z) => { const s = sign(root, txt, bg, fg, w, h, u, y, z, HALF, { lit: true }); if (s && f < 0) s.scale.x = -1; return s; };
   nameSign(C.name.toUpperCase(), '#1b1d22', '#ffffff', 34, 2.6, HALL.u1 + 0.35, 7.4, hz);
-  nameSign('DHL', '#ffcc00', '#d40511', 7, 1.6, HALL.u1 + 0.35, 5.2, hz - 14);
-  nameSign('FedEx', '#4d148c', '#ffffff', 7, 1.6, HALL.u1 + 0.35, 5.2, hz);
+  nameSign('Express Shipping', '#ffcc00', '#d40511', 7, 1.6, HALL.u1 + 0.35, 5.2, hz - 14);
+  nameSign('Fast Express', '#4d148c', '#ffffff', 7, 1.6, HALL.u1 + 0.35, 5.2, hz);
   nameSign('GOFO', '#00a34a', '#ffffff', 7, 1.6, HALL.u1 + 0.35, 5.2, hz + 14);
   { const [x, z] = W(hu, hz); addBlocker(x, z, C.yaw, hd / 2 + 0.3, hw / 2 + 0.3, C.y + 9.4); }
   foot.push(['hall', HALL.u0, HALL.z0, HALL.u1, HALL.z1]);
@@ -174,7 +174,7 @@ function buildCenter(scene, C, env, pools) {
     const tr = R.centerTrucksAt(C.id, T), docked = tr.filter((t) => t.phase === 'dock').length;
     const runs = []; for (let d = 0; d < R.CENTER_DOCKS; d++) for (const m of [Math.floor(T / R.CENTER_TRUCK.cycle), Math.floor(T / R.CENTER_TRUCK.cycle) + 1]) runs.push(R.centerTruckRun(C.id, d, m));
     const next = runs.filter((r) => r.comeIn > T).sort((a, b) => a.comeIn - b.comeIn)[0];
-    return `📦 ${C.name} · ${fmtHour(T)}. ${docked} truck${docked === 1 ? '' : 's'} at the docks being unloaded.${next ? ` Next truck in from the ${R.airportName(next.from)} at ${fmtHour(next.docked)}.` : ''} Things flown in from other countries are sorted here and go out on DHL, FedEx and GOFO vans: one leaves about every three minutes.`;
+    return `📦 ${C.name} · ${fmtHour(T)}. ${docked} truck${docked === 1 ? '' : 's'} at the docks being unloaded.${next ? ` Next truck in from the ${R.airportName(next.from)} at ${fmtHour(next.docked)}.` : ''} Things flown in from other countries are sorted here and go out on Express Shipping, Fast Express and GOFO vans: one leaves about every three minutes.`;
   };
   const [bx, bz] = toBoard(W);
   const amenities = [{ x: bx, z: bz, y: C.y, r: 4, kind: 'board', label: `📦 Press E — the ${C.name}`, use: () => env.toast && env.toast(boardWords(env.now()), 10000) }];
@@ -220,7 +220,7 @@ export function createDeliveryCenters(env) {
   const list = DELIVERY_CENTERS.map((C) => buildCenter(env.scene, C, env, pools)), byId = Object.fromEntries(list.map((c) => [c.C.id, c]));
   const update = (dt, px, pz) => { const T = env.now(); for (const c of list) c.update(dt, T, px, pz); };
   const near = (x, z) => { const out = []; for (const c of list) if (Math.hypot(x - c.C.x, z - c.C.z) < 300) out.push(...c.amenities); return out; };
-  const teleports = () => list.map((c) => ({ name: c.place.name, state: '📦 DHL · FedEx · GOFO vans' }));
+  const teleports = () => list.map((c) => ({ name: c.place.name, state: '📦 Express Shipping · Fast Express · GOFO vans' }));
   const teleport = (name, spawn) => { const c = list.find((q) => q.place.name === name); if (!c) return false; spawn(c.place.x, c.place.z); return true; };
   const state = (id) => { const c = byId[id], T = env.now(); return { T, trucks: R.centerTrucksAt(id, T).map((t) => ({ dock: t.dock, phase: t.phase, k: +t.k.toFixed(2), carrier: t.carrier })), vans: R.centerVansAt(id, T).length, shownTrucks: c.trucks.size, shownVans: c.vans.size }; };
   const checkClear = () => { const bad = []; for (const c of list) for (let i = 0; i < c.foot.length; i++) for (let j = i + 1; j < c.foot.length; j++) { const p = c.foot[i], q = c.foot[j]; if (p[1] < q[3] && p[3] > q[1] && p[2] < q[4] && p[4] > q[2]) bad.push(`${c.C.id}: ${p[0]} / ${q[0]}`); } return bad; };

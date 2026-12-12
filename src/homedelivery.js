@@ -3,10 +3,10 @@
 // mansions include the Aspen mansion, the Durango mansion, the Telluride mansion, and any mansions that are large."
 //
 // The address is picked once in the 📦 Orders app ("Deliver to") and kept (localStorage tcnm_ship_to_v1); every online
-// shop that sends through the Four Seasons order desk (the Orders app, Walmart.com and Target.com, the Rosso Racing app) uses
-// it, and so can any other app (the Amazon app) through send().
+// shop that sends through the Four Seasons order desk (the Orders app, Big Mart.com and Red Store.com, the Rosso Racing app) uses
+// it, and so can any other app (the River Shop app) through send().
 //
-// When a parcel for a mansion is ready, the carrier's van (GoFo, FedEx, USPS, or a van another app hands over) pulls up
+// When a parcel for a mansion is ready, the carrier's van (GoFo, Fast Express, USPS, or a van another app hands over) pulls up
 // where a van can stop for that house, and the courier wheels the parcel to the front door on a dolly, along the way a
 // person really walks there: up the stair from Jack's Station, up the car lift from Jack's road, up the gondola at
 // Aspen, by the valley helicopter to the Sky Mansion. The boxes stay by the door (saved in tcnm_porch_v1) until you
@@ -16,7 +16,7 @@
 //   fx.homes  [{ id, name, short, emoji }]          fx.address() / fx.setAddress(id)    fx.home(id)
 //   fx.pickerHTML() / fx.bindPicker(el, repaint)      a "Deliver to" chooser for any phone app
 //   fx.send(homeId, [{ id, name, emoji }], { carrier, van, look, words })   -> true when it is on its way
-//     (van: a function that builds a van, or a van group, for a carrier that is not GoFo, FedEx or USPS; false: the van is
+//     (van: a function that builds a van, or a van group, for a carrier that is not GoFo, Fast Express or USPS; false: the van is
 //     standing there already, amazonvans.js; look: courier clothes)
 //   fx.runTime(homeId) -> seconds from the van stopping to the courier back in it
 //   fx.porch(homeId) -> parcels waiting           fx.collect(homeId)         fx.update(dt, x, y, z)    fx.near(x, z)

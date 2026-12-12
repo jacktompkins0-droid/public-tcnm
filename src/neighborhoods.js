@@ -9,7 +9,7 @@
 // Each is one level pad (route.js FIELD_LEVELS nb_homes / aspen_homes / vegas_homes) laid out as a loop: two streets 87.6 m
 // apart joined at both ends, houses on 36 m lots on both sides of both streets (22 houses), a playground in one lot, a way
 // in with the neighbourhood's sign. Streets have kerbs, sidewalks, a grass verge with street trees, lamps, stop signs and
-// street names. The houses are the Home Depot's own designs (gfx/house.js planHouse), finished and furnished, with
+// street names. The houses are the Tool and Lumber's own designs (gfx/house.js planHouse), finished and furnished, with
 // driveways, mailboxes, a car in the drive; some with a pool, a picket fence, flower beds. You can walk into them.
 // Residents: people on their front steps and in their yards, kids at the playground, neighbours walking the sidewalks
 // (one with her golden retriever).

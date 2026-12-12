@@ -1,5 +1,5 @@
-// amtrak.js — Austin Amtrak station + parked silver/blue consist (main world).
-// Boarding here starts the Amtrak lounge trip to New York (wired in main.js).
+// amtrak.js — Austin National Passenger station + parked silver/blue consist (main world).
+// Boarding here starts the National Passenger lounge trip to New York (wired in main.js).
 // The New York Penn boarding spot lives in newyork.js.
 import * as THREE from 'three';
 import { TRAIN_MAT, WHEEL_MAT, ROD_MAT, RED_WHEEL_MAT, GLASS_MAT } from './gfx/materials.js';
@@ -37,7 +37,7 @@ function signFace(w, h, draw) {
 }
 
 function buildParkedConsist(parts, x0, z0, gy, yaw = 0) {
-  // simple Amtrak P42-ish + Superliner coaches (decorative, not a real Train)
+  // simple National Passenger P42-ish + Superliner coaches (decorative, not a real Train)
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const put = (lx, lz, w, h, d, color, y) => {
     parts.push({
@@ -177,7 +177,7 @@ export function buildAmtrak(scene) {
   const waitPt = { x: sx + 14, z: sz - 6, y: gy + 0.2 };
 
   return {
-    station: { x: sx, z: sz, name: 'Austin Amtrak', state: 'TX' },
+    station: { x: sx, z: sz, name: 'Austin National Passenger', state: 'TX' },
     board: boardPt,
     waitingRoom: waitPt,
     spawn: { x: sx + 8, z: sz + 8 },

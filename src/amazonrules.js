@@ -1,14 +1,14 @@
-// amazonrules.js — the rules behind the 📦 Amazon app (the owner, 9 Dec 2026): who sells what, where the stock sits,
+// amazonrules.js — the rules behind the 📦 River Shop app (the owner, 9 Dec 2026): who sells what, where the stock sits,
 // when it is listed, and how an order gets to your door.
 //
-// The story (in the owner's words): "The companies that have items on Amazon ship to a fulfillment center. There are 2
+// The story (in the owner's words): "The companies that have items on River Shop ship to a fulfillment center. There are 2
 // main Fulfillment centers. There is one near New Braunfels and one near Las Vegas. A company has already sent at least
 // 1 of their items to a fulfillment warehouse for it to be listed." The sellers below send their trucks to one or both
 // fulfillment centers every day. A thing is listed in the app only while at least one of it is on a shelf in a
-// fulfillment center; buying takes it off that shelf. "Amazon is going to not use a provided shipping company for the
-// last mile, instead they deliver it with Amazon vans" from "smaller distribution centers near towns. That is where the
-// Amazon vans live." So an order is picked and packed at the fulfillment center, goes by Amazon truck to the delivery
-// station nearest the address, and an Amazon van brings it to the door.
+// fulfillment center; buying takes it off that shelf. "River Shop is going to not use a provided shipping company for the
+// last mile, instead they deliver it with River Shop vans" from "smaller distribution centers near towns. That is where the
+// River Shop vans live." So an order is picked and packed at the fulfillment center, goes by River Shop truck to the delivery
+// station nearest the address, and an River Shop van brings it to the door.
 //
 // The sellers' goods are made at the works of the supply chain (supplychain.js recipeOf): when a works has run out of a
 // material, that seller's truck to the fulfillment center that day does not come, and the shelf can run empty.
@@ -29,17 +29,17 @@ import { recipeOf } from './supplychain.js';
 // ------------------------------------------------------------------ the places
 // the two big fulfillment centers (amazonsites.js builds them where x, z say)
 export const FCS = {
-  sat1: { id: 'sat1', code: 'SAT1', name: 'Amazon SAT1', city: 'New Braunfels', x: 975, z: 1300 },
-  las1: { id: 'las1', code: 'LAS1', name: 'Amazon LAS1', city: 'Las Vegas', x: -10258, z: 1935 },
+  sat1: { id: 'sat1', code: 'SAT1', name: 'River Shop SAT1', city: 'New Braunfels', x: 975, z: 1300 },
+  las1: { id: 'las1', code: 'LAS1', name: 'River Shop LAS1', city: 'Las Vegas', x: -10258, z: 1935 },
 };
 export const FC_IDS = Object.keys(FCS);
-// the delivery stations near the towns, where the vans live. line: game hours by Amazon truck from each fulfillment center
+// the delivery stations near the towns, where the vans live. line: game hours by River Shop truck from each fulfillment center
 export const STATIONS = {
-  dau1: { id: 'dau1', code: 'DAU1', name: 'Amazon DAU1', city: 'Austin', x: 1796, z: 128, line: { sat1: 0.5, las1: 3.5 } },
-  dsa1: { id: 'dsa1', code: 'DSA1', name: 'Amazon DSA1', city: 'San Antonio', x: 640, z: 1444, line: { sat1: 0.35, las1: 3.25 } },
+  dau1: { id: 'dau1', code: 'DAU1', name: 'River Shop DAU1', city: 'Austin', x: 1796, z: 128, line: { sat1: 0.5, las1: 3.5 } },
+  dsa1: { id: 'dsa1', code: 'DSA1', name: 'River Shop DSA1', city: 'San Antonio', x: 640, z: 1444, line: { sat1: 0.35, las1: 3.25 } },
 };
 export const STATION_IDS = Object.keys(STATIONS);
-// where each Amazon place stands (amazonsites.js builds them): the hall (centre, size), its yards, what else is in its
+// where each River Shop place stands (amazonsites.js builds them): the hall (centre, size), its yards, what else is in its
 // rectangle. lot: the delivery station's van bays (rows of bays either side of an aisle); drive: its way out to the road
 export const AMAZON_SITES = {
   sat1: { kind: 'fc', G: 7.5, rect: [872, 1232, 1068, 1368], hall: { x: 979, z: 1300, w: 150, d: 66 }, eave: 13, park: 'west', seed: 31 },
@@ -86,7 +86,7 @@ export const SELLERS = {
   caps:      { name: 'Pit Lane Hat Co.', blurb: 'caps and hats', fcs: { sat1: 9.5, las1: 12 }, batch: 4, cap: 10 },
   posters:   { name: 'Grand Prix Prints', blurb: 'driver posters', fcs: { sat1: 11 }, batch: 4, cap: 8 },
   junior:    { name: 'Paddock Diecast Co.', blurb: 'F3, F2 and GT3 die-casts', fcs: { las1: 10.5, sat1: 13.5 }, batch: 2, cap: 5 },
-  office:    { name: 'Amazon Basics', blurb: 'office supplies', fcs: { sat1: 7, las1: 7 }, batch: 6, cap: 12 },
+  office:    { name: 'River Shop Basics', blurb: 'office supplies', fcs: { sat1: 7, las1: 7 }, batch: 6, cap: 12 },
   hotwheels: { name: 'Hot Wheels', blurb: 'mystery F1 cars', fcs: { las1: 8.5 }, batch: 6, cap: 12 },
 };
 export const SELLER_IDS = Object.keys(SELLERS);
@@ -104,11 +104,11 @@ const L = (seller, cat, name, emoji, price, look, c, a, extra = {}) => ({ id: 'a
 // TRAINS: die-cast models of trains you know from the railway (look 'loco': a model on a length of track; not the real
 // train, which only the airport train shops sell)
 const TRAIN_MODELS = [
-  ['Santa Fe Super Chief', 0xb3261e, 22], ['Union Pacific Big Boy', 0x23262a, 28], ['Southern Pacific Daylight', 0xe2582a, 24], ['Texas Eagle', 0x1c3d82, 20],
-  ['Amtrak Charger', 0x2a5bd7, 18], ['Durango & Silverton K-36', 0xd9a520, 24], ['Texas Special', 0xc8102e, 20], ['Lone Star Bullet', 0xf2f2f2, 26],
+  ['Santa Fe Super Chief', 0xb3261e, 22], ['Western Railroad Big Boy', 0x23262a, 28], ['Southern Pacific Daylight', 0xe2582a, 24], ['Texas Eagle', 0x1c3d82, 20],
+  ['National Passenger Charger', 0x2a5bd7, 18], ['Durango & Silverton K-36', 0xd9a520, 24], ['Texas Special', 0xc8102e, 20], ['Lone Star Bullet', 0xf2f2f2, 26],
 ];
 // HELMETS: full-size replicas you can wear (look 'helmet': put on, it is your racing helmet in its colour)
-const HELMET_TEAMS = ['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Blue Team', 'Aston Martin'];
+const HELMET_TEAMS = ['Papaya Racing', 'Rosso Racing', 'Blue Bull Racing', 'Silver Arrow', 'Blue Team', 'British Green'];
 // TESLA: road car die-casts at 1:18 (look 'roadmodel' with the road car builder's types)
 const TESLAS = [['Volt Motors Model S', 'electric', 0xc8102e, 38], ['Volt Motors Model Y', 'suv', 0xf2f2f2, 38], ['Volt Motors Cybertruck', 'angular', 0xb9bec4, 45],
   ['Volt Motors Roadster', 'roadster', 0xc8102e, 45], ['Volt Motors Cybercab', 'cybercab', 0xd9b13b, 40]];
@@ -116,8 +116,8 @@ const TESLAS = [['Volt Motors Model S', 'electric', 0xc8102e, 38], ['Volt Motors
 const F2 = [['Invicta Racing', 0x17181b, 0xd9b13b, 1], ['Campos Racing', 0xd4141e, 0xf2f2f2, 2], ['MP Motorsport', 0xff7a00, 0xf2f2f2, 3], ['Hitech TGR', 0xf2f2f2, 0xd4141e, 4], ['ART Grand Prix', 0x15171a, 0x2ec4ff, 5], ['DAMS Lucas Oil', 0x1c4fd8, 0xf2f2f2, 6]];
 const F3 = [['Prema Racing', 0xd4141e, 0xf2f2f2, 1], ['Trident', 0x1c3d82, 0xc8ccd0, 2], ['Van Amersfoort', 0xff7a00, 0x17181b, 3], ['Rodin Motorsport', 0x17181b, 0xf2f2f2, 4], ['AIX Racing', 0xf2f2f2, 0x7b2cbf, 5]];
 const GT3 = [['Porsche 911 GT3 R', 'Manthey', 911, 'super', 0xf2f2f2, 0xd4141e], ['Rosso Racing 296 GT3', 'AF Corse', 71, 'super', 0xdc0000, 0xfff200], ['Silver Arrow-AMG GT3 Evo', 'GetSpeed', 48, 'coupe', 0xc8ccd0, 0x00a19b],
-  ['BMW M4 GT3 Evo', 'WRT', 46, 'coupe', 0x17181b, 0x1c69d4], ['Corvette Z06 GT3.R', 'Pratt Miller', 3, 'super', 0xf2c12e, 0x17181b], ['Aston Martin Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcedc00]];
-// OFFICE SUPPLIES (Amazon Basics): their own looks (amazon.js), made at the print house (paper) or the toy works (plastic)
+  ['BMW M4 GT3 Evo', 'WRT', 46, 'coupe', 0x17181b, 0x1c69d4], ['Corvette Z06 GT3.R', 'Pratt Miller', 3, 'super', 0xf2c12e, 0x17181b], ['British Green Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcedc00]];
+// OFFICE SUPPLIES (River Shop Basics): their own looks (amazon.js), made at the print house (paper) or the toy works (plastic)
 const OFFICE = [
   ['Spiral Notebook · 3 Pack', '📓', 6, 'notebook', 0x1c4fd8, 0xf2f2f2], ['Sticky Notes · 12 Pads', '🗒️', 5, 'sticky', 0xf5e14a, 0xff6fb5], ['Copy Paper · 500 Sheets', '📄', 8, 'ream', 0xf7f7f2, 0x1c4fd8],
   ['Desk Stapler', '📎', 9, 'stapler', 0x17181b, 0xc0c4ca], ['Clear Tape Dispenser', '🧻', 5, 'tapedisp', 0x2b2d31, 0xdfe7ef], ['Gel Pens · 10 Colours', '🖊️', 7, 'pens', 0x17181b, 0xd4141e],
@@ -146,7 +146,7 @@ export const CATALOG = [
   ...F2.map(([n, c, a, num]) => L('junior', 'junior', `${n} F2 Car 1:43`, '🏎️', 24, 'f1', c, a, { o: { era: 'f2', style: num % 3, number: num, helmet: a, size: 0.62 }, sub: 'FIA Formula 2 · 1:43' })),
   ...F3.map(([n, c, a, num]) => L('junior', 'junior', `${n} F3 Car 1:43`, '🏎️', 20, 'f1', c, a, { o: { era: 'f3', style: num % 3, number: num, helmet: a, size: 0.58 }, sub: 'FIA Formula 3 · 1:43' })),
   ...GT3.map(([n, team, num, type, c, a]) => L('junior', 'junior', `${n} #${num} 1:43`, '🏎️', 18, 'gt3', c, a, { o: { type, k: 1 / 43, stripe: a, number: num }, sub: `GT3 · ${team}` })),
-  ...OFFICE.map(([n, e, p, look, c, a]) => L('office', 'office', n, e, p, look, c, a, { sub: 'Amazon Basics' })),
+  ...OFFICE.map(([n, e, p, look, c, a]) => L('office', 'office', n, e, p, look, c, a, { sub: 'River Shop Basics' })),
   L('hotwheels', 'mystery', 'Hot Wheels F1 Mystery Car', '🎁', 8, 'mysterybox', 0xff6a00, 0x1c4fd8, { sub: 'One of 12 F1 cars, sealed. Which one? Open it and see!', mystery: true }),
 ];
 // the cars that can be in a mystery box (things of their own, never listed)
@@ -275,7 +275,7 @@ export function createAmazon({ seed = 20261209, chain = null, load = null, save 
     const station = STATIONS[to.station] ? to.station : 'dau1', S = STATIONS[station];
     const pick = [];
     for (const { id, qty } of lines) {
-      const x = BY_ID[id]; if (!x || x.hidden) return { ok: false, why: `That is not sold on Amazon.` };
+      const x = BY_ID[id]; if (!x || x.hidden) return { ok: false, why: `That is not sold on River Shop.` };
       if (total(id) < qty) return { ok: false, why: total(id) ? `Only ${total(id)} of ${x.name} left.` : `${x.name} has just sold out.` };
     }
     for (const { id, qty } of lines) for (const g of take(id, qty, S)) pick.push(g);
@@ -298,9 +298,9 @@ export function createAmazon({ seed = 20261209, chain = null, load = null, save 
     const s = p.steps, F = FCS[p.fc], S = STATIONS[o ? o.to.station : 'dau1'];
     if (T < s.packed) return { k: 0, step: 'ordered', words: `Ordered · being picked at ${F.code} ${F.city}` };
     if (T < s.leave) return { k: 1, step: 'packed', words: `Packed at ${F.code} ${F.city} · leaves ${fmtHour(s.leave)}` };
-    if (T < s.atStation) return { k: 2, step: 'shipped', words: `On an Amazon truck to ${S.code} ${S.city} · there ${fmtWhen(s.atStation, T)}` };
+    if (T < s.atStation) return { k: 2, step: 'shipped', words: `On an River Shop truck to ${S.code} ${S.city} · there ${fmtWhen(s.atStation, T)}` };
     if (T < s.out) return { k: 3, step: 'station', words: `At ${S.code} ${S.city} · on the ${fmtHour(s.out)} van` };
-    if (T < s.delivered) return { k: 4, step: 'out', words: `Out for delivery in an Amazon van · arriving about ${fmtHour(s.delivered)}` };
+    if (T < s.delivered) return { k: 4, step: 'out', words: `Out for delivery in an River Shop van · arriving about ${fmtHour(s.delivered)}` };
     return { k: 5, step: 'delivered', words: `Delivered ${fmtHour(s.delivered)} · ${o ? o.to.name : ''}`.trim() };
   }
   // parcels that are at the door by T and have not been handed over yet: [{ order, parcel, key }]

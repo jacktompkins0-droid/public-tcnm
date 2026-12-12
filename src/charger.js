@@ -1,4 +1,4 @@
-// charger.js — the Siemens Charger (ALC-42), Amtrak's long-distance diesel.
+// charger.js — the Siemens Charger (ALC-42), National Passenger's long-distance diesel.
 //
 // Built to the real locomotive's shape, squeezed to the game's train size the same
 // way every other engine here is: 71.5 ft long, 10 ft wide and 14.4 ft tall in life,

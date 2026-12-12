@@ -321,7 +321,7 @@ function buildSubwayCar__old(isFront = false) {
 
 // ===================== MINECRAFT GREEN MINING SUBWAY =========================
 // Ultimate Crafter's Festival prize: emerald-green metro cars hauling mining
-// supplies (chests, rails, pickaxes, ore crates) — blocky Minecraft vibes.
+// supplies (chests, rails, pickaxes, ore crates) — blocky Block World vibes.
 export function buildMineSubwayCar(...a) { const o = buildMineSubwayCar__old(...a); return adopt(o, rbSpeedCar({ length: o.length, bogieSpacing: o.bogieSpacing, body: 0x6e5236, stripe: 0xffd23f, skirt: 0x2a2f36, roof: 0x4a3a2a }), { extras: false }); }   // on a real body (gfx/rebody.js)
 function buildMineSubwayCar__old(isFront = false) {
   const group = new THREE.Group();
@@ -372,7 +372,7 @@ function buildMineSubwayCar__old(isFront = false) {
   return ret;
 }
 
-/** Full Minecraft ultimate consist: green mining subway + supply cars. */
+/** Full Block World ultimate consist: green mining subway + supply cars. */
 export function buildMineSubwayConsist() {
   return [
     buildMineSubwayCar(true),

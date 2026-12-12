@@ -35,13 +35,13 @@ export const TEAM_KIT = {
   Rosso Racing: { full: 'racing team Rosso Racing HP', body: 0xdc0000, panel: 0x17181b, trim: 0xf2d000, ink: '#ffffff', word: 'Rosso Racing' },
   'Blue Bull Racing': { full: 'Oracle Blue Bull Racing Racing', body: 0x1e2a5a, panel: 0xdb0a40, trim: 0xffc906, ink: '#ffffff', word: 'Blue Bull Racing Racing' },
   Silver Arrow: { full: 'Silver Arrow-AMG PETRONAS F1 Team', body: 0x101214, panel: 0x00a19b, trim: 0xc8ccd0, ink: '#ffffff', word: 'Silver Arrow-AMG' },
-  'Aston Martin': { full: 'Aston Martin Aramco F1 Team', body: 0x00594f, panel: 0xcedc00, trim: 0xf4f4f4, ink: '#ffffff', word: 'Aston Martin' },
+  'British Green': { full: 'British Green Aramco F1 Team', body: 0x00594f, panel: 0xcedc00, trim: 0xf4f4f4, ink: '#ffffff', word: 'British Green' },
   Blue Team: { full: 'Atlassian Blue Team Racing', body: 0x0a3fb5, panel: 0x041e42, trim: 0x37bef1, ink: '#ffffff', word: 'Blue Team' },
-  Alpine: { full: 'BWT Alpine F1 Team', body: 0x0b1f45, panel: 0x0090ff, trim: 0xff87bc, ink: '#ffffff', word: 'Alpine' },
-  Haas: { full: 'TGR Haas F1 Team', body: 0xf2f2f2, panel: 0x17181b, trim: 0xe6002b, ink: '#17181b', word: 'HAAS' },
-  'Racing Bulls': { full: 'Blue Card Cash App Racing Bulls', body: 0xf4f4f4, panel: 0x1634cb, trim: 0xdb0a40, ink: '#1634cb', word: 'Racing Bulls' },
-  Audi: { full: 'Audi Revolut F1 Team', body: 0x2a2d33, panel: 0xb9bfc7, trim: 0xf50537, ink: '#ffffff', word: 'AUDI' },
-  Cadillac: { full: 'Cadillac F1 Team', body: 0x17181b, panel: 0xf2f2f2, trim: 0xc9a227, ink: '#ffffff', word: 'CADILLAC' },
+  Blue Pink Racing: { full: 'BWT Blue Pink Racing F1 Team', body: 0x0b1f45, panel: 0x0090ff, trim: 0xff87bc, ink: '#ffffff', word: 'Blue Pink Racing' },
+  American Racing: { full: 'TGR American Racing F1 Team', body: 0xf2f2f2, panel: 0x17181b, trim: 0xe6002b, ink: '#17181b', word: 'HAAS' },
+  'Junior Bull': { full: 'Blue Card Cash App Junior Bull', body: 0xf4f4f4, panel: 0x1634cb, trim: 0xdb0a40, ink: '#1634cb', word: 'Junior Bull' },
+  German Luxury: { full: 'German Luxury Revolut F1 Team', body: 0x2a2d33, panel: 0xb9bfc7, trim: 0xf50537, ink: '#ffffff', word: 'AUDI' },
+  Luxury American: { full: 'Luxury American F1 Team', body: 0x17181b, panel: 0xf2f2f2, trim: 0xc9a227, ink: '#ffffff', word: 'CADILLAC' },
 };
 export const JACKET_PRICE = 85, HOODIE_PRICE = 60;
 

@@ -1,4 +1,4 @@
-// applepay.js — Apple Pay on the player's phone: a Wallet with your cards, the pay sheet that slides up at a till,
+// applepay.js — Phone Pay on the player's phone: a Wallet with your cards, the pay sheet that slides up at a till,
 // and the little "Done ✓" tick when you tap your phone on a café or vending reader.
 //
 //   const ap = createApplePay({ toast, getCoins, addCoins, cards, promoOn })
@@ -8,7 +8,7 @@
 //   ap.charge(merchant, amount, onPaid) one thing at a set price, through the sheet
 //   ap.begin(label) / ap.end()          around a kiosk's E: any coins it takes in between are paid by tapping the phone
 //   ap.noteSpend(n)                     (main.js addCoins calls this for every spend)
-//   ap.paintApp(el, repaint)            the phone's Apple Pay app (phone.js)
+//   ap.paintApp(el, repaint)            the phone's Phone Pay app (phone.js)
 //   ap.open                             true while the sheet is up (it takes the keys: E / Enter pays, Esc cancels)
 //
 // Every payment comes out of your coins: the cards in the Wallet are ways of paying, not more money. With the BONO
@@ -86,7 +86,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
       setTimeout(() => {
         if (!sheet) return;
         face.innerHTML = `<div style="width:64px;height:64px;margin:0 auto;border-radius:50%;border:4px solid #30d158;color:#30d158;font:800 36px/56px inherit">✓</div><div style="font:600 15px inherit;margin-top:8px">Done</div>`;
-        setTimeout(() => { const how = `Apple Pay (${card().name})`; close(); record(o.merchant, total, card().name); o.onPaid(how); }, 650);
+        setTimeout(() => { const how = `Phone Pay (${card().name})`; close(); record(o.merchant, total, card().name); o.onPaid(how); }, 650);
       }, 800);
     };
     sheet.querySelector('[data-pay]').onclick = go;
@@ -116,7 +116,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
       other: () => shopping.openCheckout(def, cardList || cards()),
     });
   }
-  // a cart of things in one payment (the Amazon app): lines [{ label, amount }]
+  // a cart of things in one payment (the River Shop app): lines [{ label, amount }]
   function chargeLines(merchant, lines, onPaid) {
     const total = lines.reduce((a, l) => a + (l.amount || 0), 0);
     return show({ merchant, lines, total, shortMsg: 'Take something out of your cart, earn some on a freight job or a work shift, or turn on the promo code.', onPaid: () => { if (!promoOn() && total) addCoins(-total); if (onPaid) onPaid(); } });
@@ -160,7 +160,7 @@ export function createApplePay({ toast, getCoins, addCoins, cards = () => [], pr
           <button data-paycart style="width:100%;background:#fff;color:#000;border:0;border-radius:10px;padding:12px;font:700 16px sans-serif;cursor:pointer">Pay with ${APPLE_SVG(16, '#000')}Pay</button></div>`
         : `<div style="margin:12px;border-radius:14px;background:#2c2c2e;padding:12px;color:#c7c7cc;font-size:13px;line-height:1.45">
           <b style="color:#fff">How to pay</b><br>• In a store: put things in your cart, walk up to the <b>PAY HERE</b> counter and press <b>E</b>, then <b>E</b> again to pay.<br>
-          • At a café, newsstand or vending machine: press <b>E</b> and your phone pays by itself (you will see a green tick).<br>• On a long flight, the snack trolley takes Apple Pay too.</div>`}
+          • At a café, newsstand or vending machine: press <b>E</b> and your phone pays by itself (you will see a green tick).<br>• On a long flight, the snack trolley takes Phone Pay too.</div>`}
       <h4 style="margin:14px 14px 6px;color:#c7c7cc;font:600 13px sans-serif">LATEST PAYMENTS</h4>
       <div style="margin:0 12px 14px;border-radius:14px;background:#2c2c2e;overflow:hidden">${log.length ? log.slice(0, 12).map((p) => `<div style="display:flex;justify-content:space-between;padding:9px 12px;border-bottom:1px solid #3a3a3c;font-size:14px"><span>${esc(p.m)}<br><span style="color:#8e8e93;font-size:12px">${esc(p.c)} · ${ago(p.t)}</span></span><b>${p.n ? '-' + p.n + '🪙' : 'FREE'}</b></div>`).join('') : '<div style="padding:12px;color:#8e8e93;font-size:13px">No payments yet.</div>'}</div>`;
     el.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => { setCard(b.dataset.card); repaint(); }));

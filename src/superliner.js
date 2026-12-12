@@ -1,4 +1,4 @@
-// superliner.js — Amtrak's two-level long-distance cars, at their real proportions.
+// superliner.js — National Passenger's two-level long-distance cars, at their real proportions.
 //
 // The real car is 85 ft long, 10 ft 2 in wide and 16 ft 2 in tall: a little taller
 // than the engine in front of it, not half as tall again (the old model here was

@@ -1,5 +1,5 @@
-// amazonvans.js — the Amazon vans out on the roads (the owner, 10 Dec 2026: "make the Amazon vans actually drive to drop
-// everything off"). When a parcel goes out for delivery, an Amazon van backs out of its bay at the delivery station (DAU1
+// amazonvans.js — the River Shop vans out on the roads (the owner, 10 Dec 2026: "make the River Shop vans actually drive to drop
+// everything off"). When a parcel goes out for delivery, an River Shop van backs out of its bay at the delivery station (DAU1
 // Austin, DSA1 San Antonio), drives out of the gate and along the real roads (amazonroads.js), keeping right, to the
 // address: your Four Seasons Mail Room, the home you picked in "Deliver to", or a townsperson's house or shop. It stops at
 // the kerb, the courier takes the parcel in (amazon.js, homedelivery.js, amazonnpc.js do that part, as before, but with

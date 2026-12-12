@@ -200,7 +200,7 @@ function cabSpec(o, zCR, zCF) {
   };
 }
 
-// the Amtrak arrow: three white swooshes, the same mark as on the pictures
+// the National Passenger arrow: three white swooshes, the same mark as on the pictures
 let _amtrakArrow = null;
 function amtrakArrowMesh() {
   if (!_amtrakArrow) {

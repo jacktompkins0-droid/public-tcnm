@@ -267,7 +267,7 @@ export function buildJacksRailway(scene) {
     const jobs = [
       { name: 'Daylight Special', cars: () => [buildDaylightLoco(), buildDaylightTender(), buildDaylightCoach()].map(shrinkCar), at: [MX - ux * RM, MZ - uz * RM] },
       { name: 'Siemens Charger', cars: () => [buildCharger(), buildAiroCar()].map(shrinkCar), at: [AX + px * RA, AZ + pz * RA] },
-      { name: 'Amtrak Superliner', cars: () => [buildGenesis(), buildSuperliner()].map(shrinkCar), at: [AX + ux * RA, AZ + uz * RA] },
+      { name: 'National Passenger Superliner', cars: () => [buildGenesis(), buildSuperliner()].map(shrinkCar), at: [AX + ux * RA, AZ + uz * RA] },
       { name: 'Shunter', cars: () => [buildOreLoco(), flatbed(), flatbed(), flatbed()].map(shrinkCar), at: [AX - px * RA, AZ - pz * RA] },
     ];
     for (const job of jobs) {

@@ -1,7 +1,7 @@
-// amazonnpc.js — the townspeople's Amazon parcels at their doors (the owner, 9 Dec 2026: "Please make it so that all npcs
+// amazonnpc.js — the townspeople's River Shop parcels at their doors (the owner, 9 Dec 2026: "Please make it so that all npcs
 // can order amazon to their house or shop."). The orders themselves are in amazonrules.js (npcPlan: every house and shop
 // in addresses.js orders now and then, off the same shelves as you). This file shows the last few metres when you are
-// near: an Amazon van pulls up on the street in front of the door, the courier carries the box to the door, a house gets
+// near: an River Shop van pulls up on the street in front of the door, the courier carries the box to the door, a house gets
 // the box left on its doorstep, a shop has it carried in, and the van drives on.
 //
 // Where the van stops is worked out at the time, from the door: the first spot on the street side (4 to 16 m out) where

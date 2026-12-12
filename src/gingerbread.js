@@ -1,4 +1,4 @@
-// gingerbread.js — gingerbread kits you buy at Target (bigboxgoods.js) and build at home (the owner, 5 Dec 2026:
+// gingerbread.js — gingerbread kits you buy at Red Store (bigboxgoods.js) and build at home (the owner, 5 Dec 2026:
 // "gingerbread houses and trains that you can go home and make by pressing E for each step, and there are 6 options
 // for decoration and you choose 1 to make it your own").
 //
@@ -88,7 +88,7 @@ export function gingerModel(kind, step = 8, deco = -1) { return shopMesh(kind ==
 
 // the finished ones are things of their own (not sold anywhere): one per kind and decoration
 const MADE = [];
-for (const kind of ['house', 'train']) DECOS.forEach((d, i) => MADE.push({ id: `ginger_${kind}_${d.key}`, name: `Gingerbread ${kind === 'house' ? 'House' : 'Train'} · ${d.name}`, emoji: kind === 'house' ? '🏠' : '🚂', price: 0, look: 'ginger', c: GB, a: ICING, o: { kind, deco: i }, sub: 'Made by you at home from a Target kit' }));
+for (const kind of ['house', 'train']) DECOS.forEach((d, i) => MADE.push({ id: `ginger_${kind}_${d.key}`, name: `Gingerbread ${kind === 'house' ? 'House' : 'Train'} · ${d.name}`, emoji: kind === 'house' ? '🏠' : '🚂', price: 0, look: 'ginger', c: GB, a: ICING, o: { kind, deco: i }, sub: 'Made by you at home from a Red Store kit' }));
 export const GINGER_MADE = { id: 'gingerbread_made', name: 'Made at home', col: GB, fg: '#ffffff', clerk: GB, blurb: '', items: MADE };
 extendShop({ looks: { ginger: (c, a, o = {}) => () => gingerModel(o.kind, o.step ?? 8, o.deco ?? -1) }, stores: [GINGER_MADE] });
 
@@ -125,7 +125,7 @@ export function createGingerbread(api) {
     api.toast(`🍪 Your ${what} with ${DECOS[deco].emoji} ${DECOS[deco].name} is finished! It is in your backpack: put it on your display shelves (E at the shelves' stand).`, 8000);
   }
   function open() {
-    if (!st) { const kind = kitHere(); if (!kind) { api.toast('🍪 You need a gingerbread kit. Target in Austin sells them.', 4500); return; } api.take(KIT_IDS[kind]); st = { kind, step: 0 }; save(); }
+    if (!st) { const kind = kitHere(); if (!kind) { api.toast('🍪 You need a gingerbread kit. Red Store in Austin sells them.', 4500); return; } api.take(KIT_IDS[kind]); st = { kind, step: 0 }; save(); }
     close();
     panel = document.createElement('div');
     panel.style.cssText = 'position:fixed;inset:0;z-index:260;display:flex;align-items:center;justify-content:center;background:rgba(10,6,4,.45)';

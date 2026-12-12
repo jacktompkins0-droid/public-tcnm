@@ -1,10 +1,10 @@
-// gfx/amazonvan.js — the Amazon delivery van (the owner, 9 Dec 2026: "they deliver it with Amazon vans"): the shared
-// road-car builder's 'van' (a 5.5 m high-roof Sprinter-type panel van) in Amazon's white with the light-blue "prime" band,
+// gfx/amazonvan.js — the River Shop delivery van (the owner, 9 Dec 2026: "they deliver it with River Shop vans"): the shared
+// road-car builder's 'van' (a 5.5 m high-roof Sprinter-type panel van) in River Shop's white with the light-blue "prime" band,
 // the smile on both sides and on the back doors, and "amazon" over the windscreen.
 //
 //   buildAmazonVan({ fixed }) -> THREE.Group (front +z, wheels on y = 0; userData.wheels turn)
 //   amazonVanFleet(list)       -> THREE.Group: any number of parked vans in four draw calls. list: [{ x, y, z, yaw }]
-//   amazonCourierLook(i)       -> clothes for a driver (gfx/human.js dressRig): the blue Amazon vest and cap
+//   amazonCourierLook(i)       -> clothes for a driver (gfx/human.js dressRig): the blue River Shop vest and cap
 // Look at it in dev/lab.html?m=amazonvan.
 import * as THREE from 'three';
 import { buildRoadCar, roadCarFleet } from './roadcar.js';

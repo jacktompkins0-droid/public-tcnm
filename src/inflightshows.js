@@ -25,7 +25,7 @@ const FACTS = {
   trains: [
     'The Durango & Silverton has carried passengers behind steam engines since 1882.',
     'Japan\'s first Shinkansen bullet train started running in 1964.',
-    'A Union Pacific "Big Boy" and its tender are about 40 metres long.',
+    'A Western Railroad "Big Boy" and its tender are about 40 metres long.',
     'Standard gauge track is 1,435 mm between the rails, all over the world.',
     'The Swiss Gotthard Base Tunnel is 57 km long, the longest railway tunnel on Earth.',
     'Thanks for travelling with us. Next stop: snacks!',

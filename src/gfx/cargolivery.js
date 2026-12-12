@@ -2,7 +2,7 @@
 //
 //   buildFreighter(type, carrier) -> THREE.Group: a freighter (cargorules.js FREIGHTERS: 777F, 767F, A330F, 757F, MD-11F,
 //       747-8F) from the shared airliner builder (gfx/airliner.js, freighter: true: no cabin windows, the big main-deck
-//       door on the left), painted for DHL (yellow, the red name), FedEx (white over grey, purple tail, "FedEx" in purple
+//       door on the left), painted for Express Shipping (yellow, the red name), Fast Express (white over grey, purple tail, "Fast Express" in purple
 //       and orange) or GOFO (white, green tail and name). One model per type and carrier is built and then cloned (the
 //       clones share its geometry and materials). userData: size, cabin (the airliner builder's numbers), mainDoor.
 //   uldGeometry(kind)        a ULD (an air-cargo container): 'ake' (the small one for the lower holds, 1.56 x 1.53 x 1.63 m,
@@ -24,7 +24,7 @@ const HALF = Math.PI / 2;
 
 // ------------------------------------------------------------------ the names painted on the planes
 const _decal = new Map();
-// the carrier's name as a picture: DHL in red italics (on yellow it needs no background), FedEx in purple and orange,
+// the carrier's name as a picture: Express Shipping in red italics (on yellow it needs no background), Fast Express in purple and orange,
 // GOFO in green. bg: paint the background (the tail), else it is see-through (the side of the body)
 function nameMat(carrier, onTail) {
   const key = carrier + (onTail ? 't' : 's');
@@ -35,7 +35,7 @@ function nameMat(carrier, onTail) {
   if (onTail) { g.fillStyle = C.id === 'dhl' ? '#ffcc00' : C.bg; g.fillRect(0, 0, 1024, 256); }
   g.textBaseline = 'middle'; g.textAlign = 'left';
   let parts;
-  if (C.id === 'dhl') parts = [['DHL', '#d40511']];
+  if (C.id === 'dhl') parts = [['Express Shipping', '#d40511']];
   else if (C.id === 'fedex') parts = onTail ? [['Fed', '#ffffff'], ['Ex', '#ff6600']] : [['Fed', '#4d148c'], ['Ex', '#ff6600']];
   else parts = onTail ? [['GOFO', '#ffffff']] : [['GO', '#00a34a'], ['FO', '#0b2545']];
   let size = 210; const font = () => `italic 900 ${size}px "Arial Black", Arial, "Segoe UI", sans-serif`;
@@ -84,7 +84,7 @@ export function buildFreighter(type, carrier) {
       p.rotation.y = sd * HALF; p.position.x = sd * (R * Math.cos(a) + 0.04);
       const piv = new THREE.Group(); piv.position.set(0, cab.cy + R * 0.18, cab.zS - 3 - len / 2 - (spec.hump ? spec.L * 0.12 : 0)); piv.add(p); g.add(piv);
     }
-    // FedEx: the grey belly line; DHL: the red stripe along the bottom; GOFO: a green cheat line
+    // Fast Express: the grey belly line; Express Shipping: the red stripe along the bottom; GOFO: a green cheat line
     g.userData.mainDoor = { z: cab.zS - 4.5, side: -1, y: cab.cy - R * 0.1, top: cab.cy + R * 0.72 };    // the main-deck cargo door (left side)
     g.userData.hold = { z: -spec.L * 0.16, side: 1, y: cab.cy - R * 0.62 };                             // the aft lower hold's door (right side)
     g.userData.type = type; g.userData.carrier = carrier;

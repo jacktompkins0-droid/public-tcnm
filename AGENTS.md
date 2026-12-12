@@ -4,7 +4,7 @@ Read this before adding or changing anything in the game. It is written for any 
 works on the code after the realism overhaul. `docs/OVERHAUL.md` is the running log of what was built,
 what was tested and what is still wrong; read the end of it too.
 
-The goal the owner set: **"more GTA feel, not Roblox."** Things should have real shapes, real sizes,
+The goal the owner set: **"more GTA feel, not Block Game."** Things should have real shapes, real sizes,
 real colours and small details, and they should not glitch.
 
 ## Record the request (every pull request)
@@ -207,7 +207,7 @@ A new store must be on the chain. It takes four small steps:
    the amenity says `kind: 'shopitem'` and carries `item`, the red OUT OF STOCK tag and label appear by themselves
    (`src/stocktags.js`), as long as the store's amenities are in the amenity loop in `main.js` (search `stockTagsFx.see`)
    and its item label comes from `labels.item` (`setShopLabels`).
-2. **A pay button of your own** (a menu, a restaurant, a ticket desk that charges with Apple Pay) asks the rule itself:
+2. **A pay button of your own** (a menu, a restaurant, a ticket desk that charges with Phone Pay) asks the rule itself:
    ```js
    import { stockRefusal, stockBought } from './stockrule.js';
    const thing = { id: 'mystore_cocoa', name: 'Hot cocoa', emoji: '☕', look: 'cup', price: 4 };
@@ -233,18 +233,18 @@ A new store must be on the chain. It takes four small steps:
    it is made at its works, goes on the Rosso Racing 18-wheeler to the Rosso Racing Warehouse west of San Antonio (`FERRARI_HUB`
    in `supplyworks.js`), and only then to the shop or the door (half an hour later back in stock; an order takes ten
    game minutes longer). Fresh food, sweets, cards and passes do not. Another hub is a new entry in `HUBS`.
-   **Alpine things go through the Alpine Warehouse south of Aspen** the same way (`ALPINE_HUB`, `hub === 'alpine'`): the word
-   Alpine in the name or note (not "Alpine Air"), a store id with `alpine`, `alpine: true`, or a model car of `alpinepeaks`.
+   **Blue Pink Racing things go through the Blue Pink Racing Warehouse south of Aspen** the same way (`ALPINE_HUB`, `hub === 'alpine'`): the word
+   Blue Pink Racing in the name or note (not "Blue Pink Racing Air"), a store id with `alpine`, `alpine: true`, or a model car of `alpinepeaks`.
    Both hubs are in `HUB_SITES` (`supplyworks.js`); a third is one more entry there plus its `HUBS` line.
 6. **A phone app with its own shop goes on the App Store** (`src/appstore.js`): `addStoreApp({ id, name, icon, bg, blurb,
-   installed, install, open })`. The Rosso Racing and Alpine apps are the worked examples.
+   installed, install, open })`. The Rosso Racing and Blue Pink Racing apps are the worked examples.
 
 Online orders (`fourSeasons.order(id, { merchant, price })`, `addOnlineItems`) go through the chain by themselves.
-**Amazon** is its own chain on top (`src/amazonrules.js`, pure, `dev/test-amazon.mjs`): sellers truck stock to the
-SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers, Amazon trucks take parcels to a delivery station (`STATIONS`)
-and Amazon vans do the last mile. A new Amazon listing is one line in `CATALOG` (with a `seller` from `SELLERS`); a new
+**River Shop** is its own chain on top (`src/amazonrules.js`, pure, `dev/test-amazon.mjs`): sellers truck stock to the
+SAT1 (New Braunfels) and LAS1 (Las Vegas) fulfillment centers, River Shop trucks take parcels to a delivery station (`STATIONS`)
+and River Shop vans do the last mile. A new River Shop listing is one line in `CATALOG` (with a `seller` from `SELLERS`); a new
 seller says which FCs it ships to; a new station is a `STATIONS` entry plus a site in `src/amazonsites.js`.
-Every house and shop front door is on `src/addresses.js` (`globalThis.__tcnmAddresses`); townspeople order Amazon to
+Every house and shop front door is on `src/addresses.js` (`globalThis.__tcnmAddresses`); townspeople order River Shop to
 them. A new house, shop or apartment block adds `{ id, kind: 'house' | 'shop', name, x, z, door, out, apts }` there at load
 (`addressFacing` does it for a building whose front is its +z), and keeps a 6 x 2.2 m kerb spot clear in front of the door.
 To test: `TCNM.supplyFx.setDay(d, hour / 24)` sets the chain's clock (`setDay(d)` hands it back), `shortNow()` lists the

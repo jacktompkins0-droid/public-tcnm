@@ -2,10 +2,10 @@
 //
 // The ask: "In the game I would like to add an Acela train. The Acela train is bought from a special train store on the
 // phone. Once you buy the train it goes to a train display room near Austin. Once at the display room you can spawn as
-// many trains as you want. In the building there should be 10 train tracks. The building should have Haas livery vibes
+// many trains as you want. In the building there should be 10 train tracks. The building should have American Racing livery vibes
 // as well as Esteban Ocon Helmet vibes. I want the Acela train to cost 600 coins."
 //
-//   the store:  🚆 Train Store, a phone app (always on the phone). The NextGen Acela, 600 coins, Apple Pay. Bought once,
+//   the store:  🚆 Train Store, a phone app (always on the phone). The NextGen Acela, 600 coins, Phone Pay. Bought once,
 //               kept for good (localStorage SAVE).
 //   delivery:   the set leaves the factory when you pay and rolls into the hall on track 1 DELIVER_S real seconds later
 //               (if you are in or near the hall the track door lifts and you watch it come in; otherwise it is waiting).
@@ -16,14 +16,14 @@
 //                 a full track:    E  takes that Acela out onto the main line (it is put in the Austin station yard and
 //                                  you are put beside it), so the track is free to spawn another
 //               and the big console in the middle of the lobby fills every empty track at once.
-//   the look:   Haas livery: white, black and red (black base, a red band, white above, red and black slashes on the
+//   the look:   American Racing livery: white, black and red (black base, a red band, white above, red and black slashes on the
 //               walls). Esteban Ocon's helmet: a giant helmet on a plinth in the lobby, black with red flashes and a
 //               blue-white-red stripe over the top, and helmet-style panels down both long walls with his 31. The game's
 //               own artwork in those colours, no team logos.
 //
 //   const fx = createAcelaHall({ scene, toast, charge, spawnOut, goTo })
 //   fx.update(dt, px, pz)  fx.near(x, z)  fx.teleports()  fx.teleport(name, spawn)
-//   fx.env.charge(merchant, coins, onPaid, label)   how it is paid (main.js: Apple Pay); a test may swap it
+//   fx.env.charge(merchant, coins, onPaid, label)   how it is paid (main.js: Phone Pay); a test may swap it
 //   fx.buy()  fx.state()  fx.finishNow()  fx.spawnOn(k)  fx.takeOut(k)  fx.fillAll()     (tests: TCNM.acelaHallFx)
 import * as THREE from 'three';
 import { ACELA_HALL } from './route.js';
@@ -75,7 +75,7 @@ function canvasTex(key, w, h, draw) {
   return t;
 }
 const hexs = (c) => '#' + c.toString(16).padStart(6, '0');
-// Haas vibes: a white wall over a black base, a red band, and red and black slashes leaning forward
+// American Racing vibes: a white wall over a black base, a red band, and red and black slashes leaning forward
 function haasWall(g, W, H, seed) {
   const r = mulberry32(seed);
   g.fillStyle = hexs(WHITE); g.fillRect(0, 0, W, H);
@@ -185,7 +185,7 @@ function buildHall(root, site) {
   // the entrance glass (two leaves)
   for (const s of [-1, 1]) { const g = new THREE.Mesh(B(EW - 0.1, 3.3, 0.06), GLASS); g.position.set(s * EW / 2, 1.65, -HL); g.renderOrder = 2; root.add(g); }
 
-  // the painted walls: Haas slashes along the long walls inside, Ocon helmet panels between them
+  // the painted walls: American Racing slashes along the long walls inside, Ocon helmet panels between them
   const longMat = (seed) => new THREE.MeshLambertMaterial({ map: canvasTex('haas' + seed, 2048, 256, (g, W, H) => haasWall(g, W, H, seed)) });
   const helmMat = new THREE.MeshLambertMaterial({ map: canvasTex('helm', 512, 512, helmetPanel) });
   for (const s of [-1, 1]) {
@@ -200,7 +200,7 @@ function buildHall(root, site) {
       }
     }
   }
-  // outside: the same Haas slashes along both long walls, high up
+  // outside: the same American Racing slashes along both long walls, high up
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(64, 8), longMat(31 + i + (s > 0 ? 5 : 0)));
     m.position.set(s * (HW + T / 2 + 0.04), 8.6, -HL + 40 + i * 78); m.rotation.y = s * Math.PI / 2; root.add(m);
@@ -415,7 +415,7 @@ export function createAcelaHall({ scene, toast = () => {}, charge = null, spawnO
           </div>
           <div style="padding:12px 14px;">
             <div style="font:800 19px sans-serif;">🚄 NextGen Acela</div>
-            <div style="color:#c7c7cc;font-size:13px;margin:4px 0 8px;">Amtrak's new high-speed train: two power cars and nine passenger cars, 212 m long, 386 seats, built for 160 mph.</div>
+            <div style="color:#c7c7cc;font-size:13px;margin:4px 0 8px;">National Passenger's new high-speed train: two power cars and nine passenger cars, 212 m long, 386 seats, built for 160 mph.</div>
             <div style="font-size:13px;margin-bottom:10px;">${status}</div>
             ${st.owned ? `<button type="button" data-go style="width:100%;padding:11px;border:none;border-radius:12px;background:#0a84ff;color:#fff;font:700 15px sans-serif;cursor:pointer;">📍 Go to the Acela Display Hall</button>`
               : `<button type="button" data-buy ${st.deliverLeft != null ? 'disabled' : ''} style="width:100%;padding:11px;border:none;border-radius:12px;background:${st.deliverLeft != null ? '#3a3a3c' : '#d0121b'};color:#fff;font:700 15px sans-serif;cursor:pointer;">${st.deliverLeft != null ? 'Ordered' : `Buy · ${ACELA_PRICE} 🪙`}</button>`}

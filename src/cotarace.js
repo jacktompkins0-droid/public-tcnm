@@ -37,13 +37,13 @@ export const TEAMS = [
   { name: 'Rosso Racing', car: 'SF-26', c: [0xdc0000, 0xf4f4f4], style: 0, helmet: 0xdc0000, drivers: [['Charles Driver One', 'LEC', 16], ['Lewis Driver Two', 'HAM', 44]] },
   { name: 'Blue Bull Racing', car: 'RB22', c: [0x1e2a5a, 0xdb0a40], style: 2, helmet: 0x1e2a5a, drivers: [['Max Verstappen', 'VER', 3], ['Isack Hadjar', 'HAD', 6]] },
   { name: 'Silver Arrow', car: 'W17', c: [0xc8ccd0, 0x00a19b], style: 1, helmet: 0x101214, drivers: [['George Russell', 'RUS', 63], ['Kimi Antonelli', 'ANT', 12]] },
-  { name: 'Aston Martin', car: 'AMR26', c: [0x00594f, 0xcedc00], style: 0, helmet: 0x0090ff, drivers: [['Fernando Alonso', 'ALO', 14], ['Lance Stroll', 'STR', 18]] },
+  { name: 'British Green', car: 'AMR26', c: [0x00594f, 0xcedc00], style: 0, helmet: 0x0090ff, drivers: [['Fernando Alonso', 'ALO', 14], ['Lance Stroll', 'STR', 18]] },
   { name: 'Blue Team', car: 'FW48', c: [0x0a3fb5, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Alex Albon', 'ALB', 23], ['Carlos Sainz', 'SAI', 55]] },
-  { name: 'Alpine', car: 'A526', c: [0x0090ff, 0xff87bc], style: 1, helmet: 0xff87bc, drivers: [['Pierre Gasly', 'GAS', 10], ['Franco Colapinto', 'COL', 43]] },
-  { name: 'Haas', car: 'VF-26', c: [0xf2f2f2, 0xe6002b], style: 2, helmet: 0xe6002b, drivers: [['Esteban Ocon', 'OCO', 31], ['Oliver Bearman', 'BEA', 87]] },
-  { name: 'Racing Bulls', car: 'VCARB 03', c: [0xf4f4f4, 0x1634cb], style: 0, helmet: 0x1634cb, drivers: [['Liam Young Driver', 'LAW', 30], ['Arvid Lindblad', 'LIN', 41]] },
-  { name: 'Audi', car: 'R26', c: [0xb9bfc7, 0xf50537], style: 1, helmet: 0xf2f2f2, drivers: [['Nico Hulkenberg', 'HUL', 27], ['Gabriel Bortoleto', 'BOR', 5]] },
-  { name: 'Cadillac', car: 'MAC-26', c: [0x17181b, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Sergio Perez', 'PER', 11], ['Valtteri Bottas', 'BOT', 77]] },
+  { name: 'Blue Pink Racing', car: 'A526', c: [0x0090ff, 0xff87bc], style: 1, helmet: 0xff87bc, drivers: [['Pierre Driver Three', 'GAS', 10], ['Franco Colapinto', 'COL', 43]] },
+  { name: 'American Racing', car: 'VF-26', c: [0xf2f2f2, 0xe6002b], style: 2, helmet: 0xe6002b, drivers: [['Esteban Ocon', 'OCO', 31], ['Oliver Bearman', 'BEA', 87]] },
+  { name: 'Junior Bull', car: 'Junior Bull 03', c: [0xf4f4f4, 0x1634cb], style: 0, helmet: 0x1634cb, drivers: [['Liam Young Driver', 'LAW', 30], ['Arvid Lindblad', 'LIN', 41]] },
+  { name: 'German Luxury', car: 'R26', c: [0xb9bfc7, 0xf50537], style: 1, helmet: 0xf2f2f2, drivers: [['Nico Hulkenberg', 'HUL', 27], ['Gabriel Bortoleto', 'BOR', 5]] },
+  { name: 'Luxury American', car: 'MAC-26', c: [0x17181b, 0xf2f2f2], style: 2, helmet: 0xf2f2f2, drivers: [['Sergio Perez', 'PER', 11], ['Valtteri Bottas', 'BOT', 77]] },
 ];
 // Houston's own team (the owner's invention): silver and red. It has the fan zone downtown and the airport's show car.
 export const T_RACING = { name: 'T Racing', car: 'TR-26', c: [0xc4c9cf, 0xd4141e], style: 2, helmet: 0xd4141e };

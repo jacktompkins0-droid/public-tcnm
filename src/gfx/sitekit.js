@@ -1,4 +1,4 @@
-// gfx/sitekit.js — building-site machines and loads for the Home Depot house builds (src/homedepot.js):
+// gfx/sitekit.js — building-site machines and loads for the Tool and Lumber house builds (src/homedepot.js):
 //   buildTelehandler()  a telescopic handler (about a JCB 535-95: 4.9 m long without forks, 2.35 m wide, 2.6 m high,
 //                       1.2 m wheels): cab on the left, engine on the right, the boom pivoting at the back over both;
 //                       -> { group, boom, carriage, mount, wheels, setLift(t 0..1, reach 0..1) }   front is +z

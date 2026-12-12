@@ -140,19 +140,19 @@ const LIVERY_2026 = {
   // silver in front running to black behind, a teal line between
   Silver Arrow: lv(SILVER, { body: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.3 ? SILVER : d > 0.18 ? TEAL : BLK; }, airbox: (x, y, z, a) => (onTop(a, 0.35) ? SILVER : BLK), pod: (x, y, z) => { const d = z + (y - 0.4) * 0.8; return d > 0.2 ? SILVER : d > 0.08 ? TEAL : BLK; }, fwFlap: SILVER, fwEnd: TEAL, rwFlap: TEAL, rwEnd: BLK, rwBand: TEAL, halo: BLK, mirror: BLK }),
   // racing green, a touch of lime
-  'Aston Martin': lv(0x00594f, { fwFlap: 0x00594f, fwEnd: 0x00594f, rwFlap: 0x00594f, rwEnd: 0x00594f, rwBand: 0xcedc00, mirror: 0xcedc00, halo: 0x00594f, pod: (x, y, z, a) => (y < 0.3 ? BLK : 0x00594f) }),
+  'British Green': lv(0x00594f, { fwFlap: 0x00594f, fwEnd: 0x00594f, rwFlap: 0x00594f, rwEnd: 0x00594f, rwBand: 0xcedc00, mirror: 0xcedc00, halo: 0x00594f, pod: (x, y, z, a) => (y < 0.3 ? BLK : 0x00594f) }),
   // blue, white on the side pods, a lighter blue round the airbox
   Blue Team: lv(0x0a3fb5, { airbox: (x, y, z) => (z > -0.9 ? 0x3d8bff : 0x0a3fb5), pod: (x, y, z, a) => (a > 0.4 && a < 2.2 && z > -1.0 ? WHT : y < 0.3 ? BLK : 0x0a3fb5), fwFlap: 0x0a3fb5, fwEnd: WHT, rwFlap: WHT, rwEnd: 0x0a3fb5, halo: 0x0a3fb5 }),
   // blue in front, pink behind
-  Alpine: lv(0x0090ff, { body: (x, y, z) => (z < -0.9 ? 0xff87bc : 0x0090ff), airbox: (x, y, z) => (z < -0.7 ? 0xff87bc : 0x0090ff), pod: (x, y, z) => (z + (y - 0.3) * 1.5 < -0.5 ? 0xff87bc : 0x0090ff), fwFlap: 0xff87bc, fwEnd: 0x0090ff, rwFlap: 0xff87bc, rwEnd: 0xff87bc, halo: 0x0090ff, mirror: 0xff87bc }),
+  Blue Pink Racing: lv(0x0090ff, { body: (x, y, z) => (z < -0.9 ? 0xff87bc : 0x0090ff), airbox: (x, y, z) => (z < -0.7 ? 0xff87bc : 0x0090ff), pod: (x, y, z) => (z + (y - 0.3) * 1.5 < -0.5 ? 0xff87bc : 0x0090ff), fwFlap: 0xff87bc, fwEnd: 0x0090ff, rwFlap: 0xff87bc, rwEnd: 0xff87bc, halo: 0x0090ff, mirror: 0xff87bc }),
   // white, black below and behind, red on the engine cover
-  Haas: lv(WHT, { body: (x, y, z, a) => (z < -1.2 || (lower(a) && z < 1.0) ? BLK : WHT), airbox: (x, y, z) => (z < -0.55 ? 0xe6002b : WHT), pod: (x, y, z, a) => (y < 0.33 ? BLK : z < -0.9 ? 0xe6002b : WHT), fwFlap: WHT, fwEnd: 0xe6002b, rwFlap: 0xe6002b, rwEnd: BLK, rwBand: WHT, halo: BLK, mirror: 0xe6002b }),
+  American Racing: lv(WHT, { body: (x, y, z, a) => (z < -1.2 || (lower(a) && z < 1.0) ? BLK : WHT), airbox: (x, y, z) => (z < -0.55 ? 0xe6002b : WHT), pod: (x, y, z, a) => (y < 0.33 ? BLK : z < -0.9 ? 0xe6002b : WHT), fwFlap: WHT, fwEnd: 0xe6002b, rwFlap: 0xe6002b, rwEnd: BLK, rwBand: WHT, halo: BLK, mirror: 0xe6002b }),
   // white with blue
-  'Racing Bulls': lv(WHT, { tip: 0x1634cb, airbox: (x, y, z, a) => (onTop(a, 0.6) ? 0x1634cb : WHT), pod: (x, y, z, a) => (z < -0.9 ? 0x1634cb : WHT), fwFlap: WHT, fwEnd: 0x1634cb, rwFlap: 0x1634cb, rwEnd: WHT, rwBand: 0x1634cb, halo: 0x1634cb, mirror: 0x1634cb }),
+  'Junior Bull': lv(WHT, { tip: 0x1634cb, airbox: (x, y, z, a) => (onTop(a, 0.6) ? 0x1634cb : WHT), pod: (x, y, z, a) => (z < -0.9 ? 0x1634cb : WHT), fwFlap: WHT, fwEnd: 0x1634cb, rwFlap: 0x1634cb, rwEnd: WHT, rwBand: 0x1634cb, halo: 0x1634cb, mirror: 0x1634cb }),
   // titanium silver in front, bare black behind, red on the engine cover and trim
-  Audi: lv(ALU, { body: (x, y, z) => (z + (y - 0.4) * 1.2 < -0.35 ? BLK : ALU), airbox: (x, y, z) => (z > -1.1 ? 0xf50537 : BLK), pod: (x, y, z) => (z + (y - 0.3) * 1.2 < -0.2 ? BLK : ALU), fwFlap: ALU, fwEnd: 0xf50537, rwFlap: 0xf50537, rwEnd: BLK, halo: 0xf50537, mirror: 0xf50537 }),
+  German Luxury: lv(ALU, { body: (x, y, z) => (z + (y - 0.4) * 1.2 < -0.35 ? BLK : ALU), airbox: (x, y, z) => (z > -1.1 ? 0xf50537 : BLK), pod: (x, y, z) => (z + (y - 0.3) * 1.2 < -0.2 ? BLK : ALU), fwFlap: ALU, fwEnd: 0xf50537, rwFlap: 0xf50537, rwEnd: BLK, halo: 0xf50537, mirror: 0xf50537 }),
   // two-sided: black on one side, white on the other, bright metal trim
-  Cadillac: lv(BLK, { body: (x) => (x > 0 ? BLK : WHT), airbox: (x) => (x > 0 ? BLK : WHT), pod: (x) => (x > 0 ? BLK : WHT), fwFlap: SILVER, fwEnd: SILVER, rwFlap: SILVER, rwEnd: BLK, rwBand: SILVER, halo: BLK, mirror: SILVER, split: true }),
+  Luxury American: lv(BLK, { body: (x) => (x > 0 ? BLK : WHT), airbox: (x) => (x > 0 ? BLK : WHT), pod: (x) => (x > 0 ? BLK : WHT), fwFlap: SILVER, fwEnd: SILVER, rwFlap: SILVER, rwEnd: BLK, rwBand: SILVER, halo: BLK, mirror: SILVER, split: true }),
 };
 // [three letters, helmet, yellow camera?] by race number (2026)
 const DRIVER_2026 = {
@@ -332,15 +332,15 @@ export const F1_MODELS = {
   fw16: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.42 && a < PI - 0.42 ? ROTH : a > 0.3 && a < PI - 0.3 ? GOLD : a > 0.2 && a < PI - 0.2 ? 0xc8102e : WHT), airbox: ROTH, pod: (x, y, z, a) => (a > 0.75 && a < PI - 0.75 ? ROTH : a > 0.55 && a < PI - 0.55 ? GOLD : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: ROTH, rwMain: ROTH, rwFlap: WHT, rwEnd: ROTH, rwBand: GOLD, wheel: 0x1b1c1f }), e: { body: 'mid' } },
   fw14b: { era: 'e95', lv: lv(WHT, { body: (x, y, z, a) => (a > 0.5 && a < PI - 0.5 ? 0x1f3fa8 : z > 0.35 ? CAMEL : WHT), airbox: (x, y, z) => (z > -0.75 ? CAMEL : 0x1f3fa8), pod: (x, y, z, a) => (y < 0.2 ? 0xc8102e : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: 0x1f3fa8, rwMain: 0x1f3fa8, rwFlap: WHT, rwEnd: 0x1f3fa8, rwBand: WHT, wheel: 0x1b1c1f, numCol: '#e8322b', roundel: true }), e: { wheels: W4(0.86, 0.315, 1.46, 0.29, 0.8, 0.33, -1.46, 0.42) } },
   bgp001: { era: 'e09', lv: lv(WHT, { body: (x, y, z, a) => (Math.abs(a - 0.5) < 0.16 || Math.abs(a - PI + 0.5) < 0.16 ? 0xd7f000 : Math.abs(a - 0.25) < 0.09 || Math.abs(a - PI + 0.25) < 0.09 ? BLK : WHT), airbox: (x, y, z, a) => (z < -1.0 && !onTop(a, 0.4) ? 0xd7f000 : WHT), pod: (x, y, z, a) => (Math.abs(a - 0.3) < 0.16 || Math.abs(a - PI + 0.3) < 0.16 ? 0xd7f000 : WHT), fwMain: WHT, fwFlap: WHT, fwEnd: WHT, rwMain: WHT, rwFlap: WHT, rwEnd: WHT, rwBand: 0xd7f000 }), e: { noseY: 0.4 } },
-  // Blue Card Cash App RB: the 2024 VCARB 01 (white in front, Blue Card blue behind), the 2026 VCARB 03, and the game's own
-  // special liveries sold only in the VCARB Fan Zone (cota-sponsor-zones.js): gold Blue Card, Cash App green, Blue Bull Racing can
+  // Blue Card Cash App RB: the 2024 Junior Bull 01 (white in front, Blue Card blue behind), the 2026 Junior Bull 03, and the game's own
+  // special liveries sold only in the Junior Bull Fan Zone (cota-sponsor-zones.js): gold Blue Card, Cash App green, Blue Bull Racing can
   vcarb01: { era: 'e22', lv: lv(WHT, { tip: 0x1634cb, body: (x, y, z, a) => (z < 0.2 && !onTop(a, 0.5) ? 0x1634cb : WHT), airbox: (x, y, z) => (z < -1.1 ? 0x1634cb : WHT), pod: (x, y, z, a) => (onTop(a, 0.5) ? WHT : 0x1634cb), fwFlap: WHT, fwEnd: 0x1634cb, rwFlap: 0x1634cb, rwEnd: 0x1634cb, rwBand: WHT, halo: 0x1634cb, mirror: 0x1634cb }) },
-  vcarb03: { era: 'r26', lv: LIVERY_2026['Racing Bulls'] },
+  vcarb03: { era: 'r26', lv: LIVERY_2026['Junior Bull'] },
   vcarbgold: { era: 'r26', lv: lv(0xd4a62a, { tip: 0x1a1f71, body: (x, y, z, a) => (lower(a) ? 0x1a1f71 : 0xd4a62a), airbox: (x, y, z, a) => (onTop(a, 0.35) ? 0x1a1f71 : 0xd4a62a), pod: (x, y, z) => (z < -1.0 ? 0x1a1f71 : 0xd4a62a), fwFlap: 0xd4a62a, fwEnd: 0x1a1f71, rwFlap: 0x1a1f71, rwEnd: 0xd4a62a, rwBand: 0x1a1f71, halo: 0x1a1f71, mirror: 0xd4a62a, fin: 0x1a1f71 }) },
   cashapp: { era: 'r26', lv: lv(0x00d64f, { tip: 0x111214, body: (x, y, z, a) => (lower(a) ? 0x111214 : 0x00d64f), airbox: (x, y, z, a) => (onTop(a, 0.4) ? WHT : 0x111214), pod: (x, y, z) => (z < -0.9 ? 0x111214 : 0x00d64f), fwFlap: 0x00d64f, fwEnd: 0x111214, rwFlap: 0x111214, rwEnd: 0x00d64f, rwBand: WHT, halo: 0x111214, mirror: 0x00d64f }) },
   redbullcan: { era: 'r26', lv: lv(0xc9ced6, { tip: 0xdb0a40, body: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), airbox: (x, y, z, a) => (onTop(a, 0.4) ? 0xffc906 : 0x1e3c8c), pod: (x, y, z) => (Math.floor((z + 3) * 2.2) % 2 ? 0x1e3c8c : 0xc9ced6), fwFlap: 0xc9ced6, fwEnd: 0xdb0a40, rwFlap: 0xdb0a40, rwEnd: 0x1e3c8c, rwBand: 0xffc906, halo: 0x1e3c8c, mirror: 0xdb0a40 }) },
-  // the Alpine A526 in the game's own ALPINE PEAKS special livery (designed for the game, not copied from a real car; the
-  // Alpine Hospitality Suite at TX Speedway shows it, cota-alpinesuite.js, and the Alpines race in it one race weekend in ten):
+  // the Blue Pink Racing A526 in the game's own ALPINE PEAKS special livery (designed for the game, not copied from a real car; the
+  // Blue Pink Racing Hospitality Suite at TX Speedway shows it, cota-alpinesuite.js, and the Alpines race in it one race weekend in ten):
   // snow white on top, the team's blue rising from below in a jagged line of mountain peaks edged in pink, pink wing flaps,
   // nose tip and halo
   alpinepeaks: { era: 'r26', lv: (() => {

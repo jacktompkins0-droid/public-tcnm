@@ -9,7 +9,7 @@
 //   FRESH MARKET        fruit, vegetables, bread, dairy, juice
 //   LE MANS DIECAST     1:18 models of Le Mans 24 Hours cars, from the Jaguar D-Type to the Rosso Racing 499P
 //   TEXAS DIECAST       Texas Highway Patrol, pickups, a METRO bus, an H-E-B truck, a Texas & Pacific steam engine,
-//                       a Southwest jet, the Space Shuttle
+//                       a Budget Air jet, the Space Shuttle
 //   WILD ANIMALS        die-cast animals on little bases (gfx/animals.js; there are no snakes in this game)
 //   TRAVEL ESSENTIALS   pillows, suitcases, adapters, earbuds, sunscreen
 //   LONE STAR OUTFITTERS  everyday clothes (no Rosso Racing clothing here): printed tees, hoodie, shorts, sneakers, hats
@@ -132,7 +132,7 @@ export const SHOP_STREET = {
       it('F1 Logo Flag', '🏁', 12, 'flag', BLK, F1RED), it('F1 Backpack', '🎒', 35, 'bag', BLK, F1RED), it('F1 Umbrella', '☂️', 20, 'umbrella', F1RED, BLK),
       // (added Dec 2026: more to collect) every 2026 team's car at 1:18, the safety and medical cars, a steering wheel, a pit board
       ...TEAMS.map((t) => it(`${t.name} ${t.car} 1:18 Model`, '🏎️', 55, 'f1', t.c[0], t.c[1], { o: { style: t.style, number: t.drivers[0][2], helmet: t.helmet, size: 14 / 18 }, sub: `Formula 1 2026 · ${t.name} · 1:18` })),
-      roadModel('F1 Safety Car 1:18 · Aston Martin', 45, 'super', 0x00594f, 0xcedc00, 1 / 18, { stripe: 0xcedc00 }, 'Official F1 Safety Car'),
+      roadModel('F1 Safety Car 1:18 · British Green', 45, 'super', 0x00594f, 0xcedc00, 1 / 18, { stripe: 0xcedc00 }, 'Official F1 Safety Car'),
       roadModel('F1 Medical Car 1:18 · Silver Arrow-AMG', 40, 'suv', 0xc8ccd0, 0xd40000, 1 / 18, { stripe: 0xd40000 }, 'Official F1 Medical Car'),
       it('F1 Steering Wheel Replica', '🎮', 90, 'f1wheel', 0x1d2024, F1RED, { sub: 'Formula 1 · full size, on a stand' }), it('F1 Pit Board', '🪧', 20, 'pitboard', BLK, 0xf2c12e, { sub: 'Formula 1 · pit wall board' }),
     ] },
@@ -152,11 +152,11 @@ export const SHOP_STREET = {
     items: [
       lemans('Rosso Racing 499P', 51, '2023 winner', 'hypercar', 0xd40000, 0xf2d000), lemans('Rosso Racing 499P', 50, '2024 winner', 'hypercar', 0xd40000, WHT), lemans('Rosso Racing 499P', 83, '2025 winner · AF Corse', 'hypercar', 0xf2c400, 0xd40000),
       lemans('Toyota GR010 Hybrid', 8, '2022 winner', 'hypercar', WHT, 0xd40000, BLK), lemans('Porsche 919 Hybrid', 2, '2017 winner', 'hypercar', WHT, 0xd4141e), lemans('Porsche 963', 6, 'Hypercar', 'hypercar', WHT, BLK, 0xd40000),
-      lemans('Cadillac V-Series.R', 2, 'Hypercar', 'hypercar', BLK, 0xf2c12e), lemans('Peugeot 9X8', 93, 'Hypercar', 'hypercar', 0x3a3d42, 0xb6e000), lemans('Corvette C8.R', 3, 'GT class winner', 'super', 0xf2c400, BLK),
+      lemans('Luxury American V-Series.R', 2, 'Hypercar', 'hypercar', BLK, 0xf2c12e), lemans('Peugeot 9X8', 93, 'Hypercar', 'hypercar', 0x3a3d42, 0xb6e000), lemans('Corvette C8.R', 3, 'GT class winner', 'super', 0xf2c400, BLK),
       lemans('Porsche 917K Gulf', 20, '1970–71', 'super', 0x8fc3e8, 0xf47c20), lemans('Mazda 787B', 55, '1991 winner', 'hypercar', 0xf47c20, 0x2e9e4f), lemans('Ford GT40 Mk II', 2, '1966 winner', 'super', BLK, 0xc8ccd0),
       lemans('Jaguar D-Type', 6, '1955 winner', 'roadster', 0x0f4d32, WHT),
       lemans('BMW M Hybrid V8', 20, 'Hypercar', 'hypercar', WHT, 0x1c69d4, 0xd4141e), lemans('Lamborghini SC63', 63, 'Hypercar', 'hypercar', 0x8cc63f, BLK),
-      lemans('Audi R10 TDI', 8, '2006 winner', 'hypercar', 0xc8ccd0, 0xd4141e, BLK), lemans('Peugeot 908 HDi FAP', 9, '2009 winner', 'hypercar', 0x3a3d42, WHT),
+      lemans('German Luxury R10 TDI', 8, '2006 winner', 'hypercar', 0xc8ccd0, 0xd4141e, BLK), lemans('Peugeot 908 HDi FAP', 9, '2009 winner', 'hypercar', 0x3a3d42, WHT),
       lemans('Ford GT', 68, '2016 GT class winner', 'super', 0x1c3d82, WHT), lemans('Porsche 911 GT1-98', 26, '1998 winner', 'super', WHT, 0xd4141e),
     ] },
   texas: { id: 'texasdiecast', name: 'TEXAS DIECAST', col: 0xbf0a30, fg: '#ffffff', clerk: 0x002868,
@@ -166,11 +166,11 @@ export const SHOP_STREET = {
       roadModel('Ranch Pickup 1:24', 28, 'pickup', 0x6e4a2f, null, 1 / 24, {}, 'Hill Country ranch truck'), roadModel('Houston METRO Bus 1:50', 35, 'bus', WHT, 0xc8102e, 1 / 50, { stripe: 0x1c3d82 }, 'METRO · Houston'),
       roadModel('H-E-B Delivery Truck 1:50', 30, 'truck', 0xd6261e, WHT, 1 / 50, {}, 'H-E-B · Texas grocery'), roadModel('Austin Taxi 1:24', 25, 'taxi', 0xf2c400, BLK, 1 / 24, {}, 'Austin cab'),
       roadModel('Houston Fire Engine 1:50', 35, 'truck', 0xc8102e, WHT, 1 / 50, { stripe: 0xf4f4f4 }, 'Houston Fire Department'), roadModel('Galveston Beach Patrol SUV 1:24', 28, 'suv', WHT, 0xf2c12e, 1 / 24, { stripe: 0x1f78d1 }, 'Galveston Island Beach Patrol'),
-      it('Texas & Pacific No. 610 HO Model', '🚂', 60, 'loco', 0x23262a, BLK, { sub: 'Texas steam · 2-10-4 · HO scale' }), it('Texas Eagle HO Model', '🚆', 50, 'loco', 0x1c3d82, 0xc8ccd0, { sub: 'Amtrak Texas Eagle · HO scale' }),
-      it('Southwest Airlines 737 1:200', '✈️', 25, 'plane', 0x304cb2, 0xf9b612, { sub: 'Southwest · Dallas Love Field' }), it('Space Shuttle 1:200', '🚀', 40, 'shuttle', WHT, BLK, { sub: 'Johnson Space Center · Houston' }),
+      it('Texas & Pacific No. 610 HO Model', '🚂', 60, 'loco', 0x23262a, BLK, { sub: 'Texas steam · 2-10-4 · HO scale' }), it('Texas Eagle HO Model', '🚆', 50, 'loco', 0x1c3d82, 0xc8ccd0, { sub: 'National Passenger Texas Eagle · HO scale' }),
+      it('Budget Air Airlines 737 1:200', '✈️', 25, 'plane', 0x304cb2, 0xf9b612, { sub: 'Budget Air · Dallas Love Field' }), it('Space Shuttle 1:200', '🚀', 40, 'shuttle', WHT, BLK, { sub: 'Johnson Space Center · Houston' }),
       roadModel('Volt Motors Cybertruck 1:24', 35, 'angular', 0xc0c4c8, null, 1 / 24, {}, 'Built in Austin · Giga Texas'), roadModel('Volt Motors Cybercab 1:24', 30, 'cybercab', 0xc0c4c8, null, 1 / 24, {}, 'The Austin robotaxi'),
       roadModel('Volt Motors Model Y 1:24', 28, 'electric', WHT, null, 1 / 24, {}, 'Made at Giga Texas'), roadModel('Texas School Bus 1:50', 25, 'bus', 0xf2b800, BLK, 1 / 50, { stripe: BLK }, 'Yellow school bus'),
-      roadModel('Dallas Police Car 1:24', 28, 'police', 0x1c3d82, WHT, 1 / 24, {}, 'Dallas Police · die-cast'), it('Union Pacific Big Boy HO Model', '🚂', 70, 'loco', 0x23262a, 0xd9b13b, { sub: 'Union Pacific 4014 · HO scale' }),
+      roadModel('Dallas Police Car 1:24', 28, 'police', 0x1c3d82, WHT, 1 / 24, {}, 'Dallas Police · die-cast'), it('Western Railroad Big Boy HO Model', '🚂', 70, 'loco', 0x23262a, 0xd9b13b, { sub: 'Western Railroad 4014 · HO scale' }),
       it('American Airlines 787 1:200', '✈️', 30, 'plane', 0xc8ccd0, 0xc8102e, { sub: 'American Airlines · Dallas/Fort Worth' }),
     ] },
   animals: { id: 'animaldiecast', name: 'WILD ANIMALS DIECAST', col: 0x6e4a2f, fg: '#f2e6c8', clerk: 0x2e7d46,

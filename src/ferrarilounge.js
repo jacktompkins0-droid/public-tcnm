@@ -25,7 +25,7 @@
 // one race weekend, Friday to Sunday (the owner's choice, 9 Dec 2026), like the Paddock Pass; then book again.
 //
 // Dinner: sit at any free chair (E), E again for the table menu: order the three-course menu (a starter, a main, a
-// dessert: pick one of each), pay with Apple Pay, and the courses come one after another and are eaten in front of you
+// dessert: pick one of each), pay with Phone Pay, and the courses come one after another and are eaten in front of you
 // while you stay seated (stand up and the meal waits).
 //
 // The drivers: every night at 9 PM (after the race weekend's evening convoy and walk-in are over: the "Let drivers
@@ -854,7 +854,7 @@ export function buildFerrariLounge(scene, env = {}) {
       <div style="padding:12px 16px;">
         ${eating ? `<p style="margin:4px 0 10px;color:#d8dbe0;">🍽️ ${mealWords()}</p>` : `<div style="font:700 16px sans-serif;">The three-course menu · ${MEAL_PRICE} coins</div><div style="color:#a8acb3;font-size:12px;">Pick a starter, a main and a dessert. Italian lemonade comes free.</div>
           ${course('starter', 'ANTIPASTO · STARTER')}${course('main', 'PRIMO · MAIN')}${course('dessert', 'DOLCE · DESSERT')}
-          <button type="button" data-act="order" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;background:#dc0000;color:#fff;font:800 16px sans-serif;cursor:pointer;">Order · ${MEAL_PRICE} coins with Apple Pay</button>`}
+          <button type="button" data-act="order" style="width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;background:#dc0000;color:#fff;font:800 16px sans-serif;cursor:pointer;">Order · ${MEAL_PRICE} coins with Phone Pay</button>`}
         ${atDT ? `<button type="button" data-act="talk" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:12px;background:#ffd200;color:#17181b;font:800 15px sans-serif;cursor:pointer;">💬 Talk to ${nextToLec ? 'Charles' : lecHere ? 'Charles' : 'Lewis'}</button>` : ''}
         <button type="button" data-act="stand" style="width:100%;margin-top:8px;padding:11px;border:none;border-radius:12px;background:#3a3d44;color:#fff;font:700 15px sans-serif;cursor:pointer;">🚶 Stand up</button>
         <button type="button" data-act="close" style="width:100%;margin-top:8px;padding:9px;border:none;border-radius:12px;background:none;color:#a8acb3;font:600 14px sans-serif;cursor:pointer;">Close (Esc)</button>

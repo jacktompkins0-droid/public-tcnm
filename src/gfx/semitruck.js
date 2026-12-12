@@ -4,13 +4,13 @@
 //
 // Real sizes. Volt Motors Semi: a day cab 2.6 m wide and 4.0 m tall, one smooth bullet from the bumper up over the
 // windscreen to the roof, the glass wrapped round a middle seat, no grille, thin lamps, skirts over three axles.
-// The diesel is the American long-nose (a Peterbilt 389 in shape): a long square hood behind an upright chrome grille,
+// The diesel is the American long-nose (a Heavy Truck 389 in shape): a long square hood behind an upright chrome grille,
 // round lamps on separate wings, a narrow cab with a split screen and a visor, a tall sleeper, twin chrome stacks, air
 // cleaners, polished tanks and a chrome bumper. Trailers are 53 ft (16.15 m long, 2.6 m wide, 4.1 m high): a dry van,
 // a reefer (the cooling unit on its nose) or a skeleton chassis carrying a 40 ft container.
 //
 //   buildSemi({ kind: 'tesla' | 'diesel', color, accent, trailer: 'van' | 'reefer' | 'container' | null,
-//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'Rosso Racing' = the Rosso Racing truck (FERRARI_RIG), 'alpine' = the Alpine truck (ALPINE_RIG)
+//               livery: { color, text, fg, bg, stripe, art }, lod, fixed })   art: 'Rosso Racing' = the Rosso Racing truck (FERRARI_RIG), 'alpine' = the Blue Pink Racing truck (ALPINE_RIG)
 //     -> { group, tractor, trailer, wheels, hitch, axle, length, setBend(a), place(at, s) }
 //   group: front toward +z, y = 0 at the road, the ORIGIN IS THE KINGPIN (where the trailer pivots on the tractor).
 //   tractor, trailer: the two parts, both children of group; setBend(a) turns the trailer about the kingpin (radians).
@@ -282,8 +282,8 @@ function ferrariSide(g, L) {
   g.fillStyle = '#ffffff'; g.font = '900 132px "Arial Black", "Segoe UI", Verdana, sans-serif'; g.fillText('Rosso Racing', X(1725), 240);
   g.font = '700 40px "Segoe UI", Verdana, sans-serif'; g.fillText(L.sub || 'RACE TEAM LOGISTICS', X(1725), 370);
 }
-// the Alpine 18-wheeler's side (the owner, 11 Dec 2026: the Alpine Warehouse "works just like the Rosso Racing warehouse"): deep
-// blue, a band of white snowy peaks along the bottom edged in pink, the blue Alpine car on a white panel, the name in white
+// the Blue Pink Racing 18-wheeler's side (the owner, 11 Dec 2026: the Blue Pink Racing Warehouse "works just like the Rosso Racing warehouse"): deep
+// blue, a band of white snowy peaks along the bottom edged in pink, the blue Blue Pink Racing car on a white panel, the name in white
 function alpineSide(g, L) {
   const X = (v) => (L.flip ? 2048 - v : v), navy = L.bg || '#0b1f45';
   g.fillStyle = navy; g.fillRect(0, 0, 2048, 512);
@@ -305,7 +305,7 @@ function liveryTex(L) {
   const key = [L.text, L.fg, L.bg, L.stripe, L.sub, L.art, L.flip ? 1 : 0].join('|');
   if (_tex.has(key)) return _tex.get(key);
   const c = document.createElement('canvas'); c.width = 2048; c.height = 512; const g = c.getContext('2d');
-  if (L.art === 'amazon') {                                  // an Amazon trailer: white, the smile and "prime", a blue band (amazonmark.js)
+  if (L.art === 'amazon') {                                  // an River Shop trailer: white, the smile and "prime", a blue band (amazonmark.js)
     g.fillStyle = '#f4f5f6'; g.fillRect(0, 0, 2048, 512); g.fillStyle = AMZ.prime; g.fillRect(0, 440, 2048, 40);
     drawAmazonMark(g, 740, 250, 1100, { color: AMZ.ink, prime: true });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; _tex.set(key, t); return t;

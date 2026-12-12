@@ -1,4 +1,4 @@
-// homeplots.js — the 50 building lots for The Home Depot's houses (homedepot.js), found with a map search (8 Dec 2026):
+// homeplots.js — the 50 building lots for The Tool and Lumber's houses (homedepot.js), found with a map search (8 Dec 2026):
 // each a 36 x 36 m square whose drawn ground varies by under 0.9 m, at least 34 m from any track or road, clear of every
 // building, tree, blocker, floor, water, airport, station, town site and levelled field (route.js), with a clear, gentle
 // 110 m lane for the trucks (a: its direction from the lot, radians in x-z: (cos a, sin a)) and, for most, a running line

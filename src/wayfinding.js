@@ -42,7 +42,7 @@ const canvas = (w, h) => { const c = document.createElement('canvas'); c.width =
 
 // which airports have the Lower Level under the landside hall (lowerlevel.js, main.js), and what is down there.
 // Its stairs and lift go down through the terminal floor at o.floorHole [x0, x1, z0, z1] (lowerLevelHole, via terminal.js).
-const LOWER = { hub_houston: 'Target', hub_austin: 'Walmart' };
+const LOWER = { hub_houston: 'Red Store', hub_austin: 'Big Mart' };
 // the grand prix car on the plinth inside the front doors: not the team of the airport's own show car (airside)
 const DISPLAY_CAR = { hub_austin: ['T Racing', 16], hub_houston: ['Rosso Racing', 16], hub_sa: ['Blue Bull Racing', 3], hub_telluride: ['Papaya Racing', 81], hub_aspen: ['Silver Arrow', 63] };
 const teamNamed = (n) => (n === T_RACING.name ? T_RACING : TEAMS.find((t) => t.name === n)) || T_RACING;

@@ -798,11 +798,11 @@ export const FIELD_LEVELS = [
   // LEGOLAND Houston (legoland.js): the park between Union Station's line and downtown, level at 2.8 m; the land rose
   // to 7 m toward the shore across its southern half
   { id: 'legoland', x: 2454, z: 1435, yaw: 0, y: 2.8, x0: -68, x1: 68, z0: -67, z1: 67, fade: 24 },
-  // the Walmart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
+  // the Big Mart Supercenter, Houston (bigbox.js): the store x 2594..2642 and its car park to x 2694, z 1277..1335
   { id: 'walmart', x: 2644, z: 1306, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -31, z1: 31, fade: 12 },
   // the Papaya Racing Papaya Lounge, Houston (mclarenlounge.js): the lounge x 2736..2826 and its delivery yard to x 2866, z 1288..1346
   { id: 'mclaren', x: 2800, z: 1316, yaw: 0, y: 2.7, x0: -70, x1: 70, z0: -28, z1: 30, fade: 10 },
-  // Target, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
+  // Red Store, Austin (bigbox.js): the store x 1800..1842 and its car park from x 1748, z 172..294
   // THE HOME DEPOT, Houston (bigbox.js + homedepot.js): the car park, the store and the delivery yard behind it
   { id: 'homedepot', x: 2940, z: 1390, yaw: 0, y: 2.6, x0: -52, x1: 52, z0: -32, z1: 32, fade: 12 },
   // HOUSTON WORKS (supplyworks.js): four works round two truck courts, x 2942..3097, z 1194..1270; the land ran from 2 m up to 8 m
@@ -814,12 +814,12 @@ export const FIELD_LEVELS = [
   { id: 'bayportworks', x: 3306, z: 1464, yaw: 0, y: 9.6, x0: -28, x1: 28, z0: -27, z1: 27, fade: 10 },
   // the Rosso Racing Warehouse west of San Antonio (supplyworks.js FERRARI_HUB): the hall x -190..-150, z 962..988 and its truck yard north of it to z 928
   { id: 'ferrarihub', x: -170, z: 957, yaw: 0, y: 10.8, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
-  // the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB): the hall x -1095..-1055, z 1687..1713 and its truck
+  // the Blue Pink Racing Warehouse south of Aspen (supplyworks.js ALPINE_HUB): the hall x -1095..-1055, z 1687..1713 and its truck
   // yard north of it to z 1653; at Aspen's own level, 72 m
   { id: 'alpinehub', x: -1075, z: 1682, yaw: 0, y: 72, x0: -36, x1: 36, z0: -32, z1: 34, fade: 16 },
   // AMAZON (amazonsites.js, Dec 2026): the SAT1 fulfillment center south-east of New Braunfels (x 870..1070, z 1230..1370,
   // the land ran from 6.5 to 10.6 m), LAS1 west of the Sweetwater candy works by Las Vegas (x -10340..-10175, z 1870..1995,
-  // 27.5 to 35 m), and the DAU1 delivery station north of Target Austin (x 1752..1840, z 92..166). DSA1 stands on the San
+  // 27.5 to 35 m), and the DAU1 delivery station north of Red Store Austin (x 1752..1840, z 92..166). DSA1 stands on the San
   // Antonio retail park's own level ('saretail').
   { id: 'amazon_sat1', x: 970, z: 1300, yaw: 0, y: 7.5, x0: -100, x1: 100, z0: -70, z1: 70, fade: 24 },
   { id: 'amazon_las1', x: -10257.5, z: 1932.5, yaw: 0, y: 29, x0: -82.5, x1: 82.5, z0: -62.5, z1: 62.5, fade: 26 },
@@ -845,7 +845,7 @@ export const FIELD_LEVELS = [
   ...DC_PADS,
   // (12 Dec 2026) the Acela Display Hall north of downtown Austin (acelahall.js, ACELA_HALL below): the hall x 1876..1944,
   // z 12..247, the rails out of its doors to z -12 and the forecourt to z 262. Found with a map search: clear of every
-  // building, blocker, road, track (32 m+), airport and levelled field; east of the Amazon DAU1 station and Target.
+  // building, blocker, road, track (32 m+), airport and levelled field; east of the River Shop DAU1 station and Red Store.
   { id: 'acelahall', x: 1910, z: 125, yaw: 0, y: 2.2, x0: -38, x1: 38, z0: -140, z1: 140, fade: 14 },
 ];
 // The Acela Display Hall (acelahall.js): turned round (yaw PI) so the ten track doors face north and the glass entrance
@@ -875,7 +875,7 @@ export const PUBLIC_AIRPORTS = [
 ];
 
 // (11 Dec 2026, the owner's ask) The three CARGO AIRPORTS (cargoairports.js): where things from other countries come in by
-// air, on DHL freighters mostly and a few GOFO and FedEx ones, about 150 a day at each. Each is the size of a big
+// air, on Express Shipping freighters mostly and a few GOFO and Fast Express ones, about 150 a day at each. Each is the size of a big
 // passenger airport and is laid out in the same frame (x from the far side of the runway to past the truck yard, z along
 // the runway), so world.js levels it with the same airfieldBlend. Found clear of every railway, road, town, field and
 // airport by a scan of the whole map (11 Dec 2026): Austin's on the open land north of Austin–Bergstrom and east of the
@@ -1063,7 +1063,7 @@ export const SITES = {
   // Daylight Tunnel (connectors.js) runs 19 m under its south-east corner; inside this rect the land is not dug down
   // toward it (world.js). The River Walk's channel is cut into it (SA_RIVER below).
   sanantonio: { x0: 150, x1: 680, z0: 948, z1: 1262, ground: 9, feather: 38, center: [420, 1100] },
-  // the retail park between the Spaceport Link and the line to New Braunfels: Walmart, Target, The Home Depot
+  // the retail park between the Spaceport Link and the line to New Braunfels: Big Mart, Red Store, The Tool and Lumber
   saretail: { x0: 560, x1: 830, z0: 1280, z1: 1500, ground: 11, feather: 22, center: [700, 1390] },
 };
 
@@ -1553,12 +1553,12 @@ ROADS.push({
 //              (the Houston works reach it by Works Street, the Port Freeway, the Airport Boulevard and the Gulf Freeway)
 //   bayport    Kitchen Road: from the Port Freeway to the truck yard of Texas Pantry Kitchens
 //   ferrari    Rosso Racing Road: from the Rosso Racing Warehouse west of San Antonio (supplyworks.js FERRARI_HUB) north to the highway
-//   alpine     Alpine Road: from the Alpine Warehouse south of Aspen (supplyworks.js ALPINE_HUB) north-west to the railway below
+//   alpine     Blue Pink Racing Road: from the Blue Pink Racing Warehouse south of Aspen (supplyworks.js ALPINE_HUB) north-west to the railway below
 //              Aspen station, across the tracks from the Aspen Freight Yard
-//   amazon_*   the Amazon fulfillment centers' truck roads (amazonsites.js): SAT1 to New Braunfels station, LAS1 to Sweetwater Road
+//   amazon_*   the River Shop fulfillment centers' truck roads (amazonsites.js): SAT1 to New Braunfels station, LAS1 to Sweetwater Road
 //   vegas      Sweetwater Road: from the candy works north along the hill, then down the Sweetwater Viaduct into the
 //              railway's cutting and along its floor to the yard beside Las Vegas station
-// the Alpine Warehouse's hall: its middle, its turn (doors facing north, to Alpine Road) and its floor level
+// the Blue Pink Racing Warehouse's hall: its middle, its turn (doors facing north, to Blue Pink Racing Road) and its floor level
 export const ALPINE_HUB_AT = { x: -1075, z: 1700, ry: Math.PI, y: 72 };
 export const SUPPLY_ROADS = {
   galveston: [[3243, 1796], [3246, 1840], [3236, 1900], [3190, 1944], [3100, 1953], [3000, 1953], [2904, 1953]],   // (north of the seawall, z 1970..1974)
@@ -1566,7 +1566,7 @@ export const SUPPLY_ROADS = {
   bayport: [[3232, 1507], [3338, 1507]],
   ferrari: [[-170, 925], [-170, 870], [-170, 815]],
   alpine: [[-1075, 1650], [-1092, 1622], [-1118, 1603], [-1150, 1590]],
-  // Amazon's truck roads (amazonsites.js): SAT1's yard to New Braunfels station; LAS1's yard east to Sweetwater Road
+  // River Shop's truck roads (amazonsites.js): SAT1's yard to New Braunfels station; LAS1's yard east to Sweetwater Road
   amazon_sat1: [[884, 1246], [858, 1220], [838, 1192]],
   amazon_las1: [[-10164, 1932], [-10140, 1932]],
   vegas: [[-10125, 2002], [-10125, 1900], [-10112, 1750], [-10080, 1640], [-10068, 1585], [-10067.7, 1547.2], [-10071.7, 1531.7], [-10082.7, 1520.1],

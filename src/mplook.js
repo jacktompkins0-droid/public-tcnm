@@ -88,7 +88,7 @@ export const MODE_VEHICLE = {
   cabin: { e: '✈', n: 'on a plane' },
   berth: { e: '🛏', n: 'in a sleeper berth' },
   bullet: { e: '🚄', n: 'on the Bullet Express' },
-  amtrak: { e: '🚆', n: 'in the Amtrak lounge' },
+  amtrak: { e: '🚆', n: 'in the National Passenger lounge' },
   atv: { e: '🏍', n: 'riding an ATV', sit: 1 },
   bus: { e: '🚌', n: 'on the bus', sit: 1 },
   golf: { e: '⛳', n: 'playing golf' },

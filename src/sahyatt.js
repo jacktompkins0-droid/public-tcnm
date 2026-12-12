@@ -12,7 +12,7 @@
 //                    1212 Two Queens, 1214 King, 1216 Riverwalk Suite. Your key card opens the one you booked.
 //   the terrace      across the avenue, beside the River Walk railing (SA_SITES.hyattTerrace): tables and umbrellas
 //
-// BOOKING: the 🏨 Hyatt phone app (or the front desk) books a room for 1 to 3 nights, paid with Apple Pay (env.charge).
+// BOOKING: the 🏨 Hyatt phone app (or the front desk) books a room for 1 to 3 nights, paid with Phone Pay (env.charge).
 // A stay runs to 11 AM on the morning after the last night, in game time (env.gameHours: the supply chain's clock,
 // hours since day 0). Kept in localStorage tcnm_hyatt_v1. Sleep in your bed: to 7 AM (env.sleep).
 //

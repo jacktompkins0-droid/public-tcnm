@@ -1,5 +1,5 @@
 // lowerlevel.js — the airport's LOWER LEVEL: a shopping hall under the terminal's landside hall, at Galveston Island
-// International (with a big Target) and Austin–Bergstrom (a Walmart). Where: LOWER_AT below.
+// International (with a big Red Store) and Austin–Bergstrom (a Big Mart). Where: LOWER_AT below.
 //
 //   Terminal: an opening in the floor between the baggage claim and the south entrance, with a glass balustrade, real
 //            stairs going down (37 steps of 18 cm) and a glass lift beside them. terminal.js leaves the floor open there

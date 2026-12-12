@@ -1,8 +1,8 @@
 // bigboxgoods.js — what the two big city stores sell (bigbox.js builds the stores): WALMART SUPERCENTER in Houston and
-// TARGET in Austin (asked for by the owner, 5 Dec 2026: "a Walmart with stuff in Houston and a Target in Austin" with
+// TARGET in Austin (asked for by the owner, 5 Dec 2026: "a Big Mart with stuff in Houston and a Red Store in Austin" with
 // "lots of stuff they actually have", and ship and GT3 die-casts you can also order online).
 //
-// Everything is registered with shop.js (extendShop), so it goes in the cart, through the checkout and Apple Pay, into
+// Everything is registered with shop.js (extendShop), so it goes in the cart, through the checkout and Phone Pay, into
 // the backpack, onto the display shelves at home (displayroom.js) and, for the shirts and caps, onto you.
 //
 // New looks (about real size; +z is the front, the base on y = 0):
@@ -307,9 +307,9 @@ const GT3 = [
   ['BMW M4 GT3 Evo', 'BMW M Motorsport', 1, 'coupe', WHT, 0x1c69d4, 0xe6002b, BLK],
   ['Lamborghini Huracán GT3 EVO2', 'Squadra Corse', 63, 'super', 0x7ac143, 0xf28c28, BLK, BLK],
   ['Corvette Z06 GT3.R', 'Corvette Racing', 3, 'coupe', 0xf2c400, BLK, BLK, BLK],
-  ['Aston Martin Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcfe600, BLK, BLK],
+  ['British Green Vantage AMR GT3', 'Heart of Racing', 27, 'coupe', 0x00594f, 0xcfe600, BLK, BLK],
   ['Papaya Racing 720S GT3 EVO', 'Papaya', 59, 'super', 0xff8000, 0x1f78d1, BLK, BLK],
-  ['Audi R8 LMS GT3 evo II', 'Audi Sport', 25, 'super', WHT, 0xe6002b, BLK, BLK],
+  ['German Luxury R8 LMS GT3 evo II', 'German Luxury Sport', 25, 'super', WHT, 0xe6002b, BLK, BLK],
   ['Ford Mustang GT3', 'Ford Performance', 64, 'coupe', 0x1c3d82, WHT, 0xe6002b, BLK],
   ['Lexus RC F GT3', 'Vasser Sullivan', 14, 'coupe', 0x1c3d82, 0xf28c28, BLK, BLK],
   ['Acura NSX GT3 EVO22', 'Gradient Racing', 66, 'super', 0xff6fb5, 0x7a3fb0, BLK, BLK],
@@ -321,7 +321,7 @@ const gt3 = (row, k, price, sub) => { const [car, team, num, type, c, stripe, a,
 const SHIPS = [
   ['Carnival Jubilee', 'cruise', 0.28, '1:1250', WHT, 0xe6002b, { funnel: 'whale', funnelTop: 0x1c3d82, band: 0x1c3d82, slides: true, decks: 9 }, 40, 'Carnival Cruise Line · sails from Galveston'],
   ['Icon of the Seas', 'cruise', 0.293, '1:1250', WHT, 0x1f78d1, { band: 0x1f78d1, slides: true, decks: 10 }, 45, 'Royal Caribbean · the biggest cruise ship'],
-  ['Disney Wish', 'cruise', 0.274, '1:1250', 0x1c2440, 0xe6002b, { funnel: 'twin', funnelTop: BLK, band: 0xd9b13b, upper: WHT, decks: 8 }, 45, 'Disney Cruise Line'],
+  ['Magic Park Wish', 'cruise', 0.274, '1:1250', 0x1c2440, 0xe6002b, { funnel: 'twin', funnelTop: BLK, band: 0xd9b13b, upper: WHT, decks: 8 }, 45, 'Magic Park Cruise Line'],
   ['MSC World America', 'cruise', 0.27, '1:1250', WHT, 0x1c2440, { band: 0x1c2440, decks: 9 }, 40, 'MSC Cruises · sails from Miami'],
   ['RMS Titanic', 'liner', 0.385, '1:700', BLK, 0xe0a030, { funnels: 4, funnelTop: BLK, band: WHT, bottom: 0x9e2a22 }, 60, 'White Star Line · 1912'],
   ['RMS Queen Mary', 'liner', 0.249, '1:1250', BLK, 0xd9531e, { funnels: 3, funnelTop: BLK, band: WHT }, 40, 'Cunard · 1936 · now in Long Beach'],
@@ -350,7 +350,7 @@ export const monsterItem = ([name, c, a, emblem, sub], k = 1 / 24, price = 20) =
 const ship = ([name, kind, len, scale, c, a, extra, price, sub]) => it(`${name} ${scale}`, kind === 'carrier' || kind === 'battleship' || kind === 'cutter' ? '⚓' : '🚢', price, 'ship', c, a, { o: { kind, len, seed: name.length, ...extra }, sub, stockLook: 'pack', diecast: 'ship' });
 
 // ---------------- WALMART: departments (the name over the aisle, its colour, the things). Great Value, Mainstays, Ozark
-// Trail, Equate, onn. and George are Walmart's own brands.
+// Trail, Equate, onn. and George are Big Mart's own brands.
 const WM = 0x0071ce, WMY = 0xffc220;
 export const WALMART_DEPTS = [
   { name: 'Produce', col: 0x2e9e4f, kind: 'produce', items: [
@@ -371,26 +371,26 @@ export const WALMART_DEPTS = [
     pk('Blue Bell', 'Homemade Vanilla', '🍦', 6, 0xf4efe4, 0x1c3d82, [0.15, 0.13, 0.15], 'tub'), pk('Great Value', 'Pepperoni Pizza', '🍕', 4, 0xd40000, WM, [0.3, 0.05, 0.3]),
   ] },
   { name: 'Drinks', col: 0x2e9e4f, items: [
-    pk('Coca-Cola', '12 Pack Cans', '🥤', 7, 0xd40000, WHT, SZ.case12), pk('Sprite', '12 Pack Cans', '🥤', 7, 0x2e9e4f, 0xf2c400, SZ.case12), pk('Dr Pepper', '12 Pack Cans', '🥤', 7, 0x7a1f2e, WHT, SZ.case12),
+    pk('Cola Drink', '12 Pack Cans', '🥤', 7, 0xd40000, WHT, SZ.case12), pk('Sprite', '12 Pack Cans', '🥤', 7, 0x2e9e4f, 0xf2c400, SZ.case12), pk('Dr Pepper', '12 Pack Cans', '🥤', 7, 0x7a1f2e, WHT, SZ.case12),
     it('Gatorade Cool Blue', '🧃', 2, 'bottle', 0x1f78d1, 0xf28c28), it('Gatorade Fruit Punch', '🧃', 2, 'bottle', 0xd40000, 0xf28c28),
     pk('Capri Sun', 'Pacific Cooler 10', '🧃', 4, 0xc8102e, 0x2e9e4f, [0.25, 0.16, 0.1]), pk('Great Value', 'Purified Water 24', '💧', 4, 0x9fd8f0, WM, [0.4, 0.22, 0.27]),
     it('Simply Orange Juice', '🍊', 4, 'jug', 0xf28c28, 0x2e9e4f), pk('Kool-Aid', 'Jammers', '🧃', 3, 0x7a3fb0, 0xd40000, [0.2, 0.12, 0.08]),
   ] },
   { name: 'Toys', col: 0xe6002b, items: [
     pk('Brick Blocks City', 'Fire Station', '🚒', 60, 0xd40000, 0xf2c400, SZ.legoL), pk('Brick Blocks City', 'Police Station', '🚓', 60, 0x1f4fa8, 0xf2c400, SZ.legoL), pk('Brick Blocks City', 'Passenger Train', '🚂', 90, 0x1f78d1, 0xf2c400, SZ.legoL),
-    pk('Brick Blocks Technic', 'Bugatti Bolide', '🏎️', 50, BLK, 0x1f78d1, SZ.lego), pk('Brick Blocks Minecraft', 'The Bee Farm', '🐝', 20, 0x2e7d46, 0x6e4a2f, SZ.legoS), pk('Brick Blocks Friends', 'Heartlake City School', '🏫', 50, 0xff6fb5, 0x7a3fb0, SZ.lego),
-    pk('Brick Blocks Star Wars', 'X-wing Starfighter', '🚀', 50, 0x1c2440, 0xf2c400, SZ.lego), pk('Brick Blocks Speed Champions', 'Rosso Racing 812', '🏎️', 25, 0xd40000, BLK, SZ.legoS),
+    pk('Brick Blocks Technic', 'Bugatti Bolide', '🏎️', 50, BLK, 0x1f78d1, SZ.lego), pk('Brick Blocks Block World', 'The Bee Farm', '🐝', 20, 0x2e7d46, 0x6e4a2f, SZ.legoS), pk('Brick Blocks Friends', 'Heartlake City School', '🏫', 50, 0xff6fb5, 0x7a3fb0, SZ.lego),
+    pk('Brick Blocks Space Saga', 'X-wing Starfighter', '🚀', 50, 0x1c2440, 0xf2c400, SZ.lego), pk('Brick Blocks Speed Champions', 'Rosso Racing 812', '🏎️', 25, 0xd40000, BLK, SZ.legoS),
     pk('Hot Wheels', '5-Car Pack', '🚗', 6, 0xf28c28, 0x1f4fa8, SZ.hw5, 'card'), pk('Hot Wheels', 'Track Builder Loop', '🌀', 25, 0xf28c28, 0x1f4fa8, SZ.toy), pk('Hot Wheels', 'Monster Trucks', '🛻', 8, 0xf28c28, BLK, SZ.hw5, 'card'),
     pk('Matchbox', 'City Fire Truck', '🚒', 3, 0x1f4fa8, 0xf2c400, SZ.card, 'card'), pk('Barbie', 'Dreamhouse Doll', '👩', 15, 0xff6fb5, WHT, [0.12, 0.33, 0.06]),
     pk('Nerf', 'Elite 2.0 Blaster', '🎯', 20, 0xf28c28, 0x1f78d1, [0.45, 0.25, 0.08]), pk('PAW Patrol', 'Lookout Tower', '🐶', 45, 0x1f4fa8, 0xd40000, SZ.toy), pk('Bluey', 'Family Home', '🏡', 40, 0x6cb4e4, 0xf2c400, SZ.toy),
     pk('Play-Doh', 'Kitchen Creations', '🍪', 12, 0xf2c400, 0xd40000, [0.3, 0.25, 0.1]), pk('Magna-Tiles', 'Clear Colors 32', '🔷', 40, 0x1f78d1, WHT, SZ.board),
     it('Squishmallows Cam the Cat', '🐱', 12, 'squish', 0xb8b0a8, WHT, { o: { ears: 0xb8b0a8 }, sub: 'Squishmallows · 12 inch' }), it('Squishmallows Wendy the Frog', '🐸', 12, 'squish', 0x7ac143, 0xf4efe4, { sub: 'Squishmallows · 12 inch' }),
-    pk('Pokémon TCG', 'Booster Pack', '🃏', 5, 0xf2c400, 0x1f4fa8, SZ.card, 'card'), pk('UNO', 'Card Game', '🃏', 4, 0xd40000, BLK, [0.1, 0.13, 0.03]), pk('Monopoly', 'Classic', '🎩', 15, 0xd40000, WHT, SZ.board), pk('Jenga', 'Classic', '🧱', 10, 0x6e4a2f, BLK, [0.1, 0.3, 0.1]),
+    pk('Pocket Monsters TCG', 'Booster Pack', '🃏', 5, 0xf2c400, 0x1f4fa8, SZ.card, 'card'), pk('UNO', 'Card Game', '🃏', 4, 0xd40000, BLK, [0.1, 0.13, 0.03]), pk('Monopoly', 'Classic', '🎩', 15, 0xd40000, WHT, SZ.board), pk('Jenga', 'Classic', '🧱', 10, 0x6e4a2f, BLK, [0.1, 0.3, 0.1]),
     pk('Crayola', 'Inspiration Art Case', '🖍️', 20, 0x1c6b3a, 0xf2c400, [0.35, 0.28, 0.07]),
   ] },
   { name: 'Electronics', col: 0x1c3d82, items: [
-    pk('Nintendo', 'Switch 2', '🎮', 300, 0xe6002b, BLK, SZ.console), pk('Nintendo', 'Mario Kart World', '🏁', 50, 0xe6002b, WHT, SZ.game), pk('Nintendo', 'Pokémon Legends Z-A', '⚡', 50, 0xe6002b, 0x1f4fa8, SZ.game),
-    pk('Nintendo', 'Donkey Kong Bananza', '🍌', 50, 0xe6002b, 0xf2c400, SZ.game), pk('Mojang', 'Minecraft', '⛏️', 20, 0x2e7d46, 0x6e4a2f, SZ.game),
+    pk('Game Company', 'Switch 2', '🎮', 300, 0xe6002b, BLK, SZ.console), pk('Game Company', 'Mario Kart World', '🏁', 50, 0xe6002b, WHT, SZ.game), pk('Game Company', 'Pocket Monsters Legends Z-A', '⚡', 50, 0xe6002b, 0x1f4fa8, SZ.game),
+    pk('Game Company', 'Donkey Kong Bananza', '🍌', 50, 0xe6002b, 0xf2c400, SZ.game), pk('Mojang', 'Block World', '⛏️', 20, 0x2e7d46, 0x6e4a2f, SZ.game),
     pk('PlayStation', 'PS5 Console', '🎮', 300, WHT, 0x00439c, [0.46, 0.12, 0.3]), pk('Xbox', 'Series S', '🎮', 200, WHT, 0x107c10, SZ.console), pk('PlayStation', 'DualSense Controller', '🎮', 40, WHT, 0x00439c, [0.2, 0.16, 0.08]),
     pk('Apple', 'iPad', '📱', 200, WHT, 0xdfe2e6, SZ.tablet), pk('Apple', 'AirPods 4', '🎧', 80, WHT, 0xdfe2e6, SZ.buds), pk('Beats', 'Solo 4 Headphones', '🎧', 90, 0xd40000, BLK, [0.2, 0.24, 0.08]),
     pk('JBL', 'Flip 6 Speaker', '🔊', 60, BLK, 0xf28c28, [0.1, 0.22, 0.1]), pk('onn.', 'Kids Tablet', '📱', 60, 0x1f78d1, WMY, SZ.tablet), pk('Polaroid', 'Go Camera', '📷', 60, WHT, 0xd40000, [0.14, 0.14, 0.1]),
@@ -405,8 +405,8 @@ export const WALMART_DEPTS = [
     pk('Zebco', 'Kids Fishing Kit', '🎣', 20, 0x1f78d1, 0xf2c400, [0.15, 0.9, 0.06]), pk('Coleman', 'LED Lantern', '🏮', 25, 0x2e7d46, BLK, [0.15, 0.25, 0.15]), pk('Franklin', 'Pickleball Set', '🏓', 25, 0x2e9e4f, WHT, [0.3, 0.4, 0.08]),
   ] },
   { name: 'Clothing', col: 0x7a3fb0, items: [
-    it('Walmart Spark Tee', '👕', 8, 'shirt', WM, WMY, { sub: 'George · cotton tee' }), it('Texas Lone Star Tee', '👕', 8, 'shirt', 0x1c3d82, 0xc8102e, { sub: 'Wonder Nation' }), it('Astros Space City Tee', '👕', 15, 'shirt', 0xeb6e1f, 0x002d62, { sub: 'Houston · team tee' }),
-    it('Athletic Works Hoodie', '👕', 15, 'shirt', 0x5b6068, BLK, { sub: 'Athletic Works' }), it('Houston Navy Cap', '🧢', 10, 'cap', 0x002d62, 0xeb6e1f), it('Walmart Blue Cap', '🧢', 8, 'cap', WM, WMY),
+    it('Big Mart Spark Tee', '👕', 8, 'shirt', WM, WMY, { sub: 'George · cotton tee' }), it('Texas Lone Star Tee', '👕', 8, 'shirt', 0x1c3d82, 0xc8102e, { sub: 'Wonder Nation' }), it('Astros Space City Tee', '👕', 15, 'shirt', 0xeb6e1f, 0x002d62, { sub: 'Houston · team tee' }),
+    it('Athletic Works Hoodie', '👕', 15, 'shirt', 0x5b6068, BLK, { sub: 'Athletic Works' }), it('Houston Navy Cap', '🧢', 10, 'cap', 0x002d62, 0xeb6e1f), it('Big Mart Blue Cap', '🧢', 8, 'cap', WM, WMY),
     it('Athletic Works Sneakers', '👟', 20, 'sneakers', 0x1d1f24, WHT), it('Wonder Nation Socks 6 Pack', '🧦', 6, 'socks', WHT, 0x1f78d1), it('George Shorts', '🩳', 10, 'shorts', 0x23324a, WHT),
   ] },
   { name: 'Home & School', col: 0xf28c28, items: [
@@ -424,7 +424,7 @@ export const WALMART_DEPTS = [
 ];
 
 // ---------------- TARGET: Good & Gather (food), up&up (everyday), Cat & Jack (kids' clothes), Threshold and Pillowfort
-// (home), All in Motion (sports) and Bullseye's Playground (little things for a few dollars) are Target's own brands.
+// (home), All in Motion (sports) and Bullseye's Playground (little things for a few dollars) are Red Store's own brands.
 const TR = 0xcc0000;
 export const TARGET_DEPTS = [
   { name: 'Holiday', col: 0x2e7d46, items: [
@@ -452,19 +452,19 @@ export const TARGET_DEPTS = [
     pk('Bai', 'Antioxidant Drink', '🧃', 2, 0xff6fb5, WHT, [0.07, 0.2, 0.07], 'tub'), pk('Blue Bell', 'Cookies n Cream', '🍦', 6, 0xf4efe4, 0x1c3d82, [0.15, 0.13, 0.15], 'tub'),
   ] },
   { name: 'Toys', col: TR, items: [
-    pk('Brick Blocks', 'Target Exclusive Race Car', '🏎️', 30, TR, WHT, SZ.lego), pk('Brick Blocks City', 'Cargo Train', '🚂', 120, 0x1f78d1, 0xf2c400, SZ.legoL), pk('Brick Blocks Technic', 'Papaya Racing F1 Car', '🏎️', 60, 0xff8000, BLK, SZ.lego),
+    pk('Brick Blocks', 'Red Store Exclusive Race Car', '🏎️', 30, TR, WHT, SZ.lego), pk('Brick Blocks City', 'Cargo Train', '🚂', 120, 0x1f78d1, 0xf2c400, SZ.legoL), pk('Brick Blocks Technic', 'Papaya Racing F1 Car', '🏎️', 60, 0xff8000, BLK, SZ.lego),
     pk('Brick Blocks DUPLO', 'Town Train', '🚂', 30, 0xd40000, 0xf2c400, SZ.lego), pk('Brick Blocks Icons', 'Bonsai Tree', '🌳', 50, BLK, 0x2e7d46, SZ.lego), pk('Brick Blocks Speed Champions', 'Porsche 963', '🏎️', 25, WHT, 0xd40000, SZ.legoS),
     pk('Hot Wheels', 'City Mega Garage', '🏢', 60, 0xf28c28, 0x1f4fa8, SZ.toy), pk('Hot Wheels', '20-Car Gift Pack', '🚗', 22, 0xf28c28, 0x1f4fa8, [0.4, 0.3, 0.05], 'card'),
     pk('Bluey', 'Beach Cabin Playset', '🏖️', 30, 0x6cb4e4, 0xf2c400, SZ.toy), pk('Melissa & Doug', 'Wooden Train Set', '🚂', 40, 0xd40000, 0x2e7d46, SZ.board), pk('Brio', 'World Railway Set', '🚂', 60, 0x1f78d1, 0xd40000, SZ.board),
-    pk('Nerf', 'Super Soaker', '💦', 20, 0x1f78d1, 0xf28c28, [0.45, 0.25, 0.08]), pk('Pokémon TCG', 'Elite Trainer Box', '🃏', 50, 0x7a3fb0, 0xf2c400, [0.24, 0.24, 0.1]),
-    pk('Pokémon', 'Pikachu Plush', '⚡', 15, 0xf2c400, BLK, [0.2, 0.25, 0.12]), it('Squishmallows Fifi the Fox', '🦊', 12, 'squish', 0xf28c28, WHT, { sub: 'Squishmallows · Target' }),
+    pk('Nerf', 'Super Soaker', '💦', 20, 0x1f78d1, 0xf28c28, [0.45, 0.25, 0.08]), pk('Pocket Monsters TCG', 'Elite Trainer Box', '🃏', 50, 0x7a3fb0, 0xf2c400, [0.24, 0.24, 0.1]),
+    pk('Pocket Monsters', 'Pikachu Plush', '⚡', 15, 0xf2c400, BLK, [0.2, 0.25, 0.12]), it('Squishmallows Fifi the Fox', '🦊', 12, 'squish', 0xf28c28, WHT, { sub: 'Squishmallows · Red Store' }),
     it('Squishmallows Maui the Pineapple', '🍍', 12, 'squish', 0xf2c400, 0xf4efe4, { o: { ears: 0x2e9e4f }, sub: 'Squishmallows' }), pk('Melissa & Doug', 'Puzzle 100', '🧩', 10, 0x2e9e4f, 0xd40000, SZ.board),
     pk('Spirograph', 'Design Set', '🌀', 15, 0x1f78d1, WHT, SZ.board), pk('Kinetic Sand', 'Sandbox Set', '🏖️', 15, 0x6cb4e4, 0xff6fb5, [0.3, 0.2, 0.08]), pk('Ticket to Ride', 'First Journey', '🚂', 30, 0x1c3d82, 0xd9b13b, SZ.board),
     pk('Connect 4', 'Classic Grid', '🔴', 12, 0x1f78d1, 0xd40000, SZ.board), pk('Uno', 'Flip', '🃏', 6, BLK, 0xd40000, [0.1, 0.13, 0.03]),
   ] },
   { name: 'Electronics', col: 0x1c3d82, items: [
-    pk('Nintendo', 'Switch 2 Mario Kart Bundle', '🎮', 330, 0xe6002b, BLK, SZ.console), pk('Nintendo', 'Super Mario Party Jamboree', '🎉', 50, 0xe6002b, 0xf2c400, SZ.game),
-    pk('Nintendo', 'Animal Crossing', '🏝️', 50, 0xe6002b, 0x2e9e4f, SZ.game), pk('Nintendo', 'Kirby Air Riders', '⭐', 50, 0xe6002b, 0xff6fb5, SZ.game), pk('EA Sports', 'F1 25', '🏎️', 40, BLK, TR, SZ.game),
+    pk('Game Company', 'Switch 2 Mario Kart Bundle', '🎮', 330, 0xe6002b, BLK, SZ.console), pk('Game Company', 'Super Mario Party Jamboree', '🎉', 50, 0xe6002b, 0xf2c400, SZ.game),
+    pk('Game Company', 'Animal Crossing', '🏝️', 50, 0xe6002b, 0x2e9e4f, SZ.game), pk('Game Company', 'Kirby Air Riders', '⭐', 50, 0xe6002b, 0xff6fb5, SZ.game), pk('EA Sports', 'F1 25', '🏎️', 40, BLK, TR, SZ.game),
     pk('Apple', 'iPad mini', '📱', 250, WHT, 0xdfe2e6, SZ.tablet), pk('Apple', 'AirPods Pro 3', '🎧', 120, WHT, 0xdfe2e6, SZ.buds), pk('Apple', 'Watch SE', '⌚', 130, WHT, 0xdfe2e6, [0.12, 0.12, 0.1]),
     pk('Apple', 'AirTag', '📍', 15, WHT, 0xdfe2e6, SZ.small), pk('Beats', 'Pill Speaker', '🔊', 75, TR, BLK, [0.24, 0.12, 0.08]), pk('Meta Quest', '3S Headset', '🥽', 150, WHT, BLK, SZ.console),
     pk('Instax', 'Mini 12 Camera', '📷', 40, 0xff9ab8, WHT, [0.14, 0.14, 0.1]), it('TCL 55" 4K TV', '📺', 260, 'tv', BLK, 0x2b2f36, { o: { inch: 55 }, sub: 'Google TV' }),
@@ -477,9 +477,9 @@ export const TARGET_DEPTS = [
     pk('Embark', 'Camping Chair', '🪑', 20, 0x2e7d46, BLK, [0.2, 0.8, 0.2], 'bag'),
   ] },
   { name: 'Clothing', col: 0x7a3fb0, items: [
-    it('Target Bullseye Tee', '👕', 10, 'shirt', TR, WHT, { sub: 'Cat & Jack' }), it('Austin Keep It Weird Tee', '👕', 12, 'shirt', 0xbf5700, WHT, { sub: 'Cat & Jack · Austin' }), it('Texas Longhorns Tee', '👕', 18, 'shirt', 0xbf5700, WHT, { sub: 'Austin · team tee' }),
+    it('Red Store Bullseye Tee', '👕', 10, 'shirt', TR, WHT, { sub: 'Cat & Jack' }), it('Austin Keep It Weird Tee', '👕', 12, 'shirt', 0xbf5700, WHT, { sub: 'Cat & Jack · Austin' }), it('Texas Longhorns Tee', '👕', 18, 'shirt', 0xbf5700, WHT, { sub: 'Austin · team tee' }),
     it('All in Motion Hoodie', '👕', 18, 'shirt', 0x2a5bd7, WHT, { sub: 'All in Motion' }), it('Cat & Jack Rainbow Tee', '👕', 8, 'shirt', 0xff6fb5, 0x6cb4e4, { sub: 'Cat & Jack' }),
-    it('Austin Burnt Orange Cap', '🧢', 12, 'cap', 0xbf5700, WHT), it('Target Red Cap', '🧢', 10, 'cap', TR, WHT), it('All in Motion Runners', '👟', 25, 'sneakers', 0x6cb4e4, WHT),
+    it('Austin Burnt Orange Cap', '🧢', 12, 'cap', 0xbf5700, WHT), it('Red Store Red Cap', '🧢', 10, 'cap', TR, WHT), it('All in Motion Runners', '👟', 25, 'sneakers', 0x6cb4e4, WHT),
     it('Cat & Jack Socks 6 Pack', '🧦', 6, 'socks', 0xff6fb5, WHT), it('Cat & Jack Beanie', '🧶', 8, 'beanie', TR, WHT),
   ] },
   { name: 'Home & Books', col: 0xf28c28, items: [
@@ -536,30 +536,30 @@ export const HOMEDEPOT_DEPTS = [
     pk('Suncast', 'Garden Hose 50 ft', '🚿', 30, 0x2e9e4f, HD, [0.35, 0.14, 0.35], 'tub'), pk('Fiskars', 'Garden Trowel', '🪴', 10, HD, BLK, [0.08, 0.3, 0.03], 'card'),
   ] },
   { name: 'Drinks', col: 0x2e9e4f, items: [
-    pk('Coca-Cola', '12 Pack Cans', '🥤', 7, 0xd40000, WHT, SZ.case12), it('Gatorade Cool Blue', '🧃', 2, 'bottle', 0x1f78d1, 0xf28c28), pk('Ozarka', 'Water 24 Pack', '💧', 5, 0x9fd8f0, 0x1f4fa8, [0.4, 0.22, 0.27]),
+    pk('Cola Drink', '12 Pack Cans', '🥤', 7, 0xd40000, WHT, SZ.case12), it('Gatorade Cool Blue', '🧃', 2, 'bottle', 0x1f78d1, 0xf28c28), pk('Ozarka', 'Water 24 Pack', '💧', 5, 0x9fd8f0, 0x1f4fa8, [0.4, 0.22, 0.27]),
   ] },
 ];
 for (const D of HOMEDEPOT_DEPTS) for (const x of D.items) if (x.look === 'pack') x.o.cell = cellFor(x.o.brand, x.o.label, x.c, x.a);
 // the label cells for every packet, then the atlas is drawn once
 for (const D of [...WALMART_DEPTS, ...TARGET_DEPTS]) for (const x of D.items) if (x.look === 'pack') x.o.cell = cellFor(x.o.brand, x.o.label, x.c, x.a);
 // the boxed models on the upper shelves (stockLook 'pack'): a window box in the store's colour with the model's name
-for (const [D, brand, c, a] of [[WALMART_DEPTS, 'Walmart Collectibles', WM, WMY], [TARGET_DEPTS, 'Target Collectibles', TR, WHT]]) for (const d of D) for (const x of d.items) if (x.diecast) {
+for (const [D, brand, c, a] of [[WALMART_DEPTS, 'Big Mart Collectibles', WM, WMY], [TARGET_DEPTS, 'Red Store Collectibles', TR, WHT]]) for (const d of D) for (const x of d.items) if (x.diecast) {
   const sz = x.look === 'ship' ? [Math.min(0.42, x.o.len + 0.04), 0.12, 0.09] : x.look === 'monster' ? (x.o.k === 1 / 24 ? [0.26, 0.22, 0.2] : [0.12, 0.16, 0.05]) : x.o.k === 1 / 18 ? [0.32, 0.14, 0.16] : [0.16, 0.08, 0.08];
   x.stockO = { w: sz[0], h: sz[1], d: sz[2], cell: cellFor(brand, x.name.replace(/ 1:\d+$/, ''), c, a) };
 }
 drawAtlas();
 
-export const WALMART_STORE = { id: 'walmart_houston', name: 'Walmart Supercenter', col: WM, fg: '#ffffff', clerk: WM, blurb: 'Save money. Live better. Groceries, toys, electronics, bikes, clothes, and die-cast ships and GT3 cars. Put things in your cart and pay at any checkout lane.', items: WALMART_DEPTS.flatMap((d) => d.items) };
-export const HOMEDEPOT_STORE = { id: 'homedepot_houston', name: 'The Home Depot', col: HD, fg: '#ffffff', clerk: HD, blurb: 'How doers get more done. Tools, paint, hardware, lumber and the garden, and the Design Center where you pick a house and we build it for you. Pay at any checkout lane.', items: HOMEDEPOT_DEPTS.flatMap((d) => d.items) };
-export const TARGET_STORE = { id: 'target_austin', name: 'Target', col: TR, fg: '#ffffff', clerk: TR, blurb: 'Expect more. Pay less. Toys, games, Apple, snacks, Cat & Jack, home, books, and die-cast ships and GT3 cars. Pay at any checkout lane.', items: TARGET_DEPTS.flatMap((d) => d.items) };
+export const WALMART_STORE = { id: 'walmart_houston', name: 'Big Mart Supercenter', col: WM, fg: '#ffffff', clerk: WM, blurb: 'Save money. Live better. Groceries, toys, electronics, bikes, clothes, and die-cast ships and GT3 cars. Put things in your cart and pay at any checkout lane.', items: WALMART_DEPTS.flatMap((d) => d.items) };
+export const HOMEDEPOT_STORE = { id: 'homedepot_houston', name: 'The Tool and Lumber', col: HD, fg: '#ffffff', clerk: HD, blurb: 'How doers get more done. Tools, paint, hardware, lumber and the garden, and the Design Center where you pick a house and we build it for you. Pay at any checkout lane.', items: HOMEDEPOT_DEPTS.flatMap((d) => d.items) };
+export const TARGET_STORE = { id: 'target_austin', name: 'Red Store', col: TR, fg: '#ffffff', clerk: TR, blurb: 'Expect more. Pay less. Toys, games, Apple, snacks, Cat & Jack, home, books, and die-cast ships and GT3 cars. Pay at any checkout lane.', items: TARGET_DEPTS.flatMap((d) => d.items) };
 extendShop({ looks: BIGBOX_LOOKS, stores: [WALMART_STORE, TARGET_STORE, HOMEDEPOT_STORE] });
 for (const s of [WALMART_STORE, TARGET_STORE, HOMEDEPOT_STORE]) for (const x of s.items) x.sub = x.sub ? `${x.sub} · ${s.name}${s === TARGET_STORE ? ' Austin' : ' Houston'}` : `${s.name}`;
 // the upper-shelf stock of a model: its window box
 export const stockOf = (x) => (x.stockO ? BIGBOX_LOOKS.pack(x.store === TARGET_STORE.id ? TR : WM, x.store === TARGET_STORE.id ? WHT : WMY, { ...x.stockO, form: 'box' }) : makeOf(x));
 
 // the ship and GT3 die-casts on sale online too (the phone's Orders app, delivered to the Four Seasons mail room):
-// one of each model, the Walmart ones (Target sells the same models)
-// (ships, GT3s, monster trucks: one of each model; Target's extra 1:43 GT3s too)
+// one of each model, the Big Mart ones (Red Store sells the same models)
+// (ships, GT3s, monster trucks: one of each model; Red Store's extra 1:43 GT3s too)
 const wmCasts = WALMART_DEPTS.filter((d) => d.diecasts).flatMap((d) => d.items);
 export const ONLINE_DIECASTS = wmCasts.concat(TARGET_DEPTS.filter((d) => d.diecasts).flatMap((d) => d.items).filter((x) => !wmCasts.some((w) => w.name === x.name)));
 export const BIGBOX_SLUG = slug;

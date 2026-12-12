@@ -4,7 +4,7 @@
 // somewhere (a place on the list or any street), lets them out and goes on to the next fare.
 // Press Z on foot anywhere they run: a map opens and you drop a pin where you want to be picked up. The nearest cab
 // with nobody in it comes (or, when all ten are busy, the first to be free). Get in with E; the map opens again for
-// where you want to go (taximap.js). E gets you out, and the fare is paid with Apple Pay (env.pay).
+// where you want to go (taximap.js). E gets you out, and the fare is paid with Phone Pay (env.pay).
 // They keep to the right-hand lane, slow for corners, keep their distance from the cab ahead, and wait at a level
 // crossing while the gates are down.
 import * as THREE from 'three';

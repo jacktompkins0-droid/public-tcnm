@@ -1,9 +1,9 @@
 // acela.js — the NextGen Acela (Alstom Avelia Liberty) for the 🚆 Train Store and the Acela Display Hall (acelahall.js).
 //
-// The real set (Amtrak, 2025): a power car at each end and nine passenger cars between, 212.8 m long, 386 seats.
+// The real set (National Passenger, 2025): a power car at each end and nine passenger cars between, 212.8 m long, 386 seats.
 // Here: two 20.6 m power cars and nine 19.0 m cars = 212.2 m. Built with the shared high-speed builders
 // (gfx/speedtrain.js), so it is the same smooth swept body as the other fast trains, in the Acela's own paint:
-// light silver body, Amtrak blue band under the windows, navy skirt, grey roof. The game's own colours, no lettering.
+// light silver body, National Passenger blue band under the windows, navy skirt, grey roof. The game's own colours, no lettering.
 import { buildSpeedLead, buildSpeedCar, buildSpeedTail } from './gfx/speedtrain.js';
 
 export const ACELA_PAINT = { body: 0xe4e7eb, stripe: 0x1f4f93, skirt: 0x1a2740, roof: 0xb4bac2, doorLine: 0x9ea5ad };

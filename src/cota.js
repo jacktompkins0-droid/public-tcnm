@@ -400,7 +400,7 @@ export function buildCota(scene) {
   // the fast horse statue and the Rosso Racing Cool-Down Room at the village's west end (cota-ferrari-cooldown.js); weekend: the pass lasts one race weekend
   const ferrariRoom = buildFerrariCooldown(group, { weekend: () => weekend, labels });
   const paddock3 = buildPaddock3(group, { weekend: () => weekend, labels });   // the Turn 15 Paddock (cota-paddock3.js)
-  const alpineSuite = buildAlpineSuite(group, { weekend: () => weekend, labels });   // the Alpine Hospitality Suite at Turns 19-20 (cota-alpinesuite.js)
+  const alpineSuite = buildAlpineSuite(group, { weekend: () => weekend, labels });   // the Blue Pink Racing Hospitality Suite at Turns 19-20 (cota-alpinesuite.js)
   // ---- TX Speedway Park behind the main grandstand: the plaza, TX Speedway Karting, the TX Speedway Wheel, the Passport stamps: cotapark.js ----
   const park = buildCotaPark(group, { amenities, footprints, tower: extras.tower });
   // ---- poster shops and Turbo Attacks trading card stores: in the fan zone row and trackside behind the grandstand's west end: cotatrackside.js ----
@@ -409,7 +409,7 @@ export function buildCota(scene) {
   // ---- the TX Speedway Express monorail, fan zone to the support paddock (main.js runs it and lets you ride): cotamonorail.js ----
   const monorail = buildCotaMonorail(group);
   const cooldowns = buildCotaCooldowns(group, { amenities, labels, footprints });
-  // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the VCARB FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
+  // ---- the AMEX RACING CLUB (Recovery Room upstairs) and the Junior Bull FAN ZONE behind the Turn 15 grandstand: cota-sponsor-zones.js ----
   const sponsor = buildSponsorZones(group, { amenities, labels, extras });
   // ---- from the 2026 race map: The Circuit at Turn 1 + gondola, cabanas, hat bar, support plaza, COTALAND, amphitheater: cota2026.js ----
   const y26 = buildCota2026(group, { labels, weekend: () => weekend });
@@ -424,14 +424,14 @@ export function buildCota(scene) {
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _col = new THREE.Color();
   const NUMS = DRIVERS.map((d) => d[2]);
   const bodies = TEAMS.flatMap((tm, t) => [0, 1].map((k) => { const g = buildF1Car({ base: tm.c[0], accent: tm.c[1], style: tm.style, helmet: k ? tm.c[1] : tm.helmet, number: NUMS[t * 2 + k] }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); return g; }));   // (never hidden as "too far", and never culled when the car is off the racing line in the pit lane)
-  // the Racing Bulls in the gold Blue Card livery: they race in it every 10th race weekend (cota-sponsor-zones.js)
+  // the Junior Bull in the gold Blue Card livery: they race in it every 10th race weekend (cota-sponsor-zones.js)
   const goldBodies = new Map();
-  TEAMS.forEach((tm, t) => { if (tm.name !== 'Racing Bulls') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
+  TEAMS.forEach((tm, t) => { if (tm.name !== 'Junior Bull') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
     const g = addVisaGoldDecals(buildF1Car({ model: 'vcarbgold', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null })); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
     g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); goldBodies.set(i, g); }); });
-  // Alpine in the one-in-ten 'Peaks' livery (snow white over blue mountain ridges): races in it every 10th weekend, 5 weekends after the gold Blue Card one
+  // Blue Pink Racing in the one-in-ten 'Peaks' livery (snow white over blue mountain ridges): races in it every 10th weekend, 5 weekends after the gold Blue Card one
   const peaksBodies = new Map();
-  TEAMS.forEach((tm, t) => { if (tm.name !== 'Alpine') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
+  TEAMS.forEach((tm, t) => { if (tm.name !== 'Blue Pink Racing') return; [0, 1].forEach((k) => { const i = t * 2 + k, d = DRIVERS[i] || [];
     const g = buildF1Car({ model: 'alpinepeaks', number: NUMS[i], code: typeof d[1] === 'string' ? d[1] : null }); g.matrixAutoUpdate = false; g.frustumCulled = false; g.visible = false;
     g.traverse((m) => { m.frustumCulled = false; m.userData.noCull = true; m.__noCull = true; }); group.add(g); peaksBodies.set(i, g); }); });
   // the show car in the fan zone: the red one

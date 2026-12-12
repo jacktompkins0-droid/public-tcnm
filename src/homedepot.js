@@ -1,11 +1,11 @@
-// homedepot.js — THE HOME DEPOT HOUSE BUILDER (asked for 5 Dec 2026, built 8 Dec 2026). The walk-in Home Depot in
+// homedepot.js — THE HOME DEPOT HOUSE BUILDER (asked for 5 Dec 2026, built 8 Dec 2026). The walk-in Tool and Lumber in
 // Houston (bigbox.js builds the store itself: aisles of tools, paint, hardware, lumber and garden things, tills, Apple
 // Pay) has a DESIGN CENTER desk inside the doors. There you pick one of seven house designs (gfx/house.js), choose its
 // paint, roof, trim and door colours and the extras (garage, pool, picket fence, garden), then one of 50 building plots
 // round the map (homeplots.js; the Durango ones take old-fashioned houses only), and how the supplies and machines go:
 //   🚚 by truck  three orange rollback trucks drive in, tip their decks: the excavator and the telehandler roll off,
 //               the pallets slide off and the telehandler carries them to the stack in the yard; the trucks back out
-//   🚂 by train  (plots with a running line close by) a Home Depot freight train stops beside the plot: the machines
+//   🚂 by train  (plots with a running line close by) a Tool and Lumber freight train stops beside the plot: the machines
 //               come down the ramps, the telehandler lifts the pallets off the flat car and carries them over
 // Then a crew of four builds the house in front of you in about 30 minutes, stage by stage: stakes and the safety fence
 // and the footing trench (the excavator digs), the slab (forms, rebar, a mixer truck pours), the framing, the roof, the
@@ -425,7 +425,7 @@ export function createHomeDepot(env) {
     const flats = [0, 1, 2].map(() => buildFlatCar({ deck: 0x3a3d42, length: 14.6, bogieSpacing: 10 }));
     const sStop = b.plot.rail.s, back = 700 + 0 * st.t;
     if (tb.open && sStop - back < 80) return null;
-    const t = env.spawnTrain('Home Depot Supply Train', tb, [loco, ...flats], 0, { maxSpeed: 30 });
+    const t = env.spawnTrain('Tool and Lumber Supply Train', tb, [loco, ...flats], 0, { maxSpeed: 30 });
     const off = t.carOffsets && t.carOffsets[2] != null ? t.carOffsets[2] + 7.3 : 18 + 1 + 14.6 + 1 + 7.3;
     const wrap = (v) => (tb.open ? v : ((v % tb.L) + tb.L) % tb.L);
     t.sFront = wrap(sStop - back + off); t.place();
@@ -509,7 +509,7 @@ export function createHomeDepot(env) {
       if (D && (!rewards.designOpen(D) || prizeBuilt(D))) { o.design = null; draw(); return; }
       const ready = D && o.plot;
       const regions = [...new Set(HOME_PLOTS.map((p) => p.region))];
-      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:800 20px inherit">🏡 The Home Depot · Design Center</div><div style="color:#9a9da3;font-size:12px">Pick a house, make it yours, choose where it goes. We bring the supplies and the machines and build it in about 30 minutes.${free ? ' · <b style="color:#4cd964">Promo: houses are free</b>' : ''}</div></div><button data-x style="background:#2a2c30;border:0;color:#fff;border-radius:10px;padding:6px 12px;cursor:pointer">Close</button></div>
+      box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font:800 20px inherit">🏡 The Tool and Lumber · Design Center</div><div style="color:#9a9da3;font-size:12px">Pick a house, make it yours, choose where it goes. We bring the supplies and the machines and build it in about 30 minutes.${free ? ' · <b style="color:#4cd964">Promo: houses are free</b>' : ''}</div></div><button data-x style="background:#2a2c30;border:0;color:#fff;border-radius:10px;padding:6px 12px;cursor:pointer">Close</button></div>
       <div style="margin:12px 0 6px;color:#9a9da3;font-size:12px">1 · PICK A HOUSE</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px">${offered().map((d) => card(o.design === d.id, `<div style="font-weight:700">${d.exclusive ? '🎆 ' : ''}${esc(d.name)}</div><div style="font-size:11px;color:${o.design === d.id ? '#ffe' : d.exclusive ? '#ffd166' : '#9a9da3'}">${d.storeys} storey${d.storeys > 1 ? 's' : ''} · ${d.exclusive ? (prizeBuilt(d) ? 'event prize · already built' : 'event prize · built free') : free ? 'free' : d.price.toLocaleString() + ' 🪙'}${d.old ? ' · old-fashioned' : ''}</div>`, `data-d="${d.id}"`, prizeBuilt(d))).join('')}</div>
       ${D ? `<div style="margin:8px 0;color:#cfd2d6;font-size:13px">${esc(D.blurb)}</div>
@@ -547,7 +547,7 @@ export function createHomeDepot(env) {
       toast(`🏡 Ordered! Your ${D.name} at ${plot.name}. The ${o.mode === 'train' ? 'supply train leaves' : 'trucks leave'} Houston now and the crew starts when it all arrives. Track it on your phone (🏡 Home Builder) or teleport there (G).`, 9000);
     };
     if (D.exclusive) { if (!rewards.has(D.exclusive) || prizeBuilt(D)) { toast('🎆 That house is an event prize: win it first.', 4500); return; } go(); return; }   // a prize: built free
-    if (applePay) applePay.charge('The Home Depot', price, go, `${D.name} (built for you)`);
+    if (applePay) applePay.charge('The Tool and Lumber', price, go, `${D.name} (built for you)`);
     else go();
   }
   function order(o) {
@@ -631,11 +631,11 @@ export function createHomeDepot(env) {
     paint(content, repaint) {
       content.innerHTML = `<div style="padding:14px 16px;">
         <div style="font:700 18px sans-serif;">My houses</div>
-        <div style="color:#c7c7cc;font-size:13px;margin-top:2px;">Order a house at the Design Center inside The Home Depot in Houston.</div>
+        <div style="color:#c7c7cc;font-size:13px;margin-top:2px;">Order a house at the Design Center inside The Tool and Lumber in Houston.</div>
         ${builds.length ? builds.map((b, i) => { const s = statusOf(b); return `<div style="margin:10px 0;padding:12px;border-radius:14px;background:#1c1c1e;border:2px solid ${s.pct === 100 ? '#30d158' : HD_CSS};"><b>${esc(nameOf(b))}</b><br><span style="color:#c7c7cc;font-size:13px;">${s.text}${s.left ? ` · about ${fmt(s.left)} to go` : ''}</span>
           <div style="height:6px;border-radius:3px;background:#3a3a3c;margin:8px 0"><div style="height:6px;border-radius:3px;width:${s.pct}%;background:${s.pct === 100 ? '#30d158' : HD_CSS}"></div></div>
           <button type="button" data-go="${i}" style="padding:8px 12px;border-radius:10px;border:none;background:#2c2c2e;color:#fff;font:600 13px sans-serif;cursor:pointer;">Go there</button></div>`; }).join('') : '<p style="color:#8e8e93">No houses yet.</p>'}
-        <button type="button" data-store style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:none;background:${HD_CSS};color:#fff;font:700 15px sans-serif;cursor:pointer;">Go to The Home Depot</button>
+        <button type="button" data-store style="display:block;width:100%;margin:6px 0;padding:12px;border-radius:12px;border:none;background:${HD_CSS};color:#fff;font:700 15px sans-serif;cursor:pointer;">Go to The Tool and Lumber</button>
       </div>`;
       content.querySelectorAll('[data-go]').forEach((el) => el.addEventListener('click', () => { const b = builds[+el.dataset.go]; if (b && env.goTo) env.goTo(teleportName(b)); }));
       const sb = content.querySelector('[data-store]'); if (sb) sb.addEventListener('click', () => { if (env.goTo) env.goTo(STORE_TP); });
@@ -644,13 +644,13 @@ export function createHomeDepot(env) {
   });
 
   // ---- the G menu ----
-  const STORE_TP = 'The Home Depot Design Center (Houston)';
+  const STORE_TP = 'The Tool and Lumber Design Center (Houston)';
   const teleportName = (b) => `🏡 My ${nameOf(b)}`;
   function teleports() {
     return [{ name: STORE_TP, state: 'TX · tools, paint, and build your own house' }, ...builds.map((b) => ({ name: teleportName(b), state: statusOf(b).text }))];
   }
   function teleport(name, spawn) {
-    if (name === STORE_TP && desk) { spawn(desk.x - 2, desk.z + 2.5); toast('🏡 The Home Depot, Houston. The Design Center is right here: press E at the counter to build a house.', 6000); return true; }
+    if (name === STORE_TP && desk) { spawn(desk.x - 2, desk.z + 2.5); toast('🏡 The Tool and Lumber, Houston. The Design Center is right here: press E at the counter to build a house.', 6000); return true; }
     const b = builds.find((q) => teleportName(q) === name);
     if (!b) return false;
     ensure(b);

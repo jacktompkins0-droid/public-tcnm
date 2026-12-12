@@ -1,4 +1,4 @@
-// items.js — holdable inventory items (Minecraft-event pickaxe, ores, etc.).
+// items.js — holdable inventory items (Block World-event pickaxe, ores, etc.).
 // Items show in a bottom bar; equip one to hold it in your right hand while walking.
 import * as THREE from 'three';
 import { mergeParts, PART_MAT } from './util.js';

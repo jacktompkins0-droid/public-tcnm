@@ -3,7 +3,7 @@
 // The story: eight cargo ships a day bring the raw materials to the cargo dock at Galveston. Each is unloaded and hauled
 // to Houston (Volt Motors Semi, diesel truck or freight train), where five works make nearly everything the shops sell (candy is made near Las Vegas, from three or four
 // ingredients a piece); the Pass Office in Aspen makes the Paddock Passes, the only thing that needs no material. Every night the carriers'
-// vans (GoFo, FedEx, USPS) take the day's goods to every shop. Now and then a ship is late: the works run dry, the
+// vans (GoFo, Fast Express, USPS) take the day's goods to every shop. Now and then a ship is late: the works run dry, the
 // night vans come without that family of goods, and the shops are OUT OF STOCK of it until the late material has
 // really come in (ship -> haul -> works -> express van). There is no timer on a shortage (the owner: "it is out till
 // that product comes in"); everything here is worked out from the ships' times.
@@ -65,14 +65,14 @@ export const WORK_IDS = Object.keys(WORKS);
 // the hubs: a warehouse that one family of goods goes through after it is made and before it is delivered. All Rosso Racing
 // merch goes by Rosso Racing's own 18-wheeler to the Rosso Racing Warehouse near San Antonio (the owner, 9 Dec 2026). Only things
 // that are made in a works of goods go there: not fresh food, sweets or passes.
-// All Alpine merch goes the same way through the Alpine Warehouse near Aspen, on the Alpine 18-wheeler (the owner, 11 Dec 2026:
-// "The Alpine warehouse works just like the Rosso Racing warehouse. Everything Alpine passes through there").
+// All Blue Pink Racing merch goes the same way through the Blue Pink Racing Warehouse near Aspen, on the Blue Pink Racing 18-wheeler (the owner, 11 Dec 2026:
+// "The Blue Pink Racing warehouse works just like the Rosso Racing warehouse. Everything Blue Pink Racing passes through there").
 export const HUBS = {
   ferrari: { name: 'Rosso Racing Warehouse', city: 'San Antonio', emoji: '🏎️', color: 0xdc0000, truck: 'the Rosso Racing 18-wheeler', blurb: 'every Rosso Racing shirt, cap, model, poster and helmet, on its way to the shops' },
-  alpine: { name: 'Alpine Warehouse', city: 'Aspen', emoji: '🏔️', color: 0x0090ff, truck: 'the Alpine 18-wheeler', blurb: 'every Alpine jacket, water bottle, cap, model and helmet, on its way to the shops' },
+  alpine: { name: 'Blue Pink Racing Warehouse', city: 'Aspen', emoji: '🏔️', color: 0x0090ff, truck: 'the Blue Pink Racing 18-wheeler', blurb: 'every Blue Pink Racing jacket, water bottle, cap, model and helmet, on its way to the shops' },
 };
 const FERRARI_WORDS = /ferrari|racing team|home base|fast horse/i, HUB_WORKS = /^(threads|diecast|toys|print)$/;
-// (the F1 team, its Le Mans cars and its suite: not "Alpine Air", the little airline whose jets the model shops sell)
+// (the F1 team, its Le Mans cars and its suite: not "Blue Pink Racing Air", the little airline whose jets the model shops sell)
 const ALPINE_WORDS = /\balpine\b(?! air)/i;
 export function hubOf(item, works) {
   if (!item || item.card || item.pass || !HUB_WORKS.test(works || '')) return null;
@@ -82,10 +82,10 @@ export function hubOf(item, works) {
 }
 export const CARRIERS = {
   gofo:  { name: 'GoFo',  emoji: '🚐', body: 0xffffff, accent: 0x00b140, css: '#00b140' },
-  fedex: { name: 'FedEx', emoji: '🚚', body: 0xffffff, accent: 0x4d148c, accent2: 0xff6600, css: '#4d148c' },
+  fedex: { name: 'Fast Express', emoji: '🚚', body: 0xffffff, accent: 0x4d148c, accent2: 0xff6600, css: '#4d148c' },
   usps:  { name: 'USPS',  emoji: '📬', body: 0xffffff, accent: 0x004b87, accent2: 0xda291c, css: '#004b87' },
-  // (11 Dec 2026) DHL brings most of what is flown in from other countries (cargorules.js) to the door
-  dhl:   { name: 'DHL',   emoji: '🚚', body: 0xffcc00, accent: 0xd40511, css: '#d40511' },
+  // (11 Dec 2026) Express Shipping brings most of what is flown in from other countries (cargorules.js) to the door
+  dhl:   { name: 'Express Shipping',   emoji: '🚚', body: 0xffcc00, accent: 0xd40511, css: '#d40511' },
 };
 export const WAREHOUSE_PASS = 'supply_warehouse_pass';
 export const WAREHOUSE_PASS_PRICE = 1000;
@@ -121,7 +121,7 @@ export function recipeOf(item) {
   const r = recipe0(item); r.hub = r.exempt && !(item && item.price > 0) ? null : hubOf(item, r.works);
   // some posters, die-casts and model trains are made abroad and flown in finished (cargorules.js): no material from the ships
   const im = r.exempt ? null : importOf(item);
-  if (im) { r.import = im; r.needs = []; r.hub = null; r.carrier = im.carrier; }      // (DHL, FedEx or GOFO bring it on from the delivery center)
+  if (im) { r.import = im; r.needs = []; r.hub = null; r.carrier = im.carrier; }      // (Express Shipping, Fast Express or GOFO bring it on from the delivery center)
   return r;
 }
 function recipe0(item) {

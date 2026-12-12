@@ -108,7 +108,7 @@ export function supportFlatAt(x, z) {
   return w > 0 ? [w, q.y - 0.06] : null;
 }
 
-// the AMEX RACING CLUB and VCARB FAN ZONE behind the Turn 15 grandstand (cota-sponsor-zones.js): a level pad. Its frame:
+// the AMEX RACING CLUB and Junior Bull FAN ZONE behind the Turn 15 grandstand (cota-sponsor-zones.js): a level pad. Its frame:
 // (x, z) the middle; across = along the stand (-its al), n = away from the track (the stand's out). The stand is
 // cotacircuit.js grandstand('TURN 15 GRANDSTAND', 7650) whose front-middle is (2624.40, -3230.02); the pad's middle is
 // 61 m out from there. Local Z from z0 to z1 (the stand's back wall is at Z = -47), X from -hx to hx; feathered.

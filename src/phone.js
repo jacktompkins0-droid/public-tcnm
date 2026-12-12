@@ -1,6 +1,6 @@
 // phone.js — the player's phone. It opens on a home screen of apps:
 //   ✈️ Airport    the Flights app below (Departures, Find a flight, My Flights) and 💼 Work (workmode.js)
-//    Pay        Apple Pay (applepay.js): your Wallet cards, pay for the cart, the latest payments
+//    Pay        Phone Pay (applepay.js): your Wallet cards, pay for the cart, the latest payments
 //   💼 Work       straight into the Airport app's Work tab
 //   🗺️ Maps       a map of the world: search or tap a place and teleport there (phonemaps.js)
 //   🚆 Trains     train times: every line's next stops, the Durango & Silverton, Alaska (phonetrains.js)
@@ -62,10 +62,10 @@ const big = 'margin:12px;padding:14px;border:none;border-radius:14px;background:
 
 function inMin(m) { return TK().mins(m); }
 const gold = 'margin:0 12px 12px;padding:14px;border:none;border-radius:14px;background:linear-gradient(135deg,#f5d77a,#c9971c);color:#2a1d00;font:800 16px sans-serif;width:calc(100% - 24px);cursor:pointer;';
-// ⬆ Upgrade: pay for First Class through Apple Pay (applepay.js), then do `then` (book it, or upgrade a booked trip)
+// ⬆ Upgrade: pay for First Class through Phone Pay (applepay.js), then do `then` (book it, or upgrade a booked trip)
 function payUpgrade(airlineName, what, then) {
   const tk = TK(), AP = window.TCNM && window.TCNM.applePay;
-  if (!AP) { toast('Apple Pay is still loading…', 3000); return; }
+  if (!AP) { toast('Phone Pay is still loading…', 3000); return; }
   AP.charge(`${airlineName || 'TCNM Airways'} First Class`, tk.UPGRADE_PRICE, then, `Upgrade to First Class · ${what}`);
 }
 // the two buttons under a picked flight (or trip): Book (or Buy at a desk), and Upgrade to First Class
@@ -110,7 +110,7 @@ function paint() {
   const tabs = root.querySelector('#phone-tabs');
   const title = root.querySelector('#phone-title');
   if (desk) app = 'airport';
-  if (title) title.innerHTML = desk && tk ? `🎫 Ticket desk · ${esc(tk.city(desk))}` : app === 'home' ? '📱 Phone' : `<button type="button" id="phone-back" style="background:none;border:none;color:#0a84ff;font:600 15px sans-serif;cursor:pointer;padding:0 6px 0 0;">‹ Apps</button> ${EXTRA.has(app) ? EXTRA.get(app).title : app === 'pay' ? 'Apple Pay' : app === 'orders' ? '📦 Orders' : '✈️ Airport'}`;
+  if (title) title.innerHTML = desk && tk ? `🎫 Ticket desk · ${esc(tk.city(desk))}` : app === 'home' ? '📱 Phone' : `<button type="button" id="phone-back" style="background:none;border:none;color:#0a84ff;font:600 15px sans-serif;cursor:pointer;padding:0 6px 0 0;">‹ Apps</button> ${EXTRA.has(app) ? EXTRA.get(app).title : app === 'pay' ? 'Phone Pay' : app === 'orders' ? '📦 Orders' : '✈️ Airport'}`;
   const back = root.querySelector('#phone-back');
   if (back) back.addEventListener('click', () => { app = 'home'; paint(); });
   paintWidget();
@@ -125,7 +125,7 @@ function paint() {
   }
   if (app === 'pay') {
     const AP = window.TCNM && window.TCNM.applePay;
-    if (AP) AP.paintApp(content, paint); else content.innerHTML = '<p class="ph-empty">Apple Pay is still loading…</p>';
+    if (AP) AP.paintApp(content, paint); else content.innerHTML = '<p class="ph-empty">Phone Pay is still loading…</p>';
     return;
   }
   if (!tk) { content.innerHTML = '<p class="ph-empty">Flights are still loading…</p>'; return; }
@@ -217,7 +217,7 @@ function paint() {
 // the home screen: the apps, a big clear icon each, and your next flight under them
 const APPS = [
   { id: 'airport', name: 'Airport', icon: '✈️', bg: 'linear-gradient(160deg,#2f7de1,#0b3d91)' },
-  { id: 'pay', name: 'Apple Pay', icon: 'PAY', bg: 'linear-gradient(160deg,#1c1c1e,#000)' },
+  { id: 'pay', name: 'Phone Pay', icon: 'PAY', bg: 'linear-gradient(160deg,#1c1c1e,#000)' },
   { id: 'work', name: 'Work', icon: '💼', bg: 'linear-gradient(160deg,#ff9f0a,#c25e00)' },
   { id: 'orders', name: 'Orders', icon: '📦', bg: 'linear-gradient(160deg,#3a3f4a,#17181b)' },
 ];

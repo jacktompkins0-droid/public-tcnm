@@ -73,12 +73,12 @@ export { buildSuperliner, buildEagleSleeper } from './superliner.js';
 // windshield band, ditch lights, roof vents, rear radiator hint, skirted tank.
 export { buildGenesis } from './genesis.js';   // the GE Genesis has its own file
 
-// Siemens Charger (Amtrak ALC-42). Blunt nose and a big windshield,
+// Siemens Charger (National Passenger ALC-42). Blunt nose and a big windshield,
 // not the long Genesis point. Navy body, red stripe, gray roof.
 export { buildCharger } from './charger.js';   // the Siemens Charger has its own file
 
-// New single-level Amtrak car for the Charger. Big windows, not a Superliner.
-// Amtrak Airo coach (a Siemens Venture car): flat sides, big windows in a dark band,
+// New single-level National Passenger car for the Charger. Big windows, not a Superliner.
+// National Passenger Airo coach (a Siemens Venture car): flat sides, big windows in a dark band,
 // plug doors at both ends, air-conditioning pods on the roof. Painted to go with the
 // Charger: blue, a midnight-blue window band edged in white, a red line along the sill.
 const AIRO = { BLUE: '#0d4c86', MID: '#0a1a2d', RED: '#cf1b2d', WHITE: '#f1f3f5' };

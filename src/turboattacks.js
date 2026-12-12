@@ -55,15 +55,15 @@ const HEADS = [
   ['Rosso Racing', 'Fred Vasseur', 'Team Principal'],
   ['Blue Bull Racing', 'Laurent Mekies', 'Team Principal'],
   ['Silver Arrow', 'Toto Wolff', 'Team Principal'],
-  ['Aston Martin', 'Adrian Newey', 'Team Principal'],
+  ['British Green', 'Adrian Newey', 'Team Principal'],
   ['Blue Team', 'James Vowles', 'Team Principal'],
-  ['Alpine', 'Steve Nielsen', 'Team Principal'],
-  ['Alpine', 'Flavio Briatore', 'Executive Adviser'],
-  ['Haas', 'Ayao Komatsu', 'Team Principal'],
-  ['Racing Bulls', 'Alan Permane', 'Team Principal'],
-  ['Audi', 'Mattia Binotto', 'Team Principal'],
-  ['Audi', 'Allan McNish', 'Racing Director'],
-  ['Cadillac', 'Marcin Budkowski', 'Team Principal'],
+  ['Blue Pink Racing', 'Steve Nielsen', 'Team Principal'],
+  ['Blue Pink Racing', 'Flavio Briatore', 'Executive Adviser'],
+  ['American Racing', 'Ayao Komatsu', 'Team Principal'],
+  ['Junior Bull', 'Alan Permane', 'Team Principal'],
+  ['German Luxury', 'Mattia Binotto', 'Team Principal'],
+  ['German Luxury', 'Allan McNish', 'Racing Director'],
+  ['Luxury American', 'Marcin Budkowski', 'Team Principal'],
 ];
 const RACES = ['Australia', 'China', 'Japan', 'Bahrain', 'Saudi Arabia', 'Miami', 'Emilia-Romagna', 'Monaco', 'Spain', 'Canada', 'Austria', 'Britain', 'Belgium', 'Hungary', 'Netherlands', 'Italy', 'Azerbaijan', 'Singapore', 'United States', 'Mexico', 'Brazil', 'Las Vegas', 'Qatar', 'Abu Dhabi'];
 const PITS = [

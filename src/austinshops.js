@@ -6,7 +6,7 @@
 // file fills the ground storey: a glass shop front with a door, the store's name lit on the fascia, a lit room with a
 // floor and ceiling, and inside the store itself: shop.js's shelf, prices, till and clerk along the back wall
 // (buildStore), and display tables with more things on them in front. Everything is paid for through the same cart and
-// checkout as the airports (coins, Apple Pay, cards) and goes in the backpack.
+// checkout as the airports (coins, Phone Pay, cards) and goes in the backpack.
 //
 // What each store sells is austinstores.js. The four the owner asked for (FORMULA RACE WEAR, LE MANS DIECAST, ARTS &
 // CRAFTS, F1 ART GALLERY) are the first four shops on 6th Street nearest Congress Avenue, and come round again with the

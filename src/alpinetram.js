@@ -1,4 +1,4 @@
-// alpinetram.js — the Alpine Tram: an aerial tramway (cabins hung from a cable on steel towers) between
+// alpinetram.js — the Blue Pink Racing Tram: an aerial tramway (cabins hung from a cable on steel towers) between
 // Telluride Regional and Aspen Mountain Regional, 5.7 km over the mountains.
 //
 // It was five white boxes sliding one metre above the ground in a straight line, through whatever stood
@@ -280,7 +280,7 @@ export function buildAlpineTram(scene, ends) {
   function getSpots() {
     return stations.map((st, i) => ({
       x: st.x, z: st.z, r: 7, kind: 'tram', to: stations[1 - i],
-      label: `🚡 Press E — ride the Alpine Tram to ${stations[1 - i].name}`,
+      label: `🚡 Press E — ride the Blue Pink Racing Tram to ${stations[1 - i].name}`,
     }));
   }
 

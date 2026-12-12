@@ -1,7 +1,7 @@
 // f1showroom.js — the Grand Prix Collection showroom in the TX Speedway paddock, and the life-size Rosso Racing F2004 on its
 // plinth beside it. Inside: a glass pavilion with four cars on show and a sales desk; at the desk you pick a car,
 // pick where it goes (Jack's Mansion in Durango, the Sky Mansion at Telluride, Aspen Lodge, or the Grand Prix Plaza
-// in Austin), pay with Apple Pay (BONO makes it free) and it is built and sent from the Houston factory
+// in Austin), pay with Phone Pay (BONO makes it free) and it is built and sent from the Houston factory
 // (f1delivery.js). You can ride along with it.
 //   buildF1Showroom(scene, env) -> { amenities(px, pz), update(dt, px, pz), open(), footprints }
 //   env: { at(a, n) -> [x, z] (cotalayout.js), yawN (the yaw that faces -n), heightAt, addBlocker, addWalkable,

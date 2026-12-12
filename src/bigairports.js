@@ -815,7 +815,7 @@ export function buildPublicAirports(scene, hubs) {
 
   const controllers = buildControllers(scene, hubs, 123.5 * BS + 30);
   amenities.push(...controllers.getSpots());
-  // The Alpine Tram's two stations stand just past the end of each terminal's curb road, on the end that faces
+  // The Blue Pink Racing Tram's two stations stand just past the end of each terminal's curb road, on the end that faces
   // the other airport (Telluride's +z end, Aspen's -z end). From any spot beside a terminal the straight line to
   // the other airport runs across that airport's own apron and runway; from these two it clears both fields by
   // about 270 m and crosses the line of each runway about 800 m and 1,100 m beyond its end.

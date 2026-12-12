@@ -2,7 +2,7 @@
 // lives at. Pure data and rules (no THREE, no DOM) so node can test it: dev/test-f1collection.mjs.
 //
 // Asked for on 5 Dec 2026: "an area in the paddock where you can buy life size F1 cars that they deliver to your
-// house": a Blue Bull Racing, a VCARB, the Rosso Racing F2004, the SF-25 and the SF-26 "and some more". The owner picked every 2026
+// house": a Blue Bull Racing, a Junior Bull, the Rosso Racing F2004, the SF-25 and the SF-26 "and some more". The owner picked every 2026
 // team plus a few famous older Ferraris, 50,000 coins a car and 100,000 for a Rosso Racing; the BONO code makes them free
 // like everything else. A car ships from the Houston works by train and flatbed truck to one of four homes:
 //   durango    Jack's Mansion, on the Durango & Silverton          (jackmansion.js)
@@ -28,16 +28,16 @@ export const F1_CARS = [
   CLASSIC('f2004', 'f2004', 'Rosso Racing F2004', 'F2004', 2004, 1, 'Michael Champion Driver\'s 2004 car: 15 wins in 18 races, the fastest V10 Rosso Racing of them all.'),
   CLASSIC('sf25', 'sf25', 'Rosso Racing SF-25', 'SF-25', 2025, 16, 'Last year\'s Rosso Racing, the first one Lewis Driver Two drove in red.'),
   T26('rb22', 'Blue Bull Racing', 'RB22', 3, { blurb: 'Max Verstappen\'s 2026 Blue Bull Racing, with Blue Bull Racing\'s own new engine.' }),
-  T26('vcarb03', 'Racing Bulls', 'VCARB 03', 30, { name: 'Racing Bulls VCARB 03', blurb: 'The VCARB: Blue Bull Racing\'s second team, white with blue.' }),
+  T26('vcarb03', 'Junior Bull', 'Junior Bull 03', 30, { name: 'Junior Bull Junior Bull 03', blurb: 'The Junior Bull: Blue Bull Racing\'s second team, white with blue.' }),
   // every other 2026 team
   T26('mcl40', 'Papaya Racing', 'MCL40', 1, { blurb: 'The champions\' papaya Papaya Racing.' }),
   T26('w17', 'Silver Arrow', 'W17', 63, { blurb: 'The silver and teal Silver Arrow.' }),
-  T26('amr26', 'Aston Martin', 'AMR26', 14, { blurb: 'Aston Martin\'s racing green, with a Honda engine for 2026.' }),
+  T26('amr26', 'British Green', 'AMR26', 14, { blurb: 'British Green\'s racing green, with a Engine Maker engine for 2026.' }),
   T26('fw48', 'Blue Team', 'FW48', 23, { blurb: 'The blue Blue Team.' }),
-  T26('a526', 'Alpine', 'A526', 10, { blurb: 'Pierre Gasly\'s blue and pink Alpine.' }),
-  T26('vf26', 'Haas', 'VF-26', 31, { blurb: 'The white and red Haas, the American team.' }),
-  T26('r26', 'Audi', 'R26', 27, { blurb: 'Audi\'s very first F1 car, silver and red. Gabi and Nico drive it.' }),
-  T26('mac26', 'Cadillac', 'MAC-26', 11, { blurb: 'Cadillac\'s first F1 car, the newest team on the grid.' }),
+  T26('a526', 'Blue Pink Racing', 'A526', 10, { blurb: 'Pierre Driver Three\'s blue and pink Blue Pink Racing.' }),
+  T26('vf26', 'American Racing', 'VF-26', 31, { blurb: 'The white and red American Racing, the American team.' }),
+  T26('r26', 'German Luxury', 'R26', 27, { blurb: 'German Luxury\'s very first F1 car, silver and red. Gabi and Nico drive it.' }),
+  T26('mac26', 'Luxury American', 'MAC-26', 11, { blurb: 'Luxury American\'s first F1 car, the newest team on the grid.' }),
   // famous older Ferraris
   CLASSIC('f2002', 'f2002', 'Rosso Racing F2002', 'F2002', 2002, 1, 'Champion Driver\'s 2002 car, which won 15 races.'),
   CLASSIC('f2007', 'f2007', 'Rosso Racing F2007', 'F2007', 2007, 6, 'Kimi Raikkonen\'s 2007 championship car.'),

@@ -174,13 +174,13 @@ export function buildCircuitClub(root, o = {}) {
     S.block(12 + 2.9, 18, 0.6, 2.4, y + 1.2);
     person(S, { shirt: 0x17181b, pants: 0x17181b, skin: SKIN[1], hair: 0x3a2a1c, shoes: 0x17181b }, 16.0, 18, -Math.PI / 2, 0.64).root.parent.position.y = y;
     amenL(13, 18, y, 2.6, 'clubdesk', '🛎️ Press E — The Circuit reception', (ctx) => ctx.toast('🛎️ Welcome to The Circuit! Dining on 1, sims, golf and gym on 2, the members\' lounge on 3 and the Sky Deck with two pools on the roof. The lift is in the middle.', 7000));
-    const cad = TEAMS.find((t) => t.name === 'Cadillac') || TEAMS[0];
+    const cad = TEAMS.find((t) => t.name === 'Luxury American') || TEAMS[0];
     const car = buildF1Car({ base: cad.c[0], accent: cad.c[1], style: cad.style, number: 11, team: cad.name, wheels: 'fixed' });
     const [cx, cz] = S.W(9, -12); car.position.set(cx, gy + y + 0.42, cz); car.rotation.y = CLUB.ry + 0.6; group.add(car);
     S.parts.push({ geo: CY(3.4, 3.5, 0.36, 40), color: 0x17181b, x: 9, y: y + 0.18, z: -12 });
     S.lights.push({ geo: new THREE.TorusGeometry(3.42, 0.04, 6, 48), color: 0xffffff, x: 9, y: y + 0.37, z: -12, rx: Math.PI / 2 });
     S.block(9, -12, 3.4, 3.4, y + 1.2);
-    amenL(9, -12, y, 5, 'clubcar', '🏎️ Press E — the members\' show car', (ctx) => ctx.toast('🏎️ Cadillac\'s 2026 car, the first American team on the grid in 40 years, parked in the lobby of The Circuit. Members get a photo with it!', 6000));
+    amenL(9, -12, y, 5, 'clubcar', '🏎️ Press E — the members\' show car', (ctx) => ctx.toast('🏎️ Luxury American\'s 2026 car, the first American team on the grid in 40 years, parked in the lobby of The Circuit. Members get a photo with it!', 6000));
     sign(S.group, 'THE CIRCUIT  ·  MEMBERS ONLY  ·  EST. 2026', '#17181b', '#d9b13b', 6.4, 0.9, 18.96, y + 3.1, 4.5, -Math.PI / 2, { lit: true });
     for (const [x, z] of [[4, 6], [4, 22], [20, -20], [20, 22]]) sofaSet(S, x, z, y, 0x2b2d31);
     for (const [x, z] of [[1.2, -28], [1.2, 28], [24.6, -28], [24.6, 28]]) plant(S, x, z, y);

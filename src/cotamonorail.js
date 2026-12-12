@@ -138,7 +138,7 @@ const CARS = (() => {
   return { list: out, length: half * 2 };
 })();
 const TEAM = (n) => TEAMS.find((t) => t.name === n);
-export const TRAIN_TEAMS = [['Papaya Racing', 'Rosso Racing', 'Blue Team', 'Aston Martin'], ['Blue Bull Racing', 'Silver Arrow', 'Alpine', 'Cadillac']];
+export const TRAIN_TEAMS = [['Papaya Racing', 'Rosso Racing', 'Blue Team', 'British Green'], ['Blue Bull Racing', 'Silver Arrow', 'Blue Pink Racing', 'Luxury American']];
 
 // the timetable: a train's position (its middle) at time t (seconds) of its cycle
 // capAt(d): the most speed allowed d metres along the run (the curves). The speed at every metre is the lowest of

@@ -121,7 +121,7 @@ function buildThemeDomeCar({ body = SILVER, dome = GLASS } = {}) {
 // =============================================================================
 const T = {
   amtrakfreight: {
-    id: 'amtrakfreight', name: 'Amtrak Freight', desc: 'Blue six-axle freight diesel No. 160, white and red stripes', color: '#1c3d82',
+    id: 'amtrakfreight', name: 'National Passenger Freight', desc: 'Blue six-axle freight diesel No. 160, white and red stripes', color: '#1c3d82',
     make: () => {
       const eng = buildRoadDiesel({ length: 15.4, bogieSpacing: 10.4, axles: 6, wheelbase: 3.7, cab: 'wide', style: 'modern', stripe: false, amtrak: true, color: 0x1c3d82, accent: 0xf4f6f8, sill: 0xf4f6f8, roof: 0x122848, rail: 0xc5ccd4, number: '160' });
       return [eng, buildBoxcar(0x1c3d82), buildGondola(0x2a3140), buildTankCar(0x1c3d82), buildFlatCar({ deck: 0x6b4f2e }), buildCaboose(0x1c3d82)];
@@ -129,7 +129,7 @@ const T = {
     opts: { maxAccel: 0.5, maxBrake: 1.4, maxSpeed: 20 }, cruise: 16,
   },
   amtrakswitch: {
-    id: 'amtrakswitch', name: 'Amtrak Switcher', desc: 'Short blue yard engine No. 16, white and red stripes', color: '#1c3d82',
+    id: 'amtrakswitch', name: 'National Passenger Switcher', desc: 'Short blue yard engine No. 16, white and red stripes', color: '#1c3d82',
     make: () => [buildRoadDiesel({ length: 10.6, bogieSpacing: 6.2, cab: 'end', stripe: false, amtrak: true, color: 0x1c3d82, accent: 0xf4f6f8, sill: 0xf4f6f8, roof: 0x122848, rail: 0xc5ccd4, number: '16' })],
     opts: { maxAccel: 0.7, maxBrake: 1.8, maxSpeed: 12 }, cruise: 8,
   },
@@ -659,7 +659,7 @@ function nySubwayConsist(stripe, nCars = 3) {
   return cars;
 }
 
-/** Amtrak Superliner-ish coach for Northeast Regional / Acela sets */
+/** National Passenger Superliner-ish coach for Northeast Regional / Acela sets */
 function buildNyAmtrakCar(...a) { const o = buildNyAmtrakCar__old(...a); return adopt(o, buildCoachIn({ body: (a[0] || {}).body ?? 0xc9cdd4, stripe: (a[0] || {}).stripe ?? 0x1a4fb0, roof: (a[0] || {}).roof ?? 0x2a3340 }), { extras: false }); }   // on a real body (gfx/rebody.js)
 function buildNyAmtrakCar__old({ body = SILVER, stripe = AMTRAK_BLUE, roof = 0x2a3340, obs = false } = {}) {
   const group = new THREE.Group();
@@ -812,7 +812,7 @@ const NY = {
     opts: { maxAccel: 0.85, maxBrake: 1.9, maxSpeed: 23 }, cruise: 19,
   },
   acela: {
-    id: 'acela', name: 'Amtrak Acela', desc: '🗽 NY special — high-speed Northeast', color: '#0055a4',
+    id: 'acela', name: 'National Passenger Acela', desc: '🗽 NY special — high-speed Northeast', color: '#0055a4',
     make: () => [
       buildNyAcelaLoco(),
       buildNyAmtrakCar({}),
@@ -823,7 +823,7 @@ const NY = {
     opts: { maxAccel: 1.2, maxBrake: 2.3, maxSpeed: 32 }, cruise: 28,
   },
   northeast: {
-    id: 'northeast', name: 'Amtrak Northeast Regional', desc: '🗽 NY special — classic silver Amtrak', color: '#0055a4',
+    id: 'northeast', name: 'National Passenger Northeast Regional', desc: '🗽 NY special — classic silver National Passenger', color: '#0055a4',
     make: () => [
       buildThemeLoco({ body: SILVER, accent: AMTRAK_BLUE, stripe: AMTRAK_RED, style: 'streamliner', name: 'ner' }),
       buildNyAmtrakCar({}),
@@ -941,7 +941,7 @@ function mapRoster(t, extra = {}) {
 /** World-wide new trains (spawn at any pad) */
 export const NEW_TRAIN_ROSTER = Object.values(T).map((t) => mapRoster(t));
 
-/** New York pad only — MTA, Amtrak, PATH, and other NY specials */
+/** New York pad only — MTA, National Passenger, PATH, and other NY specials */
 export const NY_SPECIAL_ROSTER = Object.values(NY).map((t) => mapRoster(t, { nyOnly: true }));
 
 // named exports for debugging / custom consists

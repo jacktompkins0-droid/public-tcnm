@@ -26,7 +26,7 @@ export const EVENT_GROUNDS = { x: 1780, z: -220, r: 52, name: 'Event Fairgrounds
 //   accessoryId / accessoryName — permanent Character hat style unlock
 //   itemId / itemName       — permanent inventory item (hold while walking)
 //   buildingId / buildingName — a building prize (buildrewards.js): an exclusive house or building decor that
-//                             The Home Depot crew builds for you, free, on a lot you pick
+//                             The Tool and Lumber crew builds for you, free, on a lot you pick
 
 export const EVENTS = [
   {
@@ -313,7 +313,7 @@ export const EVENTS = [
     // Aug 3, 2:00 PM → Aug 18 — blocky mining event after Futures
     start: { m: 8, d: 3, h: 14 },
     end: { m: 8, d: 18 },
-    desc: 'A Minecraft-style festival! Do event jobs, grab a pickaxe, mine ores near the caves, and unlock the green Mining Subway!',
+    desc: 'A Block World-style festival! Do event jobs, grab a pickaxe, mine ores near the caves, and unlock the green Mining Subway!',
     theme: 'minecraft',
     missions: [
       {
@@ -618,13 +618,13 @@ EVENTS.push({
 
 // New Year's Rail (28 December to 6 January): five trains made for it (newyear.js), from the red, silver and gold
 // Countdown Freight up to the Golden Hudson, and the first building prize: the New Year Sky House, a futuristic house
-// with a fireworks launcher on its roof that the Home Depot crew builds for free on a lot you pick (buildrewards.js).
+// with a fireworks launcher on its roof that the Tool and Lumber crew builds for free on a lot you pick (buildrewards.js).
 // Building prizes are a new kind of reward: a mission's buildingId / buildingName (see BUILDING_REWARDS).
 EVENTS.push({
   id: 'newyear', name: "New Year's Rail", emoji: '🎆', theme: 'winter',
   start: { m: 12, d: 28 }, end: { m: 1, d: 6 },
   planeId: 'midnightjet', planeName: 'Midnight Jet',
-  desc: 'Countdown at the Bandera fairgrounds! Win five red, silver and gold trains, from the Countdown Freight up to the Golden Hudson, and the New Year Sky House, a futuristic house with its own fireworks that The Home Depot builds for you.',
+  desc: 'Countdown at the Bandera fairgrounds! Win five red, silver and gold trains, from the Countdown Freight up to the Golden Hudson, and the New Year Sky House, a futuristic house with its own fireworks that The Tool and Lumber builds for you.',
   missions: [
     { id: 'newyear-1', trainId: 'nyfreight', trainName: 'Countdown Freight', type: 'grounds', goal: 1, goalText: 'Visit the fairgrounds near Bandera' },
     { id: 'newyear-2', trainId: 'nysparkler', trainName: 'Sparkler Charger', type: 'drive', goal: 400, goalText: 'Drive the Countdown Freight about 1 mile' },

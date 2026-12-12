@@ -85,7 +85,7 @@ export function buildMapsApp(env) {
         ctx.fillText(it.name, px + 7, py + 4);
       }
     }
-    // the Amazon vans out on the roads (amazonvans.js): yours blue, the townspeople's grey; a little van pointing its way
+    // the River Shop vans out on the roads (amazonvans.js): yours blue, the townspeople's grey; a little van pointing its way
     const AV = T() && T().amazonFx && T().amazonFx.vans;
     if (AV) {
       ctx.font = '13px sans-serif';
@@ -123,7 +123,7 @@ export function buildMapsApp(env) {
     ctx.fillText(bar >= 1000 ? bar / 1000 + ' km' : bar + ' m', 14, h - 14);
   }
 
-  // while the map is open and Amazon vans are out, draw it twice a second so they move (the phone repaints only every 5 s)
+  // while the map is open and River Shop vans are out, draw it twice a second so they move (the phone repaints only every 5 s)
   setInterval(() => { const AV = T() && T().amazonFx && T().amazonFx.vans; if (shell && shell.isConnected && !drag && AV && AV.count) draw(); }, 500);
 
   function centreOn(x, z, mpp) { view = { cx: x, cz: z, mpp: mpp || (view ? view.mpp : 8) }; draw(); }

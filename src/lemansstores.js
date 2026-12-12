@@ -9,7 +9,7 @@
 //
 // What it sells: every 1:18 car of the Shop Street's LE MANS DIECAST (the same things, so one bought here is the same
 // one as there), more winners and hypercars at 1:18, little 1:43 cars for pocket money and a big 1:8 499P. Each is its
-// own model on the shelf, picked up, put in the cart and paid at the till (coins, Apple Pay, cards) like every other
+// own model on the shelf, picked up, put in the cart and paid at the till (coins, Phone Pay, cards) like every other
 // store (shop.js).
 import * as THREE from 'three';
 import { extendShop } from './shop.js';
@@ -30,14 +30,14 @@ export const LEMANS_STORE = {
     model('Rosso Racing 499P #50 1:8 Big Model', 250, 'hypercar', RED, WHT, null, 1 / 8, 'Le Mans 24 Hours · 2024 winner · 63 cm long', 50),
     ...SHOP_STREET.lemans.items,
     lm18('Toyota TS050 Hybrid', 8, '2018 winner', WHT, RED, BLK),
-    lm18('Audi R18 e-tron quattro', 2, '2014 winner', 0xc8ccd0, RED, BLK),
+    lm18('German Luxury R18 e-tron quattro', 2, '2014 winner', 0xc8ccd0, RED, BLK),
     lm18('Bentley Speed 8', 7, '2003 winner', 0x0f4d32, WHT, null, 'super'),
     lm18('Papaya Racing F1 GTR', 59, '1995 winner', 0x3a3d42, BLK, null, 'super'),
     lm18('Porsche 956', 1, '1982 winner', WHT, 0x1c3d82, 0xc9a43a, 'super'),
-    lm18('Alpine A424', 36, 'Hypercar', 0x1e5fd8, WHT, BLK),
-    lm18('Aston Martin Valkyrie', 7, 'Hypercar', 0x00594f, 0xcfe600),
+    lm18('Blue Pink Racing A424', 36, 'Hypercar', 0x1e5fd8, WHT, BLK),
+    lm18('British Green Valkyrie', 7, 'Hypercar', 0x00594f, 0xcfe600),
     lm43('Rosso Racing 499P', 51, RED, 0xf2d000), lm43('Toyota GR010 Hybrid', 8, WHT, RED, BLK),
-    lm43('Porsche 963', 6, WHT, BLK, RED), lm43('Cadillac V-Series.R', 2, BLK, 0xf2c12e),
+    lm43('Porsche 963', 6, WHT, BLK, RED), lm43('Luxury American V-Series.R', 2, BLK, 0xf2c12e),
   ],
 };
 
