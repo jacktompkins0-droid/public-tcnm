@@ -12006,7 +12006,7 @@ function frame() {
   if (window.__tcnmFreeze && !stepping) return;   // debug: hold the picture still (used for map renders)
   bbFrame++; BB('input');
   // (tests can pin the time step with window.__tcnmDt and skip drawing with window.__tcnmNoRender)
-  const realDt = window.__tcnmDt ? (clock.getDelta(), window.__tcnmDt) : Math.min(clock.getDelta(), 0.05);
+  const realDt = window.__tcnmDt ? (clock.getDelta(), window.__tcnmDt) : Math.min(clock.getDelta(), 0.12); // higher cap so lag does not turn walking into slow motion
   let dt = realDt;
   const t = clock.elapsedTime;
 

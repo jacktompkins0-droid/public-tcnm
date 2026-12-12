@@ -12,7 +12,7 @@ const GRAVITY = 22;
 // little steps); jump uses sqrt() so it always clears the same fraction of your body.
 export const PLAYER_SCALE = 0.66;           // real-life size: about 1.8 m tall next to a 4 m train (the rig is 2.75 tall at scale 1)
 export const MIN_SCALE = 0.15, MAX_SCALE = 2.0;
-const WALK = 6, RUN = 20, JUMP = 8.2; // base (full-size) speeds — multiplied by your size at use
+const WALK = 9, RUN = 28, JUMP = 8.2; // base (full-size) speeds — multiplied by your size at use (raised so walking does not feel like slow motion)
 // momentum: speed builds up and bleeds off instead of snapping on and off
 const ACCEL = 60, BRAKE = 90;
 const STEP_DOWN = 0.8;   // the tallest drop you just walk down (anything more is a fall)
